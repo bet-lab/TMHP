@@ -98,6 +98,7 @@ class Setting:
     PR_cycle_min: float | None = None  # None = library default 1.5
     T0_floor_cooling: float | None = None  # analysis-only head-pressure emulation [degC]
     dP_iu_fan_rated: float | None = None  # [Pa]; None = library default 60 Pa
+    wet_coil: bool = False  # cooling with RH_room from the catalogue indoor DB/WB (PR #233); not a ctor input
 
     def ctor(self) -> dict:
         out = {}
@@ -133,7 +134,7 @@ def _run_chunk(params: Params, setting: Setting, idx: list[int]) -> list[dict]:
         hp = build_model(efficiencies(params), **setting.ctor())
     except Exception as exc:  # noqa: BLE001 - no rated point for this candidate
         return [{"failure_reason": f"build:{type(exc).__name__}", "scored": False} for _ in idx]
-    return [run_point(hp, _CAT.iloc[i], setting.T0_floor_cooling) for i in idx]
+    return [run_point(hp, _CAT.iloc[i], setting.T0_floor_cooling, setting.wet_coil) for i in idx]
 
 
 _POOL: ProcessPoolExecutor | None = None

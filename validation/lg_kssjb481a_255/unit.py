@@ -17,6 +17,11 @@ Scoring (as the benchmark and the parity harness):
   as an on/off-cycling mean (``cycling_mean``) is not scored.
 
 Heating requests carry the outdoor RH from the catalogue dry and wet bulb.
+
+Wet indoor coil (opt-in, ``run_point(..., wet_coil=True)``; needs ``RH_room`` of
+PR #233): cooling requests also carry the room RH from the catalogue indoor dry
+and wet bulb (``RH_in``), so the indoor coil removes latent heat and the
+requested total capacity is sensible plus latent. Heating is unchanged.
 """
 
 from __future__ import annotations
@@ -74,6 +79,11 @@ def load_catalogue(table: str = "rated") -> pd.DataFrame:
         math.nan if m == "cooling" else outdoor_rh(db, wb)
         for m, db, wb in zip(cat["mode"], cat["T_out_DB_C"], cat["T_out_WB_C"], strict=True)
     ]
+    # Room RH of the cooling rows from the indoor dry and wet bulb (wet indoor coil only).
+    cat["RH_in"] = [
+        outdoor_rh(db, wb) if m == "cooling" else math.nan
+        for m, db, wb in zip(cat["mode"], cat["T_in_DB_C"], cat["T_in_WB_C"], strict=True)
+    ]
     # Split on the published degF value: 70 degF itself belongs to ">= 21.1 degC" (66 / 78 points, #255).
     cat["segment"] = [
         "heating" if m == "heating" else ("cooling_low" if t_f < 70.0 else "cooling_high")
@@ -97,13 +107,18 @@ def _num(res: dict, key: str) -> float:
         return math.nan
 
 
-def run_point(hp: AirSourceHeatPump, row: pd.Series, T0_floor_cooling: float | None = None) -> dict:
+def run_point(
+    hp: AirSourceHeatPump, row: pd.Series, T0_floor_cooling: float | None = None, wet_coil: bool = False
+) -> dict:
     """One catalogue point (the benchmark's ``run_point`` without the max-capacity probe).
 
     ``T0_floor_cooling``: analysis-only emulation of head-pressure control in
     cooling -- the cycle is solved as if the outdoor air were at
     ``max(T0, T0_floor_cooling)`` (the condenser is held where it would be at
     that outdoor temperature). Not a library feature.
+
+    ``wet_coil``: in cooling, pass ``RH_room`` = the catalogue indoor RH
+    (``RH_in``), so the indoor coil is wet where it is below the room dew point.
     """
     cooling = row["mode"] == "cooling"
     requested_w = row["TC_kW"] * 1000.0
@@ -113,6 +128,8 @@ def run_point(hp: AirSourceHeatPump, row: pd.Series, T0_floor_cooling: float | N
     kwargs = dict(Q_r_iu=requested_w if cooling else -requested_w, T0=T0, T_a_room=row["T_in_DB_C"], return_dict=True)
     if not cooling:
         kwargs["RH_out"] = row["RH_out"]
+    elif wet_coil:
+        kwargs["RH_room"] = float(row["RH_in"])
     try:
         res = hp.analyze_steady(**kwargs)
     except Exception as exc:  # noqa: BLE001 - a candidate that cannot solve is a failed point
@@ -142,6 +159,9 @@ def run_point(hp: AirSourceHeatPump, row: pd.Series, T0_floor_cooling: float | N
         "eta_v": _num(res, "eta_cmp_vol [-]"),
         "eta_is": _num(res, "eta_cmp_isen [-]"),
         "defrost_fraction": _num(res, "defrost_fraction [-]"),
+        "SHR_iu": _num(res, "SHR_iu [-]"),
+        "Q_iu_sensible_kW": _num(res, "Q_iu_sensible [W]") / 1000.0,
+        "Q_iu_latent_kW": _num(res, "Q_iu_latent [W]") / 1000.0,
         "failure_reason": failure,
         "scored": scored,
     }

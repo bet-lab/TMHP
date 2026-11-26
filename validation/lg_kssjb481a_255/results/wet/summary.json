@@ -1,0 +1,602 @@
+{
+ "dry_default": {
+  "params": {
+   "lambda_v": 1.0,
+   "kappa_ov": 1.0,
+   "lambda_f": 1.0,
+   "dN": 0.0,
+   "sN": 1.0,
+   "dl": 0.0,
+   "sl": 1.0
+  },
+  "setting": {
+   "V_cmp_ref": null,
+   "PR_cycle_min": null,
+   "T0_floor_cooling": null,
+   "dP_iu_fan_rated": null,
+   "wet_coil": false
+  },
+  "metrics": {
+   "cooling_high": {
+    "n": 66,
+    "scored": 66,
+    "not_scored": {},
+    "cop_mape_pct": 10.195153641982996,
+    "cop_bias_pct": 10.195153641982996,
+    "cop_rmse_ln_pct": 9.846664014632703,
+    "cop_ape_max_pct": 14.87914232958345,
+    "pi_mape_pct": 9.784359634275521,
+    "pi_bias_pct": -9.784359634275521
+   },
+   "cooling_low": {
+    "n": 78,
+    "scored": 78,
+    "not_scored": {},
+    "cop_mape_pct": 41.7793318415556,
+    "cop_bias_pct": 41.7793318415556,
+    "cop_rmse_ln_pct": 35.44251409934036,
+    "cop_ape_max_pct": 57.33650689074419,
+    "pi_mape_pct": 29.314692767471495,
+    "pi_bias_pct": -29.314692767471495
+   },
+   "cooling": {
+    "n": 144,
+    "scored": 144,
+    "not_scored": {},
+    "cop_mape_pct": 27.303250166751486,
+    "cop_bias_pct": 27.303250166751486,
+    "cop_rmse_ln_pct": 26.923315629961664,
+    "cop_ape_max_pct": 57.33650689074419,
+    "pi_mape_pct": 20.363290081423337,
+    "pi_bias_pct": -20.363290081423337
+   },
+   "heating": {
+    "n": 102,
+    "scored": 102,
+    "not_scored": {},
+    "cop_mape_pct": 12.82035996696245,
+    "cop_bias_pct": 10.644912828043381,
+    "cop_rmse_ln_pct": 13.654643235374673,
+    "cop_ape_max_pct": 33.278094118534575,
+    "pi_mape_pct": 10.790201932849932,
+    "pi_bias_pct": -8.177535921477213
+   },
+   "total": {
+    "n": 246,
+    "scored": 246,
+    "not_scored": {},
+    "cop_mape_pct": 21.29814935220481,
+    "cop_bias_pct": 20.396134684848125,
+    "cop_rmse_ln_pct": 22.396861703233295,
+    "cop_ape_max_pct": 57.33650689074419,
+    "pi_mape_pct": 16.393960849088025,
+    "pi_bias_pct": -15.310660307787142
+   }
+  }
+ },
+ "dry_C": {
+  "params": {
+   "lambda_v": 1.0,
+   "kappa_ov": 1.3541582911806425,
+   "lambda_f": 1.0,
+   "dN": 0.0,
+   "sN": 1.0,
+   "dl": 0.0,
+   "sl": 1.0
+  },
+  "setting": {
+   "V_cmp_ref": null,
+   "PR_cycle_min": 1.7958899738945222,
+   "T0_floor_cooling": null,
+   "dP_iu_fan_rated": null,
+   "wet_coil": false
+  },
+  "metrics": {
+   "cooling_high": {
+    "n": 66,
+    "scored": 66,
+    "not_scored": {},
+    "cop_mape_pct": 2.1602478661606788,
+    "cop_bias_pct": -2.038089007542833,
+    "cop_rmse_ln_pct": 2.6555543504424945,
+    "cop_ape_max_pct": 6.545574918036479,
+    "pi_mape_pct": 1.7514158263103037,
+    "pi_bias_pct": 1.479579274743604
+   },
+   "cooling_low": {
+    "n": 78,
+    "scored": 78,
+    "not_scored": {},
+    "cop_mape_pct": 4.91716547632223,
+    "cop_bias_pct": 0.6569813093375123,
+    "cop_rmse_ln_pct": 5.974103779186886,
+    "cop_ape_max_pct": 13.564007367879293,
+    "pi_mape_pct": 5.020247021917305,
+    "pi_bias_pct": -0.5648888499778699
+   },
+   "cooling": {
+    "n": 144,
+    "scored": 144,
+    "not_scored": {},
+    "cop_mape_pct": 3.6535782383315203,
+    "cop_bias_pct": -0.5782592525659791,
+    "cop_rmse_ln_pct": 4.750177915651029,
+    "cop_ape_max_pct": 13.564007367879293,
+    "pi_mape_pct": 3.522032723930762,
+    "pi_bias_pct": 0.37215904051947235
+   },
+   "heating": {
+    "n": 102,
+    "scored": 102,
+    "not_scored": {},
+    "cop_mape_pct": 7.847916477640915,
+    "cop_bias_pct": 1.3553182841592732,
+    "cop_rmse_ln_pct": 9.399913886778197,
+    "cop_ape_max_pct": 21.432439587072892,
+    "pi_mape_pct": 7.829233132391407,
+    "pi_bias_pct": 0.18209420796246367
+   },
+   "total": {
+    "n": 246,
+    "scored": 246,
+    "not_scored": {},
+    "cop_mape_pct": 5.392694093654929,
+    "cop_bias_pct": 0.22346801875912556,
+    "cop_rmse_ln_pct": 7.060078497229101,
+    "cop_ape_max_pct": 21.432439587072892,
+    "pi_mape_pct": 5.307945088414443,
+    "pi_bias_pct": 0.29335167092266384
+   }
+  }
+ },
+ "wet_default": {
+  "params": {
+   "lambda_v": 1.0,
+   "kappa_ov": 1.0,
+   "lambda_f": 1.0,
+   "dN": 0.0,
+   "sN": 1.0,
+   "dl": 0.0,
+   "sl": 1.0
+  },
+  "setting": {
+   "V_cmp_ref": null,
+   "PR_cycle_min": null,
+   "T0_floor_cooling": null,
+   "dP_iu_fan_rated": null,
+   "wet_coil": true
+  },
+  "metrics": {
+   "cooling_high": {
+    "n": 66,
+    "scored": 66,
+    "not_scored": {},
+    "cop_mape_pct": 21.230539390114032,
+    "cop_bias_pct": 21.230539390114032,
+    "cop_rmse_ln_pct": 19.76485359960174,
+    "cop_ape_max_pct": 38.86704631449555,
+    "pi_mape_pct": 17.819882835868857,
+    "pi_bias_pct": -17.819882835868857
+   },
+   "cooling_low": {
+    "n": 78,
+    "scored": 78,
+    "not_scored": {},
+    "cop_mape_pct": 47.814437209199326,
+    "cop_bias_pct": 47.814437209199326,
+    "cop_rmse_ln_pct": 39.328834530288994,
+    "cop_ape_max_pct": 61.827091755241995,
+    "pi_mape_pct": 32.26043351318315,
+    "pi_bias_pct": -32.26043351318315
+   },
+   "cooling": {
+    "n": 144,
+    "scored": 144,
+    "not_scored": {},
+    "cop_mape_pct": 35.63015070878524,
+    "cop_bias_pct": 35.63015070878524,
+    "cop_rmse_ln_pct": 31.888469538110257,
+    "cop_ape_max_pct": 61.827091755241995,
+    "pi_mape_pct": 25.641847786080763,
+    "pi_bias_pct": -25.641847786080763
+   },
+   "heating": {
+    "n": 102,
+    "scored": 102,
+    "not_scored": {},
+    "cop_mape_pct": 12.82035996696245,
+    "cop_bias_pct": 10.644912828043381,
+    "cop_rmse_ln_pct": 13.654643235374673,
+    "cop_ape_max_pct": 33.278094118534575,
+    "pi_mape_pct": 10.790201932849932,
+    "pi_bias_pct": -8.177535921477213
+   },
+   "total": {
+    "n": 246,
+    "scored": 246,
+    "not_scored": {},
+    "cop_mape_pct": 26.172432596322125,
+    "cop_bias_pct": 25.27041792896544,
+    "cop_rmse_ln_pct": 25.933604501308977,
+    "cop_ape_max_pct": 61.827091755241995,
+    "pi_mape_pct": 19.483848285960665,
+    "pi_bias_pct": -18.40054774465978
+   }
+  }
+ },
+ "wet_dryC": {
+  "params": {
+   "lambda_v": 1.0,
+   "kappa_ov": 1.3541582911806425,
+   "lambda_f": 1.0,
+   "dN": 0.0,
+   "sN": 1.0,
+   "dl": 0.0,
+   "sl": 1.0
+  },
+  "setting": {
+   "V_cmp_ref": null,
+   "PR_cycle_min": 1.7958899738945222,
+   "T0_floor_cooling": null,
+   "dP_iu_fan_rated": null,
+   "wet_coil": true
+  },
+  "metrics": {
+   "cooling_high": {
+    "n": 66,
+    "scored": 66,
+    "not_scored": {},
+    "cop_mape_pct": 6.46533586479658,
+    "cop_bias_pct": 6.458962842837634,
+    "cop_rmse_ln_pct": 7.0372988689183416,
+    "cop_ape_max_pct": 14.146748424190235,
+    "pi_mape_pct": 6.5272166551518715,
+    "pi_bias_pct": -6.5272166551518715
+   },
+   "cooling_low": {
+    "n": 78,
+    "scored": 78,
+    "not_scored": {},
+    "cop_mape_pct": 5.719757499004558,
+    "cop_bias_pct": 2.2461225414041763,
+    "cop_rmse_ln_pct": 6.710410267634708,
+    "cop_ape_max_pct": 12.78102924109412,
+    "pi_mape_pct": 5.620457246446529,
+    "pi_bias_pct": -1.8970406936912592
+   },
+   "cooling": {
+    "n": 144,
+    "scored": 144,
+    "not_scored": {},
+    "cop_mape_pct": 6.061480916659234,
+    "cop_bias_pct": 4.177007679561178,
+    "cop_rmse_ln_pct": 6.862167437463965,
+    "cop_ape_max_pct": 14.146748424190235,
+    "pi_mape_pct": 6.03605530876981,
+    "pi_bias_pct": -4.019204676027372
+   },
+   "heating": {
+    "n": 102,
+    "scored": 102,
+    "not_scored": {},
+    "cop_mape_pct": 7.847916477640915,
+    "cop_bias_pct": 1.3553182841592732,
+    "cop_rmse_ln_pct": 9.399913886778197,
+    "cop_ape_max_pct": 21.432439587072892,
+    "pi_mape_pct": 7.829233132391407,
+    "pi_bias_pct": 0.18209420796246367
+   },
+   "total": {
+    "n": 246,
+    "scored": 246,
+    "not_scored": {},
+    "cop_mape_pct": 6.802198100480907,
+    "cop_bias_pct": 3.0070389058579488,
+    "cop_rmse_ln_pct": 8.01254608433207,
+    "cop_ape_max_pct": 21.432439587072892,
+    "pi_mape_pct": 6.779568064905595,
+    "pi_bias_pct": -2.2772026997389037
+   }
+  }
+ },
+ "wet_A": {
+  "params": {
+   "lambda_v": 1.0,
+   "kappa_ov": 1.7212985316098912,
+   "lambda_f": 1.0,
+   "dN": 0.0,
+   "sN": 1.0,
+   "dl": 0.0,
+   "sl": 1.0
+  },
+  "setting": {
+   "V_cmp_ref": null,
+   "PR_cycle_min": null,
+   "T0_floor_cooling": null,
+   "dP_iu_fan_rated": null,
+   "wet_coil": true
+  },
+  "metrics": {
+   "cooling_high": {
+    "n": 66,
+    "scored": 66,
+    "not_scored": {},
+    "cop_mape_pct": 4.48094703045841,
+    "cop_bias_pct": -4.100874830344703,
+    "cop_rmse_ln_pct": 5.4481024003827105,
+    "cop_ape_max_pct": 10.16444717138455,
+    "pi_mape_pct": 4.315974745364455,
+    "pi_bias_pct": 3.752116400216014
+   },
+   "cooling_low": {
+    "n": 78,
+    "scored": 78,
+    "not_scored": {},
+    "cop_mape_pct": 8.321759892082287,
+    "cop_bias_pct": 7.747265104415445,
+    "cop_rmse_ln_pct": 9.017579051677316,
+    "cop_ape_max_pct": 17.29242104463222,
+    "pi_mape_pct": 7.704482732348089,
+    "pi_bias_pct": -7.137613342860225
+   },
+   "cooling": {
+    "n": 144,
+    "scored": 144,
+    "not_scored": {},
+    "cop_mape_pct": 6.561387330504677,
+    "cop_bias_pct": 2.3168676343170427,
+    "cop_rmse_ln_pct": 7.592807816194267,
+    "cop_ape_max_pct": 17.29242104463222,
+    "pi_mape_pct": 6.151416571647258,
+    "pi_bias_pct": -2.146487210616948
+   },
+   "heating": {
+    "n": 102,
+    "scored": 102,
+    "not_scored": {},
+    "cop_mape_pct": 7.834547713603329,
+    "cop_bias_pct": -6.3521022733951895,
+    "cop_rmse_ln_pct": 11.435951782359766,
+    "cop_ape_max_pct": 27.019792993760195,
+    "pi_mape_pct": 9.538823414162104,
+    "pi_bias_pct": 8.37035610888589
+   },
+   "total": {
+    "n": 246,
+    "scored": 246,
+    "not_scored": {},
+    "cop_mape_pct": 7.089283099106559,
+    "cop_bias_pct": -1.277583303027053,
+    "cop_rmse_ln_pct": 9.379394146370368,
+    "cop_ape_max_pct": 27.019792993760195,
+    "pi_mape_pct": 7.555951116104634,
+    "pi_bias_pct": 2.2141551413720326
+   }
+  }
+ },
+ "wet_B": {
+  "params": {
+   "lambda_v": 1.0,
+   "kappa_ov": 1.5077923240310878,
+   "lambda_f": 1.0,
+   "dN": 0.0,
+   "sN": 1.0,
+   "dl": 0.0,
+   "sl": 1.0
+  },
+  "setting": {
+   "V_cmp_ref": null,
+   "PR_cycle_min": null,
+   "T0_floor_cooling": null,
+   "dP_iu_fan_rated": null,
+   "wet_coil": true
+  },
+  "metrics": {
+   "cooling_high": {
+    "n": 66,
+    "scored": 66,
+    "not_scored": {},
+    "cop_mape_pct": 3.4544240129023214,
+    "cop_bias_pct": 2.25059315913655,
+    "cop_rmse_ln_pct": 4.319272635419853,
+    "cop_ape_max_pct": 11.979323149689126,
+    "pi_mape_pct": 3.477162669589447,
+    "pi_bias_pct": -2.67002591108172
+   },
+   "cooling_low": {
+    "n": 78,
+    "scored": 78,
+    "not_scored": {},
+    "cop_mape_pct": 17.120787626894597,
+    "cop_bias_pct": 17.120787626894597,
+    "cop_rmse_ln_pct": 16.545833115170687,
+    "cop_ape_max_pct": 27.68913948831855,
+    "pi_mape_pct": 14.555215829244736,
+    "pi_bias_pct": -14.555215829244736
+   },
+   "cooling": {
+    "n": 144,
+    "scored": 144,
+    "not_scored": {},
+    "cop_mape_pct": 10.857037637148137,
+    "cop_bias_pct": 10.305281829172158,
+    "cop_rmse_ln_pct": 12.523572760109204,
+    "cop_ape_max_pct": 27.68913948831855,
+    "pi_mape_pct": 9.477774797736064,
+    "pi_bias_pct": -9.107837116753355
+   },
+   "heating": {
+    "n": 102,
+    "scored": 102,
+    "not_scored": {},
+    "cop_mape_pct": 7.269545228631707,
+    "cop_bias_pct": -2.0733955455182174,
+    "cop_rmse_ln_pct": 9.567916967287207,
+    "cop_ape_max_pct": 23.913993702056214,
+    "pi_mape_pct": 7.976458501816332,
+    "pi_bias_pct": 3.666160338231103
+   },
+   "total": {
+    "n": 246,
+    "scored": 246,
+    "not_scored": {},
+    "cop_mape_pct": 9.369540784836447,
+    "cop_bias_pct": 5.172659503081026,
+    "cop_rmse_ln_pct": 11.391505809417097,
+    "cop_ape_max_pct": 27.68913948831855,
+    "pi_mape_pct": 8.85527779698886,
+    "pi_bias_pct": -3.811301586637849
+   }
+  }
+ },
+ "wet_C": {
+  "params": {
+   "lambda_v": 1.0,
+   "kappa_ov": 1.5031805673417695,
+   "lambda_f": 1.0,
+   "dN": 0.0,
+   "sN": 1.0,
+   "dl": 0.0,
+   "sl": 1.0
+  },
+  "setting": {
+   "V_cmp_ref": null,
+   "PR_cycle_min": 1.7315070762820024,
+   "T0_floor_cooling": null,
+   "dP_iu_fan_rated": null,
+   "wet_coil": true
+  },
+  "metrics": {
+   "cooling_high": {
+    "n": 66,
+    "scored": 66,
+    "not_scored": {},
+    "cop_mape_pct": 3.05086094555502,
+    "cop_bias_pct": 1.905451954641234,
+    "cop_rmse_ln_pct": 3.7292409360132277,
+    "cop_ape_max_pct": 9.007790640890324,
+    "pi_mape_pct": 3.1171500257067537,
+    "pi_bias_pct": -2.3636453205173056
+   },
+   "cooling_low": {
+    "n": 78,
+    "scored": 78,
+    "not_scored": {},
+    "cop_mape_pct": 5.089240901328269,
+    "cop_bias_pct": 0.4219148683621224,
+    "cop_rmse_ln_pct": 6.149916025086196,
+    "cop_ape_max_pct": 13.98045325161955,
+    "pi_mape_pct": 5.18689600042739,
+    "pi_bias_pct": -0.16691797212990483
+   },
+   "cooling": {
+    "n": 144,
+    "scored": 144,
+    "not_scored": {},
+    "cop_mape_pct": 4.154983421598863,
+    "cop_bias_pct": 1.1018693662400487,
+    "cop_rmse_ln_pct": 5.182738537886126,
+    "cop_ape_max_pct": 13.98045325161955,
+    "pi_mape_pct": 4.238262428680431,
+    "pi_bias_pct": -1.1737513401407969
+   },
+   "heating": {
+    "n": 102,
+    "scored": 102,
+    "not_scored": {},
+    "cop_mape_pct": 7.272655427286715,
+    "cop_bias_pct": -1.9749001084762838,
+    "cop_rmse_ln_pct": 9.5456568957538,
+    "cop_ape_max_pct": 23.843046214514953,
+    "pi_mape_pct": 7.9602836021690715,
+    "pi_bias_pct": 3.5627030369242565
+   },
+   "total": {
+    "n": 246,
+    "scored": 246,
+    "not_scored": {},
+    "cop_mape_pct": 5.447676692249924,
+    "cop_bias_pct": -0.17386431839843047,
+    "cop_rmse_ln_pct": 7.314688371343942,
+    "cop_ape_max_pct": 23.843046214514953,
+    "pi_mape_pct": 5.781539500614747,
+    "pi_bias_pct": 0.7901443771788598
+   }
+  }
+ },
+ "wet_Cp": {
+  "params": {
+   "lambda_v": 1.0,
+   "kappa_ov": 1.5500606047611516,
+   "lambda_f": 1.0,
+   "dN": 0.0,
+   "sN": 1.0,
+   "dl": 0.0,
+   "sl": 1.0
+  },
+  "setting": {
+   "V_cmp_ref": null,
+   "PR_cycle_min": null,
+   "T0_floor_cooling": 17.820209010694946,
+   "dP_iu_fan_rated": null,
+   "wet_coil": true
+  },
+  "metrics": {
+   "cooling_high": {
+    "n": 66,
+    "scored": 66,
+    "not_scored": {},
+    "cop_mape_pct": 3.0755633000276243,
+    "cop_bias_pct": 0.928725051327235,
+    "cop_rmse_ln_pct": 3.7686031417202477,
+    "cop_ape_max_pct": 10.17965244245531,
+    "pi_mape_pct": 3.0284720618705063,
+    "pi_bias_pct": -1.4003158906948099
+   },
+   "cooling_low": {
+    "n": 78,
+    "scored": 78,
+    "not_scored": {},
+    "cop_mape_pct": 5.713529785721828,
+    "cop_bias_pct": 1.708484391546743,
+    "cop_rmse_ln_pct": 6.8336906941167115,
+    "cop_ape_max_pct": 14.855512970154638,
+    "pi_mape_pct": 5.617897857523012,
+    "pi_bias_pct": -1.7541615492171154
+   },
+   "cooling": {
+    "n": 144,
+    "scored": 144,
+    "not_scored": {},
+    "cop_mape_pct": 4.504461813111985,
+    "cop_bias_pct": 1.3510946939461352,
+    "cop_rmse_ln_pct": 5.63958234481496,
+    "cop_ape_max_pct": 14.855512970154638,
+    "pi_mape_pct": 4.4310777011822795,
+    "pi_bias_pct": -1.5919822890610584
+   },
+   "heating": {
+    "n": 102,
+    "scored": 102,
+    "not_scored": {},
+    "cop_mape_pct": 7.272137756850215,
+    "cop_bias_pct": -2.9625385000642064,
+    "cop_rmse_ln_pct": 9.812428437265458,
+    "cop_ape_max_pct": 24.559305305696622,
+    "pi_mape_pct": 8.146086324630467,
+    "pi_bias_pct": 4.609204497260564
+   },
+   "total": {
+    "n": 246,
+    "scored": 246,
+    "not_scored": {},
+    "cop_mape_pct": 5.652034765393691,
+    "cop_bias_pct": -0.43748492308254294,
+    "cop_rmse_ln_pct": 7.6511454870026405,
+    "cop_ape_max_pct": 24.559305305696622,
+    "pi_mape_pct": 5.971447130416893,
+    "pi_bias_pct": 0.97924150038937
+   }
+  }
+ }
+}

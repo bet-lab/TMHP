@@ -76,7 +76,7 @@
   },
   "n_rows": 828,
   "n_failures": 0,
-  "n_speed_floor": 182,
+  "n_speed_floor": 179,
   "n_fan_floor_ou": 0,
   "fit_domain_n_star": [
     0.27,
@@ -86,5 +86,5 @@
     1.5,
     7.3
   ],
-  "coefficient_version": "ossorio-r290-te-2026-11-21"
+  "coefficient_version": "ossorio-r290-2026-11-30"
 }

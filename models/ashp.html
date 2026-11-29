@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="conditions a building zone (heating + cooling) rather than charging a DHW tank. The refrigerant cycle and outdoor-coil source side are shared with the air-source boiler family; what differs is the ..." />
 
-    <meta property="article:modified_time" content="2026-11-29T03:34:30+00:00" />
+    <meta property="article:modified_time" content="2026-11-29T06:23:46+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -1276,7 +1276,10 @@ colder coil than this, so the part-load frost here is a lower bound.</p>
 <p>The outdoor humidity is an optional input: <code class="docutils literal notranslate"><span class="pre">analyze_steady(...,</span> <span class="pre">RH_out=0.7)</span></code>
 and <code class="docutils literal notranslate"><span class="pre">analyze_dynamic(...,</span> <span class="pre">RH_out_schedule=...)</span></code> take a relative humidity as a
 fraction. Without it the model uses 84 %, the humidity of the EN 14511 rating
-condition A2 (dry bulb 2 °C, wet bulb 1 °C). <code class="docutils literal notranslate"><span class="pre">defrost=None</span></code> switches the
+condition A2 (dry bulb 2 °C, wet bulb 1 °C). Below 0 °C it is relative to
+saturation over ice (<a class="reference internal" href="../api/support/simulation.html#tmhp.defrost.humidity_ratio" title="tmhp.defrost.humidity_ratio"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.defrost.humidity_ratio()</span></code></a>), where a weather
+station’s relative humidity and dew point are usually over liquid water: 80 %
+over water at −20 °C is 97 % over ice (<a class="reference internal" href="#ashp-frost-band"><span class="std std-ref">what that is worth</span></a>). <code class="docutils literal notranslate"><span class="pre">defrost=None</span></code> switches the
 correction off, and a <code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.DefrostModel</span></code> sets the outdoor limit, the
 width of the transition below it and the default humidity.</p>
 <p>Five things differ from EnergyPlus: the load term above, and four more. The transition above replaces a switch:
@@ -1390,6 +1393,240 @@ humidity the COP multiplier would fall from 0.997 at −15 °C to 0.917 at
 −18.4 °C. A coil at or above 0 °C is not corrected, as in EnergyPlus; the
 coil of the correlation is at −4.5 °C or colder below the 5 °C limit, so that
 step is reached only with a higher <code class="docutils literal notranslate"><span class="pre">T_out_max</span></code> or a given coil temperature.</p>
+<p id="ashp-frost-band"><strong>How much the band matters.</strong> The width of the frost-point band is an input
+without a measurement behind it, so here is what depends on it
+(<code class="docutils literal notranslate"><span class="pre">validation/frost_band_sensitivity/</span></code>). At the rated load the band changes
+the multipliers only where the frost point of the air is within its width of
+the coil: air drier than a rating condition, and humid air colder than about
+−20 °C. In air as humid as a test room (85 % and more) down to −20 °C a band
+of 0 K and the default 3 K give the same figures and 6 K differs by at most
+0.04 in the COP multiplier; on the whole grid, −30 to 5 °C and 30 to 100 %,
+the largest difference from the default is 0.08 (0 K at −18 °C and 60 %),
+where a band of zero switches the whole fixed loss on at the frost point.</p>
+<div class="table-wrapper colwidths-given docutils container" id="id7">
+<table class="docutils align-default" id="id7">
+<caption><span class="caption-text">COP multiplier at the rated load with a frost-point band of 0 / 3 / 6 K</span><a class="headerlink" href="#id7" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 16.0%" />
+<col style="width: 21.0%" />
+<col style="width: 21.0%" />
+<col style="width: 21.0%" />
+<col style="width: 21.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Outdoor</p></th>
+<th class="head"><p>60 %</p></th>
+<th class="head"><p>70 %</p></th>
+<th class="head"><p>85 %</p></th>
+<th class="head"><p>100 %</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>2 °C</p></td>
+<td><p>0.884 / 0.896 / 0.931</p></td>
+<td><p>0.858 / 0.858 / 0.880</p></td>
+<td><p>0.821 / 0.821 / 0.821</p></td>
+<td><p>0.787 / 0.787 / 0.787</p></td>
+</tr>
+<tr class="row-odd"><td><p>−5 °C</p></td>
+<td><p>0.902 / 0.935 / 0.960</p></td>
+<td><p>0.887 / 0.887 / 0.920</p></td>
+<td><p>0.864 / 0.864 / 0.867</p></td>
+<td><p>0.842 / 0.842 / 0.842</p></td>
+</tr>
+<tr class="row-even"><td><p>−10 °C</p></td>
+<td><p>0.911 / 0.962 / 0.978</p></td>
+<td><p>0.900 / 0.905 / 0.945</p></td>
+<td><p>0.885 / 0.885 / 0.900</p></td>
+<td><p>0.870 / 0.870 / 0.870</p></td>
+</tr>
+<tr class="row-odd"><td><p>−15 °C</p></td>
+<td><p>0.915 / 0.986 / 0.992</p></td>
+<td><p>0.909 / 0.935 / 0.963</p></td>
+<td><p>0.899 / 0.899 / 0.925</p></td>
+<td><p>0.889 / 0.889 / 0.891</p></td>
+</tr>
+<tr class="row-even"><td><p>−20 °C</p></td>
+<td><p>1.000 / 1.000 / 1.000</p></td>
+<td><p>0.914 / 0.961 / 0.979</p></td>
+<td><p>0.907 / 0.907 / 0.945</p></td>
+<td><p>0.901 / 0.901 / 0.915</p></td>
+</tr>
+<tr class="row-odd"><td><p>−25 °C</p></td>
+<td><p>1.000 / 1.000 / 1.000</p></td>
+<td><p>0.916 / 0.984 / 0.991</p></td>
+<td><p>0.912 / 0.927 / 0.962</p></td>
+<td><p>0.908 / 0.908 / 0.936</p></td>
+</tr>
+<tr class="row-even"><td><p>−30 °C</p></td>
+<td><p>1.000 / 1.000 / 1.000</p></td>
+<td><p>1.000 / 1.000 / 1.000</p></td>
+<td><p>0.915 / 0.954 / 0.976</p></td>
+<td><p>0.913 / 0.913 / 0.952</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrapper colwidths-given docutils container" id="id8">
+<table class="docutils align-default" id="id8">
+<caption><span class="caption-text">Capacity multiplier at the rated load with a frost-point band of 0 / 3 / 6 K</span><a class="headerlink" href="#id8" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 16.0%" />
+<col style="width: 21.0%" />
+<col style="width: 21.0%" />
+<col style="width: 21.0%" />
+<col style="width: 21.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Outdoor</p></th>
+<th class="head"><p>60 %</p></th>
+<th class="head"><p>70 %</p></th>
+<th class="head"><p>85 %</p></th>
+<th class="head"><p>100 %</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>2 °C</p></td>
+<td><p>0.845 / 0.862 / 0.914</p></td>
+<td><p>0.821 / 0.821 / 0.852</p></td>
+<td><p>0.787 / 0.787 / 0.787</p></td>
+<td><p>0.756 / 0.756 / 0.756</p></td>
+</tr>
+<tr class="row-odd"><td><p>−5 °C</p></td>
+<td><p>0.861 / 0.909 / 0.947</p></td>
+<td><p>0.847 / 0.847 / 0.896</p></td>
+<td><p>0.826 / 0.826 / 0.830</p></td>
+<td><p>0.807 / 0.807 / 0.807</p></td>
+</tr>
+<tr class="row-even"><td><p>−10 °C</p></td>
+<td><p>0.869 / 0.945 / 0.969</p></td>
+<td><p>0.860 / 0.866 / 0.924</p></td>
+<td><p>0.846 / 0.846 / 0.866</p></td>
+<td><p>0.832 / 0.832 / 0.832</p></td>
+</tr>
+<tr class="row-odd"><td><p>−15 °C</p></td>
+<td><p>0.873 / 0.979 / 0.988</p></td>
+<td><p>0.867 / 0.905 / 0.948</p></td>
+<td><p>0.858 / 0.858 / 0.896</p></td>
+<td><p>0.849 / 0.849 / 0.852</p></td>
+</tr>
+<tr class="row-even"><td><p>−20 °C</p></td>
+<td><p>1.000 / 1.000 / 1.000</p></td>
+<td><p>0.872 / 0.941 / 0.969</p></td>
+<td><p>0.866 / 0.866 / 0.922</p></td>
+<td><p>0.860 / 0.860 / 0.881</p></td>
+</tr>
+<tr class="row-odd"><td><p>−25 °C</p></td>
+<td><p>1.000 / 1.000 / 1.000</p></td>
+<td><p>0.874 / 0.975 / 0.987</p></td>
+<td><p>0.871 / 0.892 / 0.944</p></td>
+<td><p>0.867 / 0.867 / 0.906</p></td>
+</tr>
+<tr class="row-even"><td><p>−30 °C</p></td>
+<td><p>1.000 / 1.000 / 1.000</p></td>
+<td><p>1.000 / 1.000 / 1.000</p></td>
+<td><p>0.873 / 0.930 / 0.964</p></td>
+<td><p>0.871 / 0.871 / 0.929</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<figure class="align-default" id="id9">
+<a class="reference internal image-reference" href="../_images/frost_band_sensitivity.svg"><img alt="COP and capacity multipliers of the frost adjustment against outdoor temperature at four humidities, for a frost-point band of 0, 3 and 6 K and without one" src="../_images/frost_band_sensitivity.svg" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">The multipliers of the tables against the outdoor dry bulb. Without a band
+the fixed losses stay in air that deposits nothing, which is EnergyPlus’
+rule (the rest of the frost model is this one’s: the transition between 2
+and 5 °C is kept); a band of zero switches them at the frost point; 3 K
+and 6 K spread that step over the band.</span><a class="headerlink" href="#id9" title="Link to this image">¶</a></p>
+</figcaption>
+</figure>
+<p>Over a heating season the band matters less than these tables suggest: a
+part-loaded coil is warmer than the correlation’s, and where the weather
+file’s dew point is taken at its word most cold hours are humid ones. The
+default 4 kW unit against a 20 °C room, in three cold climates of the United
+States: the load is a straight line from nothing at 16 °C outdoor to the
+nameplate capacity at the site’s 99.6 % heating design temperature, counted at
+the indoor coil; resistance heat makes up what the unit does not deliver; and
+each hour of the typical year (NREL TMY3) is taken at its own temperature and
+humidity, in bins of 1 K and 5 %. The humidity of such a file can be read in
+two ways that are far apart in cold air, and its two columns do not settle
+which is meant, so the season is computed for both: from the dew point, taken
+as one over liquid water (the meteorological convention) and converted to the
+model’s humidity over ice, and from the relative-humidity column as it is.
+Below −20 °C in Fairbanks 82 % of the hours are at 85 % or more under the
+first reading and 7 % under the second.</p>
+<div class="table-wrapper colwidths-given docutils container" id="id10">
+<table class="docutils align-default" id="id10">
+<caption><span class="caption-text">Electricity of a heating season against the default band of 3 K (humidity read from the dew point / from the relative-humidity column)</span><a class="headerlink" href="#id10" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 28.0%" />
+<col style="width: 14.0%" />
+<col style="width: 14.0%" />
+<col style="width: 15.0%" />
+<col style="width: 15.0%" />
+<col style="width: 14.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Site (ASHRAE 169 zone)</p></th>
+<th class="head"><p>Heating hours (below −10 °C)</p></th>
+<th class="head"><p>Seasonal COP, 3 K</p></th>
+<th class="head"><p>No band</p></th>
+<th class="head"><p>0 K</p></th>
+<th class="head"><p>6 K</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Denver, CO (5B, cool and dry)</p></td>
+<td><p>5,509 (117)</p></td>
+<td><p>4.02 / 4.07</p></td>
+<td><p>+1.4 % / +2.0 %</p></td>
+<td><p>+0.2 % / +0.3 %</p></td>
+<td><p>−0.7 % / −1.0 %</p></td>
+</tr>
+<tr class="row-odd"><td><p>Helena, MT (6B, cold and dry)</p></td>
+<td><p>6,624 (459)</p></td>
+<td><p>3.80 / 3.86</p></td>
+<td><p>+0.5 % / +1.0 %</p></td>
+<td><p>+0.1 % / +0.5 %</p></td>
+<td><p>−0.9 % / −1.2 %</p></td>
+</tr>
+<tr class="row-even"><td><p>Fairbanks, AK (8, subarctic)</p></td>
+<td><p>7,441 (2,926)</p></td>
+<td><p>2.79 / 2.89</p></td>
+<td><p>+1.4 % / +4.2 %</p></td>
+<td><p>+0.6 % / +2.0 %</p></td>
+<td><p>−2.2 % / −2.1 %</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Within a site and a reading, a band of 0 or 6 K moves a season’s electricity
+by −2.2 to +2.0 % against the default, and dropping the band (the fixed losses
+in any air below 5 °C, with this model’s load term and transition) by 0.5 to
+4.2 %. The reading of the weather file’s humidity moves it by as much: 1.2 %
+(Denver), 1.4 % (Helena) and 3.6 % (Fairbanks) at the default band.</p>
+<p>What the literature says about it. No measurement of capacity or COP against
+the excess of the frost point over a known coil temperature was found, so 3 K
+stays an assumption; what was found bears on where frosting begins. The
+frosting map of Zhu et al. (2015, <em>Applied Thermal Engineering</em> 90, 782–791)
+draws its condensing line, above which frost can form below 6 °C, at a
+relative humidity of 40 to 57.8 % (as reported by Zhang et al. 2018,
+<em>Energies</em> 11, 2642); the frost point reaches the coil of the correlation at
+48 % at 0 °C. The map grades the frosting region into mild, moderate and
+severe zones and gives no loss of capacity or COP across them. One
+variable-frequency vapour-injection unit in a severe cold region had a
+critical humidity of 80.60 % at 1 °C and 62.75 % at −26.5 °C, which its
+authors relate to the heating load (Wei et al. 2020, <em>Renewable Energy</em> 161,
+184–199; abstract only). And a ductless unit monitored in Fairbanks spent 8 to
+15 % of the heating run time defrosting in the temperature bins from −17.5 to
+−32.5 °C under its factory control, which also defrosts on a timer, while its
+authors saw it defrost before any significant frost had built up in their
+example below −20 °C (Munk et al. 2026, <em>Energies</em> 19, 733, Table 4 and
+Figure 1). The correction here is that of a demand defrost: a unit that
+defrosts on a timer loses more in dry air than this model says, with or
+without the band.</p>
 <p>What it leaves out: the room is not cooled in time during a defrost — its
 effect is in the mean.
 <code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code> reports the same mean

@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="conditions a building zone (heating + cooling) rather than charging a DHW tank. The refrigerant cycle and outdoor-coil source side are shared with the air-source boiler family; what differs is the ..." />
 
-    <meta property="article:modified_time" content="2026-11-29T00:48:54+00:00" />
+    <meta property="article:modified_time" content="2026-11-29T01:33:27+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -1128,7 +1128,9 @@ be met by the mean, so the cycle is solved frost-free at
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> is the mean delivered heat — the request, unless the larger
 frost-free duty runs into the capacity ceiling, in which case the shortfall
-is in <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>. Frost lowers the ceiling by the capacity multiplier.</p></li>
+is in <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>. The ceiling under frost is the frost-free ceiling
+times the capacity multiplier of the duty the unit runs there
+(<a class="reference internal" href="#ashp-frost-load"><span class="std std-ref">part load</span></a>), less <code class="docutils literal notranslate"><span class="pre">Q_defrost</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">defrost_fraction</span> <span class="pre">[-]</span></code> is <code class="docutils literal notranslate"><span class="pre">t_frac</span></code>; <code class="docutils literal notranslate"><span class="pre">frost_capacity_factor</span> <span class="pre">[-]</span></code> and
 <code class="docutils literal notranslate"><span class="pre">frost_power_factor</span> <span class="pre">[-]</span></code> are the two multipliers.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span></code> is the frost-free compressor power times <code class="docutils literal notranslate"><span class="pre">power</span> <span class="pre">multiplier</span> <span class="pre">+</span>
@@ -1263,7 +1265,12 @@ difference shrinks (10.1 K at 8.3 °C, 5.9 K at −15 °C). A unit that delivers
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">DefrostModel(load_weighted=False)</span></code> is the rated-load correction at every load. A unit that
 cycles below its minimum capacity is loaded by what the running machine
-delivers. What the load term assumes: the air flow over the coil does not
+delivers, and so is one held at its capacity ceiling: the frost of a request
+the unit cannot meet is that of the ceiling duty, whatever was asked, so
+requests above what the ceiling delivers get the same row. (Without the
+frost-point band, or with one of zero, a request just under that keeps its
+own state: there the mean a duty delivers can fall with the duty, and a row
+does not report more than was asked.) What the load term assumes: the air flow over the coil does not
 follow the load — a unit that slows its outdoor fan with the compressor has a
 colder coil than this, so the part-load frost here is a lower bound.</p>
 <p>The outdoor humidity is an optional input: <code class="docutils literal notranslate"><span class="pre">analyze_steady(...,</span> <span class="pre">RH_out=0.7)</span></code>
@@ -1386,7 +1393,8 @@ step is reached only with a higher <code class="docutils literal notranslate"><s
 <p>What it leaves out: the room is not cooled in time during a defrost — its
 effect is in the mean.
 <code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code> reports the same mean
-ceiling, with the frost-free one as <code class="docutils literal notranslate"><span class="pre">Q_max_frost_free</span> <span class="pre">[W]</span></code>.</p>
+ceiling, with the frost-free one as <code class="docutils literal notranslate"><span class="pre">Q_max_frost_free</span> <span class="pre">[W]</span></code>: what the unit
+delivers flat out.</p>
 </section>
 <section id="a-request-on-the-room-s-sensible-load">
 <h2>A request on the room’s sensible load<a class="headerlink" href="#a-request-on-the-room-s-sensible-load" title="Link to this heading">¶</a></h2>
@@ -2130,8 +2138,14 @@ temperature at the critical point; <a class="reference internal" href="#tmhp.air
 settle on that edge) and <code class="docutils literal notranslate"><span class="pre">&quot;infeasible&quot;</span></code> when no duty has an
 operating point.</p>
 <p>In heating with a frosting outdoor coil the ceiling, the input and
-the COP are the mean over frosting and defrost – what
-<a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady" title="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a> delivers there – and
+the COP are the mean over frosting and defrost – the heat is
+what <a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady" title="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a> delivers there (where a coil sets
+the ceiling it goes on to pick the point of least input at that
+duty, a little below the input reported here), with the frost of
+the coil at the ceiling duty: a ceiling below what the
+coil-temperature correlation’s unit delivers at <code class="docutils literal notranslate"><span class="pre">T0</span></code> (an
+envelope limit, a small speed range) is a part-loaded coil, with
+less frost than the rated-load correction or none – and
 <code class="docutils literal notranslate"><span class="pre">Q_max_frost_free</span> <span class="pre">[W]</span></code> is the frost-free ceiling they come from
 (<code class="docutils literal notranslate"><span class="pre">defrost_fraction</span> <span class="pre">[-]</span></code> &gt; 0). Otherwise the two are equal.</p>
 <p><code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> is the refrigerant-side coil heat, as

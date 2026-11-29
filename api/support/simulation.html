@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Per-step state, energy / exergy helpers, and the stdout summary tables emitted at the end of a dynamic run. Per-step dynamic context: Shared dynamic simulation context and control helpers. Provides..." />
 
-    <meta property="article:modified_time" content="2026-11-29T00:48:54+00:00" />
+    <meta property="article:modified_time" content="2026-11-29T01:33:27+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -226,6 +226,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.defrost.T_OUT_MAX_DEFROST_C"><code class="docutils literal notranslate"><span class="pre">T_OUT_MAX_DEFROST_C</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.FROST_TRANSITION_K"><code class="docutils literal notranslate"><span class="pre">FROST_TRANSITION_K</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.FROST_POINT_BAND_K"><code class="docutils literal notranslate"><span class="pre">FROST_POINT_BAND_K</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.defrost.LOAD_RATIO_ATOL"><code class="docutils literal notranslate"><span class="pre">LOAD_RATIO_ATOL</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.RH_OUT_DEFAULT"><code class="docutils literal notranslate"><span class="pre">RH_OUT_DEFAULT</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.T_RATING_HEATING_C"><code class="docutils literal notranslate"><span class="pre">T_RATING_HEATING_C</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.DEFROST_FRACTION_KEY"><code class="docutils literal notranslate"><span class="pre">DEFROST_FRACTION_KEY</span></code></a></li>
@@ -4002,7 +4003,11 @@ more than the correlation says. Against the nameplate alone, a unit delivering
 part-loaded. The ratio depends on the correction it gives (the duty is the
 request over the capacity multiplier), so the two are solved together
 (<a class="reference internal" href="#tmhp.defrost.DefrostModel.frost_state_at_duty" title="tmhp.defrost.DefrostModel.frost_state_at_duty"><code class="xref py py-meth docutils literal notranslate"><span class="pre">DefrostModel.frost_state_at_duty()</span></code></a>); a unit cycling on its speed floor
-is loaded by what the running machine delivers.</p>
+is loaded by what the running machine delivers, and so is one held at its
+capacity ceiling: the frost of a request the unit cannot meet is that of the
+ceiling duty, not of the request (the models keep the request’s state where
+the ceiling’s would deliver more than was asked, which takes a frost-point
+band of zero or none).</p>
 <p><em>The frost drive.</em> The humidity ratio the air can leave on the coil as frost
 – what it holds, up to saturation at 0 degC, less saturation at the coil
 temperature (a coil at or above 0 degC counts as 0 degC: it collects water,
@@ -4085,6 +4090,15 @@ it: it is the width of the temperature onset above (<a class="reference internal
 and it keeps the rating conditions that give a wet bulb (EN 14511 A2, A-7;
 AHRI 210/240 H2) and the default humidity down to -20 degC at the full
 correction. See “Air too dry to frost the coil” in the module docstring.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.defrost.LOAD_RATIO_ATOL">
+<span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">LOAD_RATIO_ATOL</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1e-09</span></span><a class="headerlink" href="#tmhp.defrost.LOAD_RATIO_ATOL" title="Link to this definition">¶</a></dt>
+<dd><p>Two load ratios closer than this are the same load [-]. Not a physical
+constant: <a class="reference internal" href="#tmhp.defrost.DefrostModel.frost_state_at_duty" title="tmhp.defrost.DefrostModel.frost_state_at_duty"><code class="xref py py-meth docutils literal notranslate"><span class="pre">DefrostModel.frost_state_at_duty()</span></code></a> finds its ratio to
+1e-12, and a duty read back from a solved row differs from the one asked
+for in its last digits.</p>
 </dd></dl>
 
 <dl class="py data">

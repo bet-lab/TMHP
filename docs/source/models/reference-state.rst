@@ -181,6 +181,11 @@ An error saying that no finite balance could be bracketed reports that search
 limitation; it does not prove that every possible custom-fit state is physically
 infeasible. Declare the supported speed interval or supply an explicit rated
 speed and refrigerant mass flow when such a fit requires a narrower search.
+When every speed the heating search sampled gives a finite balance and all of
+them deliver more, or all less, than the rated capacity, the error says that
+instead (the rated capacity "was not reached at any of the N speeds sampled",
+with the smallest or largest duty sampled); the same caveat applies to a
+custom fit.
 
 When it fails
 =============

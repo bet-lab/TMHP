@@ -176,17 +176,20 @@ At a fixed fan volume flow, cold outdoor air therefore carries more heat
 capacity than the 15 °C standard air earlier releases assumed at every
 temperature (1.225 kg/m³): 16 % more at −25 °C, 6.5 % less at 35 °C. Room air
 is 2 to 5 % lighter than that standard air (20 to 30 °C). For the default unit
-against those releases:
+against the same model with that standard air on both coils (measured on the
+default compressor maps, ``ossorio-r290-te-2026-11-21``):
 
-- **Heating.** The outdoor coil gains air mass in the cold (the evaporating
-  temperature is 0.1 K higher below 0 °C) and the indoor coil loses 1.7 % at a
-  20 °C room (the condensing temperature is 0.1 to 0.2 K higher). The two
-  nearly cancel: the COP is 0.3 % lower at 7 °C / 20 °C at nameplate capacity
-  and within 0.2 % at half load down to −15 °C.
+- **Heating.** The outdoor coil gains air mass in the cold (below 0 °C the
+  evaporating temperature is 0.2 to 0.3 K higher at nameplate capacity,
+  0.15 K at half load) and the indoor coil loses 1.7 % at a 20 °C room (the
+  condensing temperature is 0.2 to 0.25 K higher at nameplate capacity, about
+  0.1 K at half load). The two nearly cancel: the COP is 0.1 % lower at
+  7 °C / 20 °C at nameplate capacity and at most 0.4 % higher down to −15 °C,
+  at nameplate capacity or half load.
 - **Cooling.** Both coils move warm, lighter air. At 35 °C outdoors and a
   27 °C room the evaporating temperature at nameplate capacity is 0.5 K lower
-  and the COP 1.9 % lower (1.3 % at half load); at a 30 °C room the COP at
-  nameplate capacity is up to 4 % lower.
+  and the COP 2.7 % lower (1.7 % at half load); at a 30 °C room the COP at
+  nameplate capacity is 3.0 % lower, 3.5 % at 45 °C outdoors.
 - **Ceiling.** The largest duty the indoor coil carries inside the approach
   bounds (``dT_approach_bounds``) falls with the room-air density, by 1.3 % at
   a 20 °C room. It is the heating ceiling of the default unit in mild
@@ -204,8 +207,8 @@ flow (``UA_rated * (dV / dV_ref) ** n``), and the fan power follows its curve
 in the volume flow at the rated static pressure. The fan laws give a pressure
 rise, and so a fan power, proportional to the air density at a fixed volume
 flow; that is not applied. Applied, it would add 16 % to the outdoor fan's
-power at −25 °C, which is 0.5 to 0.7 % of the total input (1.2 % at most), and
-take 0.3 to 0.4 % off the total input at 35 °C. Humidity is left out — per cubic metre moist air
+power at −25 °C, which is 0.35 to 0.52 % of the total input, and
+take 0.34 to 0.42 % off the total input at 35 °C. Humidity is left out — per cubic metre moist air
 carries 0.2 to 0.4 % more sensible heat capacity than dry air at room and
 summer conditions — and so is altitude (one standard atmosphere; 18 % less
 density at 1 600 m).

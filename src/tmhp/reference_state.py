@@ -410,6 +410,23 @@ def _solve(
             )
         return ReferenceStateError(message)
 
+    def unreachable_rated_capacity(side: int, duties: list[float], n_speeds: int) -> ReferenceStateError:
+        """Every sampled speed delivers more (``side > 0``) or less (``side < 0``) than the rated capacity.
+
+        Stated as what the samples show: a caller's fit with a narrow valid
+        domain can still close between them (see the module docstring).
+        """
+        seen = (
+            f"more than that (at least {min(duties):.0f} W)"
+            if side > 0
+            else f"less than that (at most {max(duties):.0f} W)"
+        )
+        return ReferenceStateError(
+            f"hp_capacity={Q_rated:g} W at {condition.standard} was not reached at any of the {n_speeds} speeds "
+            f"sampled inside rps_min={rps_min:g} .. rps_max={rps_max:g}: the condenser delivers {seen} at each "
+            f"(V_cmp_ref={V_cmp_ref:.4g} m3/rev); supply V_cmp_ref or rps_rated consistent with the machine"
+        )
+
     cycle_properties: dict[float, dict[str, Any]] = {}
 
     def cycle(Q_other: float, rps_fixed: float | None = None, *, evaporator_only: bool = False) -> dict[str, Any]:
@@ -499,6 +516,10 @@ def _solve(
         # condenser duty increases from rps_min. This also retains reference
         # solutions on the descending mass-flow branch of a caller's fit.
         speed_states: dict[float, dict[str, Any]] = {}
+        # Per sampled speed with a finite balance: +1 if the condenser there
+        # delivers more than the rated capacity, -1 if less.
+        speed_verdicts: dict[float, int] = {}
+        sampled_speeds: set[float] = set()
 
         def at_speed(rps: float) -> dict[str, Any]:
             if rps in speed_states:
@@ -514,7 +535,11 @@ def _solve(
             return state
 
         def heating_balance(rps: float) -> float:
-            return float(at_speed(rps)["Q_cond"]) - Q_rated
+            sampled_speeds.add(rps)
+            residual = float(at_speed(rps)["Q_cond"]) - Q_rated
+            if math.isfinite(residual) and residual != 0:
+                speed_verdicts[rps] = 1 if residual > 0 else -1
+            return residual
 
         # The rated condensing temperature is fixed by the rated duty: refuse a
         # supercritical one here, with its reason, rather than as a speed
@@ -525,6 +550,13 @@ def _solve(
         try:
             bracket = _evaluable_bracket(heating_balance, rps_min, rps_max)
         except ReferenceStateError as exc:
+            verdicts = {speed_verdicts[rps] for rps in sampled_speeds if rps in speed_verdicts}
+            if sampled_speeds and sampled_speeds <= speed_verdicts.keys() and len(verdicts) == 1:
+                # Every sampled speed has a finite balance, all on the same
+                # side: report that, not a failed bracket, which reads like an
+                # unphysical state.
+                duties = [float(speed_states[rps]["Q_cond"]) for rps in sampled_speeds]
+                raise unreachable_rated_capacity(verdicts.pop(), duties, len(sampled_speeds)) from exc
             raise ReferenceStateError(
                 f"hp_capacity={Q_rated:g} W could not bracket a finite reference balance inside rps_min={rps_min:g} "
                 f".. rps_max={rps_max:g} at {condition.standard} ({exc})"
@@ -591,6 +623,7 @@ def _evaluable_bracket(
     """
     last: ValueError | None = None
     samples: dict[float, float | None] = {}
+    all_evaluable = True
     if endpoints_first:
         # Prime the endpoint evaluations but still check adjacent points:
         # opposite endpoint signs can span an invalid interior domain.
@@ -622,6 +655,7 @@ def _evaluable_bracket(
                     samples[fraction] = None
             value = samples[fraction]
             if value is None:
+                all_evaluable = False
                 previous = None
                 continue
             any_evaluable = True
@@ -632,9 +666,28 @@ def _evaluable_bracket(
             previous = candidate, value
     if not any_evaluable and isinstance(last, ReferenceStateError):
         raise last
+    if all_evaluable and samples:
+        # Every sample finite and none zero or of the other sign.
+        sign = 1 if next(value for value in samples.values() if value is not None) > 0 else -1
+        # The same message as below: only the heating speed search reads the sign.
+        raise _OneSignedBalance(
+            f"could not bracket a finite energy balance in the reference interval [{lo:g}, {hi:g}] ({last})", sign
+        )
     raise ReferenceStateError(
         f"could not bracket a finite energy balance in the reference interval [{lo:g}, {hi:g}] ({last})"
     )
+
+
+class _OneSignedBalance(ReferenceStateError):
+    """Every sample of a reference balance is finite and of one sign (``sign``: +1 or -1)."""
+
+    def __init__(self, message: str, sign: int):
+        super().__init__(message)
+        self._message = message
+        self.sign = sign
+
+    def __reduce__(self):
+        return type(self), (self._message, self.sign)
 
 
 def _root_in_bracket(f: Callable[[float], float], bracket: tuple[float, float], scale: float) -> float:

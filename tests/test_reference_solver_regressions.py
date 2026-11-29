@@ -1,15 +1,18 @@
 """Invalid numerical trials must not hide valid states or certify false closure."""
 
 import math
+import pickle
+import re
+import warnings
 from types import SimpleNamespace
 
 import pytest
 from validation.coefficients.recorded_maps import recorded_efficiencies
 
-from tmhp import AirSourceHeatPump, GroundSourceHeatPumpBoiler, WaterSourceHeatPumpBoiler
+from tmhp import AirSourceHeatPump, AirSourceHeatPumpBoiler, GroundSourceHeatPumpBoiler, WaterSourceHeatPumpBoiler
 from tmhp.air_source_heat_pump import OBJ_INFEASIBLE
 from tmhp.compressor_envelope import RATED_SPEED_SEARCH_MAX
-from tmhp.reference_state import ReferenceStateError, _evaluable_bracket, _root_in_bracket
+from tmhp.reference_state import ReferenceStateError, _evaluable_bracket, _OneSignedBalance, _root_in_bracket
 
 
 def test_disconnected_valid_energy_balances_do_not_share_a_bracket():
@@ -28,6 +31,41 @@ def test_disconnected_valid_energy_balances_do_not_share_a_bracket():
 def test_nonfinite_residuals_cannot_certify_a_reference_balance(unavailable):
     with pytest.raises(ReferenceStateError, match="could not bracket a finite"):
         _evaluable_bracket(lambda _: unavailable, 15, 150, endpoints_first=True)
+
+
+@pytest.mark.parametrize("sign", [1.0, -1.0])
+def test_one_signed_finite_balance_is_told_apart_from_an_unevaluable_one(sign):
+    with pytest.raises(_OneSignedBalance) as excinfo:
+        _evaluable_bracket(lambda x: sign * (1.0 + x), 15, 150)
+    assert excinfo.value.sign == sign
+    revived = pickle.loads(pickle.dumps(excinfo.value))
+    assert (type(revived), str(revived), revived.sign) == (type(excinfo.value), str(excinfo.value), sign)
+    # Its message is the generic one: other callers (cooling, source boilers) report as before.
+    assert str(excinfo.value) == (
+        "reference_capacity_inconsistent: could not bracket a finite energy balance in the reference interval "
+        "[15, 150] (None)"
+    )
+
+
+def test_rated_capacity_outside_the_speed_range_is_named_as_such():
+    """Issue #249: finite balances of one sign over the speed range are not a failed bracket.
+
+    A displacement too small for the capacity: the condenser falls short at every
+    sampled speed. (Too large, the library maps fail the evaporator balance first
+    at every speed, which stays the generic message.)
+    """
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        with pytest.raises(ReferenceStateError) as excinfo:
+            AirSourceHeatPumpBoiler(V_cmp_ref=2e-6)
+    message = str(excinfo.value)
+    assert re.match(
+        r"reference_capacity_inconsistent: hp_capacity=15000 W at EN 14511-2:2022 A7/W55 .* was not reached at any of "
+        r"the \d+ speeds sampled inside rps_min=15 \.\. rps_max=150: the condenser delivers less than that "
+        r"\(at most \d+ W\) at each \(V_cmp_ref=2e-06 m3/rev\); supply V_cmp_ref or rps_rated consistent with the machine$",
+        message,
+    ), message
+    assert "could not bracket" not in message
 
 
 def test_default_raw_fit_reference_closes_despite_decreasing_low_speed_condenser_duty():

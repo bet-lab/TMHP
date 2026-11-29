@@ -52,7 +52,8 @@ def test_each_map_has_the_pressure_ratio_basis_of_247():
     """eta_v and f_loss are quadratic in PR, eta_ov cubic in ln PR; T_e in eta_v and eta_ov only (#247)."""
     pr = ("1", "PR", "PR^2", "N", "N^2", "N PR")
     ln_pr = ("1", "ln PR", "(ln PR)^2", "(ln PR)^3", "N", "N^2", "N ln PR")
-    assert ce.MAP_TERMS == {"eta_v": (*pr, "T_e"), "f_loss": pr, "eta_ov": (*ln_pr, "T_e")}
+    expected = {"eta_v": (*pr, "T_e"), "f_loss": pr, "eta_ov": (*ln_pr, "T_e")}
+    assert expected == ce.MAP_TERMS
     for quantity, terms in ce.MAP_TERMS.items():
         assert len(ce.MAP_COEFFICIENTS[quantity]) == len(terms)
 

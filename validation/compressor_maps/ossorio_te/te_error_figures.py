@@ -49,7 +49,10 @@ def _fits(points: pd.DataFrame) -> dict:
         y = points[q].to_numpy()
         res = {}
         b = PR_BASIS[q]
-        for key, a in (("2d", basis(points.PR, points.N_rps, None, b)), ("te", basis(points.PR, points.N_rps, points.T_evap_C, b))):
+        for key, a in (
+            ("2d", basis(points.PR, points.N_rps, None, b)),
+            ("te", basis(points.PR, points.N_rps, points.T_evap_C, b)),
+        ):
             c = np.linalg.lstsq(a, y, rcond=None)[0]
             cv = np.empty_like(y)
             for k in range(FOLDS):

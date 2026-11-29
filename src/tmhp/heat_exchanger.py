@@ -233,6 +233,45 @@ def resolve_fan_flow_limits(
     return minimum, maximum
 
 
+#: Rated fan pressure rise [Pa] when neither it nor the rated fan power is given.
+DEFAULT_FAN_PRESSURE_PA = 60.0
+#: Fan (and motor) efficiency [-] when neither it nor the rated fan power is given.
+DEFAULT_FAN_EFFICIENCY = 0.6
+
+
+def resolve_fan_rated_power(
+    flow_rated: float,
+    power: float | None,
+    pressure: float | None,
+    efficiency: float | None,
+    *,
+    names: tuple[str, str, str],
+) -> tuple[float, float | None, float | None]:
+    """Electric power of a fan at its rated (largest) air flow [W], and the pressure and efficiency behind it.
+
+    A given ``power`` is used as given (a catalogue fan power): the pressure
+    and efficiency are then ``None``. Otherwise the power is
+    ``flow_rated * pressure / efficiency``, with :data:`DEFAULT_FAN_PRESSURE_PA`
+    and :data:`DEFAULT_FAN_EFFICIENCY` for the one not given. Both ways at once
+    are refused: the two would give two rated powers. ``names`` are the
+    caller's argument names of the power, the pressure and the efficiency.
+    """
+    power_name, pressure_name, efficiency_name = names
+    if power is not None:
+        given = [
+            name for name, value in ((pressure_name, pressure), (efficiency_name, efficiency)) if value is not None
+        ]
+        if given:
+            raise ValueError(
+                f"Give the rated fan power {power_name} or the fan pressure and efficiency "
+                f"({pressure_name}, {efficiency_name}), not both: {', '.join(given)} given with {power_name}"
+            )
+        return float(power), None, None
+    pressure = DEFAULT_FAN_PRESSURE_PA if pressure is None else pressure
+    efficiency = DEFAULT_FAN_EFFICIENCY if efficiency is None else efficiency
+    return flow_rated * pressure / efficiency, pressure, efficiency
+
+
 def resolve_air_density(rho_air: float | str | None, T_a_in_C: float, P: float = P0_PA) -> float:
     """Density of the air an air coil's fan moves [kg/m³].
 

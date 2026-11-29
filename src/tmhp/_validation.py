@@ -384,6 +384,7 @@ _AIR_FAN = {
     "A_cross_ou": "pos",
     "eta_fan_rated": "eff",
     "eta_ou_fan_design": "eff",
+    "E_fan_rated": "pos",
 }
 _INDOOR_FAN = {
     "dV_iu_fan_a_rated": "pos",
@@ -394,6 +395,7 @@ _INDOOR_FAN = {
     "A_cross_iu": "pos",
     "eta_iu_fan_rated": "eff",
     "eta_iu_fan_design": "eff",
+    "E_iu_fan_rated": "pos",
 }
 _OUTDOOR_FAN_SPACE = {
     "dV_ou_fan_a_rated": "pos",
@@ -403,6 +405,7 @@ _OUTDOOR_FAN_SPACE = {
     "A_cross_ou": "pos",
     "eta_ou_fan_rated": "eff",
     "eta_ou_fan_design": "eff",
+    "E_ou_fan_rated": "pos",
 }
 
 CTOR_SPECS: dict[str, dict[str, str]] = {

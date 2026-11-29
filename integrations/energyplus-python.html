@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP’s current EnergyPlus adapter exposes AirSourceHeatPumpBoiler as a PlantComponent:UserDefined surrogate. EnergyPlus still owns the plant loop, timestep, load dispatch, and storage-tank objects;..." />
 
-    <meta property="article:modified_time" content="2026-11-22T00:41:56+00:00" />
+    <meta property="article:modified_time" content="2026-11-29T00:48:54+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -349,9 +349,16 @@ correction automatically.</p>
 <p>The plugin reads only finite EnergyPlus boundary values before calling
 TMHP. Invalid required inputs are reported through <code class="docutils literal notranslate"><span class="pre">issue_severe()</span></code>, the plant
 component is driven to a safe off state, and the callback returns a
-non-zero status. A missing humidity handle, a read flagged by EnergyPlus, or an
-invalid humidity value triggers one warning per plugin instance. The solve then
-uses the model’s default humidity (84% for the standard frost correction).</p>
+non-zero status. The EPW format accepts relative humidity up to 110%, and
+EnergyPlus passes such readings on unclipped; the plugin uses a reading from
+100 to 110% as 100% (saturated air). A missing humidity handle, a read flagged
+by EnergyPlus, or any other humidity value (negative, above 110%, not finite)
+triggers one warning per plugin instance. The solve then uses the model’s
+default humidity (84% for the standard frost correction). The
+<code class="docutils literal notranslate"><span class="pre">TMHP_PLUGIN_LOG</span></code> file counts the zone timesteps with a heating dispatch
+(warmup days excluded) solved with the weather humidity, with a reading used
+as 100%, and with the default, so a run shows how much of it fell back to
+84%.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -390,7 +397,8 @@ temperature.</p></td>
 <tr class="row-odd"><td><p>EnergyPlus -&gt; TMHP</p></td>
 <td><p>Outdoor relative humidity</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Site</span> <span class="pre">Outdoor</span> <span class="pre">Air</span> <span class="pre">Relative</span> <span class="pre">Humidity</span></code> in percent, converted to the
-fraction <code class="docutils literal notranslate"><span class="pre">RH_out</span></code> for the frost correction.</p></td>
+fraction <code class="docutils literal notranslate"><span class="pre">RH_out</span></code> for the frost correction; 100 to 110% is used as
+100%.</p></td>
 </tr>
 <tr class="row-even"><td><p>TMHP -&gt; EnergyPlus</p></td>
 <td><p>Outlet temperature actuator</p></td>
@@ -456,7 +464,19 @@ in watts. Default <code class="docutils literal notranslate"><span class="pre">t
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TMHP_PLUGIN_LOG</span></code></p></td>
 <td><p>Optional path for per-call and convergence-tally logging. Each logged
 solve reports the humidity used by the model, or <code class="docutils literal notranslate"><span class="pre">default</span></code> when the
-plugin falls back to the model’s default.</p></td>
+plugin falls back to the model’s default. The tally line written every
+5,000 dispatched calls adds <code class="docutils literal notranslate"><span class="pre">outdoor_RH_timesteps</span></code>: the zone
+timesteps with a heating dispatch (warmup days excluded) solved with
+the weather humidity (<code class="docutils literal notranslate"><span class="pre">weather</span></code>), with a reading above 100% used as
+100% (<code class="docutils literal notranslate"><span class="pre">clipped_to_100</span></code>), and with the model default (<code class="docutils literal notranslate"><span class="pre">default</span></code>).
+The same counts for the whole run are written once more as an
+<code class="docutils literal notranslate"><span class="pre">[outdoor</span> <span class="pre">RH</span> <span class="pre">final]</span></code> line when the plugin’s Python interpreter shuts
+down: at the end of the run for the EnergyPlus command line, at the
+exit of the host program for a run started through the EnergyPlus
+Python API. The line names its run with a random id
+(<code class="docutils literal notranslate"><span class="pre">run</span> <span class="pre">&lt;12</span> <span class="pre">hex</span> <span class="pre">digits&gt;</span> <span class="pre">(pid</span> <span class="pre">&lt;process&gt;</span> <span class="pre">#&lt;n&gt;)</span></code>), so several runs in one
+process or appended to one log file can be told apart. A zone timestep in which any call fell back to the default
+counts as <code class="docutils literal notranslate"><span class="pre">default</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -519,7 +539,7 @@ prevents EnergyPlus tank state and FMU tank state from being mixed.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Nov 22, 2026
+  Last updated Nov 29, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

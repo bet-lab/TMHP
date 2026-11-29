@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP’s current FMU adapter wraps AirSourceHeatPumpBoiler as an FMI Co-Simulation component. The FMI master owns the communication schedule; the FMU owns the ASHPB reference dynamic state and advanc..." />
 
-    <meta property="article:modified_time" content="2026-11-28T23:40:58+00:00" />
+    <meta property="article:modified_time" content="2026-11-29T00:48:54+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -458,7 +458,8 @@ initial dependency set.</p>
 <tr class="row-odd"><td><p>Input</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">RH_out</span></code></p></td>
 <td><p>Outdoor relative humidity for the frost correction, as a fraction
-from 0 to 1. The start value <code class="docutils literal notranslate"><span class="pre">-1</span></code> uses the model default (84% for the
+from 0 to 1; a value above 1 up to 1.1 (the EPW limit of 110%) is used
+as 1. The start value <code class="docutils literal notranslate"><span class="pre">-1</span></code> uses the model default (84% for the
 standard frost correction). Leave the input at its start value when
 no weather humidity is available.</p></td>
 </tr>
@@ -537,7 +538,7 @@ logging is on: <code class="docutils literal notranslate"><span class="pre">logg
 <tbody>
 <tr class="row-even"><td><p>Unusable input or parameter value: non-finite <code class="docutils literal notranslate"><span class="pre">T0</span></code>, <code class="docutils literal notranslate"><span class="pre">T_sup_w</span></code> or
 <code class="docutils literal notranslate"><span class="pre">T_sur</span></code>, negative or non-finite <code class="docutils literal notranslate"><span class="pre">dhw_draw</span></code>, or <code class="docutils literal notranslate"><span class="pre">RH_out</span></code> outside
-0 to 1 that is not the start value <code class="docutils literal notranslate"><span class="pre">-1</span></code></p></td>
+0 to 1.1 that is not the start value <code class="docutils literal notranslate"><span class="pre">-1</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">fmi3Discard</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">fmi2Discard</span></code></p></td>
 </tr>
@@ -595,7 +596,7 @@ same schedule, especially <code class="docutils literal notranslate"><span class
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Nov 28, 2026
+  Last updated Nov 29, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

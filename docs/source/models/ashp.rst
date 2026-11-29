@@ -115,6 +115,20 @@ outdoor fan is the unit's own to control in either case, and the search slows
 it with the load as a controller does (0.61 to 0.43 m³/s from nameplate to
 half load in cooling).
 
+**Fan power.** Each fan draws its rated power at its rated (largest) flow and
+less along the fan curve below it. The rated power is the rated flow times
+``dP_*_fan_rated`` over ``eta_*_fan_rated`` (60 Pa and 0.6 when not given), or,
+where a catalogue gives the fan's power in watts, ``E_iu_fan_rated`` /
+``E_ou_fan_rated`` as given. A power and a pressure or efficiency for the same
+fan are refused: the two would give two rated powers. A motor rating
+("Fan Motor (W)") is the most the motor draws, at the largest external static
+pressure it is rated for, so as a rated power it is an upper bound.
+
+.. code-block:: python
+
+   # LG KSSJB481A indoor unit: 1,765 CFM, "Fan Motor (W) 400 x 1"
+   AirSourceHeatPump(dV_iu_fan_a_rated=0.833, E_iu_fan_rated=400.0, ...)
+
 For a seasonal figure of a unit whose fan setting is known, hold the fan
 there; where it is not, the model's figure is the favourable end of what the
 fan setting leaves open. A building simulation that knows the room airflow

@@ -4,6 +4,7 @@ import math
 import pickle
 import re
 import warnings
+from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
@@ -58,21 +59,45 @@ def test_one_signed_finite_balance_is_told_apart_from_an_unevaluable_one(sign):
     ("duty", "capacity", "above", "expected"),
     [
         (1173.4, 15000.0, False, "1174"),
-        (14999.6, 15000.0, False, "14999.6"),
-        (14999.99999, 15000.0, False, "14999.99999"),
+        # The exact float of 14999.6 is a hair above it, so the true upper bound is 14999.7.
+        (14999.6, 15000.0, False, "14999.7"),
+        (14999.99999, 15000.0, False, "14999.999991"),
         (15000.04, 15000.0, True, "15000.04"),
         (20602.3, 15000.0, True, "20602"),
         # A fractional rating: neither side may read past it once printed.
         (1234567.5, 1234567.8, False, "1234567.5"),
         (1234567.85, 1234567.8, True, "1234567.85"),
-        (15000.35, 15000.4, False, "15000.35"),
+        (15000.35, 15000.4, False, "15000.36"),
     ],
 )
 def test_reported_duty_bound_stays_on_its_side_of_the_rated_capacity(duty, capacity, above, expected):
-    text = _bound_between(duty, _exact_watts(capacity), above=above)
-    assert text == expected
-    printed, bound = float(_exact_watts(capacity)), float(text)
-    assert (bound <= duty and bound > printed) if above else (bound >= duty and bound < printed)
+    assert _bound_between(duty, _exact_watts(capacity), above=above) == expected
+
+
+@pytest.mark.parametrize(
+    ("duty", "capacity"),
+    [
+        # Floats next to each other, large, tiny and exponent-form ratings (Codex review, #249).
+        (1000.125, 1000.1250000000001),
+        (1000.1249999999995, 1000.1249999999994),
+        (1000.1250000000005, 1000.1250000000006),
+        (1.0000000000000002e20, 1e20),
+        (1.1e-14, 2e-14),
+        (2e30, 1e30),
+        (1e15 + 0.5, 1e15),
+        (0.0, 5e-324),
+    ],
+)
+def test_reported_duty_bound_is_true_and_reads_on_its_side_for_any_floats(duty, capacity):
+    above = duty > capacity
+    printed = _exact_watts(capacity)
+    assert float(printed) == capacity
+    text = _bound_between(duty, printed, above=above)
+    bound, exact = Decimal(text), Decimal(duty)
+    if above:
+        assert exact >= bound > Decimal(printed)
+    else:
+        assert exact <= bound < Decimal(printed)
 
 
 def test_rated_capacity_outside_the_speed_range_is_named_as_such():

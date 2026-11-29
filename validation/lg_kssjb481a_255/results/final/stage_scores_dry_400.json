@@ -1,6 +1,5 @@
 {
  "case": "dry_400",
- "rps_min": 15.0,
  "stages": [
   {
    "stage": "Default",
@@ -10,7 +9,8 @@
    "rmse_cv": 0.07381829279455179,
    "mape_cv": 0.056050702501223106,
    "rmse_cv_recorded": 0.07381829279455186,
-   "failed_fit": 0
+   "failed_fit": 0,
+   "rps_min": 15.0
   },
   {
    "stage": "L0",
@@ -20,7 +20,8 @@
    "rmse_cv": 0.07287119757710357,
    "mape_cv": 0.05839962121937732,
    "rmse_cv_recorded": 0.07287119757711234,
-   "failed_fit": 0
+   "failed_fit": 0,
+   "rps_min": 15.0
   },
   {
    "stage": "L1",
@@ -30,7 +31,8 @@
    "rmse_cv": 0.07047536129575661,
    "mape_cv": 0.050370007875614776,
    "rmse_cv_recorded": 0.07047536129587828,
-   "failed_fit": 0
+   "failed_fit": 0,
+   "rps_min": 15.0
   },
   {
    "stage": "M1",
@@ -40,7 +42,8 @@
    "rmse_cv": 0.06424921301002925,
    "mape_cv": 0.047712534174433364,
    "rmse_cv_recorded": 0.06424921301001738,
-   "failed_fit": 0
+   "failed_fit": 0,
+   "rps_min": 15.0
   },
   {
    "stage": "M2",
@@ -50,7 +53,8 @@
    "rmse_cv": 0.05958806248083851,
    "mape_cv": 0.04863336402749492,
    "rmse_cv_recorded": 0.05958806248083851,
-   "failed_fit": 0
+   "failed_fit": 0,
+   "rps_min": 15.0
   },
   {
    "stage": "M3",
@@ -60,7 +64,8 @@
    "rmse_cv": 0.05573483962564581,
    "mape_cv": 0.04671606867593281,
    "rmse_cv_recorded": 0.05573483962564552,
-   "failed_fit": 0
+   "failed_fit": 0,
+   "rps_min": 15.0
   },
   {
    "stage": "S1",
@@ -70,7 +75,8 @@
    "rmse_cv": 0.07135065980022089,
    "mape_cv": 0.05939577691827614,
    "rmse_cv_recorded": 0.07135065980022048,
-   "failed_fit": 0
+   "failed_fit": 0,
+   "rps_min": 15.0
   },
   {
    "stage": "S2",
@@ -80,7 +86,8 @@
    "rmse_cv": 0.07129740157870433,
    "mape_cv": 0.059433788204595425,
    "rmse_cv_recorded": 0.07129740157837905,
-   "failed_fit": 0
+   "failed_fit": 0,
+   "rps_min": 15.0
   },
   {
    "stage": "S3",
@@ -90,7 +97,8 @@
    "rmse_cv": 0.07120995988638634,
    "mape_cv": 0.060029136076753614,
    "rmse_cv_recorded": 0.07120995988678464,
-   "failed_fit": 0
+   "failed_fit": 0,
+   "rps_min": 15.0
   }
  ]
 }

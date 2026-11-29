@@ -93,14 +93,22 @@ ALL_STAGES = (
 
 
 def every_stage(case: str = "dry_400") -> None:
-    """Fit and cross-validate every stage on the 168 points regardless of adoption (what the rule leaves out)."""
-    ev = F.Evaluator(CAT, CASES[case])
+    """Fit and cross-validate every stage on the 168 points regardless of adoption (what the rule leaves out).
+
+    The speed floor is written into each record's setting, so :func:`stage_scores` reruns at the same floor.
+    """
+    from dataclasses import asdict
+
+    from .unit import EQUIPMENT_SPEC
+
+    ev = F.Evaluator(CAT, F.Setting(**{**asdict(CASES[case]), "rps_min": EQUIPMENT_SPEC["rps_min"]}))
     rec = F.run_stages(ev, CLEAN, stages=ALL_STAGES, fit_after_reject=True, cv_after_reject=True)
     save(f"every_stage_{case}", {"case": case, "stages": [r.as_dict() for r in rec]})
 
 
-#: The every-stage record (``every``) was run before ``rps_min`` became 10 in unit.py, at the
-#: library default 15 rev/s. Its scores are reproduced at that speed: the default map gives the
+#: Speed floor of an every-stage record without one: the committed record (``every``) was run
+#: before ``rps_min`` became 10 in unit.py, at the library default 15 rev/s, and its setting does
+#: not name the floor. Its scores are reproduced at that speed: the default map gives the
 #: same 168 results at 10 and 15, but with M2's map the lower floor changes the solver's
 #: optimum at 5 heating points (-20 / -17.8 degC) and leaves them short of the requested
 #: capacity (``capacity_short``); at 15 all 168 points solve.
@@ -134,7 +142,8 @@ def stage_scores(case: str = "dry_400", only: tuple[str, ...] = ()) -> None:
             out.append(earlier[r["stage"]])
             continue
         params = Params(**r["params"])
-        st = F.Setting(**{**r["extra"]["setting"], "rps_min": RECORD_RPS_MIN})
+        recorded = r["extra"]["setting"]
+        st = F.Setting(**{**recorded, "rps_min": recorded.get("rps_min") or RECORD_RPS_MIN})
         e = ev(params, st)
         ok = e.ok[CLEAN]
         rel = e.cop[CLEAN] / target[CLEAN] - 1.0
@@ -155,6 +164,7 @@ def stage_scores(case: str = "dry_400", only: tuple[str, ...] = ()) -> None:
             "rmse_cv": rmse_cv,
             "mape_cv": mape_cv,
             "rmse_cv_recorded": r["rmse_cv"],
+            "rps_min": st.rps_min,
             "failed_fit": int((~ok).sum()),
         }
         out.append(row)
@@ -163,7 +173,7 @@ def stage_scores(case: str = "dry_400", only: tuple[str, ...] = ()) -> None:
             f"(recorded {r['rmse_cv']:.4f}) failed {row['failed_fit']}",
             flush=True,
         )
-    save(f"stage_scores_{case}", {"case": case, "rps_min": RECORD_RPS_MIN, "stages": out})
+    save(f"stage_scores_{case}", {"case": case, "stages": out})
 
 
 def figures(case: str = "dry_400") -> None:

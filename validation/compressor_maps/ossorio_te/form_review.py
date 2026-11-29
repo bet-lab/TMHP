@@ -26,10 +26,13 @@ import pandas as pd  # noqa: E402
 from matplotlib.path import Path as MPath  # noqa: E402
 from scripts.visualization._dmpl_common import HAIRLINE, apply_style, finalize  # noqa: E402
 
-from validation.compressor_maps.ossorio_te.fit import ARCHIVE  # noqa: E402
+from validation.compressor_maps.ossorio_te.fit import REPO_ROOT  # noqa: E402
 from validation.compressor_maps.ossorio_te.form_compare import OUT, design, score  # noqa: E402
 
 apply_style("scientific", svg_fonttype=None)
+
+#: The archive the #247 comparison read (the ln PR maps it compared against); its 134 points equal the later ones.
+ARCHIVE = REPO_ROOT / "validation" / "coefficients" / "ossorio-r290-te-2026-11-21"
 
 # ── config ─────────────────────────────────────────────────────────────
 SIZE_ERRORS = ("17cm", "6.4cm")

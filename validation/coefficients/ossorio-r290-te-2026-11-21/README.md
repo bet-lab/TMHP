@@ -1,5 +1,10 @@
 # Default compressor efficiency maps: Ossorio R290 scroll, PR / N / T_e (2026-11-21)
 
+> **Replaced on 2026-11-30 by `ossorio-r290-2026-11-30/`** (#247): `eta_v` and `f_loss` became quadratics in PR,
+> `eta_ov` is unchanged. This folder is kept as a record and for the comparison that chose the axes
+> (`comparison/`). `validation/compressor_maps/ossorio_te/` now writes the newer folder; the commands below
+> reproduce this one at the commit that made it.
+
 The library's default compressor efficiency models (`src/tmhp/compressor_efficiency.py`,
 `COEFFICIENT_VERSION = "ossorio-r290-te-2026-11-21"`). They replace the type-specific semi-empirical
 models of `semi-empirical-2026-11-15/` (#217). The axes were chosen in #218. BITZER data are not used.

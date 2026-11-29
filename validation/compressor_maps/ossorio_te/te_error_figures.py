@@ -2,7 +2,8 @@
 
 The PR-N map leaves part of each measured point unexplained (the marker-against-background difference of
 figures/map_heatmaps.png). te_error_parity puts the measured efficiency against the map, with and without the T_e
-term, on the same 134 points and the same 7-term PR-N form (validation/compressor_maps/ossorio_te/fit.py), coloured
+term, on the same 134 points and the PR-N form of each map (fit.py: PR quadratic for eta_v and f_loss, ln PR cubic
+for eta_ov), coloured
 by T_e, with RMSE and MAPE in each panel. The script also prints the 10-fold CV RMSE (folds of fit.py) and the F test
 of the one added term, for eta_ov, eta_v and f_loss (the table in the archive README).
 
@@ -22,7 +23,7 @@ from scipy import stats  # noqa: E402
 from scripts.visualization._dmpl_common import HAIRLINE, finalize  # noqa: E402
 
 from validation.compressor_maps.ossorio_te import figures as base  # noqa: E402  (applies the scientific preset)
-from validation.compressor_maps.ossorio_te.fit import ARCHIVE, FOLDS, SEED, basis  # noqa: E402
+from validation.compressor_maps.ossorio_te.fit import ARCHIVE, FOLDS, PR_BASIS, SEED, basis  # noqa: E402
 
 # ╔══════════════════════════════════════════════════════════════════╗
 # ║  커스텀 계수 설정                                                 ║
@@ -47,7 +48,8 @@ def _fits(points: pd.DataFrame) -> dict:
     for q in QUANTITIES:
         y = points[q].to_numpy()
         res = {}
-        for key, a in (("2d", basis(points.PR, points.N_rps)), ("te", basis(points.PR, points.N_rps, points.T_evap_C))):
+        b = PR_BASIS[q]
+        for key, a in (("2d", basis(points.PR, points.N_rps, None, b)), ("te", basis(points.PR, points.N_rps, points.T_evap_C, b))):
             c = np.linalg.lstsq(a, y, rcond=None)[0]
             cv = np.empty_like(y)
             for k in range(FOLDS):

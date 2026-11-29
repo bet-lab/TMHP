@@ -104,7 +104,7 @@ questions, and the set mixes rating standards (EN 14511 and AHRI 210/240) that
 define COP differently, so each family is reported on its own and nothing is
 pooled across standards. The two held catalogues are run and written but never
 enter a headline. The compressor efficiencies are the shipped
-``ossorio-r290-te-2026-11-21`` maps (:doc:`defaults`), the same for every
+``ossorio-r290-2026-11-30`` maps (:doc:`defaults`), the same for every
 unit, applied unchanged, inside the compressor operating envelope
 (:doc:`/developer/reference-operating-limits`). Three properties of those
 maps are read with every figure below:

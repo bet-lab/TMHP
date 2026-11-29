@@ -90,11 +90,12 @@ Summary
         (7.2 / 54.4 °C)
       - ``default_inputs.compressor_displacement``
     * - Compressor efficiencies (volumetric, isentropic, electro-mechanical)
-      - Three maps of one compressor, version ``ossorio-r290-te-2026-11-21``:
+      - Three maps of one compressor, version ``ossorio-r290-2026-11-30``:
         :math:`\eta_v`, :math:`\eta_{ov}` and :math:`f_{loss}`, polynomials
-        in ``ln PR``, the speed ``N`` in rev/s and (for :math:`\eta_v` and
-        :math:`\eta_{ov}`) the evaporating temperature ``T_e`` in °C, both
-        as they are. ``eta_cmp_vol`` is :math:`\eta_v`,
+        in the pressure ratio (quadratic in ``PR`` for :math:`\eta_v` and
+        :math:`f_{loss}`, cubic in ``ln PR`` for :math:`\eta_{ov}`), the
+        speed ``N`` in rev/s and (for :math:`\eta_v` and :math:`\eta_{ov}`)
+        the evaporating temperature ``T_e`` in °C, both as they are. ``eta_cmp_vol`` is :math:`\eta_v`,
         ``eta_cmp`` is :math:`1 - f_{loss}` and ``eta_cmp_isen`` is
         :math:`\eta_{ov} / (1 - f_{loss})`. The same maps for every
         refrigerant and every compressor; the electrical input is the
@@ -102,10 +103,10 @@ Summary
       - 134 measured points of a 46 cm³/rev R290 scroll at 30 to 110 rev/s
         (Ossorio's PhD thesis, Appendix 1; Compressor A of Ossorio &
         Navarro-Peris, 2023), power of compressor and inverter together.
-        10-fold cross-validated RMSE 0.0081 (:math:`\eta_v`), 0.0221
-        (:math:`\eta_{ov}`) and 0.0149 (:math:`f_{loss}`)
+        10-fold cross-validated RMSE 0.0080 (:math:`\eta_v`), 0.0221
+        (:math:`\eta_{ov}`) and 0.0129 (:math:`f_{loss}`)
         (`Compressor efficiency`_)
-      - ``validation/coefficients/ossorio-r290-te-2026-11-21/``,
+      - ``validation/coefficients/ossorio-r290-2026-11-30/``,
         ``compressor_maps.ossorio_te``
     * - Efficiency guards
       - ``0 < η ≤ 1``; data domain of the maps 30–110 rev/s and the convex
@@ -158,13 +159,15 @@ Every ``Reproduce`` entry is a module under ``validation/extraction/``,
     uv run python -m validation.compressor_maps.<name>
     uv run python -m validation.default_inputs.<name>.build
 
-The shipped compressor maps are version ``ossorio-r290-te-2026-11-21``
+The shipped compressor maps are version ``ossorio-r290-2026-11-30``
 (:data:`tmhp.compressor_efficiency.COEFFICIENT_VERSION`).
-``validation/coefficients/ossorio-r290-te-2026-11-21/`` holds the measured
+``validation/coefficients/ossorio-r290-2026-11-30/`` holds the measured
 points as extracted, the efficiencies computed from them, the fitted
-coefficients with their scores, the comparison that chose the axes and a
-README; ``validation/compressor_maps/ossorio_te/`` is the pipeline. Three
-steps regenerate the archive, the constants of the library module and the
+coefficients with their terms and scores, and a README; the comparison that
+chose the axes stays with the release before,
+``validation/coefficients/ossorio-r290-te-2026-11-21/comparison/``.
+``validation/compressor_maps/ossorio_te/`` is the pipeline. Three steps
+regenerate the archive, the constants of the library module and the
 figures::
 
     uv run python -m validation.compressor_maps.ossorio_te.fit
@@ -866,14 +869,14 @@ Compressor efficiency
 =====================
 
 The default compressor efficiencies are three maps of one compressor, version
-``ossorio-r290-te-2026-11-21`` (:mod:`tmhp.compressor_efficiency`): a
+``ossorio-r290-2026-11-30`` (:mod:`tmhp.compressor_efficiency`): a
 46 cm³/rev R290 scroll, measured at 134 operating points. The same maps serve
 every refrigerant and every compressor; the library has no compressor type to
 choose (#217). A particular machine is followed by calibrating the maps to its
 data (#90), not by a form of its own. This section says what the maps are,
 what they were fitted to, how their axes were chosen and where they are weak.
 The authority for every statement is the archive,
-``validation/coefficients/ossorio-r290-te-2026-11-21/``, and its README.
+``validation/coefficients/ossorio-r290-2026-11-30/``, and its README.
 
 .. admonition:: Two things to know before the detail
     :class: warning
@@ -919,15 +922,28 @@ speed and is used as given.
 The maps
 --------
 
-With :math:`l = \ln PR`, the speed :math:`N` in rev/s and the evaporating
-saturation temperature :math:`T_e` in °C, both as they are (no reference
-speed, no scale):
+With the pressure ratio :math:`PR`, :math:`l = \ln PR`, the speed :math:`N`
+in rev/s and the evaporating saturation temperature :math:`T_e` in °C, both
+as they are (no reference speed, no scale):
 
 .. math::
 
-    \eta_v,\ \eta_{ov} = c \cdot [1,\ l,\ l^2,\ l^3,\ N,\ N^2,\ l\,N,\ T_e]
+    \eta_v = c \cdot [1,\ PR,\ PR^2,\ N,\ N^2,\ PR\,N,\ T_e]
     \qquad
-    f_{loss} = c \cdot [1,\ l,\ l^2,\ l^3,\ N,\ N^2,\ l\,N]
+    f_{loss} = c \cdot [1,\ PR,\ PR^2,\ N,\ N^2,\ PR\,N]
+
+.. math::
+
+    \eta_{ov} = c \cdot [1,\ l,\ l^2,\ l^3,\ N,\ N^2,\ l\,N,\ T_e]
+
+:math:`\eta_{ov}` is cubic in :math:`\ln PR` because the measured overall
+efficiency rises steeply at low pressure ratios and falls slowly at high ones:
+a quadratic in :math:`PR` leaves an error that leans with the pressure ratio
+and has 2.3 times the cross-validated error. :math:`\eta_v` and
+:math:`f_{loss}` need no logarithm: the quadratic in :math:`PR` does as well
+or better with one term fewer (cross-validated RMSE 0.0080 against 0.0081 and
+0.0129 against 0.0149 for the cubic in :math:`\ln PR` of the release before,
+#247).
 
 Each map is fitted to the 134 points by least squares. The speed is absolute:
 no quantity is read relative to the rated speed of the machine. The coefficients are in the
@@ -943,17 +959,17 @@ emitted from it.
       - 10-fold CV RMSE
       - Largest error
     * - :math:`\eta_v`
-      - 0.0075
-      - 0.0081
+      - 0.0074
+      - 0.0080
       - 0.025
     * - :math:`\eta_{ov}`
       - 0.0206
       - 0.0221
       - 0.075
     * - :math:`f_{loss}`
-      - 0.0137
-      - 0.0149
-      - 0.041
+      - 0.0122
+      - 0.0129
+      - 0.035
 
 Errors are in units of efficiency; the cross-validation leaves out a tenth of
 the points at a time.
@@ -1000,9 +1016,10 @@ between :math:`T_e` = −10 and 15 °C. The map gives 0.62 and 0.69 there.
 The comparison that chose the axes
 ----------------------------------
 
-Four candidates were compared (#218; ``comparison/`` of the archive): the PR–N
-quadratic of 2026-11-01; (a) the PR–N form above without :math:`T_e`; (b) the
-same form with :math:`T_e`, the one adopted; and (c) a PR–N map on the
+Four candidates were compared (#218; ``comparison/`` of
+``ossorio-r290-te-2026-11-21/``, when all three maps were cubic in
+:math:`\ln PR`): the PR–N quadratic of 2026-11-01; (a) the PR–N form without
+:math:`T_e`; (b) the same form with :math:`T_e`, the one adopted; and (c) a PR–N map on the
 terminal basis with the inverter of Ossorio & Navarro-Peris (2023), Eq. 5.
 Each was scored against the 134 points and calibrated to the heating
 catalogue of the Fujitsu ASYG30LMTA (50 rows) with the protocol of #90: no
@@ -1161,7 +1178,7 @@ axes.
       - 744
 
     * - ``defaults``
-      - what TMHP ships: the maps ``ossorio-r290-te-2026-11-21``, the same
+      - what TMHP ships: the maps ``ossorio-r290-2026-11-30``, the same
         for every unit
       - 7.9 %
       - −5.9 %
@@ -1290,8 +1307,8 @@ checksum is running on identical bytes, and everything under
 .. note::
 
    The compressor maps described above (`Compressor efficiency`_) are the
-   shipped ones, version ``ossorio-r290-te-2026-11-21``. Their archive is
-   ``validation/coefficients/ossorio-r290-te-2026-11-21/``; the three commands
+   shipped ones, version ``ossorio-r290-2026-11-30``. Their archive is
+   ``validation/coefficients/ossorio-r290-2026-11-30/``; the three commands
    under the `Summary`_ regenerate it and the constants of
    :mod:`tmhp.compressor_efficiency`. The models of the earlier releases — the
    semi-empirical models of 2026-11-15, the quadratic fits of 2026-10-06 and

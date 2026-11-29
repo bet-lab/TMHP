@@ -33,9 +33,12 @@ import pandas as pd  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from scripts.visualization._dmpl_common import HAIRLINE, apply_style, finalize  # noqa: E402
 
-from validation.compressor_maps.ossorio_te.fit import ARCHIVE, FOLDS, SEED, TE_TERM  # noqa: E402
+from validation.compressor_maps.ossorio_te.fit import FOLDS, REPO_ROOT, SEED, TE_TERM  # noqa: E402
 
 apply_style("scientific", svg_fonttype=None)
+
+#: The archive the #247 comparison read (the ln PR maps it compared against); its 134 points equal the later ones.
+ARCHIVE = REPO_ROOT / "validation" / "coefficients" / "ossorio-r290-te-2026-11-21"
 
 # ── config ─────────────────────────────────────────────────────────────
 SIZE = ("17cm", "11.5cm")

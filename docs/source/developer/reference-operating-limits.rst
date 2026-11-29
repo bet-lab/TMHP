@@ -192,7 +192,7 @@ Compressor efficiency baseline and speed
 All five heat-pump models resolve ``eta_cmp_isen``, ``eta_cmp_vol`` and
 ``eta_cmp`` set to ``None`` to the default maps of
 :mod:`tmhp.compressor_efficiency` (coefficient set
-``ossorio-r290-te-2026-11-21``: one R290 scroll, the same maps for every
+``ossorio-r290-2026-11-30``: one R290 scroll, the same maps for every
 refrigerant and compressor). These represent isentropic, volumetric and
 electro-mechanical efficiency, respectively; ``eta_cmp`` is fitted on the
 power of compressor and inverter together, so the compressor input is that at

@@ -697,6 +697,7 @@ def _exact_watts(value: float) -> str:
 
     No six-digit rounding as with ``:g``, so a bound printed against it is honest.
     """
+    value = float(value)  # an int capacity has no is_integer() before Python 3.12
     if value.is_integer() and abs(value) < 1e15:
         return str(int(value))
     return repr(value)
@@ -714,7 +715,7 @@ def _bound_between(duty: float, capacity: str, *, above: bool) -> str:
     float duty is always strictly on one side and the search ends.
     """
     with localcontext(Context(prec=1200)):
-        exact, limit = Decimal(duty), Decimal(capacity)
+        exact, limit = Decimal(float(duty)), Decimal(capacity)
         rounding = ROUND_FLOOR if above else ROUND_CEILING
         for decimals in range(1100):
             bound = exact.quantize(Decimal(1).scaleb(-decimals), rounding=rounding)

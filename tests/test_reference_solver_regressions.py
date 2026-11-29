@@ -74,6 +74,12 @@ def test_reported_duty_bound_stays_on_its_side_of_the_rated_capacity(duty, capac
     assert _bound_between(duty, _exact_watts(capacity), above=above) == expected
 
 
+def test_an_integer_capacity_is_printed_too():
+    """``hp_capacity=8000`` is an int; ``int.is_integer`` exists only from Python 3.12."""
+    assert _exact_watts(8000) == "8000"
+    assert _bound_between(7999, "8000", above=False) == "7999"
+
+
 @pytest.mark.parametrize(
     ("duty", "capacity"),
     [

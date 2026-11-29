@@ -417,9 +417,9 @@ def _solve(
         domain can still close between them (see the module docstring).
         """
         seen = (
-            f"more than that (at least {min(duties):.0f} W)"
+            f"more than that (at least {_distinct_watts(min(duties), Q_rated)} W)"
             if side > 0
-            else f"less than that (at most {max(duties):.0f} W)"
+            else f"less than that (at most {_distinct_watts(max(duties), Q_rated)} W)"
         )
         return ReferenceStateError(
             f"hp_capacity={Q_rated:g} W at {condition.standard} was not reached at any of the {n_speeds} speeds "
@@ -688,6 +688,15 @@ class _OneSignedBalance(ReferenceStateError):
 
     def __reduce__(self):
         return type(self), (self._message, self.sign)
+
+
+def _distinct_watts(value: float, reference: float) -> str:
+    """``value`` in whole watts, or with as many decimals as it takes to differ from ``reference``."""
+    for decimals in range(10):
+        text = f"{value:.{decimals}f}"
+        if float(text) != round(reference, decimals):
+            return text
+    return repr(value)
 
 
 def _root_in_bracket(f: Callable[[float], float], bracket: tuple[float, float], scale: float) -> float:

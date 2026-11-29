@@ -12,7 +12,13 @@ from validation.coefficients.recorded_maps import recorded_efficiencies
 from tmhp import AirSourceHeatPump, AirSourceHeatPumpBoiler, GroundSourceHeatPumpBoiler, WaterSourceHeatPumpBoiler
 from tmhp.air_source_heat_pump import OBJ_INFEASIBLE
 from tmhp.compressor_envelope import RATED_SPEED_SEARCH_MAX
-from tmhp.reference_state import ReferenceStateError, _evaluable_bracket, _OneSignedBalance, _root_in_bracket
+from tmhp.reference_state import (
+    ReferenceStateError,
+    _distinct_watts,
+    _evaluable_bracket,
+    _OneSignedBalance,
+    _root_in_bracket,
+)
 
 
 def test_disconnected_valid_energy_balances_do_not_share_a_bracket():
@@ -45,6 +51,14 @@ def test_one_signed_finite_balance_is_told_apart_from_an_unevaluable_one(sign):
         "reference_capacity_inconsistent: could not bracket a finite energy balance in the reference interval "
         "[15, 150] (None)"
     )
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [(1173.4, "1173"), (14999.6, "14999.6"), (15000.04, "15000.04"), (14999.99999, "14999.99999")],
+)
+def test_reported_duty_never_reads_as_the_rated_capacity(value, expected):
+    assert _distinct_watts(value, 15000.0) == expected
 
 
 def test_rated_capacity_outside_the_speed_range_is_named_as_such():

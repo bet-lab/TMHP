@@ -63,6 +63,7 @@ import math
 import warnings
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 from types import MappingProxyType
 from typing import Any, Literal
 
@@ -416,13 +417,14 @@ def _solve(
         Stated as what the samples show: a caller's fit with a narrow valid
         domain can still close between them (see the module docstring).
         """
+        capacity = _exact_watts(Q_rated)
         seen = (
-            f"more than that (at least {_distinct_watts(min(duties), Q_rated)} W)"
+            f"more than that (at least {_bound_between(min(duties), capacity, above=True)} W)"
             if side > 0
-            else f"less than that (at most {_distinct_watts(max(duties), Q_rated)} W)"
+            else f"less than that (at most {_bound_between(max(duties), capacity, above=False)} W)"
         )
         return ReferenceStateError(
-            f"hp_capacity={Q_rated:g} W at {condition.standard} was not reached at any of the {n_speeds} speeds "
+            f"hp_capacity={capacity} W at {condition.standard} was not reached at any of the {n_speeds} speeds "
             f"sampled inside rps_min={rps_min:g} .. rps_max={rps_max:g}: the condenser delivers {seen} at each "
             f"(V_cmp_ref={V_cmp_ref:.4g} m3/rev); supply V_cmp_ref or rps_rated consistent with the machine"
         )
@@ -690,13 +692,25 @@ class _OneSignedBalance(ReferenceStateError):
         return type(self), (self._message, self.sign)
 
 
-def _distinct_watts(value: float, reference: float) -> str:
-    """``value`` in whole watts, or with as many decimals as it takes to differ from ``reference``."""
-    for decimals in range(10):
-        text = f"{value:.{decimals}f}"
-        if float(text) != round(reference, decimals):
-            return text
-    return repr(value)
+def _exact_watts(value: float) -> str:
+    """``value`` without the six-digit rounding of ``:g``, so a bound printed against it is honest."""
+    return f"{value:.15g}"
+
+
+def _bound_between(duty: float, capacity: str, *, above: bool) -> str:
+    """A bound on ``duty`` that still reads on its side of the printed ``capacity``.
+
+    ``above``: the duty exceeds the capacity, and the result is a lower bound of
+    the duty (rounded down) greater than the capacity; otherwise an upper bound
+    (rounded up) less than it. Whole watts unless that would meet or cross the
+    capacity, then as many decimals as it takes.
+    """
+    exact, limit = Decimal(repr(duty)), Decimal(capacity)
+    for decimals in range(13):
+        bound = exact.quantize(Decimal(1).scaleb(-decimals), rounding=ROUND_FLOOR if above else ROUND_CEILING)
+        if (bound > limit) if above else (bound < limit):
+            return f"{bound:f}"
+    return repr(duty)
 
 
 def _root_in_bracket(f: Callable[[float], float], bracket: tuple[float, float], scale: float) -> float:

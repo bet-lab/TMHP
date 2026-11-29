@@ -14,8 +14,9 @@ from tmhp.air_source_heat_pump import OBJ_INFEASIBLE
 from tmhp.compressor_envelope import RATED_SPEED_SEARCH_MAX
 from tmhp.reference_state import (
     ReferenceStateError,
-    _distinct_watts,
+    _bound_between,
     _evaluable_bracket,
+    _exact_watts,
     _OneSignedBalance,
     _root_in_bracket,
 )
@@ -54,11 +55,24 @@ def test_one_signed_finite_balance_is_told_apart_from_an_unevaluable_one(sign):
 
 
 @pytest.mark.parametrize(
-    ("value", "expected"),
-    [(1173.4, "1173"), (14999.6, "14999.6"), (15000.04, "15000.04"), (14999.99999, "14999.99999")],
+    ("duty", "capacity", "above", "expected"),
+    [
+        (1173.4, 15000.0, False, "1174"),
+        (14999.6, 15000.0, False, "14999.6"),
+        (14999.99999, 15000.0, False, "14999.99999"),
+        (15000.04, 15000.0, True, "15000.04"),
+        (20602.3, 15000.0, True, "20602"),
+        # A fractional rating: neither side may read past it once printed.
+        (1234567.5, 1234567.8, False, "1234567.5"),
+        (1234567.85, 1234567.8, True, "1234567.85"),
+        (15000.35, 15000.4, False, "15000.35"),
+    ],
 )
-def test_reported_duty_never_reads_as_the_rated_capacity(value, expected):
-    assert _distinct_watts(value, 15000.0) == expected
+def test_reported_duty_bound_stays_on_its_side_of_the_rated_capacity(duty, capacity, above, expected):
+    text = _bound_between(duty, _exact_watts(capacity), above=above)
+    assert text == expected
+    printed, bound = float(_exact_watts(capacity)), float(text)
+    assert (bound <= duty and bound > printed) if above else (bound >= duty and bound < printed)
 
 
 def test_rated_capacity_outside_the_speed_range_is_named_as_such():

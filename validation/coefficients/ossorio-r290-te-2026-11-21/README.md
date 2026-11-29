@@ -2,7 +2,8 @@
 
 The library's default compressor efficiency models (`src/tmhp/compressor_efficiency.py`,
 `COEFFICIENT_VERSION = "ossorio-r290-te-2026-11-21"`). They replace the type-specific semi-empirical
-models of `semi-empirical-2026-11-15/` (#217). The axes were chosen in #218. BITZER data are not used.
+models of `semi-empirical-2026-11-15` (#217; its archive was removed with the BITZER data in #222 and is in the
+history at commit `7a3a9436`). The axes were chosen in #218. BITZER data are not used.
 
 ## Data
 

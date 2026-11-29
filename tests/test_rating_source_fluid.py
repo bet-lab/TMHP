@@ -99,9 +99,13 @@ def test_default_flow_gives_glycol_and_water_loops_the_same_rated_speed(cls):
 
 
 def test_water_loop_rated_speed_is_unchanged(gshp):
-    """Recorded on main before the change (6c09f1d): the water loop's reference state."""
+    """The water loop's reference state, which the change left as it was.
+
+    The values were recorded on main before the change (6c09f1d) with the earlier efficiency map
+    (32.847 and 60.368 rev/s) and are recorded again on the compressor maps of 2026-11-21 (#222).
+    """
     water = _quiet(GroundSourceHeatPump, source_fluid="water")
-    assert water.rps_rated == pytest.approx(32.84692595605513, rel=1e-6)
-    assert _quiet(WaterSourceHeatPumpBoiler).rps_rated == pytest.approx(60.36772626891989, rel=1e-6)
-    # The default glycol loop moved onto it (32.790 before).
-    assert gshp.rps_rated == pytest.approx(32.84692595605513, rel=1e-6)
+    assert water.rps_rated == pytest.approx(33.446725087276405, rel=1e-6)
+    assert _quiet(WaterSourceHeatPumpBoiler).rps_rated == pytest.approx(60.908806657217305, rel=1e-6)
+    # The default glycol loop moved onto it (0.17 % below it before).
+    assert gshp.rps_rated == pytest.approx(33.446725087276405, rel=1e-6)

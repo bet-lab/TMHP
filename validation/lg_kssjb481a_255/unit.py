@@ -52,6 +52,11 @@ EQUIPMENT_SPEC = dict(
     hp_capacity=46.5 * KBTUH_TO_W,  # nameplate = rated cooling 46,500 Btu/h
     dV_iu_fan_a_rated=1765.0 * CFM_TO_M3S,  # indoor High 1,765 CFM
     dV_ou_fan_a_rated=2 * 1942.0 * CFM_TO_M3S,  # outdoor 2 x 1,942 CFM
+    # Lowest compressor frequency 10 Hz (LG EM_SZ_MidStaticDucted_R32 p.10, 48k:
+    # 10-120 Hz cooling, 10-135 Hz heating), read as 10 rev/s. The 168 rated
+    # points run at 44-77 rev/s, so their results equal those at the library
+    # default 15 rev/s (checked: max relative COP change 5e-15).
+    rps_min=10.0,
     # V_cmp_ref not published (R1 scroll): TMHP estimate (41.06 cm3/rev).
 )
 

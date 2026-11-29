@@ -98,6 +98,8 @@ class Setting:
     PR_cycle_min: float | None = None  # None = library default 1.5
     T0_floor_cooling: float | None = None  # analysis-only head-pressure emulation [degC]
     dP_iu_fan_rated: float | None = None  # [Pa]; None = library default 60 Pa
+    E_iu_fan_rated: float | None = None  # [W] rated indoor fan power (#266); None = flow x dP / eta
+    rps_min: float | None = None  # [rev/s]; None = unit.py's 10 (LG manual). Records before 2026-11-29 ran at 15
     wet_coil: bool = False  # cooling with RH_room from the catalogue indoor DB/WB (PR #233); not a ctor input
 
     def ctor(self) -> dict:
@@ -108,6 +110,10 @@ class Setting:
             out["PR_cycle_min"] = self.PR_cycle_min
         if self.dP_iu_fan_rated is not None:
             out["dP_iu_fan_rated"] = self.dP_iu_fan_rated
+        if self.E_iu_fan_rated is not None:
+            out["E_iu_fan_rated"] = self.E_iu_fan_rated
+        if self.rps_min is not None:
+            out["rps_min"] = self.rps_min
         return out
 
 

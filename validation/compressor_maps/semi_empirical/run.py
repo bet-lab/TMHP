@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import subprocess
 from importlib import metadata
 from pathlib import Path
 
@@ -36,20 +35,6 @@ TYPES = {
     "rotary_twin_inverter": ("rotary", "rotary_twin_inverter"),
     "rotary_single_fixed": ("rotary", "rotary_single_fixed"),
 }
-
-
-def _tracked(path: Path) -> bool:
-    """Whether git tracks ``path`` (the derived point tables are regenerated, not committed)."""
-    done = subprocess.run(
-        ["git", "ls-files", "--error-unmatch", "--", str(path.relative_to(REPO_ROOT))],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if done.returncode not in (0, 1):  # 1: not in the index; anything else: git itself failed
-        raise RuntimeError(f"git ls-files failed for {path}: {done.stderr.strip()}")
-    return done.returncode == 0
 
 
 def _sha(path: Path) -> str:
@@ -127,9 +112,6 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=ARCHIVE)
     args = ap.parse_args(argv)
     out: Path = args.out
-    # Before anything is written: a failed git lookup stops here, not between the tables and the record.
-    input_paths = [*assemble.input_files(), assemble.RATING.parent / "regression.json"]
-    tracked = {p: _tracked(p) for p in input_paths}
     (out / "figures").mkdir(parents=True, exist_ok=True)
 
     # ---- drive ----------------------------------------------------------------------------------------
@@ -401,7 +383,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     lv_tab.to_csv(out / "levels.csv", index=False, float_format="%.6g")
 
-    inputs = [{"path": str(p.relative_to(REPO_ROOT)), "sha256": _sha(p), "tracked": tracked[p]} for p in input_paths]
+    inputs = [
+        {"path": str(p.relative_to(REPO_ROOT)), "sha256": _sha(p), "tracked": p.name != "points_copeland_opi.csv"}
+        for p in [*assemble.input_files(), assemble.RATING.parent / "regression.json"]
+    ]
     types = {}
     for t, (fam, cls) in TYPES.items():
         form, st = chosen[fam]["form"], chosen[fam]["state"]

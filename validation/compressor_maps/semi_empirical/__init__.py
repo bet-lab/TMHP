@@ -41,5 +41,5 @@ Smoke run (no archive written; a few seconds after the table is built)::
     d = assemble.build()
     print(d.use_oi.sum(), verify.reproduce(d)['lowlift'])"
 
-prints the number of usable eta_oi rows (12,451) and the prototype's low-lift bias (+0.0192, RMSE 0.0400).
+prints the number of usable eta_oi rows (12,444) and the prototype's low-lift bias (+0.0192, RMSE 0.0400).
 """

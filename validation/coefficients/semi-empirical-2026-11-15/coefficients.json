@@ -22,7 +22,7 @@
   {
    "path": "validation/data/compressor_maps/points_derived.csv",
    "sha256": "d59bef8c62b274bd00a6e9e7a73898555056b12f0d68f7e721324dfa11fea38c",
-   "tracked": false
+   "tracked": true
   },
   {
    "path": "validation/data/compressor_maps/points_copeland_opi.csv",

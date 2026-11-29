@@ -26,7 +26,12 @@ from tmhp.compressor_plots import FIGURE_STYLE, plot_cop_parity  # noqa: E402
 
 RES = Path(__file__).resolve().parent / "results" / "wet"
 TAGS = ("dry_default", "dry_C", "wet_default", "wet_dryC", "wet_A", "wet_B", "wet_C", "wet_Cp")
-WET_LABEL = {"wet_A": "Wet coil, fit A", "wet_B": "Wet coil, fit B", "wet_C": "Wet coil, fit C", "wet_Cp": "Wet coil, fit C′"}
+WET_LABEL = {
+    "wet_A": "Wet coil, fit A",
+    "wet_B": "Wet coil, fit B",
+    "wet_C": "Wet coil, fit C",
+    "wet_Cp": "Wet coil, fit C′",
+}
 
 
 def tables(pts: pd.DataFrame) -> None:

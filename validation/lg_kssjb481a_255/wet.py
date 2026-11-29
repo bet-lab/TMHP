@@ -49,7 +49,7 @@ def load(part: str) -> dict:
 
 def at_floor(e: F.Evaluation, floor: float, seg: str = "cooling_low") -> int:
     pr = np.array([r.get("pr", math.nan) for r in e.rows])
-    return int(np.sum((SEG == seg) & (pr <= floor * (1 + 1e-3))))
+    return int(np.sum(np.equal(SEG, seg) & (pr <= floor * (1 + 1e-3))))
 
 
 def part_default(ev: F.Evaluator) -> None:
@@ -151,7 +151,14 @@ def part_report(ev: F.Evaluator) -> None:
     save("summary", summary)
 
 
-PARTS = {"default": part_default, "all": part_all, "clean": part_clean, "head": part_head, "t0floor": part_t0floor, "report": part_report}
+PARTS = {
+    "default": part_default,
+    "all": part_all,
+    "clean": part_clean,
+    "head": part_head,
+    "t0floor": part_t0floor,
+    "report": part_report,
+}
 
 
 def main() -> None:

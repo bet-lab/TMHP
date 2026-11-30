@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="This page exists because the assumption it started from turned out to be wrong, and the correction changed what the library does. The assumption was the familiar one: a real inverter heat pump peak..." />
 
-    <meta property="article:modified_time" content="2026-11-21T14:25:49+00:00" />
+    <meta property="article:modified_time" content="2026-11-30T04:49:53+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -152,6 +152,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#two-different-curves">Two different curves</a><ul>
 <li><a class="reference internal" href="#panel-a-fixed-temperatures">Panel (a) &#8212; fixed temperatures</a></li>
 <li><a class="reference internal" href="#panel-b-the-certification-trajectory">Panel (b) &#8212; the certification trajectory</a></li>
+<li><a class="reference internal" href="#air-to-air-fixed-temperatures">Air-to-air &#8212; fixed temperatures</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#what-is-not-modelled">What is not modelled</a></li>
@@ -283,38 +284,162 @@ the certified trajectory below was used for neither.</p>
 <section id="two-different-curves">
 <h2>Two different curves<a class="headerlink" href="#two-different-curves" title="Link to this heading">¶</a></h2>
 <figure class="align-center" id="id1">
-<a class="reference internal image-reference" href="../_images/validation_part_load.svg"><img alt="Left, system COP against part load at fixed source and sink temperatures for three conditions, rising from full load to the compressor's speed floor and flat below it. Right, the EN 14825 test-point trajectory against the certified Keymark band." src="../_images/validation_part_load.svg" style="width: 100%;" />
+<a class="reference internal image-reference" href="../_images/validation_part_load.svg"><img alt="Left, system COP against the heat delivered as a share of the maximum at the same temperatures, for three conditions, from the compressor's top speed (left) to its speed floor (right). Each curve rises at every step towards the floor, a diamond on each marks where the 9 kW nameplate duty falls, and the stretches outside the compressor-map data are dashed. Right, the EN 14825 test-point trajectory against the certified Keymark band." src="../_images/validation_part_load.svg" style="width: 100%;" />
 </a>
 <figcaption>
-<p><span class="caption-text"><strong>(a)</strong> Load falls, temperatures held. <strong>(b)</strong> Load and flow temperature
-fall together, as the certification standard specifies. These are not the
-same question and they do not have the same answer.</span><a class="headerlink" href="#id1" title="Link to this image">¶</a></p>
+<p><span class="caption-text"><strong>(a)</strong> Load falls, temperatures held; the horizontal axis is the heat
+delivered over the maximum the same machine delivers at those temperatures,
+the diamonds mark the 9 kW nameplate, and dashed stretches lie outside the
+compressor maps’ data. <strong>(b)</strong> Load and flow temperature fall together, as
+the certification standard specifies, over the design heating demand. These
+are not the same question and they do not have the same answer.</span><a class="headerlink" href="#id1" title="Link to this image">¶</a></p>
 </figcaption>
 </figure>
 <section id="panel-a-fixed-temperatures">
 <h3>Panel (a) — fixed temperatures<a class="headerlink" href="#panel-a-fixed-temperatures" title="Link to this heading">¶</a></h3>
-<p>Hold the source and sink where they are and take load away. With the shipped
-compressor maps the 9 kW R32 air-to-water model gains 6.8 % between full load
-and the speed floor (reached at 30 % load) at 7 °C air / 35 °C water, and
-3.8 % at 7/45 °C. At −7/45 °C it gains 18.4 % (COP 2.18 at full load, 2.28 at
-75 % load, 2.59 at the floor, reached at 19 % load). No curve peaks before the
-floor: at each condition the COP rises at every step of the sweep down to the
-speed floor and stays flat below it.</p>
+<p>Hold the source and sink where they are and move the load over the machine’s
+whole speed range, from the compressor’s speed floor (15 rev/s) to its top speed
+(120 rev/s). The horizontal axis is the heat the machine delivers as a share of
+what it delivers <em>at the same temperatures at its top speed</em> (<code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code>).
+That is a different denominator from the 9 kW nameplate: the nameplate is a
+label attached to one rating point, not a ceiling. A diamond on each curve marks
+where 9 kW falls. An earlier version of this figure stopped at the nameplate and
+so showed only the part of each curve at or below the 9 kW duty. With the
+shipped compressor maps the 9 kW R32 air-to-water model covers these ranges:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 28.0%" />
+<col style="width: 24.0%" />
+<col style="width: 24.0%" />
+<col style="width: 24.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Air / water</p></th>
+<th class="head"><p>Minimum capacity (15 rev/s)</p></th>
+<th class="head"><p>Maximum capacity (120 rev/s)</p></th>
+<th class="head"><p>9 kW as a share of the maximum</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>+7 °C / 35 °C</p></td>
+<td><p>2.74 kW</p></td>
+<td><p>17.27 kW</p></td>
+<td><p>52 %</p></td>
+</tr>
+<tr class="row-odd"><td><p>+7 °C / 45 °C</p></td>
+<td><p>2.67 kW</p></td>
+<td><p>17.44 kW</p></td>
+<td><p>52 %</p></td>
+</tr>
+<tr class="row-even"><td><p>−7 °C / 45 °C</p></td>
+<td><p>1.86 kW</p></td>
+<td><p>11.25 kW</p></td>
+<td><p>80 %</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Frost and defrost are on, as shipped, so the heat is the mean over the frost
+and defrost cycle (<a class="reference internal" href="../models/ashpb.html#ashpb-frost"><span class="std std-ref">Frost and defrost</span></a>). The maximum is the heat of the top speed;
+asking for more returns the same point. At −7 °C the maximum is 11.25 kW against
+17.44 kW at +7 °C and the same water temperature, so there the nameplate is
+closer to the top of the range.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 18.0%" />
+<col style="width: 24.0%" />
+<col style="width: 18.0%" />
+<col style="width: 18.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Air / water</p></th>
+<th class="head"><p>COP at maximum</p></th>
+<th class="head"><p>COP at 9 kW (speed)</p></th>
+<th class="head"><p>COP at minimum</p></th>
+<th class="head"><p>Change, maximum to minimum</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>+7 °C / 35 °C</p></td>
+<td><p>3.35</p></td>
+<td><p>4.33 (53 rev/s)</p></td>
+<td><p>4.63</p></td>
+<td><p>+38.1 %</p></td>
+</tr>
+<tr class="row-odd"><td><p>+7 °C / 45 °C</p></td>
+<td><p>2.84</p></td>
+<td><p>3.53 (54 rev/s)</p></td>
+<td><p>3.67</p></td>
+<td><p>+28.9 %</p></td>
+</tr>
+<tr class="row-even"><td><p>−7 °C / 45 °C</p></td>
+<td><p>2.03</p></td>
+<td><p>2.18 (94 rev/s)</p></td>
+<td><p>2.59</p></td>
+<td><p>+27.6 %</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>No curve peaks before the floor: at each condition the COP rises at every step
+of the sweep from the top speed down to the speed floor and stays flat below it.
+Most of the rise at +7 °C lies above the nameplate: from the maximum to the 9 kW
+duty COP rises by 29.4 %, 24.2 % and 7.8 % at the three conditions, and from
+the 9 kW duty to the speed floor by 6.8 %, 3.8 % and 18.4 %.</p>
+<p>The same numbers on the nameplate axis, the way this page used to give them:
+the model gains 6.8 % between the 9 kW duty and the speed floor (which delivers
+2.74 kW, 30 % of the nameplate) at 7 °C air / 35 °C water, and 3.8 % at 7/45 °C.
+At −7/45 °C it gains 18.4 % (COP 2.18 at the nameplate duty, 2.28 at 75 % of it,
+2.59 at the floor, which delivers 1.86 kW, 21 % of the nameplate).</p>
+<p>The dashed stretches are where the default compressor maps are evaluated
+outside their data (<code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>; <a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>). The measured
+R290 scroll behind the maps runs from 30 to 110 rev/s, and on these three curves
+the flag is clear from 30–32 % to 92 % of the maximum; both ends of every curve,
+the top speed and the last stretch above the speed floor, are the maps followed
+past their data. Read the two ends accordingly: the rise towards the floor in
+particular is an extrapolation.</p>
+<p>Which water temperature is held matters as much as the denominator. The curves
+above hold the <em>leaving</em> water, so the water temperature the refrigerant has to
+exceed does not move with the load. Holding the <em>entering</em> water instead (7 °C
+air, water entering at 30 °C at the same flow, which is the 7/35 °C point at the
+9 kW duty) lets the rise across the condenser shrink with the load. That curve
+rises to the speed floor as well, and there reaches COP 5.03, 16.2 % above the
+9 kW duty against 6.8 % with the leaving water held. The entering side is also
+what the air-to-air model holds (the indoor air entering the coil), which is why
+its curves, further down this page, rise further. These rows are in
+<code class="docutils literal notranslate"><span class="pre">validation/data/part_load_figure/entering_water.csv</span></code> and are not drawn.</p>
+<div class="note admonition">
+<p class="admonition-title">Getting the maximum capacity of a machine</p>
+<p>A request above what the machine can deliver is answered at the top speed
+rather than refused. <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler.analyze_steady</span></code> then returns
+the heat of the top speed with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> and
+<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;compressor&quot;</span></code>, that heat as <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code>, and the
+request as <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code>; a larger request gives the same point. Below
+the ceiling <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> is NaN, so the maximum at a condition is read from
+a deliberately large request (the figure uses three times the nameplate,
+<code class="docutils literal notranslate"><span class="pre">scripts.validation.part_load_figure.maximum_capacity</span></code>). When another
+limit binds before the compressor’s top speed, <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> names it
+(<code class="docutils literal notranslate"><span class="pre">discharge_temperature</span></code> or <code class="docutils literal notranslate"><span class="pre">condensing_temperature</span></code>, for example) and
+the heat is that limit’s. The air-to-air <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> has the
+same ceiling as a method: <code class="docutils literal notranslate"><span class="pre">max_capacity(T0,</span> <span class="pre">T_a_room,</span> <span class="pre">mode=...)[&quot;Q_max</span> <span class="pre">[W]&quot;]</span></code>.</p>
+</div>
 <p>The −7/45 °C curve carries the frost and defrost adjustment, which is on by
 default (<a class="reference internal" href="../models/ashpb.html#ashpb-frost"><span class="std std-ref">Frost and defrost</span></a>) and follows the load on the outdoor coil
-(<a class="reference internal" href="../models/ashp.html#ashp-frost-load"><span class="std std-ref">frost at part load</span></a>): it costs the most at full load
-and eases as the load falls, and that easing is most of the rise. Without it
-(<code class="docutils literal notranslate"><span class="pre">defrost=False</span></code>) the same curve reads COP 2.64 at full load (76 rev/s),
-2.68 at 75 % load and 2.59 at the speed floor (19 % load): within 2 % of its
-full-load value all the way down. The low-load end is where the compressor
-maps are extrapolated: at the floor the frosted point runs at 15 rev/s and a
-pressure ratio of 4.8, with an overall efficiency (<code class="docutils literal notranslate"><span class="pre">eta_cmp_isen</span></code> times
-<code class="docutils literal notranslate"><span class="pre">eta_cmp</span></code>) of 0.531 against 0.581 at full load. Its isentropic efficiency is
-0.656 against 0.650; what falls is <code class="docutils literal notranslate"><span class="pre">eta_cmp</span></code>, the share of the electrical
-input that reaches the gas, 0.810 against 0.894. The maps’ data start at
-30 rev/s, and below that speed the maps are followed as they are
-(<code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>; <a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>). Read the low-load end of these
-curves accordingly.</p>
+(<a class="reference internal" href="../models/ashp.html#ashp-frost-load"><span class="std std-ref">frost at part load</span></a>): it costs more at a higher load and
+eases as the load falls, and that easing is most of the rise below the nameplate
+duty. Without it (<code class="docutils literal notranslate"><span class="pre">defrost=False</span></code>) the same curve reads COP 2.64 at the
+nameplate duty (76 rev/s), 2.68 at 75 % of it and 2.59 at the speed floor (21 %
+of the nameplate): within 2 % of its nameplate-duty value all the way down. The
+low-load end is where the compressor maps are extrapolated: at the floor the
+frosted point runs at 15 rev/s and a pressure ratio of 4.8, with an overall
+efficiency (<code class="docutils literal notranslate"><span class="pre">eta_cmp_isen</span></code> times <code class="docutils literal notranslate"><span class="pre">eta_cmp</span></code>) of 0.531 against 0.581 at the
+nameplate duty. Its isentropic efficiency is 0.656 against 0.650; what falls is
+<code class="docutils literal notranslate"><span class="pre">eta_cmp</span></code>, the share of the electrical input that reaches the gas, 0.810
+against 0.894. The maps’ data start at 30 rev/s, and below that speed the maps
+are followed as they are (<code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>; <a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>).</p>
 <p>Two effects set the frost-free shapes: the heat exchangers grow large relative
 to the duty, which raises COP, and the compressor loses efficiency at low
 speed, which takes some of it back. Their balance is measured by
@@ -325,8 +450,9 @@ floor (R32, 7 °C air, water entering at 42.5 °C) and with the shipped
 efficiencies gains 11.2 %; the air-to-air model, at pressure ratios of 2.4 to
 2.8 at full load, keeps +26 to +35 % with the shipped efficiencies. None of
 these shapes is prescribed.</p>
-<p>Below the floor the curves are flat: every request there resolves to the same
-operating point (see the note below). Above it the compressor maps take back
+<p>Below the floor the curves end: every request there resolves to the same
+operating point (see the note below), which is the one point each curve reaches
+at its low end. Above it the compressor maps take back
 part of what the heat exchangers give, not all of it, so none of the three
 curves turns over before the floor. That is a property of the shipped maps,
 not a rule of the model: the type-specific compressor model shipped before
@@ -360,10 +486,11 @@ sweep stays above 46 % and 6.6 K. A real machine below its modulation floor cycl
 sweeps on this page were run before the air-to-water model reported that
 cycling (see below), so their sub-floor rows are a continuous-operation
 figure at the minimum capacity, not a part-load COP.
-They are drawn hollow in the figures and excluded from every trend verdict.</p>
+In panel (a) they collapse onto the floor point at the low end of each
+curve (the triangle), and they are excluded from every trend verdict.</p>
 <p>At −7 °C air and 45 °C water the requests below the floor resolve to the
-minimum-capacity point as well (COP 2.59 at the floor, reached at 19 %
-load). They used to fail with <code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code>: the outdoor-approach
+minimum-capacity point as well (COP 2.59 at the floor, which delivers
+1.86 kW, 21 % of the nameplate). They used to fail with <code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code>: the outdoor-approach
 search probed only the ends of its range and missed the narrow band of
 approaches the fan can serve, which is now solved from the coil’s capacity
 margins at the fan flow limits.</p>
@@ -462,6 +589,112 @@ a machine sitting on its modulation floor. TMHP reproduces that structure
 from the speed floor alone; nothing was added to produce it.</p>
 </div>
 </section>
+<section id="air-to-air-fixed-temperatures">
+<h3>Air-to-air — fixed temperatures<a class="headerlink" href="#air-to-air-fixed-temperatures" title="Link to this heading">¶</a></h3>
+<figure class="align-center" id="id2">
+<a class="reference internal image-reference" href="../_images/validation_ashp_part_load.svg"><img alt="System COP (heating, left) and EER (cooling, right) of the 3.5 kW air-to-air model against the refrigerant-side coil duty as a share of its maximum at the same temperatures, at three outdoor temperatures each, with a diamond on each curve where the 3.5 kW nameplate falls and the stretches outside the compressor-map data dashed." src="../_images/validation_ashp_part_load.svg" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">The 3.5 kW R32 air-to-air model at fixed temperatures, heating (indoor air
+20 °C) and cooling (27 °C), from the maximum capacity (right) to the speed
+floor (left end of each curve). Diamonds mark the 3.5 kW nameplate; dashed
+stretches lie outside the compressor maps’ data.</span><a class="headerlink" href="#id2" title="Link to this image">¶</a></p>
+</figcaption>
+</figure>
+<p>The air-to-air model (<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>, 3.5 kW R32) is swept the same way by
+<code class="docutils literal notranslate"><span class="pre">validation.analysis.ashp_trend</span></code>, with the running machine and frost and
+defrost off (the sweep isolates what the correlations and heat exchangers do as
+the load moves), from the maximum capacity down to below the speed floor. The
+horizontal axis is the refrigerant-side coil duty over its maximum at the same
+temperatures (<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump.max_capacity</span></code>), and the nameplate is the
+3.5 kW cooling capacity for both duties. The COP and EER divide the heat the
+indoor air carries by the electrical input; that heat differs from the coil duty
+by at most 1.4 % over the six curves. The maximum is the top speed’s, 120 rev/s,
+except in heating at +7 °C: there a coil reaches its largest airflow
+first and the ceiling is at 115 rev/s (<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;cycle&quot;</span></code>).</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 14.0%" />
+<col style="width: 14.0%" />
+<col style="width: 16.0%" />
+<col style="width: 12.0%" />
+<col style="width: 12.0%" />
+<col style="width: 12.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Condition</p></th>
+<th class="head"><p>Minimum capacity</p></th>
+<th class="head"><p>Maximum capacity</p></th>
+<th class="head"><p>3.5 kW as a share of the maximum</p></th>
+<th class="head"><p>COP at minimum</p></th>
+<th class="head"><p>COP at 3.5 kW</p></th>
+<th class="head"><p>COP at maximum</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Heating, −7 °C</p></td>
+<td><p>0.76 kW</p></td>
+<td><p>5.43 kW</p></td>
+<td><p>64 %</p></td>
+<td><p>4.13</p></td>
+<td><p>3.28</p></td>
+<td><p>2.56</p></td>
+</tr>
+<tr class="row-odd"><td><p>Heating, +2 °C</p></td>
+<td><p>0.98 kW</p></td>
+<td><p>6.52 kW</p></td>
+<td><p>54 %</p></td>
+<td><p>5.12</p></td>
+<td><p>4.03</p></td>
+<td><p>2.74</p></td>
+</tr>
+<tr class="row-even"><td><p>Heating, +7 °C</p></td>
+<td><p>1.12 kW</p></td>
+<td><p>6.91 kW</p></td>
+<td><p>51 %</p></td>
+<td><p>5.77</p></td>
+<td><p>4.52</p></td>
+<td><p>2.94</p></td>
+</tr>
+<tr class="row-odd"><td><p>Cooling, 35 °C</p></td>
+<td><p>1.50 kW</p></td>
+<td><p>5.93 kW</p></td>
+<td><p>59 %</p></td>
+<td><p>5.54</p></td>
+<td><p>4.09</p></td>
+<td><p>2.19</p></td>
+</tr>
+<tr class="row-even"><td><p>Cooling, 30 °C</p></td>
+<td><p>1.58 kW</p></td>
+<td><p>6.10 kW</p></td>
+<td><p>57 %</p></td>
+<td><p>6.49</p></td>
+<td><p>4.73</p></td>
+<td><p>2.46</p></td>
+</tr>
+<tr class="row-odd"><td><p>Cooling, 25 °C</p></td>
+<td><p>1.48 kW</p></td>
+<td><p>6.25 kW</p></td>
+<td><p>56 %</p></td>
+<td><p>7.34</p></td>
+<td><p>5.51</p></td>
+<td><p>2.76</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>All six curves rise as the load falls, at every step down to the minimum
+capacity; none peaks above the speed floor. From the maximum to the minimum COP
+rises by 61 to 97 % in heating and by 153 to 166 % in cooling, against 28 to
+38 % for the air-to-water curves above. At 3.5 kW, heating at +7 °C goes from
+COP 2.94 at the maximum to 4.52 at the nameplate and 5.77 at the minimum, and
+cooling at 35 °C from 2.19 to 4.09 and 5.54. The maps’ data cover the middle of
+each curve: the flag is clear from 28–32 % to 90–95 % of the maximum in heating
+and from 45–46 % to 94–96 % in cooling, so in cooling everything below about
+45 % of the maximum, the whole rise to the floor, is extrapolated.</p>
+</section>
 </section>
 <section id="what-is-not-modelled">
 <h2>What is not modelled<a class="headerlink" href="#what-is-not-modelled" title="Link to this heading">¶</a></h2>
@@ -503,14 +736,20 @@ a quantity that does not depend on temperature; Kinab and Dongellini divide by
 the full-load capacity at the same temperature, which does. The two differ by
 roughly a factor of 1.44 over the −7 to +12 °C range, so plotting both on one
 axis produces a figure that means nothing. Panel (a) and panel (b) above use
-different denominators for exactly this reason, and are labelled accordingly.</p>
+different denominators for exactly this reason, and are labelled accordingly.
+Panel (a)’s denominator is the maximum capacity at the same temperatures, which
+is not the nameplate either: the nameplate is 52 %, 52 % and 80 % of it at the
+three conditions of panel (a), so “full load” on a nameplate axis is not the top
+of the machine’s range.</p>
 </section>
 <section id="reproduce">
 <h2>Reproduce<a class="headerlink" href="#reproduce" title="Link to this heading">¶</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>validation.extraction.keymark_declared<span class="w">     </span><span class="c1"># the certified band</span>
 </span><span data-line="2">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>scripts.validation.part_load_figure<span class="w">        </span><span class="c1"># both panels, and validation/data/part_load_figure/</span>
-</span><span data-line="3">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>validation.fixed_boundary_plr.sweep<span class="w">        </span><span class="c1"># internal-state sweep, both models</span>
-</span><span data-line="4">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>validation.fixed_boundary_plr.figure
+</span><span data-line="3">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>validation.analysis.ashp_trend<span class="w">             </span><span class="c1"># air-to-air sweep, validation/data/ashp_part_load_sweep.csv</span>
+</span><span data-line="4">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>scripts.validation.ashp_part_load_figure<span class="w">   </span><span class="c1"># the air-to-air figure</span>
+</span><span data-line="5">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>validation.fixed_boundary_plr.sweep<span class="w">        </span><span class="c1"># internal-state sweep, both models</span>
+</span><span data-line="6">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>validation.fixed_boundary_plr.figure
 </span></pre></div>
 </div>
 <div class="admonition seealso">
@@ -524,7 +763,7 @@ different denominators for exactly this reason, and are labelled accordingly.</p
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Nov 21, 2026
+  Last updated Nov 30, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

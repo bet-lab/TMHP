@@ -1,45 +1,50 @@
-"""Compressor efficiency maps of earlier releases, recorded outside the library for reproduction (#164).
+"""Compressor efficiency maps of library releases, recorded outside the library for reproduction (#164).
 
-The library ships one set of efficiency models: the compressor-type-specific
-semi-empirical models of :mod:`tmhp.compressor_efficiency`
-(``COEFFICIENT_VERSION``). The maps it shipped before are not supported
-defaults and are not part of the package. They are kept here, number for
-number, for two uses only:
+The library ships one set of efficiency models, the maps of
+:mod:`tmhp.compressor_efficiency` (``COEFFICIENT_VERSION``). The records here
+are not part of the package. They keep a release's maps number for number for
+two uses only:
 
 * validation studies that compare the present models against an earlier map
   (a contrast arm labelled with that map's release name);
 * tests whose scenario -- a limit reached at a stated duty, a number recorded
-  from an earlier commit -- was recorded on a machine built with an earlier
-  map (``tests/conftest.py``, marker ``earlier_defaults``).
+  from an earlier commit -- was recorded on a machine built with a recorded
+  map (``tests/conftest.py``, marker ``earlier_defaults``), so that the
+  scenario does not move when the library's maps change.
 
-==========================================  ==========================================  =====================
-release                                     module                                      fit archive
-==========================================  ==========================================  =====================
-``BITZER-three-C3-absolute-N-2026-10-06``   :mod:`.bitzer_quadratic_2026_10_06`         the folder of that name
-``v2026-09-24``                             :mod:`.v2026_09_24`                         the folder of that name
-==========================================  ==========================================  =====================
+==================================  ====================================  =====================
+release                             module                                fit archive
+==================================  ====================================  =====================
+``ossorio-r290-te-2026-11-21``      :mod:`.ossorio_r290_te_2026_11_21`    the folder of that name
+``v2026-09-24``                     :mod:`.v2026_09_24`                   the folder of that name
+==================================  ====================================  =====================
 
-Each module keeps the names its release had (``make_eta_vol``,
-``make_eta_isen``, ``make_eta_em``, ...). The models are plain user-style
-callables ``model(PR, rps)``; a heat-pump model takes them as ``eta_cmp_isen``
-/ ``eta_cmp_vol`` / ``eta_cmp`` like any efficiency a caller supplies::
+The quadratic map of 2026-10-06 (``BITZER-three-C3-absolute-N-2026-10-06``) was
+recorded here until #222; BITZER data are not used in TMHP (the record and its
+archive are in the history at commit ``7a3a9436``).
+
+Each module provides ``make_eta_vol``, ``make_eta_isen`` and ``make_eta_em``.
+The models are user-style callables (``model(PR, rps)`` for ``v2026-09-24``,
+``model(PR, rps, state)`` with ``needs_state`` for the Ossorio maps); a
+heat-pump model takes them as ``eta_cmp_isen`` / ``eta_cmp_vol`` / ``eta_cmp``
+like any efficiency a caller supplies::
 
     from validation.coefficients.recorded_maps import recorded_efficiencies
 
-    hp = AirSourceHeatPump(**recorded_efficiencies("BITZER-three-C3-absolute-N-2026-10-06", rps_rated=60.0))
+    hp = AirSourceHeatPump(**recorded_efficiencies("ossorio-r290-te-2026-11-21", rps_rated=60.0))
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
-from . import bitzer_quadratic_2026_10_06, v2026_09_24
+from . import ossorio_r290_te_2026_11_21, v2026_09_24
 
-__all__ = ["RELEASES", "bitzer_quadratic_2026_10_06", "recorded_efficiencies", "v2026_09_24"]
+__all__ = ["RELEASES", "ossorio_r290_te_2026_11_21", "recorded_efficiencies", "v2026_09_24"]
 
 #: Release name -> the module that records its map.
 RELEASES = {
-    bitzer_quadratic_2026_10_06.COEFFICIENT_VERSION: bitzer_quadratic_2026_10_06,
+    ossorio_r290_te_2026_11_21.COEFFICIENT_VERSION: ossorio_r290_te_2026_11_21,
     v2026_09_24.COEFFICIENT_VERSION: v2026_09_24,
 }
 
@@ -49,8 +54,7 @@ def recorded_efficiencies(release: str, rps_rated: float) -> dict[str, Callable]
 
     Keys are the constructor arguments ``eta_cmp_isen``, ``eta_cmp_vol`` and
     ``eta_cmp``. The 2026-09-24 correlations are written in speed relative to
-    ``rps_rated``; the quadratic map uses the absolute speed and reads
-    ``rps_rated`` only when a model is called without a speed.
+    ``rps_rated``; the Ossorio maps use the absolute speed and do not read it.
     """
     try:
         module = RELEASES[release]

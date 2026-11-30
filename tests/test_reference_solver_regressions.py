@@ -4,11 +4,9 @@ import math
 from types import SimpleNamespace
 
 import pytest
-from validation.coefficients.recorded_maps import recorded_efficiencies
 
 from tmhp import AirSourceHeatPump, GroundSourceHeatPumpBoiler, WaterSourceHeatPumpBoiler
 from tmhp.air_source_heat_pump import OBJ_INFEASIBLE
-from tmhp.compressor_envelope import RATED_SPEED_SEARCH_MAX
 from tmhp.reference_state import ReferenceStateError, _evaluable_bracket, _root_in_bracket
 
 
@@ -30,16 +28,23 @@ def test_nonfinite_residuals_cannot_certify_a_reference_balance(unavailable):
         _evaluable_bracket(lambda _: unavailable, 15, 150, endpoints_first=True)
 
 
-def test_default_raw_fit_reference_closes_despite_decreasing_low_speed_condenser_duty():
+def _isentropic_rising_with_the_square_of_speed(pressure_ratio: float, rps: float) -> float:
+    """A caller's fit whose isentropic efficiency rises with the square of the speed up to 45 rev/s."""
+    return min(0.7, 0.7 * (rps / 45.0) ** 2)
+
+
+def test_raw_fit_reference_closes_despite_decreasing_low_speed_condenser_duty():
     # The former capacity-independent heat exchangers (500 W/K, 24 L/min) put
-    # this rating point at PR 7.40; they are spelled out now that the defaults
-    # scale with capacity. It condenses at 71 °C, above the R32 condensing
-    # limit, which is therefore off for this solver regression.
-    # The raw fit is the BITZER quadratic map (a recorded release), the default compressor efficiency
-    # when the regression was found (now the rotary-compressor model, whose
-    # condenser duty rises with the speed), so it is given here together with
-    # the machine of then: 42 cm3/rev per 9 kW and a tank coil without
-    # circulating water.
+    # this rating point at a pressure ratio near 7.8; they are spelled out now
+    # that the defaults scale with capacity. It condenses at 71 °C, above the
+    # R32 condensing limit, which is therefore off for this solver regression.
+    # The regression was found with a raw speed-dependent fit whose condenser
+    # duty fell with speed before rising again (the quadratic map of
+    # 2026-10-06, a record removed with the BITZER data, #222). The fit here
+    # has that shape by construction: at this rating point the condenser duty
+    # falls from 12.2 kW at 15 rev/s to 7.5 kW at 40 rev/s and rises to 9.3 kW
+    # at 60 rev/s, so its value at rps_min is not a lower capacity bound and
+    # the rated 8 kW lies on the descending branch.
     hp = GroundSourceHeatPumpBoiler(
         ref="R32",
         R_b=0.2,
@@ -50,26 +55,20 @@ def test_default_raw_fit_reference_closes_despite_decreasing_low_speed_condenser
         ground_flow_ref_lpm=24.0,
         T_cond_max=None,
         V_cmp_ref=8000.0 * 42e-6 / 9000.0,
-        **recorded_efficiencies("BITZER-three-C3-absolute-N-2026-10-06", 50.0),
+        eta_cmp_isen=_isentropic_rising_with_the_square_of_speed,
+        eta_cmp_vol=0.9,
+        eta_cmp=0.9,
     )
     state = hp.reference_state
     assert state is not None
     # This reference is independently obtained from the coupled mass-flow and
     # both-HX equations, rather than the former synthetic extrapolation.
-    # 20.884 rev/s before the validity-domain guard (issue #96): the rated point
-    # (PR 7.40, ~21-25 rev/s) lies outside the fitting box on both axes, where
-    # the raw quadratic was followed; the guarded fit gives eta_is 0.229 there.
-    # 25.485 rev/s while the rating point's source side was solved as water: the
-    # loop is the default 25 % ethylene glycol, whose 24 L/min carry 8 % less
-    # heat per kelvin, so the evaporator needs a larger approach (#96).
-    assert state.rps_rated == pytest.approx(25.55024770904721, rel=1e-9)
+    # The first of the two speeds that deliver 8 kW (the other is near 49 rev/s).
+    assert state.rps_rated == pytest.approx(30.833275233768177, rel=1e-9)
+    assert state.rps_rated < 40.0
     expected_evap = state.condition.source.conductance * (state.condition.source.T_in_C - state.T_evap_sat_C)
     assert state.Q_cond == pytest.approx(8000, rel=1e-9)
     assert state.Q_evap == pytest.approx(expected_evap, rel=1e-9)
-    # The rated speed is searched up to RATED_SPEED_SEARCH_MAX (150 rev/s); the
-    # raw fit is negative there and the guard keeps it positive.
-    top = RATED_SPEED_SEARCH_MAX
-    assert hp.eta_cmp_isen.raw(state.pressure_ratio, top) < 0 < hp.eta_cmp_isen(state.pressure_ratio, top)
 
 
 def _capacity_probe(mode, *, binding="cycle", other=80.0, ceiling_error=False, ceiling=100.0):

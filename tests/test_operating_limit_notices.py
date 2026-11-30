@@ -71,9 +71,16 @@ def _notices(fn, action: str = "always"):
 
 @pytest.fixture(scope="module")
 def machines() -> dict:
-    """One machine per family and limit, built once."""
+    """One machine per family and limit, built once.
+
+    The air-source machines keep the superheat stage of the discharge-temperature control only
+    (``x_suction_min=1``). On the compressor maps of 2026-11-21 (#222) the wet-suction stage holds the
+    discharge of R32 at ``T_dis_max`` until the pressure-ratio ceiling binds (the boiler at W55 runs down
+    to A-21 at suction quality 0.925 and stops on ``pr_above_max`` at A-25), so with that stage the
+    discharge limit is not reached in a reachable scenario.
+    """
     return {
-        "ASHPB": _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32"),
+        "ASHPB": _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", x_suction_min=1.0),
         "GSHPB": _quiet(tmhp.GroundSourceHeatPumpBoiler, source_fluid="water"),
         "WSHPB": _quiet(tmhp.WaterSourceHeatPumpBoiler),
         # A pressure-ratio ceiling just above the floor: no cycle for the lift asked.
@@ -85,7 +92,7 @@ def machines() -> dict:
             PR_cycle_min=1.0,
             PR_cycle_max=2.0,
         ),
-        "ASHP": _quiet(tmhp.AirSourceHeatPump),
+        "ASHP": _quiet(tmhp.AirSourceHeatPump, x_suction_min=1.0),
         "GSHP": _quiet(tmhp.GroundSourceHeatPump),
         "GSHP-pr": _quiet(tmhp.GroundSourceHeatPump, ref="R32", Ts=0.0, PR_cycle_max=1.6, R_b=0.12, t_max_s=3600),
     }
@@ -141,7 +148,7 @@ OFF_CASES = [
     ),
     (
         "ASHP",
-        dict(Q_r_iu=-6000.0, T0=-25.0),
+        dict(Q_r_iu=-6000.0, T0=-30.0),
         "discharge_temp_above_max",
         ["T_dis_max = 150 °C", "0 W of the 6000 W of heating requested"],
     ),
@@ -262,7 +269,7 @@ def test_steady_filters_ignore_and_error(machines):
 
 def test_verbose_false_and_silenced_keep_the_row_and_drop_the_warning(machines):
     ashp = machines["ASHP"]
-    row, notices = _notices(lambda: ashp.analyze_steady(Q_r_iu=-6000.0, T0=-25.0, verbose=False))
+    row, notices = _notices(lambda: ashp.analyze_steady(Q_r_iu=-6000.0, T0=-30.0, verbose=False))
     assert notices == [] and row["failure_reason"] == "discharge_temp_above_max"
 
     def inside():
@@ -297,7 +304,7 @@ def test_solve_paths_print_nothing_to_standard_output(machines, capsys):
         machines["WSHPB"].analyze_dynamic(
             n * dt, dt, 30.0, np.zeros(n), np.full(n, 5.0), T_source_w_schedule=np.full(n, 1.0)
         )
-        machines["ASHP"].analyze_dynamic(2 * 600.0, 600.0, np.array([-2000.0, -6000.0]), np.array([7.0, -25.0]))
+        machines["ASHP"].analyze_dynamic(2 * 600.0, 600.0, np.array([-2000.0, -6000.0]), np.array([7.0, -30.0]))
     assert floor["hp_is_on"] and floor["pr_floor_active"]
     assert capsys.readouterr().out == ""
 
@@ -415,7 +422,7 @@ def test_boiler_dynamic_run_ends_with_one_summary_that_matches_the_frame(machine
 def test_space_dynamic_run_reports_the_unmet_load(machines):
     dt = 600.0
     load = np.array([-2000.0, -6000.0, -6000.0, 0.0])  # met, refused twice, not called
-    outdoor = np.array([7.0, -25.0, -25.0, 7.0])
+    outdoor = np.array([7.0, -30.0, -30.0, 7.0])
     df, notices = _notices(lambda: machines["ASHP"].analyze_dynamic(len(load) * dt, dt, load, outdoor))
     (notice,) = notices
     summary = df.attrs["operating_limits"]
@@ -481,7 +488,7 @@ def test_rows_collected_from_step_get_the_same_report(machines):
             inputs = {
                 "n": i,
                 "current_time_s": i * dt,
-                "T0": -10.0,
+                "T0": -15.0,
                 "dV_mix_w_out": 0.0,
                 "T_sup_w": 15.0,
                 "T_sur": 20.0,
@@ -494,7 +501,7 @@ def test_rows_collected_from_step_get_the_same_report(machines):
     assert notices == []
     for key in ("failure_reason", "hp_is_on", "capacity_clamped", "capacity_binding", "Q_request [W]", "Q_max [W]"):
         assert key in rows.columns
-    run, _ = _notices(lambda: model.analyze_dynamic(n * dt, dt, 50.0, np.zeros(n), np.full(n, -10.0)))
+    run, _ = _notices(lambda: model.analyze_dynamic(n * dt, dt, 50.0, np.zeros(n), np.full(n, -15.0)))
     with pytest.warns(OperatingLimitWarning, match="did not run on"):
         summary = warn_if_operating_limited(rows, dt, "my co-simulation", model)
     assert summary == rows.attrs["operating_limits"] == run.attrs["operating_limits"]

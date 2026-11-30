@@ -17,24 +17,27 @@ all three maps cubic in ln PR. Its folder keeps the data extraction notes and
 the comparison that chose the axes (`comparison/`, #218). The pipeline now
 writes the newer folder; this one is reproduced at the commit that made it.
 
-`semi-empirical-2026-11-15/` is the release before (compressor-type-specific
-semi-empirical forms with a drive model), discarded by #217. Its folder and the
-pipeline under `validation/compressor_maps/semi_empirical/` are kept as a
-record; that pipeline's `emit.py` no longer has a block to write.
-
 The earlier releases are records. Their maps are no longer in the library; the
 code that evaluates them is kept, number for number, in `recorded_maps/` for
 the validation studies that compare against them and for the tests whose
-scenarios were recorded on machines built with them (#164):
+scenarios were recorded on machines built with them (#164). `recorded_maps/`
+also records `ossorio-r290-te-2026-11-21`, read from its archive, so that the
+scenarios of the tests (marker `earlier_defaults`, `tests/conftest.py`) do not
+move when the library's maps change (#222).
 
-- `BITZER-three-C3-absolute-N-2026-10-06/` -- three quadratics in the pressure
-  ratio and the shaft speed, fitted to BITZER scroll data
-  (`recorded_maps/bitzer_quadratic_2026_10_06.py`). Its `reproduce.py` refits
-  them from the tracked raw points -- the pilot's 2,467 scroll points and the
-  1,432 low-lift points of `fit_input_lowlift_raw.csv` -- and writes
-  `reproduction.json` (largest difference in predicted efficiency against the
-  released coefficients: 3e-13).
-- `v2026-09-24/` -- the correlations before that
+Removed (#222): BITZER compressor data are not used in TMHP. The archives fitted
+with them -- `semi-empirical-2026-11-15/` (the release before 2026-11-21, discarded by
+#217, with its pipeline `validation/compressor_maps/semi_empirical/`) and
+`BITZER-three-C3-absolute-N-2026-10-06/` (the quadratic map of 2026-10-06, with
+`recorded_maps/bitzer_quadratic_2026_10_06.py`) -- the BITZER pilot
+`validation/bitzer_efficiency_pilot/` (raw points, extraction conditions and
+source versions in its `metadata/`) and
+`validation/data/compressor_maps/bitzer_highpr_raw.csv` are in the history at
+commit `7a3a9436`. The BITZER data were not part of the NAS transfer of the
+compressor originals (`validation/registry/nas-transfer-compressor-20261116.json`,
+#185); their provenance record is the pilot's `metadata/` at that commit.
+
+- `v2026-09-24/` -- the correlations of 2026-09-24
   (`recorded_maps/v2026_09_24.py`). The constants there are the fitted values
   rounded for publication (largest relative difference ~1e-4). The table and
   the paragraphs below describe that archive.

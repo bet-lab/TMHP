@@ -1106,16 +1106,18 @@ Where the earlier maps went
 The type-specific semi-empirical models of 2026-11-15
 (``semi-empirical-2026-11-15``: a scroll and two rotary types chosen with
 ``compressor_type``, two rotary speed shapes and a separate drive model) are
-no longer in the library (#217). Their archive and their pipeline,
-``validation/coefficients/semi-empirical-2026-11-15/`` and
-``validation/compressor_maps/semi_empirical/``, remain as records. The
-quadratic map of October 2026 (``BITZER-three-C3-absolute-N-2026-10-06``),
-the correlations before it (``v2026-09-24``) and the older sets are records
-too: ``validation/coefficients/recorded_maps/`` evaluates them number for
-number for tests whose scenarios were recorded with them, and
-``validation/coefficients/README.md`` lists the folders. BITZER data are no
-longer used; the test and validation records that still hold them are to be
-removed (#222).
+no longer in the library (#217). The correlations of 2026-09-24
+(``v2026-09-24``) and the older sets are records:
+``validation/coefficients/recorded_maps/`` evaluates the correlations number
+for number for the studies that compare against them, the older sets are
+loaded from their own folders, and ``validation/coefficients/README.md``
+lists the folders. The same folder
+records the maps that ship now (``ossorio-r290-te-2026-11-21``), read from
+their archive, for the tests whose scenarios were recorded on them. The
+semi-empirical models and the quadratic map of October 2026 were fitted with
+BITZER compressor data among their inputs, which TMHP no longer uses; their
+archives, the pipeline and the data were removed from the repository (#222) and remain in
+its history at commit ``7a3a9436``.
 
 
 Does the map survive both tests?

@@ -366,7 +366,9 @@ def test_without_the_frost_point_band_dry_cold_air_keeps_the_energyplus_fixed_lo
 
 def test_boiler_at_the_reference_capacity_and_in_a_dynamic_run_is_energyplus(boilers):
     load, default = boilers["load"], boilers["energyplus"]
-    for T_tank_w, T0 in ((35.0, 2.0), (45.0, -7.0), (55.0, -15.0)):
+    # (At A-15/W55 the pressure-ratio ceiling, 8.0 kW, is below the 9.0 kW of the correlation's unit there: the
+    # row runs at a part load, ``test_ashpb_defrost.test_envelope_ceiling_under_frost_reports_the_mean_it_delivers``.)
+    for T_tank_w, T0 in ((35.0, 2.0), (45.0, -7.0), (50.0, -15.0)):
         a = load.analyze_steady(T_tank_w=T_tank_w, T0=T0, Q_ref_tank=15000.0)
         b = default.analyze_steady(T_tank_w=T_tank_w, T0=T0, Q_ref_tank=15000.0)
         assert all(a[k] == b[k] or (a[k] != a[k] and b[k] != b[k]) for k in b), (T_tank_w, T0)
@@ -450,7 +452,7 @@ def test_small_request_frosts_as_the_machine_that_runs_on_the_speed_floor(Cd_cyc
 
 def test_off_is_the_frost_free_boiler(boilers):
     result = boilers["off"].analyze_steady(T_tank_w=45.0, T0=-7.0, Q_ref_tank=8000.0)
-    assert result["cop_sys [-]"] == pytest.approx(2.666745555466922, rel=1e-6)  # before any frost correction
+    assert result["cop_sys [-]"] == pytest.approx(2.697665898531736, rel=1e-6)  # the frost-free solve (#222 maps)
     assert result["defrost_fraction [-]"] == 0.0 and math.isnan(result["RH_out [-]"])
 
 
@@ -458,13 +460,14 @@ def test_off_is_the_frost_free_boiler(boilers):
 # through the air-to-air model
 # ---------------------------------------------------------------------------
 
-#: ``AirSourceHeatPump()`` (EnergyPlus form, no load weighting) heating a 20 degC room, on main 91f3fe5
-#: before the load weighting was wired in: (T0, share of the nameplate) -> (cop_sys, E_tot, defrost fraction).
+#: ``AirSourceHeatPump()`` (EnergyPlus form, no load weighting) heating a 20 degC room, as on main 91f3fe5
+#: before the load weighting was wired in, recorded again on the compressor maps of 2026-11-21 (#222):
+#: (T0, share of the nameplate) -> (cop_sys, E_tot, defrost fraction).
 ASHP_ENERGYPLUS = {
-    (2.0, 1.0): (3.3922343308322094, 1105.1200372307485, 0.09825873459029008),
-    (2.0, 0.5): (3.9336095346190443, 512.6969706263664, 0.09825873459029008),
-    (-7.0, 0.5): (3.5309779171735722, 571.4314173739375, 0.04429631693979417),
-    (-15.0, 1.0): (2.4874513619548884, 1523.6402988952505, 0.01847577393553896),
+    (2.0, 1.0): (2.956059332028579, 1268.1836556413443, 0.09825873459029008),
+    (2.0, 0.5): (3.6307529230931896, 555.4632164775264, 0.09825873459029008),
+    (-7.0, 0.5): (3.115159955965848, 647.7072624174627, 0.04429631693979417),
+    (-15.0, 1.0): (2.316438240199892, 1573.719045954708, 0.01847577393553896),
 }
 
 

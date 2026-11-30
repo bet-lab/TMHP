@@ -2,8 +2,8 @@
 
 Below 5 degC outdoor the coil frosts and the unit defrosts; a rating at A2 or
 A-7 is the mean over both. The boiler had no such correction and reported the
-frost-free cycle (default 15 kW unit, 8 kW to a 45 degC tank: system COP 3.74
-at A2, 3.52 at A0). It now applies the correction of
+frost-free cycle (default 15 kW unit, 8 kW to a 45 degC tank: system COP 3.32
+at A2, 3.17 at A0). It now applies the correction of
 :class:`~tmhp.AirSourceHeatPump` (:mod:`tmhp.defrost`), on by default, in
 ``analyze_steady`` and in the cycle of a dynamic step. ``defrost=False``
 returns what the boiler returned before, which the pinned numbers below hold.
@@ -38,16 +38,17 @@ FROST_KEYS = (
     "E_tot_frost_free [W]",
 )
 
-#: ``analyze_steady`` of the default boiler before the correction existed
-#: (branch ``fix/ashpb-min-speed-search``, 5210553): (T0, T_tank_w, request) ->
-#: (Q_ref_tank, E_cmp, E_ou_fan, E_tot, cop_sys, m_dot_ref, T_ref_evap_sat).
+#: ``analyze_steady`` of the frost-free default boiler (``defrost=False``), the solve the boiler made before
+#: the correction existed: (T0, T_tank_w, request) -> (Q_ref_tank, E_cmp, E_ou_fan, E_tot, cop_sys, m_dot_ref,
+#: T_ref_evap_sat). First recorded on branch ``fix/ashpb-min-speed-search`` (5210553); recorded again on the
+#: compressor maps of 2026-11-21 (#222).
 FROST_FREE_STEADY = {
-    (2.0, 45.0, 8000.0): (8000.0, 2058.0963759653637, 83.21162190872863, 2141.3079978740925, 3.736034240726898, 0.0436970962412576, -3.186495116386652),
-    (0.0, 45.0, 8000.0): (8000.0, 2176.817586285296, 93.25396578350201, 2270.0715520687977, 3.5241179921000216, 0.043236232607607186, -4.9134103007576755),
-    (-7.0, 45.0, 8000.0): (8000.0, 2849.330105725291, 150.5811469998417, 2999.9112527251327, 2.666745555466922, 0.03959349552934585, -10.790197287406954),
-    (2.0, 35.0, 15000.0): (15000.0, 3477.039010363018, 186.78585193481177, 3663.82486229783, 4.094082158335619, 0.07710318702173866, -6.097483129171451),
-    (2.0, 35.0, 1500.0): (1500.0, 340.1046385069265, 14.399414221343127, 354.50405272826964, 4.231263333820792, 0.007864306785436105, -0.5889135593868104),
-    (-15.0, 55.0, 15000.0): (9000.0, 4760.342892673035, 218.645866475615, 4978.9887591486495, 1.807595966844259, 0.038774177422600926, -17.807342529296875),
+    (2.0, 45.0, 8000.0): (8000.000000000002, 2326.349568655335, 81.60295622804475, 2407.9525248833797, 3.32232463776978, 0.04390583629474346, -3.2401338268555264),
+    (0.0, 45.0, 8000.0): (7999.999999999999, 2442.0607271811054, 82.49169903609769, 2524.552426217203, 3.168878537407608, 0.043549894865605024, -5.12110510207367),
+    (-7.0, 45.0, 8000.0): (7999.999999999998, 2881.5091214879803, 84.01748592258666, 2965.526607410567, 2.697665898531736, 0.04198975273787131, -11.708956049062067),
+    (2.0, 35.0, 15000.0): (15000.000000000002, 3864.834089048424, 224.60894939191013, 4089.4430384403345, 3.6679811551356942, 0.07692203670899436, -5.713505976595457),
+    (2.0, 35.0, 1500.0): (1500.0, 359.02891726169304, 14.612263474218274, 373.6411807359113, 4.014546782679708, 0.008098200271843502, -0.6201772098300466),
+    (-15.0, 55.0, 15000.0): (7968.75, 3935.2260786851043, 217.06744256587316, 4152.293521250977, 1.9191201101793074, 0.04137644544289481, -18.002166748046875),
 }  # fmt: skip
 STEADY_KEYS = (
     "Q_ref_tank [W]",
@@ -58,11 +59,12 @@ STEADY_KEYS = (
     "m_dot_ref [kg/s]",
     "T_ref_evap_sat [°C]",
 )
-#: The 6 h run of :func:`_cold_run` before the correction existed: E_tot [kWh],
-#: Q_ref_tank [kWh], final and lowest tank temperature [degC], summed runtime
-#: fraction, steps with the compressor on.
+#: The 6 h run of :func:`_cold_run` without the correction (recorded on the
+#: compressor maps of 2026-11-21, #222): E_tot [kWh], Q_ref_tank [kWh], final
+#: and lowest tank temperature [degC], summed runtime fraction, steps with the
+#: compressor on.
 FROST_FREE_DYNAMIC = (
-    8.884288807219031,
+    8.199686135037155,
     18.742163179623088,
     63.75835951394356,
     46.557184756577044,
@@ -233,9 +235,12 @@ def test_frosted_row_is_the_mean_of_the_frost_free_cycle_at_the_gross_duty(frost
 
 
 def test_correction_grows_from_nothing_at_five_degrees(frosting):
-    """No step at the limit: the COP is continuous at 5 degC and falls to the full correction at 2 degC."""
+    """No step at the limit: the COP is continuous at 5 degC and falls to the full correction at 2 degC.
+
+    10 kW of the 15 kW nameplate: a load ratio of about 0.9 at 2 degC, where the full correction costs a quarter of the COP.
+    """
     cops = {
-        T0: frosting.analyze_steady(T_tank_w=45.0, T0=T0, Q_ref_tank=8000.0)["cop_sys [-]"]
+        T0: frosting.analyze_steady(T_tank_w=45.0, T0=T0, Q_ref_tank=10000.0)["cop_sys [-]"]
         for T0 in (5.2, 5.0, 4.8, 4.0, 3.0, 2.0)
     }
     assert cops[5.0] == pytest.approx(cops[5.2], rel=0.01)  # 0.2 K of outdoor temperature, no frost yet
@@ -260,8 +265,11 @@ def test_outdoor_humidity_is_an_optional_input(frosting):
 
 
 def test_request_the_unit_cannot_make_up_under_frost_is_delivered_short(frosting, frost_free):
-    """A2/W35 at the nameplate: the compressor is at its speed ceiling before the mean reaches 15 kW."""
-    result = frosting.analyze_steady(T_tank_w=35.0, T0=2.0, Q_ref_tank=15000.0)
+    """A0/W35 at the nameplate: the compressor is at its speed ceiling before the mean reaches 15 kW.
+
+    (At A2/W35 the frost-free duty that makes up 15 kW, 19.1 kW, is still below the ceiling's 19.5 kW.)
+    """
+    result = frosting.analyze_steady(T_tank_w=35.0, T0=0.0, Q_ref_tank=15000.0)
     assert result["failure_reason"] == "none" and result["capacity_clamped"] == "max"
     assert result["cmp_rpm [rpm]"] == pytest.approx(60.0 * frosting.rps_max, rel=1e-9)
     assert result["Q_request [W]"] == 15000.0
@@ -269,7 +277,7 @@ def test_request_the_unit_cannot_make_up_under_frost_is_delivered_short(frosting
     assert result["Q_ref_tank [W]"] == pytest.approx(delivered, rel=1e-12)
     assert 0.9 * 15000.0 < result["Q_ref_tank [W]"] < 15000.0 * (1.0 - 0.01)
     # Frost-free, the same request is met.
-    assert frost_free.analyze_steady(T_tank_w=35.0, T0=2.0, Q_ref_tank=15000.0)["capacity_clamped"] is None
+    assert frost_free.analyze_steady(T_tank_w=35.0, T0=0.0, Q_ref_tank=15000.0)["capacity_clamped"] is None
 
 
 def test_envelope_ceiling_under_frost_reports_the_mean_it_delivers(frosting, frost_free):
@@ -280,7 +288,14 @@ def test_envelope_ceiling_under_frost_reports_the_mean_it_delivers(frosting, fro
     assert result["capacity_clamped"] == "max" and result["capacity_binding"] == "pressure_ratio"
     assert result["Q_request [W]"] == 15000.0
     assert result["Q_max [W]"] == result["Q_ref_tank [W]"]
-    assert result["Q_ref_tank_frost_free [W]"] == pytest.approx(limited["Q_ref_tank [W]"], rel=2e-3)
+    # The frosted row is the frost-free solve at the duty whose mean is 15 kW (17.5 kW here) ...
+    frost = DefrostModel().frost_state_at_duty(-15.0, None, 15000.0, frosting.hp_capacity)
+    gross = (15000.0 + DefrostModel.defrost_load(frost, -15.0, frosting.hp_capacity)) / frost.capacity_multiplier
+    at_gross = frost_free.analyze_steady(T_tank_w=55.0, T0=-15.0, Q_ref_tank=gross)
+    assert result["Q_ref_tank_frost_free [W]"] == pytest.approx(at_gross["Q_ref_tank [W]"], rel=1e-9)
+    # ... held at the same ceiling as the 15 kW request. Each search for the ceiling stops within 1 % of the
+    # duty it was asked for (the bisection of the duty reduction), so the two agree to that resolution.
+    assert result["Q_ref_tank_frost_free [W]"] == pytest.approx(limited["Q_ref_tank [W]"], abs=0.01 * gross)
     assert result["Q_ref_tank [W]"] == pytest.approx(
         result["frost_capacity_factor [-]"] * result["Q_ref_tank_frost_free [W]"] - result["Q_defrost [W]"], rel=1e-12
     )
@@ -342,7 +357,7 @@ def test_continuous_floor_row_under_frost_over_delivers_the_mean():
 
 def test_rows_that_do_not_run_carry_neutral_frost_keys(frosting):
     off = frosting.analyze_steady(T_tank_w=45.0, T0=0.0, Q_ref_tank=0.0)
-    refused = _build(ref="R32", hp_capacity=8000.0).analyze_steady(T_tank_w=55.0, T0=-7.0, Q_ref_tank=8000.0)
+    refused = _build(ref="R32", hp_capacity=8000.0).analyze_steady(T_tank_w=65.0, T0=-7.0, Q_ref_tank=8000.0)
     assert refused["hp_is_on"] is False and refused["failure_reason"] != "none"
     for row in (off, refused):
         assert all(key in row for key in FROST_KEYS)
@@ -444,7 +459,7 @@ def test_every_steady_row_has_the_same_keys_with_and_without_frost(frosting):
         "frost-free": frosting.analyze_steady(T_tank_w=45.0, T0=7.0, Q_ref_tank=8000.0),
         "frosting": frosting.analyze_steady(T_tank_w=45.0, T0=0.0, Q_ref_tank=8000.0),
         "cycling": frosting.analyze_steady(T_tank_w=35.0, T0=2.0, Q_ref_tank=1500.0),
-        "speed ceiling": frosting.analyze_steady(T_tank_w=35.0, T0=2.0, Q_ref_tank=15000.0),
+        "speed ceiling": frosting.analyze_steady(T_tank_w=35.0, T0=0.0, Q_ref_tank=15000.0),
         "reduced": frosting.analyze_steady(T_tank_w=55.0, T0=-15.0, Q_ref_tank=15000.0),
         "off": frosting.analyze_steady(T_tank_w=45.0, T0=0.0, Q_ref_tank=0.0),
         # No duty runs against a 75 degC tank at -7 degC. (A small request at 55 degC, refused

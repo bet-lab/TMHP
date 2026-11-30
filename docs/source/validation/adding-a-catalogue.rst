@@ -49,6 +49,19 @@ which is the audit trail for "nobody has checked this file yet".
 ``validation/results/summary.csv`` and ``manifest.json``, which records the
 commit and the ``src/tmhp`` tree the numbers came from.
 
+The per-point CSV records the delivered duty (``q_pred_kW``), its ratio to
+the published duty (``capacity_ratio``), and the model's active limit
+(``capacity_binding``). It records suction quality (``x_suction``), superheat
+(``superheat_K``), the discharge-control flag and discharge temperature
+(``discharge_control``, ``t_discharge_C``), and the capacity probe
+(``q_max_pred_kW``, ``capacity_headroom``, ``capacity_probe``). The probe
+kind is ``ceiling`` for observed ceilings and ``lower_bound`` when the
+air-to-water overload request was met. The two capacity ratios are missing
+when the published duty is zero or non-finite. Missing values appear as empty CSV
+fields. Each summary row represents one catalogue, with the model-class
+totals and averages repeated in the ``class_`` columns. The binding counts
+are JSON objects keyed by the model's limit labels.
+
 **5. Refresh the derived artefacts.** The figure and the site's JSON both read
 from ``validation/results/``, so they follow automatically.
 
@@ -96,24 +109,13 @@ The catalogue file
     The compressor kind and the injection circuit, as the service manual or
     parts list states them; write the evidence in the file's comment or under
     ``source``. ``compressor_type`` is ``rotary``, ``scroll`` or ``swing`` and
-    selects one of the library's type-specific default efficiency models — it
-    carries no coefficient:
-
-    ========== ===========================
-    published  library ``compressor_type``
-    ========== ===========================
-    rotary     ``rotary_twin_inverter``
-    swing      ``rotary_twin_inverter``
-    scroll     ``scroll``
-    ========== ===========================
-
-    Every validation machine is inverter driven, and the documents do not say
-    whether a rotary is single or twin, so both rotary kinds run on the
-    library's one inverter rotary type. ``injection`` is ``none``, ``vapor`` or
-    ``flash``. It is never passed to the model — the cycle is single-stage —
-    and only splits the air-to-water headline into the machines the cycle
-    represents and those it does not; injection machines stay in the parity
-    set and in the pooled figure.
+    ``injection`` is ``none``, ``vapor`` or ``flash``. Both are reporting
+    facts and carry no coefficient. Neither is passed to the model: the
+    library has one set of default efficiency maps for every compressor
+    (#217), and the cycle is single-stage. They are written to the results
+    beside each point, and ``injection`` splits the air-to-water headline into
+    the machines the cycle represents and those it does not; injection
+    machines stay in the parity set and in the pooled figure.
 
 Air-to-water points need no sink field. The harness runs each one as EN 14511
 states the rating: the water enters at ``t_sink_C`` less the standard's rise
@@ -196,10 +198,17 @@ Latent load
 ===========
 
 Cooling grids publish total capacity and sensible capacity; the difference is
-dehumidification. TMHP's indoor coil is a dry sensible exchanger, so a row with
-a low sensible heat ratio asks the model to carry a latent duty it does not
-compute. The Daikin catalogues record each cooling point's sensible heat ratio
-in its ``note`` field for exactly this reason. Report such rows; do not quietly
-drop them.
+dehumidification. The parity harness runs the dry indoor coil, so a row with
+a low sensible heat ratio asks the model to carry as sensible heat a duty that
+is partly latent. The air-to-air catalogues record each cooling point's
+sensible heat ratio in its ``note`` field for exactly this reason, and its
+indoor wet bulb with it (``"WB 19 C, SHR 0.74, wet coil"``). Record both: the
+wet-coil study (``validation/wet_coil_shr/simulate.py``; :doc:`index`, *Cooling
+and latent load*) needs the wet bulb to run a row at the humidity it was
+published at. Look for the wet bulb in the table's header before concluding
+that a source does not give one: Fujitsu prints it on a line of its own under
+the indoor dry bulbs (``°CDB 17.8 21.1 …`` / ``°CWB 12.2 15.6 …``), one per
+column, and the first transcription of those tables kept the dry bulbs only.
+Report such rows; do not quietly drop them.
 
 Heating rows have no latent component and need no qualification.

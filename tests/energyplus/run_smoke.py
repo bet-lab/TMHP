@@ -1,6 +1,8 @@
-"""Run EnergyPlus 24.2 with the installed TMHP wheel and check its hourly SQLite outputs."""
+"""Run EnergyPlus 24.2 and check TMHP's hourly SQLite outputs and model humidity."""
 
 import math
+import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -44,17 +46,48 @@ def check_results(database: Path) -> None:
     total, peak = math.fsum(energies), max(powers)
     # Stock 24.2.0-e7ecb2d53b on Linux x86-64 and macOS ARM64 agreed within
     # 0.001 J/day and 1e-6 W. Allow 0.01% for differences in native libraries.
-    if not math.isclose(total, 172_377_180.49, rel_tol=1e-4) or not math.isclose(peak, 2457.35060, rel_tol=1e-4):
+    # Values of the default compressor maps of #217/#218 (172 377 180.49 J and
+    # 2457.35060 W with the semi-empirical models), read from the Linux x86-64
+    # CI run of #223; macOS was not rerun for them.
+    if not math.isclose(total, 159_090_907.60, rel_tol=1e-4) or not math.isclose(peak, 2345.31708, rel_tol=1e-4):
         raise ValueError(f"Design-day output outside reference tolerance: {total} J, {peak} W peak")
     print(f"24 hourly J/W pairs verified; total {total:.3f} J, peak {peak:.6f} W")
 
 
+def check_humidity_log(log: Path) -> None:
+    """Require the model to report the saturated design-day humidity on each logged call."""
+    lines = log.read_text(encoding="utf-8").splitlines()
+    calls = [line for line in lines if line.startswith("[call ")]
+    if not calls:
+        raise ValueError(f"No dispatched calls to check for model humidity in {log}")
+    for call in calls:
+        humidity = re.search(r"\sRH_out=(\d+(?:\.\d+)?)%(?:\s|$)", call)
+        # plant.idf holds the dry bulb and wet bulb at 7 °C (saturation).
+        # Allow one percentage point for psychrometric approximations.
+        if humidity is None or not 99.0 <= float(humidity[1]) <= 100.0:
+            raise ValueError(f"Expected 99–100% model humidity on the saturated design day: {call}")
+    # The plugin logs its humidity counts when EnergyPlus shuts the plugin
+    # interpreter down; the saturated design day never falls back to the default.
+    final = [line for line in lines if line.startswith("[outdoor RH final]")]
+    summary = (
+        r"\[outdoor RH final\] run [0-9a-f]{12} \(pid \d+ #\d+\): .* weather=(\d+) clipped_to_100=(\d+) default=(\d+)"
+    )
+    counts = re.fullmatch(summary, final[0]) if len(final) == 1 else None
+    if counts is None or int(counts[3]) != 0 or int(counts[1]) + int(counts[2]) == 0:
+        raise ValueError(f"Expected a final outdoor humidity summary with no default timesteps: {final}")
+    print(f"Model humidity verified on {len(calls)} logged dispatch calls; {final[0]}")
+
+
 def run(energyplus: Path, output: Path) -> None:
-    """Render the wheel path for embedded Python and run the official CLI."""
+    """Run the official CLI with the installed wheel and check metering and model humidity."""
     fixture = Path(__file__).with_name("plant.idf").read_text()
     model = output / "plant.idf"
     model.write_text(fixture.replace("@SITE_PACKAGES@", sysconfig.get_path("purelib")))
-    result = subprocess.run([energyplus, "-D", "-d", output, model], cwd=output)
+    log = output / "tmhp-plugin.log"
+    log.unlink(missing_ok=True)
+    result = subprocess.run(
+        [energyplus, "-D", "-d", output, model], cwd=output, env={**os.environ, "TMHP_PLUGIN_LOG": str(log)}
+    )
     error_file = output / "eplusout.err"
     if error_file.exists():
         print(error_file.read_text(), flush=True)
@@ -63,6 +96,7 @@ def run(energyplus: Path, output: Path) -> None:
     if "Completed Successfully-- 0 Warning; 0 Severe Errors;" not in summary:
         raise ValueError(summary)
     check_results(output / "eplusout.sql")
+    check_humidity_log(log)
 
 
 if __name__ == "__main__":

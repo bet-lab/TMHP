@@ -1,7 +1,8 @@
 """The published compressor kind and injection: what a catalogue may say, and where it goes.
 
-``compressor_type`` selects the library's type-specific default through one
-mapping; ``injection`` is a reporting fact that never reaches the model.
+Both are reporting facts that never reach the model: the library has one
+default efficiency map for every compressor (#217), and the single-stage model
+has no injection.
 """
 
 from __future__ import annotations
@@ -12,14 +13,11 @@ from validation.parity import run
 from validation.parity.spec import (
     ALLOWED_PUBLISHED_INPUTS,
     INJECTION_KINDS,
-    MODEL_COMPRESSOR_TYPE,
     PUBLISHED_COMPRESSOR_TYPES,
     Catalog,
     OperatingPoint,
     load_all,
 )
-
-from tmhp.compressor_efficiency import COMPRESSOR_TYPES
 
 
 def _catalog(model_class: str = "ASHPB", **published) -> Catalog:
@@ -45,7 +43,7 @@ def test_both_inputs_are_allowed_published_inputs():
 @pytest.mark.parametrize("injection", sorted(INJECTION_KINDS))
 def test_allowed_values_load(kind, injection):
     catalog = _catalog(compressor_type=kind, injection=injection)
-    assert catalog.model_compressor_type == MODEL_COMPRESSOR_TYPE[kind]
+    assert catalog.published_inputs["compressor_type"] == kind
     assert catalog.injected is (injection != "none")
 
 
@@ -63,34 +61,9 @@ def test_unknown_values_are_rejected(published):
         _catalog(**published)
 
 
-def test_the_mapping_to_the_library_types():
-    assert MODEL_COMPRESSOR_TYPE == {
-        "rotary": "rotary_twin_inverter",
-        "swing": "rotary_twin_inverter",
-        "scroll": "scroll",
-    }
-    assert set(MODEL_COMPRESSOR_TYPE) == PUBLISHED_COMPRESSOR_TYPES
-    assert set(MODEL_COMPRESSOR_TYPE.values()) <= set(COMPRESSOR_TYPES)
-
-
-def test_unpublished_kind_falls_back_to_the_library_default():
+def test_unpublished_kind_reports_nothing():
     catalog = _catalog()
-    assert catalog.model_compressor_type is None and catalog.injected is None
-    assert run._build_model(catalog).compressor_type.compressor_type == COMPRESSOR_TYPES[0]
-
-
-@pytest.mark.parametrize(
-    ("slug", "expected"),
-    [
-        ("panasonic_wh_wxg09me8", "scroll"),
-        ("samsung_ehs_mono_ht_r32_14kw", "scroll"),
-        ("panasonic_wh_uq09he8", "rotary_twin_inverter"),
-        ("daikin_rxm35a", "rotary_twin_inverter"),
-    ],
-)
-def test_build_model_hands_the_mapped_type_to_the_model(slug, expected):
-    (catalog,) = load_all(slug)
-    assert run._build_model(catalog).compressor_type.compressor_type == expected
+    assert "compressor_type" not in catalog.published_inputs and catalog.injected is None
 
 
 def test_every_catalogue_declares_both_inputs():
@@ -101,7 +74,7 @@ def test_every_catalogue_declares_both_inputs():
 
 
 @pytest.mark.parametrize("model_class", ["ASHPB", "ASHP"])
-def test_injection_never_reaches_the_model_constructor(monkeypatch, model_class):
+def test_neither_input_reaches_the_model_constructor(monkeypatch, model_class):
     seen: dict = {}
 
     def record(**kwargs):
@@ -112,20 +85,13 @@ def test_injection_never_reaches_the_model_constructor(monkeypatch, model_class)
     monkeypatch.setattr(run, "AirSourceHeatPump", record)
     run._build_model(_catalog(model_class, compressor_type="scroll", injection="flash"))
     assert "injection" not in seen
-    assert seen["compressor_type"] == "scroll"
-
-
-def test_overrides_still_win_over_the_published_type(monkeypatch):
-    seen: dict = {}
-    monkeypatch.setattr(run, "AirSourceHeatPumpBoiler", lambda **kw: seen.update(kw))
-    run._build_model(_catalog(compressor_type="scroll", injection="vapor"), {"compressor_type": "rotary_single_fixed"})
-    assert seen["compressor_type"] == "rotary_single_fixed"
+    assert "compressor_type" not in seen
 
 
 def test_unit_rows_carry_the_published_kind(monkeypatch):
     monkeypatch.setattr(run, "_build_model", lambda *args: object())
     monkeypatch.setattr(
-        run, "_run_point", lambda *args: {"failure_reason": "none", "cop_sys [-]": 4.4, "E_tot [W]": 2000}
+        run, "_run_point", lambda *args, **kwargs: {"failure_reason": "none", "cop_sys [-]": 4.4, "E_tot [W]": 2000}
     )
     row = run.run_catalog(_catalog(compressor_type="scroll", injection="vapor")).iloc[0]
     assert (row["compressor_type"], row["injection"]) == ("scroll", "vapor")
@@ -190,6 +156,17 @@ def test_injection_strata_split_the_pooled_headline():
 
 
 def test_strata_and_summary_print_without_air_to_water_units(capsys):
+    """The summary prints a capacity score even with no air-to-water units."""
+    capacity = {
+        "points_capacity_short": 0,
+        "capacity_ratio_mean": 1.0,
+        "capacity_ratio_min": 1.0,
+        "capacity_binding_counts": {},
+        "points_capacity_ceiling": 4,
+        "capacity_ceiling_headroom_mean": 1.5,
+        "points_capacity_lower_bound": 0,
+        "points_capacity_no_estimate": 0,
+    }
     summary = pd.DataFrame(
         [
             {
@@ -204,10 +181,16 @@ def test_strata_and_summary_print_without_air_to_water_units(capsys):
                 "cop_MAE": 0.1,
                 "cop_MAPE_pct": 5.0,
                 "cop_bias_pct": -1.0,
+                **capacity,
             }
         ]
     )
     strata = run.injection_strata(summary, [])
     assert strata.empty and list(strata.columns) == list(run.STRATA_COLUMNS)
-    run._print_summary(summary)
-    assert "by injection" not in capsys.readouterr().out
+    run._print_summary(
+        summary,
+        {"capacity_by_status_and_model_class": {"adopted": {"ASHP": capacity}}, "discharge_control_strata": []},
+    )
+    printed = capsys.readouterr().out
+    assert "by injection" not in printed
+    assert "adopted capacity: 0/4 short, mean ratio 1.000, min ratio 1.000, 4 ceilings (mean headroom 1.500)" in printed

@@ -47,13 +47,10 @@ from ._validation import validate_ctor, validate_dynamic, validate_steady
 from .air_properties import air_heat_capacity_rate
 from .borehole_capacity import configure_borehole_dynamics
 from .compressor_efficiency import (
-    COMPRESSOR_TYPES,
-    CompressorSpec,
     SuctionState,
     _eval_eff,
     needs_state,
     reject_invalid_efficiency,
-    resolve_compressor_type,
 )
 from .compressor_envelope import (
     BINDING_DISCHARGE,
@@ -63,7 +60,6 @@ from .compressor_envelope import (
     QUALITY_KEY,
     RATED_SPEED_SEARCH_MAX,
     SUPERHEAT_KEY,
-    X_SUCTION_MIN_DEFAULT,
     check_pr_envelope,
     discharge_controlled,
     resolve_condensing_temp_max,
@@ -71,6 +67,7 @@ from .compressor_envelope import (
     resolve_x_suction_min,
     steady_envelope,
 )
+from .compressor_plots import CompressorMapPlotMixin
 from .compressor_speed import CAPACITY_CLAMPED_MAX, solve_compressor_speed
 from .cycling import (
     CAPACITY_RATIO_KEY,
@@ -118,6 +115,7 @@ from .heat_exchanger import (
     calc_ground_hx_UA_from_capacity,
     calc_phase_change_hx_effectiveness,
     resolve_fan_flow_limits,
+    resolve_fan_rated_power,
 )
 from .hx_fan import SINGLE_ZONE_VAV_COEFFICIENTS, is_generic_fan_curve
 from .operating_limits import dynamic_notice, note_refusal, steady_notice
@@ -355,7 +353,7 @@ class _IndoorSearch:
         return min(self.rows.values(), key=lambda item: item[0])
 
 
-class GroundSourceHeatPump(ReferenceStateMixin):
+class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     """Ground source heat pump with BHE and indoor-unit air heat exchange.
 
     The refrigerant cycle is resolved via CoolProp. The operating point
@@ -587,7 +585,7 @@ class GroundSourceHeatPump(ReferenceStateMixin):
         dV_iu_fan_a_min: float | None = None,
         dV_iu_fan_a_max: float | None = None,
         T_dis_max: float | Literal["auto"] | None = "auto",
-        x_suction_min: float | None = X_SUCTION_MIN_DEFAULT,
+        x_suction_min: float | Literal["auto"] | None = "auto",
         borehole_dynamics: bool | None = None,
         # On/off cycling below the minimum continuous capacity: EN 14825
         # degradation coefficient Cd (None: no cycling, the unit over-delivers).
@@ -598,12 +596,11 @@ class GroundSourceHeatPump(ReferenceStateMixin):
         T_cond_max: float | Literal["auto"] | None = "auto",
         # Ground-loop liquid (None: 25 % ethylene glycol). Keyword-only.
         source_fluid: str | SourceFluid | None = None,
-        # Compressor type whose default efficiency models are used where
-        # eta_cmp_* are not given (tmhp.compressor_efficiency.COMPRESSOR_TYPES).
-        compressor_type: str | CompressorSpec = COMPRESSOR_TYPES[0],
+        # Electric power of the indoor fan at its rated (largest) air flow [W],
+        # e.g. a catalogue fan power; None: dV_iu_fan_a_rated x dP_iu_fan_rated / eta_iu_fan_rated.
+        E_iu_fan_rated: float | None = None,
     ):
         validate_ctor("GSHP", locals())
-        self.compressor_type: CompressorSpec = resolve_compressor_type(compressor_type)
         #: EN 14825 cycling degradation (None: continuous at minimum speed).
         self.cycling: CyclingDegradation | None = resolve_cycling(Cd_cycling, "air")
         # Liquid of the ground loop: its properties enter the source-side
@@ -658,9 +655,9 @@ class GroundSourceHeatPump(ReferenceStateMixin):
         if dV_iu_fan_a_rated is None:
             dV_iu_fan_a_rated = dV_iu_fan_a_design
         if dP_iu_fan_rated is None:
-            dP_iu_fan_rated = dP_iu_fan_design if dP_iu_fan_design is not None else 60.0
+            dP_iu_fan_rated = dP_iu_fan_design
         if eta_iu_fan_rated is None:
-            eta_iu_fan_rated = eta_iu_fan_design if eta_iu_fan_design is not None else 0.6
+            eta_iu_fan_rated = eta_iu_fan_design
 
         if not vsd_coeffs_iu:
             vsd_coeffs_iu = SINGLE_ZONE_VAV_COEFFICIENTS.copy()
@@ -709,7 +706,7 @@ class GroundSourceHeatPump(ReferenceStateMixin):
         # Maximum condensing temperature [degC] ("auto": refrigerant default; None: off)
         self.T_cond_max: float | None = resolve_condensing_temp_max(T_cond_max, ref)
         # Discharge-temperature control: lowest suction quality (None: no control)
-        self.x_suction_min: float | None = resolve_x_suction_min(x_suction_min)
+        self.x_suction_min: float | None = resolve_x_suction_min(x_suction_min, ref)
         #: Suction quality of the cycle being evaluated (< 1 only inside the control).
         self._x_suction: float = 1.0
 
@@ -735,15 +732,23 @@ class GroundSourceHeatPump(ReferenceStateMixin):
             dV_iu_fan_a_max,
             custom_curve=not is_generic_fan_curve(vsd_coeffs_iu),
         )
-        self.dP_iu_fan_rated: float = dP_iu_fan_rated
-        self.eta_iu_fan_rated: float = eta_iu_fan_rated
+        # Rated fan power: given, or rated flow x pressure / efficiency (None when the power is given).
+        self.E_iu_fan_rated: float
+        self.dP_iu_fan_rated: float | None
+        self.eta_iu_fan_rated: float | None
+        self.E_iu_fan_rated, self.dP_iu_fan_rated, self.eta_iu_fan_rated = resolve_fan_rated_power(
+            self.dV_iu_fan_a_rated,
+            E_iu_fan_rated,
+            dP_iu_fan_rated,
+            eta_iu_fan_rated,
+            names=("E_iu_fan_rated", "dP_iu_fan_rated", "eta_iu_fan_rated"),
+        )
 
         if A_cross_iu is None:
             self.A_cross_iu = self.dV_iu_fan_a_rated / 2.0
         else:
             self.A_cross_iu = A_cross_iu
 
-        self.E_iu_fan_rated: float = self.dV_iu_fan_a_rated * self.dP_iu_fan_rated / self.eta_iu_fan_rated
         self.vsd_coeffs_iu: dict = vsd_coeffs_iu
         self.fan_params_iu: dict = {
             "fan_min_flow_rate": self.dV_iu_fan_a_min,
@@ -932,7 +937,6 @@ class GroundSourceHeatPump(ReferenceStateMixin):
                 "eta_cmp_vol": eta_cmp_vol,
                 "eta_cmp": eta_cmp,
             },
-            compressor=self.compressor_type,
             rated_condition=rated_condition,
         )
         self.eta_cmp_isen = efficiencies["eta_cmp_isen"]
@@ -1202,7 +1206,7 @@ class GroundSourceHeatPump(ReferenceStateMixin):
             eta_vol_at = efficiency_evaluator(self.eta_cmp_vol)
             eta_isen_at = efficiency_evaluator(self.eta_cmp_isen)
             eta_em_at = efficiency_evaluator(self.eta_cmp)
-            suction = SuctionState(P_evap, rho_suction, dh_isen)
+            suction = SuctionState(T_evap_sat_K)
 
             def residual(rps: float) -> float:
                 eta_vol = eta_vol_at(ratio_P_cmp, rps, suction)

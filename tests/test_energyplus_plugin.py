@@ -12,6 +12,10 @@ dependency-light; the plugin-class structure is checked only when
 
 from __future__ import annotations
 
+import atexit
+import os
+import random
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -55,10 +59,20 @@ def test_energyplus_model_kwargs_empty_preset_keeps_legacy_constructor():
 
 class _FakeExchange:
     def __init__(self, values, system_time_step=0.25):
-        self.values = values
+        self.values = {10: 84.0, **values}
         self._system_time_step = system_time_step
         self.actuators = {}
         self.globals = {}
+        self.failed_variable_handles = set()
+        self.error_flag = False
+        # Simulation clock read by the humidity tally.
+        self.environment = 1
+        self.year_value = 2026
+        self.day = 1
+        self.hour_value = 1
+        self.zone_step = 1
+        self.system_clock = 1.0
+        self.warmup = False
 
     def api_data_fully_ready(self, state):
         return True
@@ -67,7 +81,19 @@ class _FakeExchange:
         return self.values[handle]
 
     def get_variable_value(self, state, handle):
+        """Return zero and set the sticky flag on failed reads, as EnergyPlus does."""
+        if handle in self.failed_variable_handles:
+            self.error_flag = True
+            return 0.0
         return self.values[handle]
+
+    def api_error_flag(self, state):
+        """Expose the error status until the caller resets it."""
+        return self.error_flag
+
+    def reset_api_error_flag(self, state):
+        """Clear the sticky flag for later API operations."""
+        self.error_flag = False
 
     def set_actuator_value(self, state, handle, value):
         self.actuators[handle] = value
@@ -77,6 +103,28 @@ class _FakeExchange:
 
     def system_time_step(self, state):
         return self._system_time_step
+
+    def current_environment_num(self, state):
+        return self.environment
+
+    def year(self, state):
+        return self.year_value
+
+    def day_of_year(self, state):
+        return self.day
+
+    def hour(self, state):
+        return self.hour_value
+
+    def zone_time_step_number(self, state):
+        return self.zone_step
+
+    def current_time(self, state):
+        """The system-step clock, which moves with HVAC substeps."""
+        return self.system_clock
+
+    def warmup_flag(self, state):
+        return self.warmup
 
 
 class _FakeRuntime:
@@ -106,6 +154,7 @@ def _surrogate_handles(e_cmp_j=8, e_cmp_w=9, e_cmp_legacy=-1):
         "t_out_act": 5,
         "mdot_act": 6,
         "t0": 7,
+        "rh_out": 10,
         "e_cmp_j": e_cmp_j,
         "e_cmp_w": e_cmp_w,
         "e_cmp_legacy": e_cmp_legacy,
@@ -175,8 +224,216 @@ def test_surrogate_solve_passes_loop_flow_and_cp_and_caches_by_flow():
         "T0": 7.0,
         "Q_ref_tank": 8000.0,
         "m_dot_w": 1.25,
+        "RH_out": None,
     }
     assert calls[1]["m_dot_w"] == 2.5
+
+
+@pytest.mark.parametrize(
+    ("handle", "readings", "expected", "warnings"),
+    [
+        (10, (35.0, 60.0, 35.0), [0.35, 0.60], 0),
+        (-1, (None,) * 3, [None], 1),
+        (10, (None, float("nan"), float("inf"), -0.1, 110.1, 35.0), [None, 0.35], 1),
+        # The EPW format allows up to 110 %, and EnergyPlus 24.2 passes such
+        # readings on unclipped: 100-110 % is saturated air at 100 %.
+        (10, (100.5, 110.0, 100.0, 110.1), [1.0, None], 1),
+        # Interpolating between two 110 % hours can land one ULP above 110.
+        (10, (110.00000000000001,), [1.0], 0),
+    ],
+    ids=["cache-by-humidity", "missing-handle", "invalid-readings", "above-saturation", "interpolated-110"],
+)
+def test_surrogate_outdoor_humidity(monkeypatch, capsys, handle, readings, expected, warnings):
+    """Forward usable humidity, separate cache entries, and warn once on fallback."""
+    plant = _real_surrogate(40.0, 2.0, 15000.0)
+    plant.h["rh_out"] = handle
+    calls = []
+
+    def analyze_steady(**kwargs):
+        """Echo the supplied model humidity in its result diagnostics."""
+        calls.append(kwargs["RH_out"])
+        return {
+            "converged": True,
+            "failure_reason": "none",
+            "Q_ref_tank [W]": 15000.0,
+            "E_tot [W]": 5000.0,
+            "RH_out [-]": kwargs["RH_out"],
+        }
+
+    monkeypatch.setattr(plant.hp, "analyze_steady", analyze_steady)
+    for percent in readings:
+        plant.api.exchange.values[10] = percent
+        assert plant.on_user_defined_component_model(object()) == 0
+        assert plant.api.exchange.globals[9] == 5000.0
+
+    assert calls == expected
+    assert plant.api.runtime.severe == []
+    assert len(plant.api.runtime.warnings) == warnings
+    if warnings:
+        assert "relative humidity" in plant.api.runtime.warnings[0]
+    if 0.35 in expected:
+        assert "RH_out=35.00%" in capsys.readouterr().out
+
+
+def test_surrogate_tallies_outdoor_humidity_timesteps(monkeypatch, capsys):
+    """The tally counts zone timesteps solved with weather, clipped and default humidity.
+
+    Plant iterations and HVAC system substeps re-call the plugin within one
+    zone timestep, so a timestep is counted once (by environment, year, day,
+    hour and zone step number); warmup days are left out. The counts appear in
+    the periodic tally line and in a final summary.
+    """
+    plant = _real_surrogate(40.0, 2.0, 15000.0)
+    plant._tally_every = 4
+    ex = plant.api.exchange
+
+    def analyze_steady(**kwargs):
+        return {"converged": True, "failure_reason": "none", "Q_ref_tank [W]": 15000.0, "E_tot [W]": 5000.0}
+
+    monkeypatch.setattr(plant.hp, "analyze_steady", analyze_steady)
+    timesteps = [
+        # (warmup, day, hour, zone step, reading in percent, system substeps)
+        (True, 1, 0, 1, float("nan"), 3),
+        (False, 1, 0, 1, 35.0, 2),
+        (False, 1, 0, 2, 100.5, 3),
+        (False, 1, 1, 1, 110.0, 1),
+        (False, 1, 1, 2, float("nan"), 2),
+        (False, 1, 2, 1, 110.1, 1),
+        (False, 1, 3, 1, -1.0, 1),
+        (False, 2, 0, 1, 100.0, 2),
+        (False, 2, 0, 2, 35.0, 1),  # this zone timestep falls back on a later call
+    ]
+    for warmup, day, hour, step, percent, substeps in timesteps:
+        ex.warmup, ex.day, ex.hour_value, ex.zone_step = warmup, day, hour, step
+        ex.values[10] = percent
+        for substep in range(substeps):
+            ex.system_clock = hour + (step - 1 + (substep + 1) / substeps) / 4
+            assert plant.on_user_defined_component_model(object()) == 0
+    ex.values[10] = float("nan")  # a second call in the last zone timestep fails
+    assert plant.on_user_defined_component_model(object()) == 0
+    plant._log_humidity_summary()
+
+    out = capsys.readouterr().out.splitlines()
+    tally = [line for line in out if line.startswith("[tally")]
+    assert len(tally) == 4  # dispatches 4, 8, 12 and 16 of 17 (the first 3 are warmup)
+    assert tally[2].endswith(
+        "outdoor_RH_timesteps={'weather': 1, 'clipped_to_100': 2, 'default': 2} "
+        "(heating-dispatch zone timesteps, warmup excluded)"
+    )
+    assert out[-1] == (
+        f"[outdoor RH final] {plant._run_id}: zone timesteps with a heating dispatch, warmup days excluded: "
+        "weather=2 clipped_to_100=2 default=4"
+    )
+
+
+def test_surrogate_final_humidity_summaries_name_their_run(capsys):
+    """Runs in one process, or appended to one log file, log summaries that can be told apart."""
+    first = _real_surrogate(40.0, 2.0, 15000.0)
+    second = _real_surrogate(40.0, 2.0, 15000.0)
+    assert first._run_id != second._run_id
+    assert re.fullmatch(r"run [0-9a-f]{12} \(pid \d+ #\d+\)", first._run_id)
+
+    first._log_humidity_summary()
+    second._log_humidity_summary()
+
+    out = [line for line in capsys.readouterr().out.splitlines() if line.startswith("[outdoor RH final]")]
+    assert [line.split(":")[0] for line in out] == [
+        f"[outdoor RH final] {first._run_id}",
+        f"[outdoor RH final] {second._run_id}",
+    ]
+
+
+def test_surrogate_registers_one_final_humidity_summary_for_its_own_process(monkeypatch, capsys):
+    """The shutdown hook logs the counts once, in the process that built the plugin."""
+    from tmhp.integrations import energyplus_plugin
+
+    hooks = []
+    monkeypatch.setattr(energyplus_plugin.atexit, "register", lambda fn, *args: hooks.append((fn, args)))
+    plant = _real_surrogate(40.0, 2.0, 15000.0)
+    assert len(hooks) == 1
+    hook, args = hooks[0]
+    assert args[0] == plant._run_id and args[1] is plant._rh_timesteps
+
+    plant._rh_timesteps["weather"] = 3
+    # A child forked after the plugin was built inherits the hook and its
+    # arguments; only os.getpid() changes there. It runs first here so it
+    # cannot lean on anything the parent's hook leaves behind.
+    parent = os.getpid()
+    with monkeypatch.context() as child:
+        child.setattr(energyplus_plugin.os, "getpid", lambda: parent + 1)
+        hook(*args)
+    assert "[outdoor RH final]" not in capsys.readouterr().out
+    hook(*args)
+
+    out = [line for line in capsys.readouterr().out.splitlines() if line.startswith("[outdoor RH final]")]
+    assert out == [
+        f"[outdoor RH final] {plant._run_id}: zone timesteps with a heating dispatch, warmup days excluded: "
+        "weather=3 clipped_to_100=0 default=0"
+    ]
+
+
+def test_surrogate_uses_default_on_failed_humidity_read_and_recovers(capsys):
+    """Meter the default on repeated API errors, then accept an unflagged zero."""
+    plant = _real_surrogate(40.0, 2.0, 15000.0)
+    ex = plant.api.exchange
+    state = object()
+    point = dict(T_tank_w=40.0, T0=2.0, Q_ref_tank=15000.0, m_dot_w=3.0)
+    default_power = plant.hp.analyze_steady(**point)["E_tot [W]"]
+    dry_power = plant.hp.analyze_steady(**point, RH_out=0.0)["E_tot [W]"]
+    assert default_power != dry_power
+
+    ex.failed_variable_handles.add(10)
+    for _ in range(2):
+        assert plant.on_user_defined_component_model(state) == 0
+        assert ex.globals[9] == pytest.approx(default_power)
+        assert not ex.api_error_flag(state)
+    assert len(plant.api.runtime.warnings) == 1
+    assert "RH_out=default" in capsys.readouterr().out
+
+    ex.failed_variable_handles.clear()
+    ex.values[10] = 0.0
+    assert plant.on_user_defined_component_model(state) == 0
+    assert ex.globals[9] == pytest.approx(dry_power)
+    assert len(plant.api.runtime.warnings) == 1
+    assert "RH_out=0.00%" in capsys.readouterr().out
+
+
+def test_surrogate_humidity_does_not_clear_prior_api_error():
+    """An error from another exchange operation remains visible to EnergyPlus."""
+    plant = _real_surrogate(40.0, 2.0, 15000.0)
+    ex = plant.api.exchange
+    state = object()
+    ex.error_flag = True
+    ex.values[10] = 0.0
+    default_power = plant.hp.analyze_steady(T_tank_w=40.0, T0=2.0, Q_ref_tank=15000.0, m_dot_w=3.0)["E_tot [W]"]
+
+    assert plant.on_user_defined_component_model(state) == 0
+    assert ex.globals[9] == pytest.approx(default_power)
+    assert ex.api_error_flag(state)
+
+
+def test_surrogate_humidity_bin_yields_the_same_power_in_either_order(monkeypatch):
+    """Readings in one 0.01 percentage-point bin use its center in either order."""
+    rng = random.Random(201)
+    plant = _real_surrogate(40.0, 2.0, 15000.0)
+    ex = plant.api.exchange
+    state = object()
+
+    def analyze_steady(*, RH_out, **kwargs):
+        """Encode the model input in the metered output."""
+        return {"converged": True, "Q_ref_tank [W]": 15000.0, "E_tot [W]": RH_out * 10_000}
+
+    monkeypatch.setattr(plant.hp, "analyze_steady", analyze_steady)
+    for bin_index in rng.sample(range(1, 10_000), 10):
+        center = bin_index / 100
+        a = center - rng.uniform(0.0001, 0.0049)
+        b = center + rng.uniform(0.0001, 0.0049)
+        for order in ((a, b), (b, a)):
+            plant._cache.clear()
+            for percent in order:
+                ex.values[10] = percent
+                assert plant.on_user_defined_component_model(state) == 0
+                assert ex.globals[9] == pytest.approx(bin_index), (bin_index, order)
 
 
 def test_surrogate_uses_usable_diagnostic_cycle_numbers(monkeypatch):
@@ -195,7 +452,7 @@ def test_surrogate_uses_usable_diagnostic_cycle_numbers(monkeypatch):
     monkeypatch.setattr(
         plant,
         "_solve",
-        lambda t_in, t0, q_target, m_dot: {
+        lambda t_in, t0, q_target, m_dot, *, rh_out: {
             "converged": False,
             "failure_reason": "hx_not_converged",
             "Q_ref_tank [W]": 6000.0,
@@ -225,7 +482,7 @@ def test_surrogate_zeroes_true_off_mode_cycle_outputs(monkeypatch):
     monkeypatch.setattr(
         plant,
         "_solve",
-        lambda t_in, t0, q_target, m_dot: {
+        lambda t_in, t0, q_target, m_dot, *, rh_out: {
             "converged": False,
             "failure_reason": "cycle_invalid",
             "Q_ref_tank [W]": 0.0,
@@ -254,7 +511,7 @@ def test_surrogate_reverse_transfer_guard_stops_flow_and_limits_warnings(monkeyp
     monkeypatch.setattr(
         plant,
         "_solve",
-        lambda t_in, t0, q_target, m_dot: {
+        lambda t_in, t0, q_target, m_dot, *, rh_out: {
             "converged": False,
             "failure_reason": "t_cond_below_t_in",
             # Positive placeholders verify that the reason itself blocks use.
@@ -363,20 +620,31 @@ def test_surrogate_initializes_and_meters_only_declared_globals(monkeypatch, dec
     plant = plugin.TmhpPlantSurrogate()
     plant.api = _FakeApi({1: 50.0, 2: 7.0})
     ex = plant.api.exchange
-    ex.request_variable = lambda *args: None
+    requested = []
+    ex.request_variable = lambda state, name, key: requested.append((name, key))
     ex.get_internal_variable_handle = lambda *args: 1
     ex.get_actuator_handle = lambda *args: 3
-    ex.get_variable_handle = lambda *args: 2
+    weather_handles = {
+        ("Site Outdoor Air Drybulb Temperature", "Environment"): 2,
+        ("Site Outdoor Air Relative Humidity", "Environment"): 10,
+    }
+
+    def get_variable_handle(state, name, key):
+        assert (name, key) in requested
+        return weather_handles[name, key]
+
+    ex.get_variable_handle = get_variable_handle
     global_handles = {name: handle for handle, name in enumerate(declared_names)}
     points = [SimpleNamespace(what="PluginGlobalVariable", name="", key=name) for name in declared_names]
     points.append(SimpleNamespace(what="OutputVariable", name="Unrelated", key="PLANT ENERGY"))
     ex.get_api_data = lambda state: points
     ex.get_global_handle = lambda state, name: global_handles[name.upper()]
     result = {"converged": True, "failure_reason": "none", "Q_ref_tank [W]": 50.0, "E_cmp [W]": 10.0}
-    monkeypatch.setattr(plant, "_solve", lambda *args: result)
+    monkeypatch.setattr(plant, "_solve", lambda *args, rh_out: result)
 
     state = object()
-    assert plant.on_user_defined_component_model(state) == 0  # Request the outdoor-air variable.
+    assert plant.on_user_defined_component_model(state) == 0  # Request both outdoor-air variables.
+    assert requested == list(weather_handles)
     if expected_outputs:
         assert plant.on_user_defined_component_model(state) == 0
         assert plant.api.runtime.severe == []
@@ -402,7 +670,7 @@ def test_surrogate_uses_legacy_energy_global_when_new_name_missing(monkeypatch):
     monkeypatch.setattr(
         plant,
         "_solve",
-        lambda t_in, t0, q_target, m_dot: {
+        lambda t_in, t0, q_target, m_dot, *, rh_out: {
             "converged": True,
             "failure_reason": "none",
             "Q_ref_tank [W]": 6000.0,
@@ -429,7 +697,7 @@ def _run_surrogate(monkeypatch, result, *, t_in=50.0, mdot=0.0, load=8000.0, t0=
     plant._need = False
     plant._tally_every = 10_000
     plant.h = _surrogate_handles(e_cmp_j=-1 if legacy else 8, e_cmp_w=9, e_cmp_legacy=8 if legacy else -1)
-    monkeypatch.setattr(plant, "_solve", lambda *a: dict(result))
+    monkeypatch.setattr(plant, "_solve", lambda *args, rh_out: dict(result))
     plant.api = _FakeApi({1: t_in, 2: mdot, 3: CP_WATER, 4: load, 7: t0})
     assert plant.on_user_defined_component_model(object()) == 0
     return plant, plant.api.exchange
@@ -554,6 +822,9 @@ def _real_surrogate(t_in, t0, load, mdot=3.0):
     plant._tally_every = 10_000
     plant.h = _surrogate_handles()
     plant.api = _FakeApi({1: t_in, 2: mdot, 3: CP_WATER, 4: load, 7: t0})
+    from tmhp.integrations.energyplus_plugin import _log_final_humidity_summary
+
+    atexit.unregister(_log_final_humidity_summary)
     return plant
 
 

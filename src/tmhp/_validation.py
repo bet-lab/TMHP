@@ -208,11 +208,16 @@ def check_discharge_limit(name: str, value: Any) -> float | None:
     return x
 
 
-def check_quality(name: str, value: Any) -> float:
-    """Vapour quality in (0, 1]."""
-    x = _number(name, value, "a vapour quality in (0, 1] or None")
+def check_quality(name: str, value: Any) -> float | None:
+    """``"auto"`` (refrigerant default) or a vapour quality in (0, 1]."""
+    expectation = "'auto', None or a vapour quality in (0, 1]"
+    if isinstance(value, str):
+        if value == "auto":
+            return None
+        raise _fail(name, expectation, value)
+    x = _number(name, value, expectation)
     if not (math.isfinite(x) and 0.0 < x <= 1.0):
-        raise _fail(name, "a vapour quality in (0, 1] or None", value)
+        raise _fail(name, expectation, value)
     return x
 
 
@@ -379,6 +384,7 @@ _AIR_FAN = {
     "A_cross_ou": "pos",
     "eta_fan_rated": "eff",
     "eta_ou_fan_design": "eff",
+    "E_fan_rated": "pos",
 }
 _INDOOR_FAN = {
     "dV_iu_fan_a_rated": "pos",
@@ -389,6 +395,7 @@ _INDOOR_FAN = {
     "A_cross_iu": "pos",
     "eta_iu_fan_rated": "eff",
     "eta_iu_fan_design": "eff",
+    "E_iu_fan_rated": "pos",
 }
 _OUTDOOR_FAN_SPACE = {
     "dV_ou_fan_a_rated": "pos",
@@ -398,6 +405,7 @@ _OUTDOOR_FAN_SPACE = {
     "A_cross_ou": "pos",
     "eta_ou_fan_rated": "eff",
     "eta_ou_fan_design": "eff",
+    "E_ou_fan_rated": "pos",
 }
 
 CTOR_SPECS: dict[str, dict[str, str]] = {

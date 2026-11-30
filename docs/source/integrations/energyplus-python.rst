@@ -110,8 +110,9 @@ step by step:
    <div class="tmhp-diagram" data-diagram="ep-seq"></div>
 
 The plugin memoizes the solve on rounded inputs, because the plant solver
-re-calls it with identical inputs many times per timestep, and it converts the
-heat put into the loop into the outlet-temperature actuator with
+re-calls it with identical inputs many times per timestep. Humidity is rounded
+to the nearest 0.01 percentage point for both the cache key and the model input.
+The plugin converts the heat put into the loop into the outlet-temperature actuator with
 ``T_out = T_in + q_loop / (mdot * cp)`` (see
 :ref:`ep-metered-power` for how ``q_loop`` and the metered electricity follow
 from the solved cycle).
@@ -140,13 +141,32 @@ Python plugin managers:
      - Declare ``tmhp_E_cmp_J`` for timestep energy. Optionally declare
        ``tmhp_E_cmp_W`` for instantaneous compressor power.
 
+Declare the two weather variables as ``Output:Variable`` objects so the
+EnergyPlus CLI exposes their handles to the plugin. The plugin requests both
+variables on its first pass and sends weather-file humidity to the frost
+correction automatically.
+
+.. code-block:: text
+
+   Output:Variable, Environment, Site Outdoor Air Drybulb Temperature, Hourly;
+   Output:Variable, Environment, Site Outdoor Air Relative Humidity, Hourly;
+
 Input / output boundary
 =======================
 
 The plugin reads only finite EnergyPlus boundary values before calling
-TMHP. Invalid inputs are reported through ``issue_severe()``, the plant
+TMHP. Invalid required inputs are reported through ``issue_severe()``, the plant
 component is driven to a safe off state, and the callback returns a
-non-zero status instead of computing with bad values.
+non-zero status. The EPW format accepts relative humidity up to 110%, and
+EnergyPlus passes such readings on unclipped; the plugin uses a reading from
+100 to 110% as 100% (saturated air). A missing humidity handle, a read flagged
+by EnergyPlus, or any other humidity value (negative, above 110%, not finite)
+triggers one warning per plugin instance. The solve then uses the model's
+default humidity (84% for the standard frost correction). The
+``TMHP_PLUGIN_LOG`` file counts the zone timesteps with a heating dispatch
+(warmup days excluded) solved with the weather humidity, with a reading used
+as 100%, and with the default, so a run shows how much of it fell back to
+84%.
 
 .. list-table::
    :header-rows: 1
@@ -171,6 +191,11 @@ non-zero status instead of computing with bad values.
    * - EnergyPlus -> TMHP
      - Outdoor drybulb temperature
      - Source-side air temperature ``T0`` for the ASHPB cycle solve.
+   * - EnergyPlus -> TMHP
+     - Outdoor relative humidity
+     - ``Site Outdoor Air Relative Humidity`` in percent, converted to the
+       fraction ``RH_out`` for the frost correction; 100 to 110% is used as
+       100%.
    * - TMHP -> EnergyPlus
      - Outlet temperature actuator
      - Inlet temperature plus the heat put into the loop (``q_loop``, never
@@ -216,7 +241,21 @@ variables:
      - Optional plugin global receiving the instantaneous system electricity
        in watts. Default ``tmhp_E_cmp_W``.
    * - ``TMHP_PLUGIN_LOG``
-     - Optional path for per-call and convergence-tally logging.
+     - Optional path for per-call and convergence-tally logging. Each logged
+       solve reports the humidity used by the model, or ``default`` when the
+       plugin falls back to the model's default. The tally line written every
+       5,000 dispatched calls adds ``outdoor_RH_timesteps``: the zone
+       timesteps with a heating dispatch (warmup days excluded) solved with
+       the weather humidity (``weather``), with a reading above 100% used as
+       100% (``clipped_to_100``), and with the model default (``default``).
+       The same counts for the whole run are written once more as an
+       ``[outdoor RH final]`` line when the plugin's Python interpreter shuts
+       down: at the end of the run for the EnergyPlus command line, at the
+       exit of the host program for a run started through the EnergyPlus
+       Python API. The line names its run with a random id
+       (``run <12 hex digits> (pid <process> #<n>)``), so several runs in one
+       process or appended to one log file can be told apart. A zone timestep in which any call fell back to the default
+       counts as ``default``.
 
 .. _ep-metered-power:
 
@@ -266,6 +305,8 @@ The plugin therefore asks TMHP for a steady component response:
        T_tank_w=t_in,
        T0=t0,
        Q_ref_tank=q_target,
+       m_dot_w=m_dot,
+       RH_out=rh_out,
    )
 
 The FMU adapter uses :meth:`~tmhp.AirSourceHeatPumpBoiler.step` instead

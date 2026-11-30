@@ -2,10 +2,11 @@
 
 Surrogates :class:`~tmhp.AirSourceHeatPumpBoiler` inside EnergyPlus as a
 ``PlantComponent:UserDefined`` device. Each plant-solver call hands the plugin
-the loop inlet temperature, mass flow, specific heat, and load request (plus the
-site outdoor drybulb); the plugin solves the refrigerant cycle with the public
-``analyze_steady()`` seam and writes back the outlet-temperature and
-mass-flow actuators, routing the system's electricity to a metered output.
+the loop inlet temperature, mass flow, specific heat, and load request, plus the
+site outdoor drybulb temperature and relative humidity. The plugin solves the
+refrigerant cycle with the public ``analyze_steady()`` seam and writes back the
+outlet-temperature and mass-flow actuators, routing the system's electricity
+to a metered output.
 
 Metered electricity and delivered heat (what crosses the EnergyPlus boundary)
 -----------------------------------------------------------------------------
@@ -88,8 +89,12 @@ variables ``"... for Plant Connection 1"``) are verified against EnergyPlus
 
 from __future__ import annotations
 
+import atexit
+import contextlib
+import itertools
 import math
 import os
+import uuid
 from typing import Any
 
 try:
@@ -117,12 +122,26 @@ LOOP_DESIGN_VDOT = float(os.environ.get("TMHP_LOOP_DESIGN_VDOT", "0.003"))  # m�
 ECMP_ENERGY_GLOBAL = os.environ.get("TMHP_EPLUS_ECMP_ENERGY_GLOBAL", "tmhp_E_cmp_J")
 ECMP_POWER_GLOBAL = os.environ.get("TMHP_EPLUS_ECMP_POWER_GLOBAL", "tmhp_E_cmp_W")
 ECMP_LEGACY_GLOBAL = "tmhp_E_cmp"
-_LOG = os.environ.get("TMHP_PLUGIN_LOG")  # None -> stdout only
+# None -> stdout only. Resolved once, so the exit summary lands in the same
+# file even if a Python API host changes its working directory before exiting.
+_LOG = os.path.abspath(os.environ["TMHP_PLUGIN_LOG"]) if os.environ.get("TMHP_PLUGIN_LOG") else None
 
 MDOT_FLOOR = 0.05  # kg/s — below this the inlet flow is treated as "off"
 TOUT_MAX = 95.0  # °C — clamp inside the liquid-water property range
 RHO_WATER = 1000.0  # kg/m³ — sizing only
 GUARD_WARNING_LIMIT = 5  # repeated warnings per failure reason before suppression
+# The EPW data dictionary accepts relative humidity from 0 to 110 %, and
+# EnergyPlus 24.2 passes such readings to Site Outdoor Air Relative Humidity
+# unclipped. A reading from 100 to 110 % is saturated air and is used as 100 %.
+EPW_RH_MAX_PERCENT = 110.0
+# EnergyPlus interpolates hourly weather to the zone timestep; between two
+# 110 % hours that can land a few ULP above 110 (110.00000000000001 at 15
+# steps per hour), which is still the EPW endpoint.
+EPW_RH_ROUNDING_PERCENT = 1e-9
+_WEATHER_VARIABLES = {
+    "t0": "Site Outdoor Air Drybulb Temperature",
+    "rh_out": "Site Outdoor Air Relative Humidity",
+}
 
 
 def _ashpb_model_kwargs(
@@ -229,6 +248,32 @@ def _issue_warning(api: Any, state: Any, msg: str) -> None:
         _log(msg)
 
 
+_RH_OUTCOME_RANK = {"weather": 0, "clipped_to_100": 1, "default": 2}
+
+
+# Numbers the plant surrogates of this process. With a random run id it lets
+# the final summaries of several runs in one process (EnergyPlus Python API),
+# or of separate runs appended to one TMHP_PLUGIN_LOG file, be told apart;
+# process ids alone repeat across runs.
+_SURROGATE_RUNS = itertools.count(1)
+
+
+def _log_humidity_summary(run_id: str, counts: dict[str, int]) -> None:
+    """Log the final outdoor-humidity counts of a run."""
+    text = " ".join(f"{name}={count}" for name, count in counts.items())
+    _log(f"[outdoor RH final] {run_id}: zone timesteps with a heating dispatch, warmup days excluded: {text}")
+
+
+def _log_final_humidity_summary(run_id: str, counts: dict[str, int], pid: int) -> None:
+    """Shutdown hook: log the final counts in the process that ran the plugin.
+
+    A child forked after the plugin was built inherits this hook and the run
+    id; it stays silent so the run is summarized once.
+    """
+    if os.getpid() == pid:
+        _log_humidity_summary(run_id, counts)
+
+
 def _set_global_if_valid(ex: Any, state: Any, handle: int, value: float) -> None:
     """Write an EnergyPlus plugin global only when it was declared in the IDF."""
     if handle != -1:
@@ -236,7 +281,9 @@ def _set_global_if_valid(ex: Any, state: Any, handle: int, value: float) -> None
 
 
 def _log(msg: str) -> None:
-    print(msg, flush=True)
+    # A closed stdout at interpreter shutdown must not drop the file copy.
+    with contextlib.suppress(OSError, ValueError):
+        print(msg, flush=True)
     if _LOG:
         try:
             with open(_LOG, "a") as f:
@@ -319,10 +366,21 @@ class TmhpPlantSurrogate(EnergyPlusPlugin):
         self.h: dict[str, int] = {}
         self._ncall = 0
         self._nlog = 0
-        # analyze_steady is a deterministic function of (T_in, T0, Q, mdot);
-        # the plant solver re-calls with identical inputs many times per timestep,
+        # The plant solver re-calls with identical inputs many times per timestep,
         # so memoize on rounded inputs to avoid recomputing the CoolProp-heavy cycle.
-        self._cache: dict[tuple[float, float, float, float], dict[str, Any]] = {}
+        self._cache: dict[tuple[float, float, float, float, float | None], dict[str, Any]] = {}
+        self._warned_humidity = False
+        # Zone timesteps with a heating dispatch (warmup days excluded) by the
+        # humidity the solve used: the weather reading, a reading above 100 %
+        # used as 100 %, or the model default after a missing or invalid
+        # reading. Logged with the periodic tally and once when EnergyPlus
+        # shuts the plugin interpreter down (the CLI calls Py_FinalizeEx).
+        self._rh_timesteps = {"weather": 0, "clipped_to_100": 0, "default": 0}
+        self._rh_timestep_key: tuple[int, int, int, int, int] | None = None
+        self._rh_timestep_outcome = ""
+        # Hold only the counters, not the plugin and its solve cache.
+        self._run_id = f"run {uuid.uuid4().hex[:12]} (pid {os.getpid()} #{next(_SURROGATE_RUNS)})"
+        atexit.register(_log_final_humidity_summary, self._run_id, self._rh_timesteps, os.getpid())
         # Convergence tally over dispatched calls (cold-climate high-lift hours
         # may trip the pressure-ratio guard); dumped periodically to the log.
         self._ndispatch = 0
@@ -331,8 +389,14 @@ class TmhpPlantSurrogate(EnergyPlusPlugin):
         self._tally_every = 5000
         self._warning_counts: dict[str, int] = {}
 
-    def _solve(self, t_in: float, t0: float, q_target: float, m_dot: float) -> dict[str, Any]:
-        key = (round(t_in, 1), round(t0, 1), round(q_target, 0), round(m_dot, 4))
+    def _solve(
+        self, t_in: float, t0: float, q_target: float, m_dot: float, *, rh_out: float | None = None
+    ) -> dict[str, Any]:
+        """Reuse a steady result for rounded inputs and solve at the humidity bin center."""
+        # A 0.01 percentage point cache bin is finer than the percent-level EPW
+        # humidity input and retains sub-percent changes from weather interpolation.
+        rh_bin = None if rh_out is None else round(rh_out, 4)
+        key = (round(t_in, 1), round(t0, 1), round(q_target, 0), round(m_dot, 4), rh_bin)
         res = self._cache.get(key)
         if res is None:
             res = self.hp.analyze_steady(
@@ -340,9 +404,77 @@ class TmhpPlantSurrogate(EnergyPlusPlugin):
                 T0=t0,
                 Q_ref_tank=q_target,
                 m_dot_w=m_dot,
+                RH_out=rh_bin,
             )
             self._cache[key] = res
         return res
+
+    def _read_outdoor_humidity(self, state: Any) -> float | None:
+        """Read the weather percentage as a fraction, using the model default on bad data.
+
+        Readings above 100 % up to the EPW limit of 110 % are used as 100 %.
+        Each zone timestep outside warmup is counted once in the tally by the
+        humidity the solve used.
+        """
+        handle = self.h["rh_out"]
+        ex = self.api.exchange
+        raw = None
+        # The flag is sticky and shared. Leave errors from other API calls intact.
+        if handle != -1 and not ex.api_error_flag(state):
+            raw = ex.get_variable_value(state, handle)
+            if ex.api_error_flag(state):
+                # A failed read returns zero. Clear this optional read's error so
+                # EnergyPlus does not abort when the callback returns.
+                ex.reset_api_error_flag(state)
+                raw = None
+        percent = _finite_float_or_none(raw)
+        if percent is not None and 0.0 <= percent <= 100.0:
+            self._count_humidity_timestep(state, "weather")
+            return percent / 100.0
+        if percent is not None and 100.0 < percent <= EPW_RH_MAX_PERCENT + EPW_RH_ROUNDING_PERCENT:
+            self._count_humidity_timestep(state, "clipped_to_100")
+            return 1.0
+        self._count_humidity_timestep(state, "default")
+        if not self._warned_humidity:
+            self._warned_humidity = True
+            _issue_warning(
+                self.api,
+                state,
+                f"[TmhpSurrogate] missing or invalid outdoor relative humidity ({raw!r}); using the model default.",
+            )
+        return None
+
+    def _count_humidity_timestep(self, state: Any, outcome: str) -> None:
+        """Count a zone timestep once, however often the plant solver calls within it.
+
+        The key is the zone timestep, not the clock: ``current_time()`` moves
+        with HVAC system substeps inside one zone timestep.
+        """
+        ex = self.api.exchange
+        if ex.warmup_flag(state):
+            return
+        key = (
+            ex.current_environment_num(state),
+            ex.year(state),
+            ex.day_of_year(state),
+            ex.hour(state),
+            ex.zone_time_step_number(state),
+        )
+        if key != self._rh_timestep_key:
+            self._rh_timestep_key = key
+            self._rh_timestep_outcome = outcome
+            self._rh_timesteps[outcome] += 1
+            return
+        # A later call in the same timestep that fell back (or was clipped)
+        # reclassifies it, so the counts never hide a fallback the log shows.
+        if _RH_OUTCOME_RANK[outcome] > _RH_OUTCOME_RANK[self._rh_timestep_outcome]:
+            self._rh_timesteps[self._rh_timestep_outcome] -= 1
+            self._rh_timesteps[outcome] += 1
+            self._rh_timestep_outcome = outcome
+
+    def _log_humidity_summary(self) -> None:
+        """Log the outdoor-humidity counts of the run so far."""
+        _log_humidity_summary(self._run_id, self._rh_timesteps)
 
     def _warn_guard_trip(self, state: Any, reason: str, t_in: float, t0: float, q_target: float) -> None:
         """Issue a bounded number of warnings for a thermodynamic guard."""
@@ -369,7 +501,9 @@ class TmhpPlantSurrogate(EnergyPlusPlugin):
             load=iv(state, "Load Request for Plant Connection 1", UD_NAME),
             t_out_act=ac(state, "Plant Connection 1", "Outlet Temperature", UD_NAME),
             mdot_act=ac(state, "Plant Connection 1", "Mass Flow Rate", UD_NAME),
-            t0=ex.get_variable_handle(state, "Site Outdoor Air Drybulb Temperature", "Environment"),
+        )
+        self.h.update(
+            {field: ex.get_variable_handle(state, name, "Environment") for field, name in _WEATHER_VARIABLES.items()}
         )
         # EnergyPlus 24.2 aborts a simulation if get_global_handle receives an
         # undeclared name. PluginGlobalVariable entries carry the name in key.
@@ -388,7 +522,7 @@ class TmhpPlantSurrogate(EnergyPlusPlugin):
     def _valid(self, state: Any) -> bool:
         ok = True
         for k, v in self.h.items():
-            if k in {"e_cmp_j", "e_cmp_w", "e_cmp_legacy"}:
+            if k in {"rh_out", "e_cmp_j", "e_cmp_w", "e_cmp_legacy"}:
                 continue
             if v == -1:
                 ok = False
@@ -411,13 +545,15 @@ class TmhpPlantSurrogate(EnergyPlusPlugin):
         _set_global_if_valid(ex, state, self.h.get("e_cmp_w", -1), e_cmp_w)
 
     def on_user_defined_component_model(self, state: Any) -> int:
+        """Solve a dispatched heating load, actuate the plant, and log the model result."""
         ex = self.api.exchange
         if not ex.api_data_fully_ready(state):
             return 0
-        # Request the outdoor-air variable on the first pass; its handle is only
-        # resolvable afterwards.
+        # Keep the request/lookup passes separate. The CLI also needs the IDF
+        # Output:Variable declarations so the data is retained for the plugin.
         if not self._requested:
-            ex.request_variable(state, "Site Outdoor Air Drybulb Temperature", "Environment")
+            for name in _WEATHER_VARIABLES.values():
+                ex.request_variable(state, name, "Environment")
             self._requested = True
             return 0
         if self._need:
@@ -478,7 +614,8 @@ class TmhpPlantSurrogate(EnergyPlusPlugin):
             return 1
 
         q_target = min(q_req, HP_CAPACITY)
-        res = self._solve(t_in, t0, q_target, m_dot)
+        rh_out = self._read_outdoor_humidity(state)
+        res = self._solve(t_in, t0, q_target, m_dot, rh_out=rh_out)
         converged = bool(res.get("converged"))
         reason = _normalize_failure_reason(res.get("failure_reason"))
 
@@ -490,7 +627,8 @@ class TmhpPlantSurrogate(EnergyPlusPlugin):
         if self._ndispatch % self._tally_every == 0:
             _log(
                 f"[tally @ dispatch {self._ndispatch}] converged={self._nconv} "
-                f"({100.0 * self._nconv / self._ndispatch:.1f}%) guard_trips={dict(self._reasons)}"
+                f"({100.0 * self._nconv / self._ndispatch:.1f}%) guard_trips={dict(self._reasons)} "
+                f"outdoor_RH_timesteps={self._rh_timesteps} (heating-dispatch zone timesteps, warmup excluded)"
             )
 
         guard_trip = reason == "t_cond_below_t_in"
@@ -511,9 +649,15 @@ class TmhpPlantSurrogate(EnergyPlusPlugin):
 
         if self._nlog < 40:
             self._nlog += 1
+            # Log what the model used so the design-day smoke test checks the
+            # handoff to the cycle as well as the EnergyPlus weather read.
+            rh_used = _finite_float_or_none(res.get("RH_out [-]"))
+            rh_log = "default"
+            if rh_out is not None:
+                rh_log = "unavailable" if rh_used is None else f"{rh_used:.2%}"
             _log(
                 f"[call {self._ncall:4d}] T_in={t_in:6.2f}C T0={t0:6.2f}C mdot={mdot:6.3f}kg/s "
-                f"Qreq={q_req:8.1f}W -> converged={converged} reason={reason} "
+                f"RH_out={rh_log} Qreq={q_req:8.1f}W -> converged={converged} reason={reason} "
                 f"E_cmp={e_cmp:8.1f}W Q={q:8.1f}W T_out={t_out:6.2f}C"
             )
         return 0

@@ -428,9 +428,29 @@ def coefficient_sets() -> dict[str, dict[str, float]]:
 _MODELS: dict = {}
 
 
+def _check_overridable(coeffs: dict[str, float]) -> None:
+    """Refuse a sweep whose coefficient overrides would not reach the library.
+
+    The ``v2026-09-24`` constants (``ETA_VOL_A`` ... ``ETA_LEAK_C``) left
+    ``tmhp.compressor_efficiency`` when the library moved to other maps; setting
+    them since then created unused module attributes, and every group's sweep
+    ran the shipped maps.
+    """
+    import tmhp.compressor_efficiency as ce
+
+    missing = sorted(k for k in coeffs if not hasattr(ce, k))
+    if missing:
+        raise SystemExit(
+            f"tmhp.compressor_efficiency has no {', '.join(missing)} (its maps are {ce.COEFFICIENT_VERSION}); "
+            "the 'sim' stage overrides the v2026-09-24 correlation and cannot run on this library. "
+            "The committed results are dated (validation/results/compressor_group_fitting_once/provenance.json)."
+        )
+
+
 def _apply(coeffs: dict[str, float]) -> None:
     import tmhp.compressor_efficiency as ce
 
+    _check_overridable(coeffs)
     for k, v in coeffs.items():
         setattr(ce, k, v)
 
@@ -483,6 +503,8 @@ def _num(r: dict, key: str) -> float:
 
 def run_sim(jobs: int) -> pd.DataFrame:
     sets = coefficient_sets()
+    for coeffs in sets.values():
+        _check_overridable(coeffs)
     tasks = []
     for gkey, coeffs in sets.items():
         for ckey, mc, cap, ref, duty, t_out, t_sink in SIM_CASES:
@@ -550,6 +572,13 @@ def main() -> None:
     ap.add_argument("--only", nargs="*", default=None, choices=["fit", "sim", "fig"])
     a = ap.parse_args()
     want = set(a.only or ["fit", "sim", "fig"])
+    if "sim" in want:
+        # Before the fit stage writes anything: the sweep cannot run on this library.
+        _check_overridable(
+            dict.fromkeys(
+                ("ETA_VOL_A", "ETA_VOL_B", "ETA_VOL_C", "ETA_OI_A", "ETA_OI_B", "ETA_OI_C", "ETA_LEAK_C"), 0.0
+            )
+        )
     if "fit" in want:
         run_fit_cv(a.jobs)
     if "sim" in want:

@@ -14,6 +14,6 @@ parse       one module per vendor table layout -> schema rows
 derive      CoolProp: PR, suction density, eta_vol, eta_oi and its split
 fit         candidate correlation families, pooled robust least squares
 cv          leave-one-compressor-out cross-validation and model selection
-emit_coefficients   writes validation/coefficients/<version>/ and regenerates
-                    the generated block in src/tmhp/compressor_efficiency.py
+emit_coefficients   writes validation/coefficients/<version>/ (the v2026-09-*
+                    archives; the library constants are emitted elsewhere)
 """

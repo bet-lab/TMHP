@@ -150,5 +150,4 @@ validation/data/compressor_maps/points_fit_ready.csv
 /validation/compressor_maps/notion_observations_v3.md
 /validation/hx_ua_sensitivity/notion_publish.py
 /validation/hx_ua_sensitivity/notion_observations.md
-/validation/bitzer_efficiency_pilot/scripts/notion_summary.py
 /validation/refrigerant_only_plr_cop/mcp_replay.py

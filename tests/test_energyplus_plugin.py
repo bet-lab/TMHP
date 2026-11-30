@@ -829,14 +829,20 @@ def _real_surrogate(t_in, t0, load, mdot=3.0):
 
 
 @pytest.mark.earlier_defaults  # tests/conftest.py
-def test_surrogate_with_real_model_at_the_discharge_temperature_ceiling():
-    """R32 at A-2 with a 60 degC loop: the discharge-temperature control holds 150 degC
-    only at a reduced duty (``capacity_clamped='max'``). The loop gets that duty,
-    not the request, and the machine is metered for all of it."""
+def test_surrogate_with_real_model_at_the_condensing_temperature_ceiling():
+    """R32 at A-2 with a 60 degC loop: the condensing temperature reaches ``T_cond_max``
+    (65 degC) at a reduced duty (``capacity_clamped='max'``), with the discharge-temperature
+    control holding 150 degC. The loop gets that duty, not the request, and the machine is
+    metered for all of it.
+
+    Until #222 the scenario was the discharge-temperature ceiling; on the compressor maps of
+    2026-11-21 the control holds the discharge of this machine at 150 degC until the condensing
+    temperature or the pressure ratio binds.
+    """
     plant = _real_surrogate(60.0, -2.0, 15000.0)
     full = plant.hp.analyze_steady(T_tank_w=60.0, T0=-2.0, Q_ref_tank=15000.0, m_dot_w=3.0)
     # scenario precondition
-    assert full["capacity_clamped"] == "max" and full["capacity_binding"] == "discharge_temperature"
+    assert full["capacity_clamped"] == "max" and full["capacity_binding"] == "condensing_temperature"
     assert full["discharge_control"] is True and full["Q_ref_tank [W]"] < 15000.0
 
     assert plant.on_user_defined_component_model(object()) == 0
@@ -849,13 +855,18 @@ def test_surrogate_with_real_model_at_the_discharge_temperature_ceiling():
 
 @pytest.mark.earlier_defaults  # tests/conftest.py
 def test_surrogate_with_real_model_outside_the_envelope_delivers_nothing():
-    """R32 at A-10 with a 50 degC loop: outside the envelope even under control."""
-    plant = _real_surrogate(50.0, -10.0, 15000.0)
-    off = plant.hp.analyze_steady(T_tank_w=50.0, T0=-10.0, Q_ref_tank=15000.0, m_dot_w=3.0)
-    assert off["failure_reason"] == "discharge_temp_above_max"  # scenario precondition
+    """R32 at A-25 with a 55 degC loop: outside the envelope even under control.
+
+    No duty keeps the pressure ratio within ``PR_cycle_max``. Until #222 the scenario was the
+    discharge-temperature limit at A-10 with a 50 degC loop, which runs on the compressor maps
+    of 2026-11-21.
+    """
+    plant = _real_surrogate(55.0, -25.0, 15000.0)
+    off = plant.hp.analyze_steady(T_tank_w=55.0, T0=-25.0, Q_ref_tank=15000.0, m_dot_w=3.0)
+    assert off["failure_reason"] == "pr_above_max"  # scenario precondition
 
     assert plant.on_user_defined_component_model(object()) == 0
 
     ex = plant.api.exchange
-    assert ex.actuators[5] == pytest.approx(50.0)
+    assert ex.actuators[5] == pytest.approx(55.0)
     assert ex.globals[9] == pytest.approx(0.0)

@@ -4,10 +4,10 @@
     A marker for tests that pin a *scenario* -- a limit reached at a stated
     duty, a number recorded from an earlier commit, a point that lies just
     inside or outside the compressor envelope -- on the machine a bare
-    constructor built before the catalogue default inputs (issue #86), the
-    R290 default of the air-source boiler and the semi-empirical compressor
-    models (and the default maps that replaced those, #217). What such a test examines is the mechanism at that scenario, not
-    the default: with another displacement, refrigerant or efficiency map the
+    constructor built before the catalogue default inputs (issue #86) and the
+    R290 default of the air-source boiler, with the compressor efficiency
+    maps of 2026-11-21 held fixed (#222). What such a test examines is the
+    mechanism at that scenario, not the default: with another displacement, refrigerant or efficiency map the
     same request sits somewhere else in the envelope and the test would pass
     or fail for a reason it was not written for.
 
@@ -34,13 +34,14 @@
       roles and ``UA_iu_rated = 0.08 hp_capacity``; ``GroundSourceHeatPumpBoiler``
       and ``WaterSourceHeatPumpBoiler`` ``UA_tank_hx = hp_capacity / 5`` without
       circulating water and a source exchanger of ``0.18 hp_capacity``;
-    - the compressor efficiency map of before the semi-empirical models, for
+    - the compressor efficiency maps ``ossorio-r290-te-2026-11-21``, for
       whichever of ``eta_cmp_isen`` / ``eta_cmp_vol`` / ``eta_cmp`` the test
-      leaves out: the quadratic map of ``BITZER-three-C3-absolute-N-2026-10-06``
-      with its guard, a record kept outside the library
-      (``validation/coefficients/recorded_maps``, :func:`earlier_efficiencies`).
-      The isentropic-efficiency floor the library applied to that map
-      (``eta_isen_below_min``) left the library with it and is not restored;
+      leaves out: a record of those maps kept outside the library and read
+      from their fit archive (``validation/coefficients/recorded_maps``,
+      :func:`earlier_efficiencies`), so a later change of the library's maps
+      does not move the scenarios. (Until #222 the marker gave the BITZER
+      quadratic map of 2026-10-06; BITZER data are no longer used, and the
+      scenarios were pinned again on these maps.)
     - the compressor speed ceiling of before the fixed 120 rev/s, where the
       test gives no ``rps_max``: ``max(min(2 rps_rated, 120), 1.5 rps_rated)``
       (:func:`earlier_rps_max`).
@@ -207,18 +208,17 @@ def _with_earlier_argument(init, name: str, value: Any):
     return constructor
 
 
-#: The efficiency map a bare constructor used before the semi-empirical models (a recorded release).
-EARLIER_EFFICIENCY_MAP = "BITZER-three-C3-absolute-N-2026-10-06"
+#: The efficiency maps the marker gives (a recorded release, the library's default maps of 2026-11-21).
+EARLIER_EFFICIENCY_MAP = "ossorio-r290-te-2026-11-21"
 #: Reference states solved under the marker. Kept apart from ``reference_state._CACHE``, whose key does not
 #: include the default efficiency map; shared by the marked tests of a process, as the library's is by the others.
 _EARLIER_REFERENCE_STATES: dict[tuple, Any] = {}
 
 
 def earlier_efficiencies() -> dict[str, Callable]:
-    """The recorded quadratic map in place of :func:`tmhp.compressor_efficiency.default_efficiencies`.
+    """The recorded maps in place of :func:`tmhp.compressor_efficiency.default_efficiencies`.
 
-    The map reads the absolute shaft speed and no refrigerant or suction state; the models always pass the speed,
-    so no rated speed stands in for an omitted one.
+    The maps read the absolute shaft speed and the suction state, not the rated speed.
     """
     return recorded_efficiencies(EARLIER_EFFICIENCY_MAP, None)  # type: ignore[arg-type]
 
@@ -234,8 +234,8 @@ def earlier_rps_max(rps_rated: float) -> float:
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line(
         "markers",
-        f"{MARKER}: build models with the default inputs of before issue #86, the R290 air-source boiler and the "
-        "default compressor efficiency models after it (tests/conftest.py)",
+        f"{MARKER}: build models with the default inputs of before issue #86 (an R134a air-source boiler) and the "
+        "recorded compressor maps of 2026-11-21 (tests/conftest.py)",
     )
     config.addinivalue_line("markers", f"{OPT_OUT}: inside an {MARKER} module, build models with the present defaults")
 

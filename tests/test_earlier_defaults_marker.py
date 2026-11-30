@@ -1,11 +1,10 @@
 """The ``earlier_defaults`` marker of ``tests/conftest.py``: what it gives a machine, and what it leaves alone.
 
-A marked test gets the machine a bare constructor built before the
-semi-empirical compressor models and the maps after them: the recorded quadratic efficiency map and
-the earlier speed ceiling among its inputs. An unmarked test gets the
-library's defaults, whatever ran before it in the same process: the two never
-share a reference state, although the library's cache key cannot tell them
-apart.
+A marked test gets the machine a bare constructor built with the earlier
+default inputs: the recorded efficiency maps of 2026-11-21 and the earlier
+speed ceiling among them. An unmarked test gets the library's defaults,
+whatever ran before it in the same process: the two never share a reference
+state, although the library's cache key cannot tell them apart.
 """
 
 from __future__ import annotations
@@ -13,7 +12,7 @@ from __future__ import annotations
 import warnings
 
 import pytest
-from validation.coefficients.recorded_maps import bitzer_quadratic_2026_10_06 as quadratic
+from validation.coefficients.recorded_maps import ossorio_r290_te_2026_11_21 as recorded
 
 import tmhp.reference_state as reference_state
 from tests import conftest
@@ -55,14 +54,9 @@ def test_an_unmarked_machine_has_the_library_defaults():
 def test_a_marked_machine_has_the_recorded_map_and_the_earlier_speed_ceiling():
     assert reference_state._CACHE is conftest._EARLIER_REFERENCE_STATES is not LIBRARY_CACHE
     hp = _build(**EXPLICIT)
-    for name, coefficients in (
-        ("eta_cmp_isen", quadratic.COEFFICIENTS_ETA_IS),
-        ("eta_cmp_vol", quadratic.COEFFICIENTS_ETA_V),
-        ("eta_cmp", quadratic.COEFFICIENTS_ETA_EM),
-    ):
+    for name in EFFICIENCIES:
         model = getattr(hp, name)
-        assert isinstance(model, quadratic.FittedEfficiency) and model.coef == coefficients
-        assert model.rps_rated is None  # the map reads the absolute speed the models always pass
+        assert isinstance(model, recorded.RecordedMapEfficiency) and model.quantity == name
     assert hp.rps_rated < 60.0
     assert hp.rps_max == pytest.approx(2.0 * hp.rps_rated) == conftest.earlier_rps_max(hp.rps_rated)
     # A machine rated fast keeps 1.5 times its rated speed; one in between is capped at 120 rev/s.
@@ -74,7 +68,8 @@ def test_a_marked_test_keeps_what_it_gives_itself():
     hp = _build(**EXPLICIT, eta_cmp_isen=0.7, rps_max=95.0)
     assert hp.eta_cmp_isen == 0.7 and hp.rps_max == 95.0
     # only the omitted efficiencies are the recorded ones
-    assert isinstance(hp.eta_cmp_vol, quadratic.FittedEfficiency) and isinstance(hp.eta_cmp, quadratic.FittedEfficiency)
+    assert isinstance(hp.eta_cmp_vol, recorded.RecordedMapEfficiency)
+    assert isinstance(hp.eta_cmp, recorded.RecordedMapEfficiency)
 
 
 @pytest.mark.earlier_defaults
@@ -104,10 +99,12 @@ def test_marked_and_unmarked_machines_never_share_a_reference_state(first):
     # Each context solved its own state and finds it again; the other context's build did not replace it.
     assert a.reference_state is again_a.reference_state and b.reference_state is again_b.reference_state
     assert a.reference_state is not b.reference_state
-    assert a.rps_rated != b.rps_rated
     new, old = (a, b) if first == "library" else (b, a)
+    # The recorded maps are the library's of the same version, so the rated speeds may agree; the speed
+    # ceilings do not, and the states stay apart all the same.
+    assert new.rps_max != old.rps_max
     assert isinstance(new.eta_cmp_isen, MapEfficiency)
-    assert isinstance(old.eta_cmp_isen, quadratic.FittedEfficiency)
+    assert isinstance(old.eta_cmp_isen, recorded.RecordedMapEfficiency)
     # The library's key does not tell the two apart: the same key holds a different state in each cache.
     shared = [
         key
@@ -122,6 +119,6 @@ def test_marked_and_unmarked_machines_never_share_a_reference_state(first):
 def test_the_marker_reaches_the_space_conditioning_models_too():
     with conftest.earlier_default_inputs():
         room = _build(AirSourceHeatPump, ref="R32")
-    assert isinstance(room.eta_cmp_isen, quadratic.FittedEfficiency)
+    assert isinstance(room.eta_cmp_isen, recorded.RecordedMapEfficiency)
     assert room.rps_max == conftest.earlier_rps_max(room.rps_rated)
     assert isinstance(_build(AirSourceHeatPump, ref="R32").eta_cmp_isen, MapEfficiency)

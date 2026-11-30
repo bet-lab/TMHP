@@ -13,7 +13,7 @@ Where an old string has another meaning it is not a result key and stays:
 
 - ``"pressure_ratio"`` is also a *value* of ``capacity_binding``
   (``tmhp.compressor_envelope.BINDING_PRESSURE_RATIO``) and a column of the
-  compressor-map data (``validation/bitzer_efficiency_pilot``); only its use as
+  compressor-map data (``validation/coefficients/ossorio-r290-te-2026-11-21``); only its use as
   a result key is checked (a subscript, a ``.get``, a dict key in ``src`` and
   ``tests``; ````pressure_ratio```` unquoted in prose).
 - ``fan_flow_min_limit`` / ``fan_flow_max_limit`` are also the flags of the fan

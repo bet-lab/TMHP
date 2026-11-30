@@ -12,6 +12,18 @@ other.
 
 Heat within 0.5 % of the largest is the same ceiling; among those candidates
 the one of least total input is the operating point.
+
+On the compressor maps of 2026-11-21 (#222) the flat-out heat of that R1234yf
+point falls by 0.46 % across the band, so the largest airflow delivers the most
+heat as well and the ranking no longer depends on a few watts. The scenarios are
+pinned where the heat is flat again: R1234ze(E) at a -2 °C borehole wall and an
+18 °C room, where it varies by 0.02 % across the band while the input rises by
+4 %. A band whose largest airflow delivers more than 0.5 % less than the
+starved end (heat rising with the approach) is not found on these maps at a
+point that runs: for R1234ze(E) the shortfall exceeds 0.5 % only at a borehole
+wall of -15 °C with a room of 10 °C or less, below the lowest temperature of the
+default loop liquid (-8 °C for MEG 25 %), and the unit is off there. That case is
+examined with efficiencies constructed to give it.
 """
 
 import warnings
@@ -25,7 +37,7 @@ from tmhp.ground_source_heat_pump import _IndoorSearch
 
 pytestmark = pytest.mark.earlier_defaults  # scenarios pinned on the earlier default machine: tests/conftest.py
 
-POINT = dict(T0=0.0, T_a_room=24.0, T_bhe_wall=0.0)
+POINT = dict(T0=0.0, T_a_room=18.0, T_bhe_wall=-2.0)
 #: Relative heat within which two flat-out candidates deliver the same ceiling.
 TOL = 5e-3
 
@@ -41,8 +53,8 @@ def _unit(ref):
 
 
 @pytest.fixture(scope="module")
-def r1234yf():
-    return _unit("R1234yf")
+def flat_out_unit():
+    return _unit("R1234ze(E)")
 
 
 def _flat_out_candidates(model, point, request=-6000.0, samples=41):
@@ -56,64 +68,84 @@ def _flat_out_candidates(model, point, request=-6000.0, samples=41):
     return rows
 
 
-def test_flat_out_heat_is_flat_and_the_input_is_not(r1234yf):
+def test_flat_out_heat_is_flat_and_the_input_is_not(flat_out_unit):
     """The premise: the candidates differ in heat by far less than the tolerance, in input by several percent."""
-    heat = [c[1] for c in _flat_out_candidates(r1234yf, POINT)]
-    power = [c[2] for c in _flat_out_candidates(r1234yf, POINT)]
+    heat = [c[1] for c in _flat_out_candidates(flat_out_unit, POINT)]
+    power = [c[2] for c in _flat_out_candidates(flat_out_unit, POINT)]
     assert len(heat) >= 4
     assert (max(heat) - min(heat)) / max(heat) < 0.2 * TOL
     assert (max(power) - min(power)) / min(power) > 0.03
 
 
-def test_ceiling_is_the_least_input_candidate_among_the_largest_heat(r1234yf):
-    row = r1234yf.analyze_steady(Q_r_iu=-6000.0, **POINT)
+def test_ceiling_is_the_least_input_candidate_among_the_largest_heat(flat_out_unit):
+    row = flat_out_unit.analyze_steady(Q_r_iu=-6000.0, **POINT)
     assert row["failure_reason"] == "none" and row["capacity_clamped"] == "max"
     assert row["capacity_binding"] == "compressor" and row["Q_max [W]"] == row["Q_ref_iu [W]"]
-    candidates = _flat_out_candidates(r1234yf, POINT)
+    candidates = _flat_out_candidates(flat_out_unit, POINT)
     largest = max(c[1] for c in candidates)
     assert row["Q_ref_iu [W]"] >= (1.0 - TOL) * largest
     qualifying = [c for c in candidates if c[1] >= (1.0 - TOL) * largest]
     assert row["E_tot [W]"] <= min(c[2] for c in qualifying) + 1e-6  # was the largest input of the band
     # The fan runs at its largest airflow: the least lift at which the flat-out duty is delivered.
-    assert row["dV_iu_a [m3/s]"] == pytest.approx(r1234yf.dV_iu_fan_a_max, rel=1e-4)
-    assert row["cmp_rpm [rpm]"] / 60 == pytest.approx(r1234yf.rps_max, rel=1e-9)
+    assert row["dV_iu_a [m3/s]"] == pytest.approx(flat_out_unit.dV_iu_fan_a_max, rel=1e-4)
+    assert row["cmp_rpm [rpm]"] / 60 == pytest.approx(flat_out_unit.rps_max, rel=1e-9)
 
 
-def test_ceiling_row_joins_the_requests_just_below_it(r1234yf):
+def test_ceiling_row_joins_the_requests_just_below_it(flat_out_unit):
     """A request arriving at the ceiling from below ends at the row the ceiling reports."""
-    ceiling = r1234yf.analyze_steady(Q_r_iu=-6000.0, **POINT)
-    below = r1234yf.analyze_steady(Q_r_iu=-0.995 * ceiling["Q_max [W]"], **POINT)
+    ceiling = flat_out_unit.analyze_steady(Q_r_iu=-6000.0, **POINT)
+    below = flat_out_unit.analyze_steady(Q_r_iu=-0.995 * ceiling["Q_max [W]"], **POINT)
     assert below["capacity_clamped"] is None
     assert below["cop_sys [-]"] == pytest.approx(ceiling["cop_sys [-]"], rel=1e-2)  # 6 % apart before
     assert below["dV_iu_a [m3/s]"] == pytest.approx(ceiling["dV_iu_a [m3/s]"], rel=1e-3)
     assert below["T_ref_cond_sat_l [°C]"] == pytest.approx(ceiling["T_ref_cond_sat_l [°C]"], abs=0.3)
 
 
-def test_ceiling_does_not_depend_on_how_far_the_request_is_above_it(r1234yf):
-    rows = [r1234yf.analyze_steady(Q_r_iu=-q, **POINT) for q in (4400.0, 6000.0, 12000.0)]
+def test_ceiling_does_not_depend_on_how_far_the_request_is_above_it(flat_out_unit):
+    rows = [flat_out_unit.analyze_steady(Q_r_iu=-q, **POINT) for q in (4400.0, 6000.0, 12000.0)]
     for key in ("Q_ref_iu [W]", "E_tot [W]", "dV_iu_a [m3/s]", "indoor_approach [K]"):
         assert [r[key] for r in rows[1:]] == pytest.approx([rows[0][key]] * 2, rel=1e-9), key
     assert [r["Q_unmet [W]"] for r in rows] == pytest.approx([q - rows[0]["Q_ref_iu [W]"] for q in (4400, 6000, 12000)])
 
 
-def test_a_small_change_of_an_input_does_not_move_the_ceiling_to_another_airflow(r1234yf):
+def test_a_small_change_of_an_input_does_not_move_the_ceiling_to_another_airflow(flat_out_unit):
     """Neighbouring room temperatures give neighbouring ceilings (the two solutions were 6 % apart in COP)."""
-    rows = [r1234yf.analyze_steady(Q_r_iu=-6000.0, **{**POINT, "T_a_room": t}) for t in (23.5, 24.0, 24.5)]
+    rows = [flat_out_unit.analyze_steady(Q_r_iu=-6000.0, **{**POINT, "T_a_room": t}) for t in (17.5, 18.0, 18.5)]
     cop = [r["cop_sys [-]"] for r in rows]
     assert cop[0] > cop[1] > cop[2]  # a warmer room is a larger lift
     assert cop[0] / cop[2] - 1.0 < 0.04
-    assert all(r["dV_iu_a [m3/s]"] == pytest.approx(r1234yf.dV_iu_fan_a_max, rel=1e-4) for r in rows)
+    assert all(r["dV_iu_a [m3/s]"] == pytest.approx(flat_out_unit.dV_iu_fan_a_max, rel=1e-4) for r in rows)
+
+
+def _isentropic_efficiency_falling_with_the_ratio(pressure_ratio: float) -> float:
+    """``0.7 (3 / PR)^0.5``: the work per kilogram, and with it the heat, grows with the lift."""
+    return 0.7 * (3.0 / pressure_ratio) ** 0.5
 
 
 def test_where_the_largest_airflow_delivers_less_the_heat_tolerance_decides():
-    """R134a, 21 °C room: the lower edge of the band is 0.9 % short of the largest heat.
+    """R134a, 21 °C room: the lower edge of the band is 1.7 % short of the largest heat.
 
     The operating point is then where the heat reaches the tolerance band,
     not the edge and not the starved end -- so it moves continuously as the
     edge crosses the band.
+
+    The shape is constructed: on the compressor maps of 2026-11-21 the flat-out
+    heat falls as the approach grows at every point that runs (#222; see the
+    module docstring). An isentropic efficiency that falls with the pressure
+    ratio and a constant volumetric efficiency make the heat rise with the
+    approach instead; a speed ceiling of 100 rev/s lowers the flat-out heat, so
+    that the fan serves it over approaches of 20-25 K.
     """
-    unit = _unit("R134a")
-    point = {**POINT, "T_a_room": 21.0}
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        unit = GroundSourceHeatPump(
+            ref="R134a",
+            eta_cmp_isen=_isentropic_efficiency_falling_with_the_ratio,
+            eta_cmp_vol=0.9,
+            eta_cmp=0.9,
+            rps_max=100.0,
+        )
+    point = dict(T0=0.0, T_a_room=21.0, T_bhe_wall=0.0)
     row = unit.analyze_steady(Q_r_iu=-6000.0, **point)
     candidates = _flat_out_candidates(unit, point, samples=97)
     largest = max(c[1] for c in candidates)

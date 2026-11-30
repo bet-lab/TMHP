@@ -115,6 +115,7 @@ from .heat_exchanger import (
     calc_ground_hx_UA_from_capacity,
     calc_phase_change_hx_effectiveness,
     resolve_fan_flow_limits,
+    resolve_fan_rated_power,
 )
 from .hx_fan import SINGLE_ZONE_VAV_COEFFICIENTS, is_generic_fan_curve
 from .operating_limits import dynamic_notice, note_refusal, steady_notice
@@ -595,6 +596,9 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         T_cond_max: float | Literal["auto"] | None = "auto",
         # Ground-loop liquid (None: 25 % ethylene glycol). Keyword-only.
         source_fluid: str | SourceFluid | None = None,
+        # Electric power of the indoor fan at its rated (largest) air flow [W],
+        # e.g. a catalogue fan power; None: dV_iu_fan_a_rated x dP_iu_fan_rated / eta_iu_fan_rated.
+        E_iu_fan_rated: float | None = None,
     ):
         validate_ctor("GSHP", locals())
         #: EN 14825 cycling degradation (None: continuous at minimum speed).
@@ -651,9 +655,9 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         if dV_iu_fan_a_rated is None:
             dV_iu_fan_a_rated = dV_iu_fan_a_design
         if dP_iu_fan_rated is None:
-            dP_iu_fan_rated = dP_iu_fan_design if dP_iu_fan_design is not None else 60.0
+            dP_iu_fan_rated = dP_iu_fan_design
         if eta_iu_fan_rated is None:
-            eta_iu_fan_rated = eta_iu_fan_design if eta_iu_fan_design is not None else 0.6
+            eta_iu_fan_rated = eta_iu_fan_design
 
         if not vsd_coeffs_iu:
             vsd_coeffs_iu = SINGLE_ZONE_VAV_COEFFICIENTS.copy()
@@ -728,15 +732,23 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             dV_iu_fan_a_max,
             custom_curve=not is_generic_fan_curve(vsd_coeffs_iu),
         )
-        self.dP_iu_fan_rated: float = dP_iu_fan_rated
-        self.eta_iu_fan_rated: float = eta_iu_fan_rated
+        # Rated fan power: given, or rated flow x pressure / efficiency (None when the power is given).
+        self.E_iu_fan_rated: float
+        self.dP_iu_fan_rated: float | None
+        self.eta_iu_fan_rated: float | None
+        self.E_iu_fan_rated, self.dP_iu_fan_rated, self.eta_iu_fan_rated = resolve_fan_rated_power(
+            self.dV_iu_fan_a_rated,
+            E_iu_fan_rated,
+            dP_iu_fan_rated,
+            eta_iu_fan_rated,
+            names=("E_iu_fan_rated", "dP_iu_fan_rated", "eta_iu_fan_rated"),
+        )
 
         if A_cross_iu is None:
             self.A_cross_iu = self.dV_iu_fan_a_rated / 2.0
         else:
             self.A_cross_iu = A_cross_iu
 
-        self.E_iu_fan_rated: float = self.dV_iu_fan_a_rated * self.dP_iu_fan_rated / self.eta_iu_fan_rated
         self.vsd_coeffs_iu: dict = vsd_coeffs_iu
         self.fan_params_iu: dict = {
             "fan_min_flow_rate": self.dV_iu_fan_a_min,

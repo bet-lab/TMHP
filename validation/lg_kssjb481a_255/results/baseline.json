@@ -1,0 +1,75 @@
+{
+ "metrics": {
+  "cooling_high": {
+   "n": 66,
+   "scored": 66,
+   "not_scored": {},
+   "cop_mape_pct": 10.195153641982996,
+   "cop_bias_pct": 10.195153641982996,
+   "cop_rmse_ln_pct": 9.846664014632703,
+   "cop_ape_max_pct": 14.87914232958345,
+   "pi_mape_pct": 9.784359634275521,
+   "pi_bias_pct": -9.784359634275521
+  },
+  "cooling_low": {
+   "n": 78,
+   "scored": 78,
+   "not_scored": {},
+   "cop_mape_pct": 41.7793318415556,
+   "cop_bias_pct": 41.7793318415556,
+   "cop_rmse_ln_pct": 35.44251409934036,
+   "cop_ape_max_pct": 57.33650689074419,
+   "pi_mape_pct": 29.314692767471495,
+   "pi_bias_pct": -29.314692767471495
+  },
+  "cooling": {
+   "n": 144,
+   "scored": 144,
+   "not_scored": {},
+   "cop_mape_pct": 27.303250166751486,
+   "cop_bias_pct": 27.303250166751486,
+   "cop_rmse_ln_pct": 26.923315629961664,
+   "cop_ape_max_pct": 57.33650689074419,
+   "pi_mape_pct": 20.363290081423337,
+   "pi_bias_pct": -20.363290081423337
+  },
+  "heating": {
+   "n": 102,
+   "scored": 102,
+   "not_scored": {},
+   "cop_mape_pct": 12.82035996696245,
+   "cop_bias_pct": 10.644912828043381,
+   "cop_rmse_ln_pct": 13.654643235374673,
+   "cop_ape_max_pct": 33.278094118534575,
+   "pi_mape_pct": 10.790201932849932,
+   "pi_bias_pct": -8.177535921477213
+  },
+  "total": {
+   "n": 246,
+   "scored": 246,
+   "not_scored": {},
+   "cop_mape_pct": 21.29814935220481,
+   "cop_bias_pct": 20.396134684848125,
+   "cop_rmse_ln_pct": 22.396861703233295,
+   "cop_ape_max_pct": 57.33650689074419,
+   "pi_mape_pct": 16.393960849088025,
+   "pi_bias_pct": -15.310660307787142
+  }
+ },
+ "max_table": {
+  "cooling": {
+   "Qmax_over_catalogue_max_mean": 1.4343929726572588,
+   "min": 1.1697558191120419,
+   "max": 1.6126299486430424
+  },
+  "heating": {
+   "Qmax_over_catalogue_max_mean": 1.472636923316823,
+   "min": 1.1534412497418862,
+   "max": 1.7912315953482936
+  },
+  "rps_rated": 45.96513322212762,
+  "rps_max": 120.0,
+  "V_cmp_ref_cm3": 41.06110905507497
+ },
+ "tmhp_V_cmp_ref_cm3": 41.06110905507497
+}

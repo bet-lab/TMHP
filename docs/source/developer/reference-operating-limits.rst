@@ -1181,8 +1181,8 @@ efficiencies give ``False``.
 
 Until November 2026 the envelope had a third limit, an isentropic-efficiency
 floor (``ETA_ISEN_MIN`` = 0.30, ``failure_reason == "eta_isen_below_min"``,
-``capacity_binding == "compressor_efficiency"``): the BITZER quadratic map,
-read outside its data towards low speed, fell to 0.14, and points at which it
+``capacity_binding == "compressor_efficiency"``): the quadratic map of
+2026-10-06, read outside its data towards low speed, fell to 0.14, and points at which it
 was extrapolated and below 0.30 were refused. The floor, its failure reason
 and its binding are removed. The maps that ship now are polynomials with no
 floor of their own: a nonpositive value makes the point infeasible by the
@@ -1226,7 +1226,7 @@ air-to-water points (2 by superheat alone, 28 with wet suction at
 x 0.90–0.99); 23 of them were scored. Of the 17 points not scored, 10 were R32 points whose unbounded
 discharge was 243–293 °C: they would have needed suction quality 0.79–0.86,
 because the map of then gave eta_is 0.37–0.42 at PR 8.2–12.1 (both the
-BITZER map and the ``v2026-09-24`` correlations). The other 7, all R32, ran at
+quadratic map of 2026-10-06 and the ``v2026-09-24`` correlations). The other 7, all R32, ran at
 a reduced duty (``capacity_short``, 42–98 % of the published duty) at
 x 0.90–0.93. With the present defaults no adopted point stops on the
 discharge limit (:doc:`/validation/index`).

@@ -53,9 +53,10 @@ def _assert_running(model: AirSourceHeatPumpBoiler, result: dict) -> None:
 def test_cold_hot_water_point_inside_a_narrow_band_is_solved(request_W):
     # A-7/W55: below ~2.3 K the coil cannot absorb the duty at full airflow,
     # above ~7.5 K it over-absorbs at minimum airflow; both requests returned
-    # hx_not_converged before. The points discharge at ~233 degC (eta_is 0.34),
-    # outside the compressor envelope even under the discharge-temperature
-    # control; the search is tested with the limit off.
+    # hx_not_converged before. Without the limit the 7500 W point discharges at
+    # 155 degC (eta_is 0.64 on the compressor maps of 2026-11-21, #222; 233 degC
+    # at eta_is 0.34 on the earlier map), where the discharge-temperature control
+    # would move it; the search is tested with the limit off.
     model = AirSourceHeatPumpBoiler(ref="R32", T_dis_max=None)
     result = _steady(model, T_tank_w=55.0, T0=-7.0, Q_ref_tank=request_W)
     _assert_running(model, result)
@@ -65,7 +66,7 @@ def test_cold_hot_water_point_inside_a_narrow_band_is_solved(request_W):
 
 def test_search_is_not_beaten_by_a_dense_scan():
     """The band search returns at least as good a point as a 0.1 K scan of the range."""
-    model = AirSourceHeatPumpBoiler(ref="R32", T_dis_max=None)  # 234 degC: outside the envelope otherwise
+    model = AirSourceHeatPumpBoiler(ref="R32", T_dis_max=None)  # 155 degC: under discharge control otherwise
     point = {"T_tank_w": 55.0, "Q_ref_tank": 7500.0, "T0": -7.0}
     opt = model._optimize_operation(point["T_tank_w"], point["Q_ref_tank"], point["T0"], flow_state=_FLOW_STATE)
     best_scan = math.inf
@@ -107,18 +108,20 @@ def test_narrow_fan_range_still_finds_the_band(min_fraction):
 
 @pytest.mark.earlier_defaults  # tests/conftest.py
 def test_coil_short_at_every_approach_is_named():
-    # UA_ou 1/14 of the default: even at full airflow and the largest approach
-    # the cycle reaches, the outdoor coil absorbs less than the duty.
-    model = AirSourceHeatPumpBoiler(ref="R32", UA_ou_rated=150.0)
+    # UA_ou 1/7 of the default: even at full airflow and the largest approach
+    # the search admits (20 K), the outdoor coil absorbs less than the duty.
+    model = AirSourceHeatPumpBoiler(ref="R32", UA_ou_rated=300.0)
     opt = model._optimize_operation(50.0, 10000.0, 7.0, flow_state=_FLOW_STATE)
     assert opt.failure_detail == OUTDOOR_COIL_SHORT
-    # The machine does not stop: it runs at a duty the coil carries at full
-    # airflow. The approach that takes is so large that the discharge
-    # temperature, held by wet suction, is what the next larger duty runs into.
+    # The machine does not stop: it runs at the largest duty the coil carries
+    # at full airflow and that approach (9000 W), and the coil is what the next
+    # larger duty runs into. (On the earlier efficiency map, at UA_ou 1/14 of
+    # the default, the discharge temperature held by wet suction bound first;
+    # on the compressor maps of 2026-11-21, #222, the discharge stays below
+    # T_dis_max at the coil's limit.)
     result = _steady(model, T_tank_w=50.0, T0=7.0, Q_ref_tank=10000.0)
     assert result["failure_reason"] == "none" and result["hp_is_on"] and result["converged"]
-    assert result["capacity_clamped"] == "max" and result["capacity_binding"] == "discharge_temperature"
-    assert result["discharge_control"] is True
+    assert result["capacity_clamped"] == "max" and result["capacity_binding"] == "outdoor_coil"
     assert 0.0 < result["Q_ref_tank [W]"] < 10000.0
     assert result["Q_max [W]"] == result["Q_ref_tank [W]"] and result["Q_request [W]"] == 10000.0
     assert result["ou_fan_flow_max_limit"]

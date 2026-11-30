@@ -571,7 +571,10 @@ Source-side mechanics
 ASHPB models its outdoor coil as a variable-speed fan coupled to an
 ε-NTU heat exchanger. Fan electrical power follows an ASHRAE
 90.1-style cubic-with-speed curve; coil ε is recomputed each step
-from the resolved refrigerant mass flow.
+from the resolved refrigerant mass flow. At the rated flow the fan draws
+``E_fan_rated``: the flow times ``dP_fan_rated`` over ``eta_fan_rated``
+(60 Pa and 0.6), or a catalogue fan power given as ``E_fan_rated`` itself
+(the two ways together are refused).
 
 The coil exchanges heat with the mass of air the fan moves:
 ``dV_ou_a`` is a volume at the outdoor temperature ``T0``, and the air mass

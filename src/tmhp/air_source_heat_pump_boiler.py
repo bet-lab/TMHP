@@ -148,7 +148,13 @@ from .enex_functions import (
     calc_mixing_valve_flows,
     calc_mixing_valve_temp,
 )
-from .heat_exchanger import AirCoilSide, calc_tank_hx_conductance, resolve_fan_flow_limits, tank_hx_rating_side
+from .heat_exchanger import (
+    AirCoilSide,
+    calc_tank_hx_conductance,
+    resolve_fan_flow_limits,
+    resolve_fan_rated_power,
+    tank_hx_rating_side,
+)
 from .heat_transfer import calc_simple_tank_UA
 from .hx_fan import SINGLE_ZONE_VAV_COEFFICIENTS, calc_fan_power_from_dV_fan, is_generic_fan_curve
 from .operating_limits import dynamic_notice, note_refusal, steady_notice
@@ -540,6 +546,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         dV_fan_a_ref: float | None = None,
         dV_fan_a_min: float | None = None,
         dV_fan_a_max: float | None = None,
+        # Electric power of the outdoor fan at its rated (largest) air flow [W],
+        # e.g. a catalogue fan power; None: dV_fan_a_rated x dP_fan_rated / eta_fan_rated.
+        E_fan_rated: float | None = None,
         T_dis_max: float | Literal["auto"] | None = "auto",
         x_suction_min: float | Literal["auto"] | None = "auto",
         # On/off cycling below the minimum continuous capacity in analyze_steady:
@@ -583,11 +592,11 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         if dV_fan_a_rated is None:
             dV_fan_a_rated = dV_ou_fan_a_design
         if dP_fan_rated is None:
-            dP_fan_rated = dP_ou_fan_design if dP_ou_fan_design is not None else 60.0
+            dP_fan_rated = dP_ou_fan_design
         if A_cross is None:
             A_cross = A_cross_ou
         if eta_fan_rated is None:
-            eta_fan_rated = eta_ou_fan_design if eta_ou_fan_design is not None else 0.6
+            eta_fan_rated = eta_ou_fan_design
         if vsd_coeffs is None:
             vsd_coeffs = vsd_coeffs_ou
 
@@ -656,8 +665,17 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             dV_fan_a_max,
             custom_curve=not is_generic_fan_curve(vsd_coeffs),
         )
-        self.dP_fan_rated: float = dP_fan_rated
-        self.eta_fan_rated: float = eta_fan_rated
+        # Rated fan power: given, or rated flow x pressure / efficiency (None when the power is given).
+        self.E_fan_rated: float
+        self.dP_fan_rated: float | None
+        self.eta_fan_rated: float | None
+        self.E_fan_rated, self.dP_fan_rated, self.eta_fan_rated = resolve_fan_rated_power(
+            self.dV_fan_a_rated,
+            E_fan_rated,
+            dP_fan_rated,
+            eta_fan_rated,
+            names=("E_fan_rated", "dP_fan_rated", "eta_fan_rated"),
+        )
 
         # Default coil face area assumes a nominal frontal air velocity of 2.0 m/s.
         # This velocity is selected specifically to maintain pressure drop profiles
@@ -668,7 +686,6 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         else:
             self.A_cross = A_cross
 
-        self.E_fan_rated: float = self.dV_fan_a_rated * self.dP_fan_rated / self.eta_fan_rated
         self.vsd_coeffs: dict = vsd_coeffs
         self.fan_params: dict = {
             "fan_min_flow_rate": self.dV_fan_a_min,

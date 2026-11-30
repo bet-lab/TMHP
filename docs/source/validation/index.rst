@@ -292,9 +292,11 @@ publish a swing compressor.
 The biases are stated here, not corrected. **Air-to-air cooling runs low at
 every outdoor temperature**, from −13.6 % at 20 °C to −12.3 % at 40 °C
 outdoor. The dry indoor coil (see `Cooling and latent load`_) does not make it
-optimistic: the cooling rows with no latent load (sensible heat ratio 0.95 or
-above, 25 rows) run −17.1 %, and those with the most latent load (below 0.75,
-79 rows) −8.8 %. The dry-coil idealisation pushes the other way (② below). At
+optimistic: the cooling rows with the least latent load (sensible heat ratio
+0.95 or above, 25 rows) run −17.1 %, and those with the most latent load
+(below 0.75, 79 rows) −8.8 %. It is part of what holds cooling low: run with
+the room humidity of each row, the wet coil is at −3.1 % over the same rows,
++7.0 % on the wettest and −15.5 % on the driest (② below). At
 the rating point the three smallest Daikin units, with the highest nameplate
 EER, sit 12 to 16 % low (①). **Air-to-air heating runs low at every outdoor
 temperature but the coldest**, the frost-free ones included: with the frost
@@ -326,8 +328,10 @@ being published rather than after.
     An earlier version of this page attributed the whole gap to hardware
     efficiency. That was one of three causes presented as the explanation, and
     this is the correction. Comparing each machine at its own **nominal**
-    rating point -- no latent load, no forced maximum output, the cleanest
-    comparison available -- separates them.
+    rating point -- no forced maximum output, the cleanest comparison
+    available -- separates them. The cooling rating rows are not free of
+    latent load (sensible heat ratio 0.66 for the Fujitsu units, 0.69 to 1.00
+    for the five Daikin units); that is the second cause below.
 
     **① Residual hardware efficiency (about 20 points at the heating rating
     point).** At the nominal heating rating point Daikin lands between −11 and
@@ -337,14 +341,21 @@ being published rather than after.
     efficiency targets and a rule written per kilowatt cannot tell which one
     it is looking at.
 
-    **② Dehumidification, cooling half.** TMHP's indoor coil is a dry sensible
-    exchanger. A real machine removing moisture must hold its coil below the
-    dew point, far colder than a sensible-only coil needs to move the same
-    total heat — and a colder coil means more lift and less COP. At its rating
-    point the Fujitsu removes 34 % of its duty as latent heat (SHR 0.66)
-    against the Daikin's 2 % (SHR 0.98). Within the Daikin set alone, the bias
-    of the 180 cooling points correlates with their sensible heat ratio at
-    *r* = −0.73: the more latent load, the more optimistic the model.
+    **② Dehumidification, cooling half.** The results on this page are those
+    of the dry indoor coil, which carries the whole published capacity as
+    sensible heat. At its rating point the Fujitsu removes 34 % of its duty as
+    latent heat (SHR 0.66) against 2 % for the Daikin RXM25A (SHR 0.98; the
+    five Daikin units go from 1.00 for the 2.0 kW unit to 0.69 for the 5.0 kW
+    one). Within the Daikin set alone, the bias of the 180 cooling points
+    correlates with their
+    sensible heat ratio at *r* = −0.73: the more latent load, the higher the
+    model's COP against the catalogue's. The dry coil is not what raises it.
+    To move the same total heat it has to run colder than a coil that also
+    condenses water, which costs lift and COP; run with the wet coil, the
+    Daikin rows are higher in every band, the wettest most, and the
+    correlation is stronger (`Cooling and latent load`_). The held Fujitsu
+    rows, run the same way at the indoor wet bulb their tables print, go the
+    same direction: from +0.4 % to +4.0 % and from +8.5 % to +14.4 %.
 
     **③ Maximum-capacity tables, heating half.** Fujitsu's heating grid is
     published at maximum capacity, with the compressor pinned at full speed
@@ -764,11 +775,323 @@ and missing suction quality, are counted in the ``unknown`` stratum.
 Cooling and latent load
 =======================
 
-TMHP's indoor coil is a dry sensible-heat exchanger. Manufacturer cooling
-grids publish total capacity, part of which is dehumidification, so a cooling
-point with a low sensible heat ratio asks the model to carry a latent duty it
-does not compute. Each cooling point in the catalogue files records its
-sensible heat ratio for this reason. Heating points have no latent component.
+The parity results on this page are those of the dry indoor coil: the model
+carries the whole published cooling capacity as sensible heat. Manufacturer
+cooling grids publish total capacity, part of which is dehumidification, and
+each cooling point in the catalogue files records its sensible heat ratio for
+this reason, and its indoor wet bulb with it. The catalogues print the
+sensible and the total capacity; the ratio in the files is their quotient,
+rounded to two decimals. Heating points have no latent component.
+
+``AirSourceHeatPump`` can also be given the room humidity, and its indoor coil
+then condenses water below the room's dew point (:ref:`ashp-wet-coil`). A
+one-off study runs the 180 Daikin cooling points both ways — dry, and wet at
+the indoor dry bulb and wet bulb each row is published at
+(``validation/wet_coil_shr/simulate.py``, results in
+``validation/results/wet_coil_shr_once/``). Its dry pass is the shipped one,
+row for row. The model's sensible heat ratio is taken net of the indoor fan's
+heat, as the published capacities are. The two held Fujitsu units are run the
+same way and reported apart, at the end of this section.
+
+.. list-table:: Daikin cooling points with the dry and the wet indoor coil, by published sensible heat ratio
+    :header-rows: 1
+    :widths: 22 12 16 16 17 17
+
+    * - Published SHR
+      - Points
+      - Published SHR, mean
+      - Model SHR, wet coil
+      - COP bias, dry coil
+      - COP bias, wet coil
+    * - below 0.75
+      - 79
+      - 0.67
+      - 0.74
+      - −8.8 %
+      - +7.0 %
+    * - 0.75 to 0.95
+      - 76
+      - 0.85
+      - 0.84
+      - −15.6 %
+      - −9.5 %
+    * - 0.95 and above
+      - 25
+      - 0.98
+      - 0.95
+      - −17.1 %
+      - −15.5 %
+    * - all
+      - 180
+      - 0.79
+      - 0.81
+      - −12.8 %
+      - −3.1 %
+
+**Sensible heat ratio.** The wet coil gives 0.81 against the published 0.79 on
+average, with a mean absolute difference of 0.047 and a correlation of
+*r* = 0.95 over the 180 rows; single rows differ by −0.15 to +0.10. It moves
+less with the size of the unit than the catalogue does: 0.04 low for the
+2.0 kW unit (0.90 against 0.94), 0.08 high for the 5.0 kW unit (0.74 against
+0.66). Put as a temperature: over the 172 rows that publish a ratio below 1,
+the model's evaporating temperature is on average 1.0 K above the coil
+temperature at which its own coil line gives the published ratio (−2.0 to
++3.7 K by row; 0.4 K below it for the 2.0 kW unit, 3.0 K above for the 5.0 kW
+unit). The band at 0.95 and above is not a dry band: 17 of its 25 rows publish
+a ratio below 1, and the model's coil condenses water on 24 of them.
+
+**COP.** Over these rows the wet coil runs its evaporator 3.1 K warmer than
+the dry one for the same total heat and draws 9.4 % less — less on 179 of the
+180 rows, which is what these conditions give and not a property of a wet coil
+(:ref:`ashp-wet-coil`). The bias goes from −12.8 % to −3.1 % and the mean
+absolute error from 12.8 % to 9.6 %. The gain is not even. It grows with the
+latent load — 15.8 points where the published ratio is below 0.75, 1.5 points
+at 0.95 and above — so the wet coil passes the catalogue at one end and stays
+low at the other: +7.0 % where the published ratio is below 0.75, −15.5 % at
+0.95 and above, and the correlation of the bias with the ratio goes from
+*r* = −0.73 to −0.92. By unit the dry coil runs from −16.8 % (2.0 kW) to
+−5.0 % (5.0 kW) and the wet coil from −13.4 % to +12.6 %: closer to the
+catalogue for four units, further from it for the largest. The dry coil
+therefore holds the cooling results of this page low, by 9.7 points on
+average, and it is not the whole of their low bias: the rows with the least
+latent load run 15 to 17 % low with either coil. The study does not say where
+that comes from, nor why the wettest rows pass the catalogue: the indoor
+conductance rule (0.16 W/K per W of nameplate, provisional, not derived for a
+wet coil), the compressor level and the airflow all enter. The size trend at
+least is the rule's: a conductance solved from each row's published ratio is
+nearly constant within a unit (1.8–3.3 % scatter over its rows) and runs from
+382 W/K (2.0 kW) to 337 W/K (5.0 kW), where the rule gives 320 to 800 W/K;
+with it the spread of the unit biases goes from 26.1 to 15.3 points (#220,
+#237). As a sensitivity,
+not a calibration: with the indoor coil's rated conductance halved the
+wet-coil bias is −9.4 % and the ratio 0.71 (0.08 low); doubled, −1.0 % and
+0.86 (0.07 high). A smaller coil runs colder, which lowers the ratio and the
+COP together: the three values show that trade-off, and none of them is a
+best one.
+
+**The capacity the comparison runs at.** The harness passes the published
+capacity as the request, which the model takes as the heat of the coil, before
+the indoor fan's heat; the published capacity is the net one. Over the wet
+rows the room therefore receives 20.4 W (0.62 %) less than published on
+average, and more than 1 % less on 1 row. With the request raised until the
+net delivery is the published capacity (20.4 W more on average) the COP is
+0.19 % lower: the bias is −13.2 % dry and −3.3 % wet, on all 180 rows, and
+nothing above turns on the difference. The coil temperature a published ratio
+implies is computed with that ratio taken as the coil's own; putting the
+ratio on the coil's boundary with the model's fan heat raises it by 0.04 K on
+average.
+
+**The held Fujitsu units.** The manual prints the indoor condition of its
+cooling tables as six dry bulb / wet bulb pairs, so the 144 cooling rows of
+the two units are run wet as well. They are held catalogues (AHRI 210/240; the
+manual states neither what its input power includes nor whether its capacities
+are net of the indoor fan's heat), and nothing of theirs enters a figure
+above.
+
+.. list-table:: Held Fujitsu cooling points with the dry and the wet indoor coil
+    :header-rows: 1
+    :widths: 22 12 16 16 17 17
+
+    * - Unit
+      - Points
+      - Published SHR, mean
+      - Model SHR, wet coil
+      - COP bias, dry coil
+      - COP bias, wet coil
+    * - ASUH09LPAS
+      - 72
+      - 0.66
+      - 0.77
+      - +0.4 %
+      - +4.0 %
+    * - ASUH12LPAS
+      - 72
+      - 0.69
+      - 0.75
+      - +8.5 %
+      - +14.4 %
+
+The wet coil raises these as well, from a dry-coil bias that is already above
+zero: here it moves the model away from the catalogue (mean absolute error
+16.2 % dry, 20.2 % wet). The published ratio is not reproduced: it lies
+between 0.58 and 0.74 on 138 of the 144 rows and hardly follows the room
+state, where the model's does (*r* = 0.31, mean absolute difference 0.133),
+and 21 rows publish a ratio lower than a straight coil line can give at their
+room state.
+
+The wet coil is an option of the model, not the basis of this page: every
+other figure here, and the parity results (the per-unit files and
+``summary.csv`` under ``validation/results/``), are the dry coil's. The
+wet-coil study keeps its own results in
+``validation/results/wet_coil_shr_once/``.
+
+
+Indoor coil conductance
+=======================
+
+The indoor coil's rated conductance defaults to 0.16 W/K per watt of nameplate
+(``INDOOR_UA_PER_CAPACITY``), a rule kept provisionally and not derived for a
+wet coil. A one-off study reads that conductance from the catalogues instead
+(``validation/indoor_ua_wet_coil/simulate.py``, results in
+``validation/results/indoor_ua_wet_coil_once/``). The model's wet coil has one
+surface temperature, the evaporating temperature, and its sensible heat ratio
+depends on the room state and that temperature alone. A cooling row's
+published total capacity, sensible heat ratio, indoor dry bulb and wet bulb
+therefore fix the coil temperature at which the model prints that ratio, and
+with the published indoor airflow the conductance that carries the row's heat
+there. No compressor enters that step. The published capacities are net of the
+indoor fan's heat and are put on the coil's boundary with the model's rated
+indoor fan power (17 to 23 W), the catalogues printing none. The study then
+runs the 180 Daikin cooling rows with the wet coil and the 180 heating rows
+with that conductance, tests five candidate rules for it, and runs each rule
+as the default. It changes no default; the two held Fujitsu units are an
+out-of-family check of the ratio only.
+
+.. list-table:: Indoor conductance at which the model's wet coil prints the published sensible heat ratio
+    :header-rows: 1
+    :widths: 22 11 15 12 15 13 12
+
+    * - Unit
+      - Nameplate
+      - Published indoor airflow
+      - Rows solved
+      - Conductance of the published ratio
+      - Shipped rule
+      - Shipped / solved
+    * - FTXM20A / RXM20A
+      - 2.0 kW
+      - 0.172 m³/s
+      - 29 of 36
+      - 382 W/K
+      - 320 W/K
+      - 0.84
+    * - FTXM25A / RXM25A
+      - 2.5 kW
+      - 0.198 m³/s
+      - 35 of 36
+      - 444 W/K
+      - 400 W/K
+      - 0.90
+    * - FTXM35A / RXM35A
+      - 3.5 kW
+      - 0.207 m³/s
+      - 36 of 36
+      - 432 W/K
+      - 560 W/K
+      - 1.30
+    * - FTXM42A / RXM42A
+      - 4.2 kW
+      - 0.223 m³/s
+      - 36 of 36
+      - 359 W/K
+      - 672 W/K
+      - 1.87
+    * - FTXM50A / RXM50A
+      - 5.0 kW
+      - 0.233 m³/s
+      - 36 of 36
+      - 337 W/K
+      - 800 W/K
+      - 2.37
+
+**The conductance.** 172 of the 180 rows publish a ratio below 1 and are
+solved; the other 8 publish 1.00, a dry coil, which fixes no coil temperature.
+A unit's value is the median of its rows. Within a unit the rows give one
+value to the rounding of the ratio: its rows spread by 1.8 to 3.3 %, less than
+the 2.7 to 4.9 % that half of the ratio's last printed digit leaves, and the
+value does not move with the outdoor temperature (a slope within 0.06 % per
+kelvin). Across the units it is not proportional to the nameplate: 337 to
+444 W/K over 2.0 to 5.0 kW, where the shipped rule gives 320 to 800 W/K —
+0.84 of the solved value for the smallest unit and 2.37 times it for the
+largest.
+
+**Cooling with that conductance.** With each unit's solved conductance in the
+wet coil the mean absolute difference between the model's and the published
+sensible heat ratio falls from 0.047 to 0.005. The COP bias goes from −3.1 % to
+−6.2 % and the mean absolute error from 9.6 % to 8.2 %: the mean moves away
+from the catalogue, the rows towards it. By unit the bias runs from −13.4 %
+(2.0 kW) to +12.6 % (5.0 kW) with the shipped conductance and from −12.5 % to
++2.9 % with the solved one, so the run with the size of the unit narrows from
+26.1 to 15.3 points, 41 % of it. The two smaller units stay 12 % low, and none
+of the conductances the study runs brings them to the catalogue: over a scan
+of 10 conductances from half to a hundred times the shipped one, with every
+row at the conductance that gives it its highest COP, their bias is −9.3 % and
+−9.0 %. Passing the conductance alone also re-solves the model's rated speed,
+from 51.5 to 64.1 rev/s for the 5.0 kW unit; the COP, the evaporating
+temperature and the pressure ratio of every row are the same as with the
+rated speed held (the efficiency map takes the speed in rev/s).
+
+**Where the rest lies.** With the solved conductance, 13 of the 180 rows lie
+outside the data of the efficiency map
+(:doc:`/developer/reference-operating-limits`): below its lowest
+pressure ratio at their evaporating temperature, 9 of them on the cycle's
+pressure-ratio floor of 1.5; none is outside its speed range of 30 to
+110 rev/s. Their bias is −3.1 % against −6.5 % for the rows inside, and they
+carry 0.2 of the 6.2 points. Along the pressure ratio the bias stays between
+−2.5 % and −7.4 % over five bands from the floor to above 2.3, and along the
+evaporating temperature it is not ordered. It differs by unit, and within
+every unit it rises with the indoor condition: over all units from −11.6 % at
+20 °C dry bulb / 14 °C wet bulb to +0.2 % at 32 °C / 24 °C, where the dry
+coil's rows stay between −14.9 % and −10.9 %. A least-squares fit on the unit
+and the indoor condition as categories accounts for 91 % of the variance of
+the rows' bias, and a linear fit on the three axes of the map for 64 %; the
+axes move with the unit and the room, so the two figures are not shares of
+one total. At the model's own delivery and fan powers, its compressor draws
+17 % more than the published COP leaves for it for the 2.0 kW unit and 3 %
+less for the 5.0 kW unit. The study varies the indoor conductance only: the
+outdoor coil and fan and the compressor displacement, which these catalogues
+do not publish and the model sets by its default rules, are not varied, and
+nothing here says which of them the difference between the units comes from.
+
+**Heating.** The indoor coil is the condenser in heating, and the heating
+grids publish no ratio to solve a conductance from. With the conductance of
+the cooling ratio the heating bias goes from −11.4 % to −14.6 %, and 7 rows of
+the two largest units fall short of the published capacity. By unit it runs
+from −13.9 % (2.0 kW) to −9.6 % (5.0 kW) with the shipped conductance, and
+from −12.4 % to −19.0 % with the solved one: closer for the two units whose
+conductance rises, further for the three whose conductance falls. Over the
+scan, with every row at its best conductance, the heating bias is −8.1 %,
+between −9.0 % and −7.5 % by unit.
+
+**Candidate rules.** Five rules are fitted on four units and tested on the
+fifth: proportional to the nameplate, proportional to the airflow, a power of
+the airflow, one conductance for every size, and one heat per kelvin of
+driving difference. The last two give the left-out unit's ratio most closely,
+within 0.019 and 0.020 on average, where the shipped rule has 0.047 and a
+refitted nameplate rule 0.070; one conductance for every size is 389 W/K when
+fitted on all five. Each fit rests on four values. On the two held Fujitsu
+units the rules do not reproduce the ratio: their tables imply 153 and
+226 W/K, the rules give 315 to 420 W/K, and the ratio is 0.11 to 0.12 off with
+any rule.
+
+**As the default.** Each rule, fitted on the five units, is run in place of
+the default on the two paths of the parity results above. With one conductance
+for every size the cooling rows with the dry coil go from −12.8 % to −18.1 %
+and the heating rows from −11.4 % to −14.6 %; over the two together the bias
+goes from −12.1 % to −16.4 % and the mean absolute error from 12.6 % to
+16.7 %, with 358 of the 360 rows scored. The other four rules end between
+−15.7 % and −16.8 %. On the wet cooling path the same rule moves the bias from
+−3.1 % to −5.8 % (mean absolute error 9.6 % to 8.7 %). No rule is adopted and
+the default is kept. On these five units every rule lowers both parity paths.
+Over the scan, with every row at the conductance that gives it its highest
+COP, the dry-coil cooling rows are still −7.7 % and the heating rows −8.1 %,
+low for every unit: none of the conductances run brings those results to the
+catalogue, and a rule that lowers the conductance of the larger units moves
+them further from it. That figure is a bound over the conductances of the
+scan, not over every conductance. A row's COP is not always highest at the
+largest one (it is not on 13 of the 180 rows of a path at most), and from
+five times the shipped conductance up the bias at a single conductance is
+within 0.01 point of the figure.
+
+**Limits.** One family of five wall-mounted units of one manufacturer. The
+ratio is published to two decimals. One value per unit to that rounding is
+also what a table computed with a fixed bypass factor would give; the study
+cannot tell that from a measured one. The fan heat is the model's rated fan
+power, not a published one, and on 21 of the 180 rows the model runs its
+indoor fan below the published airflow. The coil of the model has one surface
+temperature, equal to the evaporating temperature, and the tables print no
+refrigerant temperature to test that with. The heating tables print nothing
+to solve a heating conductance from.
 
 
 Scope

@@ -99,6 +99,7 @@ from .compressor_envelope import (
     steady_envelope,
     steady_smallest_duty,
 )
+from .compressor_plots import CompressorMapPlotMixin
 from .compressor_speed import solve_compressor_speed
 from .constants import c_w, rho_w
 from .cycling import (
@@ -110,6 +111,7 @@ from .cycling import (
     steady_cycling,
 )
 from .defrost import (
+    LOAD_RATIO_ATOL,
     NO_FROST,
     DefrostModel,
     FrostState,
@@ -146,7 +148,13 @@ from .enex_functions import (
     calc_mixing_valve_flows,
     calc_mixing_valve_temp,
 )
-from .heat_exchanger import AirCoilSide, calc_tank_hx_conductance, resolve_fan_flow_limits, tank_hx_rating_side
+from .heat_exchanger import (
+    AirCoilSide,
+    calc_tank_hx_conductance,
+    resolve_fan_flow_limits,
+    resolve_fan_rated_power,
+    tank_hx_rating_side,
+)
 from .heat_transfer import calc_simple_tank_UA
 from .hx_fan import SINGLE_ZONE_VAV_COEFFICIENTS, calc_fan_power_from_dV_fan, is_generic_fan_curve
 from .operating_limits import dynamic_notice, note_refusal, steady_notice
@@ -331,7 +339,7 @@ class _OutdoorSearch:
         return OUTDOOR_COIL_NO_BAND
 
 
-class AirSourceHeatPumpBoiler(ReferenceStateMixin):
+class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     """Air source heat pump boiler with outdoor-air evaporator.
 
     The refrigerant cycle is resolved via CoolProp with
@@ -538,6 +546,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin):
         dV_fan_a_ref: float | None = None,
         dV_fan_a_min: float | None = None,
         dV_fan_a_max: float | None = None,
+        # Electric power of the outdoor fan at its rated (largest) air flow [W],
+        # e.g. a catalogue fan power; None: dV_fan_a_rated x dP_fan_rated / eta_fan_rated.
+        E_fan_rated: float | None = None,
         T_dis_max: float | Literal["auto"] | None = "auto",
         x_suction_min: float | Literal["auto"] | None = "auto",
         # On/off cycling below the minimum continuous capacity in analyze_steady:
@@ -581,11 +592,11 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin):
         if dV_fan_a_rated is None:
             dV_fan_a_rated = dV_ou_fan_a_design
         if dP_fan_rated is None:
-            dP_fan_rated = dP_ou_fan_design if dP_ou_fan_design is not None else 60.0
+            dP_fan_rated = dP_ou_fan_design
         if A_cross is None:
             A_cross = A_cross_ou
         if eta_fan_rated is None:
-            eta_fan_rated = eta_ou_fan_design if eta_ou_fan_design is not None else 0.6
+            eta_fan_rated = eta_ou_fan_design
         if vsd_coeffs is None:
             vsd_coeffs = vsd_coeffs_ou
 
@@ -654,8 +665,17 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin):
             dV_fan_a_max,
             custom_curve=not is_generic_fan_curve(vsd_coeffs),
         )
-        self.dP_fan_rated: float = dP_fan_rated
-        self.eta_fan_rated: float = eta_fan_rated
+        # Rated fan power: given, or rated flow x pressure / efficiency (None when the power is given).
+        self.E_fan_rated: float
+        self.dP_fan_rated: float | None
+        self.eta_fan_rated: float | None
+        self.E_fan_rated, self.dP_fan_rated, self.eta_fan_rated = resolve_fan_rated_power(
+            self.dV_fan_a_rated,
+            E_fan_rated,
+            dP_fan_rated,
+            eta_fan_rated,
+            names=("E_fan_rated", "dP_fan_rated", "eta_fan_rated"),
+        )
 
         # Default coil face area assumes a nominal frontal air velocity of 2.0 m/s.
         # This velocity is selected specifically to maintain pressure drop profiles
@@ -666,7 +686,6 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin):
         else:
             self.A_cross = A_cross
 
-        self.E_fan_rated: float = self.dV_fan_a_rated * self.dP_fan_rated / self.eta_fan_rated
         self.vsd_coeffs: dict = vsd_coeffs
         self.fan_params: dict = {
             "fan_min_flow_rate": self.dV_fan_a_min,
@@ -1756,6 +1775,46 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin):
             return frost
         return model.frost_state(T0, frost.RH_out, load_ratio=ratio)
 
+    def _frost_state_at_ceiling(self, result: dict, frost: FrostState, request: float, T0: float) -> FrostState:
+        """Frost state of a request whose frost-free solve was held at a capacity ceiling.
+
+        ``frost`` is the state of the request: its load ratio is that of the
+        duty the request needs. A row with ``capacity_clamped == "max"`` runs
+        at another duty -- the compressor at its speed ceiling, or the
+        largest duty the envelope admits -- and the coil is loaded by
+        that duty, whatever was asked: the state is that of the ceiling duty
+        (``frost_state`` at its load ratio), so that the frost of a row above
+        the ceiling does not depend on the request.
+
+        The same state (the same object) is returned where nothing changes: a
+        frost model without load weighting, a row that is not held at a
+        ceiling, and a ceiling at the load the state was taken at
+        (:data:`~tmhp.defrost.LOAD_RATIO_ATOL`). It is also kept where the
+        ceiling's state would deliver the request or more. That cannot
+        happen while the mean a duty delivers rises with the duty, as it
+        does with the default frost model: the request's state was found
+        because a larger duty than the ceiling's is needed. It can where the
+        fixed losses come in over a small range of load (a frost-point band
+        of zero, or none, in air that barely frosts the rated-load coil):
+        the mean then falls again past that range, and a row must not
+        report more than was asked. Such a request keeps its own state.
+        """
+        model = self.defrost
+        running = bool(result.get("hp_is_on", False)) and result.get("failure_reason", "none") == "none"
+        if model is None or not model.load_weighted or not running or not frost.active:
+            return frost
+        if result.get("capacity_clamped") != "max":
+            return frost
+        q_ceiling = float(result.get("Q_ref_tank [W]", math.nan))
+        if not (math.isfinite(q_ceiling) and q_ceiling > 0.0):
+            return frost
+        ratio = model.load_ratio(q_ceiling, self.hp_capacity, T0)
+        if abs(ratio - frost.load_ratio) <= LOAD_RATIO_ATOL:
+            return frost
+        at_ceiling = model.frost_state(T0, frost.RH_out, load_ratio=ratio)
+        delivered = at_ceiling.capacity_multiplier * q_ceiling - model.defrost_load(at_ceiling, T0, self.hp_capacity)
+        return at_ceiling if delivered < abs(request) else frost
+
     def _write_frost_free(self, result: dict, frost: FrostState = NO_FROST) -> None:
         """Frost keys of a row the correction left alone (in place)."""
         frost_free_keys(result, frost)
@@ -1819,8 +1878,6 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin):
         q_defrost = model.defrost_load(frost, T0, self.hp_capacity)
         gross = model.gross_duty(frost, Q_ref_tank, q_defrost)
         result = solve(gross)
-        running = bool(result.get("hp_is_on", False)) and result.get("failure_reason", "none") == "none"
-
         # On its speed floor the machine runs at Q_min, more than the duty the
         # load ratio was taken from (`_frost_state_of_running`): the frost is
         # that of Q_min, and the row is solved again with it.
@@ -1830,7 +1887,12 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin):
             q_defrost = model.defrost_load(frost, T0, self.hp_capacity)
             gross = model.gross_duty(frost, Q_ref_tank, q_defrost)
             result = solve(gross)
-            running = bool(result.get("hp_is_on", False)) and result.get("failure_reason", "none") == "none"
+        # At a capacity ceiling it runs at less than that duty: the frost is
+        # that of the ceiling duty, whatever was asked, and the row -- the
+        # ceiling's operating point -- stands (`_frost_state_at_ceiling`).
+        frost = self._frost_state_at_ceiling(result, frost, Q_ref_tank, T0)
+        q_defrost = model.defrost_load(frost, T0, self.hp_capacity)
+        running = bool(result.get("hp_is_on", False)) and result.get("failure_reason", "none") == "none"
 
         # Below the minimum continuous capacity the unit cycles, and it
         # defrosts only while it runs: the heat its defrosts take is the
@@ -1865,11 +1927,13 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin):
                 result = solve(duty)
                 running = bool(result.get("hp_is_on", False)) and result.get("failure_reason", "none") == "none"
 
-        if running:
+        if running and frost.active:
             delivered = self._average_over_frost(result, frost, T0, runtime_share)
             if result.get("capacity_clamped") == "max" and "Q_max [W]" in result:
                 result["Q_max [W]"] = delivered
         else:
+            # Not running, or held at a ceiling duty that leaves the coil
+            # without frost: the frost-free row, as a request below it gets.
             self._write_frost_free(result, frost)
         # The request is the caller's, not the frost-free solve's.
         self._restore_request(result, Q_ref_tank)
@@ -2330,8 +2394,15 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin):
         (or the largest the envelope allows) and averaged
         (:meth:`_average_over_frost`). The thermostat runs the compressor at
         its nameplate duty, never on its speed floor, so nothing cycles here.
+        Where the nameplate request is held at a capacity ceiling the frost
+        is that of the ceiling duty, as in ``analyze_steady``
+        (:meth:`_frost_state_at_ceiling`). The stretch on the condensing limit
+        (``Q_delivered``) keeps the nameplate's state all along: its duty is
+        a straight line in the tank temperature only with one frost state,
+        which is exact at the knee and can overstate the frost below it.
         """
         frost = self._step_frost(ctx)
+        frosting = frost.active
         duty = self.hp_capacity if Q_delivered is None else float(Q_delivered)
         if frost.active:
             assert self.defrost is not None
@@ -2344,6 +2415,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin):
             duty,
             bindings=_CAPACITY_BINDINGS,
         )
+        if Q_delivered is None:
+            frost = self._frost_state_at_ceiling(result, frost, self.hp_capacity, ctx.T0)
         if frost.active and bool(result.get("hp_is_on", False)) and result.get("failure_reason", "none") == "none":
             delivered = self._average_over_frost(result, frost, ctx.T0)
             if result.get("capacity_clamped") == "max" and "Q_max [W]" in result:
@@ -2351,7 +2424,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin):
             self._restore_request(result, self.hp_capacity)
         else:
             self._write_frost_free(result, frost)
-            if frost.active:
+            if frosting:
                 self._restore_request(result, self.hp_capacity)
         return result
 

@@ -243,7 +243,7 @@ options are two kinds of control found in manufacturers' manuals:
   ``T_cond_max`` (57.99 °C for the R32 unit above, whatever the outdoor
   air), lowers the duty by ``K_tank_hx`` (2.14 kW) per kelvin of tank, and
   ends where the duty at the compressor's speed floor condenses on the limit
-  (63.63 / 62.66 / 61.30 °C at −7 / 15 / 35 °C outdoor) or at the set point.
+  (63.63 / 62.64 / 61.30 °C at −7 / 15 / 35 °C outdoor) or at the set point.
 - ``"stop"`` is a fixed-speed unit, which its high-pressure switch stops, or
   a domestic-hot-water controller whose highest heat-pump tank temperature
   (the "HP MAX" setting of Daikin Altherma controllers, for one) is the
@@ -425,9 +425,9 @@ on by default, in ``analyze_steady`` and in the cycle of every dynamic step:
 leaves no frost and is not corrected; the fixed losses grow to their full
 size as the frost point rises 3 K above it (:ref:`dry air <ashp-frost-dry>`).
 At −5 °C and 50 % relative humidity the default 15 kW unit delivering 10 kW
-to a 40 °C tank draws 3,394 W, the frost-free figure, where the EnergyPlus
-multipliers (``frost_point_band_K=None``) give 3,736 W; at 60 % it draws
-3,559 W against 3,783 W, and at the rating humidity, 84 %, 4,019 W either
+to a 40 °C tank draws 3,391 W, the frost-free figure, where the EnergyPlus
+multipliers (``frost_point_band_K=None``) give 3,734 W; at 60 % it draws
+3,556 W against 3,781 W, and at the rating humidity, 84 %, 4,017 W either
 way.
 
 **Part load.** The correction is that of the load the coil carries
@@ -456,14 +456,14 @@ The default 15 kW unit delivering 8 kW to a 45 °C tank, system COP
       - −15 °C
     * - Frost-free
       - 3.51
-      - 3.28
-      - 3.14
+      - 3.29
+      - 3.15
       - 3.01
       - 2.59
       - 2.21
     * - With frost and defrost
       - 3.51
-      - 3.21
+      - 3.22
       - 2.75
       - 2.63
       - 2.30
@@ -484,16 +484,16 @@ The default 15 kW unit delivering 8 kW to a 45 °C tank, system COP
       - 0.018
     * - ``load_weighted=False``
       - 3.51
-      - 3.06
+      - 3.07
       - 2.54
-      - 2.46
-      - 2.23
+      - 2.47
+      - 2.24
       - 1.97
 
 At 4 kW the same unit hardly frosts (``r`` 0.3: 3.17 at 2 °C against 3.21
 frost-free). Frost also lowers what the unit can deliver: at A2 against a
-35 °C tank the default unit reaches its speed ceiling at a frost-free 25.5 kW,
-a mean of 20.1 kW -- what a 25 kW request receives. The frost of a request the
+35 °C tank the default unit reaches its speed ceiling at a frost-free 25.4 kW,
+a mean of 20.0 kW -- what a 25 kW request receives. The frost of a request the
 unit cannot meet is that of the duty it runs at its ceiling, not of the
 request (the ceiling the envelope search reports varies by a few per cent
 with the request, where the search starts; the correction is that of the

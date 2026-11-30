@@ -625,25 +625,25 @@ catalogue displacement since November 2026 like the others.
       - 46.5
     * - ``AirSourceHeatPumpBoiler``, 15 kW, R290
       - 69.0
-      - 57.8
+      - 57.7
     * - ``GroundSourceHeatPump``, 4 kW, R32
       - 25.0
       - 38.1
     * - ``GroundSourceHeatPumpBoiler``, 8 kW, R290
-      - 79.6
+      - 79.7
       - 66.7
     * - ``GroundSourceHeatPumpBoiler``, 8 kW, R134a
-      - 109.4
+      - 109.7
       - 71.8
     * - ``WaterSourceHeatPumpBoiler``, 8 kW, R290
       - 60.6
-      - 50.7
+      - 50.6
 
 Both columns are the present library; only the displacement differs. For the
 two liquid-source boilers the change is the one of November 2026: the default
-8 kW R290 ground-source boiler goes from a rated speed of 79.6 to 66.7 rev/s
-and the water-source boiler from 60.6 to 50.7, and an R134a ground-source
-boiler from 109.4 to 71.8. With the catalogue displacement every machine of
+8 kW R290 ground-source boiler goes from a rated speed of 79.7 to 66.7 rev/s
+and the water-source boiler from 60.6 to 50.6, and an R134a ground-source
+boiler from 109.7 to 71.8. With the catalogue displacement every machine of
 the table is rated inside the speed range of the efficiency data, 30 to
 110 rev/s (`Compressor efficiency`_); with the constant one was below it.
 
@@ -885,7 +885,7 @@ The authority for every statement is the archive,
       machine is given its efficiencies, whatever the refrigerant and the
       compressor of the machine (`Limits`_).
     * Uncalibrated, the defaults run **low** against the catalogues: a COP
-      bias of −5.9 % for the air-to-water units and −12.1 % for the
+      bias of −5.8 % for the air-to-water units and −12.1 % for the
       air-to-air units (:doc:`index`).
 
 What is modelled, and where each loss sits
@@ -1072,7 +1072,7 @@ archive says how far another compressor sits from this one. Injection
 compressors are not modelled.
 
 **Uncalibrated, the defaults run low.** Applied unchanged, the shipped
-defaults give a COP bias of −5.9 % for the ten air-to-water units and −12.1 %
+defaults give a COP bias of −5.8 % for the ten air-to-water units and −12.1 %
 for the five air-to-air units, cooling and heating alike (:doc:`index`). How
 much of it is the compressor was not separated.
 
@@ -1092,12 +1092,12 @@ terms, a quadratic in :math:`n`, are followed as they are, and
 :math:`T_e` = 0 °C the map's :math:`\eta_{ov}` is 0.649 at 70 rev/s, 0.616 at
 30 and 0.582 at 15 rev/s, and 0.598 at 110 and 0.572 at 120 rev/s. In a
 machine, with frost left out, the default 9 kW R32 air-to-water unit at −7 °C
-outdoor air and 45 °C leaving water has a COP of 2.64 at full load, 2.68 at
-75 % load and 2.59 at its speed floor (21 % of the nameplate); at +7 °C and
-35 °C it has 4.33, 4.47 and 4.63 (30 %).
+outdoor air and 45 °C leaving water has a COP of 2.63 at full load, 2.68 at
+75 % load and 2.60 at its speed floor (21 % of the nameplate); at +7 °C and
+35 °C it has 4.34, 4.47 and 4.63 (31 %).
 
 **The volumetric map passes one** at a low pressure ratio and a warm
-evaporator (1.009 at a pressure ratio of 1.5, :math:`T_e` = 20 °C and
+evaporator (1.008 at a pressure ratio of 1.5, :math:`T_e` = 20 °C and
 70 rev/s). The value is then set to one, by the rule of the `Summary`_.
 
 Where the earlier maps went
@@ -1181,7 +1181,7 @@ axes.
       - what TMHP ships: the maps ``ossorio-r290-2026-11-30``, the same
         for every unit
       - 7.9 %
-      - −5.9 %
+      - −5.8 %
       - 749
 
 Parity figures are the ten adopted air-to-water units; the held Fujitsu
@@ -1194,12 +1194,12 @@ evaluated with the defaults (138, 145 and 140 for the first three rows).
 Every row carries the frost and defrost adjustment of the air-source boiler
 (:ref:`ashpb-frost`), which lowers each description's COP by 16 to 19 % at
 and below +2 °C outdoor (median over those points); without it the four rows
-read 53.3 / 18.4 / 7.1 / 9.6 % with biases of +53.3 / +17.1 / +2.0 / +5.2 %.
+read 53.3 / 18.4 / 7.1 / 9.6 % with biases of +53.3 / +17.1 / +2.0 / +5.3 %.
 
 Three things to read off it.
 
 **The compressor description carries most of the model.** An ideal
-compressor is 35.7 % out. The shipped maps come to 7.94 % with a −5.86 %
+compressor is 35.7 % out. The shipped maps come to 7.93 % with a −5.83 %
 bias. The speed-independent ``constant`` set comes to 7.7 % and the
 pre-refit ``legacy-v1`` set to 11.3 %, and the order of the three depends on
 the frost adjustment as much as on the compressor: without it they read
@@ -1212,9 +1212,9 @@ and sizing ratio the modelled COP rises at every step A → D in all fifteen
 runs of each application (96.9 % of the 9,062 certified low-temperature
 records and 98.7 % of the 9,044 medium-temperature ones do the same), and the
 A-to-D gradient lands inside the certified p10–p90 in all thirty runs: median
-2.46 modelled against 2.63 certified for the low-temperature application and
+2.45 modelled against 2.63 certified for the low-temperature application and
 2.92 against 2.86 for the medium-temperature one. Frost lowers point A and so
-steepens both; without it the two medians are 2.13 and 2.53. The gradient
+steepens both; without it the two medians are 2.12 and 2.53. The gradient
 criterion is not a sharp one: the ``constant`` set, which has no speed
 dependence at all, passes it in all thirty runs as well; ``ideal`` passes in
 20 and ``legacy-v1`` in 15.
@@ -1223,7 +1223,7 @@ dependence at all, passes it in all thirty runs as well; ``ideal`` passes in
 inside the certified p10–p90; ``legacy-v1`` has 20 such runs, ``constant``
 and ``ideal`` none. Read as percentiles of the certified population, the R32
 9 kW low-temperature trajectory (design load two thirds of the nameplate)
-sits at the 34 / 21 / 21 / 22nd percentile at points A / B / C / D, and the
+sits at the 36 / 21 / 21 / 21st percentile at points A / B / C / D, and the
 medium-temperature one at 36 / 44 / 52 / 43.
 
 The part-load points are the ones the compressor runs slowly at. At A it
@@ -1243,10 +1243,10 @@ separated. Nothing was adjusted to improve this count.
 
 Certified COP is measured with defrost, and what the model does about frost
 decides this criterion as much as the compressor does. Without any adjustment
-the same R32 trajectories sit at 90 / 54 / 21 / 22 and 86 / 74 / 52 / 43,
+the same R32 trajectories sit at 90 / 54 / 21 / 21 and 86 / 76 / 52 / 43,
 and three of the 15 low-temperature runs are above the 90th percentile at
 point A; the other 27 runs pass. With the EnergyPlus adjustment applied in
-full at every load they sit at 30 / 1 / 21 / 22 and 33 / 1 / 52 / 43 —
+full at every load they sit at 30 / 1 / 21 / 21 and 33 / 1 / 52 / 43 —
 point B below the 10th percentile in all 30 runs, no run passing: that
 adjustment is a function of outdoor temperature and humidity alone and
 corrects a unit at half load like one flat out. With the load on the coil

@@ -102,7 +102,7 @@ Panel (a) — fixed temperatures
 Hold the source and sink where they are and take load away. With the shipped
 compressor maps the 9 kW R32 air-to-water model gains 6.8 % between full load
 and the speed floor (reached at 30 % load) at 7 °C air / 35 °C water, and
-3.8 % at 7/45 °C. At −7/45 °C it gains 18.4 % (COP 2.18 at full load, 2.28 at
+3.9 % at 7/45 °C. At −7/45 °C it gains 18.8 % (COP 2.18 at full load, 2.28 at
 75 % load, 2.59 at the floor, reached at 19 % load). No curve peaks before the
 floor: at each condition the COP rises at every step of the sweep down to the
 speed floor and stays flat below it.
@@ -111,14 +111,14 @@ The −7/45 °C curve carries the frost and defrost adjustment, which is on by
 default (:ref:`ashpb-frost`) and follows the load on the outdoor coil
 (:ref:`frost at part load <ashp-frost-load>`): it costs the most at full load
 and eases as the load falls, and that easing is most of the rise. Without it
-(``defrost=False``) the same curve reads COP 2.64 at full load (76 rev/s),
-2.68 at 75 % load and 2.59 at the speed floor (19 % load): within 2 % of its
+(``defrost=False``) the same curve reads COP 2.63 at full load (76 rev/s),
+2.68 at 75 % load and 2.60 at the speed floor (19 % load): within 2 % of its
 full-load value all the way down. The low-load end is where the compressor
 maps are extrapolated: at the floor the frosted point runs at 15 rev/s and a
 pressure ratio of 4.8, with an overall efficiency (``eta_cmp_isen`` times
-``eta_cmp``) of 0.531 against 0.581 at full load. Its isentropic efficiency is
-0.656 against 0.650; what falls is ``eta_cmp``, the share of the electrical
-input that reaches the gas, 0.810 against 0.894. The maps' data start at
+``eta_cmp``) of 0.531 against 0.580 at full load. Its isentropic efficiency is
+about the same, 0.650 against 0.651; what falls is ``eta_cmp``, the share of the electrical
+input that reaches the gas, 0.817 against 0.891. The maps' data start at
 30 rev/s, and below that speed the maps are followed as they are
 (``efficiency_extrapolated``; :doc:`defaults`). Read the low-load end of these
 curves accordingly.
@@ -130,8 +130,8 @@ speed, which takes some of it back. Their balance is measured by
 averaging below the floor): with the three efficiencies frozen at their
 full-load values the same model gains 19.8 % between full load and the speed
 floor (R32, 7 °C air, water entering at 42.5 °C) and with the shipped
-efficiencies gains 11.2 %; the air-to-air model, at pressure ratios of 2.4 to
-2.8 at full load, keeps +26 to +35 % with the shipped efficiencies. None of
+efficiencies gains 11.3 %; the air-to-air model, at pressure ratios of 2.4 to
+2.8 at full load, keeps +28 to +35 % with the shipped efficiencies. None of
 these shapes is prescribed.
 
 Below the floor the curves are flat: every request there resolves to the same
@@ -168,7 +168,7 @@ above the floor.
 
     Under the same conditions as before (air 7 °C, water entering at 42.5 °C,
     9 kW R32) the outdoor fan now stays above 58 % of rated flow over the whole
-    sweep and the air-side temperature drop stays within 5.26 K; the air-to-air
+    sweep and the air-side temperature drop stays within 5.25 K; the air-to-air
     sweep stays above 46 % and 6.6 K. A real machine below its modulation floor cycles. The
     sweeps on this page were run before the air-to-water model reported that
     cycling (see below), so their sub-floor rows are a continuous-operation
@@ -221,7 +221,7 @@ carries there (:ref:`ashpb-frost`).
     * - D
       - +12 °C / 24 °C
       - 0.90 kW
-      - 3.22 kW
+      - 3.20 kW
       - 7.07
       - 7.88 (6.40–8.97)
 
@@ -239,8 +239,8 @@ the 10th and the 25th at B, C and D.
     inside its p10–p90) in 30. Neither check, nor the certified population,
     was used to fit the compressor maps or to choose their form (#218).
 
-Without the frost and defrost adjustment the same trajectory reads 3.32 at A,
-just under the 90th percentile (3.35), and 4.56 at B. With the EnergyPlus
+Without the frost and defrost adjustment the same trajectory reads 3.33 at A,
+just under the 90th percentile (3.35), and 4.57 at B. With the EnergyPlus
 adjustment applied in full at every load — a function of outdoor temperature
 and humidity alone — it reads 2.84 at A and 3.65 at B, below the 10th
 percentile at B: the unit at B delivers 3.46 kW frost-free, 0.42 of what the
@@ -255,7 +255,7 @@ it. No coefficient is adjusted to move any of this; the load term has none.
 
     Look at the *delivered* column. At points C and D the modelled machine
     cannot modulate down to the required load and delivers more than the test
-    point asks for — 3.22 kW where 0.90 kW is required. (At B the 3.24 kW is
+    point asks for — 3.20 kW where 0.90 kW is required. (At B the 3.24 kW is
     the mean over frosting and defrost of a machine that delivers 3.46 kW
     frost-free; with the larger displacement of before November 2026 B was on
     the speed floor as well.)

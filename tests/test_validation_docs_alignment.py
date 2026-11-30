@@ -257,9 +257,10 @@ def test_index_prose_figures_match_the_harness(points: pd.DataFrame) -> None:
     r410a = [per_unit[s][0] for s in per_unit if ashpb[ashpb.slug == s].refrigerant.iat[0] == "R410A"]
     assert f"R-410A air-to-water units sit at {min(r410a):.1f} to {max(r410a):.1f} % MAPE" in text
     spread = [m for m, *_ in per_unit.values()]
-    assert f"inside the {min(spread):.1f} to {max(spread):.1f} % spread" in text
-    # "inside": the R-410A units are at neither end of the spread, so the offset is not a refrigerant effect.
-    assert min(spread) < min(r410a) and max(r410a) < max(spread), (r410a, spread)
+    assert f"within the {min(spread):.1f} to {max(spread):.1f} % spread" in text
+    # "within": the R-410A units are not above the set's spread, so the offset is not a refrigerant effect. On the
+    # maps of ossorio-r290-2026-11-30 the lowest MAPE of the set is an R-410A unit's (WH-UQ16HE8).
+    assert min(spread) <= min(r410a) and max(r410a) < max(spread), (r410a, spread)
 
 
 def test_index_air_to_water_unit_table_matches_the_harness(points: pd.DataFrame) -> None:
@@ -927,7 +928,10 @@ def test_defaults_ablation_table_matches_the_study(points: pd.DataFrame) -> None
 
 
 DEFAULTS_PAGE = "docs/source/validation/defaults.rst"
-DEFAULTS_ARCHIVE = REPO_ROOT / "validation" / "coefficients" / "ossorio-r290-te-2026-11-21"
+DEFAULTS_ARCHIVE = REPO_ROOT / "validation" / "coefficients" / "ossorio-r290-2026-11-30"
+#: The archive the shipped one replaced (#247): same data, all three maps cubic in ln PR. It keeps the description
+#: of the source and the comparison of #218 that chose the axes (``comparison/``); the shipped README points to it.
+EARLIER_ARCHIVE = REPO_ROOT / "validation" / "coefficients" / "ossorio-r290-te-2026-11-21"
 TREND_VERDICT = REPO_ROOT / "validation" / "data" / "en14825_trend_verdict.csv"
 TREND_POINTS = REPO_ROOT / "validation" / "data" / "en14825_trend_points.csv"
 KEYMARK_SUMMARY = REPO_ROOT / "validation" / "data" / "keymark_en14825_summary.csv"
@@ -995,18 +999,43 @@ def test_defaults_compressor_maps_quote_the_archive_and_the_library() -> None:
     flat = re.sub(r"\s+", " ", maps)
     assert "the speed :math:`N` in rev/s and the evaporating saturation temperature :math:`T_e` in °C" in flat
     assert "no reference speed, no scale" in flat and "relative to the rated speed of the machine" in flat
-    # Seven terms for f_loss, the same seven and T_e for eta_v and eta_ov.
-    assert len(archive["maps"]["f_loss"]["terms"]) == 7 and archive["maps"]["eta_v"]["terms"][-1] == "T_e"
+    # Six terms for f_loss and the same six and T_e for eta_v, quadratic in PR; eight for eta_ov, cubic in ln PR
+    # with T_e (#247). Each formula on the page is its map's terms as the archive records them.
+    terms = {name: archive["maps"][name]["terms"] for name in ("eta_v", "eta_ov", "f_loss")}
+    assert len(terms["f_loss"]) == 6 and terms["eta_v"] == [*terms["f_loss"], "T_e"]
+    assert len(terms["eta_ov"]) == 8 and terms["eta_ov"][-1] == "T_e" and "ln PR" in terms["eta_ov"]
+    as_math = {
+        "1": "1",
+        "PR": "PR",
+        "PR^2": "PR^2",
+        "N": "N",
+        "N^2": "N^2",
+        "N PR": r"PR\,N",
+        "T_e": "T_e",
+        "ln PR": "l",
+        "(ln PR)^2": "l^2",
+        "(ln PR)^3": "l^3",
+        "N ln PR": r"l\,N",
+    }
+    for symbol, name in ((r"\eta_v", "eta_v"), (r"f_{loss}", "f_loss"), (r"\eta_{ov}", "eta_ov")):
+        vector = r",\ ".join(as_math[t] for t in terms[name])
+        assert f"{symbol} = c \\cdot [{vector}]" in flat, name
+    assert r":math:`l = \ln PR`" in flat
+    # Why this basis: the #247 comparison of the forms, fitted with the folds of the archive.
+    forms = json.loads(
+        (REPO_ROOT / "validation" / "compressor_maps" / "ossorio_te" / "form_compare" / "scores.json").read_text()
+    )["scores"]
+    before, quadratic = forms["current"], forms["pr_quadratic"]
+    for name in ("eta_v", "f_loss"):
+        assert quadratic[name]["cv_rmse"] == pytest.approx(archive["maps"][name]["cv_rmse"], abs=5e-5), name
+        assert quadratic[name]["cv_rmse"] <= before[name]["cv_rmse"] and quadratic[name]["terms"] == len(terms[name])
     assert (
-        archive["maps"]["eta_v"]["terms"]
-        == archive["maps"]["eta_ov"]["terms"]
-        == [
-            *archive["maps"]["f_loss"]["terms"],
-            "T_e",
-        ]
-    )
-    assert r"f_{loss} = c \cdot [1,\ l,\ l^2,\ l^3,\ N,\ N^2,\ l\,N]" in flat
-    assert r"\eta_v,\ \eta_{ov} = c \cdot [1,\ l,\ l^2,\ l^3,\ N,\ N^2,\ l\,N,\ T_e]" in flat
+        f"cross-validated RMSE {quadratic['eta_v']['cv_rmse']:.4f} against {before['eta_v']['cv_rmse']:.4f} and "
+        f"{quadratic['f_loss']['cv_rmse']:.4f} against {before['f_loss']['cv_rmse']:.4f} for the cubic in "
+        r":math:`\ln PR` of the release before"
+    ) in flat
+    ratio = quadratic["eta_ov"]["cv_rmse"] / before["eta_ov"]["cv_rmse"]
+    assert f"has {ratio:.1f} times the cross-validated error" in flat
     assert f"fitted to the {archive['points']} points by least squares" in flat
     start = maps.index(".. list-table:: Fit of the maps")
     table = maps[start:]
@@ -1044,7 +1073,8 @@ def test_defaults_data_section_matches_the_archive() -> None:
     import json
 
     archive = json.loads((DEFAULTS_ARCHIVE / "coefficients.json").read_text())
-    raw = pd.read_csv(DEFAULTS_ARCHIVE / "ossorio_thesis_r290_134.csv")
+    raw_name = "ossorio_thesis_r290_134.csv"
+    raw = pd.read_csv(DEFAULTS_ARCHIVE / raw_name)
     derived = pd.read_csv(DEFAULTS_ARCHIVE / "points.csv")
     flat = re.sub(r"\s+", " ", _defaults_section("The data")).replace("−", "-")
     assert len(raw) == len(derived) == archive["points"]
@@ -1062,38 +1092,81 @@ def test_defaults_data_section_matches_the_archive() -> None:
         f"and {check['eta_ov_vs_author_max_abs']:.3f} for :math:`\\eta_{{ov}}`"
     ) in flat
     assert "compressor_plus_inverter_power_W" in raw.columns and "compressor_power_W" in raw.columns
+    # The shipped archive carries the data file of the earlier one and leaves the description of the source to its
+    # README, which names the 133 points of the 2024 correlations.
     readme = re.sub(r"\s+", " ", (DEFAULTS_ARCHIVE / "README.md").read_text())
-    assert "which reports 133 points" in readme and "(133 points)" in flat
+    assert f"described in the README of `{EARLIER_ARCHIVE.name}/`" in readme
+    assert (DEFAULTS_ARCHIVE / raw_name).read_bytes() == (EARLIER_ARCHIVE / raw_name).read_bytes()
+    earlier = re.sub(r"\s+", " ", (EARLIER_ARCHIVE / "README.md").read_text())
+    assert "which reports 133 points" in earlier and "(133 points)" in flat
     assert "Every input of the fit is committed" in flat
 
 
 def test_defaults_te_term_and_axis_comparison_quote_the_archive() -> None:
-    """Why the T_e term, and the comparison that chose the axes, with the numbers of ``comparison/scores.json``."""
+    """Why the T_e term, with each map in its own basis as the shipped archive scores it, and the comparison of #218
+    that chose the axes, with the numbers of ``comparison/scores.json`` of the earlier archive that holds it."""
     import json
+
+    import numpy as np
+    from validation.compressor_maps.ossorio_te.fit import FOLDS, PR_BASIS, SEED, basis
 
     from tmhp.compressor_efficiency import map_eta_ov
 
-    scores = json.loads((DEFAULTS_ARCHIVE / "comparison" / "scores.json").read_text())
-    measured = scores["measured_r290"]["scores"]
+    # The T_e table of the shipped README: each map refitted on its own basis without and with the term, scored with
+    # the folds of fit.py (te_error_figures.py).
+    points = pd.read_csv(DEFAULTS_ARCHIVE / "points.csv")
+    folds = np.random.default_rng(SEED).permutation(len(points)) % FOLDS
+    scores = {}
+    for name in ("eta_ov", "eta_v", "f_loss"):
+        y = points[name].to_numpy()
+        for key, t_evap in (("without", None), ("with", points.T_evap_C)):
+            design = basis(points.PR, points.N_rps, t_evap, PR_BASIS[name])
+            residual = y - design @ np.linalg.lstsq(design, y, rcond=None)[0]
+            held_out = np.empty_like(y)
+            for k in range(FOLDS):
+                train = folds != k
+                held_out[~train] = design[~train] @ np.linalg.lstsq(design[train], y[train], rcond=None)[0]
+            scores[name, key] = (float(np.sqrt(np.mean(residual**2))), float(np.sqrt(np.mean((y - held_out) ** 2))))
     readme = re.sub(r"\s+", " ", (DEFAULTS_ARCHIVE / "README.md").read_text())
+    for name in ("eta_ov", "eta_v", "f_loss"):
+        (rmse_a, cv_a), (rmse_b, cv_b) = scores[name, "without"], scores[name, "with"]
+        assert f"| {name} | {rmse_a:.4f} / {rmse_b:.4f} |" in readme, name
+        assert f"| {cv_a:.4f} / {cv_b:.4f} (" in readme, name
+    # The shipped maps are the ones with the term for eta_v and eta_ov and the one without it for f_loss.
+    archive = json.loads((DEFAULTS_ARCHIVE / "coefficients.json").read_text())
+    for name, key in (("eta_ov", "with"), ("eta_v", "with"), ("f_loss", "without")):
+        assert scores[name, key][1] == pytest.approx(archive["maps"][name]["cv_rmse"], rel=1e-9), name
 
     why = re.sub(r"\s+", " ", _defaults_section("Why the evaporating temperature")).replace("−", "-")
-    a, b = measured["a_pr_n"], measured["b_pr_n_te"]
+    (eo_a, eo_b), (ev_a, ev_b) = ([scores[name, k][1] for k in ("without", "with")] for name in ("eta_ov", "eta_v"))
     assert (
-        f"cross-validated RMSE falls from {a['cv_eo']:.3f} to {b['cv_eo']:.3f} for :math:`\\eta_{{ov}}` and from "
-        f"{a['cv_ev']:.3f} to {b['cv_ev']:.3f} for :math:`\\eta_v`"
+        f"cross-validated RMSE falls from {eo_a:.3f} to {eo_b:.3f} for :math:`\\eta_{{ov}}` and from "
+        f"{ev_a:.3f} to {ev_b:.3f} for :math:`\\eta_v`"
     ) in why
-    assert a["cv_fl"] == b["cv_fl"]  # f_loss carries no T_e term in either candidate
+    # f_loss: "one changes its error by 0.0001", in-sample and cross-validated.
+    for k in (0, 1):
+        assert f"{scores['f_loss', 'without'][k] - scores['f_loss', 'with'][k]:.4f}" == "0.0001", k
+    assert "one changes its error by 0.0001" in why
+    # The 2024 correlation (the same tests) is described in the README of the earlier archive, which the shipped
+    # one points to for the source.
+    earlier = re.sub(r"\s+", " ", (EARLIER_ARCHIVE / "README.md").read_text())
     for phrase in ("(P_c + 6.70)/(P_e + 0.51)", "rises from 0.60 to 0.70 between T_e = -10 and 15 degrees C"):
-        assert phrase in readme, phrase
+        assert phrase in earlier, phrase
     assert "(P_c + 6.70)/(P_e + 0.51)" in why and "rises from 0.60 to 0.70" in why
     low, high = map_eta_ov(3.0, 70.0, -10.0), map_eta_ov(3.0, 70.0, 15.0)
     assert f"The map gives {low:.2f} and {high:.2f} there" in why
-    assert "a T_e term changes its error by 0.0001" in readme and "one changes its error by 0.0001" in why
 
+    # The comparison of #218 stays in the earlier archive; the shipped README and the page say where.
+    assert f"That evidence stays in `{EARLIER_ARCHIVE.name}/comparison/`" in readme
+    assert not (DEFAULTS_ARCHIVE / "comparison").exists()
+    comparison = json.loads((EARLIER_ARCHIVE / "comparison" / "scores.json").read_text())
+    measured = comparison["measured_r290"]["scores"]
+    a, b = measured["a_pr_n"], measured["b_pr_n_te"]
+    assert a["cv_fl"] == b["cv_fl"]  # f_loss carries no T_e term in either candidate
     section = _defaults_section("The comparison that chose the axes")
     flat = re.sub(r"\s+", " ", section)
-    catalogue = scores["catalogue_fit"]["results"]
+    assert f"``comparison/`` of ``{EARLIER_ARCHIVE.name}/``" in flat
+    catalogue = comparison["catalogue_fit"]["results"]
     rows = {
         "PR–N quadratic of 2026-11-01": "current_quadratic",
         "(a) PR–N": "a_pr_n",
@@ -1304,7 +1377,10 @@ def test_defaults_trend_verdict_prose_matches_the_study() -> None:
         ].iloc[0]
         return " / ".join(f"{row[f'pct_{point}']:.0f}" for point in "ABCD")
 
-    assert f"sits at the {percentiles(shipped, 'low')}nd percentile at points A / B / C / D" in flat
+    low = percentiles(shipped, "low")
+    last = int(low.rsplit(" / ", 1)[-1])
+    suffix = "th" if last % 100 in (11, 12, 13) else {1: "st", 2: "nd", 3: "rd"}.get(last % 10, "th")
+    assert f"sits at the {low}{suffix} percentile at points A / B / C / D" in flat
     assert f"the medium-temperature one at {percentiles(shipped, 'medium')}." in flat
 
     # Where the compressor runs at each point, against the data of the maps.

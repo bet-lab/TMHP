@@ -356,10 +356,13 @@ def test_the_cold_rise_is_the_defrost_adjustment(
         return result["eta_cmp_isen [-]"] * result["eta_cmp [-]"]
 
     assert overall(low) < overall(full) and low["eta_cmp [-]"] < full["eta_cmp [-]"]
+    # "about the same": the fall is in eta_cmp, not in eta_cmp_isen (0.656 against 0.650 on the ln PR maps, #247)
+    assert abs(low["eta_cmp_isen [-]"] - full["eta_cmp_isen [-]"]) < 0.01
     assert (
         f"runs at {model.rps_min:.0f} rev/s and a pressure ratio of {low['pr_cmp [-]']:.1f}, with an overall "
         f"efficiency (``eta_cmp_isen`` times ``eta_cmp``) of {overall(low):.3f} against {overall(full):.3f} at full "
-        f"load. Its isentropic efficiency is {low['eta_cmp_isen [-]']:.3f} against {full['eta_cmp_isen [-]']:.3f}; "
+        f"load. Its isentropic efficiency is about the same, {low['eta_cmp_isen [-]']:.3f} against "
+        f"{full['eta_cmp_isen [-]']:.3f}; "
         f"what falls is ``eta_cmp``, the share of the electrical input that reaches the gas, "
         f"{low['eta_cmp [-]']:.3f} against {full['eta_cmp [-]']:.3f}"
     ) in text

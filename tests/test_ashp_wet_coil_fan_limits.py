@@ -195,7 +195,7 @@ def test_ceiling_of_a_unit_with_both_fans_held_is_found_above_its_smallest_conti
 def test_ceiling_of_fans_with_a_narrow_range_is_above_the_duty_the_unit_cycles_at():
     # Fans that modulate by a few percent: the least-lift point of no duty runs here, and the
     # ceiling was 0 W while 9.9 kW ran on request (10.16 kW flat out then; 9.85 kW on the
-    # efficiency map of #223).
+    # efficiency map of #223; 9.87 kW on the PR maps of #247).
     stiff = _build(
         dV_ou_fan_a_min=0.55,
         dV_ou_fan_a_max=0.6,
@@ -205,7 +205,8 @@ def test_ceiling_of_fans_with_a_narrow_range_is_above_the_duty_the_unit_cycles_a
         dV_iu_fan_a_rated=0.2,
     )
     ceiling = stiff.max_capacity(-5.0, 21.0, mode="cooling", RH_room=1.0)
-    assert ceiling["binding"] == "compressor" and ceiling["Q_max [W]"] == pytest.approx(9846.2, rel=2e-3)
+    # 9846.2 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247)
+    assert ceiling["binding"] == "compressor" and ceiling["Q_max [W]"] == pytest.approx(9873.0, rel=2e-3)
     row = stiff.analyze_steady(200.0, -5.0, 21.0, RH_room=1.0, verbose=False)
     assert row["failure_reason"] == "none" and row["capacity_clamped"] == "min"
     assert row["Q_min [W]"] < ceiling["Q_max [W]"]
@@ -361,11 +362,14 @@ def test_wet_ceiling_search_starts_from_what_the_refused_top_delivered(default):
     ("smallest", "capacity", "outdoor", "room", "inside", "top"),
     [
         # The top of the lower band was reported while the upper one ran on request: 12.82 kW
-        # against 15.4 to 16.4 kW on the efficiency models before #223. The bands are now 9.1 to
-        # 12.2 kW and 14.3 to 16.2 kW.
-        (0.85, 7000.0, -10.0, 21.0, 15800.0, 16151.5),
-        # 23.26 kW against 28.4 kW then. The bands are now 17.9 to 22.2 kW and 26.7 to 28.2 kW.
-        (0.90, 12000.0, -10.0, 23.0, 27600.0, 28225.8),
+        # against 15.4 to 16.4 kW on the efficiency models before #223. The bands are now 9.2 to
+        # 12.2 kW and 14.4 to 16.4 kW (9.1 to 12.2 and 14.3 to 16.2 kW, top 16151.5 W, on the ln PR
+        # maps of ossorio-r290-te-2026-11-21, #247).
+        (0.85, 7000.0, -10.0, 21.0, 15800.0, 16358.6),
+        # 23.26 kW against 28.4 kW then. The bands are now 18.0 to 22.2 kW and 26.7 to 28.6 kW
+        # (17.9 to 22.2 and 26.7 to 28.2 kW, top 28225.8 W, on the ln PR maps of
+        # ossorio-r290-te-2026-11-21, #247).
+        (0.90, 12000.0, -10.0, 23.0, 27600.0, 28608.8),
     ],
 )
 def test_ceiling_of_a_stiff_outdoor_fan_is_the_top_of_its_upper_band(smallest, capacity, outdoor, room, inside, top):
@@ -383,9 +387,10 @@ def test_ceiling_of_a_stiff_outdoor_fan_is_the_top_of_its_upper_band(smallest, c
     above = stiff.analyze_steady(1.5 * top, outdoor, room, RH_room=1.0, verbose=False)
     assert above["failure_reason"] == "none" and above["capacity_clamped"] == "max"
     # The top of a band is bisected to 0.1 %, so duties within that of the reported ceiling still
-    # run when asked for (first case: 16,157.39 W in full against a reported 16,151.51 W, on macOS
-    # and Linux alike). Which of them a request far above ends on is the reported ceiling to the
-    # last digits on macOS and 16,157.39 W on Linux (3.6e-4 apart): the same search tolerance.
+    # run when asked for (first case, on the ln PR maps before #247: 16,157.39 W in full against a
+    # reported 16,151.51 W, on macOS and Linux alike). Which of them a request far above ends on is
+    # the reported ceiling to the last digits on macOS and 16,157.39 W on Linux (3.6e-4 apart): the
+    # same search tolerance.
     assert above["Q_ref_iu [W]"] == pytest.approx(ceiling["Q_max [W]"], rel=1e-3)
 
 

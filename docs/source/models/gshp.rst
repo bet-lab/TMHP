@@ -71,6 +71,11 @@ capacity, so the rating-point COP is the same from 1 to 100 kW:
        ``default_input_estimates`` reports as ``extrapolated``).
      - 1 177 / 5 773 m³/h
 
+The indoor fan draws ``E_iu_fan_rated`` at that airflow: the airflow times
+``dP_iu_fan_rated`` over ``eta_iu_fan_rated`` (60 Pa and 0.6) unless the rated
+power is given itself, from a catalogue fan power, as ``E_iu_fan_rated`` (the
+two ways together are refused).
+
 The helpers are :func:`tmhp.ground_defaults.default_ground_flow_lpm`,
 :func:`tmhp.ground_defaults.default_borefield_layout` and
 :func:`tmhp.pump.default_ground_pump_power`. A value you supply replaces its

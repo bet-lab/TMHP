@@ -1112,7 +1112,7 @@ no longer in the library (#217). The correlations of 2026-09-24
 for number for the studies that compare against them, the older sets are
 loaded from their own folders, and ``validation/coefficients/README.md``
 lists the folders. The same folder
-records the maps that ship now (``ossorio-r290-te-2026-11-21``), read from
+records the maps of the release before (``ossorio-r290-te-2026-11-21``), read from
 their archive, for the tests whose scenarios were recorded on them. The
 semi-empirical models and the quadratic map of October 2026 were fitted with
 BITZER compressor data among their inputs, which TMHP no longer uses; their

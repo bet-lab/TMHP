@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Developer naming rules: rated means a manufacturer/design reference operating point, not a maximum operating limit. ref denotes a fixed normalization point in flow scaling APIs. Physical/control li..." />
 
-    <meta property="article:modified_time" content="2026-11-22T00:41:56+00:00" />
+    <meta property="article:modified_time" content="2026-11-30T04:18:40+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -1404,8 +1404,8 @@ the hull in pressure ratio and evaporating temperature). Scalar and user
 efficiencies give <code class="docutils literal notranslate"><span class="pre">False</span></code>.</p>
 <p>Until November 2026 the envelope had a third limit, an isentropic-efficiency
 floor (<code class="docutils literal notranslate"><span class="pre">ETA_ISEN_MIN</span></code> = 0.30, <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;eta_isen_below_min&quot;</span></code>,
-<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;compressor_efficiency&quot;</span></code>): the BITZER quadratic map,
-read outside its data towards low speed, fell to 0.14, and points at which it
+<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;compressor_efficiency&quot;</span></code>): the quadratic map of
+2026-10-06, read outside its data towards low speed, fell to 0.14, and points at which it
 was extrapolated and below 0.30 were refused. The floor, its failure reason
 and its binding are removed. The maps that ship now are polynomials with no
 floor of their own: a nonpositive value makes the point infeasible by the
@@ -1461,7 +1461,7 @@ air-to-water points (2 by superheat alone, 28 with wet suction at
 x 0.90–0.99); 23 of them were scored. Of the 17 points not scored, 10 were R32 points whose unbounded
 discharge was 243–293 °C: they would have needed suction quality 0.79–0.86,
 because the map of then gave eta_is 0.37–0.42 at PR 8.2–12.1 (both the
-BITZER map and the <code class="docutils literal notranslate"><span class="pre">v2026-09-24</span></code> correlations). The other 7, all R32, ran at
+quadratic map of 2026-10-06 and the <code class="docutils literal notranslate"><span class="pre">v2026-09-24</span></code> correlations). The other 7, all R32, ran at
 a reduced duty (<code class="docutils literal notranslate"><span class="pre">capacity_short</span></code>, 42–98 % of the published duty) at
 x 0.90–0.93. With the present defaults no adopted point stops on the
 discharge limit (<a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a>).</p>
@@ -1470,7 +1470,7 @@ discharge limit (<a class="reference internal" href="../validation/index.html"><
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Nov 22, 2026
+  Last updated Nov 30, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

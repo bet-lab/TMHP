@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="iris" data-content_root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>tmhp.compressor_efficiency - TMHP</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" />
+      <link rel="canonical" href="https://bet-lab.github.io/TMHP/_modules/tmhp/compressor_efficiency.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=4ea1e3a9" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=b297bf1e" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../index.html">
+      
+      
+      <strong>TMHP</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../../getting-started/index.html">Start</a></li><li class="link"><a href="../../concepts/index.html">Concepts</a></li><li class="link"><a href="../../models/index.html">Models</a></li><li class="link"><a href="../../tutorials/index.html">Tutorials</a></li><li class="link"><a href="../../integrations/index.html">Integrations</a></li><li class="link"><a href="../../api/index.html">API</a></li><li class="link"><a href="../../validation/index.html">Validation</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+<ul>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../getting-started/index.html">Getting Started</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/installation.html">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/quickstart.html">Quick start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/first-dynamic-simulation.html">Your first dynamic simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/minimal-input.html">Minimal input</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../concepts/index.html">Concepts</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/failure-reason-semantics.html"><code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> semantics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/scope-and-limits.html">Scope and limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../models/index.html">Models</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ashp.html">Air-source heat pump (ASHP &#8212; space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/gshp.html">Ground-source heat pump (GSHP &#8212; space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ground-response.html">Ground response</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ground-flow.html">Coupled ground-loop flow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/reference-state.html">Compressor reference state</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../tutorials/index.html">Tutorials</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/realistic-dynamic-simulation.html">Realistic dynamic simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/visualize-the-cycle.html">Visualize thermodynamic cycle</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../integrations/index.html">Integrations</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/energyplus-python.html">EnergyPlus Python Plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/fmu.html">FMI FMU export</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../api/index.html">API Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api/support/index.html">Support modules</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/heat-transfer.html">Heat transfer &amp; exchangers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/demand-weather.html">Demand &amp; weather</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/subsystems.html">Subsystems</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/simulation.html">Simulation helpers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/integrations.html">Integrations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/visualization.html">Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/utilities.html">Utilities &amp; constants</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../validation/index.html">Validation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/adding-a-catalogue.html">Adding a catalogue</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project Links</span></p>
+<ul>
+<li class="toctree-l1 _expand"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1 _expand"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project &#8212; Energy-Exergy Analysis Engine</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">TMHP</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">Module code</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">tmhp.compressor_efficiency</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <h1>Source code for tmhp.compressor_efficiency</h1><div class="highlight"><pre>
+<span></span><span data-line="1"><span class="sd">&quot;&quot;&quot;Compressor efficiency: the three quantities, the default maps and the scale factors on them.</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="sd">A heat-pump model describes its compressor by three quantities, each defined</span>
+</span><span data-line="4"><span class="sd">from the states and flows around the compressor:</span>
+</span><span data-line="5">
+</span><span data-line="6"><span class="sd">``eta_v`` -- volumetric efficiency</span>
+</span><span data-line="7"><span class="sd">    ``eta_v = m_dot / (rho_1 V N)``: the delivered fraction of the swept</span>
+</span><span data-line="8"><span class="sd">    volume. It sets the mass flow.</span>
+</span><span data-line="9"><span class="sd">``eta_ov`` -- overall efficiency</span>
+</span><span data-line="10"><span class="sd">    ``eta_ov = m_dot (h_2s - h_1) / E_cmp``: the isentropic enthalpy rise of</span>
+</span><span data-line="11"><span class="sd">    the flow over the electrical input at the **inverter input** (grid side;</span>
+</span><span data-line="12"><span class="sd">    the drive is not modelled apart from the compressor). It sets the power.</span>
+</span><span data-line="13"><span class="sd">``f_loss`` -- heat-loss share</span>
+</span><span data-line="14"><span class="sd">    ``f_loss = Q_cmp_loss / E_cmp``: the share of the electrical input that</span>
+</span><span data-line="15"><span class="sd">    leaves the compressor as heat instead of reaching the gas.</span>
+</span><span data-line="16">
+</span><span data-line="17"><span class="sd">The cycle closes the compressor with these three alone (#274)::</span>
+</span><span data-line="18">
+</span><span data-line="19"><span class="sd">    m_dot      = rho_1 V N eta_v</span>
+</span><span data-line="20"><span class="sd">    E_cmp      = m_dot (h_2s - h_1) / eta_ov</span>
+</span><span data-line="21"><span class="sd">    Q_cmp_loss = f_loss E_cmp</span>
+</span><span data-line="22"><span class="sd">    h_2        = h_1 + (E_cmp - Q_cmp_loss) / m_dot</span>
+</span><span data-line="23">
+</span><span data-line="24"><span class="sd">so the discharge enthalpy follows from the energy balance and has no</span>
+</span><span data-line="25"><span class="sd">efficiency of its own (:func:`discharge_enthalpy`). No isentropic or</span>
+</span><span data-line="26"><span class="sd">electromechanical efficiency is defined: with heat leaving the shell, the</span>
+</span><span data-line="27"><span class="sd">irreversibility of the compression cannot be told apart from the mechanical</span>
+</span><span data-line="28"><span class="sd">and electrical losses by what is measured outside the compressor. ``h_2`` may</span>
+</span><span data-line="29"><span class="sd">lie below ``h_2s`` when the heat loss is large (``f_loss &gt; 1 - eta_ov``).</span>
+</span><span data-line="30">
+</span><span data-line="31"><span class="sd">Default maps</span>
+</span><span data-line="32"><span class="sd">------------</span>
+</span><span data-line="33"><span class="sd">Three maps of one compressor, fitted to the 134 measured points of a 46 cm3</span>
+</span><span data-line="34"><span class="sd">R290 scroll (Ossorio&#39;s thesis, Appendix 1; the same tests as Compressor A of</span>
+</span><span data-line="35"><span class="sd">Ossorio &amp; Navarro-Peris 2023) with the electrical input as compressor plus</span>
+</span><span data-line="36"><span class="sd">inverter (#217, #218), where each quantity is computed from the measured</span>
+</span><span data-line="37"><span class="sd">states as defined above (``h_2`` from the measured discharge temperature).</span>
+</span><span data-line="38"><span class="sd">Each is a polynomial in the pressure ratio ``PR``, the speed ``N`` in rev/s</span>
+</span><span data-line="39"><span class="sd">and, for ``eta_v`` and ``eta_ov``, the evaporating saturation temperature</span>
+</span><span data-line="40"><span class="sd">``T_e`` in degrees C, both as they are (#247)::</span>
+</span><span data-line="41">
+</span><span data-line="42"><span class="sd">    eta_v  = c . [1, PR, PR^2, N, N^2, PR N, T_e]</span>
+</span><span data-line="43"><span class="sd">    f_loss = c . [1, PR, PR^2, N, N^2, PR N]</span>
+</span><span data-line="44"><span class="sd">    eta_ov = c . [1, l, l^2, l^3, N, N^2, l N, T_e]        l = ln PR</span>
+</span><span data-line="45">
+</span><span data-line="46"><span class="sd">``eta_ov`` is cubic in ``ln PR`` because the measured efficiency rises steeply</span>
+</span><span data-line="47"><span class="sd">at low pressure ratios and falls slowly at high ones; ``eta_v`` and ``f_loss``</span>
+</span><span data-line="48"><span class="sd">need no logarithm. Which basis a map uses is recorded with its coefficients</span>
+</span><span data-line="49"><span class="sd">(``MAP_TERMS``). The evaporating temperature is there because the measured</span>
+</span><span data-line="50"><span class="sd">``eta_ov`` and ``eta_v`` differ at one pressure ratio and speed: at PR 3 and</span>
+</span><span data-line="51"><span class="sd">70 rev/s the map&#39;s ``eta_ov`` rises from 0.62 to 0.69 between T_e = -10 and</span>
+</span><span data-line="52"><span class="sd">15 degrees C. ``f_loss`` does not (a T_e term leaves its error unchanged). The</span>
+</span><span data-line="53"><span class="sd">same maps serve every refrigerant and every machine. The fit, its data and its</span>
+</span><span data-line="54"><span class="sd">scores are archived in ``validation/coefficients/&lt;COEFFICIENT_VERSION&gt;/``</span>
+</span><span data-line="55"><span class="sd">(README there); the constants between the ``GENERATED`` markers below are</span>
+</span><span data-line="56"><span class="sd">emitted from that archive by ``validation/compressor_maps/ossorio_te/emit.py``.</span>
+</span><span data-line="57">
+</span><span data-line="58"><span class="sd">Scale factors</span>
+</span><span data-line="59"><span class="sd">-------------</span>
+</span><span data-line="60"><span class="sd">A model does not take efficiencies of its own: the maps are the same for</span>
+</span><span data-line="61"><span class="sd">every machine, and a target machine is followed by scaling them</span>
+</span><span data-line="62"><span class="sd">(:class:`CompressorMapScale`, constructor argument ``compressor_scale``). The</span>
+</span><span data-line="63"><span class="sd">level factors scale each quantity; the shape factors move and stretch the</span>
+</span><span data-line="64"><span class="sd">``eta_ov`` map about its peak::</span>
+</span><span data-line="65">
+</span><span data-line="66"><span class="sd">    eta_v&#39;        = k_v eta_v(PR, N, T_e)</span>
+</span><span data-line="67"><span class="sd">    f_loss&#39;       = k_f f_loss(PR, N)</span>
+</span><span data-line="68"><span class="sd">    1/eta_ov&#39; - 1 = k_ov (1/eta_ov(PR~, N~, T_e) - 1)</span>
+</span><span data-line="69"><span class="sd">    N~  = N* + (N - N* - delta_N) / w_N</span>
+</span><span data-line="70"><span class="sd">    PR~ = PR* ((PR - delta_r) / PR*) ** (1 / w_r)</span>
+</span><span data-line="71">
+</span><span data-line="72"><span class="sd">with ``N* = 70 rev/s`` and ``PR* = 3.79``, the peak of the default ``eta_ov``</span>
+</span><span data-line="73"><span class="sd">map (rounded; :data:`ETA_OV_PEAK_RPS`, :data:`ETA_OV_PEAK_PR`). The peak moves</span>
+</span><span data-line="74"><span class="sd">by ``delta_N`` in speed and by ``delta_r`` in pressure ratio (either may be</span>
+</span><span data-line="75"><span class="sd">negative); ``w_N`` and ``w_r`` stretch the map about the moved peak (``w &gt; 1``</span>
+</span><span data-line="76"><span class="sd">wider). ``w_r`` stretches the ratio to the peak, which is a uniform stretch</span>
+</span><span data-line="77"><span class="sd">in ``ln PR``, the coordinate of the ``eta_ov`` map. The defaults (all level</span>
+</span><span data-line="78"><span class="sd">factors 1, shifts 0, widths 1) give the maps as they are.</span>
+</span><span data-line="79">
+</span><span data-line="80"><span class="sd">Outside their data the maps are followed as they are -- nothing is held or</span>
+</span><span data-line="81"><span class="sd">clamped there; the range rule below is the only bound.</span>
+</span><span data-line="82">
+</span><span data-line="83"><span class="sd">Rules</span>
+</span><span data-line="84"><span class="sd">-----</span>
+</span><span data-line="85"><span class="sd">* Range (:func:`check_efficiencies`): ``eta_v &gt; 0`` (finite, no upper bound),</span>
+</span><span data-line="86"><span class="sd">  ``0 &lt; eta_ov &lt;= 1`` and ``0 &lt;= f_loss &lt; 1``. A value outside makes the</span>
+</span><span data-line="87"><span class="sd">  operating point infeasible (:class:`InvalidCompressorEfficiency`); nothing</span>
+</span><span data-line="88"><span class="sd">  is clipped.</span>
+</span><span data-line="89"><span class="sd">* Data domain: the maps carry the domain of their fitting data</span>
+</span><span data-line="90"><span class="sd">  (:class:`MapDomain`): the speeds 30-110 rev/s and the convex (PR, T_e) hull</span>
+</span><span data-line="91"><span class="sd">  of the measured points. It feeds the ``efficiency_extrapolated`` flag of a</span>
+</span><span data-line="92"><span class="sd">  result and nothing else (:meth:`CompressorMapScale.extrapolated`); the</span>
+</span><span data-line="93"><span class="sd">  ``eta_ov`` map is checked at its transformed coordinates.</span>
+</span><span data-line="94"><span class="sd">&quot;&quot;&quot;</span>
+</span><span data-line="95">
+</span><span data-line="96"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+</span><span data-line="97">
+</span><span data-line="98"><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+</span><span data-line="99"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
+</span><span data-line="100"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">fields</span>
+</span><span data-line="101"><span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">wraps</span>
+</span><span data-line="102"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">NamedTuple</span><span class="p">,</span> <span class="n">TypeVar</span><span class="p">,</span> <span class="n">cast</span>
+</span><span data-line="103">
+</span><span data-line="104"><span class="c1"># --- BEGIN GENERATED Ossorio map coefficients ---</span>
+</span><span data-line="105"><span class="c1"># Emitted by ``python -m validation.compressor_maps.ossorio_te.emit`` from</span>
+</span><span data-line="106"><span class="c1"># validation/coefficients/ossorio-r290-2026-11-30/coefficients.json.</span>
+</span><span data-line="107"><span class="n">COEFFICIENT_VERSION</span> <span class="o">=</span> <span class="s2">&quot;ossorio-r290-2026-11-30&quot;</span>
+</span><span data-line="108"><span class="n">MAP_TERMS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="109">    <span class="s2">&quot;eta_ov&quot;</span><span class="p">:</span> <span class="p">(</span><span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="s2">&quot;ln PR&quot;</span><span class="p">,</span> <span class="s2">&quot;(ln PR)^2&quot;</span><span class="p">,</span> <span class="s2">&quot;(ln PR)^3&quot;</span><span class="p">,</span> <span class="s2">&quot;N&quot;</span><span class="p">,</span> <span class="s2">&quot;N^2&quot;</span><span class="p">,</span> <span class="s2">&quot;N ln PR&quot;</span><span class="p">,</span> <span class="s2">&quot;T_e&quot;</span><span class="p">),</span>
+</span><span data-line="110">    <span class="s2">&quot;eta_v&quot;</span><span class="p">:</span> <span class="p">(</span><span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="s2">&quot;PR&quot;</span><span class="p">,</span> <span class="s2">&quot;PR^2&quot;</span><span class="p">,</span> <span class="s2">&quot;N&quot;</span><span class="p">,</span> <span class="s2">&quot;N^2&quot;</span><span class="p">,</span> <span class="s2">&quot;N PR&quot;</span><span class="p">,</span> <span class="s2">&quot;T_e&quot;</span><span class="p">),</span>
+</span><span data-line="111">    <span class="s2">&quot;f_loss&quot;</span><span class="p">:</span> <span class="p">(</span><span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="s2">&quot;PR&quot;</span><span class="p">,</span> <span class="s2">&quot;PR^2&quot;</span><span class="p">,</span> <span class="s2">&quot;N&quot;</span><span class="p">,</span> <span class="s2">&quot;N^2&quot;</span><span class="p">,</span> <span class="s2">&quot;N PR&quot;</span><span class="p">),</span>
+</span><span data-line="112"><span class="p">}</span>
+</span><span data-line="113"><span class="n">MAP_COEFFICIENTS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="114">    <span class="s2">&quot;eta_ov&quot;</span><span class="p">:</span> <span class="p">(</span>
+</span><span data-line="115">        <span class="mf">0.08905261072268404</span><span class="p">,</span>
+</span><span data-line="116">        <span class="mf">0.901955328983883</span><span class="p">,</span>
+</span><span data-line="117">        <span class="o">-</span><span class="mf">0.5552874938098128</span><span class="p">,</span>
+</span><span data-line="118">        <span class="mf">0.09515212021536011</span><span class="p">,</span>
+</span><span data-line="119">        <span class="mf">0.0023641528670562267</span><span class="p">,</span>
+</span><span data-line="120">        <span class="o">-</span><span class="mf">2.645860394145938e-05</span><span class="p">,</span>
+</span><span data-line="121">        <span class="mf">0.0010081316041961295</span><span class="p">,</span>
+</span><span data-line="122">        <span class="mf">0.002869564011673403</span><span class="p">,</span>
+</span><span data-line="123">    <span class="p">),</span>
+</span><span data-line="124">    <span class="s2">&quot;eta_v&quot;</span><span class="p">:</span> <span class="p">(</span>
+</span><span data-line="125">        <span class="mf">0.9234128012358083</span><span class="p">,</span>
+</span><span data-line="126">        <span class="o">-</span><span class="mf">0.014353038441887952</span><span class="p">,</span>
+</span><span data-line="127">        <span class="mf">6.372018420399103e-05</span><span class="p">,</span>
+</span><span data-line="128">        <span class="mf">0.001908677741734932</span><span class="p">,</span>
+</span><span data-line="129">        <span class="o">-</span><span class="mf">1.2320343860275015e-05</span><span class="p">,</span>
+</span><span data-line="130">        <span class="mf">6.0803586946354266e-05</span><span class="p">,</span>
+</span><span data-line="131">        <span class="mf">0.001313709397835127</span><span class="p">,</span>
+</span><span data-line="132">    <span class="p">),</span>
+</span><span data-line="133">    <span class="s2">&quot;f_loss&quot;</span><span class="p">:</span> <span class="p">(</span>
+</span><span data-line="134">        <span class="mf">0.12734828741090917</span><span class="p">,</span>
+</span><span data-line="135">        <span class="mf">0.017281932102947296</span><span class="p">,</span>
+</span><span data-line="136">        <span class="mf">8.119406704140209e-05</span><span class="p">,</span>
+</span><span data-line="137">        <span class="o">-</span><span class="mf">0.0012593190760719322</span><span class="p">,</span>
+</span><span data-line="138">        <span class="mf">1.0395861625440983e-05</span><span class="p">,</span>
+</span><span data-line="139">        <span class="o">-</span><span class="mf">0.00017572178731773466</span><span class="p">,</span>
+</span><span data-line="140">    <span class="p">),</span>
+</span><span data-line="141"><span class="p">}</span>
+</span><span data-line="142"><span class="n">MAP_DOMAIN</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="143">    <span class="s2">&quot;N_rps&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mf">30.0</span><span class="p">,</span> <span class="mf">110.0</span><span class="p">),</span>
+</span><span data-line="144">    <span class="s2">&quot;hull_PR_Te&quot;</span><span class="p">:</span> <span class="p">(</span>
+</span><span data-line="145">        <span class="p">(</span><span class="mf">8.226673213867404</span><span class="p">,</span> <span class="o">-</span><span class="mf">30.22</span><span class="p">),</span>
+</span><span data-line="146">        <span class="p">(</span><span class="mf">12.667054686847852</span><span class="p">,</span> <span class="o">-</span><span class="mf">30.11</span><span class="p">),</span>
+</span><span data-line="147">        <span class="p">(</span><span class="mf">2.22284856625581</span><span class="p">,</span> <span class="mf">25.0</span><span class="p">),</span>
+</span><span data-line="148">        <span class="p">(</span><span class="mf">1.796478696296018</span><span class="p">,</span> <span class="mf">25.05</span><span class="p">),</span>
+</span><span data-line="149">        <span class="p">(</span><span class="mf">1.440381993403251</span><span class="p">,</span> <span class="mf">24.99</span><span class="p">),</span>
+</span><span data-line="150">        <span class="p">(</span><span class="mf">1.439120643473566</span><span class="p">,</span> <span class="mf">24.97</span><span class="p">),</span>
+</span><span data-line="151">        <span class="p">(</span><span class="mf">1.7587340092509858</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">),</span>
+</span><span data-line="152">        <span class="p">(</span><span class="mf">3.402611370202053</span><span class="p">,</span> <span class="o">-</span><span class="mf">19.91</span><span class="p">),</span>
+</span><span data-line="153">        <span class="p">(</span><span class="mf">3.4247891359756553</span><span class="p">,</span> <span class="o">-</span><span class="mf">20.01</span><span class="p">),</span>
+</span><span data-line="154">    <span class="p">),</span>
+</span><span data-line="155"><span class="p">}</span>
+</span><span data-line="156"><span class="c1"># --- END GENERATED Ossorio map coefficients ---</span>
+</span><span data-line="157">
+</span><span data-line="158"><span class="c1">#: The three quantities, in the order :class:`CompressorEfficiencies` holds them.</span>
+</span><span data-line="159"><span class="n">QUANTITIES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;eta_v&quot;</span><span class="p">,</span> <span class="s2">&quot;eta_ov&quot;</span><span class="p">,</span> <span class="s2">&quot;f_loss&quot;</span><span class="p">)</span>
+</span><span data-line="160">
+</span><span data-line="161"><span class="c1">#: Speed [rev/s] and pressure ratio of the peak of the default ``eta_ov`` map,</span>
+</span><span data-line="162"><span class="c1">#: rounded (the exact grid peak is PR 3.786, 70.04 rev/s, the same at every</span>
+</span><span data-line="163"><span class="c1">#: T_e because T_e enters the map as a plain additive term): the centre of the</span>
+</span><span data-line="164"><span class="c1">#: shape factors of :class:`CompressorMapScale`.</span>
+</span><span data-line="165"><span class="n">ETA_OV_PEAK_RPS</span> <span class="o">=</span> <span class="mf">70.0</span>
+</span><span data-line="166"><span class="n">ETA_OV_PEAK_PR</span> <span class="o">=</span> <span class="mf">3.79</span>
+</span><span data-line="167">
+</span><span data-line="168">
+<div class="viewcode-block" id="InvalidCompressorEfficiency">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.InvalidCompressorEfficiency">[docs]</a>
+</span><span data-line="169"><span class="k">class</span><span class="w"> </span><span class="nc">InvalidCompressorEfficiency</span><span class="p">(</span><span class="ne">ValueError</span><span class="p">):</span>
+</span><span data-line="170"><span class="w">    </span><span class="sd">&quot;&quot;&quot;An evaluated compressor quantity lies outside its range, or a map has no value at the point.&quot;&quot;&quot;</span></div>
+
+</span><span data-line="171">
+</span><span data-line="172">
+<div class="viewcode-block" id="HullDomain">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.HullDomain">[docs]</a>
+</span><span data-line="173"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="174"><span class="k">class</span><span class="w"> </span><span class="nc">HullDomain</span><span class="p">:</span>
+</span><span data-line="175"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Convex polygon in a plane, vertices counter-clockwise (used for the data domain).&quot;&quot;&quot;</span>
+</span><span data-line="176">
+</span><span data-line="177">    <span class="n">vertices</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span>
+</span><span data-line="178">
+<div class="viewcode-block" id="HullDomain.contains">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.HullDomain.contains">[docs]</a>
+</span><span data-line="179">    <span class="k">def</span><span class="w"> </span><span class="nf">contains</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">rtol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="180"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Whether (x, y) lies inside (``rtol``: also accept a point that far outside, relatively).&quot;&quot;&quot;</span>
+</span><span data-line="181">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_inside</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">):</span>
+</span><span data-line="182">            <span class="k">return</span> <span class="kc">True</span>
+</span><span data-line="183">        <span class="k">if</span> <span class="n">rtol</span> <span class="o">&lt;=</span> <span class="mf">0.0</span><span class="p">:</span>
+</span><span data-line="184">            <span class="k">return</span> <span class="kc">False</span>
+</span><span data-line="185">        <span class="k">return</span> <span class="nb">any</span><span class="p">(</span>
+</span><span data-line="186">            <span class="bp">self</span><span class="o">.</span><span class="n">_inside</span><span class="p">(</span><span class="n">x</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">a</span> <span class="o">*</span> <span class="n">rtol</span><span class="p">),</span> <span class="n">y</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">b</span> <span class="o">*</span> <span class="n">rtol</span><span class="p">))</span>
+</span><span data-line="187">            <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+</span><span data-line="188">        <span class="p">)</span></div>
+
+</span><span data-line="189">
+</span><span data-line="190">    <span class="k">def</span><span class="w"> </span><span class="nf">_inside</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="191">        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="ow">and</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">y</span><span class="p">)):</span>
+</span><span data-line="192">            <span class="k">return</span> <span class="kc">False</span>
+</span><span data-line="193">        <span class="n">v</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">vertices</span>
+</span><span data-line="194">        <span class="n">sign</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span data-line="195">        <span class="k">for</span> <span class="p">(</span><span class="n">x1</span><span class="p">,</span> <span class="n">y1</span><span class="p">),</span> <span class="p">(</span><span class="n">x2</span><span class="p">,</span> <span class="n">y2</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">v</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">+</span> <span class="n">v</span><span class="p">[:</span><span class="mi">1</span><span class="p">],</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+</span><span data-line="196">            <span class="n">cross</span> <span class="o">=</span> <span class="p">(</span><span class="n">x2</span> <span class="o">-</span> <span class="n">x1</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">y</span> <span class="o">-</span> <span class="n">y1</span><span class="p">)</span> <span class="o">-</span> <span class="p">(</span><span class="n">y2</span> <span class="o">-</span> <span class="n">y1</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">x1</span><span class="p">)</span>
+</span><span data-line="197">            <span class="k">if</span> <span class="n">cross</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
+</span><span data-line="198">                <span class="k">continue</span>
+</span><span data-line="199">            <span class="k">if</span> <span class="n">sign</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
+</span><span data-line="200">                <span class="n">sign</span> <span class="o">=</span> <span class="n">cross</span>
+</span><span data-line="201">            <span class="k">elif</span> <span class="p">(</span><span class="n">cross</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">!=</span> <span class="p">(</span><span class="n">sign</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">):</span>
+</span><span data-line="202">                <span class="k">return</span> <span class="kc">False</span>
+</span><span data-line="203">        <span class="k">return</span> <span class="kc">True</span></div>
+
+</span><span data-line="204">
+</span><span data-line="205">
+</span><span data-line="206"><span class="k">def</span><span class="w"> </span><span class="nf">_hull</span><span class="p">(</span><span class="n">vertices</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="o">...</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">HullDomain</span><span class="p">:</span>
+</span><span data-line="207"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Hull with counter-clockwise vertices (the archive writes scipy ConvexHull order).&quot;&quot;&quot;</span>
+</span><span data-line="208">    <span class="n">area</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">x1</span> <span class="o">*</span> <span class="n">y2</span> <span class="o">-</span> <span class="n">x2</span> <span class="o">*</span> <span class="n">y1</span> <span class="k">for</span> <span class="p">(</span><span class="n">x1</span><span class="p">,</span> <span class="n">y1</span><span class="p">),</span> <span class="p">(</span><span class="n">x2</span><span class="p">,</span> <span class="n">y2</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">vertices</span><span class="p">,</span> <span class="n">vertices</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">+</span> <span class="n">vertices</span><span class="p">[:</span><span class="mi">1</span><span class="p">],</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+</span><span data-line="209">    <span class="k">return</span> <span class="n">HullDomain</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">vertices</span><span class="p">)</span> <span class="k">if</span> <span class="n">area</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">reversed</span><span class="p">(</span><span class="n">vertices</span><span class="p">)))</span>
+</span><span data-line="210">
+</span><span data-line="211">
+<div class="viewcode-block" id="MapDomain">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.MapDomain">[docs]</a>
+</span><span data-line="212"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="213"><span class="k">class</span><span class="w"> </span><span class="nc">MapDomain</span><span class="p">:</span>
+</span><span data-line="214"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Data domain of the default maps: a speed range and the convex (PR, T_e) hull of the measured points.</span>
+</span><span data-line="215">
+</span><span data-line="216"><span class="sd">    Used for the ``efficiency_extrapolated`` flag only: outside it the maps</span>
+</span><span data-line="217"><span class="sd">    are followed as they are (no hold, no clamp).</span>
+</span><span data-line="218"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="219">
+</span><span data-line="220">    <span class="n">hull_PR_Te</span><span class="p">:</span> <span class="n">HullDomain</span>
+</span><span data-line="221">    <span class="n">rps_range</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>
+</span><span data-line="222">
+<div class="viewcode-block" id="MapDomain.contains">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.MapDomain.contains">[docs]</a>
+</span><span data-line="223">    <span class="k">def</span><span class="w"> </span><span class="nf">contains</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pressure_ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">rps</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">T_evap_C</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">rtol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="224"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Whether (PR, N[, T_e]) lies inside; without ``T_evap_C`` only the speed range is checked.&quot;&quot;&quot;</span>
+</span><span data-line="225">        <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rps_range</span>
+</span><span data-line="226">        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">rps</span><span class="p">)</span> <span class="ow">and</span> <span class="n">lo</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">rtol</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">rps</span> <span class="o">&lt;=</span> <span class="n">hi</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">rtol</span><span class="p">)):</span>
+</span><span data-line="227">            <span class="k">return</span> <span class="kc">False</span>
+</span><span data-line="228">        <span class="k">if</span> <span class="n">T_evap_C</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="229">            <span class="k">return</span> <span class="kc">True</span>
+</span><span data-line="230">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">hull_PR_Te</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">T_evap_C</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="n">rtol</span><span class="p">)</span></div>
+</div>
+
+</span><span data-line="231">
+</span><span data-line="232">
+</span><span data-line="233"><span class="n">DOMAIN</span> <span class="o">=</span> <span class="n">MapDomain</span><span class="p">(</span><span class="n">_hull</span><span class="p">(</span><span class="n">MAP_DOMAIN</span><span class="p">[</span><span class="s2">&quot;hull_PR_Te&quot;</span><span class="p">]),</span> <span class="n">MAP_DOMAIN</span><span class="p">[</span><span class="s2">&quot;N_rps&quot;</span><span class="p">])</span>
+</span><span data-line="234">
+</span><span data-line="235">
+</span><span data-line="236"><span class="k">def</span><span class="w"> </span><span class="nf">_pr_terms</span><span class="p">(</span><span class="n">pressure_ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">rps</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
+</span><span data-line="237">    <span class="k">return</span> <span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">pressure_ratio</span> <span class="o">*</span> <span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">rps</span><span class="p">,</span> <span class="n">rps</span> <span class="o">*</span> <span class="n">rps</span><span class="p">,</span> <span class="n">pressure_ratio</span> <span class="o">*</span> <span class="n">rps</span><span class="p">)</span>
+</span><span data-line="238">
+</span><span data-line="239">
+</span><span data-line="240"><span class="k">def</span><span class="w"> </span><span class="nf">_ln_pr_terms</span><span class="p">(</span><span class="n">pressure_ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">rps</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
+</span><span data-line="241">    <span class="n">log_pr</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">pressure_ratio</span><span class="p">)</span>
+</span><span data-line="242">    <span class="k">return</span> <span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">log_pr</span><span class="p">,</span> <span class="n">log_pr</span> <span class="o">*</span> <span class="n">log_pr</span><span class="p">,</span> <span class="n">log_pr</span><span class="o">**</span><span class="mi">3</span><span class="p">,</span> <span class="n">rps</span><span class="p">,</span> <span class="n">rps</span> <span class="o">*</span> <span class="n">rps</span><span class="p">,</span> <span class="n">log_pr</span> <span class="o">*</span> <span class="n">rps</span><span class="p">)</span>
+</span><span data-line="243">
+</span><span data-line="244">
+</span><span data-line="245"><span class="c1">#: The two pressure-ratio bases, by the term names the archive records (``MAP_TERMS``).</span>
+</span><span data-line="246"><span class="n">_BASES</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]]]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="247">    <span class="p">(</span><span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="s2">&quot;PR&quot;</span><span class="p">,</span> <span class="s2">&quot;PR^2&quot;</span><span class="p">,</span> <span class="s2">&quot;N&quot;</span><span class="p">,</span> <span class="s2">&quot;N^2&quot;</span><span class="p">,</span> <span class="s2">&quot;N PR&quot;</span><span class="p">):</span> <span class="n">_pr_terms</span><span class="p">,</span>
+</span><span data-line="248">    <span class="p">(</span><span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="s2">&quot;ln PR&quot;</span><span class="p">,</span> <span class="s2">&quot;(ln PR)^2&quot;</span><span class="p">,</span> <span class="s2">&quot;(ln PR)^3&quot;</span><span class="p">,</span> <span class="s2">&quot;N&quot;</span><span class="p">,</span> <span class="s2">&quot;N^2&quot;</span><span class="p">,</span> <span class="s2">&quot;N ln PR&quot;</span><span class="p">):</span> <span class="n">_ln_pr_terms</span><span class="p">,</span>
+</span><span data-line="249"><span class="p">}</span>
+</span><span data-line="250">
+</span><span data-line="251">
+</span><span data-line="252"><span class="k">def</span><span class="w"> </span><span class="nf">_basis_of</span><span class="p">(</span><span class="n">quantity</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]]:</span>
+</span><span data-line="253">    <span class="n">names</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">MAP_TERMS</span><span class="p">[</span><span class="n">quantity</span><span class="p">])</span>
+</span><span data-line="254">    <span class="k">if</span> <span class="n">names</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;T_e&quot;</span><span class="p">:</span>
+</span><span data-line="255">        <span class="n">names</span> <span class="o">=</span> <span class="n">names</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+</span><span data-line="256">    <span class="k">return</span> <span class="n">_BASES</span><span class="p">[</span><span class="n">names</span><span class="p">]</span>
+</span><span data-line="257">
+</span><span data-line="258">
+</span><span data-line="259"><span class="n">_MAP_BASIS</span> <span class="o">=</span> <span class="p">{</span><span class="n">quantity</span><span class="p">:</span> <span class="n">_basis_of</span><span class="p">(</span><span class="n">quantity</span><span class="p">)</span> <span class="k">for</span> <span class="n">quantity</span> <span class="ow">in</span> <span class="n">MAP_TERMS</span><span class="p">}</span>
+</span><span data-line="260">
+</span><span data-line="261">
+</span><span data-line="262"><span class="k">def</span><span class="w"> </span><span class="nf">_terms</span><span class="p">(</span><span class="n">quantity</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">pressure_ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">rps</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
+</span><span data-line="263">    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">pressure_ratio</span><span class="p">)</span> <span class="ow">and</span> <span class="n">pressure_ratio</span> <span class="o">&gt;</span> <span class="mf">0.0</span> <span class="ow">and</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">rps</span><span class="p">)):</span>
+</span><span data-line="264">        <span class="k">raise</span> <span class="n">InvalidCompressorEfficiency</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;no map value at PR=</span><span class="si">{</span><span class="n">pressure_ratio</span><span class="si">!r}</span><span class="s2">, rps=</span><span class="si">{</span><span class="n">rps</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="265">    <span class="k">return</span> <span class="n">_MAP_BASIS</span><span class="p">[</span><span class="n">quantity</span><span class="p">](</span><span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">rps</span><span class="p">)</span>
+</span><span data-line="266">
+</span><span data-line="267">
+</span><span data-line="268"><span class="k">def</span><span class="w"> </span><span class="nf">_dot</span><span class="p">(</span><span class="n">coefficients</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">terms</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="269">    <span class="k">return</span> <span class="n">math</span><span class="o">.</span><span class="n">fsum</span><span class="p">(</span><span class="n">c</span> <span class="o">*</span> <span class="n">x</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">x</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">coefficients</span><span class="p">,</span> <span class="n">terms</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+</span><span data-line="270">
+</span><span data-line="271">
+<div class="viewcode-block" id="map_eta_v">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.map_eta_v">[docs]</a>
+</span><span data-line="272"><span class="k">def</span><span class="w"> </span><span class="nf">map_eta_v</span><span class="p">(</span><span class="n">pressure_ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">rps</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">T_evap_C</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="273"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Volumetric efficiency ``m_dot / (rho_1 V N)`` of the default map (T_e evaporating saturation temperature [C]).&quot;&quot;&quot;</span>
+</span><span data-line="274">    <span class="k">return</span> <span class="n">_dot</span><span class="p">(</span><span class="n">MAP_COEFFICIENTS</span><span class="p">[</span><span class="s2">&quot;eta_v&quot;</span><span class="p">],</span> <span class="p">(</span><span class="o">*</span><span class="n">_terms</span><span class="p">(</span><span class="s2">&quot;eta_v&quot;</span><span class="p">,</span> <span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">rps</span><span class="p">),</span> <span class="n">T_evap_C</span><span class="p">))</span></div>
+
+</span><span data-line="275">
+</span><span data-line="276">
+<div class="viewcode-block" id="map_eta_ov">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.map_eta_ov">[docs]</a>
+</span><span data-line="277"><span class="k">def</span><span class="w"> </span><span class="nf">map_eta_ov</span><span class="p">(</span><span class="n">pressure_ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">rps</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">T_evap_C</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="278"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Overall efficiency ``m_dot (h_2s - h_1) / E_cmp`` of the default map, E_cmp the compressor + inverter input.&quot;&quot;&quot;</span>
+</span><span data-line="279">    <span class="k">return</span> <span class="n">_dot</span><span class="p">(</span><span class="n">MAP_COEFFICIENTS</span><span class="p">[</span><span class="s2">&quot;eta_ov&quot;</span><span class="p">],</span> <span class="p">(</span><span class="o">*</span><span class="n">_terms</span><span class="p">(</span><span class="s2">&quot;eta_ov&quot;</span><span class="p">,</span> <span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">rps</span><span class="p">),</span> <span class="n">T_evap_C</span><span class="p">))</span></div>
+
+</span><span data-line="280">
+</span><span data-line="281">
+<div class="viewcode-block" id="map_f_loss">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.map_f_loss">[docs]</a>
+</span><span data-line="282"><span class="k">def</span><span class="w"> </span><span class="nf">map_f_loss</span><span class="p">(</span><span class="n">pressure_ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">rps</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="283"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Heat-loss share ``Q_cmp_loss / E_cmp`` of the default map.&quot;&quot;&quot;</span>
+</span><span data-line="284">    <span class="k">return</span> <span class="n">_dot</span><span class="p">(</span><span class="n">MAP_COEFFICIENTS</span><span class="p">[</span><span class="s2">&quot;f_loss&quot;</span><span class="p">],</span> <span class="n">_terms</span><span class="p">(</span><span class="s2">&quot;f_loss&quot;</span><span class="p">,</span> <span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">rps</span><span class="p">))</span></div>
+
+</span><span data-line="285">
+</span><span data-line="286">
+<div class="viewcode-block" id="CompressorEfficiencies">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorEfficiencies">[docs]</a>
+</span><span data-line="287"><span class="k">class</span><span class="w"> </span><span class="nc">CompressorEfficiencies</span><span class="p">(</span><span class="n">NamedTuple</span><span class="p">):</span>
+</span><span data-line="288"><span class="w">    </span><span class="sd">&quot;&quot;&quot;The three compressor quantities at one operating point (:data:`QUANTITIES`).&quot;&quot;&quot;</span>
+</span><span data-line="289">
+</span><span data-line="290">    <span class="n">eta_v</span><span class="p">:</span> <span class="nb">float</span>
+</span><span data-line="291">    <span class="n">eta_ov</span><span class="p">:</span> <span class="nb">float</span>
+</span><span data-line="292">    <span class="n">f_loss</span><span class="p">:</span> <span class="nb">float</span></div>
+
+</span><span data-line="293">
+</span><span data-line="294">
+<div class="viewcode-block" id="check_efficiencies">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.check_efficiencies">[docs]</a>
+</span><span data-line="295"><span class="k">def</span><span class="w"> </span><span class="nf">check_efficiencies</span><span class="p">(</span><span class="n">eta_v</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">eta_ov</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">f_loss</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CompressorEfficiencies</span><span class="p">:</span>
+</span><span data-line="296"><span class="w">    </span><span class="sd">&quot;&quot;&quot;The three quantities if each lies in its range, else :class:`InvalidCompressorEfficiency`.</span>
+</span><span data-line="297">
+</span><span data-line="298"><span class="sd">    * ``eta_v &gt; 0`` and finite, with no upper bound: it is a measured ratio,</span>
+</span><span data-line="299"><span class="sd">      ``m_dot / (rho_1 V N)`` with ``rho_1`` at the suction port, and the</span>
+</span><span data-line="300"><span class="sd">      measured points of the default map reach 1.01 at a low pressure ratio and</span>
+</span><span data-line="301"><span class="sd">      a warm evaporator (the map 1.018), so a value above one is an operating</span>
+</span><span data-line="302"><span class="sd">      point, not an error.</span>
+</span><span data-line="303"><span class="sd">    * ``0 &lt; eta_ov &lt;= 1``: no flow is compressed for nothing, and the hermetic</span>
+</span><span data-line="304"><span class="sd">      compressors the maps describe take at least the isentropic work; a</span>
+</span><span data-line="305"><span class="sd">      value above one is a map or scale outside what the model represents.</span>
+</span><span data-line="306"><span class="sd">    * ``0 &lt;= f_loss &lt; 1``: zero is an adiabatic compressor; a negative share</span>
+</span><span data-line="307"><span class="sd">      would be heat gained through the shell, which runs hotter than its</span>
+</span><span data-line="308"><span class="sd">      surroundings, and a share of one or more leaves nothing for the gas.</span>
+</span><span data-line="309"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="310">    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">eta_v</span><span class="p">)</span> <span class="ow">and</span> <span class="n">eta_v</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">):</span>
+</span><span data-line="311">        <span class="k">raise</span> <span class="n">InvalidCompressorEfficiency</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;eta_v must be finite and positive, got </span><span class="si">{</span><span class="n">eta_v</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="312">    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">eta_ov</span><span class="p">)</span> <span class="ow">and</span> <span class="mf">0.0</span> <span class="o">&lt;</span> <span class="n">eta_ov</span> <span class="o">&lt;=</span> <span class="mf">1.0</span><span class="p">):</span>
+</span><span data-line="313">        <span class="k">raise</span> <span class="n">InvalidCompressorEfficiency</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;eta_ov must lie in (0, 1], got </span><span class="si">{</span><span class="n">eta_ov</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="314">    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">f_loss</span><span class="p">)</span> <span class="ow">and</span> <span class="mf">0.0</span> <span class="o">&lt;=</span> <span class="n">f_loss</span> <span class="o">&lt;</span> <span class="mf">1.0</span><span class="p">):</span>
+</span><span data-line="315">        <span class="k">raise</span> <span class="n">InvalidCompressorEfficiency</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;f_loss must lie in [0, 1), got </span><span class="si">{</span><span class="n">f_loss</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="316">    <span class="k">return</span> <span class="n">CompressorEfficiencies</span><span class="p">(</span><span class="n">eta_v</span><span class="p">,</span> <span class="n">eta_ov</span><span class="p">,</span> <span class="n">f_loss</span><span class="p">)</span></div>
+
+</span><span data-line="317">
+</span><span data-line="318">
+<div class="viewcode-block" id="discharge_enthalpy">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.discharge_enthalpy">[docs]</a>
+</span><span data-line="319"><span class="k">def</span><span class="w"> </span><span class="nf">discharge_enthalpy</span><span class="p">(</span><span class="n">h_suction</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">h_isentropic</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">eta_ov</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">f_loss</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="320"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Discharge enthalpy ``h_2 = h_1 + (E_cmp - Q_cmp_loss) / m_dot`` [J/kg].</span>
+</span><span data-line="321">
+</span><span data-line="322"><span class="sd">    With ``E_cmp = m_dot (h_2s - h_1) / eta_ov`` and ``Q_cmp_loss = f_loss</span>
+</span><span data-line="323"><span class="sd">    E_cmp`` this is ``h_1 + (1 - f_loss) (h_2s - h_1) / eta_ov``; it lies below</span>
+</span><span data-line="324"><span class="sd">    ``h_2s`` when ``f_loss &gt; 1 - eta_ov``.</span>
+</span><span data-line="325"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="326">    <span class="k">return</span> <span class="n">h_suction</span> <span class="o">+</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">f_loss</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">h_isentropic</span> <span class="o">-</span> <span class="n">h_suction</span><span class="p">)</span> <span class="o">/</span> <span class="n">eta_ov</span></div>
+
+</span><span data-line="327">
+</span><span data-line="328">
+<div class="viewcode-block" id="compressor_power">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.compressor_power">[docs]</a>
+</span><span data-line="329"><span class="k">def</span><span class="w"> </span><span class="nf">compressor_power</span><span class="p">(</span><span class="n">m_dot</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">h_suction</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">h_isentropic</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">eta_ov</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="330"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Electrical input ``E_cmp = m_dot (h_2s - h_1) / eta_ov`` [W].&quot;&quot;&quot;</span>
+</span><span data-line="331">    <span class="k">return</span> <span class="n">m_dot</span> <span class="o">*</span> <span class="p">(</span><span class="n">h_isentropic</span> <span class="o">-</span> <span class="n">h_suction</span><span class="p">)</span> <span class="o">/</span> <span class="n">eta_ov</span></div>
+
+</span><span data-line="332">
+</span><span data-line="333">
+<div class="viewcode-block" id="restate_compressor_loss">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.restate_compressor_loss">[docs]</a>
+</span><span data-line="334"><span class="k">def</span><span class="w"> </span><span class="nf">restate_compressor_loss</span><span class="p">(</span><span class="n">result</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">power_key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;E_cmp [W]&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="335"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Set ``Q_cmp_loss [W]`` of a result row to ``f_loss [-]`` times its compressor input, in place.</span>
+</span><span data-line="336">
+</span><span data-line="337"><span class="sd">    For a row whose compressor input has been averaged after the cycle was</span>
+</span><span data-line="338"><span class="sd">    solved (on/off cycling, frost and defrost): the shell loss is reported as</span>
+</span><span data-line="339"><span class="sd">    the heat-loss share of the input the row reports. A row without the two</span>
+</span><span data-line="340"><span class="sd">    keys, or with a non-finite share (an off row), is left as it is.</span>
+</span><span data-line="341"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="342">    <span class="k">if</span> <span class="s2">&quot;Q_cmp_loss [W]&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
+</span><span data-line="343">        <span class="k">return</span>
+</span><span data-line="344">    <span class="n">share</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;f_loss [-]&quot;</span><span class="p">)</span>
+</span><span data-line="345">    <span class="n">power</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">power_key</span><span class="p">)</span>
+</span><span data-line="346">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">share</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">))</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">power</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">))</span> <span class="ow">and</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">share</span><span class="p">):</span>
+</span><span data-line="347">        <span class="n">result</span><span class="p">[</span><span class="s2">&quot;Q_cmp_loss [W]&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">share</span><span class="p">)</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">power</span><span class="p">)</span></div>
+
+</span><span data-line="348">
+</span><span data-line="349">
+</span><span data-line="350"><span class="n">_SCALE_FIELDS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;k_v&quot;</span><span class="p">,</span> <span class="s2">&quot;k_ov&quot;</span><span class="p">,</span> <span class="s2">&quot;k_f&quot;</span><span class="p">,</span> <span class="s2">&quot;delta_N&quot;</span><span class="p">,</span> <span class="s2">&quot;w_N&quot;</span><span class="p">,</span> <span class="s2">&quot;delta_r&quot;</span><span class="p">,</span> <span class="s2">&quot;w_r&quot;</span><span class="p">)</span>
+</span><span data-line="351">
+</span><span data-line="352">
+<div class="viewcode-block" id="CompressorMapScale">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale">[docs]</a>
+</span><span data-line="353"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="354"><span class="k">class</span><span class="w"> </span><span class="nc">CompressorMapScale</span><span class="p">:</span>
+</span><span data-line="355"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Scale factors on the default compressor maps -- the only way to change a model&#39;s compressor.</span>
+</span><span data-line="356">
+</span><span data-line="357"><span class="sd">    ``k_v``, ``k_ov`` and ``k_f`` scale the level of ``eta_v``, ``eta_ov`` and</span>
+</span><span data-line="358"><span class="sd">    ``f_loss``; ``delta_N`` [rev/s] and ``delta_r`` [-] move the peak of the</span>
+</span><span data-line="359"><span class="sd">    ``eta_ov`` map (either may be negative) and ``w_N`` and ``w_r`` stretch it</span>
+</span><span data-line="360"><span class="sd">    about the moved peak (see the module docstring for the formulas). The</span>
+</span><span data-line="361"><span class="sd">    defaults give the maps as they are. ``k_v``, ``k_ov``, ``w_N`` and ``w_r``</span>
+</span><span data-line="362"><span class="sd">    must be positive and ``k_f`` nonnegative (``ValueError`` otherwise); a</span>
+</span><span data-line="363"><span class="sd">    factor that puts a quantity outside its range at an operating point makes</span>
+</span><span data-line="364"><span class="sd">    that point infeasible (:func:`check_efficiencies`).</span>
+</span><span data-line="365"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="366">
+</span><span data-line="367">    <span class="n">k_v</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
+</span><span data-line="368">    <span class="n">k_ov</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
+</span><span data-line="369">    <span class="n">k_f</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
+</span><span data-line="370">    <span class="n">delta_N</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span data-line="371">    <span class="n">w_N</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
+</span><span data-line="372">    <span class="n">delta_r</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span data-line="373">    <span class="n">w_r</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
+</span><span data-line="374">
+</span><span data-line="375">    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="376">        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">_SCALE_FIELDS</span><span class="p">:</span>
+</span><span data-line="377">            <span class="n">value</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+</span><span data-line="378">            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
+</span><span data-line="379">                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be a real number, got </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="380">            <span class="n">value</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+</span><span data-line="381">            <span class="k">if</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+</span><span data-line="382">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be finite, got </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="383">            <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+</span><span data-line="384">        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;k_v&quot;</span><span class="p">,</span> <span class="s2">&quot;k_ov&quot;</span><span class="p">,</span> <span class="s2">&quot;w_N&quot;</span><span class="p">,</span> <span class="s2">&quot;w_r&quot;</span><span class="p">):</span>
+</span><span data-line="385">            <span class="k">if</span> <span class="ow">not</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
+</span><span data-line="386">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be positive, got </span><span class="si">{</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">)</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="387">        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">k_f</span> <span class="o">&gt;=</span> <span class="mf">0.0</span><span class="p">:</span>
+</span><span data-line="388">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;k_f must be nonnegative, got </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">k_f</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="389">
+</span><span data-line="390">    <span class="nd">@property</span>
+</span><span data-line="391">    <span class="k">def</span><span class="w"> </span><span class="nf">is_identity</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="392"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Whether the scale leaves the default maps as they are.&quot;&quot;&quot;</span>
+</span><span data-line="393">        <span class="k">return</span> <span class="bp">self</span> <span class="o">==</span> <span class="n">CompressorMapScale</span><span class="p">()</span>
+</span><span data-line="394">
+<div class="viewcode-block" id="CompressorMapScale.as_dict">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale.as_dict">[docs]</a>
+</span><span data-line="395">    <span class="k">def</span><span class="w"> </span><span class="nf">as_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+</span><span data-line="396"><span class="w">        </span><span class="sd">&quot;&quot;&quot;The seven factors by name.&quot;&quot;&quot;</span>
+</span><span data-line="397">        <span class="k">return</span> <span class="p">{</span><span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">(</span><span class="bp">self</span><span class="p">)}</span></div>
+
+</span><span data-line="398">
+<div class="viewcode-block" id="CompressorMapScale.eta_ov_coordinates">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale.eta_ov_coordinates">[docs]</a>
+</span><span data-line="399">    <span class="k">def</span><span class="w"> </span><span class="nf">eta_ov_coordinates</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pressure_ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">rps</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+</span><span data-line="400"><span class="w">        </span><span class="sd">&quot;&quot;&quot;``(PR~, N~)``: where the default ``eta_ov`` map is read for the point ``(PR, N)``.</span>
+</span><span data-line="401">
+</span><span data-line="402"><span class="sd">        Raises :class:`InvalidCompressorEfficiency` when ``PR - delta_r &lt;= 0``.</span>
+</span><span data-line="403"><span class="sd">        &quot;&quot;&quot;</span>
+</span><span data-line="404">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">delta_N</span> <span class="o">==</span> <span class="mf">0.0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">w_N</span> <span class="o">==</span> <span class="mf">1.0</span><span class="p">:</span>
+</span><span data-line="405">            <span class="n">rps_map</span> <span class="o">=</span> <span class="n">rps</span>
+</span><span data-line="406">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="407">            <span class="n">rps_map</span> <span class="o">=</span> <span class="n">ETA_OV_PEAK_RPS</span> <span class="o">+</span> <span class="p">(</span><span class="n">rps</span> <span class="o">-</span> <span class="n">ETA_OV_PEAK_RPS</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">delta_N</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">w_N</span>
+</span><span data-line="408">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">delta_r</span> <span class="o">==</span> <span class="mf">0.0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">w_r</span> <span class="o">==</span> <span class="mf">1.0</span><span class="p">:</span>
+</span><span data-line="409">            <span class="n">pr_map</span> <span class="o">=</span> <span class="n">pressure_ratio</span>
+</span><span data-line="410">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="411">            <span class="n">shifted</span> <span class="o">=</span> <span class="n">pressure_ratio</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">delta_r</span>
+</span><span data-line="412">            <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">shifted</span><span class="p">)</span> <span class="ow">and</span> <span class="n">shifted</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">):</span>
+</span><span data-line="413">                <span class="k">raise</span> <span class="n">InvalidCompressorEfficiency</span><span class="p">(</span>
+</span><span data-line="414">                    <span class="sa">f</span><span class="s2">&quot;pressure ratio </span><span class="si">{</span><span class="n">pressure_ratio</span><span class="si">!r}</span><span class="s2"> minus delta_r </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">delta_r</span><span class="si">!r}</span><span class="s2"> is not positive&quot;</span>
+</span><span data-line="415">                <span class="p">)</span>
+</span><span data-line="416">            <span class="n">pr_map</span> <span class="o">=</span> <span class="n">ETA_OV_PEAK_PR</span> <span class="o">*</span> <span class="p">(</span><span class="n">shifted</span> <span class="o">/</span> <span class="n">ETA_OV_PEAK_PR</span><span class="p">)</span> <span class="o">**</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">w_r</span><span class="p">)</span>
+</span><span data-line="417">        <span class="k">return</span> <span class="n">pr_map</span><span class="p">,</span> <span class="n">rps_map</span></div>
+
+</span><span data-line="418">
+<div class="viewcode-block" id="CompressorMapScale.eta_v">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale.eta_v">[docs]</a>
+</span><span data-line="419">    <span class="k">def</span><span class="w"> </span><span class="nf">eta_v</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pressure_ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">rps</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">T_evap_C</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="420"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Scaled volumetric efficiency (no range check).&quot;&quot;&quot;</span>
+</span><span data-line="421">        <span class="n">value</span> <span class="o">=</span> <span class="n">map_eta_v</span><span class="p">(</span><span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">rps</span><span class="p">,</span> <span class="n">T_evap_C</span><span class="p">)</span>
+</span><span data-line="422">        <span class="k">return</span> <span class="n">value</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">k_v</span> <span class="o">==</span> <span class="mf">1.0</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">k_v</span> <span class="o">*</span> <span class="n">value</span></div>
+
+</span><span data-line="423">
+<div class="viewcode-block" id="CompressorMapScale.eta_ov">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale.eta_ov">[docs]</a>
+</span><span data-line="424">    <span class="k">def</span><span class="w"> </span><span class="nf">eta_ov</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pressure_ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">rps</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">T_evap_C</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="425"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Scaled overall efficiency (no range check).&quot;&quot;&quot;</span>
+</span><span data-line="426">        <span class="n">pr_map</span><span class="p">,</span> <span class="n">rps_map</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">eta_ov_coordinates</span><span class="p">(</span><span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">rps</span><span class="p">)</span>
+</span><span data-line="427">        <span class="n">value</span> <span class="o">=</span> <span class="n">map_eta_ov</span><span class="p">(</span><span class="n">pr_map</span><span class="p">,</span> <span class="n">rps_map</span><span class="p">,</span> <span class="n">T_evap_C</span><span class="p">)</span>
+</span><span data-line="428">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">k_ov</span> <span class="o">==</span> <span class="mf">1.0</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">value</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
+</span><span data-line="429">            <span class="k">return</span> <span class="n">value</span>
+</span><span data-line="430">        <span class="c1"># 1/eta&#39; - 1 = k (1/eta - 1), written without the reciprocals</span>
+</span><span data-line="431">        <span class="k">return</span> <span class="n">value</span> <span class="o">/</span> <span class="p">(</span><span class="n">value</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">k_ov</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">value</span><span class="p">))</span></div>
+
+</span><span data-line="432">
+<div class="viewcode-block" id="CompressorMapScale.f_loss">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale.f_loss">[docs]</a>
+</span><span data-line="433">    <span class="k">def</span><span class="w"> </span><span class="nf">f_loss</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pressure_ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">rps</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="434"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Scaled heat-loss share (no range check).&quot;&quot;&quot;</span>
+</span><span data-line="435">        <span class="n">value</span> <span class="o">=</span> <span class="n">map_f_loss</span><span class="p">(</span><span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">rps</span><span class="p">)</span>
+</span><span data-line="436">        <span class="k">return</span> <span class="n">value</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">k_f</span> <span class="o">==</span> <span class="mf">1.0</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">k_f</span> <span class="o">*</span> <span class="n">value</span></div>
+
+</span><span data-line="437">
+<div class="viewcode-block" id="CompressorMapScale.evaluate">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale.evaluate">[docs]</a>
+</span><span data-line="438">    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pressure_ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">rps</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">T_evap_K</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CompressorEfficiencies</span><span class="p">:</span>
+</span><span data-line="439"><span class="w">        </span><span class="sd">&quot;&quot;&quot;The three quantities at ``(PR, N, T_e)``, range-checked (:func:`check_efficiencies`).&quot;&quot;&quot;</span>
+</span><span data-line="440">        <span class="n">T_evap_C</span> <span class="o">=</span> <span class="n">T_evap_K</span> <span class="o">-</span> <span class="mf">273.15</span>
+</span><span data-line="441">        <span class="k">return</span> <span class="n">check_efficiencies</span><span class="p">(</span>
+</span><span data-line="442">            <span class="bp">self</span><span class="o">.</span><span class="n">eta_v</span><span class="p">(</span><span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">rps</span><span class="p">,</span> <span class="n">T_evap_C</span><span class="p">),</span>
+</span><span data-line="443">            <span class="bp">self</span><span class="o">.</span><span class="n">eta_ov</span><span class="p">(</span><span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">rps</span><span class="p">,</span> <span class="n">T_evap_C</span><span class="p">),</span>
+</span><span data-line="444">            <span class="bp">self</span><span class="o">.</span><span class="n">f_loss</span><span class="p">(</span><span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">rps</span><span class="p">),</span>
+</span><span data-line="445">        <span class="p">)</span></div>
+
+</span><span data-line="446">
+<div class="viewcode-block" id="CompressorMapScale.extrapolated">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale.extrapolated">[docs]</a>
+</span><span data-line="447">    <span class="k">def</span><span class="w"> </span><span class="nf">extrapolated</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pressure_ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">rps</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">T_evap_C</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">rtol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="448"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Whether any of the three maps is read outside its fitting data at ``(PR, N[, T_e])``.</span>
+</span><span data-line="449">
+</span><span data-line="450"><span class="sd">        ``eta_v`` and ``f_loss`` are read at the point itself, ``eta_ov`` at its</span>
+</span><span data-line="451"><span class="sd">        transformed coordinates (:meth:`eta_ov_coordinates`). Without</span>
+</span><span data-line="452"><span class="sd">        ``T_evap_C`` only the speed range is checked. ``rtol`` accepts a point</span>
+</span><span data-line="453"><span class="sd">        that far outside, relatively.</span>
+</span><span data-line="454"><span class="sd">        &quot;&quot;&quot;</span>
+</span><span data-line="455">        <span class="k">if</span> <span class="ow">not</span> <span class="n">DOMAIN</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">rps</span><span class="p">,</span> <span class="n">T_evap_C</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="n">rtol</span><span class="p">):</span>
+</span><span data-line="456">            <span class="k">return</span> <span class="kc">True</span>
+</span><span data-line="457">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="458">            <span class="n">pr_map</span><span class="p">,</span> <span class="n">rps_map</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">eta_ov_coordinates</span><span class="p">(</span><span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">rps</span><span class="p">)</span>
+</span><span data-line="459">        <span class="k">except</span> <span class="n">InvalidCompressorEfficiency</span><span class="p">:</span>
+</span><span data-line="460">            <span class="k">return</span> <span class="kc">True</span>
+</span><span data-line="461">        <span class="k">if</span> <span class="p">(</span><span class="n">pr_map</span><span class="p">,</span> <span class="n">rps_map</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">rps</span><span class="p">):</span>
+</span><span data-line="462">            <span class="k">return</span> <span class="kc">False</span>
+</span><span data-line="463">        <span class="k">return</span> <span class="ow">not</span> <span class="n">DOMAIN</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="n">pr_map</span><span class="p">,</span> <span class="n">rps_map</span><span class="p">,</span> <span class="n">T_evap_C</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="n">rtol</span><span class="p">)</span></div>
+</div>
+
+</span><span data-line="464">
+</span><span data-line="465">
+</span><span data-line="466"><span class="c1">#: The default maps as they are.</span>
+</span><span data-line="467"><span class="n">IDENTITY_SCALE</span> <span class="o">=</span> <span class="n">CompressorMapScale</span><span class="p">()</span>
+</span><span data-line="468">
+</span><span data-line="469">
+<div class="viewcode-block" id="resolve_scale">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.resolve_scale">[docs]</a>
+</span><span data-line="470"><span class="k">def</span><span class="w"> </span><span class="nf">resolve_scale</span><span class="p">(</span><span class="n">scale</span><span class="p">:</span> <span class="n">CompressorMapScale</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CompressorMapScale</span><span class="p">:</span>
+</span><span data-line="471"><span class="w">    </span><span class="sd">&quot;&quot;&quot;``scale``, or the identity for ``None``; ``TypeError`` for anything else, a subclass included.&quot;&quot;&quot;</span>
+</span><span data-line="472">    <span class="k">if</span> <span class="n">scale</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="473">        <span class="k">return</span> <span class="n">IDENTITY_SCALE</span>
+</span><span data-line="474">    <span class="c1"># exactly the class: a subclass could replace the maps, which no model takes (#274)</span>
+</span><span data-line="475">    <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">scale</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">CompressorMapScale</span><span class="p">:</span>
+</span><span data-line="476">        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;compressor_scale must be a CompressorMapScale or None, got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">scale</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="477">    <span class="k">return</span> <span class="n">scale</span></div>
+
+</span><span data-line="478">
+</span><span data-line="479">
+<div class="viewcode-block" id="efficiency_extrapolated">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.efficiency_extrapolated">[docs]</a>
+</span><span data-line="480"><span class="k">def</span><span class="w"> </span><span class="nf">efficiency_extrapolated</span><span class="p">(</span>
+</span><span data-line="481">    <span class="n">scale</span><span class="p">:</span> <span class="n">CompressorMapScale</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">pressure_ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">rps</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">T_evap_C</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="482"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="483"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Whether the (scaled) maps are evaluated outside their fitting data at (PR, N[, T_e]).</span>
+</span><span data-line="484">
+</span><span data-line="485"><span class="sd">    For a result row use ``PR = P_ref_cmp_out / P_ref_cmp_in``, ``N = cmp_rpm /</span>
+</span><span data-line="486"><span class="sd">    60`` and ``T_e = T_ref_evap_sat``.</span>
+</span><span data-line="487"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="488">    <span class="k">return</span> <span class="n">resolve_scale</span><span class="p">(</span><span class="n">scale</span><span class="p">)</span><span class="o">.</span><span class="n">extrapolated</span><span class="p">(</span><span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">rps</span><span class="p">,</span> <span class="n">T_evap_C</span><span class="p">)</span></div>
+
+</span><span data-line="489">
+</span><span data-line="490">
+</span><span data-line="491"><span class="n">_F</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s2">&quot;_F&quot;</span><span class="p">,</span> <span class="n">bound</span><span class="o">=</span><span class="n">Callable</span><span class="p">)</span>
+</span><span data-line="492">
+</span><span data-line="493">
+<div class="viewcode-block" id="reject_invalid_efficiency">
+<a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.reject_invalid_efficiency">[docs]</a>
+</span><span data-line="494"><span class="k">def</span><span class="w"> </span><span class="nf">reject_invalid_efficiency</span><span class="p">(</span><span class="n">function</span><span class="p">:</span> <span class="n">_F</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">_F</span><span class="p">:</span>
+</span><span data-line="495"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Return an infeasible state (``None``) where a compressor quantity is out of range.&quot;&quot;&quot;</span>
+</span><span data-line="496">
+</span><span data-line="497">    <span class="nd">@wraps</span><span class="p">(</span><span class="n">function</span><span class="p">)</span>
+</span><span data-line="498">    <span class="k">def</span><span class="w"> </span><span class="nf">wrapped</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+</span><span data-line="499">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="500">            <span class="k">return</span> <span class="n">function</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span data-line="501">        <span class="k">except</span> <span class="n">InvalidCompressorEfficiency</span><span class="p">:</span>
+</span><span data-line="502">            <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="503">
+</span><span data-line="504">    <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="n">_F</span><span class="p">,</span> <span class="n">wrapped</span><span class="p">)</span></div>
+
+</span></pre></div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2025, betlab</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+  <iconify-icon icon="simple-icons:github"></iconify-icon>
+</a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../../_static/documentation_options.js?v=2caa9db7"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../../_static/togglebutton.js?v=b8b12719"></script>
+      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../../_static/shibuya.js?v=cac61aee"></script>
+      <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+      <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
+
+
+
+
+
+const initStyles = () => {
+    const defaultStyle = document.createElement('style');
+    defaultStyle.textContent = `pre.mermaid {
+    /* Same as .mermaid-container > pre */
+    display: block;
+    width: 100%;
+}
+
+pre.mermaid > svg {
+    /* Same as .mermaid-container > pre > svg */
+    height: 500px;
+    width: 100%;
+    max-width: 100% !important;
+}`;
+    document.head.appendChild(defaultStyle);
+
+    const fullscreenStyle = document.createElement('style');
+    fullscreenStyle.textContent = `.mermaid-container {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+}
+
+.mermaid-container > pre {
+    display: block;
+    width: 100%;
+}
+
+.mermaid-container > pre > svg {
+    height: 500px;
+    width: 100%;
+    max-width: 100% !important;
+}
+
+.mermaid-fullscreen-btn {
+    width: 28px;
+    height: 28px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid rgba(0, 0, 0, 0.3);
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    font-size: 14px;
+    line-height: 1;
+    padding: 0;
+    color: #333;
+}
+
+.mermaid-fullscreen-btn:hover {
+    opacity: 100% !important;
+    background: rgba(255, 255, 255, 1);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+    transform: scale(1.1);
+}
+
+.mermaid-fullscreen-btn.dark-theme {
+    background: rgba(50, 50, 50, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: #e0e0e0;
+}
+
+.mermaid-fullscreen-btn.dark-theme:hover {
+    background: rgba(60, 60, 60, 1);
+    box-shadow: 0 3px 10px rgba(255, 255, 255, 0.2);
+}
+
+.mermaid-fullscreen-modal {
+    display: none;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 95vw;
+    height: 100vh;
+    background: rgba(255, 255, 255, 0.98);
+    z-index: 9999;
+    padding: 20px;
+    overflow: auto;
+}
+
+.mermaid-fullscreen-modal.dark-theme {
+    background: rgba(0, 0, 0, 0.98);
+}
+
+.mermaid-fullscreen-modal.active {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mermaid-container-fullscreen {
+    position: relative;
+    width: 95vw;
+    height: 90vh;
+    max-width: 95vw;
+    max-height: 90vh;
+    background: white;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    overflow: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mermaid-container-fullscreen.dark-theme {
+    background: #1a1a1a;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+}
+
+.mermaid-container-fullscreen pre.mermaid {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mermaid-container-fullscreen .mermaid svg {
+    height: 100% !important;
+    width: 100% !important;
+    cursor: grab;
+}
+
+.mermaid-fullscreen-close {
+    position: fixed !important;
+    top: 20px !important;
+    right: 20px !important;
+    width: 40px;
+    height: 40px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid rgba(0, 0, 0, 0.2);
+    border-radius: 50%;
+    cursor: pointer;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    transition: all 0.2s;
+    font-size: 24px;
+    line-height: 1;
+    color: #333;
+}
+
+.mermaid-fullscreen-close:hover {
+    background: white;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    transform: scale(1.1);
+}
+
+.mermaid-fullscreen-close.dark-theme {
+    background: rgba(50, 50, 50, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #e0e0e0;
+}
+
+.mermaid-fullscreen-close.dark-theme:hover {
+    background: rgba(60, 60, 60, 1);
+    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);
+}
+
+.mermaid-fullscreen-modal .mermaid-fullscreen-btn {
+    display: none !important;
+}`;
+    document.head.appendChild(fullscreenStyle);
+}
+
+// Detect if page has dark background
+const isDarkTheme = () => {
+    // We use a set of heuristics:
+    // 1. Check for common dark mode classes or attributes
+    // 2. Check computed background color brightness
+    if (document.documentElement.classList.contains('dark') ||
+        document.documentElement.getAttribute('data-theme') === 'dark' ||
+        document.body.classList.contains('dark') ||
+        document.body.getAttribute('data-theme') === 'dark') {
+        // console.log("Dark theme detected via class/attribute");
+        return true;
+    }
+    if (document.documentElement.classList.contains('light') ||
+        document.documentElement.getAttribute('data-theme') === 'light' ||
+        document.body.classList.contains('light') ||
+        document.body.getAttribute('data-theme') === 'light') {
+        // console.log("Light theme detected via class/attribute");
+        return false;
+    }
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        // console.log("Dark theme detected via prefers-color-scheme");
+        return true;
+    }
+    const bgColor = window.getComputedStyle(document.body).backgroundColor;
+    const match = bgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)/);
+    if (match) {
+        const r = parseInt(match[1]);
+        const g = parseInt(match[2]);
+        const b = parseInt(match[3]);
+        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        // console.log("Background color brightness:", brightness);
+        return brightness < 128;
+    }
+    // console.log("No dark or light theme detected, defaulting to light theme");
+    return false;
+};
+
+let darkTheme = isDarkTheme();
+let modal = null;
+let modalContent = null;
+let previousScrollOffset = [window.scrollX, window.scrollY];
+
+const runMermaid = async (rerun) => {
+    console.log("Running mermaid diagrams, rerun =", rerun);
+    // clear all existing mermaid charts
+    let all_mermaids = document.querySelectorAll(".mermaid");
+
+    if (rerun) {
+        all_mermaids.forEach((el) => {
+            if(!el.hasAttribute("data-original-code")) {
+                // store original code
+                // console.log(`Storing original code for first run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+            if(el.getAttribute("data-processed") === "true") {
+                // remove and restore original
+                el.removeAttribute("data-processed");
+                // console.log(`Restoring original code for re-run: `, el.getAttribute('data-original-code'));
+                el.innerHTML = el.getAttribute('data-original-code');
+            } else {
+                // store original code
+                // console.log(`Storing original code for re-run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+        });
+        await mermaid.run();
+    }
+
+    all_mermaids = document.querySelectorAll(".mermaid");
+    const mermaids_processed = document.querySelectorAll(".mermaid[data-processed='true']");
+
+    if ("False" === "True") {
+        const mermaids_to_add_zoom = -1 === -1 ? all_mermaids.length : -1;
+        if(mermaids_to_add_zoom > 0) {
+            var svgs = d3.selectAll("");
+            if(all_mermaids.length !== mermaids_processed.length) {
+                setTimeout(() => runMermaid(false), 200);
+                return;
+            } else if(svgs.size() !== mermaids_to_add_zoom) {
+                setTimeout(() => runMermaid(false), 200);
+                return;
+            } else {
+                svgs.each(function() {
+                    var svg = d3.select(this);
+                    svg.html("<g class='wrapper'>" + svg.html() + "</g>");
+                    var inner = svg.select("g");
+                    var zoom = d3.zoom().on("zoom", function(event) {
+                        inner.attr("transform", event.transform);
+                    });
+                    svg.call(zoom);
+                });
+            }
+        }
+    } else if(all_mermaids.length !== mermaids_processed.length) {
+        // Wait for mermaid to process all diagrams
+        setTimeout(() => runMermaid(false), 200);
+        return;
+    }
+
+    // Stop here if not adding fullscreen capability
+    if ("True" !== "True") return;
+
+    if (modal !== null ) {
+        // Destroy existing modal
+        modal.remove();
+        modal = null;
+        modalContent = null;
+    }
+
+    modal = document.createElement('div');
+    modal.className = 'mermaid-fullscreen-modal' + (darkTheme ? ' dark-theme' : '');
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Fullscreen diagram viewer');
+    modal.innerHTML = `
+        <button class="mermaid-fullscreen-close${darkTheme ? ' dark-theme' : ''}" aria-label="Close fullscreen">✕</button>
+        <div class="mermaid-container-fullscreen${darkTheme ? ' dark-theme' : ''}"></div>
+    `;
+    document.body.appendChild(modal);
+
+    modalContent = modal.querySelector('.mermaid-container-fullscreen');
+    const closeBtn = modal.querySelector('.mermaid-fullscreen-close');
+
+    const closeModal = () => {
+        modal.classList.remove('active');
+        modalContent.innerHTML = '';
+        document.body.style.overflow = ''
+        window.scrollTo({left: previousScrollOffset[0], top: previousScrollOffset[1], behavior: 'instant'});
+    };
+
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('active')) {
+            closeModal();
+        }
+    });
+
+    document.querySelectorAll('.mermaid').forEach((mermaidDiv) => {
+        if (mermaidDiv.parentNode.classList.contains('mermaid-container') ||
+            mermaidDiv.closest('.mermaid-fullscreen-modal')) {
+            // Already processed, adjust button class if needed
+            const existingBtn = mermaidDiv.parentNode.querySelector('.mermaid-fullscreen-btn');
+            if (existingBtn) {
+                existingBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+            }
+            return;
+        }
+
+        const container = document.createElement('div');
+        container.className = 'mermaid-container';
+        mermaidDiv.parentNode.insertBefore(container, mermaidDiv);
+        container.appendChild(mermaidDiv);
+
+        const fullscreenBtn = document.createElement('button');
+        fullscreenBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+        fullscreenBtn.setAttribute('aria-label', 'View diagram in fullscreen');
+        fullscreenBtn.textContent = '⛶';
+        fullscreenBtn.style.opacity = '50%';
+
+        // Calculate dynamic position based on diagram's margin and padding
+        const diagramStyle = window.getComputedStyle(mermaidDiv);
+        const marginTop = parseFloat(diagramStyle.marginTop) || 0;
+        const marginRight = parseFloat(diagramStyle.marginRight) || 0;
+        const paddingTop = parseFloat(diagramStyle.paddingTop) || 0;
+        const paddingRight = parseFloat(diagramStyle.paddingRight) || 0;
+        fullscreenBtn.style.top = `${marginTop + paddingTop + 4}px`;
+        fullscreenBtn.style.right = `${marginRight + paddingRight + 4}px`;
+
+        fullscreenBtn.addEventListener('click', () => {
+            previousScrollOffset = [window.scroll, window.scrollY];
+            const clone = mermaidDiv.cloneNode(true);
+            modalContent.innerHTML = '';
+            modalContent.appendChild(clone);
+
+            const svg = clone.querySelector('svg');
+            if (svg) {
+                svg.removeAttribute('width');
+                svg.removeAttribute('height');
+                svg.style.width = '100%';
+                svg.style.height = 'auto';
+                svg.style.maxWidth = '100%';
+                svg.style.sdisplay = 'block';
+
+                if ("False" === "True") {
+                    setTimeout(() => {
+                        const g = svg.querySelector('g');
+                        if (g) {
+                            var svgD3 = d3.select(svg);
+                            svgD3.html("<g class='wrapper'>" + svgD3.html() + "</g>");
+                            var inner = svgD3.select("g");
+                            var zoom = d3.zoom().on("zoom", function(event) {
+                                inner.attr("transform", event.transform);
+                            });
+                            svgD3.call(zoom);
+                        }
+                    }, 100);
+                }
+            }
+
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        });
+        container.appendChild(fullscreenBtn);
+    });
+};
+
+const load = async () => {
+    initStyles();
+
+    await runMermaid(true);
+
+    const reRunIfThemeChanges = async () => {
+        const newDarkTheme = isDarkTheme();
+        if (newDarkTheme !== darkTheme) {
+            darkTheme = newDarkTheme;
+            console.log("Theme change detected, re-running mermaid with", darkTheme ? "dark" : "default", "theme");
+            await mermaid.initialize(
+                {...JSON.parse(
+                    `{"startOnLoad": false}`
+                ),
+                ...{ darkMode: darkTheme, theme: darkTheme ? 'dark' : 'default' },
+                }
+            );
+            await runMermaid(true);
+        }
+    };
+
+    // Update theme classes when theme changes
+    const themeObserver = new MutationObserver(reRunIfThemeChanges);
+    themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+    themeObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+};
+
+
+
+
+
+console.log("Initializing mermaid with", darkTheme ? "dark" : "default", "theme");
+mermaid.initialize(
+    {...JSON.parse(
+        `{"startOnLoad": false}`
+    ),
+    ...{ darkMode: darkTheme, theme: darkTheme ? 'dark' : 'default' },
+    }
+);
+
+window.addEventListener("load", load);
+window.runMermaid = runMermaid;</script>
+      <script defer="defer" src="../../_static/js/core/glossary.js?v=a0048c4a"></script>
+      <script defer="defer" src="../../_static/js/core/cmdk.js?v=907986a4"></script>
+      <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
+      <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
+      <script defer="defer" src="../../_static/js/core/global.js?v=4865e9a9"></script>
+      <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=a010399f"></script></body>
+</html>

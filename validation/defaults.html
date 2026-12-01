@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP decides a lot on your behalf. Hand it a capacity and a refrigerant and it produces heat-exchanger conductances, a compressor displacement, a rated air flow and the efficiency model of a compre..." />
 
-    <meta property="article:modified_time" content="2026-12-01T08:24:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-01T23:24:32+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -335,7 +335,7 @@ T_e −30.2 to 25.1 °C</p></td>
 <td><p>A value outside its range makes the point infeasible; nothing is clipped. Outside the data
 domain nothing is held or clamped: the maps are followed as they
 are, and the result row carries <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code></p></td>
-<td><p><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></p></td>
+<td><p><a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a></p></td>
 </tr>
 <tr class="row-even"><td><p>Compressor speed range</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">rps_min</span></code> 15 rev/s; <code class="docutils literal notranslate"><span class="pre">rps_max</span> <span class="pre">=</span> <span class="pre">max(120,</span> <span class="pre">1.5</span> <span class="pre">×</span> <span class="pre">rps_rated)</span></code></p></td>
@@ -1194,11 +1194,11 @@ can differ from the default by about ±23 %); a published airflow passed as
 <section id="compressor-efficiency">
 <h2>Compressor efficiency<a class="headerlink" href="#compressor-efficiency" title="Link to this heading">¶</a></h2>
 <p>The default compressor efficiencies are three maps of one compressor, version
-<code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code> (<code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code>): a
+<code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code> (<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>): a
 46 cm³/rev R290 scroll, measured at 134 operating points. The same maps serve
 every refrigerant and every compressor; the library has no compressor type to
 choose (#217). A particular machine is followed by calibrating the maps to its
-data (#90), not by a form of its own. This section says what the maps are,
+data (<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code>, #189), not by a form of its own. This section says what the maps are,
 what they were fitted to, how their axes were chosen and where they are weak.
 The authority for every statement is the archive,
 <code class="docutils literal notranslate"><span class="pre">validation/coefficients/ossorio-r290-2026-11-30/</span></code>, and its README.</p>
@@ -1246,7 +1246,7 @@ and inverter losses by what is measured outside the compressor.
 <code class="docutils literal notranslate"><span class="pre">E_cmp</span></code> is the power at the <strong>inverter input</strong>. There is no separate drive
 model (#217): the inverter loss is the one measured with this compressor. A
 model takes no efficiencies of its own; it can scale the maps
-(<code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>, a <code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code>:
+(<code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>, a <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a>:
 level factors for the three quantities and factors that move and stretch the
 <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> map about its peak). The heat-loss share is not tied to the
 overall efficiency: scaling one leaves the other (#275).</p>
@@ -1631,7 +1631,7 @@ checksum is running on identical bytes, and everything under
 shipped ones, version <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>. Their archive is
 <code class="docutils literal notranslate"><span class="pre">validation/coefficients/ossorio-r290-2026-11-30/</span></code>; the three commands
 under the <a class="reference internal" href="#summary">Summary</a> regenerate it and the constants of
-<code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code>. The models of the earlier releases — the
+<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>. The models of the earlier releases — the
 semi-empirical models of 2026-11-15, the quadratic fits of 2026-10-06 and
 the correlations of 2026-09-24 — are records under
 <code class="docutils literal notranslate"><span class="pre">validation/coefficients/</span></code> and are not in the library. The comparison in

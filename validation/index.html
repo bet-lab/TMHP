@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="A physics-based model is only useful if its first-principles answers land close to the real machines it is meant to describe. This page is that check. The harder question is whether it keeps landin..." />
 
-    <meta property="article:modified_time" content="2026-12-01T06:30:38+00:00" />
+    <meta property="article:modified_time" content="2026-12-01T23:24:32+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -155,6 +155,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#capacity">Capacity</a></li>
 <li><a class="reference internal" href="#cooling-and-latent-load">Cooling and latent load</a></li>
 <li><a class="reference internal" href="#indoor-coil-conductance">Indoor coil conductance</a></li>
+<li><a class="reference internal" href="#calibrated-parity">Calibrated parity</a></li>
 <li><a class="reference internal" href="#scope">Scope</a></li>
 <li><a class="reference internal" href="#reproduce">Reproduce</a></li>
 <li><a class="reference internal" href="#citations">Citations</a></li>
@@ -297,7 +298,8 @@ maps are read with every figure below:</p>
 of one 46 cm³/rev R290 scroll. Every unit runs on them, whatever its
 refrigerant and its compressor: the rotary and swing compressors of the set
 as much as its scrolls. A particular machine is followed by calibrating the
-maps (#90), which no figure on this page does.</p></li>
+maps (<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code>, #189), which no figure on this page
+does; <a class="reference internal" href="#validation-calibrated-parity"><span class="std std-ref">Calibrated parity</span></a> does it for the air-to-water units.</p></li>
 <li><p><strong>Outside their data they are followed as they are.</strong> The data cover 30 to
 110 rev/s and a hull in pressure ratio and evaporating temperature; outside
 it the result carries <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>.</p></li>
@@ -1392,6 +1394,136 @@ indoor fan below the published airflow. The coil of the model has one surface
 temperature, equal to the evaporating temperature, and the tables print no
 refrigerant temperature to test that with. The heating tables print nothing
 to solve a heating conductance from.</p>
+</section>
+<section id="calibrated-parity">
+<span id="validation-calibrated-parity"></span><h2>Calibrated parity<a class="headerlink" href="#calibrated-parity" title="Link to this heading">¶</a></h2>
+<p>Everything above runs the default maps unchanged. A particular machine is
+followed by calibrating the maps to its catalogue
+(<a class="reference internal" href="../models/ashpb.html#ashpb-compressor-calibration"><span class="std std-ref">Calibrating the compressor to a catalogue</span></a>, #189). <code class="docutils literal notranslate"><span class="pre">validation/calibration/run.py</span></code>
+fits <code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code>, with its defaults and the provisional
+adoption rule of #272, to each adopted air-to-water catalogue on the model the
+parity harness builds, and writes the records, a summary and the fixed figures
+of <a class="reference internal" href="../api/support/visualization.html#module-tmhp.compressor_plots" title="tmhp.compressor_plots"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_plots</span></code></a> to <code class="docutils literal notranslate"><span class="pre">validation/results/calibration/</span></code>. The
+tables print no discharge temperature and no speed, so only <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> and the
+shape factors are free; <code class="docutils literal notranslate"><span class="pre">k_v</span></code> and <code class="docutils literal notranslate"><span class="pre">k_f</span></code> are unidentified on every unit.</p>
+<div class="table-wrapper colwidths-given docutils container" id="id8">
+<table class="docutils align-default" id="id8">
+<caption><span class="caption-text">COP after calibration, on the rows the default maps solve (MAPE and bias in %, ln-RMSE cross-validated 5-fold)</span><a class="headerlink" href="#id8" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 24.0%" />
+<col style="width: 8.0%" />
+<col style="width: 9.0%" />
+<col style="width: 22.0%" />
+<col style="width: 13.0%" />
+<col style="width: 13.0%" />
+<col style="width: 11.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Unit</p></th>
+<th class="head"><p>Rows fitted</p></th>
+<th class="head"><p>Stage</p></th>
+<th class="head"><p>Adopted factors</p></th>
+<th class="head"><p>MAPE</p></th>
+<th class="head"><p>Bias</p></th>
+<th class="head"><p>CV ln-RMSE</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>WH-MXC09J3E8</p></td>
+<td><p>15/15</p></td>
+<td><p>L0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">k_ov</span></code> 0.587</p></td>
+<td><p>10.83 → 5.33</p></td>
+<td><p>-10.83 → +0.25</p></td>
+<td><p>0.134 → 0.074</p></td>
+</tr>
+<tr class="row-odd"><td><p>WH-MXC12J9E8</p></td>
+<td><p>15/15</p></td>
+<td><p>default</p></td>
+<td><p>–</p></td>
+<td><p>6.97 → 6.97</p></td>
+<td><p>-4.61 → -4.61</p></td>
+<td><p>0.091 → 0.091</p></td>
+</tr>
+<tr class="row-even"><td><p>WH-MXC16J9E8</p></td>
+<td><p>15/15</p></td>
+<td><p>L0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">k_ov</span></code> 1.202</p></td>
+<td><p>6.53 → 4.99</p></td>
+<td><p>+5.17 → +0.28</p></td>
+<td><p>0.078 → 0.065</p></td>
+</tr>
+<tr class="row-odd"><td><p>WH-UQ09HE8</p></td>
+<td><p>15/15</p></td>
+<td><p>L0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">k_ov</span></code> 0.655</p></td>
+<td><p>8.84 → 4.71</p></td>
+<td><p>-8.84 → +0.13</p></td>
+<td><p>0.110 → 0.066</p></td>
+</tr>
+<tr class="row-even"><td><p>WH-UQ12HE8</p></td>
+<td><p>15/15</p></td>
+<td><p>L0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">k_ov</span></code> 0.772</p></td>
+<td><p>5.53 → 3.61</p></td>
+<td><p>-5.53 → +0.03</p></td>
+<td><p>0.073 → 0.050</p></td>
+</tr>
+<tr class="row-odd"><td><p>WH-UQ16HE8</p></td>
+<td><p>18/18</p></td>
+<td><p>default</p></td>
+<td><p>–</p></td>
+<td><p>5.26 → 5.26</p></td>
+<td><p>-1.97 → -1.97</p></td>
+<td><p>0.064 → 0.064</p></td>
+</tr>
+<tr class="row-even"><td><p>WH-WXG09ME8</p></td>
+<td><p>15/15</p></td>
+<td><p>L0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">k_ov</span></code> 0.594</p></td>
+<td><p>11.58 → 6.57</p></td>
+<td><p>-10.71 → +0.21</p></td>
+<td><p>0.138 → 0.082</p></td>
+</tr>
+<tr class="row-odd"><td><p>WH-WXG12ME8</p></td>
+<td><p>15/15</p></td>
+<td><p>L0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">k_ov</span></code> 0.685</p></td>
+<td><p>7.91 → 3.44</p></td>
+<td><p>-7.91 → +0.04</p></td>
+<td><p>0.091 → 0.040</p></td>
+</tr>
+<tr class="row-even"><td><p>WH-WXG16ME8</p></td>
+<td><p>12/15</p></td>
+<td><p>M1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">k_ov</span></code> 0.776, <code class="docutils literal notranslate"><span class="pre">delta_N</span></code> +31.2 rev/s</p></td>
+<td><p>5.27 → 3.76</p></td>
+<td><p>-3.43 → +0.14</p></td>
+<td><p>0.064 → 0.046</p></td>
+</tr>
+<tr class="row-odd"><td><p>Samsung EHS Mono HT Quiet R32 14 kW</p></td>
+<td><p>10/15</p></td>
+<td><p>L0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">k_ov</span></code> 0.540</p></td>
+<td><p>11.93 → 5.03</p></td>
+<td><p>-11.93 → +0.25</p></td>
+<td><p>0.146 → 0.066</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Pooled over the 145 fitted rows, MAPE falls from 7.93 to 5.00 % and the bias
+from −5.83 to −0.60 %; the cross-validated ln-RMSE from 0.101 to 0.066. The
+MAPE and bias are of the fit to all rows of a unit; the cross-validated value
+is the one that judges a stage. Eight units adopt the level <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> alone;
+WH-WXG16ME8 adopts a shift of the peak speed as well; WH-MXC12J9E8 and
+WH-UQ16HE8 keep the default maps (cross-validated gain below 10 %). Shift
+stages are mostly refused because <code class="docutils literal notranslate"><span class="pre">delta_N</span></code> runs to its bound or gains
+little: a heating table of 15 rows at a few duties locates the level of
+<code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> well and its shape hardly. The air-to-air catalogues are not
+calibrated here (their adapter is #193). The rows a unit’s default model does
+not solve (a published duty above its ceiling) are left out, as in the parity
+tables.</p>
 </section>
 <section id="scope">
 <h2>Scope<a class="headerlink" href="#scope" title="Link to this heading">¶</a></h2>

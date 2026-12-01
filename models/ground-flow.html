@@ -250,7 +250,7 @@ rated capacity. The rounded default requires equipment-specific calibration.
 Longo’s DOI 10.1016/j.expthermflusci.2008.09.004 supports only qualitative
 mass-flux dependence of plate-HX condensation, not the capacity coefficient.</p>
 <p>GSHP takes its compressor from the default maps, like every family
-(<code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code>). The volumetric efficiency sets speed
+(<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>). The volumetric efficiency sets speed
 through <code class="docutils literal notranslate"><span class="pre">m_dot</span> <span class="pre">=</span> <span class="pre">eta_v</span> <span class="pre">*</span> <span class="pre">displacement</span> <span class="pre">*</span> <span class="pre">speed</span> <span class="pre">*</span> <span class="pre">suction_density</span></code>. The
 electrical compressor input is <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">=</span> <span class="pre">m_dot</span> <span class="pre">(h_2s</span> <span class="pre">-</span> <span class="pre">h_1)</span> <span class="pre">/</span> <span class="pre">eta_ov</span></code>;
 refrigerant heat balances use the gas’s enthalpy rise <code class="docutils literal notranslate"><span class="pre">E_cmp_ref</span></code>, and the

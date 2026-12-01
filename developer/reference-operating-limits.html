@@ -369,7 +369,7 @@ an identical actual operating point across control strategies.</p>
 <section id="compressor-efficiency-baseline-and-speed">
 <h2>Compressor efficiency baseline and speed<a class="headerlink" href="#compressor-efficiency-baseline-and-speed" title="Link to this heading">¶</a></h2>
 <p>All five heat-pump models close the compressor with three quantities of the
-default maps of <code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code> (coefficient set
+default maps of <a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a> (coefficient set
 <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>: one R290 scroll, the same maps for every
 refrigerant and compressor): the volumetric efficiency <code class="docutils literal notranslate"><span class="pre">eta_v</span></code>, the overall
 efficiency <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> and the heat-loss share <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> (#274):</p>
@@ -385,7 +385,7 @@ isentropic or electromechanical efficiency is defined: the discharge enthalpy
 follows from the energy balance, and it may lie below the isentropic one when
 the heat loss is large. A model takes no efficiencies of its own; its only
 compressor input is <code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>, a
-<code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency.CompressorMapScale</span></code> of level factors
+<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency.CompressorMapScale</span></code></a> of level factors
 (<code class="docutils literal notranslate"><span class="pre">k_v</span></code>, <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>, <code class="docutils literal notranslate"><span class="pre">k_f</span></code>) and shape factors of the <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map
 (<code class="docutils literal notranslate"><span class="pre">delta_N</span></code>, <code class="docutils literal notranslate"><span class="pre">w_N</span></code>, <code class="docutils literal notranslate"><span class="pre">delta_r</span></code>, <code class="docutils literal notranslate"><span class="pre">w_r</span></code>). Every evaluated quantity must
 lie in its range – <code class="docutils literal notranslate"><span class="pre">eta_v</span> <span class="pre">&gt;</span> <span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;</span> <span class="pre">eta_ov</span> <span class="pre">&lt;=</span> <span class="pre">1</span></code>, <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;=</span> <span class="pre">f_loss</span> <span class="pre">&lt;</span> <span class="pre">1</span></code>
@@ -398,7 +398,7 @@ refrigerant flow remain available. The reference solve does not change
 <code class="docutils literal notranslate"><span class="pre">rps_min</span></code>; an omitted <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> is derived from the rated speed it finds
 (see the operating envelope below).</p>
 <p>The maps carry the domain of their fitting data (a
-<code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency.MapDomain</span></code>: the speeds 30–110 rev/s and the
+<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.MapDomain" title="tmhp.compressor_efficiency.MapDomain"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency.MapDomain</span></code></a>: the speeds 30–110 rev/s and the
 convex hull of the measured points in pressure ratio and evaporating
 temperature). Outside it the maps are followed as they are – nothing is held,
 clamped or refused there – and <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated(scale,</span> <span class="pre">PR,</span> <span class="pre">rps,</span>

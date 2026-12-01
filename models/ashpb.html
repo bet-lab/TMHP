@@ -34,7 +34,7 @@
 refrigerant loop, hot-water tank, and mixing valve." />
 <meta name="description" content="The ASHPB family pairs the shared refrigerant cycle with an outdoor-coil source side and a DHW tank sink side. This is the validated reference example used by the Getting Started flow. Overview: so..." />
 
-    <meta property="article:modified_time" content="2026-12-01T08:24:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-01T23:24:32+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -157,7 +157,10 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li><a class="reference internal" href="#steady-state-below-the-minimum-capacity">Steady state below the minimum capacity</a></li>
 <li><a class="reference internal" href="#frost-and-defrost">Frost and defrost</a></li>
-<li><a class="reference internal" href="#default-compressor-efficiencies">Default compressor efficiencies</a></li>
+<li><a class="reference internal" href="#default-compressor-efficiencies">Default compressor efficiencies</a><ul>
+<li><a class="reference internal" href="#calibrating-the-compressor-to-a-catalogue">Calibrating the compressor to a catalogue</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#source-side-mechanics">Source-side mechanics</a></li>
 <li><a class="reference internal" href="#sink-side-mechanics">Sink-side mechanics</a></li>
 <li><a class="reference internal" href="#composed-variants">Composed variants</a><ul>
@@ -811,7 +814,7 @@ load, and it inherits the EnergyPlus fixed loss in air too dry to frost
 <section id="default-compressor-efficiencies">
 <h2>Default compressor efficiencies<a class="headerlink" href="#default-compressor-efficiencies" title="Link to this heading">¶</a></h2>
 <p>A bare <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> takes its compressor from the default maps
-of <code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code> (coefficient set
+of <a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a> (coefficient set
 <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>): the volumetric efficiency <code class="docutils literal notranslate"><span class="pre">eta_v</span></code> sets the
 mass flow, the overall efficiency <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> the electrical input
 <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">=</span> <span class="pre">m_dot</span> <span class="pre">(h_2s</span> <span class="pre">-</span> <span class="pre">h_1)</span> <span class="pre">/</span> <span class="pre">eta_ov</span></code>, and the heat-loss share <code class="docutils literal notranslate"><span class="pre">f_loss</span></code>
@@ -847,7 +850,7 @@ when there is none (see <a class="reference internal" href="../developer/referen
 </div>
 <p>A model takes no efficiencies of its own. The maps are followed for a target
 machine by scaling them: <code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code> takes a
-<code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code> with level factors for
+<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a> with level factors for
 the three quantities (<code class="docutils literal notranslate"><span class="pre">k_v</span></code>, <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>, <code class="docutils literal notranslate"><span class="pre">k_f</span></code>) and shape factors that move
 and stretch the <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map about its peak (<code class="docutils literal notranslate"><span class="pre">delta_N</span></code>, <code class="docutils literal notranslate"><span class="pre">w_N</span></code>,
 <code class="docutils literal notranslate"><span class="pre">delta_r</span></code>, <code class="docutils literal notranslate"><span class="pre">w_r</span></code>); <code class="docutils literal notranslate"><span class="pre">model.plot_compressor_map()</span></code> draws the scaled map
@@ -855,6 +858,104 @@ against the default. The earlier default models – the semi-empirical models
 of 2026-11-15, the quadratic map of 2026-10-06 and the correlations before it
 – are no longer in the library; their archives are kept in
 <code class="docutils literal notranslate"><span class="pre">validation/coefficients/</span></code> (<code class="docutils literal notranslate"><span class="pre">README.md</span></code>).</p>
+<section id="calibrating-the-compressor-to-a-catalogue">
+<span id="ashpb-compressor-calibration"></span><h3>Calibrating the compressor to a catalogue<a class="headerlink" href="#calibrating-the-compressor-to-a-catalogue" title="Link to this heading">¶</a></h3>
+<p><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code> finds the scale that makes a model follow a
+product’s published operating points (#189). Give it a function that builds
+the model for a scale, and the catalogue as a table:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+</span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">,</span> <span class="n">calibrate_compressor</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="k">def</span><span class="w"> </span><span class="nf">make_model</span><span class="p">(</span><span class="n">scale</span><span class="p">):</span>
+</span><span data-line="5">    <span class="k">return</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R32&quot;</span><span class="p">,</span> <span class="n">hp_capacity</span><span class="o">=</span><span class="mf">9000.0</span><span class="p">,</span> <span class="n">V_cmp_ref</span><span class="o">=</span><span class="mf">42e-6</span><span class="p">,</span> <span class="n">compressor_scale</span><span class="o">=</span><span class="n">scale</span><span class="p">)</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">&quot;catalogue.csv&quot;</span><span class="p">)</span>  <span class="c1"># outdoor air, leaving water, heating duty [W], COP</span>
+</span><span data-line="8"><span class="n">cal</span> <span class="o">=</span> <span class="n">calibrate_compressor</span><span class="p">(</span><span class="n">make_model</span><span class="p">,</span> <span class="n">table</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;T0&quot;</span><span class="p">:</span> <span class="s2">&quot;air_C&quot;</span><span class="p">,</span> <span class="s2">&quot;T_w_out&quot;</span><span class="p">:</span> <span class="s2">&quot;water_C&quot;</span><span class="p">,</span> <span class="s2">&quot;Q&quot;</span><span class="p">:</span> <span class="s2">&quot;Q_W&quot;</span><span class="p">,</span> <span class="s2">&quot;cop&quot;</span><span class="p">:</span> <span class="s2">&quot;COP&quot;</span><span class="p">})</span>
+</span><span data-line="9"><span class="n">model</span> <span class="o">=</span> <span class="n">make_model</span><span class="p">(</span><span class="n">cal</span><span class="o">.</span><span class="n">scale</span><span class="p">)</span>          <span class="c1"># the calibrated machine</span>
+</span><span data-line="10"><span class="nb">print</span><span class="p">(</span><span class="n">cal</span><span class="o">.</span><span class="n">adopted_stage</span><span class="p">,</span> <span class="n">cal</span><span class="o">.</span><span class="n">scale</span><span class="p">)</span>
+</span><span data-line="11"><span class="n">cal</span><span class="o">.</span><span class="n">plot_parity</span><span class="p">();</span> <span class="n">cal</span><span class="o">.</span><span class="n">plot_stages</span><span class="p">();</span> <span class="n">cal</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">&quot;eta_ov&quot;</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>Each row is solved with <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> at the EN 14511 water boundary –
+the water enters the standard’s rise below the leaving temperature, at the
+flow that carries the published duty – as the validation harness and the
+EnergyPlus plugin do. <code class="docutils literal notranslate"><span class="pre">table=&quot;duty&quot;</span></code> (the default) reads rows at a published
+duty; <code class="docutils literal notranslate"><span class="pre">table=&quot;max_capacity&quot;</span></code> reads a maximum-capacity table, whose rows the
+model must reach at its ceiling. A published discharge temperature
+(<code class="docutils literal notranslate"><span class="pre">T_dis</span></code>) and compressor speed (<code class="docutils literal notranslate"><span class="pre">rps</span></code>) are used when the table has them.</p>
+<p>The factors are fitted in nested stages, each refitting all its free factors
+and judged against the last adopted one:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 10.0%" />
+<col style="width: 40.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Stage</p></th>
+<th class="head"><p>Free factors</p></th>
+<th class="head"><p>Free only when</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>L0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">k_ov</span></code> (and <code class="docutils literal notranslate"><span class="pre">k_v</span></code>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">k_v</span></code>: the table gives the speed, or is a maximum-capacity table</p></td>
+</tr>
+<tr class="row-odd"><td><p>L1</p></td>
+<td><ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">k_f</span></code></p></li>
+</ul>
+</td>
+<td><p>the table gives the discharge temperature (a heating COP sees
+<code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> and <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> together)</p></td>
+</tr>
+<tr class="row-even"><td><p>M1, M2</p></td>
+<td><ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">delta_N</span></code>, then + <code class="docutils literal notranslate"><span class="pre">w_N</span></code></p></li>
+</ul>
+</td>
+<td></td>
+</tr>
+<tr class="row-odd"><td><p>M3</p></td>
+<td><ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">delta_r</span></code>, <code class="docutils literal notranslate"><span class="pre">w_r</span></code></p></li>
+</ul>
+</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A stage is adopted when its 5-fold cross-validated RMSE of
+<code class="docutils literal notranslate"><span class="pre">ln(COP_model</span> <span class="pre">/</span> <span class="pre">COP_catalogue)</span></code> drops by at least 10 % against the last
+adopted stage, each new factor’s 95 % interval excludes its identity, no two
+free factors correlate beyond <code class="docutils literal notranslate"><span class="pre">|rho|</span> <span class="pre">=</span> <span class="pre">0.95</span></code>, and no new factor rests on its
+search bound (<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.AdoptionRule" title="tmhp.compressor_calibration.AdoptionRule"><code class="xref py py-class docutils literal notranslate"><span class="pre">AdoptionRule</span></code></a>). <strong>The rule
+is provisional</strong> until the adoption rule of #272 is settled. The interval is
+the linearised one at the optimum (Student t on the residual degrees of
+freedom); read it as how flat the error valley is, not as a probability,
+since a catalogue’s residuals are mostly the model’s systematic gap. A factor
+the table cannot locate stays at its identity and is reported
+<code class="docutils literal notranslate"><span class="pre">&quot;unidentified&quot;</span></code>; one fitted in a stage that was not adopted is reported
+<code class="docutils literal notranslate"><span class="pre">&quot;not_adopted&quot;</span></code> with its estimate. Rows the default model cannot solve (a
+duty above its ceiling, a duty it meets only by cycling) are left out before
+the fit and listed in <code class="docutils literal notranslate"><span class="pre">cal.excluded</span></code>; a row a candidate cannot solve counts
+with a fixed residual (<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.FAIL_RESIDUAL" title="tmhp.compressor_calibration.FAIL_RESIDUAL"><code class="xref py py-data docutils literal notranslate"><span class="pre">FAIL_RESIDUAL</span></code></a>).
+Diagnostics – a discharge below the isentropic one with the shell loss it
+implies, maps read outside their data – are reported per row and never
+reject a row or a candidate.</p>
+<p><code class="docutils literal notranslate"><span class="pre">cal.to_dict()</span></code> is a JSON-safe record and
+<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.CompressorCalibration.from_dict" title="tmhp.compressor_calibration.CompressorCalibration.from_dict"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_dict()</span></code></a> reads it
+back; a record fitted on other default maps (another
+<code class="docutils literal notranslate"><span class="pre">COEFFICIENT_VERSION</span></code>) is refused, since the same factors on other maps
+describe another machine. Limitation: <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> and <code class="docutils literal notranslate"><span class="pre">k_f</span></code> move
+independently, so the shell heat loss is not tied to the overall efficiency
+(#275). The air-to-air models (<a class="reference internal" href="ashp.html"><span class="doc">Air-source heat pump (ASHP — space conditioning)</span></a>) have no catalogue adapter yet
+(#193). The calibrated parity of the air-to-water catalogues is in
+<a class="reference internal" href="../validation/index.html#validation-calibrated-parity"><span class="std std-ref">Calibrated parity</span></a>.</p>
+</section>
 </section>
 <section id="source-side-mechanics">
 <h2>Source-side mechanics<a class="headerlink" href="#source-side-mechanics" title="Link to this heading">¶</a></h2>
@@ -1324,7 +1425,7 @@ integrated model, its physical calculations represent the behavior of:</p>
 Evaluates thermodynamic states using CoolProp, enforcing superheat/subcool margins.</p></li>
 <li><p><strong>Heat Pump Compressor:</strong>
 Models the compressor with three quantities of the default maps
-(<code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code>, scaled by <code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>): the
+(<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>, scaled by <code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>): the
 volumetric efficiency <code class="docutils literal notranslate"><span class="pre">eta_v</span></code> sets the mass flow, the overall efficiency
 <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> the power <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">=</span> <span class="pre">m_dot</span> <span class="pre">(h_2s</span> <span class="pre">-</span> <span class="pre">h_1)</span> <span class="pre">/</span> <span class="pre">eta_ov</span></code>, and the heat-loss
 share <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> the shell loss <code class="docutils literal notranslate"><span class="pre">Q_cmp_loss</span> <span class="pre">=</span> <span class="pre">f_loss</span> <span class="pre">E_cmp</span></code>; the discharge
@@ -1386,7 +1487,7 @@ rated circulation flow (<code class="docutils literal notranslate"><span class="
 default) and the outdoor coil as an evaporator at its rated airflow,
 recorded in <code class="docutils literal notranslate"><span class="pre">default_input_estimates</span></code>.</p>
 <p>Unless explicitly injected, compressor efficiencies are the default
-maps of <code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code>, evaluated at the pressure
+maps of <a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>, evaluated at the pressure
 ratio, the shaft speed in rev/s and the evaporating temperature. A scalar or a callable given for one replaces that model.</p>
 <p><strong>Below the minimum capacity.</strong> <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> reports a request below
 what the compressor delivers at <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> as the mean of on/off cycling
@@ -1493,7 +1594,7 @@ is its mean over frosting and defrost.</p>
 <li><p><strong>A_cross_ou</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>eta_ou_fan_design</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>vsd_coeffs_ou</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>compressor_scale</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>compressor_scale</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>rps_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>m_dot_ref_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>rated_condition</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>] | <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.reference_state.RatingCondition" title="tmhp.reference_state.RatingCondition"><code class="xref py py-class docutils literal notranslate"><span class="pre">RatingCondition</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
@@ -1568,7 +1669,7 @@ is its mean over frosting and defrost.</p>
 <li><p><strong>A_cross_ou</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>eta_ou_fan_design</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>vsd_coeffs_ou</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>compressor_scale</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>compressor_scale</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>rps_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>m_dot_ref_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>rated_condition</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>] | <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.reference_state.RatingCondition" title="tmhp.reference_state.RatingCondition"><code class="xref py py-class docutils literal notranslate"><span class="pre">RatingCondition</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>

@@ -244,3 +244,21 @@ def test_the_fixed_figures_draw_a_calibration() -> None:
     for fig in (cal.plot_stages(), cal.plot_parity(), cal.plot_map("eta_ov")):
         assert fig.axes
         plt.close(fig)
+
+
+def test_the_committed_calibration_study_reads_back_on_the_present_maps() -> None:
+    """validation/results/calibration: each record is of the present default maps, and its default predictions
+    are the parity results of the same rows (rerun with ``python -m validation.calibration.run``)."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "validation" / "results"
+    summary = pd.read_csv(root / "calibration" / "summary.csv")
+    assert len(summary) == 10
+    for slug in summary["slug"]:
+        cal = CompressorCalibration.from_dict(json.loads((root / "calibration" / f"{slug}.json").read_text()))
+        parity = pd.read_csv(root / f"{slug}.csv")
+        ours = cal.points["cop_default"].to_numpy(float)
+        theirs = parity["cop_pred"].to_numpy(float)
+        assert (np.isfinite(ours) == np.isfinite(theirs)).all(), slug
+        np.testing.assert_allclose(ours[np.isfinite(ours)], theirs[np.isfinite(theirs)], rtol=1e-12, err_msg=slug)
+        assert cal.adopted_stage == summary.set_index("slug").loc[slug, "adopted_stage"]

@@ -262,3 +262,7 @@ def test_the_committed_calibration_study_reads_back_on_the_present_maps() -> Non
         assert (np.isfinite(ours) == np.isfinite(theirs)).all(), slug
         np.testing.assert_allclose(ours[np.isfinite(ours)], theirs[np.isfinite(theirs)], rtol=1e-12, err_msg=slug)
         assert cal.adopted_stage == summary.set_index("slug").loc[slug, "adopted_stage"]
+    page = (root.parents[1] / "docs" / "source" / "validation" / "index.rst").read_text(encoding="utf-8")
+    for _, r in summary.iterrows():  # the docs table prints the summary
+        assert f"{r.default_mape_pct:.2f} → {r.cal_mape_pct:.2f}" in page, r.slug
+        assert f"{r.default_cv_ln_rmse:.3f} → {r.cal_cv_ln_rmse:.3f}" in page, r.slug

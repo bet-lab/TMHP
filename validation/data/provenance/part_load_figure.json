@@ -112,8 +112,8 @@
   "validation/data/part_load_figure/sweep.csv",
   "validation/data/part_load_figure/trajectory.csv"
  ],
- "coefficient_version": "ossorio-r290-te-2026-11-21",
- "git_head": "9f2f3391a15777861f0a9823f69ee2f5cd1a93e2",
+ "coefficient_version": "ossorio-r290-2026-11-30",
+ "git_head": "458f46d00b7cb6f35347d8812c2044631ffbdb3f",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -123,10 +123,10 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "16a4a987a6b1e31f05973a514fd7bb819ae49e83",
+ "src_tmhp_tree": "e6a39afc6dcd02695d97f377be8e7ed9bec05394",
  "validation_parity_tree": "1018184edb56360bb48c2b06daf283ae5a7c5b65",
- "python": "3.14.7",
+ "python": "3.11.15",
  "coolprop": "7.2.0",
- "platform": "Darwin-arm64",
- "run_at": "2026-11-23T12:31:21+00:00"
+ "platform": "Linux-x86_64",
+ "run_at": "2026-12-01T05:28:23+00:00"
 }

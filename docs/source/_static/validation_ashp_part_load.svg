@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="481.68pt" height="202.32pt" viewBox="0 0 481.68 202.32" xmlns="http://www.w3.org/2000/svg" version="1.1">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="481.889764pt" height="202.393701pt" viewBox="0 0 481.889764 202.393701" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <metadata>
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
@@ -20,28 +20,28 @@
  </defs>
  <g id="figure_1">
   <g id="patch_1">
-   <path d="M 0 202.32 
-L 481.68 202.32 
-L 481.68 0 
+   <path d="M 0 202.393701 
+L 481.889764 202.393701 
+L 481.889764 0 
 L 0 0 
 z
 " style="fill: #ffffff"/>
   </g>
   <g id="axes_1">
    <g id="patch_2">
-    <path d="M 29.5536 171.9936 
-L 230.046341 171.9936 
-L 230.046341 16.7964 
-L 29.5536 16.7964 
+    <path d="M 29.437795 172.065827 
+L 230.160483 172.065827 
+L 230.160483 17.007874 
+L 29.437795 17.007874 
 z
 " style="fill: #ffffff"/>
    </g>
    <g id="matplotlib.axis_1">
     <g id="xtick_1">
      <g id="line2d_1">
-      <path d="M 29.5536 171.9936 
-L 29.5536 16.7964 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 29.437795 172.065827 
+L 29.437795 17.007874 
+" clip-path="url(#p0864186070)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_2">
       <defs>
@@ -50,98 +50,98 @@ L 0 2
 " style="stroke: #000000; stroke-width: 0.3"/>
       </defs>
       <g>
-       <use xlink:href="#m2466767bb7" x="29.5536" y="171.9936" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m2466767bb7" x="29.437795" y="172.065827" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_1">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="29.5536" y="183.7936" transform="rotate(-0 29.5536 183.7936)">0.0</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="29.437795" y="183.865827" transform="rotate(-0 29.437795 183.865827)">0.0</text>
      </g>
     </g>
     <g id="xtick_2">
      <g id="line2d_3">
-      <path d="M 68.865902 171.9936 
-L 68.865902 16.7964 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 68.795185 172.065827 
+L 68.795185 17.007874 
+" clip-path="url(#p0864186070)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_4">
       <g>
-       <use xlink:href="#m2466767bb7" x="68.865902" y="171.9936" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m2466767bb7" x="68.795185" y="172.065827" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_2">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="68.865902" y="183.7936" transform="rotate(-0 68.865902 183.7936)">0.2</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="68.795185" y="183.865827" transform="rotate(-0 68.795185 183.865827)">0.2</text>
      </g>
     </g>
     <g id="xtick_3">
      <g id="line2d_5">
-      <path d="M 108.178204 171.9936 
-L 108.178204 16.7964 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 108.152575 172.065827 
+L 108.152575 17.007874 
+" clip-path="url(#p0864186070)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_6">
       <g>
-       <use xlink:href="#m2466767bb7" x="108.178204" y="171.9936" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m2466767bb7" x="108.152575" y="172.065827" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_3">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="108.178204" y="183.7936" transform="rotate(-0 108.178204 183.7936)">0.4</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="108.152575" y="183.865827" transform="rotate(-0 108.152575 183.865827)">0.4</text>
      </g>
     </g>
     <g id="xtick_4">
      <g id="line2d_7">
-      <path d="M 147.490506 171.9936 
-L 147.490506 16.7964 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 147.509964 172.065827 
+L 147.509964 17.007874 
+" clip-path="url(#p0864186070)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_8">
       <g>
-       <use xlink:href="#m2466767bb7" x="147.490506" y="171.9936" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m2466767bb7" x="147.509964" y="172.065827" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_4">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="147.490506" y="183.7936" transform="rotate(-0 147.490506 183.7936)">0.6</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="147.509964" y="183.865827" transform="rotate(-0 147.509964 183.865827)">0.6</text>
      </g>
     </g>
     <g id="xtick_5">
      <g id="line2d_9">
-      <path d="M 186.802809 171.9936 
-L 186.802809 16.7964 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 186.867354 172.065827 
+L 186.867354 17.007874 
+" clip-path="url(#p0864186070)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_10">
       <g>
-       <use xlink:href="#m2466767bb7" x="186.802809" y="171.9936" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m2466767bb7" x="186.867354" y="172.065827" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_5">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="186.802809" y="183.7936" transform="rotate(-0 186.802809 183.7936)">0.8</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="186.867354" y="183.865827" transform="rotate(-0 186.867354 183.865827)">0.8</text>
      </g>
     </g>
     <g id="xtick_6">
      <g id="line2d_11">
-      <path d="M 226.115111 171.9936 
-L 226.115111 16.7964 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 226.224744 172.065827 
+L 226.224744 17.007874 
+" clip-path="url(#p0864186070)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_12">
       <g>
-       <use xlink:href="#m2466767bb7" x="226.115111" y="171.9936" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m2466767bb7" x="226.224744" y="172.065827" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_6">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="226.115111" y="183.7936" transform="rotate(-0 226.115111 183.7936)">1.0</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="226.224744" y="183.865827" transform="rotate(-0 226.224744 183.865827)">1.0</text>
      </g>
     </g>
     <g id="text_7">
-     <text style="font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="129.799971" y="196.2936" transform="rotate(-0 129.799971 196.2936)">Coil duty (refrigerant side), share of maximum [-]</text>
+     <text style="font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="129.799139" y="196.365827" transform="rotate(-0 129.799139 196.365827)">Coil duty (refrigerant side), share of maximum [-]</text>
     </g>
    </g>
    <g id="matplotlib.axis_2">
     <g id="ytick_1">
      <g id="line2d_13">
-      <path d="M 29.5536 171.9936 
-L 230.046341 171.9936 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 29.437795 172.065827 
+L 230.160483 172.065827 
+" clip-path="url(#p0864186070)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_14">
       <defs>
@@ -150,259 +150,258 @@ L -2 0
 " style="stroke: #000000; stroke-width: 0.3"/>
       </defs>
       <g>
-       <use xlink:href="#m8ab1dd91d5" x="29.5536" y="171.9936" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m8ab1dd91d5" x="29.437795" y="172.065827" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_8">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="26.5536" y="174.9936" transform="rotate(-0 26.5536 174.9936)">0</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="26.437795" y="175.065827" transform="rotate(-0 26.437795 175.065827)">0</text>
      </g>
     </g>
     <g id="ytick_2">
      <g id="line2d_15">
-      <path d="M 29.5536 133.1943 
-L 230.046341 133.1943 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 29.437795 133.301339 
+L 230.160483 133.301339 
+" clip-path="url(#p0864186070)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_16">
       <g>
-       <use xlink:href="#m8ab1dd91d5" x="29.5536" y="133.1943" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m8ab1dd91d5" x="29.437795" y="133.301339" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_9">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="26.5536" y="136.1943" transform="rotate(-0 26.5536 136.1943)">2</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="26.437795" y="136.301339" transform="rotate(-0 26.437795 136.301339)">2</text>
      </g>
     </g>
     <g id="ytick_3">
      <g id="line2d_17">
-      <path d="M 29.5536 94.395 
-L 230.046341 94.395 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 29.437795 94.53685 
+L 230.160483 94.53685 
+" clip-path="url(#p0864186070)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_18">
       <g>
-       <use xlink:href="#m8ab1dd91d5" x="29.5536" y="94.395" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m8ab1dd91d5" x="29.437795" y="94.53685" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_10">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="26.5536" y="97.395" transform="rotate(-0 26.5536 97.395)">4</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="26.437795" y="97.53685" transform="rotate(-0 26.437795 97.53685)">4</text>
      </g>
     </g>
     <g id="ytick_4">
      <g id="line2d_19">
-      <path d="M 29.5536 55.5957 
-L 230.046341 55.5957 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 29.437795 55.772362 
+L 230.160483 55.772362 
+" clip-path="url(#p0864186070)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_20">
       <g>
-       <use xlink:href="#m8ab1dd91d5" x="29.5536" y="55.5957" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m8ab1dd91d5" x="29.437795" y="55.772362" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_11">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="26.5536" y="58.5957" transform="rotate(-0 26.5536 58.5957)">6</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="26.437795" y="58.772362" transform="rotate(-0 26.437795 58.772362)">6</text>
      </g>
     </g>
     <g id="ytick_5">
      <g id="line2d_21">
-      <path d="M 29.5536 16.7964 
-L 230.046341 16.7964 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 29.437795 17.007874 
+L 230.160483 17.007874 
+" clip-path="url(#p0864186070)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_22">
       <g>
-       <use xlink:href="#m8ab1dd91d5" x="29.5536" y="16.7964" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m8ab1dd91d5" x="29.437795" y="17.007874" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_12">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="26.5536" y="19.7964" transform="rotate(-0 26.5536 19.7964)">8</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="26.437795" y="20.007874" transform="rotate(-0 26.437795 20.007874)">8</text>
      </g>
     </g>
     <g id="text_13">
-     <text style="font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="16.1511" y="94.395" transform="rotate(-90 16.1511 94.395)">System COP [-]</text>
+     <text style="font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="16.035295" y="94.53685" transform="rotate(-90 16.035295 94.53685)">System COP [-]</text>
     </g>
    </g>
    <g id="line2d_23"/>
    <g id="line2d_24">
-    <path d="M 57.142557 91.946293 
-L 57.142557 91.946293 
-L 57.142557 91.946293 
-L 59.958972 92.445174 
-L 65.026534 93.297992 
-L 70.094096 94.085931 
-L 75.161658 94.811186 
-L 80.22922 95.504444 
-L 85.296782 96.174253 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #339af0; stroke-width: 1.6"/>
+    <path d="M 57.263895 92.027832 
+L 57.263895 92.027832 
+L 57.263895 92.027832 
+L 60.029721 92.514123 
+L 65.128376 93.366081 
+L 70.22703 94.154706 
+L 75.325684 94.881337 
+L 80.424339 95.576529 
+L 85.522993 96.247851 
+" clip-path="url(#p0864186070)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #339af0; stroke-width: 1.6"/>
    </g>
    <g id="line2d_25">
-    <path d="M 85.296782 96.174253 
-L 90.364344 96.825773 
-L 95.431906 97.587974 
-L 100.499468 98.397458 
-L 105.56703 99.248207 
-L 110.634592 100.098315 
-L 115.702154 100.980062 
-L 120.769716 101.878034 
-L 125.837278 102.789642 
-L 130.90484 103.712784 
-L 135.972402 104.645744 
-L 141.039964 105.587076 
-L 146.107526 106.535565 
-L 151.175088 107.490149 
-L 156.24265 108.449878 
-L 161.310212 109.413917 
-L 166.377774 110.381476 
-L 171.445336 111.351816 
-L 176.512898 112.324699 
-L 181.58046 113.309088 
-L 186.648022 114.306169 
-L 191.715584 115.314257 
-L 196.783146 116.331432 
-L 201.850708 117.355516 
-L 206.91827 118.384839 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke: #339af0; stroke-width: 1.6; stroke-linecap: square"/>
+    <path d="M 85.522993 96.247851 
+L 90.621647 96.902221 
+L 95.720302 97.663826 
+L 100.818956 98.475538 
+L 105.91761 99.328578 
+L 111.016265 100.1863 
+L 116.114919 101.068318 
+L 121.213573 101.97084 
+L 126.312228 102.887577 
+L 131.410882 103.816442 
+L 136.509536 104.755716 
+L 141.608191 105.703968 
+L 146.706845 106.659986 
+L 151.805499 107.622695 
+L 156.904154 108.591175 
+L 162.002808 109.564561 
+L 167.101462 110.542064 
+L 172.200117 111.522927 
+L 177.298771 112.507403 
+L 182.397425 113.504806 
+L 187.49608 114.516318 
+L 192.594734 115.5393 
+L 197.693388 116.571036 
+L 202.792043 117.61113 
+L 207.890697 118.655904 
+" clip-path="url(#p0864186070)" style="fill: none; stroke: #339af0; stroke-width: 1.6; stroke-linecap: square"/>
    </g>
    <g id="line2d_26">
-    <path d="M 206.91827 118.384839 
-L 211.985832 119.417099 
-L 217.053394 120.451888 
-L 222.120956 121.485474 
-L 226.115111 122.296004 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #339af0; stroke-width: 1.6"/>
+    <path d="M 207.890697 118.655904 
+L 212.989352 119.705118 
+L 218.088006 120.758242 
+L 223.18666 121.803603 
+L 226.224744 122.42514 
+" clip-path="url(#p0864186070)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #339af0; stroke-width: 1.6"/>
    </g>
    <g id="line2d_27"/>
    <g id="line2d_28">
-    <path d="M 58.993334 72.610098 
-L 58.993334 72.610098 
-L 58.993334 72.610098 
-L 58.993334 72.610098 
-L 59.076101 72.618916 
-L 63.293601 73.97604 
-L 67.511101 75.242495 
-L 71.728602 76.432141 
-L 75.946102 77.557409 
-L 80.163602 78.628567 
-L 84.381102 79.653674 
-L 88.598602 80.778475 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #4c6ef5; stroke-width: 1.6"/>
+    <path d="M 59.038294 72.763461 
+L 59.038294 72.763461 
+L 59.038294 72.763461 
+L 59.038294 72.763461 
+L 59.14152 72.780268 
+L 63.38491 74.128949 
+L 67.628299 75.387825 
+L 71.871688 76.571752 
+L 76.115077 77.692015 
+L 80.358467 78.75861 
+L 84.601856 79.780712 
+L 88.845245 80.898006 
+" clip-path="url(#p0864186070)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #4c6ef5; stroke-width: 1.6"/>
    </g>
    <g id="line2d_29">
-    <path d="M 88.598602 80.778475 
-L 92.816102 81.940316 
-L 97.033602 83.120274 
-L 101.251103 84.312007 
-L 105.468603 85.510859 
-L 109.686103 86.713314 
-L 113.903603 87.951948 
-L 118.121103 89.118856 
-L 122.338603 90.318297 
-L 126.556104 91.513754 
-L 130.773604 92.70428 
-L 134.991104 93.889125 
-L 139.208604 95.06872 
-L 143.426104 96.240602 
-L 147.643604 97.404491 
-L 151.861104 98.562046 
-L 156.078605 99.712085 
-L 160.296105 100.856518 
-L 164.513605 102.006348 
-L 168.731105 103.16249 
-L 172.948605 104.324599 
-L 177.166105 105.484813 
-L 181.383606 106.648221 
-L 185.601106 107.810671 
-L 189.818606 108.974102 
-L 194.036106 110.136393 
-L 198.253606 111.295405 
-L 202.471106 112.448146 
-L 206.688606 113.598197 
-L 210.906107 114.741103 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke: #4c6ef5; stroke-width: 1.6; stroke-linecap: square"/>
+    <path d="M 88.845245 80.898006 
+L 93.088635 82.055918 
+L 97.332024 83.232503 
+L 101.575413 84.421551 
+L 105.818802 85.618378 
+L 110.062192 86.81946 
+L 114.305581 88.057495 
+L 118.54897 89.224178 
+L 122.79236 90.424162 
+L 127.035749 91.620792 
+L 131.279138 92.813127 
+L 135.522527 94.00042 
+L 139.765917 95.182107 
+L 144.009306 96.357745 
+L 148.252695 97.527013 
+L 152.496085 98.689595 
+L 156.739474 99.845329 
+L 160.982863 100.996752 
+L 165.226252 102.154647 
+L 169.469642 103.319105 
+L 173.713031 104.493679 
+L 177.95642 105.662589 
+L 182.19981 106.840364 
+L 186.443199 108.016369 
+L 190.686588 109.193525 
+L 194.929977 110.370343 
+L 199.173367 111.545557 
+L 203.416756 112.716342 
+L 207.660145 113.882878 
+L 211.903534 115.043801 
+" clip-path="url(#p0864186070)" style="fill: none; stroke: #4c6ef5; stroke-width: 1.6; stroke-linecap: square"/>
    </g>
    <g id="line2d_30">
-    <path d="M 210.906107 114.741103 
-L 215.123607 115.87625 
-L 219.341107 117.003566 
-L 223.558607 118.120898 
-L 226.115111 118.792083 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #4c6ef5; stroke-width: 1.6"/>
+    <path d="M 211.903534 115.043801 
+L 216.146924 116.198569 
+L 220.390313 117.345713 
+L 226.224744 118.902916 
+" clip-path="url(#p0864186070)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #4c6ef5; stroke-width: 1.6"/>
    </g>
    <g id="line2d_31"/>
    <g id="line2d_32">
-    <path d="M 61.34487 59.961905 
-L 61.34487 59.961905 
-L 61.34487 59.961905 
-L 61.34487 59.961905 
-L 61.34487 59.961905 
-L 61.3982 59.962461 
-L 65.378769 61.663469 
-L 69.359344 63.257649 
-L 73.339918 64.7529 
-L 77.320492 66.16342 
-L 81.301067 67.501633 
-L 85.281641 68.835871 
-L 89.262215 70.252389 
-L 93.24279 71.681803 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #fd7e14; stroke-width: 1.6"/>
+    <path d="M 61.185242 60.147219 
+L 61.185242 60.147219 
+L 61.185242 60.147219 
+L 61.185242 60.147219 
+L 61.185242 60.147219 
+L 61.318913 60.176096 
+L 65.304053 61.874717 
+L 69.289192 63.45875 
+L 73.274332 64.944875 
+L 77.259472 66.347154 
+L 81.244611 67.67809 
+L 85.229751 69.00273 
+L 89.214891 70.411466 
+L 93.200031 71.833797 
+" clip-path="url(#p0864186070)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #fd7e14; stroke-width: 1.6"/>
    </g>
    <g id="line2d_33">
-    <path d="M 93.24279 71.681803 
-L 97.223364 73.117422 
-L 101.203938 74.551328 
-L 105.184513 75.981931 
-L 109.165087 77.405454 
-L 113.145661 78.819721 
-L 117.126236 80.223138 
-L 121.10681 81.614584 
-L 125.087385 82.993163 
-L 129.067959 84.358395 
-L 133.048533 85.709891 
-L 137.029108 87.047503 
-L 141.009682 88.370903 
-L 144.990256 89.681184 
-L 148.970831 90.975684 
-L 152.951405 92.258594 
-L 156.931979 93.527193 
-L 160.912554 94.797537 
-L 164.893128 96.069474 
-L 168.873702 97.341134 
-L 172.854277 98.610724 
-L 176.834851 99.896926 
-L 180.815426 101.142232 
-L 184.796 102.399837 
-L 188.776574 103.653011 
-L 192.757149 104.901206 
-L 196.737723 106.149732 
-L 200.718297 107.381379 
-L 204.698872 108.600455 
-L 208.679446 109.816695 
-L 212.66002 111.023961 
-L 216.640595 112.222218 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke: #fd7e14; stroke-width: 1.6; stroke-linecap: square"/>
+    <path d="M 93.200031 71.833797 
+L 97.18517 73.26285 
+L 101.17031 74.691201 
+L 105.15545 76.116743 
+L 109.140589 77.535852 
+L 113.125729 78.946347 
+L 117.110869 80.346622 
+L 121.096008 81.735562 
+L 125.081148 83.112245 
+L 129.066288 84.476209 
+L 133.051428 85.827053 
+L 137.036567 87.164567 
+L 141.021707 88.488648 
+L 145.006847 89.799282 
+L 148.991986 91.096519 
+L 152.977126 92.382125 
+L 156.962266 93.653942 
+L 160.947405 94.928822 
+L 164.932545 96.205757 
+L 168.917685 97.483713 
+L 172.902825 98.760035 
+L 176.887964 100.035727 
+L 180.873104 101.308956 
+L 184.858244 102.581216 
+L 188.843383 103.842684 
+L 192.828523 105.10272 
+L 196.813663 106.359467 
+L 200.798802 107.606382 
+L 204.783942 108.847612 
+L 208.769082 110.080094 
+L 212.754222 111.304593 
+L 216.739361 112.521023 
+" clip-path="url(#p0864186070)" style="fill: none; stroke: #fd7e14; stroke-width: 1.6; stroke-linecap: square"/>
    </g>
    <g id="line2d_34">
-    <path d="M 216.640595 112.222218 
-L 220.621169 113.405996 
-L 226.115111 115.022692 
-" clip-path="url(#pbb0fb79feb)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #fd7e14; stroke-width: 1.6"/>
+    <path d="M 216.739361 112.521023 
+L 220.724501 113.723613 
+L 226.224744 115.36711 
+" clip-path="url(#p0864186070)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #fd7e14; stroke-width: 1.6"/>
    </g>
    <g id="line2d_35"/>
    <g id="line2d_36"/>
    <g id="patch_3">
-    <path d="M 29.5536 171.9936 
-L 29.5536 16.7964 
+    <path d="M 29.437795 172.065827 
+L 29.437795 17.007874 
 " style="fill: none; stroke: #000000; stroke-width: 0.3; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="patch_4">
-    <path d="M 29.5536 171.9936 
-L 230.046341 171.9936 
+    <path d="M 29.437795 172.065827 
+L 230.160483 172.065827 
 " style="fill: none; stroke: #000000; stroke-width: 0.3; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="text_14">
-    <text style="font-size: 9px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="9.6336" y="10.7964" transform="rotate(-0 9.6336 10.7964)">a</text>
+    <text style="font-size: 9px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="9.637795" y="11.007874" transform="rotate(-0 9.637795 11.007874)">a</text>
    </g>
    <g id="text_15">
-    <text style="font-size: 7px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="29.5536" y="10.7964" transform="rotate(-0 29.5536 10.7964)">Heating, indoor air 20 °C</text>
+    <text style="font-size: 7px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="29.437795" y="11.007874" transform="rotate(-0 29.437795 11.007874)">Heating, indoor air 20 °C</text>
    </g>
    <g id="line2d_37">
     <defs>
@@ -413,8 +412,8 @@ L -3.889087 -0
 z
 " style="stroke: #ffffff; stroke-width: 0.6; stroke-linejoin: miter"/>
     </defs>
-    <g clip-path="url(#pbb0fb79feb)">
-     <use xlink:href="#m52c33c98a3" x="156.24265" y="108.449878" style="fill: #339af0; stroke: #ffffff; stroke-width: 0.6; stroke-linejoin: miter"/>
+    <g clip-path="url(#p0864186070)">
+     <use xlink:href="#m52c33c98a3" x="156.904154" y="108.591175" style="fill: #339af0; stroke: #ffffff; stroke-width: 0.6; stroke-linejoin: miter"/>
     </g>
    </g>
    <g id="line2d_38">
@@ -426,8 +425,8 @@ L -3.889087 -0
 z
 " style="stroke: #ffffff; stroke-width: 0.6; stroke-linejoin: miter"/>
     </defs>
-    <g clip-path="url(#pbb0fb79feb)">
-     <use xlink:href="#mee6ac0315c" x="134.991104" y="93.889125" style="fill: #4c6ef5; stroke: #ffffff; stroke-width: 0.6; stroke-linejoin: miter"/>
+    <g clip-path="url(#p0864186070)">
+     <use xlink:href="#mee6ac0315c" x="135.522527" y="94.00042" style="fill: #4c6ef5; stroke: #ffffff; stroke-width: 0.6; stroke-linejoin: miter"/>
     </g>
    </g>
    <g id="line2d_39">
@@ -439,40 +438,40 @@ L -3.889087 -0
 z
 " style="stroke: #ffffff; stroke-width: 0.6; stroke-linejoin: miter"/>
     </defs>
-    <g clip-path="url(#pbb0fb79feb)">
-     <use xlink:href="#me0ae78a7ed" x="129.067959" y="84.358395" style="fill: #fd7e14; stroke: #ffffff; stroke-width: 0.6; stroke-linejoin: miter"/>
+    <g clip-path="url(#p0864186070)">
+     <use xlink:href="#me0ae78a7ed" x="129.066288" y="84.476209" style="fill: #fd7e14; stroke: #ffffff; stroke-width: 0.6; stroke-linejoin: miter"/>
     </g>
    </g>
    <g id="legend_1">
     <g id="text_16">
-     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="178.602904" y="24.9214" transform="rotate(-0 178.602904 24.9214)">outdoor air</text>
+     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="178.717045" y="25.132874" transform="rotate(-0 178.717045 25.132874)">outdoor air</text>
     </g>
     <g id="line2d_40">
-     <path d="M 161.197122 31.7464 
-L 167.697122 31.7464 
-L 174.197122 31.7464 
+     <path d="M 161.311264 31.957874 
+L 167.811264 31.957874 
+L 174.311264 31.957874 
 " style="fill: none; stroke: #339af0; stroke-width: 1.6; stroke-linecap: square"/>
     </g>
     <g id="text_17">
-     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="176.147122" y="34.0214" transform="rotate(-0 176.147122 34.0214)">-7 °C</text>
+     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="176.261264" y="34.232874" transform="rotate(-0 176.261264 34.232874)">-7 °C</text>
     </g>
     <g id="line2d_41">
-     <path d="M 161.197122 40.8464 
-L 167.697122 40.8464 
-L 174.197122 40.8464 
+     <path d="M 161.311264 41.057874 
+L 167.811264 41.057874 
+L 174.311264 41.057874 
 " style="fill: none; stroke: #4c6ef5; stroke-width: 1.6; stroke-linecap: square"/>
     </g>
     <g id="text_18">
-     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="176.147122" y="43.1214" transform="rotate(-0 176.147122 43.1214)">2 °C</text>
+     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="176.261264" y="43.332874" transform="rotate(-0 176.261264 43.332874)">2 °C</text>
     </g>
     <g id="line2d_42">
-     <path d="M 161.197122 49.9464 
-L 167.697122 49.9464 
-L 174.197122 49.9464 
+     <path d="M 161.311264 50.157874 
+L 167.811264 50.157874 
+L 174.311264 50.157874 
 " style="fill: none; stroke: #fd7e14; stroke-width: 1.6; stroke-linecap: square"/>
     </g>
     <g id="text_19">
-     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="176.147122" y="52.2214" transform="rotate(-0 176.147122 52.2214)">7 °C</text>
+     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="176.261264" y="52.432874" transform="rotate(-0 176.261264 52.432874)">7 °C</text>
     </g>
     <g id="line2d_43">
      <defs>
@@ -484,385 +483,385 @@ z
 " style="stroke: #343a40; stroke-linejoin: miter"/>
      </defs>
      <g>
-      <use xlink:href="#m2ac2c188bb" x="167.697122" y="59.0464" style="fill: #343a40; stroke: #343a40; stroke-linejoin: miter"/>
+      <use xlink:href="#m2ac2c188bb" x="167.811264" y="59.257874" style="fill: #343a40; stroke: #343a40; stroke-linejoin: miter"/>
      </g>
     </g>
     <g id="text_20">
-     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="176.147122" y="61.3214" transform="rotate(-0 176.147122 61.3214)">3.5 kW nameplate</text>
+     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="176.261264" y="61.532874" transform="rotate(-0 176.261264 61.532874)">3.5 kW nameplate</text>
     </g>
     <g id="line2d_44">
-     <path d="M 161.197122 68.1464 
-L 167.697122 68.1464 
-L 174.197122 68.1464 
+     <path d="M 161.311264 68.357874 
+L 167.811264 68.357874 
+L 174.311264 68.357874 
 " style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #343a40; stroke-width: 1.6"/>
     </g>
     <g id="text_21">
-     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="176.147122" y="70.4214" transform="rotate(-0 176.147122 70.4214)">outside map data</text>
+     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="176.261264" y="70.632874" transform="rotate(-0 176.261264 70.632874)">outside map data</text>
     </g>
    </g>
   </g>
   <g id="axes_2">
    <g id="patch_5">
-    <path d="M 270.144889 171.9936 
-L 470.63763 171.9936 
-L 470.63763 16.7964 
-L 270.144889 16.7964 
+    <path d="M 270.30502 172.065827 
+L 471.027707 172.065827 
+L 471.027707 17.007874 
+L 270.30502 17.007874 
 z
 " style="fill: #ffffff"/>
    </g>
    <g id="matplotlib.axis_3">
     <g id="xtick_7">
      <g id="line2d_45">
-      <path d="M 270.144889 171.9936 
-L 270.144889 16.7964 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 270.30502 172.065827 
+L 270.30502 17.007874 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_46">
       <g>
-       <use xlink:href="#m2466767bb7" x="270.144889" y="171.9936" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m2466767bb7" x="270.30502" y="172.065827" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_22">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="270.144889" y="183.7936" transform="rotate(-0 270.144889 183.7936)">0.0</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="270.30502" y="183.865827" transform="rotate(-0 270.30502 183.865827)">0.0</text>
      </g>
     </g>
     <g id="xtick_8">
      <g id="line2d_47">
-      <path d="M 309.457191 171.9936 
-L 309.457191 16.7964 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 309.66241 172.065827 
+L 309.66241 17.007874 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_48">
       <g>
-       <use xlink:href="#m2466767bb7" x="309.457191" y="171.9936" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m2466767bb7" x="309.66241" y="172.065827" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_23">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="309.457191" y="183.7936" transform="rotate(-0 309.457191 183.7936)">0.2</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="309.66241" y="183.865827" transform="rotate(-0 309.66241 183.865827)">0.2</text>
      </g>
     </g>
     <g id="xtick_9">
      <g id="line2d_49">
-      <path d="M 348.769494 171.9936 
-L 348.769494 16.7964 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 349.019799 172.065827 
+L 349.019799 17.007874 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_50">
       <g>
-       <use xlink:href="#m2466767bb7" x="348.769494" y="171.9936" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m2466767bb7" x="349.019799" y="172.065827" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_24">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="348.769494" y="183.7936" transform="rotate(-0 348.769494 183.7936)">0.4</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="349.019799" y="183.865827" transform="rotate(-0 349.019799 183.865827)">0.4</text>
      </g>
     </g>
     <g id="xtick_10">
      <g id="line2d_51">
-      <path d="M 388.081796 171.9936 
-L 388.081796 16.7964 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 388.377189 172.065827 
+L 388.377189 17.007874 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_52">
       <g>
-       <use xlink:href="#m2466767bb7" x="388.081796" y="171.9936" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m2466767bb7" x="388.377189" y="172.065827" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_25">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="388.081796" y="183.7936" transform="rotate(-0 388.081796 183.7936)">0.6</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="388.377189" y="183.865827" transform="rotate(-0 388.377189 183.865827)">0.6</text>
      </g>
     </g>
     <g id="xtick_11">
      <g id="line2d_53">
-      <path d="M 427.394098 171.9936 
-L 427.394098 16.7964 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 427.734579 172.065827 
+L 427.734579 17.007874 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_54">
       <g>
-       <use xlink:href="#m2466767bb7" x="427.394098" y="171.9936" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m2466767bb7" x="427.734579" y="172.065827" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_26">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="427.394098" y="183.7936" transform="rotate(-0 427.394098 183.7936)">0.8</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="427.734579" y="183.865827" transform="rotate(-0 427.734579 183.865827)">0.8</text>
      </g>
     </g>
     <g id="xtick_12">
      <g id="line2d_55">
-      <path d="M 466.7064 171.9936 
-L 466.7064 16.7964 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 467.091969 172.065827 
+L 467.091969 17.007874 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_56">
       <g>
-       <use xlink:href="#m2466767bb7" x="466.7064" y="171.9936" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m2466767bb7" x="467.091969" y="172.065827" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_27">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="466.7064" y="183.7936" transform="rotate(-0 466.7064 183.7936)">1.0</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="467.091969" y="183.865827" transform="rotate(-0 467.091969 183.865827)">1.0</text>
      </g>
     </g>
     <g id="text_28">
-     <text style="font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="370.39126" y="196.2936" transform="rotate(-0 370.39126 196.2936)">Coil duty (refrigerant side), share of maximum [-]</text>
+     <text style="font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="370.666364" y="196.365827" transform="rotate(-0 370.666364 196.365827)">Coil duty (refrigerant side), share of maximum [-]</text>
     </g>
    </g>
    <g id="matplotlib.axis_4">
     <g id="ytick_6">
      <g id="line2d_57">
-      <path d="M 270.144889 171.9936 
-L 470.63763 171.9936 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 270.30502 172.065827 
+L 471.027707 172.065827 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_58">
       <g>
-       <use xlink:href="#m8ab1dd91d5" x="270.144889" y="171.9936" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m8ab1dd91d5" x="270.30502" y="172.065827" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_29">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="267.144889" y="174.9936" transform="rotate(-0 267.144889 174.9936)">0</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="267.30502" y="175.065827" transform="rotate(-0 267.30502 175.065827)">0</text>
      </g>
     </g>
     <g id="ytick_7">
      <g id="line2d_59">
-      <path d="M 270.144889 133.1943 
-L 470.63763 133.1943 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 270.30502 133.301339 
+L 471.027707 133.301339 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_60">
       <g>
-       <use xlink:href="#m8ab1dd91d5" x="270.144889" y="133.1943" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m8ab1dd91d5" x="270.30502" y="133.301339" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_30">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="267.144889" y="136.1943" transform="rotate(-0 267.144889 136.1943)">2</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="267.30502" y="136.301339" transform="rotate(-0 267.30502 136.301339)">2</text>
      </g>
     </g>
     <g id="ytick_8">
      <g id="line2d_61">
-      <path d="M 270.144889 94.395 
-L 470.63763 94.395 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 270.30502 94.53685 
+L 471.027707 94.53685 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_62">
       <g>
-       <use xlink:href="#m8ab1dd91d5" x="270.144889" y="94.395" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m8ab1dd91d5" x="270.30502" y="94.53685" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_31">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="267.144889" y="97.395" transform="rotate(-0 267.144889 97.395)">4</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="267.30502" y="97.53685" transform="rotate(-0 267.30502 97.53685)">4</text>
      </g>
     </g>
     <g id="ytick_9">
      <g id="line2d_63">
-      <path d="M 270.144889 55.5957 
-L 470.63763 55.5957 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 270.30502 55.772362 
+L 471.027707 55.772362 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_64">
       <g>
-       <use xlink:href="#m8ab1dd91d5" x="270.144889" y="55.5957" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m8ab1dd91d5" x="270.30502" y="55.772362" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_32">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="267.144889" y="58.5957" transform="rotate(-0 267.144889 58.5957)">6</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="267.30502" y="58.772362" transform="rotate(-0 267.30502 58.772362)">6</text>
      </g>
     </g>
     <g id="ytick_10">
      <g id="line2d_65">
-      <path d="M 270.144889 16.7964 
-L 470.63763 16.7964 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
+      <path d="M 270.30502 17.007874 
+L 471.027707 17.007874 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke: #adb5bd; stroke-opacity: 0.35; stroke-width: 0.4; stroke-linecap: square"/>
      </g>
      <g id="line2d_66">
       <g>
-       <use xlink:href="#m8ab1dd91d5" x="270.144889" y="16.7964" style="stroke: #000000; stroke-width: 0.3"/>
+       <use xlink:href="#m8ab1dd91d5" x="270.30502" y="17.007874" style="stroke: #000000; stroke-width: 0.3"/>
       </g>
      </g>
      <g id="text_33">
-      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="267.144889" y="19.7964" transform="rotate(-0 267.144889 19.7964)">8</text>
+      <text style="font-weight: 200; font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: end" x="267.30502" y="20.007874" transform="rotate(-0 267.30502 20.007874)">8</text>
      </g>
     </g>
     <g id="text_34">
-     <text style="font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="256.742389" y="94.395" transform="rotate(-90 256.742389 94.395)">System EER [-]</text>
+     <text style="font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: middle" x="256.90252" y="94.53685" transform="rotate(-90 256.90252 94.53685)">System EER [-]</text>
     </g>
    </g>
    <g id="line2d_67"/>
    <g id="line2d_68">
-    <path d="M 319.973684 64.539981 
-L 319.973684 64.539981 
-L 319.973684 64.539981 
-L 319.973684 64.539981 
-L 319.973684 64.539981 
-L 319.973684 64.539981 
-L 319.973684 64.539981 
-L 319.973684 64.539981 
-L 321.169288 65.216131 
-L 325.80787 67.394133 
-L 330.446452 69.460957 
-L 335.085034 71.530025 
-L 339.723615 73.586409 
-L 344.362197 75.625227 
-L 349.000779 77.627949 
-L 353.639361 79.604818 
-L 358.277942 81.550359 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #ff6b6b; stroke-width: 1.6"/>
+    <path d="M 320.077835 64.58227 
+L 320.077835 64.58227 
+L 320.077835 64.58227 
+L 320.077835 64.58227 
+L 320.077835 64.58227 
+L 320.077835 64.58227 
+L 320.077835 64.58227 
+L 320.077835 64.58227 
+L 321.435729 65.341223 
+L 326.083975 67.519811 
+L 330.732222 69.588868 
+L 335.380468 71.660292 
+L 340.028714 73.719139 
+L 344.67696 75.756042 
+L 349.325207 77.766017 
+L 353.973453 79.744581 
+L 358.621699 81.692116 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #ff6b6b; stroke-width: 1.6"/>
    </g>
    <g id="line2d_69">
-    <path d="M 358.277942 81.550359 
-L 362.916524 83.464657 
-L 367.555106 85.348672 
-L 372.193688 87.203936 
-L 376.832269 89.032413 
-L 381.470851 90.836387 
-L 386.109433 92.641529 
-L 390.748015 94.470931 
-L 395.386596 96.323378 
-L 400.025178 98.196002 
-L 404.66376 100.09082 
-L 409.302341 102.009908 
-L 413.940923 103.947851 
-L 418.579505 105.913141 
-L 423.218087 107.909235 
-L 427.856668 109.935014 
-L 432.49525 112.000186 
-L 437.133832 114.110792 
-L 441.772414 116.275701 
-L 446.410995 118.504753 
-L 451.049577 120.812885 
-L 455.688159 123.218872 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke: #ff6b6b; stroke-width: 1.6; stroke-linecap: square"/>
+    <path d="M 358.621699 81.692116 
+L 363.269945 83.608154 
+L 367.918192 85.493598 
+L 372.566438 87.349953 
+L 377.214684 89.179151 
+L 381.86293 90.983462 
+L 386.511177 92.788554 
+L 391.159423 94.618423 
+L 395.807669 96.469131 
+L 400.455915 98.341975 
+L 405.104162 100.234409 
+L 409.752408 102.148719 
+L 414.400654 104.088301 
+L 419.048901 106.047234 
+L 423.697147 108.03842 
+L 428.345393 110.063414 
+L 432.993639 112.126385 
+L 437.641886 114.232509 
+L 442.290132 116.398408 
+L 446.938378 118.617738 
+L 451.586624 120.923073 
+L 456.234871 123.325584 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke: #ff6b6b; stroke-width: 1.6; stroke-linecap: square"/>
    </g>
    <g id="line2d_70">
-    <path d="M 455.688159 123.218872 
-L 460.326741 125.744264 
-L 466.7064 129.487519 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #ff6b6b; stroke-width: 1.6"/>
+    <path d="M 456.234871 123.325584 
+L 460.883117 125.856045 
+L 467.091969 129.492571 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #ff6b6b; stroke-width: 1.6"/>
    </g>
    <g id="line2d_71"/>
    <g id="line2d_72">
-    <path d="M 321.124349 46.050598 
-L 321.124349 46.050598 
-L 321.124349 46.050598 
-L 321.124349 46.050598 
-L 321.124349 46.050598 
-L 321.124349 46.050598 
-L 321.124349 46.050598 
-L 321.124349 46.050598 
-L 321.124349 46.050598 
-L 324.287 48.037819 
-L 328.798842 50.878594 
-L 333.310685 53.666167 
-L 337.822527 56.389927 
-L 342.33437 59.045279 
-L 346.846212 61.631289 
-L 351.358055 64.190043 
-L 355.869898 66.602154 
-L 360.38174 68.993287 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #fd7e14; stroke-width: 1.6"/>
+    <path d="M 321.069255 45.893018 
+L 321.069255 45.893018 
+L 321.069255 45.893018 
+L 321.069255 45.893018 
+L 321.069255 45.893018 
+L 321.069255 45.893018 
+L 321.069255 45.893018 
+L 321.069255 45.893018 
+L 321.069255 45.893018 
+L 324.551956 48.146698 
+L 329.072534 51.048833 
+L 333.593112 53.782162 
+L 338.11369 56.50984 
+L 342.634268 59.169165 
+L 347.154846 61.759119 
+L 351.675424 64.324089 
+L 356.196002 66.737396 
+L 360.71658 69.131861 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #fd7e14; stroke-width: 1.6"/>
    </g>
    <g id="line2d_73">
-    <path d="M 360.38174 68.993287 
-L 364.893583 71.326763 
-L 369.405425 73.606849 
-L 373.917268 75.837923 
-L 378.42911 78.024395 
-L 382.940953 80.170665 
-L 387.452795 82.287873 
-L 391.964638 84.41611 
-L 396.47648 86.560025 
-L 400.988323 88.721226 
-L 405.500165 90.890421 
-L 410.012008 93.080534 
-L 414.523851 95.2893 
-L 419.035693 97.520078 
-L 423.547536 99.776779 
-L 428.059378 102.064293 
-L 432.571221 104.385596 
-L 437.083063 106.751147 
-L 441.594906 109.170116 
-L 446.106748 111.650619 
-L 450.618591 114.207298 
-L 455.130433 116.859042 
-L 459.642276 119.629228 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke: #fd7e14; stroke-width: 1.6; stroke-linecap: square"/>
+    <path d="M 360.71658 69.131861 
+L 365.237158 71.468346 
+L 369.757736 73.751047 
+L 374.278314 75.984329 
+L 378.798892 78.172566 
+L 383.31947 80.320139 
+L 387.840048 82.438372 
+L 392.360626 84.567057 
+L 396.881204 86.710625 
+L 401.401783 88.870768 
+L 405.922361 91.039861 
+L 410.442939 93.229023 
+L 414.963517 95.436907 
+L 419.484095 97.663796 
+L 424.004673 99.915819 
+L 428.525251 102.198119 
+L 433.045829 104.517566 
+L 437.566407 106.879536 
+L 442.086985 109.292648 
+L 446.607563 111.769429 
+L 451.128141 114.32614 
+L 455.648719 116.974065 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke: #fd7e14; stroke-width: 1.6; stroke-linecap: square"/>
    </g>
    <g id="line2d_74">
-    <path d="M 459.642276 119.629228 
-L 464.154119 122.55633 
-L 466.7064 124.286748 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #fd7e14; stroke-width: 1.6"/>
+    <path d="M 455.648719 116.974065 
+L 460.169297 119.748085 
+L 464.689875 122.679431 
+L 467.091969 124.306954 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #fd7e14; stroke-width: 1.6"/>
    </g>
    <g id="line2d_75"/>
    <g id="line2d_76">
-    <path d="M 316.766794 29.606476 
-L 316.766794 29.606476 
-L 316.766794 29.606476 
-L 316.766794 29.606476 
-L 316.766794 29.606476 
-L 316.766794 29.606476 
-L 316.766794 29.606476 
-L 316.766794 29.606476 
-L 318.553501 29.899959 
-L 322.954284 30.804974 
-L 327.355067 31.994654 
-L 331.75585 33.461992 
-L 336.156633 35.197891 
-L 340.557416 37.20067 
-L 344.958198 40.999911 
-L 349.358981 44.092121 
-L 353.759764 47.448788 
-L 358.160547 50.660129 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #4c6ef5; stroke-width: 1.6"/>
+    <path d="M 316.717803 29.697931 
+L 316.717803 29.697931 
+L 316.717803 29.697931 
+L 316.717803 29.697931 
+L 316.717803 29.697931 
+L 316.717803 29.697931 
+L 316.717803 29.697931 
+L 316.717803 29.697931 
+L 318.796435 30.030772 
+L 323.204745 30.932011 
+L 327.613055 32.118122 
+L 332.021366 33.582086 
+L 336.429676 35.314808 
+L 340.837987 37.312317 
+L 345.246297 41.091986 
+L 349.654607 44.205539 
+L 354.062918 47.568727 
+L 358.471228 50.786031 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #4c6ef5; stroke-width: 1.6"/>
    </g>
    <g id="line2d_77">
-    <path d="M 358.160547 50.660129 
-L 362.56133 53.742434 
-L 366.962113 56.710068 
-L 371.362896 59.575742 
-L 375.763679 62.350814 
-L 380.164462 65.045503 
-L 384.565244 67.669104 
-L 388.966027 70.230901 
-L 393.36681 72.77083 
-L 397.767593 75.308283 
-L 402.168376 77.849483 
-L 406.569159 80.386807 
-L 410.969942 82.931891 
-L 415.370725 85.487599 
-L 419.771508 88.055132 
-L 424.172291 90.641871 
-L 428.573073 93.252754 
-L 432.973856 95.896608 
-L 437.374639 98.582029 
-L 441.775422 101.312113 
-L 446.176205 104.107935 
-L 450.576988 106.969743 
-L 454.977771 109.932716 
-L 459.378554 113.015647 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke: #4c6ef5; stroke-width: 1.6; stroke-linecap: square"/>
+    <path d="M 358.471228 50.786031 
+L 362.879539 53.873918 
+L 367.287849 56.846619 
+L 371.696159 59.716815 
+L 376.10447 62.495818 
+L 380.51278 65.19384 
+L 384.921091 67.820146 
+L 389.329401 70.383993 
+L 393.737711 72.925306 
+L 398.146022 75.465019 
+L 402.554332 78.005418 
+L 406.962642 80.544991 
+L 411.370953 83.086916 
+L 415.779263 85.639365 
+L 420.187574 88.204383 
+L 424.595884 90.790032 
+L 429.004194 93.398222 
+L 433.412505 96.034817 
+L 437.820815 98.717281 
+L 442.229126 101.442724 
+L 446.637436 104.234886 
+L 451.045746 107.097764 
+L 455.454057 110.056243 
+L 459.862367 113.139234 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke: #4c6ef5; stroke-width: 1.6; stroke-linecap: square"/>
    </g>
    <g id="line2d_78">
-    <path d="M 459.378554 113.015647 
-L 463.779337 116.24488 
-L 466.7064 118.497968 
-" clip-path="url(#p874d13807a)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #4c6ef5; stroke-width: 1.6"/>
+    <path d="M 459.862367 113.139234 
+L 464.270678 116.373592 
+L 467.091969 118.543072 
+" clip-path="url(#pc55091e765)" style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #4c6ef5; stroke-width: 1.6"/>
    </g>
    <g id="line2d_79"/>
    <g id="line2d_80"/>
    <g id="patch_6">
-    <path d="M 270.144889 171.9936 
-L 270.144889 16.7964 
+    <path d="M 270.30502 172.065827 
+L 270.30502 17.007874 
 " style="fill: none; stroke: #000000; stroke-width: 0.3; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="patch_7">
-    <path d="M 270.144889 171.9936 
-L 470.63763 171.9936 
+    <path d="M 270.30502 172.065827 
+L 471.027707 172.065827 
 " style="fill: none; stroke: #000000; stroke-width: 0.3; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="text_35">
-    <text style="font-size: 9px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="250.224889" y="10.7964" transform="rotate(-0 250.224889 10.7964)">b</text>
+    <text style="font-size: 9px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="250.50502" y="11.007874" transform="rotate(-0 250.50502 11.007874)">b</text>
    </g>
    <g id="text_36">
-    <text style="font-size: 7px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="270.144889" y="10.7964" transform="rotate(-0 270.144889 10.7964)">Cooling, indoor air 27 °C</text>
+    <text style="font-size: 7px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="270.30502" y="11.007874" transform="rotate(-0 270.30502 11.007874)">Cooling, indoor air 27 °C</text>
    </g>
    <g id="line2d_81">
     <defs>
@@ -873,77 +872,77 @@ L -3.889087 -0
 z
 " style="stroke: #ffffff; stroke-width: 0.6; stroke-linejoin: miter"/>
     </defs>
-    <g clip-path="url(#p874d13807a)">
-     <use xlink:href="#mdd2b75876a" x="386.109433" y="92.641529" style="fill: #ff6b6b; stroke: #ffffff; stroke-width: 0.6; stroke-linejoin: miter"/>
+    <g clip-path="url(#pc55091e765)">
+     <use xlink:href="#mdd2b75876a" x="386.511177" y="92.788554" style="fill: #ff6b6b; stroke: #ffffff; stroke-width: 0.6; stroke-linejoin: miter"/>
     </g>
    </g>
    <g id="line2d_82">
-    <g clip-path="url(#p874d13807a)">
-     <use xlink:href="#me0ae78a7ed" x="382.940953" y="80.170665" style="fill: #fd7e14; stroke: #ffffff; stroke-width: 0.6; stroke-linejoin: miter"/>
+    <g clip-path="url(#pc55091e765)">
+     <use xlink:href="#me0ae78a7ed" x="383.31947" y="80.320139" style="fill: #fd7e14; stroke: #ffffff; stroke-width: 0.6; stroke-linejoin: miter"/>
     </g>
    </g>
    <g id="line2d_83">
-    <g clip-path="url(#p874d13807a)">
-     <use xlink:href="#mee6ac0315c" x="380.164462" y="65.045503" style="fill: #4c6ef5; stroke: #ffffff; stroke-width: 0.6; stroke-linejoin: miter"/>
+    <g clip-path="url(#pc55091e765)">
+     <use xlink:href="#mee6ac0315c" x="380.51278" y="65.19384" style="fill: #4c6ef5; stroke: #ffffff; stroke-width: 0.6; stroke-linejoin: miter"/>
     </g>
    </g>
    <g id="legend_2">
     <g id="text_37">
-     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="419.194193" y="24.9214" transform="rotate(-0 419.194193 24.9214)">outdoor air</text>
+     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="419.58427" y="25.132874" transform="rotate(-0 419.58427 25.132874)">outdoor air</text>
     </g>
     <g id="line2d_84">
-     <path d="M 401.788411 31.7464 
-L 408.288411 31.7464 
-L 414.788411 31.7464 
+     <path d="M 402.178489 31.957874 
+L 408.678489 31.957874 
+L 415.178489 31.957874 
 " style="fill: none; stroke: #ff6b6b; stroke-width: 1.6; stroke-linecap: square"/>
     </g>
     <g id="text_38">
-     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="416.738411" y="34.0214" transform="rotate(-0 416.738411 34.0214)">35 °C</text>
+     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="417.128489" y="34.232874" transform="rotate(-0 417.128489 34.232874)">35 °C</text>
     </g>
     <g id="line2d_85">
-     <path d="M 401.788411 40.8464 
-L 408.288411 40.8464 
-L 414.788411 40.8464 
+     <path d="M 402.178489 41.057874 
+L 408.678489 41.057874 
+L 415.178489 41.057874 
 " style="fill: none; stroke: #fd7e14; stroke-width: 1.6; stroke-linecap: square"/>
     </g>
     <g id="text_39">
-     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="416.738411" y="43.1214" transform="rotate(-0 416.738411 43.1214)">30 °C</text>
+     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="417.128489" y="43.332874" transform="rotate(-0 417.128489 43.332874)">30 °C</text>
     </g>
     <g id="line2d_86">
-     <path d="M 401.788411 49.9464 
-L 408.288411 49.9464 
-L 414.788411 49.9464 
+     <path d="M 402.178489 50.157874 
+L 408.678489 50.157874 
+L 415.178489 50.157874 
 " style="fill: none; stroke: #4c6ef5; stroke-width: 1.6; stroke-linecap: square"/>
     </g>
     <g id="text_40">
-     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="416.738411" y="52.2214" transform="rotate(-0 416.738411 52.2214)">25 °C</text>
+     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="417.128489" y="52.432874" transform="rotate(-0 417.128489 52.432874)">25 °C</text>
     </g>
     <g id="line2d_87">
      <g>
-      <use xlink:href="#m2ac2c188bb" x="408.288411" y="59.0464" style="fill: #343a40; stroke: #343a40; stroke-linejoin: miter"/>
+      <use xlink:href="#m2ac2c188bb" x="408.678489" y="59.257874" style="fill: #343a40; stroke: #343a40; stroke-linejoin: miter"/>
      </g>
     </g>
     <g id="text_41">
-     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="416.738411" y="61.3214" transform="rotate(-0 416.738411 61.3214)">3.5 kW nameplate</text>
+     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="417.128489" y="61.532874" transform="rotate(-0 417.128489 61.532874)">3.5 kW nameplate</text>
     </g>
     <g id="line2d_88">
-     <path d="M 401.788411 68.1464 
-L 408.288411 68.1464 
-L 414.788411 68.1464 
+     <path d="M 402.178489 68.357874 
+L 408.678489 68.357874 
+L 415.178489 68.357874 
 " style="fill: none; stroke-dasharray: 4.8,3.2; stroke-dashoffset: 0; stroke: #343a40; stroke-width: 1.6"/>
     </g>
     <g id="text_42">
-     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="416.738411" y="70.4214" transform="rotate(-0 416.738411 70.4214)">outside map data</text>
+     <text style="font-weight: 200; font-size: 6.5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="417.128489" y="70.632874" transform="rotate(-0 417.128489 70.632874)">outside map data</text>
     </g>
    </g>
   </g>
  </g>
  <defs>
-  <clipPath id="pbb0fb79feb">
-   <rect x="29.5536" y="16.7964" width="200.492741" height="155.1972"/>
+  <clipPath id="p0864186070">
+   <rect x="29.437795" y="17.007874" width="200.722687" height="155.057953"/>
   </clipPath>
-  <clipPath id="p874d13807a">
-   <rect x="270.144889" y="16.7964" width="200.492741" height="155.1972"/>
+  <clipPath id="pc55091e765">
+   <rect x="270.30502" y="17.007874" width="200.722687" height="155.057953"/>
   </clipPath>
  </defs>
 </svg>

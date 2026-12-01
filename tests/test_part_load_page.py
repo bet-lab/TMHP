@@ -205,7 +205,10 @@ def test_panel_a_shape_prose_quotes_the_sweep(page: str, sweep: pd.DataFrame) ->
     text = _flat(page)
     for curve in (w35, w45, cold):
         steps = curve["running"][1:] - curve["running"][:-1]
-        assert steps.min() > 0 and curve["floor"] > curve["running"][-1], curve["running"]
+        # The floor is at least the last step above it, to the same few in 1e4 as "flat below the floor". On the
+        # 2026-11-30 maps (#247) the 16 % step at 7/35 °C lands 0.007 rev/s above the floor (15.007 rev/s) and is
+        # the floor's operating point: COP 4.630199 against 4.630152. Was: curve["floor"] > curve["running"][-1].
+        assert steps.min() > 0 and curve["floor"] > curve["running"][-1] * (1.0 - 2e-4), curve["running"]
         # Flat below the floor: one operating point, its COP agreeing to a few in 1e4.
         assert curve["below"] == pytest.approx(curve["floor"], rel=2e-4), curve["below"]
     assert (
@@ -523,10 +526,12 @@ def test_the_cold_rise_is_the_defrost_adjustment(
         return result["eta_cmp_isen [-]"] * result["eta_cmp [-]"]
 
     assert overall(low) < overall(full) and low["eta_cmp [-]"] < full["eta_cmp [-]"]
+    # "about the same": the fall is in eta_cmp, not in eta_cmp_isen (0.656 against 0.650 on the ln PR maps, #247)
+    assert abs(low["eta_cmp_isen [-]"] - full["eta_cmp_isen [-]"]) < 0.01
     assert (
         f"runs at {model.rps_min:.0f} rev/s and a pressure ratio of {low['pr_cmp [-]']:.1f}, with an overall "
         f"efficiency (``eta_cmp_isen`` times ``eta_cmp``) of {overall(low):.3f} against {overall(full):.3f} at the "
-        f"nameplate duty. Its isentropic efficiency is {low['eta_cmp_isen [-]']:.3f} against "
+        f"nameplate duty. Its isentropic efficiency is about the same, {low['eta_cmp_isen [-]']:.3f} against "
         f"{full['eta_cmp_isen [-]']:.3f}; what falls is ``eta_cmp``, the share of the electrical input that reaches "
         f"the gas, {low['eta_cmp [-]']:.3f} against {full['eta_cmp [-]']:.3f}"
     ) in text

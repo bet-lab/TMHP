@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Developer naming rules: rated means a manufacturer/design reference operating point, not a maximum operating limit. ref denotes a fixed normalization point in flow scaling APIs. Physical/control li..." />
 
-    <meta property="article:modified_time" content="2026-11-30T04:24:39+00:00" />
+    <meta property="article:modified_time" content="2026-12-01T06:30:38+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -371,7 +371,7 @@ an identical actual operating point across control strategies.</p>
 <p>All five heat-pump models resolve <code class="docutils literal notranslate"><span class="pre">eta_cmp_isen</span></code>, <code class="docutils literal notranslate"><span class="pre">eta_cmp_vol</span></code> and
 <code class="docutils literal notranslate"><span class="pre">eta_cmp</span></code> set to <code class="docutils literal notranslate"><span class="pre">None</span></code> to the default maps of
 <code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code> (coefficient set
-<code class="docutils literal notranslate"><span class="pre">ossorio-r290-te-2026-11-21</span></code>: one R290 scroll, the same maps for every
+<code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>: one R290 scroll, the same maps for every
 refrigerant and compressor). These represent isentropic, volumetric and
 electro-mechanical efficiency, respectively; <code class="docutils literal notranslate"><span class="pre">eta_cmp</span></code> is fitted on the
 power of compressor and inverter together, so the compressor input is that at
@@ -1278,11 +1278,11 @@ qualities of 0.96, 0.94 and 0.93. A penalty would therefore act on points
 that run at full duty (an inference; not measured).</p>
 <p id="discharge-control-against-catalogues">Discharge control acts on 22 of 153 air-to-water catalogue points. It
 reduces superheat alone on 5 points, including 2 with R410A. The 17 wet-suction
-points all use R32, with suction quality from 0.934 to 0.995. One wet-suction
+points all use R32, with suction quality from 0.933 to 0.995. One wet-suction
 point falls short of its published duty and is excluded from the COP score.
 The other 16 average +0.4 % COP bias against the catalogue. The 5 points with
-reduced superheat average −5.9 %, and the 124 scored points without control
-average −6.7 %. These groups cover different operating conditions and units,
+reduced superheat average −5.7 %, and the 124 scored points without control
+average −6.6 %. These groups cover different operating conditions and units,
 so their biases describe agreement with the catalogues at those points.
 See <a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a> (<em>Capacity</em>) for the errors by control state.</p>
 <p>Real units can limit discharge temperature by reducing suction superheat,
@@ -1470,7 +1470,7 @@ discharge limit (<a class="reference internal" href="../validation/index.html"><
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Nov 30, 2026
+  Last updated Dec 01, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

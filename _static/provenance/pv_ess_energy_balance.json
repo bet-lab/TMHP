@@ -11,8 +11,8 @@
  "outputs": [
   "docs/source/_static/pv_ess_energy_balance.svg"
  ],
- "coefficient_version": "ossorio-r290-te-2026-11-21",
- "git_head": "3016d725c0c6a542817c894e3973469e2e56955e",
+ "coefficient_version": "ossorio-r290-2026-11-30",
+ "git_head": "e7b540b8fa82b81e945ed5c6d3fc34de5e5fabe6",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -22,16 +22,16 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "11e32032acec1bf19aef6b77ef00267be4e9904e",
- "validation_parity_tree": "f806d541a72190c373b8a97ae4606cc02bf07ebe",
+ "src_tmhp_tree": "2122d4814772ae09e81a40f83fbe01bcb9cdb45b",
+ "validation_parity_tree": "1018184edb56360bb48c2b06daf283ae5a7c5b65",
  "python": "3.11.15",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2026-11-21T10:07:55+00:00",
+ "run_at": "2026-11-29T23:30:10+00:00",
  "data": {
   "E_pv_out_kWh": 8.869477560809269,
-  "E_cmp_kWh": 14.307208882748785,
-  "E_grid_import_kWh": 8.87791671155307,
+  "E_cmp_kWh": 14.299514979588128,
+  "E_grid_import_kWh": 8.8702228084471,
   "E_ess_chg_kWh": 8.304708347533703,
   "E_ess_dis_kWh": 6.006813761502297
  }

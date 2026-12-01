@@ -34,7 +34,7 @@
 refrigerant loop, hot-water tank, and mixing valve." />
 <meta name="description" content="The ASHPB family pairs the shared refrigerant cycle with an outdoor-coil source side and a DHW tank sink side. This is the validated reference example used by the Getting Started flow. Overview: so..." />
 
-    <meta property="article:modified_time" content="2026-11-30T04:49:53+00:00" />
+    <meta property="article:modified_time" content="2026-12-01T06:30:38+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -529,7 +529,7 @@ that as a continuous duty. It starts where the nameplate duty condenses on
 <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> (57.99 °C for the R32 unit above, whatever the outdoor
 air), lowers the duty by <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code> (2.14 kW) per kelvin of tank, and
 ends where the duty at the compressor’s speed floor condenses on the limit
-(63.63 / 62.66 / 61.30 °C at −7 / 15 / 35 °C outdoor) or at the set point.</p></li>
+(63.63 / 62.64 / 61.30 °C at −7 / 15 / 35 °C outdoor) or at the set point.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> is a fixed-speed unit, which its high-pressure switch stops, or
 a domestic-hot-water controller whose highest heat-pump tank temperature
 (the “HP MAX” setting of Daikin Altherma controllers, for one) is the
@@ -703,9 +703,9 @@ averages like the other rates.</p></li>
 leaves no frost and is not corrected; the fixed losses grow to their full
 size as the frost point rises 3 K above it (<a class="reference internal" href="ashp.html#ashp-frost-dry"><span class="std std-ref">dry air</span></a>).
 At −5 °C and 50 % relative humidity the default 15 kW unit delivering 10 kW
-to a 40 °C tank draws 3,394 W, the frost-free figure, where the EnergyPlus
-multipliers (<code class="docutils literal notranslate"><span class="pre">frost_point_band_K=None</span></code>) give 3,736 W; at 60 % it draws
-3,559 W against 3,783 W, and at the rating humidity, 84 %, 4,019 W either
+to a 40 °C tank draws 3,391 W, the frost-free figure, where the EnergyPlus
+multipliers (<code class="docutils literal notranslate"><span class="pre">frost_point_band_K=None</span></code>) give 3,734 W; at 60 % it draws
+3,556 W against 3,781 W, and at the rating humidity, 84 %, 4,017 W either
 way.</p>
 <p><strong>Part load.</strong> The correction is that of the load the coil carries
 (<a class="reference internal" href="ashp.html#ashp-frost-load"><span class="std std-ref">frost at part load</span></a>): the coil sits <code class="docutils literal notranslate"><span class="pre">r</span> <span class="pre">(0.18</span> <span class="pre">T_out</span> <span class="pre">+</span> <span class="pre">8.589)</span></code> below the
@@ -742,15 +742,15 @@ load.</p>
 <tbody>
 <tr class="row-even"><td><p>Frost-free</p></td>
 <td><p>3.51</p></td>
-<td><p>3.28</p></td>
-<td><p>3.14</p></td>
+<td><p>3.29</p></td>
+<td><p>3.15</p></td>
 <td><p>3.01</p></td>
 <td><p>2.59</p></td>
 <td><p>2.21</p></td>
 </tr>
 <tr class="row-odd"><td><p>With frost and defrost</p></td>
 <td><p>3.51</p></td>
-<td><p>3.21</p></td>
+<td><p>3.22</p></td>
 <td><p>2.75</p></td>
 <td><p>2.63</p></td>
 <td><p>2.30</p></td>
@@ -774,10 +774,10 @@ load.</p>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">load_weighted=False</span></code></p></td>
 <td><p>3.51</p></td>
-<td><p>3.06</p></td>
+<td><p>3.07</p></td>
 <td><p>2.54</p></td>
-<td><p>2.46</p></td>
-<td><p>2.23</p></td>
+<td><p>2.47</p></td>
+<td><p>2.24</p></td>
 <td><p>1.97</p></td>
 </tr>
 </tbody>
@@ -785,8 +785,8 @@ load.</p>
 </div>
 <p>At 4 kW the same unit hardly frosts (<code class="docutils literal notranslate"><span class="pre">r</span></code> 0.3: 3.17 at 2 °C against 3.21
 frost-free). Frost also lowers what the unit can deliver: at A2 against a
-35 °C tank the default unit reaches its speed ceiling at a frost-free 25.5 kW,
-a mean of 20.1 kW – what a 25 kW request receives. The frost of a request the
+35 °C tank the default unit reaches its speed ceiling at a frost-free 25.4 kW,
+a mean of 20.0 kW – what a 25 kW request receives. The frost of a request the
 unit cannot meet is that of the duty it runs at its ceiling, not of the
 request (the ceiling the envelope search reports varies by a few per cent
 with the request, where the search starts; the correction is that of the
@@ -816,7 +816,7 @@ load, and it inherits the EnergyPlus fixed loss in air too dry to frost
 <p>A bare <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> takes its volumetric (<code class="docutils literal notranslate"><span class="pre">eta_cmp_vol</span></code>),
 isentropic (<code class="docutils literal notranslate"><span class="pre">eta_cmp_isen</span></code>) and electro-mechanical (<code class="docutils literal notranslate"><span class="pre">eta_cmp</span></code>)
 efficiencies from the default maps of <code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code>
-(coefficient set <code class="docutils literal notranslate"><span class="pre">ossorio-r290-te-2026-11-21</span></code>). Every family takes the same
+(coefficient set <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>). Every family takes the same
 maps, whatever its refrigerant and compressor: they are fitted to 134
 measured points of one 46 cm³/rev R290 scroll, not to heat-pump catalogues,
 and are evaluated at the pressure ratio, the shaft speed in rev/s and the
@@ -824,7 +824,7 @@ evaporating saturation temperature. They are fitted on the power of
 compressor and inverter together, so <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span></code> is the inverter input;
 there is no separate drive model. The maps, their data and their limits are
 described in <a class="reference internal" href="../validation/defaults.html"><span class="doc">Where the defaults come from</span></a> and in the coefficient archive
-<code class="docutils literal notranslate"><span class="pre">validation/coefficients/ossorio-r290-te-2026-11-21/</span></code> (its README).</p>
+<code class="docutils literal notranslate"><span class="pre">validation/coefficients/ossorio-r290-2026-11-30/</span></code> (its README).</p>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <p>The data of the maps span 30–110 rev/s and a hull in pressure ratio and
@@ -2407,7 +2407,7 @@ parity plot, per-unit results and the held catalogues.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Nov 30, 2026
+  Last updated Dec 01, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

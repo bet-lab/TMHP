@@ -24,6 +24,8 @@ from tmhp.compressor_calibration import (
     CalibrationVersionError,
     CataloguePoint,
     _Evaluator,
+    _Fit,
+    _identification,
 )
 
 #: Outdoor air [°C], leaving water [°C], duty [W]: a spread of lift and speed for a 9 kW R32 boiler.
@@ -266,3 +268,25 @@ def test_the_committed_calibration_study_reads_back_on_the_present_maps() -> Non
     for _, r in summary.iterrows():  # the docs table prints the summary
         assert f"{r.default_mape_pct:.2f} → {r.cal_mape_pct:.2f}" in page, r.slug
         assert f"{r.default_cv_ln_rmse:.3f} → {r.cal_cv_ln_rmse:.3f}" in page, r.slug
+
+
+@pytest.mark.parametrize("jac_entry", [1.0e-5, math.nan])
+def test_an_unbounded_interval_is_not_identified_and_does_not_abort(jac_entry: float) -> None:
+    """A standard error whose limit overflows ``exp`` (1e-5) or is undefined (NaN) gives an unbounded interval.
+
+    Before the #277 review the upper limit of a weakly constrained log factor raised OverflowError and
+    aborted the whole calibration; it must instead leave the factor unidentified.
+    """
+    m = 12
+    fit = _Fit(
+        names=("k_ov",),
+        scale=CompressorMapScale(k_ov=0.6),
+        rmse=0.1,
+        residuals=np.full(m, 0.1),
+        jac=np.full((m, 1), jac_entry),
+    )
+    out = _identification(fit, ["k_ov"], AdoptionRule(), {"k_ov": (0.3, 3.0)})
+    lo, hi = out["ci"]["k_ov"]
+    assert not out["ok"]
+    assert lo <= 1.0 <= hi
+    assert hi == math.inf

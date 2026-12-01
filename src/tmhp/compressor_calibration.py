@@ -182,6 +182,24 @@ def _from_z(name: str, z: float) -> float:
     return math.exp(z) if name in _LOG_FACTORS else z * _SHIFT_UNIT[name]
 
 
+def _limit_from_z(name: str, z: float, upper: bool) -> float:
+    """An interval limit in factor units; an undefined or unrepresentable limit is unbounded.
+
+    A weakly constrained factor can give a standard error so large that ``exp`` of
+    the limit overflows, or a NaN from an ill-conditioned covariance. Either is an
+    interval that does not bound the factor, so it is returned as unbounded and the
+    factor is not identified (it contains the identity value).
+    """
+    if math.isfinite(z):
+        try:
+            return _from_z(name, z)
+        except OverflowError:
+            pass
+    if upper:
+        return math.inf
+    return 0.0 if name in _LOG_FACTORS else -math.inf
+
+
 # ---------------------------------------------------------------- catalogue
 
 
@@ -501,6 +519,8 @@ def _identification(
         out["reason"] = "singular JᵀJ"
         return out
     sd = np.sqrt(np.clip(np.diag(cov), 0.0, None))
+    if not np.all(np.isfinite(sd)):
+        out["reason"] = "non-finite standard error"
     if p > 1 and np.all(sd > 0):
         corr = cov / np.outer(sd, sd)
         out["max_corr"] = float(np.max(np.abs(corr - np.eye(p))))
@@ -510,7 +530,7 @@ def _identification(
     ok = out["max_corr"] <= rule.max_corr
     for j, n in enumerate(fit.names):
         z = _to_z(n, getattr(fit.scale, n))
-        lo, hi = _from_z(n, z - q * sd[j]), _from_z(n, z + q * sd[j])
+        lo, hi = _limit_from_z(n, z - q * sd[j], upper=False), _limit_from_z(n, z + q * sd[j], upper=True)
         out["ci"][n] = (lo, hi)
         if n in new:
             ok &= not (lo <= _IDENTITY[n] <= hi)

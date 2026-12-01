@@ -264,13 +264,16 @@ All ``E_*`` are electrical input, ≥ 0, and 0 on an off row. COPs are NaN on an
       - Meaning
     * - ``E_cmp [W]``
       - all
-      - Compressor electrical input (refrigerant work over ``eta_cmp [-]``; with the default efficiencies the inverter input, drive loss included; on a cycling or frosting row, the mean including that loss).
+      - Compressor electrical input, ``ṁ (h_2s − h_1) / eta_ov`` (the inverter input, drive loss included; on a cycling or frosting row, the mean including that loss).
+    * - ``Q_cmp_loss [W]``
+      - all
+      - Heat the compressor shell gives off, ``f_loss × E_cmp``: the electrical input less the gas's enthalpy rise ``ṁ (h_2 − h_1)`` on the running cycle (on a cycling or frosting row, ``f_loss`` times that row's ``E_cmp``). Zero on an off row.
     * - ``E_cmp_ref [W]``
       - GSHP
       - Work the compressor does on the refrigerant, ``ṁ (h_cmp_out − h_cmp_in)``.
     * - ``E_cmp_loss [W]``
       - GSHP
-      - ``E_cmp − E_cmp_ref``: electro-mechanical loss, plus the on/off loss on a cycling row.
+      - ``E_cmp − E_cmp_ref``: the shell heat loss (``Q_cmp_loss [W]``), plus the on/off loss on a cycling row.
     * - ``E_ou_fan [W]``
       - ASHP, ASHPB
       - Outdoor-fan electrical input.
@@ -354,15 +357,15 @@ Values of the running machine. On an off row speeds and flows are 0 and efficien
     * - ``pr_cmp [-]``
       - all
       - Compressor pressure ratio, discharge over suction pressure.
-    * - ``eta_cmp_isen [-]``
+    * - ``eta_v [-]``
       - all
-      - Isentropic efficiency at this point.
-    * - ``eta_cmp_vol [-]``
+      - Volumetric efficiency at this point, ``ṁ / (ρ_1 V N)``; it may exceed one (#274).
+    * - ``eta_ov [-]``
       - all
-      - Volumetric efficiency at this point.
-    * - ``eta_cmp [-]``
+      - Overall efficiency at this point, ``ṁ (h_2s − h_1) / E_cmp``, with ``E_cmp [W]`` the inverter input.
+    * - ``f_loss [-]``
       - all
-      - Motor, mechanical and drive efficiency at this point: refrigerant work over ``eta_cmp`` is ``E_cmp [W]``. With the default efficiencies it includes the inverter, so ``E_cmp [W]`` is the inverter input.
+      - Heat-loss share at this point, ``Q_cmp_loss / E_cmp``: the share of the electrical input that leaves the shell instead of reaching the gas.
     * - ``m_dot_ref [kg/s]``
       - all
       - Refrigerant mass flow (a mean on a cycling row).
@@ -1058,8 +1061,9 @@ Renamed keys
 ============
 
 Names that differed between the families for the same quantity were
-replaced by one name each (#96, round 5). The results carry only the new
-names: there is no alias, no old key next to the new one and no deprecation
+replaced by one name each (#96, round 5), and the compressor's keys were
+replaced when its model was rewritten on three quantities (#274). The results
+carry only the new names: there is no alias, no old key next to the new one and no deprecation
 warning, so code that reads an old name gets a ``KeyError`` (a ``dict``) or a
 missing column (a frame). Validation results (``validation/results/``) and
 the step goldens use the new column names; their values are unchanged.
@@ -1071,9 +1075,15 @@ the step goldens use the new column names; their values are unchanged.
     * - Old key (families)
       - New key
       - Note
-    * - ``eta_is [-]``, ``eta_v [-]``, ``eta_em [-]`` (GSHP, GSHPB)
-      - ``eta_cmp_isen [-]``, ``eta_cmp_vol [-]``, ``eta_cmp [-]``
-      - GSHPB already carried both names with the same value.
+    * - ``eta_is [-]``, ``eta_em [-]`` (GSHP, GSHPB)
+      - none
+      - Renamed ``eta_cmp_isen [-]`` and ``eta_cmp [-]`` in #96; removed in #274.
+    * - ``eta_cmp_isen [-]``, ``eta_cmp [-]`` (all)
+      - none
+      - Removed in #274: no isentropic or electromechanical efficiency is defined. The compressor reports ``eta_ov [-]``, ``f_loss [-]`` and ``Q_cmp_loss [W]``.
+    * - ``eta_cmp_vol [-]`` (all)
+      - ``eta_v [-]``
+      - ``eta_v [-]`` was GSHP's name before #96; it is the key again since #274.
     * - ``pressure_ratio`` (GSHP)
       - ``pr_cmp [-]``
       - The *value* ``"pressure_ratio"`` of ``capacity_binding`` is unchanged.

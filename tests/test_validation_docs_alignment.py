@@ -663,7 +663,7 @@ def test_defaults_summary_states_the_shipped_rules() -> None:
         assert cls(hp_capacity=9000.0, ref="R32").V_cmp_ref == estimate_displacement(9000.0, "R32").value
 
     efficiency = re.sub(
-        r"\s+", " ", _list_table_row(table, "Compressor efficiencies (volumetric, isentropic, electro-mechanical)")
+        r"\s+", " ", _list_table_row(table, "Compressor (volumetric efficiency, overall efficiency, heat-loss share)")
     )
     archive = json.loads((DEFAULTS_ARCHIVE / "coefficients.json").read_text())
     assert f"``{COEFFICIENT_VERSION}``" in efficiency
@@ -890,15 +890,19 @@ def test_defaults_air_to_water_airflow_law_matches_the_packaged_stratum() -> Non
 
 
 def test_defaults_ablation_table_matches_the_study(points: pd.DataFrame) -> None:
-    """The four-description comparison quotes ``coefficient_ablation_parity.csv``, cell for cell."""
+    """The description table quotes ``coefficient_ablation_parity.csv``, cell for cell.
+
+    Since #274 a model takes no efficiencies of its own: the study runs the shipped compressor only, and the page
+    keeps the last results of the other descriptions as a sentence.
+    """
     from tmhp.compressor_efficiency import COEFFICIENT_VERSION
 
     ablation = pd.read_csv(ABLATION).set_index("variant")
-    # BITZER data are not used (#222): the quadratic map of 2026-10-06 is no longer a description.
-    assert list(ablation.index) == ["ideal", "constant", "legacy-v1", "defaults"]
+    assert list(ablation.index) == ["defaults"]
     section = _defaults_section("Does the map survive both tests?")
     flat = re.sub(r"\s+", " ", section)
-    assert "Four compressor descriptions were run through both" in flat
+    assert "The shipped compressor was run through both with the current model code" in flat
+    assert "so those rows are gone" in flat
     for variant in ablation.index:
         # Plain cells: reStructuredText does not nest a literal inside bold, so the shipped row is not set in bold.
         row = re.sub(r"\s+", " ", _list_table_row(section, f"``{variant}``"))
@@ -919,12 +923,9 @@ def test_defaults_ablation_table_matches_the_study(points: pd.DataFrame) -> None
     ascii_flat = flat.replace("−", "-")
     assert f"The shipped maps come to {mape:.2f} % with a {bias:+.2f} % bias" in ascii_flat
     assert f"of the {attempted} points of the ten units, {evaluated} are evaluated with the defaults" in flat
-    assert f"An ideal compressor is {ablation.at['ideal', 'MAPE_air_to_water_pct']:.1f} % out" in flat
-    for variant in ("constant", "legacy-v1"):
-        assert f"{ablation.at[variant, 'MAPE_air_to_water_pct']:.1f} %" in flat, variant
-    # One description on all ten units in every row: the harness passes no compressor kind.
+    # One description on all ten units: the harness passes no compressor kind.
     assert set(points[_ashpb(points)].coefficient_version) == {COEFFICIENT_VERSION}
-    assert "Each row puts one description on all ten units" in flat
+    assert "one description on all ten units" in flat
 
 
 DEFAULTS_PAGE = "docs/source/validation/defaults.rst"
@@ -1334,7 +1335,7 @@ def test_defaults_trend_verdict_prose_matches_the_study() -> None:
         return int(counts.get("low", 0)), int(counts.get("medium", 0))
 
     by_variant = verdict.groupby("variant")
-    assert sorted(by_variant.groups) == ["constant", "defaults", "ideal", "legacy-v1"]
+    assert sorted(by_variant.groups) == ["defaults"]  # the other descriptions are gone with #274
     assert (by_variant.size() == 30).all() and (by_variant.C1_shape.sum() == 30).all()
     shipped = verdict[verdict.variant == "defaults"]
 
@@ -1350,22 +1351,13 @@ def test_defaults_trend_verdict_prose_matches_the_study() -> None:
         f"of the {int(reference.n[('low', 'A')]):,} certified low-temperature records and 98.7 % of the "
         f"{int(reference.n[('medium', 'A')]):,} medium-temperature ones"
     ) in flat
-    assert int(by_variant.C3_gradient.sum()["constant"]) == 30
-    assert "the ``constant`` set, which has no speed dependence at all, passes it in all thirty runs as well" in flat
-    assert (
-        f"``ideal`` passes in {int(by_variant.C3_gradient.sum()['ideal'])} and ``legacy-v1`` in "
-        f"{int(by_variant.C3_gradient.sum()['legacy-v1'])}"
-    ) in flat
+    assert "which have no speed dependence at all, passed it in all thirty runs as well" in flat
 
     # Level: every run passes, and how many runs the other descriptions pass.
     flags = outside("defaults")
     inside = (flags == 0).all(axis=1)
     assert int(inside.sum()) == int(shipped.C2_level.sum()) == 30
     assert "All thirty runs have all four points inside the certified p10–p90" in flat
-    level = {v: int((outside(v) == 0).all(axis=1).sum()) for v in ("legacy-v1", "constant", "ideal")}
-    assert level == {v: int(by_variant.C2_level.sum()[v]) for v in level}
-    assert level["constant"] == level["ideal"] == 0
-    assert f"``legacy-v1`` has {level['legacy-v1']} such runs, ``constant`` and ``ideal`` none" in flat
 
     def percentiles(frame: pd.DataFrame, application: str) -> str:
         row = frame[

@@ -63,14 +63,14 @@ rated capacity. The rounded default requires equipment-specific calibration.
 Longo's DOI 10.1016/j.expthermflusci.2008.09.004 supports only qualitative
 mass-flux dependence of plate-HX condensation, not the capacity coefficient.
 
-GSHP now defaults to ``eta_v=0.9`` and ``eta_em=0.8``. Volumetric efficiency
-sets speed through ``m_dot = eta_v * displacement * speed * suction_density``.
-Electrical compressor input is ``E_cmp = E_cmp_ref / eta_em``; refrigerant
-heat balances use the gas compression work ``E_cmp_ref``. Motor losses
-``E_cmp_loss`` are outside the refrigerant cycle. System COP and the flow
-objective include the electrical input. These defaults intentionally change
-previous results; explicitly set both efficiencies to 1 to reproduce the
-previous ideal-efficiency convention with otherwise identical parameters.
+GSHP takes its compressor from the default maps, like every family
+(:mod:`tmhp.compressor_efficiency`). The volumetric efficiency sets speed
+through ``m_dot = eta_v * displacement * speed * suction_density``. The
+electrical compressor input is ``E_cmp = m_dot (h_2s - h_1) / eta_ov``;
+refrigerant heat balances use the gas's enthalpy rise ``E_cmp_ref``, and the
+shell heat loss ``E_cmp_loss`` (``Q_cmp_loss``, ``f_loss`` times ``E_cmp``) is
+outside the refrigerant cycle. System COP and the flow objective include the
+electrical input.
 
 Control and boundaries
 ----------------------

@@ -223,22 +223,22 @@ nameplate duty (76 rev/s), 2.68 at 75 % of it and 2.60 at the speed floor (21 %
 of the nameplate): within 2 % of its nameplate-duty value all the way down. The
 low-load end is where the compressor maps are extrapolated: at the floor the
 frosted point runs at 15 rev/s and a pressure ratio of 4.8, with an overall
-efficiency (``eta_cmp_isen`` times ``eta_cmp``) of 0.531 against 0.580 at the
-nameplate duty. Its isentropic efficiency is about the same, 0.650 against
-0.651; what falls is ``eta_cmp``, the share of the electrical input that reaches
-the gas, 0.817 against 0.891. The maps' data start at 30 rev/s, and below that speed the maps
+efficiency (``eta_ov``) of 0.531 against 0.580 at the nameplate duty, and a
+larger share of its electrical input leaves the shell as heat (``f_loss``):
+0.183 against 0.109. The maps' data start at 30 rev/s, and below that speed the maps
 are followed as they are (``efficiency_extrapolated``; :doc:`defaults`).
 
 Two effects set the frost-free shapes: the heat exchangers grow large relative
 to the duty, which raises COP, and the compressor loses efficiency at low
 speed, which takes some of it back. Their balance is measured by
 ``validation/fixed_boundary_plr/decompose`` on the running cycle (no on-off
-averaging below the floor): with the three efficiencies frozen at their
-full-load values the same model gains 19.8 % between full load and the speed
-floor (R32, 7 °C air, water entering at 42.5 °C) and with the shipped
-efficiencies gains 11.3 %; the air-to-air model, at pressure ratios of 2.4 to
-2.8 at full load, keeps +28 to +35 % with the shipped efficiencies. None of
-these shapes is prescribed.
+averaging below the floor): with the shipped maps the same model gains 11.3 %
+between full load and the speed floor (R32, 7 °C air, water entering at
+42.5 °C); the air-to-air model, at pressure ratios of 2.4 to 2.8 at full load,
+keeps +28 to +35 %. (Until #274 the study also froze the three efficiencies at
+their full-load values, which gained 19.8 %: the heat exchangers alone. A
+model takes no efficiencies of its own since then.) None of these shapes is
+prescribed.
 
 Below the floor the curves end: every request there resolves to the same
 operating point (see the note below), which is the one point each curve reaches

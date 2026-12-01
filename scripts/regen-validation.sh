@@ -7,7 +7,7 @@
 #    then the staged set replaces validation/results/<slug>.csv,
 #    provenance/<slug>.json, summary.csv and manifest.json as a whole
 # 2. residual decomposition (--jobs N)                  -> validation/data/residual_decomposition.csv
-#    EN 14825 trend + coefficient ablation (--jobs N)   -> validation/data/en14825_trend_*.csv,
+#    EN 14825 trend of the defaults (--jobs N)        -> validation/data/en14825_trend_*.csv,
 #                                                          coefficient_ablation_parity.csv,
 #                                                          en14825_seasonal_trend_a2w_manifest.json
 # 3. the site's static data (validation-points.json, validation-summary.json),
@@ -161,7 +161,7 @@ if [[ $parity_only -eq 1 ]]; then
 fi
 
 echo
-echo "==> 2/3 residual decomposition, EN 14825 trend and coefficient ablation"
+echo "==> 2/3 residual decomposition and EN 14825 trend"
 phase_start=$SECONDS
 run_job residual-decomposition -m validation.analysis.residual_decomposition --jobs "$jobs"
 # The seasonal-trend wrapper runs validation.analysis.en14825_trend and stamps

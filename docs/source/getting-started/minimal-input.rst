@@ -333,7 +333,8 @@ When you know more
 ==================
 
 Any default can be replaced one at a time: a measured ``UA``, a catalogue
-airflow, a tested ``Cd_cycling``, a compressor map as ``eta_cmp_isen``. The
+airflow, a tested ``Cd_cycling``, scale factors on the compressor maps as
+``compressor_scale``. The
 validation harness does exactly that with what manufacturers publish
 (:doc:`/validation/index`), and :doc:`/validation/adding-a-catalogue` shows
 the pattern. What the models leave out altogether is listed in

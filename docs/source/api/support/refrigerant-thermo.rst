@@ -3,7 +3,7 @@ Refrigerant & thermodynamics
 ============================
 
 CoolProp-backed state-point helpers, cycle-level analysis (compression
-ratio, isentropic efficiency, COP), compressor operating-envelope
+ratio, COP), compressor operating-envelope
 guards, and COP correlations.
 
 Refrigerant state points

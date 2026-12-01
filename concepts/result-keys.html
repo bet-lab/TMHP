@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="analyze_steady returns a flat dict and analyze_dynamic a pandas.DataFrame whose columns are the same keys, one row per time step. This page lists every key the five released families return with th..." />
 
-    <meta property="article:modified_time" content="2026-11-30T04:04:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-01T08:24:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -301,7 +301,7 @@ are an operating point, a reduced one, a time average, or placeholders.</p>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code></p></td>
 <td><p>ASHP, GSHP (s), ASHPB (s), GSHPB (s), WSHPB (s)</p></td>
-<td><p>A default compressor efficiency is evaluated outside the data of its maps at this point: the speeds 30–110 rev/s and the convex hull of the measured points in pressure ratio and evaporating saturation temperature (<code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">[°C]</span></code>), which spans PR 1.44–12.67 and −30.2 to 25.1 °C. Outside it the maps are followed as they are, nothing is held, so the flag is common at ordinary points: every speed below 30 rev/s, which is most of part load with the 15 rev/s floor, and every speed above 110 rev/s. Scalar and user efficiencies give <code class="docutils literal notranslate"><span class="pre">False</span></code>.</p></td>
+<td><p>A default compressor efficiency is evaluated outside the data of its maps at this point: the speeds 30–110 rev/s and the convex hull of the measured points in pressure ratio and evaporating saturation temperature (<code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">[°C]</span></code>), which spans PR 1.44–12.67 and −30.2 to 25.1 °C. Outside it the maps are followed as they are, nothing is held, so the flag is common at ordinary points: every speed below 30 rev/s, which is most of part load with the 15 rev/s floor, and every speed above 110 rev/s. With shape factors in <code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code> the overall-efficiency map is checked at the transformed speed and pressure ratio.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">discharge_control</span></code></p></td>
 <td><p>all</p></td>
@@ -540,41 +540,45 @@ temperature of the row and can be negative; only their differences are heat rate
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span></code></p></td>
 <td><p>all</p></td>
-<td><p>Compressor electrical input (refrigerant work over <code class="docutils literal notranslate"><span class="pre">eta_cmp</span> <span class="pre">[-]</span></code>; with the default efficiencies the inverter input, drive loss included; on a cycling or frosting row, the mean including that loss).</p></td>
+<td><p>Compressor electrical input, <code class="docutils literal notranslate"><span class="pre">ṁ</span> <span class="pre">(h_2s</span> <span class="pre">−</span> <span class="pre">h_1)</span> <span class="pre">/</span> <span class="pre">eta_ov</span></code> (the inverter input, drive loss included; on a cycling or frosting row, the mean including that loss).</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">E_cmp_ref</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Q_cmp_loss</span> <span class="pre">[W]</span></code></p></td>
+<td><p>all</p></td>
+<td><p>Heat the compressor shell gives off, <code class="docutils literal notranslate"><span class="pre">f_loss</span> <span class="pre">×</span> <span class="pre">E_cmp</span></code>: the electrical input less the gas’s enthalpy rise <code class="docutils literal notranslate"><span class="pre">ṁ</span> <span class="pre">(h_2</span> <span class="pre">−</span> <span class="pre">h_1)</span></code> on the running cycle (on a cycling or frosting row, <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> times that row’s <code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>). Zero on an off row.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_cmp_ref</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP</p></td>
 <td><p>Work the compressor does on the refrigerant, <code class="docutils literal notranslate"><span class="pre">ṁ</span> <span class="pre">(h_cmp_out</span> <span class="pre">−</span> <span class="pre">h_cmp_in)</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_cmp_loss</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">E_cmp_loss</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">−</span> <span class="pre">E_cmp_ref</span></code>: electro-mechanical loss, plus the on/off loss on a cycling row.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">−</span> <span class="pre">E_cmp_ref</span></code>: the shell heat loss (<code class="docutils literal notranslate"><span class="pre">Q_cmp_loss</span> <span class="pre">[W]</span></code>), plus the on/off loss on a cycling row.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">E_ou_fan</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_ou_fan</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, ASHPB</p></td>
 <td><p>Outdoor-fan electrical input.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_iu_fan</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">E_iu_fan</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP</p></td>
 <td><p>Indoor-fan electrical input. Its heat is in the air leaving the indoor unit.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">E_pmp</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_pmp</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP, GSHPB, WSHPB</p></td>
 <td><p>Source-loop pump electrical input. It warms the loop fluid.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_cmp_plus_pmp</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">E_cmp_plus_pmp</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP, GSHPB</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">+</span> <span class="pre">E_pmp</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code></p></td>
 <td><p>all</p></td>
 <td><p>Whole electrical input of the row: compressor plus the family’s fans or pump (and subsystem loads in composed variants).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cop_ref</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cop_ref</span> <span class="pre">[-]</span></code></p></td>
 <td><p>all</p></td>
 <td><p>Refrigerant-side COP: the delivered duty (<code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span></code> or <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code>) over <code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code></p></td>
 <td><p>all</p></td>
 <td><p>System COP. Boilers: <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">/</span> <span class="pre">E_tot</span></code>. ASHP, GSHP: heat the room air receives or gives up, <code class="docutils literal notranslate"><span class="pre">|Q_a_iu_out</span> <span class="pre">−</span> <span class="pre">Q_a_iu_in|</span></code>, over <code class="docutils literal notranslate"><span class="pre">E_tot</span></code> (indoor-fan heat counted once, on the air). ASHP with a wet coil: <code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">+</span> <span class="pre">Q_iu_latent</span></code> over <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>.</p></td>
 </tr>
@@ -668,17 +672,17 @@ temperature of the row and can be negative; only their differences are heat rate
 <td><p>all</p></td>
 <td><p>Compressor pressure ratio, discharge over suction pressure.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">eta_cmp_isen</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">eta_v</span> <span class="pre">[-]</span></code></p></td>
 <td><p>all</p></td>
-<td><p>Isentropic efficiency at this point.</p></td>
+<td><p>Volumetric efficiency at this point, <code class="docutils literal notranslate"><span class="pre">ṁ</span> <span class="pre">/</span> <span class="pre">(ρ_1</span> <span class="pre">V</span> <span class="pre">N)</span></code>; it may exceed one (#274).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">eta_cmp_vol</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">eta_ov</span> <span class="pre">[-]</span></code></p></td>
 <td><p>all</p></td>
-<td><p>Volumetric efficiency at this point.</p></td>
+<td><p>Overall efficiency at this point, <code class="docutils literal notranslate"><span class="pre">ṁ</span> <span class="pre">(h_2s</span> <span class="pre">−</span> <span class="pre">h_1)</span> <span class="pre">/</span> <span class="pre">E_cmp</span></code>, with <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span></code> the inverter input.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">eta_cmp</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">f_loss</span> <span class="pre">[-]</span></code></p></td>
 <td><p>all</p></td>
-<td><p>Motor, mechanical and drive efficiency at this point: refrigerant work over <code class="docutils literal notranslate"><span class="pre">eta_cmp</span></code> is <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span></code>. With the default efficiencies it includes the inverter, so <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span></code> is the inverter input.</p></td>
+<td><p>Heat-loss share at this point, <code class="docutils literal notranslate"><span class="pre">Q_cmp_loss</span> <span class="pre">/</span> <span class="pre">E_cmp</span></code>: the share of the electrical input that leaves the shell instead of reaching the gas.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">m_dot_ref</span> <span class="pre">[kg/s]</span></code></p></td>
 <td><p>all</p></td>
@@ -1612,8 +1616,9 @@ apply).</p></td>
 <section id="renamed-keys">
 <h2>Renamed keys<a class="headerlink" href="#renamed-keys" title="Link to this heading">¶</a></h2>
 <p>Names that differed between the families for the same quantity were
-replaced by one name each (#96, round 5). The results carry only the new
-names: there is no alias, no old key next to the new one and no deprecation
+replaced by one name each (#96, round 5), and the compressor’s keys were
+replaced when its model was rewritten on three quantities (#274). The results
+carry only the new names: there is no alias, no old key next to the new one and no deprecation
 warning, so code that reads an old name gets a <code class="docutils literal notranslate"><span class="pre">KeyError</span></code> (a <code class="docutils literal notranslate"><span class="pre">dict</span></code>) or a
 missing column (a frame). Validation results (<code class="docutils literal notranslate"><span class="pre">validation/results/</span></code>) and
 the step goldens use the new column names; their values are unchanged.</p>
@@ -1631,9 +1636,17 @@ the step goldens use the new column names; their values are unchanged.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">eta_is</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">eta_v</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">eta_em</span> <span class="pre">[-]</span></code> (GSHP, GSHPB)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">eta_cmp_isen</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">eta_cmp_vol</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">eta_cmp</span> <span class="pre">[-]</span></code></p></td>
-<td><p>GSHPB already carried both names with the same value.</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">eta_is</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">eta_em</span> <span class="pre">[-]</span></code> (GSHP, GSHPB)</p></td>
+<td><p>none</p></td>
+<td><p>Renamed <code class="docutils literal notranslate"><span class="pre">eta_cmp_isen</span> <span class="pre">[-]</span></code> and <code class="docutils literal notranslate"><span class="pre">eta_cmp</span> <span class="pre">[-]</span></code> in #96; removed in #274.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">eta_cmp_isen</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">eta_cmp</span> <span class="pre">[-]</span></code> (all)</p></td>
+<td><p>none</p></td>
+<td><p>Removed in #274: no isentropic or electromechanical efficiency is defined. The compressor reports <code class="docutils literal notranslate"><span class="pre">eta_ov</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">f_loss</span> <span class="pre">[-]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_cmp_loss</span> <span class="pre">[W]</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">eta_cmp_vol</span> <span class="pre">[-]</span></code> (all)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">eta_v</span> <span class="pre">[-]</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">eta_v</span> <span class="pre">[-]</span></code> was GSHP’s name before #96; it is the key again since #274.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pressure_ratio</span></code> (GSHP)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">pr_cmp</span> <span class="pre">[-]</span></code></p></td>
@@ -1703,7 +1716,7 @@ carries a key this page does not name.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Nov 30, 2026
+  Last updated Dec 01, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

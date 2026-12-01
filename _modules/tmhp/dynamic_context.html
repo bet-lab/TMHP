@@ -2316,10 +2316,10 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="2062"><span class="sd">    ``&quot;discharge_state_undefined&quot;``</span>
 </span><span data-line="2063"><span class="sd">        The compressor discharge temperature or enthalpy is non-finite. The</span>
 </span><span data-line="2064"><span class="sd">        delivered heat is ``m_dot * (h_discharge - h_liquid)``; without a</span>
-</span><span data-line="2065"><span class="sd">        discharge state that heat has no thermodynamic basis. A low isentropic</span>
+</span><span data-line="2065"><span class="sd">        discharge state that heat has no thermodynamic basis. A low overall</span>
 </span><span data-line="2066"><span class="sd">        efficiency at a high pressure ratio produces it: ``h_isen - h_suction``</span>
-</span><span data-line="2067"><span class="sd">        is divided by the efficiency and the discharge enthalpy leaves the</span>
-</span><span data-line="2068"><span class="sd">        refrigerant&#39;s equation-of-state range.</span>
+</span><span data-line="2067"><span class="sd">        is divided by ``eta_ov`` (and multiplied by ``1 - f_loss``) and the</span>
+</span><span data-line="2068"><span class="sd">        discharge enthalpy leaves the refrigerant&#39;s equation-of-state range.</span>
 </span><span data-line="2069"><span class="sd">    ``&quot;min_speed_duty_above_capacity&quot;``</span>
 </span><span data-line="2070"><span class="sd">        The compressor clamped onto its speed floor (the request was below</span>
 </span><span data-line="2071"><span class="sd">        the duty available there) and yet delivers more than the nameplate</span>

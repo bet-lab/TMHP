@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/api/support/refrigerant-thermo.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="CoolProp-backed state-point helpers, cycle-level analysis (compression ratio, isentropic efficiency, COP), compressor operating-envelope guards, and COP correlations. Refrigerant state points: Refr..." />
+<meta property="og:description" content="CoolProp-backed state-point helpers, cycle-level analysis (compression ratio, COP), compressor operating-envelope guards, and COP correlations. Refrigerant state points: Refrigerant cycle calculati..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="CoolProp-backed state-point helpers, cycle-level analysis (compression ratio, isentropic efficiency, COP), compressor operating-envelope guards, and COP correlations. Refrigerant state points: Refr..." />
+<meta name="description" content="CoolProp-backed state-point helpers, cycle-level analysis (compression ratio, COP), compressor operating-envelope guards, and COP correlations. Refrigerant state points: Refrigerant cycle calculati..." />
 
-    <meta property="article:modified_time" content="2026-12-01T05:27:05+00:00" />
+    <meta property="article:modified_time" content="2026-12-01T08:24:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -288,9 +288,9 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.reference_state.ReferenceState.Q_evap"><code class="docutils literal notranslate">Q_evap</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.reference_state.ReferenceState.E_cmp_ref"><code class="docutils literal notranslate">E_cmp_ref</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.reference_state.ReferenceState.E_cmp"><code class="docutils literal notranslate">E_cmp</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.reference_state.ReferenceState.eta_cmp_isen"><code class="docutils literal notranslate">eta_cmp_isen</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.reference_state.ReferenceState.eta_cmp_vol"><code class="docutils literal notranslate">eta_cmp_vol</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.reference_state.ReferenceState.eta_cmp"><code class="docutils literal notranslate">eta_cmp</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.reference_state.ReferenceState.eta_v"><code class="docutils literal notranslate">eta_v</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.reference_state.ReferenceState.eta_ov"><code class="docutils literal notranslate">eta_ov</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.reference_state.ReferenceState.f_loss"><code class="docutils literal notranslate">f_loss</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.reference_state.ReferenceState.rps_rated_solved"><code class="docutils literal notranslate">rps_rated_solved</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.reference_state.ReferenceState.cop"><code class="docutils literal notranslate">cop</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.reference_state.ReferenceState.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
@@ -346,15 +346,18 @@ data-aria-dark="Switch to auto color mode">
           <section id="refrigerant-thermodynamics">
 <h1>Refrigerant &amp; thermodynamics<a class="headerlink" href="#refrigerant-thermodynamics" title="Link to this heading">¶</a></h1>
 <p>CoolProp-backed state-point helpers, cycle-level analysis (compression
-ratio, isentropic efficiency, COP), compressor operating-envelope
+ratio, COP), compressor operating-envelope
 guards, and COP correlations.</p>
 <section id="module-tmhp.refrigerant">
 <span id="refrigerant-state-points"></span><h2>Refrigerant state points<a class="headerlink" href="#module-tmhp.refrigerant" title="Link to this heading">¶</a></h2>
 <p>Refrigerant cycle calculations and optimization.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.refrigerant.calc_ref_state">
-<span class="sig-prename descclassname"><span class="pre">tmhp.refrigerant.</span></span><span class="sig-name descname"><span class="pre">calc_ref_state</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_evap_K</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_cond_K</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">refrigerant</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_cmp_isen</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'heating'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_superheat</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_subcool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_active</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_suction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/refrigerant.html#calc_ref_state"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.refrigerant.calc_ref_state" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.refrigerant.</span></span><span class="sig-name descname"><span class="pre">calc_ref_state</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_evap_K</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_cond_K</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">refrigerant</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_ov</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f_loss</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'heating'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_superheat</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_subcool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_active</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_suction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/refrigerant.html#calc_ref_state"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.refrigerant.calc_ref_state" title="Link to this definition">¶</a></dt>
 <dd><p>Compute the four thermodynamic state points of the refrigerant cycle.</p>
+<p>The discharge state follows from the compressor’s energy balance,
+<code class="docutils literal notranslate"><span class="pre">h_2</span> <span class="pre">=</span> <span class="pre">h_1</span> <span class="pre">+</span> <span class="pre">(1</span> <span class="pre">-</span> <span class="pre">f_loss)</span> <span class="pre">(h_2s</span> <span class="pre">-</span> <span class="pre">h_1)</span> <span class="pre">/</span> <span class="pre">eta_ov</span></code>
+(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency.discharge_enthalpy()</span></code>).</p>
 <p>The vapour-compression cycle has four canonical state points:</p>
 <ul class="simple">
 <li><p>State 1 (<code class="docutils literal notranslate"><span class="pre">cmp_in</span></code>):  compressor inlet  — low-pressure superheated vapour
@@ -401,10 +404,15 @@ this function.</p>
 </dd>
 <dt class="field-even">param refrigerant<span class="colon">:</span></dt>
 <dd class="field-even"><p></p></dd>
-<dt class="field-odd">type eta_cmp_isen<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></span></p>
+<dt class="field-odd">type eta_ov<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
 </dd>
-<dt class="field-even">param eta_cmp_isen<span class="colon">:</span></dt>
+<dt class="field-even">param eta_ov<span class="colon">:</span></dt>
+<dd class="field-even"><p></p></dd>
+<dt class="field-odd">type f_loss<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
+</dd>
+<dt class="field-even">param f_loss<span class="colon">:</span></dt>
 <dd class="field-even"><p></p></dd>
 <dt class="field-odd">type mode<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span></p>
@@ -425,11 +433,6 @@ this function.</p>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span></p>
 </dd>
 <dt class="field-even">param is_active<span class="colon">:</span></dt>
-<dd class="field-even"><p></p></dd>
-<dt class="field-odd">type rps<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span></p>
-</dd>
-<dt class="field-even">param rps<span class="colon">:</span></dt>
 <dd class="field-even"><p></p></dd>
 <dt class="field-odd">type x_suction<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
@@ -821,7 +824,7 @@ reach a given <code class="docutils literal notranslate"><span class="pre">PR</s
 differs by refrigerant and level, so a fixed minimum lift (e.g. 20 K) over-
 or under-states the true limit; a <code class="docutils literal notranslate"><span class="pre">PR</span></code> floor is transferable. Scroll axial
 loading / built-in volume ratio, the oil-feed pressure difference and the
-collapse of isentropic efficiency place the floor near <code class="docutils literal notranslate"><span class="pre">PR</span> <span class="pre">~</span> <span class="pre">1.5</span></code>
+collapse of compression efficiency place the floor near <code class="docutils literal notranslate"><span class="pre">PR</span> <span class="pre">~</span> <span class="pre">1.5</span></code>
 (1.3–2.0); below it the cycle is <strong>clamped</strong> onto the floor. The ceiling is
 the single-stage scroll’s hardware limit, about <code class="docutils literal notranslate"><span class="pre">11:1</span></code> (self-unloading of
 AC scrolls; Cuevas &amp; Lebrun 2009; Bertsch &amp; Groll 2008; Gayeski et al.
@@ -845,14 +848,13 @@ discharge temperature exceeds the limit is <strong>not an operating point</stron
 (<a class="reference internal" href="#tmhp.compressor_envelope.DISCHARGE_TEMP_MAX_C" title="tmhp.compressor_envelope.DISCHARGE_TEMP_MAX_C"><code class="xref py py-data docutils literal notranslate"><span class="pre">DISCHARGE_TEMP_MAX_C</span></code></a>, <a class="reference internal" href="#tmhp.compressor_envelope.default_discharge_temp_max" title="tmhp.compressor_envelope.default_discharge_temp_max"><code class="xref py py-func docutils literal notranslate"><span class="pre">default_discharge_temp_max()</span></code></a>), are the
 <em>protection</em> values – R32 150 degC, every other fluid 135 degC – not the
 controllers’ earlier set points: the cycle’s discharge state is the gas
-leaving the compression (the default models send the share of the loss
-work to the gas that measured discharge temperatures give, 0.58 for the
-rotary types and 0.77 for the scroll,
-<code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code>), with no shell or pipe heat loss
-after it, which is the temperature the protection values refer to; a
-controller’s pipe sensor reads lower. With a caller’s efficiencies that
-put every loss into the gas (<code class="docutils literal notranslate"><span class="pre">eta_cmp</span></code> near 1) it is an upper estimate
-of the machine’s.</p>
+leaving the compression, after the shell heat loss of the compressor
+maps (<code class="docutils literal notranslate"><span class="pre">f_loss</span></code>, fitted to measured discharge temperatures,
+<code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code>) and with no pipe heat loss after it,
+which is the temperature the protection values refer to; a controller’s
+pipe sensor reads lower. A scale that removes the shell loss
+(<code class="docutils literal notranslate"><span class="pre">k_f</span> <span class="pre">=</span> <span class="pre">0</span></code>, so <code class="docutils literal notranslate"><span class="pre">f_loss</span> <span class="pre">=</span> <span class="pre">0</span></code>) sends every loss into the gas and gives
+an upper estimate of the machine’s.</p>
 <p>Discharge-temperature control comes first (<a class="reference internal" href="#tmhp.compressor_envelope.discharge_controlled" title="tmhp.compressor_envelope.discharge_controlled"><code class="xref py py-func docutils literal notranslate"><span class="pre">discharge_controlled()</span></code></a>,
 <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>). A unit whose discharge runs hot does not stop: its
 controller opens the expansion valve, so the suction superheat falls, and
@@ -902,7 +904,7 @@ duty, or is an off step with that reason when no duty fits. The boilers
 answer every limit a smaller duty cures this way – the pressure-ratio
 ceiling and the source heat exchanger’s range as well
 (<a class="reference internal" href="#tmhp.compressor_envelope.duty_reduction_binding" title="tmhp.compressor_envelope.duty_reduction_binding"><code class="xref py py-func docutils literal notranslate"><span class="pre">duty_reduction_binding()</span></code></a>); <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> names the limit.
-The envelope also has a lower side: at a large lift the isentropic
+The envelope also has a lower side: at a large lift the overall
 efficiency falls towards low speed, so the discharge runs hotter there
 (past the limit even with the control used up) – while larger duties
 run. A boiler’s
@@ -1058,11 +1060,11 @@ point: <a class="reference internal" href="#tmhp.compressor_envelope.RPS_MAX_ABS
 where that is higher. The rated
 speed itself is solved over <code class="docutils literal notranslate"><span class="pre">[rps_min,</span> <span class="pre">RATED_SPEED_SEARCH_MAX]</span></code>.</p>
 </dd>
-<dt>Efficiency domain</dt><dd><p>The default efficiency maps are followed as they are outside their data
-(speed range and (PR, T_e) hull, <code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code>); the
+<dt>Efficiency domain</dt><dd><p>The compressor maps are followed as they are outside their data (speed
+range and (PR, T_e) hull, <code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code>); the
 envelope sets no limit on an efficiency. Steady results carry
 <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code> so a caller can see a point evaluated outside
-the data of a default map.</p>
+the data of a map (the <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map at its scaled coordinates).</p>
 </dd>
 </dl>
 <dl class="py function">
@@ -1927,16 +1929,17 @@ machine should be given its real <code class="docutils literal notranslate"><spa
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.compressor_envelope.efficiency_extrapolated_at">
-<span class="sig-prename descclassname"><span class="pre">tmhp.compressor_envelope.</span></span><span class="sig-name descname"><span class="pre">efficiency_extrapolated_at</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">models</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">result</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_envelope.html#efficiency_extrapolated_at"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_envelope.efficiency_extrapolated_at" title="Link to this definition">¶</a></dt>
-<dd><p>Whether any default efficiency model is evaluated outside its data at this state.</p>
+<span class="sig-prename descclassname"><span class="pre">tmhp.compressor_envelope.</span></span><span class="sig-name descname"><span class="pre">efficiency_extrapolated_at</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scale</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">result</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_envelope.html#efficiency_extrapolated_at"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_envelope.efficiency_extrapolated_at" title="Link to this definition">¶</a></dt>
+<dd><p>Whether the (scaled) compressor maps are evaluated outside their data at this state.</p>
 <p>Pressure ratio, speed and evaporating temperature are read from the result
 row (<code class="docutils literal notranslate"><span class="pre">P_ref_cmp_out</span> <span class="pre">/</span> <span class="pre">P_ref_cmp_in</span></code>, <code class="docutils literal notranslate"><span class="pre">cmp_rpm</span> <span class="pre">/</span> <span class="pre">60</span></code> and
-<code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span></code>). False for a state that does not run, and for scalar or
-user-supplied efficiencies.</p>
+<code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span></code>); the <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map is checked at its transformed
+coordinates (<code class="xref py py-meth docutils literal notranslate"><span class="pre">extrapolated()</span></code>).
+False for a state that does not run.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>models</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code>]</span>)</p></li>
+<li><p><strong>scale</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>result</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>]</span>)</p></li>
 </ul>
 </dd>
@@ -2027,7 +2030,7 @@ tried is refused by the limit.</p>
 <dd><p>The smallest duty with an operating point when the envelope refuses the request from below.</p>
 <p>The counterpart of <a class="reference internal" href="#tmhp.compressor_envelope.reduce_duty_within_envelope" title="tmhp.compressor_envelope.reduce_duty_within_envelope"><code class="xref py py-func docutils literal notranslate"><span class="pre">reduce_duty_within_envelope()</span></code></a>. The compressor’s
 speed floor is not the only lower end of continuous operation. At a large
-lift the isentropic efficiency falls towards low speed, and before
+lift the overall efficiency falls towards low speed, and before
 <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> is reached the envelope refuses the point for the discharge
 temperature, which the falling efficiency drives above <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> even
 with the discharge-temperature control used up. Every duty below the one
@@ -2219,10 +2222,8 @@ after the control, so that the state they judge has a discharge state.</p>
 <section id="module-tmhp.reference_state">
 <span id="compressor-reference-state"></span><h2>Compressor reference state<a class="headerlink" href="#module-tmhp.reference_state" title="Link to this heading">¶</a></h2>
 <p>Compressor reference state solved from nominal capacity.</p>
-<p>The default compressor efficiencies of the rotary types are written in speed
-relative to the machine’s rated speed (<code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code>).
-Models normalise the ground heat exchanger refrigerant-side UA by a rated mass
-flow (<code class="docutils literal notranslate"><span class="pre">m_dot_ref</span> <span class="pre">/</span> <span class="pre">m_dot_ref_rated</span></code>). Both denominators belong to one
+<p>Models normalise the ground heat exchanger refrigerant-side UA by a rated mass
+flow (<code class="docutils literal notranslate"><span class="pre">m_dot_ref</span> <span class="pre">/</span> <span class="pre">m_dot_ref_rated</span></code>). That denominator belongs to one
 physical point – the <em>reference state</em> – and this module computes that point from the
 same inputs every model already requires:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">hp_capacity -&gt; V_cmp_ref -&gt; rating condition -&gt; rps_rated -&gt; m_dot_ref_rated
@@ -2242,7 +2243,7 @@ secondary flows and its rated UA values. It is independent of whatever
 operating condition is simulated afterwards.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">rps_rated</span></code></dt><dd><p>The speed at which the model delivers <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at the rating
-condition, with every efficiency evaluated at that actual shaft speed.</p>
+condition, with the compressor maps evaluated at that actual shaft speed.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code></dt><dd><p>The refrigerant mass flow of that same state.</p>
 </dd>
@@ -2260,8 +2261,8 @@ fixes the speed through the bounded root</p>
 <div class="math notranslate nohighlight">
 \[Q_{model}(rps) - Q_{rated} = 0\]</div>
 </div>
-<p>with efficiencies evaluated at the actual bounded shaft speed (or the
-caller’s own callables). Heating is parameterized by speed, closing source
+<p>with the (scaled) compressor maps evaluated at the actual bounded shaft speed.
+Heating is parameterized by speed, closing source
 mass flow first and then the rated condenser duty; this does not assume a
 monotone condenser-duty curve. Variable ground-HX UA is not used here – it needs
 <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code>, which is what is being solved for – so both heat
@@ -2497,7 +2498,7 @@ glycol holds 8 % less heat per litre than water.)</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.reference_state.ReferenceState">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.reference_state.</span></span><span class="sig-name descname"><span class="pre">ReferenceState</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rps_rated</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_ref_rated</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">condition</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_capacity</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_cmp_ref</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_evap_sat_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_cond_sat_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pressure_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_cond</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_evap</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_cmp_ref</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_cmp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_cmp_isen</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_cmp_vol</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_cmp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_rated_solved</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/reference_state.html#ReferenceState"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.reference_state.ReferenceState" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.reference_state.</span></span><span class="sig-name descname"><span class="pre">ReferenceState</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rps_rated</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_ref_rated</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">condition</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_capacity</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_cmp_ref</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_evap_sat_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_cond_sat_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pressure_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_cond</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_evap</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_cmp_ref</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_cmp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_v</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_ov</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f_loss</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_rated_solved</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/reference_state.html#ReferenceState"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.reference_state.ReferenceState" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Self-consistent compressor reference state.</p>
 <dl class="field-list simple">
@@ -2515,9 +2516,9 @@ glycol holds 8 % less heat per litre than water.)</p>
 <li><p><strong>Q_evap</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>E_cmp_ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>E_cmp</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>eta_cmp_isen</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>eta_cmp_vol</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>eta_cmp</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>eta_v</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>eta_ov</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>f_loss</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>rps_rated_solved</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
 </ul>
 </dd>
@@ -2583,18 +2584,18 @@ glycol holds 8 % less heat per litre than water.)</p>
 <dd></dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.reference_state.ReferenceState.eta_cmp_isen">
-<span class="sig-name descname"><span class="pre">eta_cmp_isen</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.reference_state.ReferenceState.eta_cmp_isen" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object py" id="tmhp.reference_state.ReferenceState.eta_v">
+<span class="sig-name descname"><span class="pre">eta_v</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.reference_state.ReferenceState.eta_v" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.reference_state.ReferenceState.eta_cmp_vol">
-<span class="sig-name descname"><span class="pre">eta_cmp_vol</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.reference_state.ReferenceState.eta_cmp_vol" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object py" id="tmhp.reference_state.ReferenceState.eta_ov">
+<span class="sig-name descname"><span class="pre">eta_ov</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.reference_state.ReferenceState.eta_ov" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.reference_state.ReferenceState.eta_cmp">
-<span class="sig-name descname"><span class="pre">eta_cmp</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.reference_state.ReferenceState.eta_cmp" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object py" id="tmhp.reference_state.ReferenceState.f_loss">
+<span class="sig-name descname"><span class="pre">f_loss</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.reference_state.ReferenceState.f_loss" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
@@ -2610,7 +2611,7 @@ glycol holds 8 % less heat per litre than water.)</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.reference_state.ReferenceState.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rps_rated</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_ref_rated</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">condition</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_capacity</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_cmp_ref</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_evap_sat_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_cond_sat_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pressure_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_cond</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_evap</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_cmp_ref</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_cmp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_cmp_isen</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_cmp_vol</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_cmp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_rated_solved</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tmhp.reference_state.ReferenceState.__init__" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rps_rated</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_ref_rated</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">condition</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_capacity</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_cmp_ref</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_evap_sat_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_cond_sat_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pressure_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_cond</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_evap</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_cmp_ref</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_cmp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_v</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_ov</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f_loss</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_rated_solved</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tmhp.reference_state.ReferenceState.__init__" title="Link to this definition">¶</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -2626,9 +2627,9 @@ glycol holds 8 % less heat per litre than water.)</p>
 <li><p><strong>Q_evap</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>E_cmp_ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>E_cmp</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>eta_cmp_isen</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>eta_cmp_vol</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>eta_cmp</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>eta_v</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>eta_ov</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>f_loss</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>rps_rated_solved</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
 </ul>
 </dd>
@@ -2691,13 +2692,13 @@ the defaults to that mode’s standard point.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.reference_state.solve_reference_state">
-<span class="sig-prename descclassname"><span class="pre">tmhp.reference_state.</span></span><span class="sig-name descname"><span class="pre">solve_reference_state</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">ref</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_cmp_ref</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_capacity</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">condition</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_cmp_isen</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_cmp_vol</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_cmp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_superheat</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_subcool</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_hx_min</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_min</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_max</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cache_key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/reference_state.html#solve_reference_state"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.reference_state.solve_reference_state" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.reference_state.</span></span><span class="sig-name descname"><span class="pre">solve_reference_state</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">ref</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_cmp_ref</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_capacity</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">condition</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">compressor_scale</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_superheat</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_subcool</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_hx_min</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_min</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_max</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cache_key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/reference_state.html#solve_reference_state"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.reference_state.solve_reference_state" title="Link to this definition">¶</a></dt>
 <dd><p>Solve the reference state at <code class="docutils literal notranslate"><span class="pre">condition</span></code>.</p>
 <p>With <code class="docutils literal notranslate"><span class="pre">rps_rated=None</span></code> the speed delivering <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> is solved and
 becomes the rated speed. With an explicit <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> the same state is
-solved with the model’s efficiencies as given, so <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> can
-still be derived; <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> itself is then left as supplied.</p>
-<p><code class="docutils literal notranslate"><span class="pre">cache_key</span></code> (hashable, describing the efficiency models) enables a
+solved with the model’s compressor maps, so <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> can still
+be derived; <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> itself is then left as supplied.</p>
+<p><code class="docutils literal notranslate"><span class="pre">cache_key</span></code> (hashable, describing the compressor maps) enables a
 process-wide cache, so identical constructions solve once.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -2706,9 +2707,7 @@ process-wide cache, so identical constructions solve once.</p>
 <li><p><strong>V_cmp_ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>hp_capacity</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>condition</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.reference_state.RatingCondition" title="tmhp.reference_state.RatingCondition"><code class="xref py py-class docutils literal notranslate"><span class="pre">RatingCondition</span></code></a></span>)</p></li>
-<li><p><strong>eta_cmp_isen</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></span>)</p></li>
-<li><p><strong>eta_cmp_vol</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></span>)</p></li>
-<li><p><strong>eta_cmp</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></span>)</p></li>
+<li><p><strong>compressor_scale</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>dT_superheat</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>dT_subcool</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>dT_hx_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>

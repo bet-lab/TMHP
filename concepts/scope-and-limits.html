@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP aims at a useful accuracy from a nameplate ( Minimal input), not at reproducing one machine from its drawings. That bargain has a price: some things are outside the models and are refused, and..." />
 
-    <meta property="article:modified_time" content="2026-12-01T06:30:38+00:00" />
+    <meta property="article:modified_time" content="2026-12-01T08:24:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -319,14 +319,16 @@ which way the simplification leans and where it can be seen.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>One compressor’s efficiencies for every machine</p></td>
-<td><p>Volumetric, isentropic and electro-mechanical efficiency come from
-three maps of one 46 cm³/rev R290 scroll (134 measured points), in
+<td><p>The volumetric efficiency, the overall efficiency and the heat-loss
+share come from three maps of one 46 cm³/rev R290 scroll (134
+measured points), in
 the pressure ratio, the speed and the evaporating temperature, the
 same for every refrigerant and every compressor. The electrical input
 is that of the inverter input; there is no separate drive model.
 Applied without calibration the defaults run low against the
 catalogues (COP bias −5.9 % air-to-water, −12.1 % air-to-air).
-Outside the data the maps are followed as they are, not held</p></td>
+A model can only scale these maps (<code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>), not replace
+them. Outside the data the maps are followed as they are, not held</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span> <span class="pre">==</span> <span class="pre">True</span></code> outside the data (30–110 rev/s
 and the measured hull in pressure ratio and evaporating
 temperature), often at ordinary points: every speed below 30 rev/s
@@ -335,9 +337,10 @@ data with each of R32, R410A, R290, R134a, R1234yf and R600a.
 <a class="reference internal" href="../validation/defaults.html"><span class="doc">Where the defaults come from</span></a></p></td>
 </tr>
 <tr class="row-odd"><td><p>Compressor losses as on one compressor</p></td>
-<td><p>The share of the electrical input that does not reach the gas (motor,
-inverter and the heat the shell gives off, <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">−</span> <span class="pre">eta_cmp</span></code>) is that
-of the measured R290 scroll at the same pressure ratio and speed</p></td>
+<td><p>The share of the electrical input that leaves the shell as heat
+instead of reaching the gas (<code class="docutils literal notranslate"><span class="pre">f_loss</span></code>) is that of the measured R290
+scroll at the same pressure ratio and speed, and it is not tied to the
+overall efficiency: a scale that changes one leaves the other (#275)</p></td>
 <td><p>Not flagged. <code class="docutils literal notranslate"><span class="pre">T_ref_cmp_out</span> <span class="pre">[°C]</span></code> follows the discharge
 temperatures of that compressor, not those of the machine modelled</p></td>
 </tr>
@@ -623,19 +626,19 @@ the three points are within it and the third is just outside it:</p>
 <td><p>2.02</p></td>
 <td><p>1.817</p></td>
 <td><p>−10.0 %</p></td>
-<td><p>pressure ratio 7.3, 68 rev/s, isentropic efficiency 0.659</p></td>
+<td><p>pressure ratio 7.3, 68 rev/s, overall efficiency 0.571</p></td>
 </tr>
 <tr class="row-odd"><td><p>WH-UQ12HE8 (R410A, 12 kW)</p></td>
 <td><p>1.92</p></td>
 <td><p>1.817</p></td>
 <td><p>−5.4 %</p></td>
-<td><p>pressure ratio 7.5, 92 rev/s, isentropic efficiency 0.642</p></td>
+<td><p>pressure ratio 7.5, 92 rev/s, overall efficiency 0.569</p></td>
 </tr>
 <tr class="row-even"><td><p>WH-UQ16HE8 (R410A, 16 kW)</p></td>
 <td><p>1.86</p></td>
 <td><p>1.763</p></td>
 <td><p>−5.2 %</p></td>
-<td><p>pressure ratio 8.0, 84 rev/s, isentropic efficiency 0.637</p></td>
+<td><p>pressure ratio 8.0, 84 rev/s, overall efficiency 0.560</p></td>
 </tr>
 </tbody>
 </table>

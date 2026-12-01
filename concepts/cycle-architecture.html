@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Every released cycle-resolved model family in TMHP wraps the same closed refrigerant cycle with a different source / sink boundary. That single piece of shared machinery is what lets one library co..." />
 
-    <meta property="article:modified_time" content="2026-08-23T11:09:45+00:00" />
+    <meta property="article:modified_time" content="2026-12-01T08:24:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -296,8 +296,8 @@ physical location.</p>
     { id: "EVAP", type: "cycle",  title: "Evaporator HX",    sub: "ε-NTU",
       code: "_calc_state: evaporating saturation temperature and ε-NTU heat transfer",
       api:  "../api/support/heat-transfer.html" },
-    { id: "CMP",  type: "cycle",  title: "Compressor",       sub: "η_is · η_vol · η_mech",
-      code: "_calc_state lines 410–471: h_cmp_out via η_isen, m_dot = V_disp·ρ·η_vol·rps",
+    { id: "CMP",  type: "cycle",  title: "Compressor",       sub: "η_v · η_ov · f_loss",
+      code: "_calc_state: m_dot = V·ρ·η_v·rps, E_cmp = m_dot (h_2s − h_1)/η_ov, h_cmp_out from the energy balance (Q_loss = f_loss·E_cmp)",
       api:  "../models/ashpb.html" },
     { id: "COND", type: "cycle",  title: "Condenser HX",     sub: "ε-NTU",
       code: "_calc_state: condensing saturation temperature and ε-NTU heat transfer",
@@ -468,7 +468,7 @@ source/sink boundary are matched.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Aug 23, 2026
+  Last updated Dec 01, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

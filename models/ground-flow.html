@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="GSHP and GSHPB offer an opt-in ground-loop model. The default remains constant flow, prescribed pump power, fixed UA and fixed effective borehole resistance. Multi-borehole normalization is correct..." />
 
-    <meta property="article:modified_time" content="2026-11-16T03:30:43+00:00" />
+    <meta property="article:modified_time" content="2026-12-01T08:24:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -249,14 +249,14 @@ flow, 1.2 times rated capacity as HX duty and a 4 K leaving approach give
 rated capacity. The rounded default requires equipment-specific calibration.
 Longo’s DOI 10.1016/j.expthermflusci.2008.09.004 supports only qualitative
 mass-flux dependence of plate-HX condensation, not the capacity coefficient.</p>
-<p>GSHP now defaults to <code class="docutils literal notranslate"><span class="pre">eta_v=0.9</span></code> and <code class="docutils literal notranslate"><span class="pre">eta_em=0.8</span></code>. Volumetric efficiency
-sets speed through <code class="docutils literal notranslate"><span class="pre">m_dot</span> <span class="pre">=</span> <span class="pre">eta_v</span> <span class="pre">*</span> <span class="pre">displacement</span> <span class="pre">*</span> <span class="pre">speed</span> <span class="pre">*</span> <span class="pre">suction_density</span></code>.
-Electrical compressor input is <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">=</span> <span class="pre">E_cmp_ref</span> <span class="pre">/</span> <span class="pre">eta_em</span></code>; refrigerant
-heat balances use the gas compression work <code class="docutils literal notranslate"><span class="pre">E_cmp_ref</span></code>. Motor losses
-<code class="docutils literal notranslate"><span class="pre">E_cmp_loss</span></code> are outside the refrigerant cycle. System COP and the flow
-objective include the electrical input. These defaults intentionally change
-previous results; explicitly set both efficiencies to 1 to reproduce the
-previous ideal-efficiency convention with otherwise identical parameters.</p>
+<p>GSHP takes its compressor from the default maps, like every family
+(<code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code>). The volumetric efficiency sets speed
+through <code class="docutils literal notranslate"><span class="pre">m_dot</span> <span class="pre">=</span> <span class="pre">eta_v</span> <span class="pre">*</span> <span class="pre">displacement</span> <span class="pre">*</span> <span class="pre">speed</span> <span class="pre">*</span> <span class="pre">suction_density</span></code>. The
+electrical compressor input is <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">=</span> <span class="pre">m_dot</span> <span class="pre">(h_2s</span> <span class="pre">-</span> <span class="pre">h_1)</span> <span class="pre">/</span> <span class="pre">eta_ov</span></code>;
+refrigerant heat balances use the gas’s enthalpy rise <code class="docutils literal notranslate"><span class="pre">E_cmp_ref</span></code>, and the
+shell heat loss <code class="docutils literal notranslate"><span class="pre">E_cmp_loss</span></code> (<code class="docutils literal notranslate"><span class="pre">Q_cmp_loss</span></code>, <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> times <code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>) is
+outside the refrigerant cycle. System COP and the flow objective include the
+electrical input.</p>
 </section>
 <section id="control-and-boundaries">
 <h2>Control and boundaries<a class="headerlink" href="#control-and-boundaries" title="Link to this heading">¶</a></h2>
@@ -428,7 +428,7 @@ reference flow, heat-exchanger UA or the electrical pump performance map.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Nov 16, 2026
+  Last updated Dec 01, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

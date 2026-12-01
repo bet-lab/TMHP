@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP decides a lot on your behalf. Hand it a capacity and a refrigerant and it produces heat-exchanger conductances, a compressor displacement, a rated air flow and the efficiency model of a compre..." />
 
-    <meta property="article:modified_time" content="2026-12-01T06:30:38+00:00" />
+    <meta property="article:modified_time" content="2026-12-01T08:24:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -308,15 +308,15 @@ row’s own rating point, then evaluated at that rating point
 (7.2 / 54.4 °C)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">default_inputs.compressor_displacement</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Compressor efficiencies (volumetric, isentropic, electro-mechanical)</p></td>
+<tr class="row-even"><td><p>Compressor (volumetric efficiency, overall efficiency, heat-loss share)</p></td>
 <td><p>Three maps of one compressor, version <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>:
 <span class="math notranslate nohighlight">\(\eta_v\)</span>, <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> and <span class="math notranslate nohighlight">\(f_{loss}\)</span>, polynomials
 in the pressure ratio (quadratic in <code class="docutils literal notranslate"><span class="pre">PR</span></code> for <span class="math notranslate nohighlight">\(\eta_v\)</span> and
 <span class="math notranslate nohighlight">\(f_{loss}\)</span>, cubic in <code class="docutils literal notranslate"><span class="pre">ln</span> <span class="pre">PR</span></code> for <span class="math notranslate nohighlight">\(\eta_{ov}\)</span>), the
 speed <code class="docutils literal notranslate"><span class="pre">N</span></code> in rev/s and (for <span class="math notranslate nohighlight">\(\eta_v\)</span> and <span class="math notranslate nohighlight">\(\eta_{ov}\)</span>)
-the evaporating temperature <code class="docutils literal notranslate"><span class="pre">T_e</span></code> in °C, both as they are. <code class="docutils literal notranslate"><span class="pre">eta_cmp_vol</span></code> is <span class="math notranslate nohighlight">\(\eta_v\)</span>,
-<code class="docutils literal notranslate"><span class="pre">eta_cmp</span></code> is <span class="math notranslate nohighlight">\(1 - f_{loss}\)</span> and <code class="docutils literal notranslate"><span class="pre">eta_cmp_isen</span></code> is
-<span class="math notranslate nohighlight">\(\eta_{ov} / (1 - f_{loss})\)</span>. The same maps for every
+the evaporating temperature <code class="docutils literal notranslate"><span class="pre">T_e</span></code> in °C, both as they are. A model
+uses them as they are (<code class="docutils literal notranslate"><span class="pre">eta_v</span></code>, <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code>, <code class="docutils literal notranslate"><span class="pre">f_loss</span></code>) and can only
+scale them (<code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>). The same maps for every
 refrigerant and every compressor; the electrical input is the
 inverter input</p></td>
 <td><p>134 measured points of a 46 cm³/rev R290 scroll at 30 to 110 rev/s
@@ -329,10 +329,10 @@ Navarro-Peris, 2023), power of compressor and inverter together.
 <code class="docutils literal notranslate"><span class="pre">compressor_maps.ossorio_te</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>Efficiency guards</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;</span> <span class="pre">η</span> <span class="pre">≤</span> <span class="pre">1</span></code>; data domain of the maps 30–110 rev/s and the convex
+<td><p><code class="docutils literal notranslate"><span class="pre">η_v</span> <span class="pre">&gt;</span> <span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;</span> <span class="pre">η_ov</span> <span class="pre">≤</span> <span class="pre">1</span></code>, <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">≤</span> <span class="pre">f_loss</span> <span class="pre">&lt;</span> <span class="pre">1</span></code>; data domain of the maps 30–110 rev/s and the convex
 (PR, T_e) hull of the measured points, which spans PR 1.44–12.67 and
 T_e −30.2 to 25.1 °C</p></td>
-<td><p>Above one is set to one, nonpositive is infeasible. Outside the data
+<td><p>A value outside its range makes the point infeasible; nothing is clipped. Outside the data
 domain nothing is held or clamped: the maps are followed as they
 are, and the result row carries <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code></p></td>
 <td><p><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></p></td>
@@ -1228,19 +1228,28 @@ f_{loss} = 1 - \frac{\dot m\,(h_2 - h_1)}{W}\]</div>
 </div>
 <p>with <span class="math notranslate nohighlight">\(h_2\)</span> from the measured discharge temperature. <span class="math notranslate nohighlight">\(\eta_v\)</span> is
 the delivered fraction of the swept volume, <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> the overall
-efficiency, and <span class="math notranslate nohighlight">\(f_{loss}\)</span> the share of the electrical input that never
-reaches the gas: the losses of the motor and the inverter and the heat the
-shell gives off. A model reports three quantities, as it always has:
-<code class="docutils literal notranslate"><span class="pre">eta_cmp_vol</span></code> is <span class="math notranslate nohighlight">\(\eta_v\)</span>, <code class="docutils literal notranslate"><span class="pre">eta_cmp</span></code> is <span class="math notranslate nohighlight">\(1 - f_{loss}\)</span> and
-<code class="docutils literal notranslate"><span class="pre">eta_cmp_isen</span></code> is <span class="math notranslate nohighlight">\(\eta_{ov} / (1 - f_{loss})\)</span>, so
-<code class="docutils literal notranslate"><span class="pre">eta_cmp_isen</span> <span class="pre">·</span> <span class="pre">eta_cmp</span></code> is <span class="math notranslate nohighlight">\(\eta_{ov}\)</span>. <code class="docutils literal notranslate"><span class="pre">eta_cmp_isen</span></code> sets the
-discharge enthalpy, and so the heating duty and the discharge temperature;
-<code class="docutils literal notranslate"><span class="pre">eta_cmp</span></code> sets the electrical input <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">=</span> <span class="pre">ṁ</span> <span class="pre">(h_2</span> <span class="pre">−</span> <span class="pre">h_1)</span> <span class="pre">/</span> <span class="pre">eta_cmp</span></code>,
-which is therefore the power at the <strong>inverter input</strong>. There is no separate
-drive model (#217): the inverter loss is the one measured with this
-compressor, inside <span class="math notranslate nohighlight">\(f_{loss}\)</span>. An efficiency you pass yourself
-(<code class="docutils literal notranslate"><span class="pre">eta_cmp_isen=…</span></code>) is a number or a function of the pressure ratio and the
-speed and is used as given.</p>
+efficiency, and <span class="math notranslate nohighlight">\(f_{loss}\)</span> the share of the electrical input that leaves
+the compressor as heat instead of reaching the gas. A model uses the three
+maps as they are: <span class="math notranslate nohighlight">\(\eta_v\)</span> sets the mass flow, <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> the
+electrical input and <span class="math notranslate nohighlight">\(f_{loss}\)</span> the heat that leaves the shell (#274):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">ṁ      = ρ_1 V N η_v
+</span><span data-line="2">E_cmp  = ṁ (h_2s − h_1) / η_ov
+</span><span data-line="3">Q_loss = f_loss E_cmp
+</span><span data-line="4">h_2    = h_1 + (E_cmp − Q_loss) / ṁ
+</span></pre></div>
+</div>
+<p>The discharge enthalpy, and so the heating duty and the discharge
+temperature, follows from the energy balance; no isentropic or
+electromechanical efficiency is defined, because with heat leaving the shell
+the irreversibility of the compression cannot be told apart from the motor
+and inverter losses by what is measured outside the compressor.
+<code class="docutils literal notranslate"><span class="pre">E_cmp</span></code> is the power at the <strong>inverter input</strong>. There is no separate drive
+model (#217): the inverter loss is the one measured with this compressor. A
+model takes no efficiencies of its own; it can scale the maps
+(<code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>, a <code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code>:
+level factors for the three quantities and factors that move and stretch the
+<span class="math notranslate nohighlight">\(\eta_{ov}\)</span> map about its peak). The heat-loss share is not tied to the
+overall efficiency: scaling one leaves the other (#275).</p>
 </section>
 <section id="the-maps">
 <h3>The maps<a class="headerlink" href="#the-maps" title="Link to this heading">¶</a></h3>
@@ -1402,7 +1411,8 @@ each other, with the same residual pattern over the outdoor temperature. The
 axes were therefore chosen on the measured compressor, where (b) has the
 smallest error (#218).</p>
 <p>The calibration also lifts <span class="math notranslate nohighlight">\(\lambda_{ov}\)</span> to 1.3–1.7, which puts the
-isentropic efficiency above one at 15 or 16 of the 50 rows. An inference, not
+discharge enthalpy below the isentropic one (<span class="math notranslate nohighlight">\(f_{loss} &gt; 1 - \eta_{ov}\)</span>)
+at 15 or 16 of the 50 rows. An inference, not
 a result of the comparison: a level that high is not a property of a
 compressor, so the calibration takes up gaps that are not the compressor’s
 (conductances, fans, frost and defrost, the power boundary of the catalogue).</p>
@@ -1440,7 +1450,8 @@ outdoor air and 45 °C leaving water has a COP of 2.63 at full load, 2.68 at
 35 °C it has 4.34, 4.47 and 4.63 (31 %).</p>
 <p><strong>The volumetric map passes one</strong> at a low pressure ratio and a warm
 evaporator (1.008 at a pressure ratio of 1.5, <span class="math notranslate nohighlight">\(T_e\)</span> = 20 °C and
-70 rev/s). The value is then set to one, by the rule of the <a class="reference internal" href="#summary">Summary</a>.</p>
+70 rev/s). It is used as it is: <span class="math notranslate nohighlight">\(\eta_v\)</span> is a measured ratio with no
+upper bound (#274; until then it was set to one).</p>
 </section>
 <section id="where-the-earlier-maps-went">
 <h3>Where the earlier maps went<a class="headerlink" href="#where-the-earlier-maps-went" title="Link to this heading">¶</a></h3>
@@ -1448,13 +1459,12 @@ evaporator (1.008 at a pressure ratio of 1.5, <span class="math notranslate nohi
 (<code class="docutils literal notranslate"><span class="pre">semi-empirical-2026-11-15</span></code>: a scroll and two rotary types chosen with
 <code class="docutils literal notranslate"><span class="pre">compressor_type</span></code>, two rotary speed shapes and a separate drive model) are
 no longer in the library (#217). The correlations of 2026-09-24
-(<code class="docutils literal notranslate"><span class="pre">v2026-09-24</span></code>) and the older sets are records:
-<code class="docutils literal notranslate"><span class="pre">validation/coefficients/recorded_maps/</span></code> evaluates the correlations number
-for number for the studies that compare against them, the older sets are
-loaded from their own folders, and <code class="docutils literal notranslate"><span class="pre">validation/coefficients/README.md</span></code>
-lists the folders. The same folder
-records the maps of the release before (<code class="docutils literal notranslate"><span class="pre">ossorio-r290-te-2026-11-21</span></code>), read from
-their archive, for the tests whose scenarios were recorded on them. The
+(<code class="docutils literal notranslate"><span class="pre">v2026-09-24</span></code>) and the older sets, and the maps of the release before
+(<code class="docutils literal notranslate"><span class="pre">ossorio-r290-te-2026-11-21</span></code>), are archives under
+<code class="docutils literal notranslate"><span class="pre">validation/coefficients/</span></code> (<code class="docutils literal notranslate"><span class="pre">README.md</span></code> lists the folders). Since #274 a
+model takes no efficiencies of its own, so no study or test runs them any
+more; the code that evaluated them for that is in the history before that
+change. The
 semi-empirical models and the quadratic map of October 2026 were fitted with
 BITZER compressor data among their inputs, which TMHP no longer uses; their
 archives, the pipeline and the data were removed from the repository (#222) and remain in
@@ -1473,11 +1483,17 @@ certified <em>population</em> (<a class="reference internal" href="part-load.htm
 every individual machine. That is what the catalogue parity set answers
 (<a class="reference internal" href="index.html"><span class="doc">Validation</span></a>).</p></li>
 </ul>
-<p>Four compressor descriptions were run through both, identically, with the
-current model code. Neither half was used to fit the maps or to choose their
-axes.</p>
+<p>The shipped compressor was run through both with the current model code.
+Neither half was used to fit the maps or to choose their axes. Until #274
+three other compressor descriptions were run beside it – an ideal
+compressor, the 2026-09-24 correlations frozen at their rated point, and the
+correlations before the standalone-compressor refit – to show what the two
+halves separate; a model takes no efficiencies of its own since then, only
+scale factors on the default maps, so those rows are gone (their last
+results, 35.7, 7.7 and 11.3 % parity MAPE against 7.9 % for the defaults, are
+in the history before that change).</p>
 <figure class="align-center" id="id10">
-<a class="reference internal image-reference" href="../_images/validation_en14825_verdict.svg"><img alt="Three panels: EN 14825 trajectories for the low- and medium-temperature applications against the Keymark band for four compressor descriptions, and a plane placing each description against catalogue parity error and distance from the certified median." src="../_images/validation_en14825_verdict.svg" style="width: 100%;" />
+<a class="reference internal image-reference" href="../_images/validation_en14825_verdict.svg"><img alt="Three panels: EN 14825 trajectories for the low- and medium-temperature applications against the Keymark band for the shipped compressor, and a plane placing it against catalogue parity error and distance from the certified median." src="../_images/validation_en14825_verdict.svg" style="width: 100%;" />
 </a>
 <figcaption>
 <p><span class="caption-text"><strong>(a, b)</strong> The certified trajectory, low- and medium-temperature
@@ -1502,27 +1518,7 @@ application. <strong>(c)</strong> Both requirements at once.</span><a class="hea
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ideal</span></code></p></td>
-<td><p>all three efficiencies pinned at 1.0 — what ASHP did before this work</p></td>
-<td><p>35.7 %</p></td>
-<td><p>+35.7 %</p></td>
-<td><p>742</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">constant</span></code></p></td>
-<td><p>the <code class="docutils literal notranslate"><span class="pre">v2026-09-24</span></code> correlations (a record) frozen at their rated
-point, no speed dependence</p></td>
-<td><p>7.7 %</p></td>
-<td><p>+4.2 %</p></td>
-<td><p>749</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">legacy-v1</span></code></p></td>
-<td><p>the pre-refit defaults: <code class="docutils literal notranslate"><span class="pre">0.90</span> <span class="pre">−</span> <span class="pre">0.02</span> <span class="pre">PR</span></code>, the one-machine leakage term,
-the Guth speed shape at 0.80 (<code class="docutils literal notranslate"><span class="pre">validation/coefficients/v1-legacy/</span></code>)</p></td>
-<td><p>11.3 %</p></td>
-<td><p>−10.0 %</p></td>
-<td><p>744</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">defaults</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">defaults</span></code></p></td>
 <td><p>what TMHP ships: the maps <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>, the same
 for every unit</p></td>
 <td><p>7.9 %</p></td>
@@ -1533,23 +1529,13 @@ for every unit</p></td>
 </table>
 </div>
 <p>Parity figures are the ten adopted air-to-water units; the held Fujitsu
-catalogues are excluded from every headline. The <code class="docutils literal notranslate"><span class="pre">defaults</span></code> row is the
-air-to-water row of <a class="reference internal" href="index.html"><span class="doc">Validation</span></a>. Each row puts one description on all ten
-units, but the rows are not scored on the same points. A point the model
-cannot deliver at the catalogue’s duty is not scored, and which points those
-are depends on the description: of the 153 points of the ten units, 145 are
-evaluated with the defaults (138, 145 and 140 for the first three rows).
-Every row carries the frost and defrost adjustment of the air-source boiler
-(<a class="reference internal" href="../models/ashpb.html#ashpb-frost"><span class="std std-ref">Frost and defrost</span></a>), which lowers each description’s COP by 16 to 19 % at
-and below +2 °C outdoor (median over those points); without it the four rows
-read 53.3 / 18.4 / 7.1 / 9.6 % with biases of +53.3 / +17.1 / +2.0 / +5.3 %.</p>
-<p>Three things to read off it.</p>
-<p><strong>The compressor description carries most of the model.</strong> An ideal
-compressor is 35.7 % out. The shipped maps come to 7.93 % with a −5.83 %
-bias. The speed-independent <code class="docutils literal notranslate"><span class="pre">constant</span></code> set comes to 7.7 % and the
-pre-refit <code class="docutils literal notranslate"><span class="pre">legacy-v1</span></code> set to 11.3 %, and the order of the three depends on
-the frost adjustment as much as on the compressor: without it they read
-18.4, 7.1 and 9.6 % (defaults). The case for the present maps is the
+catalogues are excluded from every headline. The row is the air-to-water row
+of <a class="reference internal" href="index.html"><span class="doc">Validation</span></a>, one description on all ten units. A point the model cannot
+deliver at the catalogue’s duty is not scored: of the 153 points of the ten
+units, 145 are evaluated with the defaults. The row carries the frost and
+defrost adjustment of the air-source boiler (<a class="reference internal" href="../models/ashpb.html#ashpb-frost"><span class="std std-ref">Frost and defrost</span></a>).</p>
+<p><strong>The compressor description carries most of the model.</strong> The shipped maps
+come to 7.93 % with a −5.83 % bias. The case for the present maps is the
 compressor-level evidence of the previous subsections; this table neither
 adds to it nor takes from it.</p>
 <p><strong>The shape passes.</strong> Across fifteen combinations of capacity, refrigerant
@@ -1560,12 +1546,11 @@ A-to-D gradient lands inside the certified p10–p90 in all thirty runs: median
 2.45 modelled against 2.63 certified for the low-temperature application and
 2.92 against 2.86 for the medium-temperature one. Frost lowers point A and so
 steepens both; without it the two medians are 2.12 and 2.53. The gradient
-criterion is not a sharp one: the <code class="docutils literal notranslate"><span class="pre">constant</span></code> set, which has no speed
-dependence at all, passes it in all thirty runs as well; <code class="docutils literal notranslate"><span class="pre">ideal</span></code> passes in
-20 and <code class="docutils literal notranslate"><span class="pre">legacy-v1</span></code> in 15.</p>
+criterion is not a sharp one: until #274 the 2026-09-24 correlations frozen at
+their rated point, which have no speed dependence at all, passed it in all
+thirty runs as well.</p>
 <p><strong>The level passes in every run.</strong> All thirty runs have all four points
-inside the certified p10–p90; <code class="docutils literal notranslate"><span class="pre">legacy-v1</span></code> has 20 such runs, <code class="docutils literal notranslate"><span class="pre">constant</span></code>
-and <code class="docutils literal notranslate"><span class="pre">ideal</span></code> none. Read as percentiles of the certified population, the R32
+inside the certified p10–p90. Read as percentiles of the certified population, the R32
 9 kW low-temperature trajectory (design load two thirds of the nameplate)
 sits at the 36 / 21 / 21 / 21st percentile at points A / B / C / D, and the
 medium-temperature one at 36 / 44 / 52 / 43.</p>
@@ -1612,9 +1597,9 @@ the certified population from <code class="docutils literal notranslate"><span c
 which is not committed; <code class="docutils literal notranslate"><span class="pre">validation.extraction.keymark_declared</span></code> builds it
 from the hplib archive listed in <code class="docutils literal notranslate"><span class="pre">validation/registry/sources.yaml</span></code>. The
 study writes <code class="docutils literal notranslate"><span class="pre">en14825_trend_verdict.csv</span></code>, <code class="docutils literal notranslate"><span class="pre">en14825_trend_points.csv</span></code> and
-<code class="docutils literal notranslate"><span class="pre">coefficient_ablation_parity.csv</span></code> under <code class="docutils literal notranslate"><span class="pre">validation/data/</span></code>. The figures
-without frost and with the full adjustment, and the parity of each
-description without frost, are not committed outputs: they were measured
+<code class="docutils literal notranslate"><span class="pre">coefficient_ablation_parity.csv</span></code> (the parity of the description, one row
+since #274) under <code class="docutils literal notranslate"><span class="pre">validation/data/</span></code>. The figures without frost and with the
+full adjustment are not committed outputs: they were measured
 with the study’s own functions on models built with <code class="docutils literal notranslate"><span class="pre">defrost=False</span></code> and
 <code class="docutils literal notranslate"><span class="pre">DefrostModel(load_weighted=False)</span></code>.</p>
 </section>

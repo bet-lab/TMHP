@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Every analyze_steady result carries a failure_reason key. It is a diagnostic report — independent of whether the result dict contains usable cycle numbers — that lets callers branch on why a step l..." />
 
-    <meta property="article:modified_time" content="2026-11-30T04:04:27+00:00" />
+    <meta property="article:modified_time" content="2026-12-01T08:24:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -576,7 +576,7 @@ and smallest airflow; these values say why that band is empty.</p>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">discharge_state_undefined</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code></p></td>
 <td><p>The compressor discharge temperature or enthalpy is non-finite —
-typically a low isentropic efficiency at a high pressure ratio,
+typically a low overall efficiency at a high pressure ratio,
 which puts the discharge enthalpy outside the refrigerant’s
 equation-of-state range.</p></td>
 </tr>
@@ -1128,11 +1128,11 @@ smaller duty brings it inside – nor a larger one (ASHP and the boilers’
 at the smallest duty that runs). A point the control <em>does</em> hold runs with
 <code class="docutils literal notranslate"><span class="pre">discharge_control</span> <span class="pre">==</span> <span class="pre">True</span></code>; its <code class="docutils literal notranslate"><span class="pre">dT_ref_superheat</span> <span class="pre">[K]</span></code> and
 <code class="docutils literal notranslate"><span class="pre">x_ref_cmp_in</span> <span class="pre">[-]</span></code> say how. The defaults are compressor protection settings
-(<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_envelope" title="tmhp.compressor_envelope"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_envelope</span></code></a>). The share of the compressor loss that
-reaches the gas is that of the one compressor the default maps were
-measured on (<a class="reference internal" href="../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>). With the default maps the
-isentropic efficiency of the default 15 kW R32 boiler is 0.65 at A−7/W65
-and 0.61 at A−15/W65 (pressure ratios 8.3 and 10.9), and it discharges at
+(<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_envelope" title="tmhp.compressor_envelope"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_envelope</span></code></a>). The share of the compressor input that
+leaves the shell instead of reaching the gas is that of the one compressor
+the default maps were measured on (<a class="reference internal" href="../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>). With the
+default maps the default 15 kW R32 boiler runs at pressure ratios 8.3 and
+10.9 at A−7/W65 and A−15/W65, and it discharges at
 172 and 196 °C uncontrolled there; the control holds 150 °C with a suction
 quality of 0.97 and 0.93. At low speed the efficiency falls and the
 discharge runs hotter: the same boiler at −20 °C against a 60 °C tank
@@ -1230,7 +1230,7 @@ and WSHPB. See the docstrings under:</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Nov 30, 2026
+  Last updated Dec 01, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

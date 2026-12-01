@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Per-step state, energy / exergy helpers, and the stdout summary tables emitted at the end of a dynamic run. Per-step dynamic context: Shared dynamic simulation context and control helpers. Provides..." />
 
-    <meta property="article:modified_time" content="2026-11-30T04:17:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-01T08:24:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -2560,10 +2560,10 @@ rejects at least that work, so both must be positive numbers.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">&quot;discharge_state_undefined&quot;</span></code></dt><dd><p>The compressor discharge temperature or enthalpy is non-finite. The
 delivered heat is <code class="docutils literal notranslate"><span class="pre">m_dot</span> <span class="pre">*</span> <span class="pre">(h_discharge</span> <span class="pre">-</span> <span class="pre">h_liquid)</span></code>; without a
-discharge state that heat has no thermodynamic basis. A low isentropic
+discharge state that heat has no thermodynamic basis. A low overall
 efficiency at a high pressure ratio produces it: <code class="docutils literal notranslate"><span class="pre">h_isen</span> <span class="pre">-</span> <span class="pre">h_suction</span></code>
-is divided by the efficiency and the discharge enthalpy leaves the
-refrigerant’s equation-of-state range.</p>
+is divided by <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> (and multiplied by <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">f_loss</span></code>) and the
+discharge enthalpy leaves the refrigerant’s equation-of-state range.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">&quot;min_speed_duty_above_capacity&quot;</span></code></dt><dd><p>The compressor clamped onto its speed floor (the request was below
 the duty available there) and yet delivers more than the nameplate
@@ -5410,7 +5410,7 @@ was called but did not run, or ran below the request.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Nov 30, 2026
+  Last updated Dec 01, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

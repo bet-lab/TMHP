@@ -108,14 +108,16 @@ def change_figure(scores_coef: dict) -> dict:
     d_v = ev("pr_quadratic", "eta_v") - ev("current", "eta_v")
     d_f = ev("pr_quadratic", "f_loss") - ev("current", "f_loss")
     d_ov = ev("current_raw", "eta_ov") - ev("current", "eta_ov")
+    # the gas's enthalpy rise over the isentropic one, (h_2 - h_1) / (h_2s - h_1) = (1 - f_loss) / eta_ov (#274):
+    # eta_ov is the same in both forms, so the change is that of 1 - f_loss
     eo = ev("current", "eta_ov")
-    d_is = 100 * ((eo / (1 - ev("pr_quadratic", "f_loss"))) / (eo / (1 - ev("current", "f_loss"))) - 1)
+    d_rise = 100 * (((1 - ev("pr_quadratic", "f_loss")) / eo) / ((1 - ev("current", "f_loss")) / eo) - 1)
     fig, axs = plt.subplots(1, 3, figsize=dm.figsize(*SIZE_CHANGE), gridspec_kw=dict(wspace=0.35))
     out = {}
     for ax, v, lab, col, key in (
         (axs[0], d_v, r"$\Delta\eta_v$ [-]", C_LN3, "eta_v"),
         (axs[1], d_f, r"$\Delta f_{loss}$ [-]", C_PR2, "f_loss"),
-        (axs[2], d_is, r"$\Delta\eta_{isen}$ [%]", "#1D4ED8", "eta_isen_pct"),
+        (axs[2], d_rise, r"$\Delta (h_2 - h_1)/(h_{2s} - h_1)$ [%]", "#1D4ED8", "discharge_rise_pct"),
     ):
         ax.hist(v, bins=40, color=col)
         ax.axvline(0, color=C_INK, lw=HAIRLINE)

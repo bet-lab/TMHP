@@ -163,6 +163,7 @@ def test_a_low_speed_floor_builds_with_the_default_maps():
     ``efficiency_extrapolated`` flag says so.
     """
     from tmhp import AirSourceHeatPumpBoiler
+    from tmhp.compressor_efficiency import CompressorMapScale
 
     assert AirSourceHeatPumpBoiler(rps_min=2.0).rps_min == 2.0
-    assert AirSourceHeatPumpBoiler(rps_min=2.0, eta_cmp=0.9).rps_min == 2.0
+    assert AirSourceHeatPumpBoiler(rps_min=2.0, compressor_scale=CompressorMapScale(k_f=0.5)).rps_min == 2.0

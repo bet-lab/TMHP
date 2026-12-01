@@ -297,8 +297,9 @@ def test_entering_water_paragraph_quotes_its_sweep(page: str, sweep: pd.DataFram
 
 
 def test_panel_a_decomposition_quotes_the_study(page: str) -> None:
-    """'with the three efficiencies frozen ... gains 19.8 % ... with the shipped efficiencies gains 11.2 %; the
-    air-to-air model, at pressure ratios of 2.4 to 2.8 at full load, keeps +26 to +35 %'."""
+    """'with the shipped maps the same model gains 11.3 % ...; the air-to-air model, at pressure ratios of 2.4 to
+    2.8 at full load, keeps +28 to +35 %'. (Until #274 the study also froze the three efficiencies at their
+    full-load values; a model takes no efficiencies of its own since then.)"""
     decomposition = pd.read_csv(REPO_ROOT / "validation" / "data" / "fixed_boundary_plr" / "decomposition.csv")
 
     def gain(variant: str, model_class: str, ref: str | None = None, t: float | None = None) -> list[tuple]:
@@ -313,12 +314,10 @@ def test_panel_a_decomposition_quotes_the_study(page: str) -> None:
         return out
 
     text = _flat(page)
-    ((frozen, _),) = gain("hx_only", "ASHPB", "R32", 7.0)
+    assert set(decomposition.variant) == {"current"}
     ((shipped, _),) = gain("current", "ASHPB", "R32", 7.0)
-    # The compressor takes back part of the heat exchangers' gain, not all of it.
-    assert frozen > shipped > 0
-    assert f"full-load values the same model gains {frozen:.1f} % between full load and the speed floor" in text
-    assert f"with the shipped efficiencies gains {shipped:.1f} %" in text
+    assert shipped > 0
+    assert f"with the shipped maps the same model gains {shipped:.1f} % between full load and the speed floor" in text
     assert "take back part of what the heat exchangers give, not all of it" in text
     a2a = gain("current", "ASHP")
     gains, prs = [g for g, _ in a2a], [p for _, p in a2a]
@@ -522,18 +521,12 @@ def test_the_cold_rise_is_the_defrost_adjustment(
     assert low["cmp_rpm [rpm]"] / 60.0 == pytest.approx(model.rps_min) and model.rps_min < speed_floor
     assert low["efficiency_extrapolated"] and not full["efficiency_extrapolated"]
 
-    def overall(result: dict) -> float:
-        return result["eta_cmp_isen [-]"] * result["eta_cmp [-]"]
-
-    assert overall(low) < overall(full) and low["eta_cmp [-]"] < full["eta_cmp [-]"]
-    # "about the same": the fall is in eta_cmp, not in eta_cmp_isen (0.656 against 0.650 on the ln PR maps, #247)
-    assert abs(low["eta_cmp_isen [-]"] - full["eta_cmp_isen [-]"]) < 0.01
+    assert low["eta_ov [-]"] < full["eta_ov [-]"] and low["f_loss [-]"] > full["f_loss [-]"]
     assert (
         f"runs at {model.rps_min:.0f} rev/s and a pressure ratio of {low['pr_cmp [-]']:.1f}, with an overall "
-        f"efficiency (``eta_cmp_isen`` times ``eta_cmp``) of {overall(low):.3f} against {overall(full):.3f} at the "
-        f"nameplate duty. Its isentropic efficiency is about the same, {low['eta_cmp_isen [-]']:.3f} against "
-        f"{full['eta_cmp_isen [-]']:.3f}; what falls is ``eta_cmp``, the share of the electrical input that reaches "
-        f"the gas, {low['eta_cmp [-]']:.3f} against {full['eta_cmp [-]']:.3f}"
+        f"efficiency (``eta_ov``) of {low['eta_ov [-]']:.3f} against {full['eta_ov [-]']:.3f} at the nameplate "
+        f"duty, and a larger share of its electrical input leaves the shell as heat (``f_loss``): "
+        f"{low['f_loss [-]']:.3f} against {full['f_loss [-]']:.3f}"
     ) in text
     assert f"The maps' data start at {speed_floor:.0f} rev/s" in text
 

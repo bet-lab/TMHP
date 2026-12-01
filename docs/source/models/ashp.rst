@@ -810,7 +810,7 @@ happened to break.
    The ceiling is not the largest heat any pair of approach temperatures
    delivers at ``rps_max``. An adiabatic compressor turns its losses into
    delivered heat, so starving a coil of air (a higher pressure ratio, a lower
-   isentropic efficiency) can raise the heating duty by up to a tenth while the
+   overall efficiency) can raise the heating duty by up to a tenth while the
    COP falls by up to a quarter; no unit runs its fans that way. Earlier
    versions ranked capacity-limited candidates by delivered heat and returned
    such states — the default R290 unit at −15 °C / 18 °C with the outdoor fan at

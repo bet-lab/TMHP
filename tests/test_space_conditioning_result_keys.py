@@ -110,9 +110,9 @@ def test_keys_that_do_not_apply_are_none_or_nan(family, ashp_rows, gshp_rows):
 
 def test_ashp_off_and_failed_rows_carry_nan_compressor_keys(ashp_rows):
     for name in ("off", "failed"):
-        for key in ("n_star [-]", "pr_cmp [-]", "eta_cmp_isen [-]", "eta_cmp_vol [-]", "eta_cmp [-]"):
+        for key in ("n_star [-]", "pr_cmp [-]", "eta_v [-]", "eta_ov [-]", "f_loss [-]"):
             assert math.isnan(ashp_rows[name][key]), (name, key)
-    assert 0.0 < ashp_rows["running"]["eta_cmp_isen [-]"] < 1.0 and ashp_rows["running"]["pr_cmp [-]"] > 1.0
+    assert 0.0 < ashp_rows["running"]["eta_ov [-]"] < 1.0 and ashp_rows["running"]["pr_cmp [-]"] > 1.0
 
 
 def test_gshp_unsolved_rows_carry_nan_approach_keys(gshp_rows):

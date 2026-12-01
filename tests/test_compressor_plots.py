@@ -22,7 +22,7 @@ import pytest
 from matplotlib.markers import MarkerStyle
 
 from tmhp import AirSourceHeatPumpBoiler
-from tmhp.compressor_efficiency import default_efficiencies, map_eta_ov, map_eta_v
+from tmhp.compressor_efficiency import CompressorMapScale, map_eta_ov, map_eta_v, map_f_loss
 from tmhp.compressor_plots import (
     COOLING,
     FIGURE_STYLE,
@@ -39,8 +39,17 @@ from tmhp.compressor_plots import (
     plot_cop_parity,
 )
 
-#: A flat machine: eta_ov = 0.7 * 0.9 everywhere, so its peak is known.
-FLAT = {"eta_cmp_isen": 0.7, "eta_cmp_vol": 0.9, "eta_cmp": 0.9}
+#: A scaled machine: eta_ov lower everywhere, its peak where the default's is.
+SCALED = CompressorMapScale(k_ov=1.2)
+
+
+def _scaled_ov(value: float, k_ov: float = 1.2) -> float:
+    """eta_ov under the level factor: 1/eta' - 1 = k_ov (1/eta - 1)."""
+    return value / (value + k_ov * (1.0 - value))
+
+
+def _peak_percent(title: str) -> float:
+    return float(title.split("peak ")[1].split(" %")[0])
 
 
 @pytest.fixture(autouse=True)
@@ -95,48 +104,47 @@ def _three_figures():
     ref = np.array([2.0, 3.0, 4.0, 5.0, 6.0])
     points = OperatingPoints(np.array([2.0, 3.0, 4.0]), np.array([40.0, 60.0, 80.0]), np.array([-10.0, 0.0, 8.0]))
     return {
-        "map": plot_compressor_map(None, FLAT, points=points, resolution=(40, 30)),
+        "map": plot_compressor_map(None, SCALED, points=points, resolution=(40, 30)),
         "stages": plot_calibration_stages(_stage_list(), title="Unit: COP error by stage"),
         "parity": plot_cop_parity(ref, ref * 0.85, ref * 1.02, mode=["heating", "cooling"] * 2 + ["heating"]),
     }
 
 
 def test_grid_of_default_maps_equals_the_map_functions():
-    """eta_ov of the defaults is map_eta_ov; eta_cmp_vol is map_eta_v with a value above one set to one."""
+    """The grids of the defaults are the map functions; eta_v above one is drawn as it is (#274)."""
     prs = np.array([1.5, 3.0, 6.0])
     ns = np.array([30.0, 70.0, 110.0])
     for T_e in (-15.0, 10.0, 25.0):
         ov = efficiency_grid(None, "eta_ov", prs, ns, T_e)
-        vol = efficiency_grid(None, "eta_cmp_vol", prs, ns, T_e)
+        vol = efficiency_grid(None, "eta_v", prs, ns, T_e)
+        loss = efficiency_grid(None, "f_loss", prs, ns, T_e)
         for j, n in enumerate(ns):
             for i, pr in enumerate(prs):
                 assert ov[j, i] == pytest.approx(map_eta_ov(pr, n, T_e), rel=1e-12)
-                assert vol[j, i] == pytest.approx(min(1.0, map_eta_v(pr, n, T_e)), rel=1e-12)
+                assert vol[j, i] == pytest.approx(map_eta_v(pr, n, T_e), rel=1e-12)
+                assert loss[j, i] == pytest.approx(map_f_loss(pr, n), rel=1e-12)
 
 
 def test_grid_marks_an_infeasible_efficiency_as_nan():
-    """A nonpositive efficiency is an infeasible point: NaN in the grid, not an error."""
-
-    def eta_isen(pr, rps):
-        return 0.7 if pr < 3.0 else -0.1
-
-    grid = efficiency_grid({**FLAT, "eta_cmp_isen": eta_isen}, "eta_ov", [2.0, 4.0], [50.0], 0.0)
-    assert grid[0, 0] == pytest.approx(0.63)
+    """A quantity outside its range is an infeasible point: NaN in the grid, not an error."""
+    # f_loss is 0.108 at PR 2 and 0.173 at PR 9 (50 rev/s): six times that is 0.65 and 1.04
+    grid = efficiency_grid(CompressorMapScale(k_f=6.0), "f_loss", [2.0, 9.0], [50.0], 0.0)
+    assert grid[0, 0] == pytest.approx(6.0 * map_f_loss(2.0, 50.0))
     assert math.isnan(grid[0, 1])
 
 
 def test_unknown_quantity_and_incomplete_source_are_refused():
-    """An unknown quantity is a ValueError; a mapping without all three efficiencies a TypeError."""
+    """An unknown quantity is a ValueError; a source that is neither a scale nor a model with one a TypeError."""
     with pytest.raises(ValueError, match="quantity"):
         efficiency_grid(None, "eta_x", [2.0], [50.0], 0.0)
-    with pytest.raises(TypeError, match="eta_cmp"):
+    with pytest.raises(TypeError, match="CompressorMapScale"):
         plot_compressor_map({"eta_cmp_isen": 0.7}, None)
 
 
 def test_identical_maps_give_identical_rows_and_a_changed_map_its_own_peak():
-    """Row 1 is before, row 2 after: the same maps title both rows alike; a flat map shows its value as the peak."""
+    """Row 1 is before, row 2 after: the same maps title both rows alike; a scaled map shows its own peak."""
     temps = (-15.0, 0.0, 10.0)
-    same = plot_compressor_map(None, default_efficiencies(), T_evap_C=temps, resolution=(30, 25))
+    same = plot_compressor_map(None, CompressorMapScale(), T_evap_C=temps, resolution=(30, 25))
     axes = _map_axes(same)
     assert len(axes) == 6
     titles = [_titles(ax) for ax in axes]
@@ -147,9 +155,12 @@ def test_identical_maps_give_identical_rows_and_a_changed_map_its_own_peak():
         "Evaporating 10 °C",
     ]
 
-    changed = plot_compressor_map(None, FLAT, T_evap_C=temps, resolution=(30, 25))
+    changed = plot_compressor_map(None, SCALED, T_evap_C=temps, resolution=(30, 25))
     bottom = [_titles(ax)[1] for ax in _map_axes(changed)[3:]]
-    assert all(t.startswith("peak 63.0 %") for t in bottom)
+    for top, low in zip(titles[:3], bottom, strict=True):
+        # the level factor keeps the peak where it is and lowers its value
+        assert low.split("\n")[1] == top[1].split("\n")[1]
+        assert _peak_percent(low) == pytest.approx(100.0 * _scaled_ov(_peak_percent(top[1]) / 100.0), abs=0.1)
     assert [_titles(ax) for ax in _map_axes(changed)[:3]] == titles[:3]
 
 
@@ -246,19 +257,19 @@ def test_stage_score_refuses_a_negative_or_nonfinite_error():
 
 
 def test_model_method_draws_its_own_maps_against_the_defaults_or_another_model():
-    """model.plot_compressor_map(): row 2 is the model's efficiencies, row 1 the defaults or the model given."""
+    """model.plot_compressor_map(): row 2 is the model's scaled maps, row 1 the defaults or the model given."""
     default_model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R290")
-    flat_model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R290", **FLAT)
+    scaled_model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R290", compressor_scale=SCALED)
 
     fig = default_model.plot_compressor_map(T_evap_C=(0.0,), resolution=(20, 20))
     top, bottom = (_titles(ax) for ax in _map_axes(fig))
     assert top == bottom
     assert [ax.get_figure(root=False).get_suptitle() for ax in _map_axes(fig)] == ["Default maps", "This model"]
 
-    fig = flat_model.plot_compressor_map(before=default_model, T_evap_C=(0.0,), resolution=(20, 20))
-    top_flat, bottom_flat = (_titles(ax) for ax in _map_axes(fig))
-    assert top_flat == top
-    assert bottom_flat[1].startswith("peak 63.0 %")
+    fig = scaled_model.plot_compressor_map(before=default_model, T_evap_C=(0.0,), resolution=(20, 20))
+    top_scaled, bottom_scaled = (_titles(ax) for ax in _map_axes(fig))
+    assert top_scaled == top
+    assert _peak_percent(bottom_scaled[1]) == pytest.approx(100.0 * _scaled_ov(_peak_percent(top[1]) / 100.0), abs=0.1)
 
 
 def test_parity_draws_only_the_points_it_scores():
@@ -348,8 +359,8 @@ def test_map_colour_bars_have_no_triangles_and_show_only_their_two_end_values():
 def test_map_fills_values_beyond_the_levels_in_the_end_colours():
     """A map above the top level fills its panels with the top band, one below the bottom level with the bottom band:
     no blank panels where the efficiency lies beyond the fixed levels."""
-    high = {"eta_cmp_isen": 1.0, "eta_cmp_vol": 0.9, "eta_cmp": 0.95}  # eta_ov 0.95 > 0.85
-    low = {"eta_cmp_isen": 0.4, "eta_cmp_vol": 0.9, "eta_cmp": 0.5}  # eta_ov 0.20 < 0.30
+    high = CompressorMapScale(k_ov=1e-4)  # eta_ov above 0.98 > 0.85 wherever the map is above 0.01
+    low = CompressorMapScale(k_ov=1e3)  # eta_ov below 0.003 < 0.30 wherever the map is below 0.73
     fig = plot_compressor_map(high, low, resolution=(20, 15))
     for i, ax in enumerate(_map_axes(fig)):
         (filled,) = [c for c in ax.collections if getattr(c, "filled", False)]

@@ -48,19 +48,14 @@ def test_ashpb_analyze_steady():
 def test_ashpb_default_compressor_efficiencies():
     ashpb = AirSourceHeatPumpBoiler()
 
-    from tmhp.compressor_efficiency import SuctionState, default_efficiencies
+    from tmhp.compressor_efficiency import IDENTITY_SCALE
 
     # The rated speed is solved at the rating condition, not a fixed default.
     rated = ashpb.rps_rated
     assert rated == ashpb.reference_state.rps_rated
     assert ashpb.rps_min < rated < ashpb.rps_max
-    # The three models are the default maps, the same for every machine.
-    expected = default_efficiencies()
-    state = SuctionState(268.15)
-    for name in ("eta_cmp_vol", "eta_cmp_isen", "eta_cmp"):
-        model = getattr(ashpb, name)
-        assert model == expected[name]
-        assert model(4.0, 55.0, state) == expected[name](4.0, 55.0, state)
+    # The compressor is the default maps as they are, the same for every machine.
+    assert ashpb.compressor_scale is IDENTITY_SCALE
 
 
 def test_ashpb_default_heat_exchanger_uas_follow_the_approach_archive():
@@ -423,15 +418,12 @@ def test_wshpb_pr_ceiling_rejects():
 
 
 def test_non_air_source_boiler_common_eta_defaults():
-    from tmhp.compressor_efficiency import SuctionState, default_efficiencies
+    from tmhp.compressor_efficiency import IDENTITY_SCALE
 
-    state = SuctionState(278.15)
     for cls in (GroundSourceHeatPumpBoiler, WaterSourceHeatPumpBoiler):
         m = cls(ref="R32")
         assert m.rps_min < m.rps_rated < m.rps_max
-        expected = default_efficiencies()
-        assert m.eta_cmp_isen(3, 40, state) == expected["eta_cmp_isen"](3, 40, state)
-        assert callable(m.eta_cmp_vol) and callable(m.eta_cmp)
+        assert m.compressor_scale is IDENTITY_SCALE
 
 
 def test_ashp_pr_floor_clamp_keeps_cycle():

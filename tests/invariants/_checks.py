@@ -1,7 +1,7 @@
 """Physics invariant checks. Each check returns a list of violation strings.
 
 A violation string starts with a stable tag (``"energy_balance"``,
-``"eta_em"``, …) followed by the observed numbers, so a failing assertion
+``"eta_ov"``, …) followed by the observed numbers, so a failing assertion
 prints what broke and by how much. An empty list means "no violation".
 """
 
@@ -18,9 +18,9 @@ from ._families import (
     Result,
     SteadyCase,
     e_cmp,
-    eta_em,
-    eta_is,
+    eta_ov,
     eta_v,
+    f_loss,
     failure_reason,
     is_reported_running,
     num,
@@ -85,10 +85,14 @@ def check_running_cycle(family: Family, r: Result, case: SteadyCase) -> list[str
         if cop > carnot * (1.0 + CARNOT_RTOL):
             v.append(f"carnot: cop_ref={_fmt(cop)} > carnot_sat={_fmt(carnot)}")
 
-    # 3. 0 < eta <= 1 for the three compressor efficiencies
-    for tag, eta in (("eta_is", eta_is(r)), ("eta_v", eta_v(r)), ("eta_em", eta_em(r))):
-        if not (math.isfinite(eta) and 0.0 < eta <= 1.0):
-            v.append(f"{tag}: {_fmt(eta)} not in (0, 1]")
+    # 3. the three compressor quantities in their ranges (tmhp.compressor_efficiency.check_efficiencies)
+    ev, eo, fl = eta_v(r), eta_ov(r), f_loss(r)
+    if not (math.isfinite(ev) and ev > 0.0):
+        v.append(f"eta_v: {_fmt(ev)} not positive")
+    if not (math.isfinite(eo) and 0.0 < eo <= 1.0):
+        v.append(f"eta_ov: {_fmt(eo)} not in (0, 1]")
+    if not (math.isfinite(fl) and 0.0 <= fl < 1.0):
+        v.append(f"f_loss: {_fmt(fl)} not in [0, 1)")
 
     # 4. heat flows down the temperature gradient in both exchangers
     T_ev_in = family.t_evap_side_in(r, case)

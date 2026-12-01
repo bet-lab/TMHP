@@ -1,20 +1,19 @@
-"""Is the shipped compressor coefficient set the one EN 14825 supports?
+"""Does the shipped compressor give the trajectory EN 14825 certifies?
 
-Three panels, and the third is the one that decides.
-
-**(a) and (b)** put four compressor descriptions on the certified trajectory,
-for the low- and medium-temperature applications. The shaded bands are the
+**(a) and (b)** put the default compressor on the certified trajectory, for
+the low- and medium-temperature applications. The shaded bands are the
 p10-p90 and p25-p75 of the Heat Pump Keymark declared COP at the same four test
 points, read off the certificates by ``validation.extraction.keymark_declared``.
-A description that had no losses at all, or that had losses with no speed
-dependence, has to show up here as the wrong curve rather than merely a shifted
-one.
 
-**(c)** places the same four descriptions against both things a coefficient set
-has to satisfy at once: how far the EN 14825 trajectory sits from the certified
-median, and how well the model reproduces published catalogue COP. Neither axis
-alone picks a winner -- a set can be centred on the certified median and still
-miss every individual machine -- so the figure is a plane, not a ranking.
+**(c)** places it against both things a compressor description has to satisfy
+at once: how far the EN 14825 trajectory sits from the certified median, and
+how well the model reproduces published catalogue COP.
+
+Until #274 the panels also carried three other compressor descriptions (no
+losses, losses without a speed term, the correlations before the refit); a
+model takes no efficiencies of its own since then, so only the defaults are
+run. The styles of the other descriptions stay below for a study that adds
+scaled maps as variants.
 
 Regenerate the inputs first::
 

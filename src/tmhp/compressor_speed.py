@@ -37,6 +37,8 @@ from typing import NamedTuple
 import CoolProp.CoolProp as CP
 from scipy.optimize import brentq, minimize_scalar
 
+from .compressor_efficiency import CompressorMapScale, discharge_enthalpy, resolve_scale
+
 __all__ = [
     "solve_compressor_speed",
     "refrigerant_aware_displacement",
@@ -128,8 +130,8 @@ def refrigerant_aware_displacement(
     *,
     dT_superheat: float = 5.0,
     dT_subcool: float = 5.0,
-    eta_vol: float = 0.90,
-    eta_isen: float = 0.70,
+    eta_v: float | None = None,
+    compressor_scale: CompressorMapScale | None = None,
 ) -> float:
     r"""Swept compressor displacement implied by a nameplate capacity [m^3/rev].
 
@@ -141,11 +143,13 @@ def refrigerant_aware_displacement(
         \dot m = \frac{\dot Q_{\mathrm{nom}}}{\Delta h},
         \qquad
         V_{\mathrm{disp}}
-            = \frac{\dot m}{\rho_{1}\, \eta_{\mathrm{vol}}\, n_{\mathrm{rated}}}
+            = \frac{\dot m}{\rho_{1}\, \eta_{v}\, n_{\mathrm{rated}}}
 
     where :math:`\rho_1` is the suction density and :math:`\Delta h` is the
     enthalpy change across whichever heat exchanger the nameplate refers to --
-    the evaporator for a cooling rating, the condenser for a heating rating.
+    the evaporator for a cooling rating, the condenser for a heating rating
+    (whose enthalpy change includes the compressor's
+    ``(1 - f_loss) (h_2s - h_1) / eta_ov``).
     Both come from CoolProp at the declared rating point, so the dependence on
     the working fluid is pure fluid property and not a tabulated coefficient.
     That dependence is large: at a common rating point the displacement needed
@@ -176,10 +180,14 @@ def refrigerant_aware_displacement(
         The declared rating condition and rated speed.
     dT_superheat, dT_subcool
         Suction superheat and liquid subcooling at the rating point [K].
-    eta_vol, eta_isen
-        Volumetric and isentropic efficiency at the rating point. Only the
-        product ``eta_vol`` and, through the discharge enthalpy, ``eta_isen``
-        enter; both are representative values, not fitted.
+    eta_v
+        Volumetric efficiency at the rating point; ``None``: the default map
+        (:mod:`tmhp.compressor_efficiency`) under ``compressor_scale`` at the
+        rating point's pressure ratio, speed and evaporating temperature.
+    compressor_scale
+        Scale factors on the default maps (``None``: the maps as they are).
+        A heating rating also takes ``eta_ov`` and ``f_loss`` from them, for
+        the condenser's share of the compressor input.
     """
     T_evap_K = rated_point.T_evap_C + 273.15
     T_cond_K = rated_point.T_cond_C + 273.15
@@ -210,17 +218,24 @@ def refrigerant_aware_displacement(
     h_discharge_isen = CP.PropsSI("H", "P", p_cond, "S", s_suction, refrigerant)
 
     dh_evaporator = h_suction - h_liquid
-    dh_compression = (h_discharge_isen - h_suction) / eta_isen
+    if rated_point.duty not in ("heating", "cooling"):  # pragma: no cover -- guarded by the RatedPoint contract
+        raise ValueError(f"rated_point.duty must be 'heating' or 'cooling', got {rated_point.duty!r}")
+    maps = None
+    if eta_v is None or rated_point.duty == "heating":
+        scale = resolve_scale(compressor_scale)
+        maps = scale.evaluate(p_cond / p_evap, rated_point.rps, T_evap_K)
+    volumetric = maps.eta_v if eta_v is None else float(eta_v)  # type: ignore[union-attr]
 
     if rated_point.duty == "cooling":
         dh_nameplate = dh_evaporator
-    elif rated_point.duty == "heating":
+    else:
+        assert maps is not None
+        # the gas's enthalpy rise from the compressor's energy balance
+        dh_compression = discharge_enthalpy(h_suction, h_discharge_isen, maps.eta_ov, maps.f_loss) - h_suction
         dh_nameplate = dh_evaporator + dh_compression
-    else:  # pragma: no cover -- guarded by the RatedPoint contract
-        raise ValueError(f"rated_point.duty must be 'heating' or 'cooling', got {rated_point.duty!r}")
 
     mass_flow = hp_capacity / dh_nameplate
-    return float(mass_flow / (rho_suction * eta_vol * rated_point.rps))
+    return float(mass_flow / (rho_suction * volumetric * rated_point.rps))
 
 
 def solve_compressor_speed(

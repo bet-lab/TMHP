@@ -2062,10 +2062,10 @@ def unphysical_cycle_detail(result: Mapping[str, Any], hp_capacity: float) -> st
     ``"discharge_state_undefined"``
         The compressor discharge temperature or enthalpy is non-finite. The
         delivered heat is ``m_dot * (h_discharge - h_liquid)``; without a
-        discharge state that heat has no thermodynamic basis. A low isentropic
+        discharge state that heat has no thermodynamic basis. A low overall
         efficiency at a high pressure ratio produces it: ``h_isen - h_suction``
-        is divided by the efficiency and the discharge enthalpy leaves the
-        refrigerant's equation-of-state range.
+        is divided by ``eta_ov`` (and multiplied by ``1 - f_loss``) and the
+        discharge enthalpy leaves the refrigerant's equation-of-state range.
     ``"min_speed_duty_above_capacity"``
         The compressor clamped onto its speed floor (the request was below
         the duty available there) and yet delivers more than the nameplate

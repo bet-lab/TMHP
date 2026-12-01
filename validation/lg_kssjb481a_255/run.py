@@ -342,7 +342,8 @@ def _cols(prefix: str, e: F.Evaluation) -> dict:
         "T_cond_C",
         "T_dis_C",
         "eta_v",
-        "eta_is",
+        "eta_ov",
+        "f_loss",
         "failure_reason",
     )
     return {f"{prefix}_{k}": [r.get(k, math.nan) for r in e.rows] for k in keys}

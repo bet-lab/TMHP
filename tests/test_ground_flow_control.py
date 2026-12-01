@@ -10,13 +10,20 @@ from tmhp.constants import c_w, k_w, mu_w, rho_w
 from tmhp.ground_flow_control import failed_ground_point, select_ground_flow
 from tmhp.source_fluid import SourceFluid
 
+from ._compressor_double import CompressorDouble, build
+
 #: Water as these values were recorded: its 20 °C viscosity (``mu_w``) at every
 #: temperature. ``source_fluid="water"`` now takes the viscosity of the source-side
 #: Reynolds number at the loop's design temperature (0 °C for a ground loop, #96).
 WATER_AS_RECORDED = SourceFluid("water", 0.0, rho_w, c_w, mu_w, k_w)
 
 
-def _model(cls, **overrides):
+#: The recorded space-conditioning machine delivered the whole swept volume and lost no heat from its
+#: compressor (``eta_v=1, eta_em=1`` before #274); the overall efficiency is the map's.
+IDEAL_GSHP_COMPRESSOR = CompressorDouble(eta_v=1.0)
+
+
+def _model(cls, compressor: CompressorDouble | None = None, **overrides):
     kw = dict(
         ref="R410A",
         V_cmp_ref=1.2e-5,
@@ -45,8 +52,6 @@ def _model(cls, **overrides):
         dict(
             UA_cond=2000,
             UA_evap=2000,
-            eta_v=1,
-            eta_em=1,
             PR_cycle_max=8,
             dV_iu_fan_a_rated=1.6,
             indoor_approach_max_K=20.0,
@@ -56,7 +61,9 @@ def _model(cls, **overrides):
         else dict(UA_tank_hx=2000, m_dot_w_rated=0.0, UA_ground=2000)
     )
     kw.update(overrides)
-    return cls(**kw)
+    if compressor is None and cls is GroundSourceHeatPump:
+        compressor = IDEAL_GSHP_COMPRESSOR
+    return cls(**kw) if compressor is None else build(cls, compressor, **kw)
 
 
 def _run(model, load=4000, ratio=1.0):
@@ -153,18 +160,23 @@ def test_fan_power_changes_both_search_and_final_flow_selection():
 )
 def test_constant_flow_regression_before_total_power_policy(cls, expected):
     # GSHP: recorded from commit 4197de8 with this fixture's unchanged component physics.
-    legacy = (
-        {"eta_cmp_isen": 0.8}
+    # The recorded compressors, in the quantities of #274 (the same machines):
+    # GSHP eta_v 1, eta_ov 0.8, f_loss 0 (was eta_cmp_isen=0.8 with eta_v=1, eta_em=1);
+    # GSHPB eta_v 0.95 - 0.05 PR, eta_ov 0.684, f_loss 0.145
+    # (was eta_cmp_isen=0.8, eta_cmp_vol=0.95 - 0.05 PR, eta_cmp=0.855).
+    compressor = (
+        CompressorDouble(eta_v=1.0, eta_ov=0.8, f_loss=0.0)
         if cls is GroundSourceHeatPump
-        else {"eta_cmp_isen": 0.8, "eta_cmp_vol": lambda pr: 0.95 - 0.05 * pr, "eta_cmp": 0.855}
+        else CompressorDouble(eta_v=lambda pr, rps, te: 0.95 - 0.05 * pr, eta_ov=0.684, f_loss=0.145)
     )
+    legacy: dict = {}
     # This historical baseline predates the single-zone default. Select the
     # old fixed-SP curve explicitly to test backward-compatible reproduction.
     if cls is GroundSourceHeatPump:
         from tmhp.hx_fan import ASHRAE_VSD_COEFFICIENTS
 
         legacy["vsd_coeffs_iu"] = ASHRAE_VSD_COEFFICIENTS.copy()
-    row = _run(_model(cls, **legacy))
+    row = _run(_model(cls, compressor, **legacy))
     assert row["converged"]
     for key, value in zip(("E_cmp [W]", "E_pmp [W]", "E_tot [W]"), expected, strict=True):
         assert row[key] == pytest.approx(value, rel=1e-8)

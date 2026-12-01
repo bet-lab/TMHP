@@ -86,6 +86,8 @@ from dataclasses import dataclass
 from functools import wraps
 from typing import Any, Literal, TypeVar, cast
 
+from .compressor_efficiency import restate_compressor_loss
+
 __all__ = [
     "CD_AIR_DEFAULT",
     "CC_WATER_DEFAULT",
@@ -302,6 +304,7 @@ def apply_cycling(
         result[total_power_key] = float(total) - (with_delivery[0] - with_delivery[1]) - (machine[0] - machine[1])
     continuous_keys(result, state, q_min)
     result[CYCLING_LOSS_KEY] = machine[0] * (power_fraction - state.capacity_ratio)
+    restate_compressor_loss(result)
     return result
 
 

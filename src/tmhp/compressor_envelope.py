@@ -12,7 +12,7 @@ Pressure ratio (``PR_cycle_min`` / ``PR_cycle_max``)
     differs by refrigerant and level, so a fixed minimum lift (e.g. 20 K) over-
     or under-states the true limit; a ``PR`` floor is transferable. Scroll axial
     loading / built-in volume ratio, the oil-feed pressure difference and the
-    collapse of isentropic efficiency place the floor near ``PR ~ 1.5``
+    collapse of compression efficiency place the floor near ``PR ~ 1.5``
     (1.3--2.0); below it the cycle is **clamped** onto the floor. The ceiling is
     the single-stage scroll's hardware limit, about ``11:1`` (self-unloading of
     AC scrolls; Cuevas & Lebrun 2009; Bertsch & Groll 2008; Gayeski et al.
@@ -37,14 +37,13 @@ Discharge temperature (``T_dis_max``)
     (:data:`DISCHARGE_TEMP_MAX_C`, :func:`default_discharge_temp_max`), are the
     *protection* values -- R32 150 degC, every other fluid 135 degC -- not the
     controllers' earlier set points: the cycle's discharge state is the gas
-    leaving the compression (the default models send the share of the loss
-    work to the gas that measured discharge temperatures give, 0.58 for the
-    rotary types and 0.77 for the scroll,
-    :mod:`tmhp.compressor_efficiency`), with no shell or pipe heat loss
-    after it, which is the temperature the protection values refer to; a
-    controller's pipe sensor reads lower. With a caller's efficiencies that
-    put every loss into the gas (``eta_cmp`` near 1) it is an upper estimate
-    of the machine's.
+    leaving the compression, after the shell heat loss of the compressor
+    maps (``f_loss``, fitted to measured discharge temperatures,
+    :mod:`tmhp.compressor_efficiency`) and with no pipe heat loss after it,
+    which is the temperature the protection values refer to; a controller's
+    pipe sensor reads lower. A scale that removes the shell loss
+    (``k_f = 0``, so ``f_loss = 0``) sends every loss into the gas and gives
+    an upper estimate of the machine's.
 
     Discharge-temperature control comes first (:func:`discharge_controlled`,
     ``x_suction_min``). A unit whose discharge runs hot does not stop: its
@@ -97,7 +96,7 @@ Discharge temperature (``T_dis_max``)
     answer every limit a smaller duty cures this way -- the pressure-ratio
     ceiling and the source heat exchanger's range as well
     (:func:`duty_reduction_binding`); ``capacity_binding`` names the limit.
-    The envelope also has a lower side: at a large lift the isentropic
+    The envelope also has a lower side: at a large lift the overall
     efficiency falls towards low speed, so the discharge runs hotter there
     (past the limit even with the control used up) -- while larger duties
     run. A boiler's
@@ -227,11 +226,11 @@ Speed (``rps_min`` / ``rps_max``)
     speed itself is solved over ``[rps_min, RATED_SPEED_SEARCH_MAX]``.
 
 Efficiency domain
-    The default efficiency maps are followed as they are outside their data
-    (speed range and (PR, T_e) hull, :mod:`tmhp.compressor_efficiency`); the
+    The compressor maps are followed as they are outside their data (speed
+    range and (PR, T_e) hull, :mod:`tmhp.compressor_efficiency`); the
     envelope sets no limit on an efficiency. Steady results carry
     ``efficiency_extrapolated`` so a caller can see a point evaluated outside
-    the data of a default map.
+    the data of a map (the ``eta_ov`` map at its scaled coordinates).
 """
 
 from __future__ import annotations
@@ -248,7 +247,7 @@ from typing import Any, Literal, TypeVar, cast
 from scipy.optimize import brentq
 
 from . import calc_util as cu
-from .compressor_efficiency import efficiency_extrapolated
+from .compressor_efficiency import IDENTITY_SCALE, CompressorMapScale
 from .compressor_speed import CAPACITY_CLAMPED_MAX
 from .dynamic_context import DUTY_MATCH_RTOL, T_WATER_BOIL_C
 from .operating_limits import OperatingLimitWarning
@@ -1139,13 +1138,14 @@ def default_rps_max(rps_rated: float) -> float:
     return max(RPS_MAX_ABSOLUTE, RPS_MAX_MIN_PER_RATED * float(rps_rated))
 
 
-def efficiency_extrapolated_at(models: tuple[object, ...], result: Mapping[str, Any]) -> bool:
-    """Whether any default efficiency model is evaluated outside its data at this state.
+def efficiency_extrapolated_at(scale: CompressorMapScale | None, result: Mapping[str, Any]) -> bool:
+    """Whether the (scaled) compressor maps are evaluated outside their data at this state.
 
     Pressure ratio, speed and evaporating temperature are read from the result
     row (``P_ref_cmp_out / P_ref_cmp_in``, ``cmp_rpm / 60`` and
-    ``T_ref_evap_sat``). False for a state that does not run, and for scalar or
-    user-supplied efficiencies.
+    ``T_ref_evap_sat``); the ``eta_ov`` map is checked at its transformed
+    coordinates (:meth:`~tmhp.compressor_efficiency.CompressorMapScale.extrapolated`).
+    False for a state that does not run.
     """
     try:
         p_in = float(result["P_ref_cmp_in [Pa]"])
@@ -1160,7 +1160,8 @@ def efficiency_extrapolated_at(models: tuple[object, ...], result: Mapping[str, 
     except (KeyError, TypeError, ValueError):
         t_evap = math.nan
     pr = p_out / p_in
-    return any(_outside_domain(m, pr, rps, t_evap if math.isfinite(t_evap) else None) for m in models)
+    maps = IDENTITY_SCALE if scale is None else scale
+    return maps.extrapolated(pr, rps, t_evap if math.isfinite(t_evap) else None, rtol=_DOMAIN_RTOL)
 
 
 #: Relative margin inside which a point on the edge of a model's data domain
@@ -1171,13 +1172,6 @@ def efficiency_extrapolated_at(models: tuple[object, ...], result: Mapping[str, 
 #: would differ between platforms. 1e-6 is the relative tolerance of
 #: the step-kernel goldens and far below any physical meaning of the hull.
 _DOMAIN_RTOL = 1e-6
-
-
-def _outside_domain(model: object, pressure_ratio: float, rps: float, T_evap_C: float | None = None) -> bool:
-    domain = getattr(model, "validity_domain", None)
-    if domain is None or not efficiency_extrapolated(model, pressure_ratio, rps, T_evap_C):  # type: ignore[arg-type]
-        return False
-    return not domain.contains(pressure_ratio, rps, T_evap_C, rtol=_DOMAIN_RTOL)
 
 
 _F = TypeVar("_F", bound=Callable[..., Any])
@@ -1592,7 +1586,7 @@ _RAISE_LADDER = (0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.6, 0.8, 1.0, 1.5, 2.0)
 _RAISE_REL_TOL = 5e-3
 #: Refusals of a request that :func:`raise_duty_within_envelope` answers with
 #: the smallest duty that runs: the limit the compressor meets towards *low*
-#: speed at a large lift. The isentropic efficiency falls there, so the
+#: speed at a large lift. The overall efficiency falls there, so the
 #: discharge runs hotter (:data:`DISCHARGE_TEMP_ABOVE_MAX`, once the
 #: discharge-temperature control is used up). A larger duty leaves it behind.
 #: The discharge limit also refuses duties from above (the lift grows with the
@@ -1634,8 +1628,8 @@ def _delivered(result: Mapping[str, Any], key: str) -> float:
 
 
 def _annotate(model: Any, result: dict) -> None:
-    models = tuple(getattr(model, name, None) for name in ("eta_cmp_isen", "eta_cmp_vol", "eta_cmp"))
-    result["efficiency_extrapolated"] = bool(_running(result) and efficiency_extrapolated_at(models, result))
+    scale = getattr(model, "compressor_scale", None)
+    result["efficiency_extrapolated"] = bool(_running(result) and efficiency_extrapolated_at(scale, result))
     # Suction state and control flag on every steady result of every family.
     running = _running(result) and _T_DIS_KEY in result
     result.setdefault(SUPERHEAT_KEY, _superheat(result) if running else math.nan)
@@ -2098,7 +2092,7 @@ def raise_duty_within_envelope(
 
     The counterpart of :func:`reduce_duty_within_envelope`. The compressor's
     speed floor is not the only lower end of continuous operation. At a large
-    lift the isentropic efficiency falls towards low speed, and before
+    lift the overall efficiency falls towards low speed, and before
     ``rps_min`` is reached the envelope refuses the point for the discharge
     temperature, which the falling efficiency drives above ``T_dis_max`` even
     with the discharge-temperature control used up. Every duty below the one

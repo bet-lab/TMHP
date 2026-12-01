@@ -9,6 +9,7 @@ input the caller supplies is used as given and has no entry there.
 import pytest
 
 from tmhp import AirSourceHeatPump, AirSourceHeatPumpBoiler, GroundSourceHeatPump
+from tmhp.compressor_efficiency import DOMAIN
 from tmhp.default_inputs import DEFAULT_DISPLACEMENT_BASIS, estimate_displacement, estimate_max_airflow
 
 CATALOGUE_DISPLACEMENT = [AirSourceHeatPump, GroundSourceHeatPump, AirSourceHeatPumpBoiler]
@@ -86,7 +87,7 @@ def test_the_rated_speed_of_a_default_machine_is_inside_the_fitted_speed_range(c
     was rated at 89.8 rev/s and an R32 split at 31.2 rev/s.
     """
     model = cls(hp_capacity=capacity, **kwargs)
-    lo, hi = model.eta_cmp_isen.validity_domain.rps_range
+    lo, hi = DOMAIN.rps_range
     assert lo < model.rps_rated < hi
 
 

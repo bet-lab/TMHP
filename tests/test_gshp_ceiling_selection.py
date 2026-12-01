@@ -35,6 +35,8 @@ from tmhp import GroundSourceHeatPump
 from tmhp._opt_utils import OBJ_CAPACITY_LIMITED, OBJ_INFEASIBLE
 from tmhp.ground_source_heat_pump import _IndoorSearch
 
+from ._compressor_double import CompressorDouble, build
+
 pytestmark = pytest.mark.earlier_defaults  # scenarios pinned on the earlier default machine: tests/conftest.py
 
 POINT = dict(T0=0.0, T_a_room=18.0, T_bhe_wall=-2.0)
@@ -117,9 +119,9 @@ def test_a_small_change_of_an_input_does_not_move_the_ceiling_to_another_airflow
     assert all(r["dV_iu_a [m3/s]"] == pytest.approx(flat_out_unit.dV_iu_fan_a_max, rel=1e-4) for r in rows)
 
 
-def _isentropic_efficiency_falling_with_the_ratio(pressure_ratio: float) -> float:
-    """``0.7 (3 / PR)^0.5``: the work per kilogram, and with it the heat, grows with the lift."""
-    return 0.7 * (3.0 / pressure_ratio) ** 0.5
+def _overall_efficiency_falling_with_the_ratio(pressure_ratio: float, rps: float, T_evap_C: float) -> float:
+    """``0.63 (3 / PR)^0.5``: the work per kilogram, and with it the heat, grows with the lift."""
+    return 0.63 * (3.0 / pressure_ratio) ** 0.5
 
 
 def test_where_the_largest_airflow_delivers_less_the_heat_tolerance_decides():
@@ -131,18 +133,18 @@ def test_where_the_largest_airflow_delivers_less_the_heat_tolerance_decides():
 
     The shape is constructed: on the compressor maps of 2026-11-21 the flat-out
     heat falls as the approach grows at every point that runs (#222; see the
-    module docstring). An isentropic efficiency that falls with the pressure
-    ratio and a constant volumetric efficiency make the heat rise with the
-    approach instead; a speed ceiling of 100 rev/s lowers the flat-out heat, so
+    module docstring). An overall efficiency that falls with the pressure
+    ratio and a constant volumetric efficiency and heat-loss share make the
+    heat rise with the approach instead (until #274: an isentropic efficiency
+    0.7 (3 / PR)^0.5 with eta_cmp_vol = eta_cmp = 0.9, the same compressor); a speed ceiling of 100 rev/s lowers the flat-out heat, so
     that the fan serves it over approaches of 20-25 K.
     """
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        unit = GroundSourceHeatPump(
+        unit = build(
+            GroundSourceHeatPump,
+            CompressorDouble(eta_v=0.9, eta_ov=_overall_efficiency_falling_with_the_ratio, f_loss=0.1),
             ref="R134a",
-            eta_cmp_isen=_isentropic_efficiency_falling_with_the_ratio,
-            eta_cmp_vol=0.9,
-            eta_cmp=0.9,
             rps_max=100.0,
         )
     point = dict(T0=0.0, T_a_room=21.0, T_bhe_wall=0.0)

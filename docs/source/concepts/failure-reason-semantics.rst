@@ -313,7 +313,7 @@ and smallest airflow; these values say why that band is empty.
     * - ``discharge_state_undefined``
       - ``cycle_invalid``
       - The compressor discharge temperature or enthalpy is non-finite —
-        typically a low isentropic efficiency at a high pressure ratio,
+        typically a low overall efficiency at a high pressure ratio,
         which puts the discharge enthalpy outside the refrigerant's
         equation-of-state range.
     * - ``min_speed_duty_above_capacity``
@@ -832,11 +832,11 @@ the recommended lever to pull when you hit each one.
     at the smallest duty that runs). A point the control *does* hold runs with
     ``discharge_control == True``; its ``dT_ref_superheat [K]`` and
     ``x_ref_cmp_in [-]`` say how. The defaults are compressor protection settings
-    (:mod:`tmhp.compressor_envelope`). The share of the compressor loss that
-    reaches the gas is that of the one compressor the default maps were
-    measured on (:doc:`/validation/defaults`). With the default maps the
-    isentropic efficiency of the default 15 kW R32 boiler is 0.65 at A−7/W65
-    and 0.61 at A−15/W65 (pressure ratios 8.3 and 10.9), and it discharges at
+    (:mod:`tmhp.compressor_envelope`). The share of the compressor input that
+    leaves the shell instead of reaching the gas is that of the one compressor
+    the default maps were measured on (:doc:`/validation/defaults`). With the
+    default maps the default 15 kW R32 boiler runs at pressure ratios 8.3 and
+    10.9 at A−7/W65 and A−15/W65, and it discharges at
     172 and 196 °C uncontrolled there; the control holds 150 °C with a suction
     quality of 0.97 and 0.93. At low speed the efficiency falls and the
     discharge runs hotter: the same boiler at −20 °C against a 60 °C tank

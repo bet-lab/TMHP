@@ -24,11 +24,14 @@ import warnings
 import pytest
 
 from tmhp import AirSourceHeatPump
+from tmhp.compressor_efficiency import map_f_loss
 from tmhp.compressor_envelope import (
     BINDING_DISCHARGE,
     BINDING_PRESSURE_RATIO,
     DISCHARGE_TOL_K,
 )
+
+from ._compressor_double import CompressorDouble, build
 
 pytestmark = pytest.mark.earlier_defaults  # scenarios pinned on the earlier default machine: tests/conftest.py
 
@@ -72,9 +75,13 @@ def test_a_request_above_a_duty_that_runs_is_served_at_a_ceiling(r32, r32_cold_c
     assert low["Q_ref_iu [W]"] < r32_cold_ceiling["Q_max [W]"] < 4000.0
 
 
-def _mid_speed_dip(pressure_ratio: float, rps: float) -> float:
-    """Isentropic efficiency lowest at mid speed: 0.35 at 35 rev/s, 0.55 at 15 and 0.76 at 63 rev/s."""
-    return 0.35 + 0.2 * ((rps - 35.0) / 20.0) ** 2
+def _mid_speed_dip(pressure_ratio: float, rps: float, T_evap_C: float) -> float:
+    """Overall efficiency lowest at mid speed: (0.35 at 35 rev/s, 0.55 at 15, 0.76 at 63) times 1 - f_loss.
+
+    With the map's f_loss the discharge enthalpy is h_1 + (h_2s - h_1) / (0.35 + ...): the compressor this
+    case was built with (until #274 an isentropic efficiency 0.35 + 0.2 ((N - 35) / 20)^2 beside the maps).
+    """
+    return (0.35 + 0.2 * ((rps - 35.0) / 20.0) ** 2) * (1.0 - map_f_loss(pressure_ratio, rps))
 
 
 def test_a_duty_the_envelope_refuses_below_the_ceiling_runs_at_the_largest_duty_below_it(r32):
@@ -85,15 +92,20 @@ def test_a_duty_the_envelope_refuses_below_the_ceiling_runs_at_the_largest_duty_
     models do, and names the limit.
 
     The shape is constructed: the compressor maps of 2026-11-21 do not
-    produce it (#222), so the isentropic efficiency is given
-    (:func:`_mid_speed_dip`), and the outdoor fan is held at its largest
+    produce it (#222), so the compressor is given (:func:`_mid_speed_dip`), and the outdoor fan is held at its largest
     airflow so that the duty fixes the evaporating temperature and with it
     the compressor speed (a fan free to slow reaches full speed at a colder
     evaporator at any of these duties). With wet suction the discharge
     reaches the 150 degC limit at a suction quality of 0.902 at 1.9 kW; from
     about 1.92 to 2.5 kW it is above the limit at 0.9.
     """
-    hp = AirSourceHeatPump(ref="R32", defrost=None, eta_cmp_isen=_mid_speed_dip, dV_ou_fan_a_min=r32.dV_ou_fan_a_max)
+    hp = build(
+        AirSourceHeatPump,
+        CompressorDouble(eta_ov=_mid_speed_dip),
+        ref="R32",
+        defrost=None,
+        dV_ou_fan_a_min=r32.dV_ou_fan_a_max,
+    )
     ceiling = hp.max_capacity(**COLD, mode="heating")
     assert ceiling["binding"] == "compressor"
     request = 2000.0
@@ -253,7 +265,8 @@ def test_the_search_is_not_left_on_the_flat_stretch_under_discharge_control():
 
 def test_ordinary_duties_are_where_they_were(r32):
     """The least-lift start is a second start: it replaces the result only for a material gain."""
-    # Recorded on the compressor maps of 2026-11-21 (#222; 361.5508 and
+    # Recorded on the default maps when the marker stopped holding the maps of 2026-11-21 (#274; 383.0346 and
+    # 681.0331 W on those). Recorded on the compressor maps of 2026-11-21 (#222; 361.5508 and
     # 682.1121 W on the map the marker gave before). Re-baselined before that
     # when both coils took the density of the air they draw in (360.9873 and
     # 669.6156 W with 15 °C standard air): in cooling both coils move warm,
@@ -261,10 +274,10 @@ def test_ordinary_duties_are_where_they_were(r32):
     # 27 °C -- so the lift and the input rose by 1.9 %.
     out = _solve(r32, -2000.0, T0=7.0, T_a_room=20.0)
     assert out["capacity_clamped"] is None
-    assert out["E_tot [W]"] == pytest.approx(383.0346307, rel=1e-6)
+    assert out["E_tot [W]"] == pytest.approx(383.0912536, rel=1e-6)
     cooling = _solve(r32, 3000.0, T0=35.0, T_a_room=27.0)
     assert cooling["capacity_clamped"] is None
-    assert cooling["E_tot [W]"] == pytest.approx(681.0331285, rel=1e-5)
+    assert cooling["E_tot [W]"] == pytest.approx(680.9551858, rel=1e-5)
 
 
 def test_cooling_ceiling_is_flat_out_too(r32):

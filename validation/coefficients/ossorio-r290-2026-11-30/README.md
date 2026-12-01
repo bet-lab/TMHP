@@ -30,8 +30,10 @@ With the speed `N` in rev/s and the evaporating saturation temperature `T_e` in 
     eta_ov = c . [1, l, l^2, l^3, N, N^2, l N, T_e]        l = ln PR
 
 The terms of each map are recorded beside its coefficients (`coefficients.json`, `terms`), and the library
-reads its basis from them (`MAP_TERMS`). The library evaluates `eta_cmp_vol = eta_v`, `eta_cmp = 1 - f_loss`
-and `eta_cmp_isen = eta_ov / (1 - f_loss)`.
+reads its basis from them (`MAP_TERMS`). The cycle uses the three maps as they are (#274): `m_dot = rho_1 V N
+eta_v`, `E_cmp = m_dot (h_2s - h_1) / eta_ov`, `Q_loss = f_loss E_cmp` and `h_2 = h_1 + (E_cmp - Q_loss) /
+m_dot`; no isentropic or electromechanical efficiency is defined. (Until #274 it evaluated them as the textbook
+split, `eta_v`, `1 - f_loss` and `eta_ov / (1 - f_loss)`, which gave the same cycle.)
 
 | map | RMSE | 10-fold CV RMSE | largest error |
 |---|---|---|---|
@@ -61,9 +63,10 @@ it with the folds of `fit.py` (`form_compare/scores.json`). 10-fold CV RMSE:
   (`E_cmp = m_dot (h_2s - h_1) / eta_ov`), so the system power is unchanged by this archive.
 
 Inside the data domain (6000 random points, `form_review.py`), against the earlier maps: `eta_v` moves by a
-median 0.0006 (largest 0.005), `f_loss` by a median 0.0016 (largest 0.017), and `eta_cmp_isen` by a median
-0.18 % (largest 2.2 %). The mass flow follows `eta_v`; the discharge enthalpy, and with it the discharge
-temperature and the condenser duty at a given compressor state, follows `eta_cmp_isen`.
+median 0.0006 (largest 0.005), `f_loss` by a median 0.0016 (largest 0.017), and the gas's enthalpy rise over
+the isentropic one, `(h_2 - h_1) / (h_2s - h_1) = (1 - f_loss) / eta_ov`, by a median 0.18 % (largest 2.2 %).
+The mass flow follows `eta_v`; the discharge enthalpy, and with it the discharge temperature and the condenser
+duty at a given compressor state, follows `(1 - f_loss) / eta_ov`.
 
 ## Why the evaporating temperature
 
@@ -94,7 +97,7 @@ preset, 17 cm wide, as PNG and PDF in `figures/`. The figures carry no titles; t
 | file | caption |
 |---|---|
 | `map_pipeline` | How the 134 measured test points become the maps. Upper three rows: measured flow, power and speed, with the CoolProp states from the measured T_e, T_c, suction and discharge temperatures, give three efficiencies per point (the fit targets). Lower rows: measured T_e, T_c and N give the pressure ratio and the terms PR (ln PR for η_ov), N (rev/s) and T_e (°C), the last two as they are (the axes). Least squares joins them into the three maps: f_loss and η_v quadratic in PR, η_ov cubic in ln PR. Accent: the evaporating temperature; it reaches η_ov and η_v, not f_loss. |
-| `cycle_use` | How the cycle uses the three maps at the operating point the solver tries (unchanged from the earlier archive). η_v sets the mass flow ṁ = ρ_1 V N η_v; η_isen = η_ov/(1 − f_loss) sets the discharge enthalpy; η_cmp = 1 − f_loss sets the electrical input E_cmp = ṁ(h_2 − h_1)/η_cmp. Because η_isen η_cmp = η_ov, E_cmp = ṁ(h_2s − h_1)/η_ov. |
+| `cycle_use` | How the cycle uses the three maps at the operating point the solver tries (redrawn for #274). η_v sets the mass flow ṁ = ρ_1 V N η_v, η_ov the electrical input E_cmp = ṁ(h_2s − h_1)/η_ov, and f_loss the heat the shell gives off, Q_loss = f_loss E_cmp; the discharge enthalpy follows from the energy balance, h_2 = h_1 + (E_cmp − Q_loss)/ṁ. |
 | `map_heatmaps` | a–i: the maps at T_e = −20 / 0 / 20 °C (columns) for η_v, η_ov and f_loss (rows), with the measured points at that T_e on the same colour scale. Pale: outside the data. f_loss has no T_e term. |
 | `map_slices` | a–i: the maps at 30 / 70 / 110 rev/s (columns) against the measured points coloured by T_e; solid at T_e = −20 / 0 / 20 °C inside the data, dotted outside it; dashed, the PR–N quadratic of 2026-11-01. |
 | `te_residuals` | a, b: measured minus map for η_ov and η_v against T_e, each map in its own basis without (circles) and with the T_e term (triangles); same 134 points, spread by up to ±1.2 K so that they do not overlap. |

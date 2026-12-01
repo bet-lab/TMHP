@@ -105,14 +105,16 @@ The refrigerant cycle
       - What it means
       - How it shows
     * - One compressor's efficiencies for every machine
-      - Volumetric, isentropic and electro-mechanical efficiency come from
-        three maps of one 46 cm³/rev R290 scroll (134 measured points), in
+      - The volumetric efficiency, the overall efficiency and the heat-loss
+        share come from three maps of one 46 cm³/rev R290 scroll (134
+        measured points), in
         the pressure ratio, the speed and the evaporating temperature, the
         same for every refrigerant and every compressor. The electrical input
         is that of the inverter input; there is no separate drive model.
         Applied without calibration the defaults run low against the
         catalogues (COP bias −5.9 % air-to-water, −12.1 % air-to-air).
-        Outside the data the maps are followed as they are, not held
+        A model can only scale these maps (``compressor_scale``), not replace
+        them. Outside the data the maps are followed as they are, not held
       - ``efficiency_extrapolated == True`` outside the data (30–110 rev/s
         and the measured hull in pressure ratio and evaporating
         temperature), often at ordinary points: every speed below 30 rev/s
@@ -120,9 +122,10 @@ The refrigerant cycle
         data with each of R32, R410A, R290, R134a, R1234yf and R600a.
         :doc:`/validation/defaults`
     * - Compressor losses as on one compressor
-      - The share of the electrical input that does not reach the gas (motor,
-        inverter and the heat the shell gives off, ``1 − eta_cmp``) is that
-        of the measured R290 scroll at the same pressure ratio and speed
+      - The share of the electrical input that leaves the shell as heat
+        instead of reaching the gas (``f_loss``) is that of the measured R290
+        scroll at the same pressure ratio and speed, and it is not tied to the
+        overall efficiency: a scale that changes one leaves the other (#275)
       - Not flagged. ``T_ref_cmp_out [°C]`` follows the discharge
         temperatures of that compressor, not those of the machine modelled
     * - Wet suction without an efficiency penalty
@@ -354,17 +357,17 @@ the three points are within it and the third is just outside it:
       - 2.02
       - 1.817
       - −10.0 %
-      - pressure ratio 7.3, 68 rev/s, isentropic efficiency 0.659
+      - pressure ratio 7.3, 68 rev/s, overall efficiency 0.571
     * - WH-UQ12HE8 (R410A, 12 kW)
       - 1.92
       - 1.817
       - −5.4 %
-      - pressure ratio 7.5, 92 rev/s, isentropic efficiency 0.642
+      - pressure ratio 7.5, 92 rev/s, overall efficiency 0.569
     * - WH-UQ16HE8 (R410A, 16 kW)
       - 1.86
       - 1.763
       - −5.2 %
-      - pressure ratio 8.0, 84 rev/s, isentropic efficiency 0.637
+      - pressure ratio 8.0, 84 rev/s, overall efficiency 0.560
 
 All three deliver the published duty below the 120 rev/s ceiling, so each
 COP is compared (:doc:`/validation/index`). WH-UQ09HE8 lies just past the

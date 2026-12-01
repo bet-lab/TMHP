@@ -5,9 +5,10 @@ A steady solve evaluates the refrigerant cycle a hundred times or more
 evaluation repeats is what a run costs. Three repetitions were most of it:
 
 * the call form of each efficiency model was inspected on every speed
-  candidate (``inspect.signature``, some twenty times per evaluation);
-* the cycle state was built twice -- once at unit isentropic efficiency for
-  the speed solve, once at the solved efficiency -- with every flash repeated,
+  candidate (``inspect.signature``, some twenty times per evaluation; until
+  #274, when a model still took efficiency callables);
+* the cycle state was built twice -- once at the isentropic discharge for
+  the speed solve, once at the solved efficiencies -- with every flash repeated,
   and the isentropic flash a third time in between;
 * each coil's airflow was bisected through SciPy with a Python callback per
   step (about forty per coil);
@@ -35,9 +36,7 @@ import pytest
 from scipy.optimize import bisect, brentq, minimize_scalar
 
 import tmhp
-from tmhp import compressor_efficiency, heat_exchanger, refrigerant
-from tmhp._opt_utils import efficiency_evaluator
-from tmhp.compressor_efficiency import InvalidCompressorEfficiency, _eval_eff
+from tmhp import heat_exchanger, refrigerant
 from tmhp.compressor_speed import CAPACITY_CLAMPED_MAX, CAPACITY_CLAMPED_MIN, solve_compressor_speed
 from tmhp.heat_exchanger import _bisect_fan_flow, calc_HX_perf_for_target_heat
 from tmhp.refrigerant import calc_ref_state, calc_ref_state_without_discharge, with_discharge_state
@@ -133,8 +132,6 @@ def test_boiler_solves_discharge_once_at_the_operating_efficiency(boiler, counte
 def test_a_cycle_evaluation_inspects_no_signature(family, request, counted_signatures):
     model = request.getfixturevalue(family)
     point = ASHP_POINT if family == "ashp" else GSHP_POINT
-    for eta in (model.eta_cmp_vol, model.eta_cmp_isen, model.eta_cmp):
-        efficiency_evaluator(eta)  # the call form of each model is decided here, once
     counted_signatures.clear()
     _ordinary(model._calc_state(**point))
     assert counted_signatures == []
@@ -148,121 +145,6 @@ def test_a_coil_inside_its_fan_range_is_not_solved_through_scipy(monkeypatch):
     coil = calc_HX_perf_for_target_heat(**COIL)
     assert coil["converged"] and not coil["min_limit"] and not coil["max_limit"]
     assert coil["capacity_margin_W"] == pytest.approx(0.0, abs=1e-6)
-
-
-# ---------------------------------------------------------------------------
-# Efficiency models: the call form decided once
-# ---------------------------------------------------------------------------
-
-
-class _Unhashable:
-    """A callable that can be neither hashed nor cached by identity."""
-
-    __hash__ = None  # type: ignore[assignment]
-
-    def __call__(self, pr, rps):
-        return 0.6 + 0.01 * pr - 0.001 * rps
-
-
-class _Curve:
-    def one(self, pr):
-        return 0.9 - 0.02 * pr
-
-    def two(self, pr, rps):
-        return 0.9 - 0.02 * pr + 0.0005 * rps
-
-
-class _Surface:
-    """A fitted surface as an object: the speed is optional, and ``raw`` leaves its valid range."""
-
-    def __init__(self, level: float, rps_rated: float) -> None:
-        self.level, self.rps_rated = level, rps_rated
-
-    def __call__(self, pr, rps=None):
-        return min(1.0, max(0.3, self.raw(pr, rps)))
-
-    def raw(self, pr, rps=None):
-        speed = self.rps_rated if rps is None else rps
-        return self.level + 0.17 * pr - 0.029 * pr * pr - 0.00013 * speed * speed + 0.0008 * pr * speed + 0.011 * speed
-
-
-_CURVE = _Curve()
-MODELS = [
-    0.7,
-    1,
-    1.3,  # above one: set to one
-    lambda pr: 0.8 - 0.03 * pr,
-    lambda pr, rps: 0.8 - 0.03 * pr + 0.001 * rps,
-    lambda pr, rps=50.0: 0.5 + 0.0002 * rps * pr,
-    lambda pr, rps: 1.7,  # above one: set to one
-    _CURVE.one,
-    _CURVE.two,
-    _Unhashable(),
-    _Surface(0.13, 60.0),
-    _Surface(0.75, 60.0),  # reaches one: held there
-    _Surface(0.13, 60.0).raw,  # a bound method that turns negative at high speed
-]
-POINTS = [(1.2, 15.0), (2.0, 53.0), (3.7, 40.0), (6.5, 72.5), (9.0, 110.0)]
-
-
-def _outcome(function, *args):
-    """The value, or the type of the efficiency error raised instead."""
-    try:
-        return function(*args)
-    except InvalidCompressorEfficiency as error:
-        return type(error)
-
-
-@pytest.mark.parametrize("model", MODELS)
-def test_evaluator_returns_what_eval_eff_returns(model):
-    evaluate = efficiency_evaluator(model)
-    outcomes = [_outcome(evaluate, pr, rps) for pr, rps in POINTS]
-    assert outcomes == [_outcome(_eval_eff, model, pr, rps) for pr, rps in POINTS]
-    assert any(isinstance(value, float) for value in outcomes)
-
-
-@pytest.mark.parametrize("bad", [0.0, -0.2, math.nan, math.inf])
-def test_evaluator_rejects_what_eval_eff_rejects(bad):
-    for model in (bad, lambda pr: bad, lambda pr, rps: bad):
-        with pytest.raises(InvalidCompressorEfficiency):
-            _eval_eff(model, 3.0, 40.0)
-        with pytest.raises(InvalidCompressorEfficiency):
-            efficiency_evaluator(model)(3.0, 40.0)
-
-
-def test_a_model_that_takes_no_pressure_ratio_fails_as_before():
-    def takes_nothing():
-        return 0.7
-
-    with pytest.raises(TypeError):
-        _eval_eff(takes_nothing, 3.0, 40.0)
-    with pytest.raises(TypeError):
-        efficiency_evaluator(takes_nothing)
-
-
-def test_the_call_form_of_a_model_is_inspected_once(counted_signatures):
-    def model(pr, rps):
-        return 0.7
-
-    for _ in range(3):
-        evaluate = efficiency_evaluator(model)
-        assert evaluate(3.0, 40.0) == 0.7
-    assert counted_signatures == [model]
-    assert model in compressor_efficiency._TAKES_SPEED
-
-
-def test_the_call_form_cache_does_not_keep_a_model_alive():
-    import gc
-    import weakref
-
-    def model(pr):
-        return 0.7
-
-    efficiency_evaluator(model)
-    alive = weakref.ref(model)
-    del model
-    gc.collect()
-    assert alive() is None
 
 
 # ---------------------------------------------------------------------------
@@ -289,9 +171,9 @@ def test_two_part_cycle_state_is_the_one_call_state(ref):
                         "s_ref_cmp_out [J/(kg·K)]",
                     )
                 )
-                for eta in (1.0, 0.72, 0.4):
-                    whole = calc_ref_state(T_evap, T_cond, ref, eta, mode="cooling", **kwargs)
-                    two_part = with_discharge_state(part, h_isen, eta, ref)
+                for eta_ov, f_loss in ((1.0, 0.0), (0.72, 0.1), (0.4, 0.3)):
+                    whole = calc_ref_state(T_evap, T_cond, ref, eta_ov=eta_ov, f_loss=f_loss, mode="cooling", **kwargs)
+                    two_part = with_discharge_state(part, h_isen, eta_ov, f_loss, ref)
                     # Same values, and the same key order: it is the column order of a result frame.
                     assert list(two_part.items()) == list(whole.items())
                 assert list(part) == list(before) and all(
@@ -301,8 +183,8 @@ def test_two_part_cycle_state_is_the_one_call_state(ref):
 
 def test_a_discharge_state_coolprop_cannot_evaluate_stays_nan():
     part, h_isen = calc_ref_state_without_discharge(268.15, 338.15, "R32", dT_superheat=5.0)
-    hot = with_discharge_state(part, h_isen, 0.02, "R32")  # far above the fluid's temperature range
-    whole = calc_ref_state(268.15, 338.15, "R32", 0.02, dT_superheat=5.0)
+    hot = with_discharge_state(part, h_isen, 0.02, 0.0, "R32")  # far above the fluid's temperature range
+    whole = calc_ref_state(268.15, 338.15, "R32", eta_ov=0.02, f_loss=0.0, dT_superheat=5.0)
     assert math.isnan(hot["T_ref_cmp_out_K"]) and math.isnan(hot["s_ref_cmp_out [J/(kg·K)]"])
     assert hot["h_ref_cmp_out [J/kg]"] == whole["h_ref_cmp_out [J/kg]"]
 

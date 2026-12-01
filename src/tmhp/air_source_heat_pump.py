@@ -30,10 +30,15 @@ from tqdm import tqdm
 from . import _opt_utils
 from . import calc_util as cu
 from ._boiler_results import fill_missing, report_condenser_dew_point
-from ._opt_utils import efficiency_evaluator, specific_energy_objective
+from ._opt_utils import specific_energy_objective
 from ._validation import validate_ctor, validate_dynamic, validate_steady
 from .air_properties import air_heat_capacity_rate
-from .compressor_efficiency import SuctionState, reject_invalid_efficiency
+from .compressor_efficiency import (
+    CompressorMapScale,
+    compressor_power,
+    discharge_enthalpy,
+    reject_invalid_efficiency,
+)
 from .compressor_envelope import (
     BINDING_CONDENSING,
     BINDING_CYCLE,
@@ -569,7 +574,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     14825 degradation (``Cd_cycling``), and ``runtime_fraction [-]`` is the
     share of the time the compressor runs (:mod:`tmhp.cycling`). The same
     holds where the envelope ends continuous operation above the minimum
-    speed: at a large lift the isentropic efficiency falls towards low
+    speed: at a large lift the overall efficiency falls towards low
     speed, the discharge runs above its limit there
     (``discharge_temp_above_max``), and a request below the smallest duty that
     stays inside is met by cycling at that duty (``Q_min [W]``), not answered
@@ -652,9 +657,6 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # 1. Refrigerant / cycle / compressor -----------
         ref: str = "R32",
         V_cmp_ref: float | None = None,
-        eta_cmp_isen: float | Callable | None = None,
-        eta_cmp_vol: float | Callable | None = None,
-        eta_cmp: float | Callable | None = None,
         dT_superheat: float = 3.0,
         dT_subcool: float = 3.0,
         # 2. Heat exchanger UA ---------------------------
@@ -711,7 +713,6 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         vsd_coeffs_iu: dict | None = None,
         # Deprecated:
         V_disp_cmp: float | None = None,
-        eta_cmp_mech: float | Callable | None = None,
         UA_cond_rated: float | None = None,
         UA_evap_rated: float | None = None,
         n_cond: float | None = None,
@@ -725,6 +726,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         dP_iu_fan_design: float | None = None,
         eta_iu_fan_design: float | None = None,
         *,
+        compressor_scale: CompressorMapScale | None = None,
         rps_rated: float | None = None,
         m_dot_ref_rated: float | None = None,
         rated_condition: Mapping[str, Any] | RatingCondition | None = None,
@@ -765,8 +767,6 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             # No displacement given: the one a compressor catalogue gives for this capacity
             # and refrigerant (tmhp.default_inputs), recorded in default_input_estimates.
             V_cmp_ref = V_disp_cmp if V_disp_cmp is not None else self._default_displacement(hp_capacity, ref)
-        if eta_cmp is None:
-            eta_cmp = eta_cmp_mech
         # UA_cond/evap_design → UA_cond/evap_rated (oldest names, two hops)
         if UA_cond_rated is None:
             UA_cond_rated = UA_cond_design
@@ -1024,15 +1024,12 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         self.defrost = resolve_defrost(defrost)
 
         # --- 6. Compressor reference state (rated speed, rated mass flow) ---
-        efficiencies = self._initialize_reference_state(
+        self._initialize_reference_state(
             rps_rated=rps_rated,
             m_dot_ref_rated=m_dot_ref_rated,
-            efficiencies={"eta_cmp_isen": eta_cmp_isen, "eta_cmp_vol": eta_cmp_vol, "eta_cmp": eta_cmp},
+            compressor_scale=compressor_scale,
             rated_condition=rated_condition,
         )
-        self.eta_cmp_isen: float | Callable = efficiencies["eta_cmp_isen"]
-        self.eta_cmp_vol: float | Callable = efficiencies["eta_cmp_vol"]
-        self.eta_cmp: float | Callable = efficiencies["eta_cmp"]
 
     def _rating_side(self, role: str, mode: str, T_in_C: float) -> HXSide:
         """Outdoor coil is the source side, indoor coil the load side, in either mode."""
@@ -1228,7 +1225,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 T_evap_K=T0_K,
                 T_cond_K=T0_K,
                 refrigerant=self.ref,
-                eta_cmp_isen=1.0,
+                eta_ov=1.0,
+                f_loss=0.0,
                 mode="off",
                 dT_superheat=self.dT_superheat,
                 dT_subcool=self.dT_subcool,
@@ -1271,6 +1269,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                     "indoor_heat_direction_valid": True,
                     "Q_ref_ou [W]": 0.0,
                     "E_cmp [W]": 0.0,
+                    "Q_cmp_loss [W]": 0.0,
                     "E_tot [W]": 0.0,
                     # COP metrics
                     "cop_ref [-]": np.nan,
@@ -1386,22 +1385,16 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             P_cond = cs["P_ref_cmp_out [Pa]"]
             ratio_P_cmp = P_cond / P_evap if P_evap > 0 else self.PR_cycle_min
 
-        # The three efficiencies as functions of (PR, rps): `_eval_eff` with the
-        # call form of each model decided once, not on every speed candidate.
-        eta_vol_at = efficiency_evaluator(self.eta_cmp_vol)
-        eta_isen_at = efficiency_evaluator(self.eta_cmp_isen)
-        eta_em_at = efficiency_evaluator(self.eta_cmp)
-        suction = SuctionState(T_evap_sat_K)
+        scale = self.compressor_scale
 
         def _residual_rps(rps):
-            val_eta_vol = eta_vol_at(ratio_P_cmp, rps, suction)
-            val_eta_isen = eta_isen_at(ratio_P_cmp, rps, suction)
-            h_cmp_out_local = h_cmp_in + (h_ref_cmp_out_isen - h_cmp_in) / val_eta_isen
+            eta_r = scale.evaluate(ratio_P_cmp, rps, T_evap_sat_K)
+            h_cmp_out_local = discharge_enthalpy(h_cmp_in, h_ref_cmp_out_isen, eta_r.eta_ov, eta_r.f_loss)
 
             dh_cond_local = h_cmp_out_local - h_exp_in
             dh_evap_local = h_cmp_in - h_exp_out
 
-            m_dot = self.V_cmp_ref * rho_in * val_eta_vol * rps
+            m_dot = self.V_cmp_ref * rho_in * eta_r.eta_v * rps
             if mode == "cooling":
                 return (m_dot * dh_evap_local) - abs(Q_r_iu)
             else:
@@ -1409,21 +1402,20 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
         cmp_rps, converged_rps, capacity_clamped = solve_compressor_speed(_residual_rps, self.rps_min, self.rps_max)
 
-        val_eta_vol = eta_vol_at(ratio_P_cmp, cmp_rps, suction)
-        val_eta_isen = eta_isen_at(ratio_P_cmp, cmp_rps, suction)
-        val_eta_electro_mech = eta_em_at(ratio_P_cmp, cmp_rps, suction)
+        eta = scale.evaluate(ratio_P_cmp, cmp_rps, T_evap_sat_K)
 
-        cs = with_discharge_state(cs, h_ref_cmp_out_isen, val_eta_isen, self.ref)
+        cs = with_discharge_state(cs, h_ref_cmp_out_isen, eta.eta_ov, eta.f_loss, self.ref)
 
         h_cmp_out_final = cs["h_ref_cmp_out [J/kg]"]
-        m_dot_ref = self.V_cmp_ref * rho_in * val_eta_vol * cmp_rps
+        m_dot_ref = self.V_cmp_ref * rho_in * eta.eta_v * cmp_rps
         Q_ref_cond = m_dot_ref * (h_cmp_out_final - h_exp_in)
         Q_ref_evap = m_dot_ref * (h_cmp_in - h_exp_out)
         # Map refrigerant-role duties to physical-location duties for output.
         # Heating: IU = condenser, OU = evaporator; cooling: roles swap.
         Q_ref_iu = Q_ref_cond if mode == "heating" else Q_ref_evap
         Q_ref_ou = Q_ref_evap if mode == "heating" else Q_ref_cond
-        E_cmp = (m_dot_ref * (h_cmp_out_final - h_cmp_in)) / val_eta_electro_mech
+        E_cmp = compressor_power(m_dot_ref, h_cmp_in, h_ref_cmp_out_isen, eta.eta_ov)
+        Q_cmp_loss = eta.f_loss * E_cmp
 
         # Reject negative compressor power (unphysical)
         if E_cmp <= 0:
@@ -1602,9 +1594,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 "cmp_rpm [rpm]": cmp_rps * 60,
                 "n_star [-]": cmp_rps / self.rps_rated,
                 "pr_cmp [-]": ratio_P_cmp,
-                "eta_cmp_vol [-]": val_eta_vol,
-                "eta_cmp_isen [-]": val_eta_isen,
-                "eta_cmp [-]": val_eta_electro_mech,
+                "eta_v [-]": eta.eta_v,
+                "eta_ov [-]": eta.eta_ov,
+                "f_loss [-]": eta.f_loss,
                 # Energy rates [W]
                 "E_iu_fan [W]": E_iu_fan,
                 "E_ou_fan [W]": E_ou_fan,
@@ -1620,6 +1612,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 "indoor_heat_direction_valid": heat_direction_valid,
                 "Q_ref_ou [W]": Q_ref_ou,
                 "E_cmp [W]": E_cmp,
+                "Q_cmp_loss [W]": Q_cmp_loss,
                 "E_tot [W]": E_tot,
                 # Refrigerant COP uses coil duty; system COP uses final air delivery
                 # (with a wet coil: sensible plus latent, less the indoor fan heat).
@@ -1957,9 +1950,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         "Q_max [W]": math.nan,
         "n_star [-]": math.nan,
         "pr_cmp [-]": math.nan,
-        "eta_cmp_isen [-]": math.nan,
-        "eta_cmp_vol [-]": math.nan,
-        "eta_cmp [-]": math.nan,
+        "eta_v [-]": math.nan,
+        "eta_ov [-]": math.nan,
+        "f_loss [-]": math.nan,
         "Q_iu_sensible [W]": math.nan,
         "Q_iu_latent [W]": math.nan,
         "SHR_iu [-]": math.nan,
@@ -2976,7 +2969,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             return None
         delivered = float(state["Q_ref_iu [W]"])
         other = float(state["Q_ref_ou [W]"])
-        work = float(state["E_cmp [W]"]) * float(state["eta_cmp [-]"])
+        # the gas's enthalpy rise: the compressor input less its shell loss
+        work = float(state["E_cmp [W]"]) - float(state["Q_cmp_loss [W]"])
         cycle_work = (other - delivered) if Q_r_iu > 0 else (delivered - other)
         residuals = (abs(delivered - duty), abs(cycle_work - work))
         if not all(math.isfinite(value) and value <= 1e-9 * duty for value in residuals):
@@ -3276,7 +3270,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         The ceiling is not the largest heat any approach pair delivers at
         ``rps_max``. An adiabatic compressor turns its losses into delivered
         heat, so starving the outdoor coil of air (a lower evaporating
-        pressure, a higher pressure ratio, a lower isentropic efficiency) can
+        pressure, a higher pressure ratio, a lower overall efficiency) can
         raise the heating duty a little while the COP collapses; no unit runs
         its fans that way.
 
@@ -3679,7 +3673,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     #: physical constant.
     _FLOOR_FINE_REL_TOL = 1e-3
     #: Refusals a larger duty leaves behind: the limit the compressor meets
-    #: towards low speed at a large lift, where the isentropic efficiency
+    #: towards low speed at a large lift, where the overall efficiency
     #: falls (:func:`~tmhp.compressor_envelope.raise_duty_within_envelope`
     #: is the boilers' counterpart).
     _REFUSED_FROM_BELOW = frozenset({DISCHARGE_TEMP_ABOVE_MAX})
@@ -3693,7 +3687,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
         The compressor's speed floor is not the only lower end of continuous
         operation. At a large lift (a low-pressure refrigerant in severe cold)
-        the isentropic efficiency falls towards low speed, and before
+        the overall efficiency falls towards low speed, and before
         ``rps_min`` is reached the envelope refuses the point for the
         discharge temperature, which the falling efficiency drives above
         ``T_dis_max`` even with the discharge-temperature control used up.

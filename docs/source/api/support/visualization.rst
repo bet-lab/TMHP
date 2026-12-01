@@ -37,11 +37,12 @@ name quantities in words, and each map row has its own upright colour bar
 right of its last panel that shows its two end values, with no triangular
 ends (values beyond the fixed levels take the end colours).
 
-* :func:`~tmhp.compressor_plots.plot_compressor_map` -- one efficiency over
-  pressure ratio and speed at fixed evaporating temperatures (−15, 0 and
-  10 °C by default); row 1 *before*, row 2 *after*. Every heat-pump model
-  has it as a method, ``model.plot_compressor_map()``, with the model's
-  efficiencies as *after* and the default maps as *before*.
+* :func:`~tmhp.compressor_plots.plot_compressor_map` -- one compressor
+  quantity (``eta_ov``, ``eta_v`` or ``f_loss``) over pressure ratio and speed
+  at fixed evaporating temperatures (−15, 0 and 10 °C by default); row 1
+  *before*, row 2 *after*. Every heat-pump model has it as a method,
+  ``model.plot_compressor_map()``, with the model's scaled maps as *after* and
+  the default maps as *before*.
 * :func:`~tmhp.compressor_plots.plot_calibration_stages` -- COP RMSE and MAPE
   after each calibration stage, fitted and cross-validated.
 * :func:`~tmhp.compressor_plots.plot_cop_parity` -- model against catalogue
@@ -50,9 +51,11 @@ ends (values beyond the fixed levels take the end colours).
 .. code-block:: python
 
     from tmhp import AirSourceHeatPumpBoiler
+    from tmhp.compressor_efficiency import CompressorMapScale
 
-    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R290", eta_cmp_isen=my_isen)
-    fig = model.plot_compressor_map()  # default maps (top) vs this model (bottom)
+    scale = CompressorMapScale(k_ov=1.2, delta_N=10.0)
+    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R290", compressor_scale=scale)
+    fig = model.plot_compressor_map()  # default maps (top) vs this model's scaled maps (bottom)
 
 .. automodule:: tmhp.compressor_plots
     :members:

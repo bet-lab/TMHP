@@ -185,13 +185,12 @@ def test_rules_give_back_what_they_were_fitted_to():
 
 def test_map_position_is_the_data_domain_of_the_efficiency_map():
     """The chord of the map's (pressure ratio, evaporating temperature) hull, and the flag the model itself sets."""
-    from tmhp.compressor_efficiency import DOMAIN, MapEfficiency, efficiency_extrapolated
+    from tmhp.compressor_efficiency import DOMAIN, efficiency_extrapolated
 
     low, high = study.map_pressure_ratio_range(10.0)
     assert low == pytest.approx(1.631, abs=1e-3) and high == pytest.approx(5.07, abs=0.01)
     assert DOMAIN.hull_PR_Te.contains(low * 1.001, 10.0) and not DOMAIN.hull_PR_Te.contains(low * 0.999, 10.0)
     assert all(math.isnan(v) for v in study.map_pressure_ratio_range(40.0))  # no data that warm
-    model = MapEfficiency("eta_cmp_isen")
     for pr, rps, t_evap in (
         (1.5, 42.0, 17.0),
         (1.9, 42.0, 14.0),
@@ -201,7 +200,7 @@ def test_map_position_is_the_data_domain_of_the_efficiency_map():
     ):
         where = study.map_position("x", pr, rps, t_evap)
         assert (where["outside_map_pr_x"] or where["outside_map_speed_x"]) == efficiency_extrapolated(
-            model, pr, rps, t_evap
+            None, pr, rps, t_evap
         ), (pr, rps, t_evap)
     assert study.map_position("x", 1.5, 42.0, 17.0)["outside_map_pr_x"]  # the cycle's floor at a warm evaporator
     assert not study.map_position("x", 1.5, 42.0, 17.0)["outside_map_speed_x"]

@@ -123,8 +123,8 @@ def test_both_fans_fixed_meets_the_duty_exactly(both_fixed, point):
     assert out["capacity_clamped"] is None
     assert out["Q_ref_iu [W]"] == pytest.approx(3000.0, rel=1e-5)
     assert out["dV_iu_a [m3/s]"] == IU_FLOW and out["dV_ou_a [m3/s]"] == OU_FLOW
-    # First law across the cycle: the two coil duties differ by the shaft work.
-    work = out["E_cmp [W]"] * out["eta_cmp [-]"]
+    # First law across the cycle: the two coil duties differ by the gas's enthalpy rise.
+    work = out["E_cmp [W]"] - out["Q_cmp_loss [W]"]
     assert abs(out["Q_ref_iu [W]"] - out["Q_ref_ou [W]"]) == pytest.approx(work, rel=1e-6)
     # About 30 cycle evaluations (0.3 s); the grid search spent 2,700 and failed.
     assert calls["n"] < 150

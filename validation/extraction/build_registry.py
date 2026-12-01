@@ -296,7 +296,7 @@ DESCRIBED = {
         publisher="Applied Thermal Engineering 29(2-3), 469-478",
         doc_id="doi:10.1016/j.applthermaleng.2008.03.016",
         rating="calorimeter tests, Tables 2-3: 18 network-fed at 50 Hz + 30 inverter-fed 35-75 Hz, with discharge temperature",
-        used_by="compressor_maps.parse.cuevas2009 -> points_cuevas2009.csv; eta_em anchor (ETA_EM_REF)",
+        used_by="compressor_maps.parse.cuevas2009 -> points_cuevas2009.csv; drive-loss anchor of the 2026-09 maps (removed, #274)",
         url="https://doi.org/10.1016/j.applthermaleng.2008.03.016",
     ),
     "compressor_maps/dardenne2015/dardenne2015_polimi.pdf": dict(
@@ -384,7 +384,7 @@ DESCRIBED = {
         publisher="International Journal of Refrigeration 27(8), 805-815",
         doc_id="doi:10.1016/j.ijrefrig.2004.02.008",
         rating="manufacturer map polynomials (Eqs. 1-2, Table 1) and frequency corrections (Tables 2-3) of three inverter rotaries, 30-120 Hz; map 11 K superheat / 8.3 K subcooling; refrigerant R22 inferred",
-        used_by="compressor_maps.parse.shao2004 -> points_shao2004.csv (eta_oi all three; eta_vol Mitsubishi only, the other two fail the displacement check)",
+        used_by="compressor_maps.parse.shao2004 -> points_shao2004.csv (power-based efficiency of all three; volumetric efficiency Mitsubishi only, the other two fail the displacement check)",
         url="https://doi.org/10.1016/j.ijrefrig.2004.02.008",
     ),
     "compressor_maps/mitsubishi/mitsubishi_rotary_catalogue.pdf": dict(

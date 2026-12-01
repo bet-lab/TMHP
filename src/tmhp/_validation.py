@@ -317,17 +317,8 @@ _TANK_CONTROL = {
 _CYCLE = {
     "V_cmp_ref": "pos",
     "V_disp_cmp": "pos",
-    # Compressor efficiencies are only required to be positive here: a scalar
-    # above 1 is deliberately clipped to 1 by tmhp.compressor_efficiency
-    # (the fitted volumetric efficiency reaches 1.02 inside its own data), so
-    # the (0, 1] bound is enforced there, not at construction.
-    "eta_cmp_isen": "pos",
-    "eta_cmp_vol": "pos",
-    "eta_cmp": "pos",
-    "eta_cmp_mech": "pos",
-    "eta_cmp_electro_mech": "pos",
-    "eta_v": "pos",
-    "eta_em": "pos",
+    # The compressor scale (``compressor_scale``) checks its own factors
+    # (tmhp.compressor_efficiency.CompressorMapScale).
     "dT_superheat": "nonneg",
     "dT_subcool": "nonneg",
     "dT_hx_min": "nonneg",

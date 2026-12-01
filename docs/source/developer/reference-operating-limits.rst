@@ -189,58 +189,60 @@ an identical actual operating point across control strategies.
 Compressor efficiency baseline and speed
 ----------------------------------------
 
-All five heat-pump models resolve ``eta_cmp_isen``, ``eta_cmp_vol`` and
-``eta_cmp`` set to ``None`` to the default maps of
-:mod:`tmhp.compressor_efficiency` (coefficient set
+All five heat-pump models close the compressor with three quantities of the
+default maps of :mod:`tmhp.compressor_efficiency` (coefficient set
 ``ossorio-r290-2026-11-30``: one R290 scroll, the same maps for every
-refrigerant and compressor). These represent isentropic, volumetric and
-electro-mechanical efficiency, respectively; ``eta_cmp`` is fitted on the
-power of compressor and inverter together, so the compressor input is that at
-the inverter, with no separate drive model. The defaults are called
-``model(PR, rps, state)`` with the suction state
-(:class:`tmhp.compressor_efficiency.SuctionState`, which holds the evaporating
-saturation temperature ``T_evap_K``). Each input also accepts a scalar, a
-``function(PR)`` or a ``function(PR, rps)``. Every evaluated value must
-satisfy ``0 < eta <= 1``: a value above one is set to one, a nonpositive or
-nonfinite value makes the operating point infeasible, and exceptions raised
-inside a user function are preserved.
+refrigerant and compressor): the volumetric efficiency ``eta_v``, the overall
+efficiency ``eta_ov`` and the heat-loss share ``f_loss`` (#274)::
 
-The defaults take the shaft speed ``rps`` [rev/s] as an absolute speed,
-relative to a fixed 70 rev/s; nothing is read relative to ``rps_rated``. When
-omitted, the reference state solves the speed delivering ``hp_capacity`` and
-its ``m_dot_ref_rated`` at the family's rating condition
-(:doc:`/models/reference-state`). Explicit rated speed and refrigerant flow
-remain available. The reference solve does not change ``rps_min``; an
-omitted ``rps_max`` is derived from the rated speed it finds (see the
-operating envelope below).
+    m_dot      = V_cmp_ref rho_1 eta_v N
+    E_cmp      = m_dot (h_2s - h_1) / eta_ov
+    Q_cmp_loss = f_loss E_cmp
+    h_2        = h_1 + (E_cmp - Q_cmp_loss) / m_dot
 
-The default maps carry the domain of their fitting data (``validity_domain``,
-a :class:`tmhp.compressor_efficiency.MapDomain`: the speeds 30–110 rev/s and
-the convex hull of the measured points in pressure ratio and evaporating
-temperature). Outside it the maps are followed as they are -- nothing is
-held, clamped or refused there -- and
-``efficiency_extrapolated(model, PR, rps, T_evap_C)`` reports whether a point
-lies outside it. The earlier default models (the semi-empirical models of
-2026-11-15, the quadratic map of 2026-10-06 with its validity-domain guard,
-and the correlations before it) are no longer in the library; their archives
-remain under ``validation/coefficients/``, and the code that evaluates the
-quadratic map and the correlations is kept as records in
-``validation/coefficients/recorded_maps/``.
+``eta_ov`` is fitted on the power of compressor and inverter together, so the
+compressor input is that at the inverter, with no separate drive model. No
+isentropic or electromechanical efficiency is defined: the discharge enthalpy
+follows from the energy balance, and it may lie below the isentropic one when
+the heat loss is large. A model takes no efficiencies of its own; its only
+compressor input is ``compressor_scale``, a
+:class:`tmhp.compressor_efficiency.CompressorMapScale` of level factors
+(``k_v``, ``k_ov``, ``k_f``) and shape factors of the ``eta_ov`` map
+(``delta_N``, ``w_N``, ``delta_r``, ``w_r``). Every evaluated quantity must
+lie in its range -- ``eta_v > 0``, ``0 < eta_ov <= 1``, ``0 <= f_loss < 1``
+-- or the operating point is infeasible; nothing is clipped.
 
-GSHP now solves speed using ``m_dot = V_cmp_ref * rho_suction * eta_v * rps``
-at each speed candidate, and evaluates isentropic efficiency before calculating
-heat duty. Refrigerant work includes isentropic losses; compressor electricity
-is refrigerant work divided by electro-mechanical efficiency exactly once.
-Electro-mechanical losses remain outside the refrigerant heat balance.
-The capacity clamp returned by the shared speed solver reports actual delivered
-duty. Coupled ground-flow operation rejects clamped points that cannot meet the
-requested duty. Its failed points retain unavailable COP/power semantics.
+The maps take the shaft speed ``rps`` [rev/s] as an absolute speed; nothing is
+read relative to ``rps_rated``. When omitted, the reference state solves the
+speed delivering ``hp_capacity`` and its ``m_dot_ref_rated`` at the family's
+rating condition (:doc:`/models/reference-state`). Explicit rated speed and
+refrigerant flow remain available. The reference solve does not change
+``rps_min``; an omitted ``rps_max`` is derived from the rated speed it finds
+(see the operating envelope below).
+
+The maps carry the domain of their fitting data (a
+:class:`tmhp.compressor_efficiency.MapDomain`: the speeds 30–110 rev/s and the
+convex hull of the measured points in pressure ratio and evaporating
+temperature). Outside it the maps are followed as they are -- nothing is held,
+clamped or refused there -- and ``efficiency_extrapolated(scale, PR, rps,
+T_evap_C)`` reports whether a point lies outside it (the ``eta_ov`` map at its
+scaled coordinates). The earlier default models (the semi-empirical models of
+2026-11-15, the quadratic map of 2026-10-06 and the correlations before it)
+are no longer in the library; their archives remain under
+``validation/coefficients/``.
+
+GSHP solves speed using ``m_dot = V_cmp_ref * rho_suction * eta_v * rps`` at
+each speed candidate, with the discharge enthalpy of the energy balance
+before calculating heat duty. The shell heat loss stays outside the
+refrigerant heat balance. The capacity clamp returned by the shared speed
+solver reports actual delivered duty. Coupled ground-flow operation rejects
+clamped points that cannot meet the requested duty. Its failed points retain
+unavailable COP/power semantics.
 
 GSHP's former fixed default displacement of 100 cm3/rev over-sized its 4 kW
 default capacity once speed bounds were enforced. An omitted displacement now
 uses the same capacity-based default as the other models; explicitly supplied
-displacement is unchanged. Deprecated GSHP ``eta_v`` / ``eta_em`` scalar inputs
-map to the new interface, with explicit new inputs taking precedence.
+displacement is unchanged.
 
 The audit of the efficiency baseline of 2026-10 (source module SHA, original
 checkout commit and coefficient snapshot) is recorded under
@@ -745,9 +747,10 @@ the three sampled tank temperatures -- the charge **depends on the step
 size**: a step is withheld if its cycle lands where that limit acts, and
 charges on the condensing limit if it lands elsewhere. Constructed for the
 final review of this option (default R290 water-source unit with
-``T_dis_max = 92.408 °C`` and an isentropic efficiency that dips around
-35 rev/s, ``eta_cmp_isen=lambda pr, rps: 0.8 - 0.4 * exp(-((rps - 35) / 3)
-** 2)``; set points 72–73 °C, kept as 72.00–72.85 °C; source water 16 °C, no
+``T_dis_max = 92.408 °C`` and a compressor whose efficiency dips around
+35 rev/s -- an isentropic efficiency ``0.8 - 0.4 exp(-((rps - 35) / 3) ** 2)``
+beside the maps when it was found, the same compressor written on ``eta_ov``
+with the map's ``f_loss`` since #274 (``tests/test_reduced_duty_charge.py``); set points 72–73 °C, kept as 72.00–72.85 °C; source water 16 °C, no
 draw, one hour from 68.95 °C): at the knee (67.99 °C, 49.5 rev/s), the middle
 (70.42 °C, 30.9 rev/s) and the stop (72.86 °C, 15.0 rev/s) the cycle delivers
 the condensing limit's 8,000, 5,224 and 2,447 W, and the stretch qualifies.
@@ -959,10 +962,10 @@ discharge comparison uses the tolerance ``DISCHARGE_TOL_K`` = 0.01 K.
 
 The suction state at the limit is not searched with full cycle solves. At
 fixed suction and condensing pressure the discharge enthalpy follows from the
-suction state and the isentropic efficiency alone, so the suction state whose
-discharge is ``T_dis_max`` is first computed from the fluid properties with
-the efficiency of the state just solved; the cycle is then solved there, and
-the estimate corrected with the efficiency that solve returned (it moves with
+suction state and the compressor's ``eta_ov`` and ``f_loss`` alone, so the
+suction state whose discharge is ``T_dis_max`` is first computed from the
+fluid properties with the efficiencies of the state just solved; the cycle is then solved there, and
+the estimate corrected with the efficiencies that solve returned (it moves with
 the compressor speed, which a denser, wetter suction lowers). Two or three
 cycle solves close the control to 1e-5 K of the limit, and a point still above
 the limit at ``x_suction_min`` is recognised with one. Root finding on full
@@ -986,15 +989,15 @@ lowers the compressor efficiency, by an amount that depends on the heat
 exchanged with the liquid and that is partly recovered in practice through
 cooler oil and walls (Dutta, Yanagisawa & Fukuta, Int. J. Refrig. 24
 (2001) 577--587, for a scroll). No relation between suction quality and
-isentropic efficiency was found that could be applied to an unspecified
+compression efficiency was found that could be applied to an unspecified
 compressor without a new input, so none is applied. The default maps do not
 see a wet suction at all: they take the pressure ratio, the speed and the
 evaporating temperature, so a wet suction changes the efficiency only through
 the operating point it leads to.
 
 The size of what is missing, for the default R32 15 kW boiler, if the
-isentropic efficiency fell with the liquid fraction as
-``eta_is (1 - k (1 - x))``, measured with the defaults of the previous release
+efficiency fell with the liquid fraction as ``eta (1 - k (1 - x))`` (then the
+isentropic efficiency of the model before #274), measured with the defaults of the previous release
 (the semi-empirical models of 2026-11-15) at the points where the control
 went to wet suction with them (the tank temperature is the water entering the
 condenser; every point runs at a reduced duty, ``capacity_binding`` in
@@ -1176,8 +1179,9 @@ How each family answers a point the control cannot hold:
 
 Steady results of every family carry ``efficiency_extrapolated`` (bool):
 the point lies outside the data of a default efficiency map (30–110 rev/s and
-the hull in pressure ratio and evaporating temperature). Scalar and user
-efficiencies give ``False``.
+the hull in pressure ratio and evaporating temperature). With shape factors in
+``compressor_scale`` the overall-efficiency map is checked at the transformed
+speed and pressure ratio.
 
 Until November 2026 the envelope had a third limit, an isentropic-efficiency
 floor (``ETA_ISEN_MIN`` = 0.30, ``failure_reason == "eta_isen_below_min"``,

@@ -10,17 +10,25 @@ from tmhp import AirSourceHeatPumpBoiler, OperatingLimitWarning
 from tmhp import air_source_heat_pump_boiler as ashpb_module
 from tmhp import calc_util as cu
 
+from ._compressor_double import CompressorDouble, build
+
 pytestmark = pytest.mark.earlier_defaults  # scenarios pinned on the earlier default machine: tests/conftest.py
 
 
 @pytest.fixture
 def hp() -> AirSourceHeatPumpBoiler:
-    # Keep the fixed-UA characterization independent of a changed default map.
-    return AirSourceHeatPumpBoiler(
+    # Keep the fixed-UA characterization independent of a changed default map: the compressor of the
+    # recorded numbers, in the quantities of #274 (until then given as eta_cmp_isen = 0.90 - 0.02 PR,
+    # eta_cmp_vol = 1 - 0.020 (PR - 1) and eta_cmp = 0.80 - 3e-5 (N - 55)^2, the same compressor).
+    compressor = CompressorDouble(
+        eta_v=lambda pr, rps, te: 1 - 0.020 * (pr - 1),
+        eta_ov=lambda pr, rps, te: (0.90 - 0.02 * pr) * (0.80 - 3e-5 * (rps - 55) ** 2),
+        f_loss=lambda pr, rps, te: 0.20 + 3e-5 * (rps - 55) ** 2,
+    )
+    return build(
+        AirSourceHeatPumpBoiler,
+        compressor,
         ref="R32",
-        eta_cmp_isen=lambda pr: 0.90 - 0.02 * pr,
-        eta_cmp_vol=lambda pr: 1 - 0.020 * (pr - 1),
-        eta_cmp=lambda pr, rps: 0.80 - 3e-5 * (rps - 55) ** 2,
         # Historical 5% correlation domain, frozen for this characterization.
         vsd_coeffs={"curve_type": "custom"},
         dV_fan_a_min=0.05 * 15000 * 0.00015,

@@ -523,10 +523,13 @@ the capacity of the correlation's unit.
 Default compressor efficiencies
 ===============================
 
-A bare ``AirSourceHeatPumpBoiler`` takes its volumetric (``eta_cmp_vol``),
-isentropic (``eta_cmp_isen``) and electro-mechanical (``eta_cmp``)
-efficiencies from the default maps of :mod:`tmhp.compressor_efficiency`
-(coefficient set ``ossorio-r290-2026-11-30``). Every family takes the same
+A bare ``AirSourceHeatPumpBoiler`` takes its compressor from the default maps
+of :mod:`tmhp.compressor_efficiency` (coefficient set
+``ossorio-r290-2026-11-30``): the volumetric efficiency ``eta_v`` sets the
+mass flow, the overall efficiency ``eta_ov`` the electrical input
+``E_cmp = m_dot (h_2s - h_1) / eta_ov``, and the heat-loss share ``f_loss``
+the heat the shell gives off, ``Q_cmp_loss = f_loss E_cmp``; the discharge
+enthalpy follows from the energy balance (#274). Every family takes the same
 maps, whatever its refrigerant and compressor: they are fitted to 134
 measured points of one 46 cm³/rev R290 scroll, not to heat-pump catalogues,
 and are evaluated at the pressure ratio, the shaft speed in rev/s and the
@@ -546,9 +549,9 @@ described in :doc:`/validation/defaults` and in the coefficient archive
    results. That is the case at every speed below 30 rev/s and above
    110 rev/s. Applied without calibration, the defaults run low against the
    catalogues of :doc:`/validation/index` (COP bias −5.9 % for the
-   air-to-water units). With R32 the default 15 kW unit has an isentropic
-   efficiency of 0.65 at A−7/W65 and 0.61 at A−15/W65 (pressure ratios 8.3
-   and 10.9) and an uncontrolled discharge of 172 and 196 °C there; the
+   air-to-water units). With R32 the default 15 kW unit runs at pressure
+   ratios 8.3 and 10.9 at A−7/W65 and A−15/W65 and has an uncontrolled
+   discharge of 172 and 196 °C there; the
    discharge-temperature control holds ``T_dis_max`` (150 °C) by lowering
    the suction superheat and then letting the suction go wet down to
    ``x_suction_min`` (by default 0.9 for every refrigerant for now), and a
@@ -556,14 +559,16 @@ described in :doc:`/validation/defaults` and in the coefficient archive
    smaller duty that it can (``capacity_clamped == "max"``), or is refused
    when there is none (see :doc:`/developer/reference-operating-limits`).
 
-An explicitly supplied float or callable for one of the three constructor
-arguments replaces that model (``model(PR)`` or ``model(PR, rps)``). The
-earlier default models -- the semi-empirical models of 2026-11-15, the
-quadratic map of 2026-10-06 and the correlations before it -- are no longer
-in the library; they are kept as records in ``validation/coefficients/``
-(``recorded_maps/``, ``README.md``). The linear correlations of
-:mod:`tmhp.equipment_presets` (``1.0 - 0.020 * (r_p - 1.0)`` and similar) are
-presets, not defaults.
+A model takes no efficiencies of its own. The maps are followed for a target
+machine by scaling them: ``compressor_scale`` takes a
+:class:`~tmhp.compressor_efficiency.CompressorMapScale` with level factors for
+the three quantities (``k_v``, ``k_ov``, ``k_f``) and shape factors that move
+and stretch the ``eta_ov`` map about its peak (``delta_N``, ``w_N``,
+``delta_r``, ``w_r``); ``model.plot_compressor_map()`` draws the scaled map
+against the default. The earlier default models -- the semi-empirical models
+of 2026-11-15, the quadratic map of 2026-10-06 and the correlations before it
+-- are no longer in the library; their archives are kept in
+``validation/coefficients/`` (``README.md``).
 
 Source-side mechanics
 =====================

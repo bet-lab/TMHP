@@ -270,7 +270,7 @@ boundary and demand boundary. ASHPB also exposes the current dynamic
 | Module                  | Purpose                                                        |
 | ----------------------- | -------------------------------------------------------------- |
 | `refrigerant.py`        | CoolProp state-point helpers                                   |
-| `thermodynamics.py`     | Cycle analysis — COP, compression ratio, isentropic efficiency |
+| `thermodynamics.py`     | Energy and exergy flows of the cycle                           |
 | `compressor_envelope.py` | Compressor pressure-ratio operating-envelope guard            |
 | `heat_transfer.py`      | ε-NTU heat exchanger calculations                              |
 | `hx_fan.py`             | Air-side fan & heat-exchanger model                            |

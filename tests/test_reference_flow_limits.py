@@ -14,6 +14,8 @@ from tmhp.ground_loop import ground_flow_state, ground_hx_UA
 from tmhp.heat_exchanger import calc_HX_perf_for_target_heat, calc_UA_from_dV_fan, resolve_fan_flow_limits
 from tmhp.hx_fan import calc_fan_power_from_dV_fan
 
+from ._compressor_double import CompressorDouble, build
+
 
 @lru_cache(maxsize=8)
 def ground_model(cls=GroundSourceHeatPump, maximum=36, constant=24, control="constant"):
@@ -257,9 +259,6 @@ def test_expanded_ground_flow_can_close_low_load_with_explicit_indoor_approach_r
         ref="R410A",
         hp_capacity=8000,
         V_cmp_ref=1.2e-5,
-        eta_cmp_isen=0.70,
-        eta_cmp_vol=0.9,
-        eta_cmp=0.8,
         N_1=1,
         N_2=2,
         H_b=100,
@@ -281,7 +280,11 @@ def test_expanded_ground_flow_can_close_low_load_with_explicit_indoor_approach_r
         dV_iu_fan_a_min=0.05 * 1.6,
         t_max_s=3600,
     )
-    expanded = GroundSourceHeatPump(**common, indoor_approach_max_K=25)
+    # The recorded compressor: eta_v 0.9, eta_ov 0.56, f_loss 0.2 (until #274 eta_cmp_isen=0.70,
+    # eta_cmp_vol=0.9, eta_cmp=0.8, the same compressor).
+    expanded = build(
+        GroundSourceHeatPump, CompressorDouble(eta_v=0.9, eta_ov=0.56, f_loss=0.2), **common, indoor_approach_max_K=25
+    )
     row = expanded.analyze_steady(Q_r_iu=2400, T0=26, T_a_room=26, T_bhe_wall=15, ground_flow_lpm=36)
     assert row["converged"] and row["hx_feasible"]
     assert row["ground_flow_ratio"] == pytest.approx(1.5)

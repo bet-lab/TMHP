@@ -4,13 +4,14 @@ Refrigerant cycle calculations and optimization.
 
 import math
 import threading
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from typing import Any
 
 import CoolProp.CoolProp as CP
 import numpy as np
 
 from . import calc_util as cu
+from .compressor_efficiency import discharge_enthalpy
 
 __all__ = [
     "calc_ref_state",
@@ -136,15 +137,20 @@ def calc_ref_state(
     T_evap_K: float,  # evaporating temperature [K] (treated as saturation T)
     T_cond_K: float,  # condensing temperature [K] (treated as saturation T)
     refrigerant: str,  # refrigerant name
-    eta_cmp_isen: float | Callable,  # compressor isentropic efficiency (scalar or callable)
+    *,
+    eta_ov: float,  # compressor overall efficiency m_dot (h_2s - h_1) / E_cmp [-]
+    f_loss: float,  # compressor heat-loss share Q_cmp_loss / E_cmp [-]
     mode: str = "heating",  # operating mode ('heating' or 'cooling')
     dT_superheat: float = 0.0,  # [K] evaporator outlet superheat (State 1* → 1)
     dT_subcool: float = 0.0,  # [K] condenser outlet subcool (State 3* → 3)
     is_active: bool = True,  # active flag (returns nan-filled dict when False)
-    rps: float | None = None,  # compressor speed [rps]
     x_suction: float = 1.0,  # [-] compressor-inlet vapour quality (< 1: wet suction, superheat ignored)
 ) -> dict[str, Any]:
     """Compute the four thermodynamic state points of the refrigerant cycle.
+
+    The discharge state follows from the compressor's energy balance,
+    ``h_2 = h_1 + (1 - f_loss) (h_2s - h_1) / eta_ov``
+    (:func:`tmhp.compressor_efficiency.discharge_enthalpy`).
 
     The vapour-compression cycle has four canonical state points:
 
@@ -232,28 +238,7 @@ def calc_ref_state(
         x_suction=x_suction,
     )
 
-    if callable(eta_cmp_isen) and getattr(eta_cmp_isen, "needs_state", False) is True:
-        # A model that needs the suction state (tmhp.compressor_efficiency):
-        # the state is at hand here, and the speed is required.
-        from .compressor_efficiency import SuctionState
-
-        if rps is None:
-            raise ValueError("a state-dependent eta_cmp_isen needs rps")
-        P_evap, P_cond = state["P_ref_cmp_in [Pa]"], state["P_ref_cmp_out [Pa]"]
-        val_eta_cmp_isen = eta_cmp_isen(P_cond / P_evap, rps, SuctionState(T_evap_K))
-    elif callable(eta_cmp_isen):
-        import inspect
-
-        P_evap, P_cond = state["P_ref_cmp_in [Pa]"], state["P_ref_cmp_out [Pa]"]
-        sig = inspect.signature(eta_cmp_isen)
-        if len(sig.parameters) == 2 and rps is not None:
-            val_eta_cmp_isen = eta_cmp_isen(P_cond / P_evap, rps)
-        else:
-            val_eta_cmp_isen = eta_cmp_isen(P_cond / P_evap)
-    else:
-        val_eta_cmp_isen = eta_cmp_isen
-
-    return _set_discharge_state(state, h2_isen, val_eta_cmp_isen, refrigerant)
+    return with_discharge_state(state, h2_isen, eta_ov, f_loss, refrigerant)
 
 
 def calc_ref_state_without_discharge(
@@ -266,12 +251,12 @@ def calc_ref_state_without_discharge(
     dT_subcool: float = 0.0,
     x_suction: float = 1.0,
 ) -> tuple[dict[str, Any], float]:
-    """The cycle state of :func:`calc_ref_state` before the compressor's efficiency is known.
+    """The cycle state of :func:`calc_ref_state` before the compressor's efficiencies are known.
 
     A cycle solver first needs the pressures, the suction state and the
     isentropic discharge enthalpy to find the compressor speed, and only then
-    knows the isentropic efficiency that fixes the discharge state. Everything
-    but that discharge state is independent of the efficiency, so it is
+    knows the efficiencies that fix the discharge state. Everything but that
+    discharge state is independent of them, so it is
     evaluated once here and :func:`with_discharge_state` adds the discharge
     state -- instead of two full :func:`calc_ref_state` calls, which repeat
     every flash (the isentropic one and the discharge one are the two
@@ -311,7 +296,7 @@ def calc_ref_state_without_discharge(
 
     # Step 3: State 2 — high-pressure superheated vapour at the compressor
     # outlet. Only its isentropic enthalpy here; `_set_discharge_state` adds
-    # the state once the isentropic efficiency is known.
+    # the state once the compressor efficiencies are known.
     (h2_isen,) = _props("H", "P", P_cond, "S", s_ref_cmp_in, refrigerant)
 
     # Step 3.5: State 2* — point where the high-pressure stream first reaches
@@ -379,10 +364,8 @@ def calc_ref_state_without_discharge(
     return result, h2_isen
 
 
-def _set_discharge_state(state: dict[str, Any], h_isen: float, eta_cmp_isen: float, refrigerant: str) -> dict[str, Any]:
-    """Fill the discharge state (State 2) of ``state`` in place and return it."""
-    h_ref_cmp_in = state["h_ref_cmp_in [J/kg]"]
-    h_ref_cmp_out = h_ref_cmp_in + (h_isen - h_ref_cmp_in) / eta_cmp_isen
+def _set_discharge_state(state: dict[str, Any], h_ref_cmp_out: float, refrigerant: str) -> dict[str, Any]:
+    """Fill the discharge state (State 2) of ``state`` at the enthalpy ``h_ref_cmp_out`` in place and return it."""
     try:
         T_ref_cmp_out_K, s_ref_cmp_out = _props("TS", "P", state["P_ref_cmp_out [Pa]"], "H", h_ref_cmp_out, refrigerant)
     except ValueError:
@@ -399,17 +382,19 @@ def _set_discharge_state(state: dict[str, Any], h_isen: float, eta_cmp_isen: flo
 
 
 def with_discharge_state(
-    state: Mapping[str, Any], h_isen: float, eta_cmp_isen: float, refrigerant: str
+    state: Mapping[str, Any], h_isen: float, eta_ov: float, f_loss: float, refrigerant: str
 ) -> dict[str, Any]:
-    """The cycle state :func:`calc_ref_state` returns for ``eta_cmp_isen``, from its efficiency-free part.
+    """The cycle state :func:`calc_ref_state` returns for ``eta_ov`` and ``f_loss``, from its efficiency-free part.
 
     ``state`` and ``h_isen`` are the pair of
-    :func:`calc_ref_state_without_discharge`. The result equals
-    ``calc_ref_state(..., eta_cmp_isen=eta_cmp_isen)`` for the same arguments
-    (same values, same key order); ``state`` is left as it is, so several
-    efficiencies can be tried on one.
+    :func:`calc_ref_state_without_discharge`. The discharge enthalpy follows
+    from the energy balance (:func:`tmhp.compressor_efficiency.discharge_enthalpy`).
+    The result equals ``calc_ref_state(..., eta_ov=eta_ov, f_loss=f_loss)`` for
+    the same arguments (same values, same key order); ``state`` is left as it
+    is, so several efficiencies can be tried on one.
     """
-    return _set_discharge_state(dict(state), h_isen, eta_cmp_isen, refrigerant)
+    h_ref_cmp_out = discharge_enthalpy(state["h_ref_cmp_in [J/kg]"], h_isen, eta_ov, f_loss)
+    return _set_discharge_state(dict(state), h_ref_cmp_out, refrigerant)
 
 
 #: Solver-internal absolute-temperature entries of a cycle-state dict.

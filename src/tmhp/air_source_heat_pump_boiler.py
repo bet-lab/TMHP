@@ -7,9 +7,12 @@ integrated model, its physical calculations represent the behavior of:
 1. **Refrigerant Cycle (Vapor-Compression):**
    Evaluates thermodynamic states using CoolProp, enforcing superheat/subcool margins.
 2. **Heat Pump Compressor:**
-   Models the compression process using isentropic and volumetric efficiencies to compute
-   the actual discharge enthalpy and mass flow rate. The compressor power is determined
-   from the enthalpy difference and the mass flow rate.
+   Models the compressor with three quantities of the default maps
+   (:mod:`tmhp.compressor_efficiency`, scaled by ``compressor_scale``): the
+   volumetric efficiency ``eta_v`` sets the mass flow, the overall efficiency
+   ``eta_ov`` the power ``E_cmp = m_dot (h_2s - h_1) / eta_ov``, and the heat-loss
+   share ``f_loss`` the shell loss ``Q_cmp_loss = f_loss E_cmp``; the discharge
+   enthalpy follows from the energy balance.
 3. **Expansion Valve:**
    Modeled as an isenthalpic expansion device (constant enthalpy) that throttles the
    refrigerant from the condensing pressure down to the evaporating pressure.
@@ -64,9 +67,10 @@ from ._tank_solve import recover_tank_temperature
 from ._validation import validate_ctor, validate_dynamic, validate_initial_state, validate_steady, validate_step
 from .air_properties import air_heat_capacity_rate
 from .compressor_efficiency import (
+    CompressorMapScale,
     InvalidCompressorEfficiency,
-    SuctionState,
-    _eval_eff,
+    compressor_power,
+    discharge_enthalpy,
     reject_invalid_efficiency,
 )
 from .compressor_envelope import (
@@ -424,6 +428,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     # multiplied by the fraction of the step the compressor ran.
     _RUNTIME_SCALED_KEYS: tuple[str, ...] = (
         "E_cmp [W]",
+        "Q_cmp_loss [W]",
         "E_ou_fan [W]",
         "E_tot [W]",
         "Q_ou_a [W]",
@@ -464,9 +469,6 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # 1. Refrigerant / cycle / compressor -----------
         ref: str = "R290",
         V_cmp_ref: float | None = None,
-        eta_cmp_isen: float | Callable | None = None,
-        eta_cmp_vol: float | Callable | None = None,
-        eta_cmp: float | Callable | None = None,
         dT_superheat: float = 5.0,
         dT_subcool: float = 5.0,
         # 2. Heat exchanger -----------------------------
@@ -522,7 +524,6 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         rps_max: float | None = None,
         # Deprecated compat arguments:
         V_disp_cmp: float | None = None,
-        eta_cmp_electro_mech: float | Callable | None = None,
         UA_tank: float | None = None,  # deprecated alias for UA_tank_hx
         UA_cond_design: float | None = None,
         UA_evap_design: float | None = None,
@@ -532,6 +533,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         eta_ou_fan_design: float | None = None,
         vsd_coeffs_ou: dict | None = None,
         *,
+        compressor_scale: CompressorMapScale | None = None,
         rps_rated: float | None = None,
         m_dot_ref_rated: float | None = None,
         rated_condition: Mapping[str, Any] | RatingCondition | None = None,
@@ -583,8 +585,6 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             # No displacement given: the one a compressor catalogue gives for this capacity
             # and refrigerant (tmhp.default_inputs), recorded in default_input_estimates.
             V_cmp_ref = V_disp_cmp if V_disp_cmp is not None else self._default_displacement(hp_capacity, ref)
-        if eta_cmp is None:
-            eta_cmp = eta_cmp_electro_mech
         if UA_tank_hx is None:
             UA_tank_hx = UA_tank if UA_tank is not None else UA_cond_design
         if UA_ou_rated is None:
@@ -747,15 +747,12 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             self.UA_ou_rated = UA_ou_rated
 
         # --- Compressor reference state (rated speed, rated mass flow) ---
-        efficiencies = self._initialize_reference_state(
+        self._initialize_reference_state(
             rps_rated=rps_rated,
             m_dot_ref_rated=m_dot_ref_rated,
-            efficiencies={"eta_cmp_isen": eta_cmp_isen, "eta_cmp_vol": eta_cmp_vol, "eta_cmp": eta_cmp},
+            compressor_scale=compressor_scale,
             rated_condition=rated_condition,
         )
-        self.eta_cmp_isen: float | Callable = efficiencies["eta_cmp_isen"]
-        self.eta_cmp_vol: float | Callable = efficiencies["eta_cmp_vol"]
-        self.eta_cmp: float | Callable = efficiencies["eta_cmp"]
 
         # --- 4. Tank geometry and thermal props ---
         self.tank_physical: dict = {
@@ -982,12 +979,12 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 T_evap_K=T_ou_sat_K,
                 T_cond_K=T_tank_sat_K,
                 refrigerant=self.ref,
-                eta_cmp_isen=1.0,
+                eta_ov=1.0,
+                f_loss=0.0,
                 mode="heating",
                 dT_superheat=self.dT_superheat,
                 dT_subcool=0.0,
                 is_active=False,
-                rps=0.0,
             )
 
             result: dict = reportable_state(cs)
@@ -1023,6 +1020,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                     "Q_ref_ou [W]": 0.0,
                     "Q_ou_a [W]": 0.0,
                     "E_cmp [W]": 0.0,
+                    "Q_cmp_loss [W]": 0.0,
                     "Q_ref_tank [W]": 0.0,
                     "Q_tank_w_in [W]": Q_tank_w_in,
                     "Q_tank_w_out [W]": Q_tank_w_out,
@@ -1106,16 +1104,15 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             h_cmp_in = cs_i["h_ref_cmp_in [J/kg]"]
             h_exp_in = cs_i["h_ref_exp_in [J/kg]"]
 
-            suction = SuctionState(T_ou_sat_K)
+            scale = self.compressor_scale
 
             def _residual_rps(rps):
-                eta_vol_r = _eval_eff(self.eta_cmp_vol, ratio, rps, suction)
-                eta_isen_r = _eval_eff(self.eta_cmp_isen, ratio, rps, suction)
+                eta_r = scale.evaluate(ratio, rps, T_ou_sat_K)
 
-                h_cmp_out = h_cmp_in + (h_cmp_out_isen - h_cmp_in) / eta_isen_r
+                h_cmp_out = discharge_enthalpy(h_cmp_in, h_cmp_out_isen, eta_r.eta_ov, eta_r.f_loss)
                 dh_cond_local = h_cmp_out - h_exp_in
 
-                m_dot = self.V_cmp_ref * cs_i["rho_ref_cmp_in [kg/m3]"] * eta_vol_r * rps
+                m_dot = self.V_cmp_ref * cs_i["rho_ref_cmp_in [kg/m3]"] * eta_r.eta_v * rps
                 return (m_dot * dh_cond_local) - Q_ref_tank
 
             if rps_fixed is None:
@@ -1123,14 +1120,13 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             else:
                 rps_i, converged_i, clamped_i = rps_fixed, True, None
 
-            eta_vol_i = _eval_eff(self.eta_cmp_vol, ratio, rps_i, suction)
-            eta_isen_i = _eval_eff(self.eta_cmp_isen, ratio, rps_i, suction)
-            eta_em_i = _eval_eff(self.eta_cmp, ratio, rps_i, suction)
+            eta_i = scale.evaluate(ratio, rps_i, T_ou_sat_K)
 
-            # Post-evaluate state with final isentropic efficiency
-            cs_i = with_discharge_state(cs_i, h_cmp_out_isen, eta_isen_i, self.ref)
+            # Discharge state from the compressor's energy balance at the final speed
+            cs_i = with_discharge_state(cs_i, h_cmp_out_isen, eta_i.eta_ov, eta_i.f_loss, self.ref)
 
-            m_dot_i = self.V_cmp_ref * cs_i["rho_ref_cmp_in [kg/m3]"] * eta_vol_i * rps_i
+            m_dot_i = self.V_cmp_ref * cs_i["rho_ref_cmp_in [kg/m3]"] * eta_i.eta_v * rps_i
+            E_cmp_i = compressor_power(m_dot_i, h_cmp_in, h_cmp_out_isen, eta_i.eta_ov)
             return {
                 "cs": cs_i,
                 "rps": rps_i,
@@ -1138,16 +1134,15 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 "capacity_clamped": clamped_i,
                 "pr_floor_active": pr_clamped_i,
                 "pr": ratio,
-                "eta_vol": eta_vol_i,
-                "eta_isen": eta_isen_i,
-                "eta_em": eta_em_i,
+                "eta": eta_i,
                 "m_dot_ref": m_dot_i,
                 # The approach the cycle actually runs at: equal to the input
                 # unless the pressure-ratio floor moved the condensing state.
                 "dT_tank": T_cond_K - T_tank_w_K,
                 "Q_tank": m_dot_i * (cs_i["h_ref_cmp_out [J/kg]"] - cs_i["h_ref_exp_in [J/kg]"]),
                 "Q_ou": m_dot_i * (cs_i["h_ref_cmp_in [J/kg]"] - cs_i["h_ref_exp_out [J/kg]"]),
-                "E_cmp": m_dot_i * (cs_i["h_ref_cmp_out [J/kg]"] - cs_i["h_ref_cmp_in [J/kg]"]) / eta_em_i,
+                "E_cmp": E_cmp_i,
+                "Q_cmp_loss": eta_i.f_loss * E_cmp_i,
             }
 
         def _cycle(dT_tank: float, rps_fixed: float | None = None) -> dict | None:
@@ -1387,14 +1382,15 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 "cmp_rpm [rpm]": cmp_rps * 60,
                 "n_star [-]": cmp_rps / self.rps_rated,
                 "pr_cmp [-]": state["pr"],
-                "eta_cmp_vol [-]": state["eta_vol"],
-                "eta_cmp_isen [-]": state["eta_isen"],
-                "eta_cmp [-]": state["eta_em"],
+                "eta_v [-]": state["eta"].eta_v,
+                "eta_ov [-]": state["eta"].eta_ov,
+                "f_loss [-]": state["eta"].f_loss,
                 # Energy rates [W]
                 "E_ou_fan [W]": E_ou_fan,
                 "Q_ref_ou [W]": Q_ref_ou,
                 "Q_ou_a [W]": Q_ou_a,
                 "E_cmp [W]": E_cmp,
+                "Q_cmp_loss [W]": state["Q_cmp_loss"],
                 "Q_ref_tank [W]": Q_ref_tank_calc,
                 "Q_tank_w_in [W]": Q_tank_w_in,
                 "Q_tank_w_out [W]": Q_tank_w_out,
@@ -2259,6 +2255,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                         "Q_ref_tank [W]": 0.0,
                         "Q_ref_ou [W]": 0.0,
                         "E_cmp [W]": 0.0,
+                        "Q_cmp_loss [W]": 0.0,
                         "E_ou_fan [W]": 0.0,
                         "E_tot [W]": 0.0,
                         "T_tank_w [°C]": T_tank_w,
@@ -2674,9 +2671,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
     #: Keys a running step has and an off step lacks, with the off step's value.
     _DYNAMIC_ROW_DEFAULTS: dict[str, Any] = {
-        "eta_cmp [-]": math.nan,
-        "eta_cmp_isen [-]": math.nan,
-        "eta_cmp_vol [-]": math.nan,
+        "eta_v [-]": math.nan,
+        "eta_ov [-]": math.nan,
+        "f_loss [-]": math.nan,
         "n_star [-]": math.nan,
         "pr_cmp [-]": math.nan,
         "dT_ref_superheat [K]": math.nan,
@@ -2686,9 +2683,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
     #: Keys a running ``analyze_steady`` row has and an off or failed one lacks, with that row's value.
     _STEADY_ROW_DEFAULTS: dict[str, Any] = {
-        "eta_cmp [-]": math.nan,
-        "eta_cmp_isen [-]": math.nan,
-        "eta_cmp_vol [-]": math.nan,
+        "eta_v [-]": math.nan,
+        "eta_ov [-]": math.nan,
+        "f_loss [-]": math.nan,
         "n_star [-]": math.nan,
         "pr_cmp [-]": math.nan,
         "dT_ref_tank [K]": math.nan,

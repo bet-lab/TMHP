@@ -53,15 +53,14 @@ def _quiet():
 # ---------------------------------------------------------------------------
 
 
-# C1 fixed by the 0 < eta <= 1 rule (#101). The default models are the polynomial maps of #217 now.
+# C1 fixed by the range rule (#101; since #274 per quantity, rejecting instead of clipping).
 def test_c1_default_efficiencies_stay_in_unit_interval_over_searched_range():
-    """Every default efficiency evaluated where the solver searches is in (0, 1] or rejected.
+    """Every default quantity evaluated where the solver searches is in its range or rejected.
 
-    The solvers evaluate efficiencies through ``_eval_eff``; a value it
-    rejects (``InvalidCompressorEfficiency``) never reaches a cycle, so a
-    rule that rejects instead of clamping also satisfies this test. The
-    default maps read the evaporating temperature, so the range is searched
-    from -35 to 30 degC.
+    The solvers evaluate the maps through ``CompressorMapScale.evaluate``; a
+    point it rejects (``InvalidCompressorEfficiency``) never reaches a cycle.
+    The default maps read the evaporating temperature, so the range is
+    searched from -35 to 30 degC.
     """
     from tmhp import compressor_efficiency as ce
 
@@ -70,22 +69,19 @@ def test_c1_default_efficiencies_stay_in_unit_interval_over_searched_range():
     # search itself evaluates the efficiencies up to RATED_SPEED_SEARCH_MAX.
     rps_hi = max(f.cls.__init__.__kwdefaults__.get("rps_max") or RATED_SPEED_SEARCH_MAX for f in FAMILIES.values())
     pr_hi = max(f.cls.__init__.__kwdefaults__.get("PR_cycle_max", 20.0) for f in FAMILIES.values())
-    states = [ce.SuctionState(T_evap_C + 273.15) for T_evap_C in (-35.0, -25.0, -10.0, 0.0, 15.0, 30.0)]
-    models = ce.default_efficiencies()
     bad, evaluated = [], 0
-    for state in states:
+    for T_evap_C in (-35.0, -25.0, -10.0, 0.0, 15.0, 30.0):
         for pr in np.linspace(1.5, pr_hi, 13):
-            for name, fn in models.items():
-                for rps in np.linspace(rps_lo, rps_hi, 10):
-                    try:
-                        value = ce._eval_eff(fn, float(pr), float(rps), state)
-                    except ce.InvalidCompressorEfficiency:
-                        continue
-                    evaluated += 1
-                    if not 0.0 < value <= 1.0:
-                        bad.append((state.T_evap_K, name, round(float(pr), 2), round(float(rps), 1), round(value, 4)))
+            for rps in np.linspace(rps_lo, rps_hi, 10):
+                try:
+                    eta = ce.IDENTITY_SCALE.evaluate(float(pr), float(rps), T_evap_C + 273.15)
+                except ce.InvalidCompressorEfficiency:
+                    continue
+                evaluated += 3
+                if not (eta.eta_v > 0.0 and 0.0 < eta.eta_ov <= 1.0 and 0.0 <= eta.f_loss < 1.0):
+                    bad.append((T_evap_C, round(float(pr), 2), round(float(rps), 1), tuple(round(v, 4) for v in eta)))
     require(evaluated > 2_000, f"only {evaluated} efficiencies were evaluated")
-    expect(not bad, f"{len(bad)} efficiency values outside (0, 1], e.g. {bad[:5]}")
+    expect(not bad, f"{len(bad)} points outside the ranges, e.g. {bad[:5]}")
 
 
 # C2 fixed by the outdoor-approach band search: the feasible ~2.3-5 K window (the coil
@@ -94,7 +90,7 @@ def test_c1_default_efficiencies_stay_in_unit_interval_over_searched_range():
 def test_c2_ashpb_r32_solves_a7_w55():
     fam = FAMILIES["ASHPB"]
     case = SteadyCase(T_source=-7.0, T_demand=55.0, load_W=7500.0)
-    # The point discharges at 234 degC (eta_is 0.34): outside the compressor
+    # The point discharges far above the limit (234 degC when this was written): outside the compressor
     # envelope even under the discharge-temperature control. C2 is about the
     # search finding the narrow band, so look at it with the limit off.
     _, r = fam.run("R32", case, T_dis_max=None)
@@ -103,13 +99,14 @@ def test_c2_ashpb_r32_solves_a7_w55():
     assert check_running_cycle(fam, r, case) == []
 
 
-# C5 scenario fixed by the guard (#101): eta_is is held at the PR 7.15 boundary (0.42),
-# so the minimum-speed clamp no longer over-delivers; 6.4 kW at 68.8 rev/s, discharge 141.7 °C.
+# C5 scenario fixed by the guard (#101): the compression efficiency is held at the PR 7.15 boundary,
+# so the minimum-speed clamp no longer over-delivers (6.4 kW at 68.8 rev/s, discharge 141.7 °C when fixed;
+# the check was on the isentropic efficiency until #274, now on eta_ov).
 def test_c5_wshpb_does_not_report_degenerate_efficiency_as_success():
     _, r = FAMILIES["WSHPB"].run("R134a", SteadyCase(T_source=5.0, T_demand=65.0, load_W=6400.0))
-    eta = num(r, "eta_cmp_isen [-]")
+    eta = num(r, "eta_ov [-]")
     degenerate = is_reported_running(r) and math.isfinite(eta) and eta < 0.2
-    expect(not degenerate, f"eta_is={eta:.4g} Q={num(r, 'Q_ref_tank [W]'):.0f} W reported as success")
+    expect(not degenerate, f"eta_ov={eta:.4g} Q={num(r, 'Q_ref_tank [W]'):.0f} W reported as success")
 
 
 # C6 fixed by the compressor operating envelope (T_dis_max, R32 150 °C): the point

@@ -112,7 +112,8 @@ def test_false_is_the_steady_borehole():
     """``borehole_dynamics=False`` is the model before the dynamic default.
 
     The values were recorded on main f1394dd and are recorded again on the compressor maps of
-    2026-11-21 (#222), which move the compressor power and with it the heat taken from the ground.
+    2026-11-21 (#222), which move the compressor power and with it the heat taken from the ground, and
+    again on the default maps when the marker stopped holding those (#274; power -0.1 %).
     """
     n, dt = 12, 600.0
     # R410A charging to 65 °C without a condensing limit, on a water loop: the
@@ -130,12 +131,12 @@ def test_false_is_the_steady_borehole():
     assert not model._ground_coupler.fluid_referenced
     assert run_window_preview(model._ground_coupler) is None
     out = _run(model, n * dt / 3600.0, dt, T_init=44.0)
-    wall = [15.921407345072, 15.765060468852, 15.610415052119, 15.457521533869, 15.306432988662, 15.157205412109]
-    outlet = [12.568735397844, 12.448155132758, 12.330325402787, 12.215350164999, 12.103341406087, 11.994420818042]
-    power = [2058.690804027809, 2136.389010018419, 2216.420714056218, 2298.901261951208, 2383.95671730035]
+    wall = [15.92149103596, 15.765317942335, 15.610858496542, 15.458161890582, 15.307279912567, 15.158267234844]
+    outlet = [12.572389245408, 12.452255814511, 12.334858944563, 12.22030047542, 12.108690294215, 12.000148012609]
+    power = [2056.3481240153747, 2133.7468337075106, 2213.474226291679, 2295.6472610737314, 2380.3937715801353]
     np.testing.assert_allclose(out["T_bhe [°C]"].to_numpy()[:6], wall, rtol=0, atol=1e-6)
     np.testing.assert_allclose(out["T_bhe_f_out [°C]"].to_numpy()[:6], outlet, rtol=0, atol=1e-6)
-    np.testing.assert_allclose(out["T_bhe_f_out [°C]"].to_numpy()[11], 11.662546691322, rtol=0, atol=1e-6)
+    np.testing.assert_allclose(out["T_bhe_f_out [°C]"].to_numpy()[11], 11.669736375406, rtol=0, atol=1e-6)
     np.testing.assert_allclose(out["E_cmp [W]"].to_numpy()[:5], power, rtol=1e-6)
 
     space = _space(dt_s=dt, t_max_s=4 * 86400.0, borehole_dynamics=False, source_fluid=WATER_AS_RECORDED)
@@ -147,12 +148,13 @@ def test_false_is_the_steady_borehole():
     # Re-recorded when the indoor coil took the room-air density (#96): the ground
     # side was 15.939691, 15.819112, ... with 15 °C standard air (E_cmp 593.32, 602.46 W).
     # Re-recorded on the compressor maps of 2026-11-21 (#222): it was 15.939813, 15.819479, ...
-    # (E_cmp 598.04, 607.16 W).
-    wall = [16.0, 15.938149711391, 15.814490889984, 15.752682357185, 15.690915643723, 15.567424099971]
-    outlet = [16.0, 13.26704836662, 13.145192835119, 15.752682357185, 13.023423622229, 12.901740868763]
+    # (E_cmp 598.04, 607.16 W). Re-recorded on the default maps when the marker stopped holding those
+    # (#274): it was 15.938150, 15.814491, ... (E_cmp 620.29, 632.13 W).
+    wall = [16.0, 15.938182923415, 15.814591353735, 15.752816860639, 15.691085009941, 15.567664010111]
+    outlet = [16.0, 13.268515891801, 13.146763356624, 15.752816860639, 13.025098591363, 12.903521725445]
     np.testing.assert_allclose(out["T_bhe [°C]"].to_numpy()[:6], wall, rtol=0, atol=1e-6)
     np.testing.assert_allclose(out["T_bhe_f_out [°C]"].to_numpy()[:6], outlet, rtol=0, atol=1e-6)
-    np.testing.assert_allclose(out["E_cmp [W]"].to_numpy()[[1, 11]], [620.294304247926, 632.126027008995], rtol=1e-6)
+    np.testing.assert_allclose(out["E_cmp [W]"].to_numpy()[[1, 11]], [619.9363238161325, 631.7021480837983], rtol=1e-6)
 
 
 def test_default_falls_back_where_the_model_cannot_use_it():

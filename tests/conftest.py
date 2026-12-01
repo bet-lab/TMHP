@@ -5,11 +5,14 @@
     duty, a number recorded from an earlier commit, a point that lies just
     inside or outside the compressor envelope -- on the machine a bare
     constructor built before the catalogue default inputs (issue #86) and the
-    R290 default of the air-source boiler, with the compressor efficiency
-    maps of 2026-11-21 held fixed (#222). What such a test examines is the
-    mechanism at that scenario, not the default: with another displacement, refrigerant or efficiency map the
-    same request sits somewhere else in the envelope and the test would pass
-    or fail for a reason it was not written for.
+    R290 default of the air-source boiler. What such a test examines is the
+    mechanism at that scenario, not the default: with another displacement or
+    refrigerant the same request sits somewhere else in the envelope and the
+    test would pass or fail for a reason it was not written for. The
+    compressor is the library's default maps: since #274 a model takes no
+    efficiencies of its own, so the marker cannot hold an earlier map fixed
+    (until then it gave the maps ``ossorio-r290-te-2026-11-21``; scenarios that
+    moved with the maps were moved with them, each noted in its test).
 
     Under the marker (on a test, or on a module through ``pytestmark``)
     every model is built with the inputs it had then, wherever the test
@@ -34,27 +37,19 @@
       roles and ``UA_iu_rated = 0.08 hp_capacity``; ``GroundSourceHeatPumpBoiler``
       and ``WaterSourceHeatPumpBoiler`` ``UA_tank_hx = hp_capacity / 5`` without
       circulating water and a source exchanger of ``0.18 hp_capacity``;
-    - the compressor efficiency maps ``ossorio-r290-te-2026-11-21``, for
-      whichever of ``eta_cmp_isen`` / ``eta_cmp_vol`` / ``eta_cmp`` the test
-      leaves out: a record of those maps kept outside the library and read
-      from their fit archive (``validation/coefficients/recorded_maps``,
-      :func:`earlier_efficiencies`), so a later change of the library's maps
-      does not move the scenarios. (Until #222 the marker gave the BITZER
-      quadratic map of 2026-10-06; BITZER data are no longer used, and the
-      scenarios were pinned again on these maps.)
     - the compressor speed ceiling of before the fixed 120 rev/s, where the
       test gives no ``rps_max``: ``max(min(2 rps_rated, 120), 1.5 rps_rated)``
       (:func:`earlier_rps_max`).
 
     These are explicit inputs given on the test's behalf -- the constructors
     still take them through ``default_input_estimates`` -- so the scenario
-    survives the next change of a default as well. (The efficiency map and the
-    speed ceiling are given where the constructor resolves its defaults,
-    because both depend on the rated speed the constructor solves.) The
-    reference-state cache of the library does not know which default map
-    solved an entry, so marked tests use a cache of their own
-    (:data:`_EARLIER_REFERENCE_STATES`): a machine built under the marker and
-    one built outside it never share a rated state, in either direction. The default machines
+    survives the next change of a default as well. (The speed ceiling is given
+    where the constructor resolves its defaults, because it depends on the
+    rated speed the constructor solves.) The reference-state cache of the
+    library does not know which speed ceiling solved an entry, so marked tests
+    use a cache of their own (:data:`_EARLIER_REFERENCE_STATES`): a machine
+    built under the marker and one built outside it never share a rated
+    state, in either direction. The default machines
     themselves are examined where they are named: ``test_default_inputs_wiring``,
     ``test_operating_range``, ``test_gshp_capacity_defaults``,
     ``test_ashp_indoor_airflow_default``, the documentation examples and the
@@ -71,7 +66,6 @@ from collections.abc import Callable, Iterator
 from typing import Any
 
 import pytest
-from validation.coefficients.recorded_maps import recorded_efficiencies
 
 import tmhp.reference_state as reference_state
 from tmhp import (
@@ -208,19 +202,10 @@ def _with_earlier_argument(init, name: str, value: Any):
     return constructor
 
 
-#: The efficiency maps the marker gives (a recorded release, the library's default maps of 2026-11-21).
-EARLIER_EFFICIENCY_MAP = "ossorio-r290-te-2026-11-21"
 #: Reference states solved under the marker. Kept apart from ``reference_state._CACHE``, whose key does not
-#: include the default efficiency map; shared by the marked tests of a process, as the library's is by the others.
+#: include the speed ceiling or the earlier default inputs; shared by the marked tests of a process, as the
+#: library's is by the others.
 _EARLIER_REFERENCE_STATES: dict[tuple, Any] = {}
-
-
-def earlier_efficiencies() -> dict[str, Callable]:
-    """The recorded maps in place of :func:`tmhp.compressor_efficiency.default_efficiencies`.
-
-    The maps read the absolute shaft speed and the suction state, not the rated speed.
-    """
-    return recorded_efficiencies(EARLIER_EFFICIENCY_MAP, None)  # type: ignore[arg-type]
 
 
 def earlier_rps_max(rps_rated: float) -> float:
@@ -234,8 +219,8 @@ def earlier_rps_max(rps_rated: float) -> float:
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line(
         "markers",
-        f"{MARKER}: build models with the default inputs of before issue #86 (an R134a air-source boiler) and the "
-        "recorded compressor maps of 2026-11-21 (tests/conftest.py)",
+        f"{MARKER}: build models with the default inputs of before issue #86 (an R134a air-source boiler) "
+        "(tests/conftest.py)",
     )
     config.addinivalue_line("markers", f"{OPT_OUT}: inside an {MARKER} module, build models with the present defaults")
 
@@ -257,9 +242,8 @@ def earlier_default_inputs() -> Iterator[None]:
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(reference_state, "estimate_displacement", displacement)
         patch.setattr(reference_state, "estimate_max_airflow", max_airflow)
-        # Resolved inside the constructor (both depend on the rated speed it solves), so they are replaced
-        # where it looks them up; the reference states they produce go to the marker's own cache.
-        patch.setattr(reference_state, "default_efficiencies", earlier_efficiencies)
+        # Resolved inside the constructor (it depends on the rated speed it solves), so it is replaced
+        # where it looks it up; the reference states it produces go to the marker's own cache.
         patch.setattr(reference_state, "default_rps_max", earlier_rps_max)
         patch.setattr(reference_state, "_CACHE", _EARLIER_REFERENCE_STATES)
         for cls, name, value in EARLIER_ARGUMENTS:

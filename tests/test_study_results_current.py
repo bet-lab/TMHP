@@ -195,49 +195,6 @@ def test_ashp_trend_sample_reproduces() -> None:
     assert not mismatches, f"validation/data/ashp_*: {HINT}.\n  " + "\n  ".join(mismatches[:15])
 
 
-def test_hx_ua_sensitivity_default_rows_reproduce() -> None:
-    from validation.hx_ua_sensitivity import simulate as hx
-
-    committed = pd.read_csv(RESULTS / "hx_ua_sensitivity_once" / hx.CSV_NAME, float_precision="round_trip")
-    tasks = [t for t in hx._tasks("default", None, None) if t["duty"] == "heating" and t["plr_request"] in (1.0, 0.2)]
-    fresh = pd.DataFrame([hx.run_point(t) for t in tasks])
-    keys = ["variant", "duty", "plr_request"]
-    committed = fresh[keys].merge(committed, on=keys, how="left")[committed.columns]
-    mismatches = _frame_mismatches(fresh, committed, "hx_ua_sensitivity_once")
-    assert not mismatches, f"validation/results/hx_ua_sensitivity_once: {HINT}.\n  " + "\n  ".join(mismatches[:15])
-
-
-def test_refrigerant_only_sample_reproduces() -> None:
-    from validation.refrigerant_only_plr_cop import simulate as ro
-
-    committed = pd.read_csv(RESULTS / "refrigerant_only_plr_cop" / ro.CSV_NAME, float_precision="round_trip")
-    case, klass, cap, duty, t_out, t_sink = ro.CASES[2]
-    v_cmp = ro.displacement(klass, cap, ro.REFERENCE_REFRIGERANT)
-    tasks = [
-        {
-            "case": case,
-            "model_class": klass,
-            "capacity_W": cap,
-            "duty": duty,
-            "t_outdoor_C": t_out,
-            "t_sink_C": t_sink,
-            "refrigerant": "R290",
-            "pass": "fixed_disp",
-            "V_cmp_ref": v_cmp,
-            "plr_request": f,
-        }
-        for f in (1.0, 0.6)
-    ]
-    fresh = pd.DataFrame([ro.run_point(t) for t in tasks])
-    keys = ["pass", "case", "refrigerant", "PLR_requested"]
-    committed = fresh[keys].merge(committed, on=keys, how="left")[committed.columns]
-    mismatches = _frame_mismatches(fresh, committed, "refrigerant_only_plr_cop")
-    assert not mismatches, f"validation/results/refrigerant_only_plr_cop: {HINT}.\n  " + "\n  ".join(mismatches[:15])
-
-
-# ---------------------------------------------------------------------------
-# Docs figures: the recorded values, recomputed
-# ---------------------------------------------------------------------------
 def _figure_record(name: str) -> dict:
     path = FIGURE_RECORDS / f"{name}.json"
     assert path.exists(), f"{name}: no provenance record at {path.relative_to(REPO_ROOT)}"
@@ -314,23 +271,19 @@ def test_source_cop_timeseries_figure_reproduces() -> None:
 # ---------------------------------------------------------------------------
 # Every committed study says what it is
 # ---------------------------------------------------------------------------
-#: Study outputs made by running the model, and the record each one carries.
+#: Study outputs made by running the model, and the record each one carries. (The one-off studies of the
+#: textbook compressor efficiencies -- final_report, power_cop, professor_summary, hx_ua_sensitivity_once,
+#: refrigerant_only_plr_cop, refrigerant_ua_sensitivity_once, compressor_group_fitting_once -- were removed
+#: with them, #274; they are in the history before that change.)
 STUDY_RECORDS = {
     "validation/data/fixed_boundary_plr/": "validation/data/provenance/fixed_boundary_plr.json",
     "validation/data/ashp_part_load_sweep.csv": "validation/data/provenance/ashp_trend.json",
     "validation/data/part_load_figure/": "validation/data/provenance/part_load_figure.json",
     "validation/data/refrigerant_nameplate_sweep.csv": "validation/data/provenance/refrigerant_diagnosis.json",
-    "validation/data/final_report/": "validation/data/provenance/final_report.json",
-    "validation/data/power_cop/": "validation/data/provenance/power_cop.json",
-    "validation/data/professor_summary/": "validation/data/provenance/professor_summary.json",
     "validation/data/compressor_maps/": "validation/data/provenance/compressor_maps.json",
-    "validation/results/hx_ua_sensitivity_once/": "validation/results/hx_ua_sensitivity_once/provenance.json",
-    "validation/results/refrigerant_only_plr_cop/": "validation/results/refrigerant_only_plr_cop/provenance.json",
-    "validation/results/refrigerant_ua_sensitivity_once/": "validation/results/refrigerant_ua_sensitivity_once/provenance.json",
     "validation/results/low_load_fixed_power_sh_sc_once/": "validation/results/low_load_fixed_power_sh_sc_once/provenance.json",
     "validation/results/auxiliary_power_pto_proxy/": "validation/results/auxiliary_power_pto_proxy/provenance.json",
     "validation/results/fan_model_sensitivity_once/": "validation/results/fan_model_sensitivity_once/provenance.json",
-    "validation/results/compressor_group_fitting_once/": "validation/results/compressor_group_fitting_once/provenance.json",
     "validation/results/frost_band_sensitivity/": "validation/results/frost_band_sensitivity/provenance.json",
     # Its sample rerun and its docs table are checked in tests/test_wet_coil_shr_study.py.
     "validation/results/wet_coil_shr_once/": "validation/results/wet_coil_shr_once/provenance.json",

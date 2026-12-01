@@ -5,13 +5,18 @@ import math
 import pytest
 
 from tmhp import GroundSourceHeatPump
+from tmhp.compressor_efficiency import CompressorMapScale
 from tmhp.ground_flow_control import failed_ground_point
 from tmhp.ground_loop import ground_hx_UA
 from tmhp.heat_exchanger import calc_ground_hx_UA_from_capacity
 
+from ._compressor_double import CompressorDouble, build
+
+_KW = dict(ref="R410A", hp_capacity=8000, R_b=0.2, t_max_s=3600)
+
 
 def model(**kwargs):
-    return GroundSourceHeatPump(ref="R410A", hp_capacity=8000, R_b=0.2, t_max_s=3600, **kwargs)
+    return GroundSourceHeatPump(**_KW, **kwargs)
 
 
 @pytest.mark.parametrize("capacity,expected", [(4000, 720), (8000, 1440), (10000, 1800), (12000, 2160)])
@@ -81,15 +86,20 @@ def test_deprecated_roles_preserve_explicit_legacy_mapping_and_physical_inputs_w
 
 @pytest.mark.parametrize("load", [4000, -4000])
 def test_efficiencies_correct_power_speed_and_refrigerant_energy_balance(load):
-    ideal = model(V_cmp_ref=1.2e-5, eta_cmp_isen=0.8, eta_cmp_vol=1, eta_cmp=1)._calc_state(10, 10, load, 26, 26)
-    real = model(V_cmp_ref=1.2e-5, eta_cmp_isen=0.8, eta_cmp_vol=0.9, eta_cmp=0.8)._calc_state(10, 10, load, 26, 26)
+    # Two compressors with the same discharge enthalpy (1 - f_loss) / eta_ov = 1.25: the second delivers 0.9 of
+    # the swept volume and loses 0.2 of its input through the shell.
+    ideal_compressor = CompressorDouble(eta_v=1.0, eta_ov=0.8, f_loss=0.0)
+    real_compressor = CompressorDouble(eta_v=0.9, eta_ov=0.64, f_loss=0.2)
+    ideal = build(GroundSourceHeatPump, ideal_compressor, **_KW, V_cmp_ref=1.2e-5)._calc_state(10, 10, load, 26, 26)
+    real = build(GroundSourceHeatPump, real_compressor, **_KW, V_cmp_ref=1.2e-5)._calc_state(10, 10, load, 26, 26)
     assert ideal is not None and real is not None
-    assert real["eta_cmp_vol [-]"] == 0.9 and real["eta_cmp [-]"] == 0.8
+    assert real["eta_v [-]"] == 0.9 and real["f_loss [-]"] == 0.2
     assert real["m_dot_ref [kg/s]"] == pytest.approx(ideal["m_dot_ref [kg/s]"])
     assert real["E_cmp [W]"] == pytest.approx(ideal["E_cmp [W]"] / 0.8)
     assert real["cmp_rpm [rpm]"] == pytest.approx(ideal["cmp_rpm [rpm]"] / 0.9)
     assert real["E_cmp_ref [W]"] == pytest.approx(0.8 * real["E_cmp [W]"])
     assert real["E_cmp_loss [W]"] == pytest.approx(0.2 * real["E_cmp [W]"])
+    assert real["Q_cmp_loss [W]"] == pytest.approx(real["E_cmp_loss [W]"])
     condenser = real["Q_ref_ground [W]"] if load > 0 else real["Q_ref_iu [W]"]
     evaporator = real["Q_ref_iu [W]"] if load > 0 else real["Q_ref_ground [W]"]
     assert condenser == pytest.approx(evaporator + real["E_cmp_ref [W]"])
@@ -101,15 +111,11 @@ def test_efficiencies_correct_power_speed_and_refrigerant_energy_balance(load):
 @pytest.mark.parametrize(
     "kwargs",
     [
-        {"eta_v": 0},
-        {"eta_v": math.nan},
-        {"eta_em": 0},
-        {"eta_em": math.inf},
         {"UA_ground_rated": 0},
         {"UA_iu_rated": -1},
     ],
 )
-def test_invalid_efficiencies_or_physical_UA(kwargs):
+def test_invalid_physical_UA(kwargs):
     with pytest.raises(ValueError):
         model(**kwargs)
 
@@ -122,14 +128,14 @@ def test_off_and_failed_points_have_no_compressor_loss_or_work():
     assert failed["E_cmp_ref [W]"] == failed["E_cmp_loss [W]"] == 0
 
 
-@pytest.mark.parametrize("name", ["eta_cmp_vol", "eta_cmp_isen", "eta_cmp"])
-def test_efficiency_above_one_reaches_cycle_as_one(name):
-    # A low speed floor (5 rev/s), not 1 rev/s: below about 3 rev/s the inverter and mechanical
-    # losses of the default rotary-compressor model exceed the shaft power, so with the scalar
-    # given for only one of the three efficiencies no cycle is evaluable down there.
-    hp = model(rps_min=5, **{name: 1.1})
+def test_a_volumetric_efficiency_above_one_reaches_the_cycle_as_it_is():
+    """eta_v has no upper bound (#274): a scale that lifts it above one is not clipped back to one."""
+    hp = model(compressor_scale=CompressorMapScale(k_v=1.1))
     row = hp._calc_state(10, 10, 4000, 26, 26)
     assert row is not None
-    key = {"eta_cmp_vol": "eta_cmp_vol [-]", "eta_cmp_isen": "eta_cmp_isen [-]", "eta_cmp": "eta_cmp [-]"}[name]
-    assert row[key] == 1.0
+    assert row["eta_v [-]"] > 1.0
+    speed = row["cmp_rpm [rpm]"] / 60.0
+    assert row["m_dot_ref [kg/s]"] == pytest.approx(
+        hp.V_cmp_ref * row["rho_ref_cmp_in [kg/m3]"] * row["eta_v [-]"] * speed
+    )
     assert row["Q_ref_iu [W]"] == pytest.approx(4000)

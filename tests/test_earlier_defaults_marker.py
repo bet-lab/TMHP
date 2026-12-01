@@ -1,8 +1,10 @@
 """The ``earlier_defaults`` marker of ``tests/conftest.py``: what it gives a machine, and what it leaves alone.
 
 A marked test gets the machine a bare constructor built with the earlier
-default inputs: the recorded efficiency maps of 2026-11-21 and the earlier
-speed ceiling among them. An unmarked test gets the library's defaults,
+default inputs: the earlier speed ceiling among them. The compressor maps are
+the library's in either case (#274: a model takes no efficiencies of its own,
+so the marker no longer gives the recorded maps of 2026-11-21). An unmarked
+test gets the library's defaults,
 whatever ran before it in the same process: the two never share a reference
 state, although the library's cache key cannot tell them apart.
 """
@@ -12,19 +14,17 @@ from __future__ import annotations
 import warnings
 
 import pytest
-from validation.coefficients.recorded_maps import ossorio_r290_te_2026_11_21 as recorded
 
 import tmhp.reference_state as reference_state
 from tests import conftest
 from tmhp import AirSourceHeatPump, AirSourceHeatPumpBoiler
-from tmhp.compressor_efficiency import MapEfficiency
+from tmhp.compressor_efficiency import IDENTITY_SCALE
 from tmhp.compressor_envelope import default_rps_max
 
 #: The library's own cache, bound when this module is imported (collection runs outside every marker).
 LIBRARY_CACHE = reference_state._CACHE
-EFFICIENCIES = ("eta_cmp_isen", "eta_cmp_vol", "eta_cmp")
-#: Every input the marker would otherwise fill in, given explicitly: what is left to differ is the efficiency
-#: map and the speed ceiling, and the reference-state cache key is the same inside the marker and outside it.
+#: Every input the marker would otherwise fill in, given explicitly: what is left to differ is the speed
+#: ceiling, and the reference-state cache key is the same inside the marker and outside it.
 EXPLICIT = dict(
     ref="R32",
     hp_capacity=9000.0,
@@ -45,18 +45,15 @@ def _build(cls=AirSourceHeatPumpBoiler, **kwargs):
 def test_an_unmarked_machine_has_the_library_defaults():
     assert reference_state._CACHE is LIBRARY_CACHE
     hp = _build(**EXPLICIT)
-    for name in EFFICIENCIES:
-        assert isinstance(getattr(hp, name), MapEfficiency)
+    assert hp.compressor_scale is IDENTITY_SCALE
     assert hp.rps_max == default_rps_max(hp.rps_rated) == 120.0
 
 
 @pytest.mark.earlier_defaults
-def test_a_marked_machine_has_the_recorded_map_and_the_earlier_speed_ceiling():
+def test_a_marked_machine_has_the_library_maps_and_the_earlier_speed_ceiling():
     assert reference_state._CACHE is conftest._EARLIER_REFERENCE_STATES is not LIBRARY_CACHE
     hp = _build(**EXPLICIT)
-    for name in EFFICIENCIES:
-        model = getattr(hp, name)
-        assert isinstance(model, recorded.RecordedMapEfficiency) and model.quantity == name
+    assert hp.compressor_scale is IDENTITY_SCALE
     assert hp.rps_rated < 60.0
     assert hp.rps_max == pytest.approx(2.0 * hp.rps_rated) == conftest.earlier_rps_max(hp.rps_rated)
     # A machine rated fast keeps 1.5 times its rated speed; one in between is capped at 120 rev/s.
@@ -65,18 +62,16 @@ def test_a_marked_machine_has_the_recorded_map_and_the_earlier_speed_ceiling():
 
 @pytest.mark.earlier_defaults
 def test_a_marked_test_keeps_what_it_gives_itself():
-    hp = _build(**EXPLICIT, eta_cmp_isen=0.7, rps_max=95.0)
-    assert hp.eta_cmp_isen == 0.7 and hp.rps_max == 95.0
-    # only the omitted efficiencies are the recorded ones
-    assert isinstance(hp.eta_cmp_vol, recorded.RecordedMapEfficiency)
-    assert isinstance(hp.eta_cmp, recorded.RecordedMapEfficiency)
+    hp = _build(**EXPLICIT, rps_max=95.0)
+    assert hp.rps_max == 95.0
 
 
 @pytest.mark.earlier_defaults
 @pytest.mark.current_defaults
 def test_the_opt_out_inside_a_marked_scope_gets_the_library_defaults():
     assert reference_state._CACHE is LIBRARY_CACHE
-    assert isinstance(_build(**EXPLICIT).eta_cmp_isen, MapEfficiency)
+    hp = _build(**EXPLICIT)
+    assert hp.rps_max == default_rps_max(hp.rps_rated)
 
 
 @pytest.mark.parametrize("first", ["library", "earlier"])
@@ -100,11 +95,9 @@ def test_marked_and_unmarked_machines_never_share_a_reference_state(first):
     assert a.reference_state is again_a.reference_state and b.reference_state is again_b.reference_state
     assert a.reference_state is not b.reference_state
     new, old = (a, b) if first == "library" else (b, a)
-    # The recorded maps are the library's of the same version, so the rated speeds may agree; the speed
-    # ceilings do not, and the states stay apart all the same.
+    # The maps are the library's in both, so the rated speeds agree; the speed ceilings do not, and the
+    # states stay apart all the same.
     assert new.rps_max != old.rps_max
-    assert isinstance(new.eta_cmp_isen, MapEfficiency)
-    assert isinstance(old.eta_cmp_isen, recorded.RecordedMapEfficiency)
     # The library's key does not tell the two apart: the same key holds a different state in each cache.
     shared = [
         key
@@ -119,6 +112,6 @@ def test_marked_and_unmarked_machines_never_share_a_reference_state(first):
 def test_the_marker_reaches_the_space_conditioning_models_too():
     with conftest.earlier_default_inputs():
         room = _build(AirSourceHeatPump, ref="R32")
-    assert isinstance(room.eta_cmp_isen, recorded.RecordedMapEfficiency)
     assert room.rps_max == conftest.earlier_rps_max(room.rps_rated)
-    assert isinstance(_build(AirSourceHeatPump, ref="R32").eta_cmp_isen, MapEfficiency)
+    plain = _build(AirSourceHeatPump, ref="R32")
+    assert plain.rps_max == default_rps_max(plain.rps_rated)

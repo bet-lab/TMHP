@@ -22,9 +22,6 @@ def test_validated_rule_set_values() -> None:
         "UA_ou_rated",
         "m_dot_w_rated",
         "dV_fan_a_rated",
-        "eta_cmp_vol",
-        "eta_cmp_isen",
-        "eta_cmp",
         "dT_superheat",
         "dT_subcool",
         "n_ou",
@@ -38,12 +35,6 @@ def test_validated_rule_set_values() -> None:
     assert kwargs["UA_ou_rated"] == pytest.approx(1260.0)
     assert kwargs["m_dot_w_rated"] == 0.0  # the rule set's condenser has no circulating water of its own
     assert kwargs["dV_fan_a_rated"] == pytest.approx(1.153)
-    assert kwargs["eta_cmp_vol"](1.0) == pytest.approx(1.0)
-    assert kwargs["eta_cmp_vol"](5.0) == pytest.approx(0.92)
-    assert kwargs["eta_cmp_isen"](1.0) == pytest.approx(0.88)
-    assert kwargs["eta_cmp_isen"](5.0) == pytest.approx(0.80)
-    assert kwargs["eta_cmp"](4.0, 55.0) == pytest.approx(0.80)
-    assert kwargs["eta_cmp"](4.0, 65.0) == pytest.approx(0.797)
     assert kwargs["dT_superheat"] == 5.0
     assert kwargs["dT_subcool"] == 5.0
     assert kwargs["n_ou"] == 0.65

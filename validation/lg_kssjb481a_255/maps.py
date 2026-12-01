@@ -17,8 +17,15 @@ The shape transform acts on eta_ov only, around the default map's peak
     l~ = l* + (l - l* - dl) / sl
     eta_ov,0 = map_eta_ov(exp(l~), N~, T_e)
 
-The pressure-ratio transform works on ln r_p, the variable the map is written
-in; a transformed r_p = exp(l~) is always positive.
+Since #274 a model takes these only as a
+:class:`tmhp.compressor_efficiency.CompressorMapScale` (:func:`scale`), whose
+shape factors are written about the rounded peak (70 rev/s, PR 3.79) with an
+additive pressure-ratio shift. The level factors, ``dN`` and ``sN`` map onto
+it exactly; ``sl`` and a nonzero ``dl`` map onto a stretch about PR 3.79 and
+the shift that moves the peak to the same pressure ratio, which read the map
+slightly differently away from the peak (about 2e-5 in eta_ov for sl = 0.9). The committed results under ``results/`` were made before
+#274 with the parameters as written above (the models were then given the
+maps as efficiency callables) and have not been rerun.
 """
 
 from __future__ import annotations
@@ -27,10 +34,10 @@ import math
 from dataclasses import asdict, dataclass
 
 from tmhp.compressor_efficiency import (
-    DOMAIN,
+    ETA_OV_PEAK_PR,
+    ETA_OV_PEAK_RPS,
+    CompressorMapScale,
     InvalidCompressorEfficiency,
-    SuctionState,
-    SuctionStateRequired,
     map_eta_ov,
     map_eta_v,
     map_f_loss,
@@ -88,56 +95,21 @@ def eta_v(params: Params, pressure_ratio: float, rps: float, T_evap_C: float) ->
     return params.lambda_v * map_eta_v(pressure_ratio, rps, T_evap_C)
 
 
-class Diagnostics:
-    """Counts what the cycle evaluated (shared by the three callables of one model)."""
-
-    def __init__(self) -> None:
-        self.calls = 0
-        self.eta_is_above_one = 0
-        self.eta_v_above_one = 0
-        self.lookup_outside = 0  # transformed eta_ov lookup outside the map's data
-
-    def as_dict(self) -> dict[str, int]:
-        return dict(vars(self))
-
-
-class CalibratedEfficiency:
-    """One package quantity of the calibrated maps, called ``model(PR, rps, state)``."""
-
-    needs_state = True
-
-    def __init__(self, quantity: str, params: Params, diagnostics: Diagnostics | None = None) -> None:
-        self.quantity = quantity
-        self.params = params
-        self.diagnostics = diagnostics
-
-    def __call__(self, pressure_ratio: float, rps: float, state: SuctionState | None = None) -> float:
-        if state is None:
-            raise SuctionStateRequired(f"calibrated {self.quantity} needs the suction state")
-        if not (math.isfinite(pressure_ratio) and pressure_ratio > 0.0 and math.isfinite(rps)):
-            raise InvalidCompressorEfficiency(f"no map value at PR={pressure_ratio!r}, rps={rps!r}")
-        T_e = state.T_evap_K - 273.15
-        p = self.params
-        d = self.diagnostics
-        if self.quantity == "eta_cmp":
-            return 1.0 - f_loss(p, pressure_ratio, rps)
-        if self.quantity == "eta_cmp_vol":
-            value = eta_v(p, pressure_ratio, rps, T_e)
-            if d is not None:
-                d.eta_v_above_one += value > 1.0
-            return value
-        eta_em = 1.0 - f_loss(p, pressure_ratio, rps)
-        if not eta_em > 0.0:
-            raise InvalidCompressorEfficiency("calibrated loss share leaves no input for the gas")
-        value = eta_ov(p, pressure_ratio, rps, T_e) / eta_em
-        if d is not None:
-            d.calls += 1
-            d.eta_is_above_one += value > 1.0
-            pr_t, n_t = transformed(p, pressure_ratio, rps)
-            d.lookup_outside += not DOMAIN.contains(pr_t, n_t, T_e)
-        return value
+def scale(params: Params) -> CompressorMapScale:
+    """The library's scale factors for ``params`` (see the module docstring for what maps exactly)."""
+    return CompressorMapScale(
+        k_v=params.lambda_v,
+        k_ov=params.kappa_ov,
+        k_f=params.lambda_f,
+        # N~ = N* + (N - N* - dN) / sN about 70.04 rev/s is the same about 70 rev/s with this shift
+        delta_N=params.dN + (ETA_OV_PEAK_RPS - PEAK_N) * (params.sN - 1.0),
+        w_N=params.sN,
+        # the peak moves to the same pressure ratio
+        delta_r=PEAK_PR * math.exp(params.dl) - ETA_OV_PEAK_PR if params.dl != 0.0 else 0.0,
+        w_r=params.sl,
+    )
 
 
-def efficiencies(params: Params, diagnostics: Diagnostics | None = None) -> dict[str, CalibratedEfficiency]:
-    """Constructor keywords ``eta_cmp_isen``, ``eta_cmp_vol``, ``eta_cmp`` for a calibrated model."""
-    return {q: CalibratedEfficiency(q, params, diagnostics) for q in ("eta_cmp_isen", "eta_cmp_vol", "eta_cmp")}
+def efficiencies(params: Params) -> dict[str, CompressorMapScale]:
+    """Constructor keywords for a calibrated model: ``compressor_scale``."""
+    return {"compressor_scale": scale(params)}

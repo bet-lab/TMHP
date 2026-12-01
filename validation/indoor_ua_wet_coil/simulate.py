@@ -118,8 +118,8 @@ of the first run, and outside / inside the map's data),
 ``bias_by_speed.csv`` (over the rated speed, over the unit's rating-row
 speed, and in rev/s), ``bias_by_evaporating_temperature.csv``,
 ``bias_by_indoor_condition.csv`` (each indoor dry bulb with its wet bulb, by
-unit) and ``bias_by_unit.csv``. ``eta_overall`` is the model's isentropic
-times electromechanical efficiency (the map's ``eta_ov``);
+unit) and ``bias_by_unit.csv``. ``eta_overall`` is the model's overall
+efficiency ``eta_ov``;
 ``compressor_input_over_needed`` is the model's compressor input over the
 one the published COP leaves for it at the model's delivery and fan powers
 (above 1: the model's compressor draws too much).
@@ -738,7 +738,7 @@ def _columns(name: str, point, result: dict | None, failure: str, usable: bool, 
                 f"n_star_{name}": value("n_star [-]"),
                 f"T_cond_C_{name}": value("T_ref_cond_sat_l [°C]"),
                 f"airflow_m3_s_{name}": value("dV_iu_a [m3/s]"),
-                f"eta_overall_{name}": value("eta_cmp_isen [-]") * value("eta_cmp [-]"),
+                f"eta_overall_{name}": value("eta_ov [-]"),
                 f"compressor_input_over_needed_{name}": value("E_cmp [W]") / needed if usable and needed > 0.0 else nan,
                 **map_position(name, pr, rps, t_evap),
                 f"efficiency_extrapolated_{name}": bool(result.get("efficiency_extrapolated", False))

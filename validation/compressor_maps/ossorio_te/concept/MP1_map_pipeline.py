@@ -15,7 +15,7 @@ Full width (1044 u), one source and labelled edges, rows chosen so that no edge 
   rows 4-6  the axes: PR, and ln PR for eta_ov; N [rev/s] and T_e [C] as they are, no scale (#247)
 The map rows run f_loss, eta_ov, eta_v so that the T_e term (accent) reaches eta_v and eta_ov and stops short of
 f_loss. How the cycle uses the three maps is MP2 (the column "read by the cycle" was taken out, user 2026-11-21).
-Independent review 2026-11-21: v1 wired eta_ov to eta_cmp, fed t to f_loss and left the pressures out of CoolProp.
+Independent review 2026-11-21: v1 wired eta_ov to the electrical-input slot, fed t to f_loss and left the pressures out of CoolProp.
 
 Source of every value: validation/coefficients/ossorio-r290-2026-11-30/ (README, coefficients.json),
 validation/compressor_maps/ossorio_te/fit.py and src/tmhp/compressor_efficiency.py (#247: eta_v and f_loss

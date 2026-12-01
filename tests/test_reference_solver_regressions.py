@@ -20,6 +20,8 @@ from tmhp.reference_state import (
     _root_in_bracket,
 )
 
+from ._compressor_double import CompressorDouble, build
+
 
 def test_disconnected_valid_energy_balances_do_not_share_a_bracket():
     def residual(value):
@@ -125,9 +127,13 @@ def test_rated_capacity_outside_the_speed_range_is_named_as_such():
     assert "could not bracket" not in message
 
 
-def _isentropic_rising_with_the_square_of_speed(pressure_ratio: float, rps: float) -> float:
-    """A caller's fit whose isentropic efficiency rises with the square of the speed up to 45 rev/s."""
-    return min(0.7, 0.7 * (rps / 45.0) ** 2)
+def _overall_rising_with_the_square_of_speed(pressure_ratio: float, rps: float, T_evap_C: float) -> float:
+    """A fit whose overall efficiency rises with the square of the speed up to 45 rev/s (0.63 there).
+
+    With f_loss 0.1 the discharge enthalpy is h_1 + (h_2s - h_1) / min(0.7, 0.7 (N / 45)^2): the compressor the
+    regression was found with (until #274 that isentropic efficiency with eta_cmp_vol = eta_cmp = 0.9).
+    """
+    return 0.9 * min(0.7, 0.7 * (rps / 45.0) ** 2)
 
 
 def test_raw_fit_reference_closes_despite_decreasing_low_speed_condenser_duty():
@@ -142,7 +148,9 @@ def test_raw_fit_reference_closes_despite_decreasing_low_speed_condenser_duty():
     # falls from 12.2 kW at 15 rev/s to 7.5 kW at 40 rev/s and rises to 9.3 kW
     # at 60 rev/s, so its value at rps_min is not a lower capacity bound and
     # the rated 8 kW lies on the descending branch.
-    hp = GroundSourceHeatPumpBoiler(
+    hp = build(
+        GroundSourceHeatPumpBoiler,
+        CompressorDouble(eta_v=0.9, eta_ov=_overall_rising_with_the_square_of_speed, f_loss=0.1),
         ref="R32",
         R_b=0.2,
         t_max_s=3600,
@@ -152,9 +160,6 @@ def test_raw_fit_reference_closes_despite_decreasing_low_speed_condenser_duty():
         ground_flow_ref_lpm=24.0,
         T_cond_max=None,
         V_cmp_ref=8000.0 * 42e-6 / 9000.0,
-        eta_cmp_isen=_isentropic_rising_with_the_square_of_speed,
-        eta_cmp_vol=0.9,
-        eta_cmp=0.9,
     )
     state = hp.reference_state
     assert state is not None
@@ -195,7 +200,7 @@ def _capacity_probe(mode, *, binding="cycle", other=80.0, ceiling_error=False, c
             "Q_ref_iu [W]": 100.0,
             "Q_ref_ou [W]": other,
             "E_cmp [W]": 25.0,
-            "eta_cmp [-]": 0.8,
+            "Q_cmp_loss [W]": 5.0,
             "hp_is_on": True,
         }
 

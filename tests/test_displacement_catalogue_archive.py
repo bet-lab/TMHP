@@ -67,6 +67,6 @@ def test_archive_property_convention_matches_compressor_speed(record_id):
         rated_point,
         dT_superheat=row["T_suction_C"] - row["T_evap_C"],
         dT_subcool=row["T_cond_C"] - row["T_liquid_C"],
-        eta_vol=row["eta_vol_rps_per_f"],
+        eta_v=row["eta_vol_rps_per_f"],
     )
     assert V_cmp_ref * 1e6 == pytest.approx(row["value"], rel=1e-6)

@@ -808,7 +808,7 @@ def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.
             f"{row.cop_target:.2f}",
             f"{row.cop_pred:.3f}",
             f"{100 * difference:+.1f} %".replace("-", "−"),
-            f"pressure ratio {row.pr_cmp:.1f}, {row.rps:.0f} rev/s, isentropic efficiency {row.eta_cmp_isen:.3f}",
+            f"pressure ratio {row.pr_cmp:.1f}, {row.rps:.0f} rev/s, overall efficiency {row.eta_ov:.3f}",
         ], (catalog.name, cells)
     assert len(within) == 2 and outside == ["WH-UQ09HE8"]
     assert "two of the three points are within it and the third is just outside it" in flat
@@ -992,7 +992,7 @@ def test_defaults_compressor_maps_quote_the_archive_and_the_library() -> None:
     """The forms, the fit table and the definitions of the three quantities, as the archive and the library hold them."""
     import json
 
-    from tmhp.compressor_efficiency import MapEfficiency, SuctionState
+    from tmhp.compressor_efficiency import IDENTITY_SCALE
 
     archive = json.loads((DEFAULTS_ARCHIVE / "coefficients.json").read_text())
     maps = _defaults_section("The maps")
@@ -1048,19 +1048,18 @@ def test_defaults_compressor_maps_quote_the_archive_and_the_library() -> None:
         ], name
     assert f"{archive['cv']['folds']}-fold CV RMSE" in table
 
-    # The three quantities of a model are the maps combined as the page says.
+    # A model uses the three maps as they are, as the page says (#274).
     modelled = re.sub(r"\s+", " ", _defaults_section("What is modelled, and where each loss sits"))
     assert (
-        "``eta_cmp_vol`` is :math:`\\eta_v`, ``eta_cmp`` is :math:`1 - f_{loss}` and ``eta_cmp_isen`` is "
-        ":math:`\\eta_{ov} / (1 - f_{loss})`"
+        "A model uses the three maps as they are: :math:`\\eta_v` sets the mass flow, :math:`\\eta_{ov}` the "
+        "electrical input and :math:`f_{loss}` the heat that leaves the shell"
     ) in modelled
     from tmhp.compressor_efficiency import map_eta_ov, map_eta_v, map_f_loss
 
-    state = SuctionState(273.15 - 5.0)
-    assert MapEfficiency("eta_cmp_vol")(4.0, 50.0, state) == map_eta_v(4.0, 50.0, -5.0)
-    assert MapEfficiency("eta_cmp")(4.0, 50.0, state) == 1.0 - map_f_loss(4.0, 50.0)
-    assert MapEfficiency("eta_cmp_isen")(4.0, 50.0, state) == pytest.approx(
-        map_eta_ov(4.0, 50.0, -5.0) / (1.0 - map_f_loss(4.0, 50.0))
+    assert tuple(IDENTITY_SCALE.evaluate(4.0, 50.0, 273.15 - 5.0)) == (
+        map_eta_v(4.0, 50.0, -5.0),
+        map_eta_ov(4.0, 50.0, -5.0),
+        map_f_loss(4.0, 50.0),
     )
     assert "the power at the **inverter input**" in modelled and "There is no separate drive model (#217)" in modelled
     assert archive["power_basis"].startswith("compressor + inverter")

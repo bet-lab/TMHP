@@ -64,9 +64,9 @@ STATE_KEYS = {
     "n_star": ("n_star [-]", 1.0),
     "m_dot_ref": ("m_dot_ref [kg/s]", 1.0),
     "pr": ("pr_cmp [-]", 1.0),
-    "eta_vol": ("eta_cmp_vol [-]", 1.0),
-    "eta_isen": ("eta_cmp_isen [-]", 1.0),
-    "eta_em": ("eta_cmp [-]", 1.0),
+    "eta_v": ("eta_v [-]", 1.0),
+    "eta_ov": ("eta_ov [-]", 1.0),
+    "f_loss": ("f_loss [-]", 1.0),
     "E_cmp": ("E_cmp [W]", 1.0),
     "E_tot": ("E_tot [W]", 1.0),
     "cop_sys": ("cop_sys [-]", 1.0),
@@ -171,7 +171,7 @@ def main() -> None:
 
 
 def write_provenance() -> None:
-    """Record what the study's committed files describe (all five scripts share it)."""
+    """Record what the study's committed files describe (all three scripts share it)."""
     from validation import study_provenance
 
     study_provenance.write(
@@ -182,8 +182,7 @@ def write_provenance() -> None:
         "part-load curve of the running cycle at fixed boundary temperatures",
         command=(
             "python -m validation.fixed_boundary_plr.sweep && python -m validation.fixed_boundary_plr.decompose"
-            " && python -m validation.fixed_boundary_plr.shape_metrics && python -m validation.fixed_boundary_plr.speed_sweep"
-            " && python -m validation.fixed_boundary_plr.legacy_compare"
+            " && python -m validation.fixed_boundary_plr.shape_metrics"
         ),
     )
 

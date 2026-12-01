@@ -72,7 +72,7 @@ def _plot_case(df: pd.DataFrame, title: str, out: Path, name: str) -> None:
         ("m_dot_ref", "Refrigerant flow [g/s]", 1e3),
         (None, "T_sat [°C]", 1.0),
         ("pr", "Pressure ratio [-]", 1.0),
-        (None, "η [-]", 1.0),
+        (None, "η, f_loss [-]", 1.0),
         ("E_cmp", "Compressor power [kW]", 1e-3),
         (None, "Outdoor fan fraction [-]", 1.0),
     ]
@@ -87,14 +87,13 @@ def _plot_case(df: pd.DataFrame, title: str, out: Path, name: str) -> None:
             ax.legend(loc="center right", frameon=False, fontsize=dm.fs(-3))
         elif lab.startswith("η"):
             for c, colr, lb in (
-                ("eta_vol", COLORS["accent"], "η_vol"),
-                ("eta_isen", COLORS["warm"], "η_isen"),
-                ("eta_em", COLORS["accent2"], "η_em"),
+                ("eta_v", COLORS["accent"], "η_v"),
+                ("eta_ov", COLORS["warm"], "η_ov"),
+                ("f_loss", COLORS["accent2"], "f_loss"),
             ):
                 _series(ax, mod, flo, x, c, colr, lb)
-            lo, hi, st = _nice(
-                df[["eta_vol", "eta_isen", "eta_em"]].min().min(), df[["eta_vol", "eta_isen", "eta_em"]].max().max(), 5
-            )
+            quantities = ["eta_v", "eta_ov", "f_loss"]
+            lo, hi, st = _nice(df[quantities].min().min(), df[quantities].max().max(), 5)
             ax.legend(loc="center right", frameon=False, fontsize=dm.fs(-3))
         else:
             _series(ax, mod, flo, x, "fan_fraction", COLORS["accent"], "fan fraction")

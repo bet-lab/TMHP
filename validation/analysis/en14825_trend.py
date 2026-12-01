@@ -22,27 +22,18 @@ threshold chosen here:
     same ratio. This is the criterion that a flat or an exaggerated trend
     fails while still passing C1 and C2.
 
-The ablation is the point of the module
----------------------------------------
-Passing on its own proves little if every coefficient set passes. Five
-compressor descriptions are therefore run through the identical trajectory:
-
-``ideal``
-    All three efficiencies pinned at 1.0 -- what TMHP's ASHP did before this
-    work.
-``constant``
-    The three 2026-09-24 correlations (an earlier release, recorded in
-    ``validation/coefficients/recorded_maps``) frozen at their rated-point
-    values, so the machine has realistic losses but no speed dependence at all.
-``legacy-v1``
-    The correlations TMHP shipped before the standalone-compressor refit
-    (Guth shape, Cuevas leakage term, ``0.90 - 0.02 PR``), frozen under
-    ``validation/coefficients/v1-legacy/``.
-``defaults``
-    What TMHP ships now (``compressor_efficiency.COEFFICIENT_VERSION``): the
-    maps of one R290 scroll in the pressure ratio, the speed and the
-    evaporating temperature (#217, #218). The BITZER quadratic map of
-    2026-10-06 is no longer a variant: BITZER data are not used (#218).
+The compressor under test
+-------------------------
+The trajectories and the catalogue parity are run with TMHP's defaults
+(``compressor_efficiency.COEFFICIENT_VERSION``): the maps of one R290 scroll
+in the pressure ratio, the speed and the evaporating temperature (#217,
+#218). Until #274 the module also ran an ablation of other compressor
+descriptions (all efficiencies pinned at 1.0, the 2026-09-24 correlations
+frozen at their rated point, and the correlations of before the
+standalone-compressor refit), to show that the criteria separate them. Since
+#274 a model takes no efficiencies of its own, only scale factors on the
+default maps, so those arms cannot be built; their last results are in the
+history before that change.
 
 Water side of a test point
 --------------------------
@@ -82,7 +73,7 @@ Run
 ---
 ``uv run python -m validation.analysis.en14825_trend [--jobs N]``
 
-``--jobs`` spreads the trajectories and the ablation's catalogue runs over N
+``--jobs`` spreads the trajectories and the catalogue runs over N
 processes; the output is the same as the serial run's.
 """
 
@@ -97,25 +88,8 @@ import pandas as pd
 
 from tmhp import AirSourceHeatPumpBoiler
 from tmhp.compressor_efficiency import COEFFICIENT_VERSION
-from tmhp.compressor_speed import RATED_POINT_AIR_TO_WATER
 from tmhp.constants import c_w
 from tmhp.standard_conditions import en14511_water_rise
-from validation.coefficients.recorded_maps.v2026_09_24 import ETA_EM_REF, eta_isen_default, make_eta_vol
-
-# The pre-refit correlations (Guth shape, Cuevas leakage term, 0.90 - 0.02 PR) are frozen
-# verbatim under validation/coefficients/v1-legacy/ so the ablation can still run them.
-_LEGACY_PATH = Path(__file__).resolve().parents[1] / "coefficients" / "v1-legacy" / "legacy_forms.py"
-
-
-def _load_legacy():
-    import importlib.util
-
-    spec = importlib.util.spec_from_file_location("tmhp_legacy_v1_forms", _LEGACY_PATH)
-    mod = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    spec.loader.exec_module(mod)
-    return mod
-
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA = REPO_ROOT / "validation" / "data"
@@ -261,46 +235,9 @@ class Variant:
     kwargs: dict
 
 
-def _rated_constants() -> dict:
-    """The three 2026-09-24 correlations (record) evaluated once, at the air-to-water rated point."""
-    rated = RATED_POINT_AIR_TO_WATER
-    # A representative lift for A7/W35; the frozen variant is meant to be the
-    # same machine without speed dependence, not a different machine.
-    pressure_ratio = 2.7
-    return {
-        "eta_cmp_isen": eta_isen_default(pressure_ratio),
-        "eta_cmp_vol": make_eta_vol(rated.rps)(pressure_ratio, rated.rps),
-        "eta_cmp": ETA_EM_REF,
-    }
-
-
 def variants() -> tuple[Variant, ...]:
-    frozen = _rated_constants()
-    legacy = _load_legacy()
+    """The compressor descriptions under test: the defaults (the ablation arms of before #274 are gone)."""
     return (
-        Variant(
-            "ideal",
-            "ideal compressor",
-            "eta_isen = eta_vol = eta_em = 1.0 (TMHP's ASHP before this work)",
-            {"eta_cmp_isen": 1.0, "eta_cmp_vol": 1.0, "eta_cmp": 1.0},
-        ),
-        Variant(
-            "constant",
-            "frozen at rated point",
-            f"eta_isen {frozen['eta_cmp_isen']:.3f}, eta_vol {frozen['eta_cmp_vol']:.3f}, "
-            f"eta_em {frozen['eta_cmp']:.2f}; no speed dependence",
-            dict(frozen),
-        ),
-        Variant(
-            "legacy-v1",
-            "pre-refit defaults (v1)",
-            "0.90 - 0.02 PR; 1 - 0.020(PR-1) - 3.5(1/rps - 1/50); 0.80 x Guth shape in relative speed",
-            {
-                "eta_cmp_isen": legacy.eta_isen_default,
-                "eta_cmp_vol": legacy.eta_vol_default,
-                "eta_cmp": legacy.make_eta_em(RATED_POINT_AIR_TO_WATER.rps),
-            },
-        ),
         Variant(
             "defaults",
             "TMHP defaults",
@@ -399,8 +336,7 @@ def parity_under(variant: Variant) -> dict:
 
 
 #: Worker pool for ``--jobs N``. Tasks are addressed by variant key, not by
-#: :class:`Variant`, because the legacy forms are loaded from a file and do not
-#: pickle; each worker rebuilds :func:`variants`. ``map`` keeps input order, so
+#: :class:`Variant`; each worker rebuilds :func:`variants`. ``map`` keeps input order, so
 #: the written CSVs are the same as a serial run's.
 _POOL: ProcessPoolExecutor | None = None
 
@@ -426,7 +362,7 @@ def _trajectory_by_key(key: str, capacity_w: float, refrigerant: str, applicatio
 
 def main() -> None:
     global _POOL
-    parser = argparse.ArgumentParser(description="EN 14825 trend and coefficient ablation")
+    parser = argparse.ArgumentParser(description="EN 14825 trend of the default compressor maps")
     parser.add_argument("--jobs", type=int, default=1, help="worker processes (default 1: serial)")
     args = parser.parse_args()
     if args.jobs > 1:

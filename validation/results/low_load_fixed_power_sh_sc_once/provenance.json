@@ -13,8 +13,8 @@
   "validation/results/low_load_fixed_power_sh_sc_once/low_load_fixed_power_sh_sc_once.csv",
   "validation/results/low_load_fixed_power_sh_sc_once/run_manifest.json"
  ],
- "coefficient_version": "semi-empirical-2026-11-15",
- "git_head": "3faac8ac39039f969e9de41dbe8553c239579f96",
+ "coefficient_version": "ossorio-r290-2026-11-30",
+ "git_head": "e03c2bfa494bcdc889d88273b2ddfab0bc60f546",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -24,10 +24,10 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "b83c757c5009db1b340d0f9a19b4ebab85149aac",
- "validation_parity_tree": "8675ba1645e31e50f742ae933af39a1cccb7bd49",
- "python": "3.14.7",
+ "src_tmhp_tree": "38f68bb3211a964d393b0bb7eecbe6e82ae718fb",
+ "validation_parity_tree": "ebb3ecd0c3d1ef5ab26a905003f4cfb42cffe551",
+ "python": "3.11.15",
  "coolprop": "7.2.0",
- "platform": "Darwin-arm64",
- "run_at": "2026-11-16T03:05:21+00:00"
+ "platform": "Linux-x86_64",
+ "run_at": "2026-12-01T07:38:05+00:00"
 }

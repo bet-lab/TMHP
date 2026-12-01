@@ -39,8 +39,8 @@
   "validation/data/ashp_en14825_verdict.csv",
   "validation/data/ashp_part_load_sweep.csv"
  ],
- "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "e7b540b8fa82b81e945ed5c6d3fc34de5e5fabe6",
+ "coefficient_version": "ossorio-r290-te-2026-11-21",
+ "git_head": "9f2f3391a15777861f0a9823f69ee2f5cd1a93e2",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -50,10 +50,10 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "2122d4814772ae09e81a40f83fbe01bcb9cdb45b",
+ "src_tmhp_tree": "16a4a987a6b1e31f05973a514fd7bb819ae49e83",
  "validation_parity_tree": "1018184edb56360bb48c2b06daf283ae5a7c5b65",
- "python": "3.11.15",
+ "python": "3.14.7",
  "coolprop": "7.2.0",
- "platform": "Linux-x86_64",
- "run_at": "2026-11-29T23:30:35+00:00"
+ "platform": "Darwin-arm64",
+ "run_at": "2026-11-23T12:33:25+00:00"
 }

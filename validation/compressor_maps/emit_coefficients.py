@@ -1,5 +1,4 @@
-"""Freeze the selected correlations into an archived coefficient version and
-regenerate the constants block of ``src/tmhp/compressor_efficiency.py``.
+"""Freeze the selected correlations into an archived coefficient version.
 
 Reads   validation/data/compressor_maps/{selected.json, fit_results.json, split.json,
         points_fit_ready.csv, loco_pooled.csv, loco_strata.csv, model_selection.csv,
@@ -7,9 +6,16 @@ Reads   validation/data/compressor_maps/{selected.json, fit_results.json, split.
 Writes  validation/coefficients/<version>/{manifest.json, coefficients.json,
         data_sources.csv, fit_results.json, split.json, loco_pooled.csv,
         loco_strata.csv, model_selection.csv, within_machine_contrasts.csv}
-        and rewrites the text between the GENERATED markers in the library module.
 
-Structure of the shipped correlations (see the module docstring)::
+This is the archive step of the ``v2026-09-*`` coefficient versions. It does
+not touch the library: the correlation form below is no longer in
+``src/tmhp/compressor_efficiency.py``, whose constants are now emitted by
+``validation/compressor_maps/ossorio_te/emit.py``. Until #249 this script also
+rewrote a ``# --- BEGIN GENERATED coefficients`` block that the library no
+longer has, so every run without ``--no-module`` ended in "GENERATED markers
+not found"; that step and the flag are gone (see the git history).
+
+Structure of the archived correlations::
 
     eta_vol  = 1 - A (PR-1) - B u - C (PR-1) u
     eta_oi   = g(PR) s(n*) x(PR,n*) h(n*)
@@ -24,8 +30,6 @@ one measured on the discharge-temperature rows.  ``--mode`` picks the
 estimator whose parameters are written (default: the one ``selected.json``
 names, else ``fe``).
 
-The library module is hand-written around the block; only the numbers inside
-the markers come from here, so a reviewer can diff the evidence and the code.
 """
 
 from __future__ import annotations
@@ -33,7 +37,6 @@ from __future__ import annotations
 import argparse
 import json
 import platform
-import re
 import shutil
 import subprocess
 import time
@@ -44,10 +47,6 @@ import pandas as pd
 
 from validation.compressor_maps.fit import split_key
 from validation.compressor_maps.schema import DATA_DIR, REPO_ROOT
-
-MODULE = REPO_ROOT / "src" / "tmhp" / "compressor_efficiency.py"
-BEGIN = "# --- BEGIN GENERATED coefficients"
-END = "# --- END GENERATED coefficients ---"
 
 
 def git(*args: str) -> str:
@@ -168,49 +167,6 @@ def build_coefficients(
     }
 
 
-def render_block(c: dict) -> str:
-    v, o, s = c["eta_vol"], c["eta_oi"], c["split"]
-    return f"""{BEGIN} {c["version"]} ---
-#: Coefficient version; the archive with data list, fits and cross-validation
-#: lives in ``validation/coefficients/{c["version"]}/`` ({c["estimator"]} estimator).
-COEFFICIENT_VERSION = "{c["version"]}"
-#: Volumetric efficiency ``1 - A (PR-1) - B u - C (PR-1) u``, ``u = max(0, 1/n* - 1)`` --
-#: family {v["family"]}, {c["machines"]} machines, {c["speed_records"]} speed records,
-#: LOCO MAPE {v["loco_wmape_pct"]:.2f} % (legacy {v["legacy_loco_wmape_pct"]:.2f} %), speed transfer {v["st_wmape_pct"]:.2f} %.
-ETA_VOL_A = {v["ETA_VOL_A"]:.5f}
-ETA_VOL_B = {v["ETA_VOL_B"]:.5f}
-ETA_VOL_C = {v["ETA_VOL_C"]:.5f}
-#: Lift shape of the electrical-to-isentropic product ``A - B PR - C/PR`` --
-#: family {o["family"]}, LOCO MAPE {o["loco_wmape_pct"]:.2f} % (legacy {o["legacy_loco_wmape_pct"]:.2f} %), speed transfer {o["st_wmape_pct"]:.2f} %.
-ETA_OI_A = {o["ETA_OI_A"]:.5f}
-ETA_OI_B = {o["ETA_OI_B"]:.5f}
-ETA_OI_C = {o["ETA_OI_C"]:.5f}
-#: Leakage interaction ``1 - c (PR-1) u_L``; two-sided means ``u_L = 1/n* - 1``.
-ETA_LEAK_C = {o["ETA_LEAK_C"]:.5f}
-ETA_LEAK_TWO_SIDED = {o["ETA_LEAK_TWO_SIDED"]}
-#: Flow-loss speed factor ``1 - d (n*^2 - 1)`` (two-sided) or ``1 - d max(0, n*-1)^2``.
-ETA_FLOW_D = {o["ETA_FLOW_D"]:.5f}
-ETA_FLOW_TWO_SIDED = {o["ETA_FLOW_TWO_SIDED"]}
-#: Whether the fitted product carries the drive factor (family {o["family"]}).
-ETA_OI_HAS_DRIVE = {o["ETA_OI_HAS_DRIVE"]}
-#: Drive + motor: ``s(n*) = n*(1+n0)/(n*+n0)`` with ``n0`` from the {s["ETA_EM_N0_anchor"]} anchor
-#: (total, Cuevas & Lebrun 2009: {s["ETA_EM_N0_total_cuevas"]:.4f}; drive-only floor, Ossorio &
-#: Navarro-Peris 2023: {s["ETA_EM_N0_drive_ossorio"]:.4f}); motor load ``m(PR)`` with ``p0``;
-#: level at PR 3, n* 1 (Cuevas & Lebrun 2009 discharge-temperature split, {s["n_rows"]} rows).
-ETA_EM_N0 = {s["ETA_EM_N0"]:.5f}
-ETA_EM_P0 = {s["ETA_EM_P0"]:.5f}
-ETA_EM_REF = {s["ETA_EM_REF"]:.4f}
-{END}"""
-
-
-def rewrite_module(block: str) -> None:
-    text = MODULE.read_text()
-    pattern = re.compile(re.escape(BEGIN) + r".*?" + re.escape(END), re.S)
-    if not pattern.search(text):
-        raise SystemExit("GENERATED markers not found in compressor_efficiency.py")
-    MODULE.write_text(pattern.sub(lambda _m: block, text))
-
-
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--version", default=time.strftime("v%Y-%m-%d"))
@@ -219,7 +175,6 @@ def main() -> None:
     ap.add_argument("--oi", default=None, help="override the product family key, e.g. I2xF2xL1")
     ap.add_argument("--em-anchor", default="drive", choices=("drive", "total"), help="n0 of eta_em for E0 products")
     ap.add_argument("--note", default="", help="decision note recorded in coefficients.json")
-    ap.add_argument("--no-module", action="store_true", help="archive only; do not touch the library module")
     a = ap.parse_args()
     c = build_coefficients(a.version, a.mode, a.vol, a.oi, a.em_anchor, a.note)
     out = REPO_ROOT / "validation" / "coefficients" / a.version
@@ -286,9 +241,6 @@ def main() -> None:
     ):
         if (DATA_DIR / name).exists():
             shutil.copy(DATA_DIR / name, out / name)
-    if not a.no_module:
-        rewrite_module(render_block(c))
-        print(f"module block regenerated for {a.version}")
     print(f"archive -> {out}")
 
 

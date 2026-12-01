@@ -307,9 +307,11 @@ The running machine of the row is the most efficient of them (the least
 ``E_tot`` per unit of heat delivered), at any tank temperature. A tank within
 0.5 K of ``T_tank_w_upper_bound``, or above it, used to be ranked on total
 power instead, which at the floor is nearly flat in the outdoor approach and
-returned a starved coil: R290 at 45 °C air against a 65 °C tank ran at 16 K of
-outdoor approach with the fan at its lowest flow, a running-machine COP of
-4.27 where the floor offered 5.29 (with the compressor defaults of then).
+returned a starved coil. R290 at 45 °C air against a 65 °C tank: the least
+total power on the floor is at 22 K of outdoor approach with the fan at its
+lowest flow, a running-machine COP of 3.83 where the floor offers 5.26 at
+7.7 K (on the default compressor maps, ``ossorio-r290-te-2026-11-21``; with
+the compressor defaults when the ranking was replaced, 16 K, 4.27 and 5.29).
 
 The minimum speed is not always the lower end of continuous operation. At a
 large lift the compressor efficiency falls towards low speed, and the

@@ -225,7 +225,7 @@ def test_frosted_row_is_the_mean_of_the_frost_free_cycle_at_the_gross_duty(frost
     assert result["cop_sys [-]"] == pytest.approx(request / result["E_tot [W]"], rel=1e-12)
     assert result["cop_ref [-]"] == pytest.approx(request / result["E_cmp [W]"], rel=1e-12)
     assert result["PLR_delivered [-]"] == pytest.approx(request / frosting.hp_capacity, rel=1e-9)
-    for key in ("T_ref_evap_sat [°C]", "T_ref_cmp_out [°C]", "cmp_rpm [rpm]", "eta_cmp_isen [-]"):
+    for key in ("T_ref_evap_sat [°C]", "T_ref_cmp_out [°C]", "cmp_rpm [rpm]", "eta_ov [-]"):
         assert result[key] == pytest.approx(cycle[key], rel=1e-9), key
     # Heat and flow rates are scaled together: the refrigerant balance of the row closes.
     work = result["m_dot_ref [kg/s]"] * (result["h_ref_cmp_out [J/kg]"] - result["h_ref_cmp_in [J/kg]"])

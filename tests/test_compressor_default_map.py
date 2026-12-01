@@ -1,4 +1,4 @@
-"""The default compressor efficiency maps (#217, #218): archive, forms, call form and data domain.
+"""The default compressor efficiency maps (#217, #218): archive, forms, scale and data domain.
 
 The maps are fitted to 134 measured points of one R290 scroll (Ossorio's thesis, Appendix 1) and read the
 pressure ratio, the shaft speed and -- for ``eta_v`` and ``eta_ov`` -- the evaporating temperature.
@@ -17,10 +17,9 @@ import pytest
 from tmhp import compressor_efficiency as ce
 from tmhp.compressor_efficiency import (
     COEFFICIENT_VERSION,
-    MapEfficiency,
-    SuctionState,
-    SuctionStateRequired,
-    default_efficiencies,
+    DOMAIN,
+    IDENTITY_SCALE,
+    CompressorMapScale,
     efficiency_extrapolated,
     map_eta_ov,
     map_eta_v,
@@ -106,18 +105,12 @@ def test_points_are_derived_as_the_author_tabulated_them():
     assert check["eta_ov_vs_author_max_abs"] < 0.009
 
 
-def test_quantities_follow_from_the_three_maps():
-    models = default_efficiencies()
-    state = SuctionState(268.15)  # -5 degC
+def test_the_identity_scale_evaluates_the_three_maps_as_they_are():
     pr, rps = 3.2, 55.0
-    eta_em = 1.0 - map_f_loss(pr, rps)
-    assert models["eta_cmp"](pr, rps, state) == eta_em
-    assert models["eta_cmp_vol"](pr, rps, state) == map_eta_v(pr, rps, -5.0)
-    assert models["eta_cmp_isen"](pr, rps, state) == pytest.approx(map_eta_ov(pr, rps, -5.0) / eta_em, rel=1e-15)
-    # eta_cmp_isen * eta_cmp is the overall efficiency
-    assert models["eta_cmp_isen"](pr, rps, state) * models["eta_cmp"](pr, rps, state) == pytest.approx(
-        map_eta_ov(pr, rps, -5.0), rel=1e-14
-    )
+    eta = IDENTITY_SCALE.evaluate(pr, rps, 268.15)  # -5 degC
+    assert eta.eta_v == map_eta_v(pr, rps, -5.0)
+    assert eta.eta_ov == map_eta_ov(pr, rps, -5.0)
+    assert eta.f_loss == map_f_loss(pr, rps)
 
 
 def test_eta_ov_and_eta_v_rise_with_the_evaporating_temperature_and_f_loss_does_not_see_it():
@@ -125,8 +118,7 @@ def test_eta_ov_and_eta_v_rise_with_the_evaporating_temperature_and_f_loss_does_
     low, high = map_eta_ov(3.0, 70.0, -10.0), map_eta_ov(3.0, 70.0, 15.0)
     assert 0.07 < high - low < 0.075  # 2.5 x 0.0287
     assert map_eta_v(3.0, 70.0, 15.0) > map_eta_v(3.0, 70.0, -10.0)
-    models = default_efficiencies()
-    assert models["eta_cmp"](3.0, 70.0, SuctionState(263.15)) == models["eta_cmp"](3.0, 70.0, SuctionState(288.15))
+    assert IDENTITY_SCALE.evaluate(3.0, 70.0, 263.15).f_loss == IDENTITY_SCALE.evaluate(3.0, 70.0, 288.15).f_loss
 
 
 def test_overall_efficiency_peaks_inside_the_data_at_every_measured_speed():
@@ -138,38 +130,22 @@ def test_overall_efficiency_peaks_inside_the_data_at_every_measured_speed():
         assert 0.6 < max(values) < 0.7
 
 
-def test_the_defaults_are_called_with_the_suction_state():
-    model = default_efficiencies()["eta_cmp_isen"]
-    assert isinstance(model, MapEfficiency) and model.needs_state
-    with pytest.raises(SuctionStateRequired):
-        model(3.0, 60.0)
-    assert ce._eval_eff(model, 3.0, 60.0, SuctionState(273.15)) == model(3.0, 60.0, SuctionState(273.15))
-
-
-def test_default_models_compare_equal_by_quantity():
-    a, b = default_efficiencies(), default_efficiencies()
-    assert a == b
-    assert len({a["eta_cmp"], b["eta_cmp"]}) == 1
-
-
 def test_the_data_domain_is_the_speed_range_and_the_pr_te_hull():
-    domain = default_efficiencies()["eta_cmp_vol"].validity_domain
+    domain = DOMAIN
     points = pd.read_csv(ARCHIVE / "points.csv")
     assert domain.rps_range == (30.0, 110.0)
     for r in points.itertuples():
         assert domain.contains(r.PR, r.N_rps, r.T_evap_C, rtol=1e-6), r.point_id
-    model = default_efficiencies()["eta_cmp"]
-    assert efficiency_extrapolated(model, 3.0, 20.0, 0.0)  # below the measured speeds
-    assert efficiency_extrapolated(model, 9.0, 60.0, 10.0)  # a lift the data reach only at low T_e
-    assert efficiency_extrapolated(model, 2.0, 60.0, 30.0)  # warmer than the data
-    assert not efficiency_extrapolated(model, 9.0, 60.0, -28.0)
-    assert not efficiency_extrapolated(0.7, 9.0, 60.0, 10.0)
+    assert efficiency_extrapolated(None, 3.0, 20.0, 0.0)  # below the measured speeds
+    assert efficiency_extrapolated(None, 9.0, 60.0, 10.0)  # a lift the data reach only at low T_e
+    assert efficiency_extrapolated(None, 2.0, 60.0, 30.0)  # warmer than the data
+    assert not efficiency_extrapolated(None, 9.0, 60.0, -28.0)
 
 
 @pytest.mark.parametrize("bad", [0.0, -1.0, math.nan, math.inf])
 def test_an_undefined_pressure_ratio_is_an_invalid_efficiency(bad):
     with pytest.raises(ce.InvalidCompressorEfficiency):
-        default_efficiencies()["eta_cmp"](bad, 60.0, SuctionState(273.15))
+        IDENTITY_SCALE.evaluate(bad, 60.0, 273.15)
 
 
 def test_every_family_runs_its_rated_point_inside_the_measured_speeds():
@@ -189,5 +165,5 @@ def test_every_family_runs_its_rated_point_inside_the_measured_speeds():
         WaterSourceHeatPumpBoiler,
     ):
         hp = cls()
-        assert isinstance(hp.eta_cmp_isen, MapEfficiency)
+        assert hp.compressor_scale == CompressorMapScale()
         assert 30.0 <= hp.rps_rated <= 110.0, (cls.__name__, hp.rps_rated)

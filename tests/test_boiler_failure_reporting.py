@@ -37,9 +37,11 @@ import numpy as np
 import pytest
 
 from tmhp import AirSourceHeatPumpBoiler, GroundSourceHeatPumpBoiler, WaterSourceHeatPumpBoiler
-from tmhp.compressor_efficiency import needs_state
+from tmhp.compressor_efficiency import IDENTITY_SCALE
 from tmhp.constants import c_w, rho_w
 from tmhp.dynamic_context import unphysical_cycle_detail
+
+from ._compressor_double import CompressorDouble
 
 
 def _steady(model, **kwargs) -> dict:
@@ -105,34 +107,28 @@ def test_unphysical_cycle_detail(change: dict, detail: str | None) -> None:
     assert unphysical_cycle_detail({**_GOOD_STATE, **change}, hp_capacity=8000.0) == detail
 
 
-def _collapse_above(default, pr_limit: float, value: float = 0.003):
-    """A user isentropic-efficiency callable that falls to ``value`` above ``pr_limit``.
+def _collapse_above(pr_limit: float, value: float = 0.003) -> CompressorDouble:
+    """A compressor whose overall efficiency falls to ``value`` above ``pr_limit`` (the maps below it).
 
-    It stays inside (0, 1], so the efficiency guard of ``_eval_eff`` accepts
-    it: what such a fit produces has to be caught by the boiler's own
-    judgement of the solved cycle, whatever efficiency model is plugged in.
-    Set after construction so the rating point keeps the default fit. It is
-    called as the default is: the default rotary-compressor model needs the
-    suction state (``needs_state``), and is called ``model(PR, rps, state)``.
+    It stays inside the range rule (``0 < eta_ov <= 1``), so the check of the
+    quantities accepts it: what such a compressor produces has to be caught by
+    the boiler's own judgement of the solved cycle. Set after construction so
+    the rating point keeps the default maps. Until #274 the collapse was put
+    on the isentropic efficiency of a caller's model; it is now on ``eta_ov``,
+    which sets the discharge enthalpy the same way (``h_2s - h_1`` over it).
     """
-    if needs_state(default):
 
-        def eta_isen(pressure_ratio: float, rps: float, state=None) -> float:
-            return value if pressure_ratio > pr_limit else default(pressure_ratio, rps, state)
+    def eta_ov(pressure_ratio: float, rps: float, T_evap_C: float) -> float:
+        return value if pressure_ratio > pr_limit else IDENTITY_SCALE.eta_ov(pressure_ratio, rps, T_evap_C)
 
-        eta_isen.needs_state = True
-        return eta_isen
-
-    def eta_isen(pressure_ratio: float, rps: float) -> float:
-        return value if pressure_ratio > pr_limit else default(pressure_ratio, rps)
-
-    return eta_isen
+    return CompressorDouble(eta_ov=eta_ov)
 
 
-# (family, refrigerant, analyze_steady inputs, PR above which eta_is collapses)
+# (family, refrigerant, analyze_steady inputs, PR above which eta_ov collapses)
 _COLLAPSE_CASES = [
     # The #96 reproduction points: before the efficiency guard (#101) the raw
-    # fit itself fell to eta_is 0.003-0.08 here and the boilers returned
+    # fit itself fell to an isentropic efficiency of 0.003-0.08 here (the
+    # efficiency model of before #274) and the boilers returned
     # 9-91 kW with a NaN discharge state as failure_reason='none'.
     pytest.param(
         "WSHPB",
@@ -182,12 +178,12 @@ _FAMILY_CLASS = {
 
 
 @pytest.mark.parametrize(("family", "ref", "point", "pr_limit"), _COLLAPSE_CASES)
-def test_collapsed_user_efficiency_is_reported_as_failure(family: str, ref: str, point: dict, pr_limit: float) -> None:
+def test_collapsed_efficiency_is_reported_as_failure(family: str, ref: str, point: dict, pr_limit: float) -> None:
     inputs = dict(_LEGACY_HX.get(family, {}))
     if (family, ref) in _ANTIFREEZE_SOURCE:
         inputs["source_fluid"] = _ANTIFREEZE_SOURCE[family, ref]
     model = _FAMILY_CLASS[family](ref=ref, **inputs)
-    model.eta_cmp_isen = _collapse_above(model.eta_cmp_isen, pr_limit)
+    model.compressor_scale = _collapse_above(pr_limit)
     result = _steady(model, **point)
     if result["hp_is_on"]:
         # The request sits in the collapsed region and is refused there; the
@@ -206,7 +202,7 @@ def test_collapsed_user_efficiency_is_reported_as_failure(family: str, ref: str,
 def test_collapse_at_every_pressure_ratio_stays_a_failure() -> None:
     """No smaller duty escapes a fit that is collapsed everywhere: off, with the reason."""
     model = AirSourceHeatPumpBoiler(ref="R32")
-    model.eta_cmp_isen = _collapse_above(model.eta_cmp_isen, 0.0)
+    model.compressor_scale = _collapse_above(0.0)
     result = _steady(model, T_tank_w=45.0, T0=7.0, Q_ref_tank=6000.0)
     _assert_off_mode_failure(result, "cycle_invalid")
     assert result["failure_detail"] == "discharge_state_undefined"
@@ -433,7 +429,7 @@ def test_off_rows_carry_no_performance_figures(run: str, request: pytest.Fixture
         assert df.loc[off, key].isna().all(), key
         assert df.loc[~off, key].notna().all(), key
     # Compressor descriptors of a stopped machine: absent (NaN) or zero.
-    for key in ("eta_cmp_isen [-]", "cmp_rpm [rpm]", "pr_cmp [-]"):
+    for key in ("eta_ov [-]", "cmp_rpm [rpm]", "pr_cmp [-]"):
         if key in df.columns:
             values = df.loc[off, key].to_numpy(dtype=float)
             assert np.all(np.isnan(values) | (values == 0.0)), key

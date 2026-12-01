@@ -236,6 +236,7 @@ from functools import wraps
 from typing import Any, TypeVar, cast
 
 from ._validation import validate_steady
+from .compressor_efficiency import restate_compressor_loss
 
 _F = TypeVar("_F", bound=Callable[..., Any])
 
@@ -795,6 +796,7 @@ def apply_defrost(
     result[DEFROST_POWER_KEY] = defrost_power
     result[DEFROST_LOAD_KEY] = float(Q_defrost)
     result[RH_OUT_KEY] = frost.RH_out
+    restate_compressor_loss(result, compressor_power_key)
     return result
 
 

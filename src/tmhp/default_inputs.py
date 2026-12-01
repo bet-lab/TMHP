@@ -6,14 +6,15 @@ return the inputs a manufacturer's catalogue would have given, with their eviden
 
 - **Compressor displacement** ``V_cmp_ref`` [m³/rev]. Catalogue rows of every refrigerant and rating point are
   pooled per compressor basis by dividing out the fluid property ``rho_1 * dh`` (CoolProp). What remains is
-  the effective speed ``eta_vol * rps``, one value per basis, so
+  the effective speed ``eta_v * rps`` (volumetric efficiency times speed), one value per basis, so
 
   .. math::
 
-      V_{\\mathrm{cmp,ref}} = \\frac{Q_{\\mathrm{nom}}}{\\rho_1\\,\\Delta h\\;\\eta_{\\mathrm{vol}}\\,\\mathrm{rps}}
+      V_{\\mathrm{cmp,ref}} = \\frac{Q_{\\mathrm{nom}}}{\\rho_1\\,\\Delta h\\;\\eta_{v}\\,\\mathrm{rps}}
 
   is :func:`tmhp.compressor_speed.refrigerant_aware_displacement` evaluated at the catalogue rating point of
-  the basis with the catalogue ``eta_vol * rps`` (option A, 2026-11-14). The product's nameplate capacity
+  the basis with the catalogue ``eta_v * rps`` (option A, 2026-11-14; the archive records it as
+  ``eta_vol_rps``). The product's nameplate capacity
   is used as the compressor's catalogue capacity at that rating point.
 - **Maximum fan airflow** [m³/s] per mode, side and product class, from the largest published fan step. The
   estimate's ``assumptions`` also state how far makers sit from the fitted law (each manufacturer held out and
@@ -92,7 +93,7 @@ def _check_capacity(hp_capacity: float) -> float:
 def estimate_displacement(
     hp_capacity: float, refrigerant: str, basis: str = DEFAULT_DISPLACEMENT_BASIS
 ) -> DefaultInputEstimate:
-    """Default ``V_cmp_ref`` [m³/rev] = ``Q_nom / (rho_1 * dh * eta_vol * rps)`` from compressor catalogues.
+    """Default ``V_cmp_ref`` [m³/rev] = ``Q_nom / (rho_1 * dh * eta_v * rps)`` from compressor catalogues.
 
     Parameters
     ----------
@@ -103,7 +104,7 @@ def estimate_displacement(
         CoolProp fluid name; any fluid CoolProp evaluates is accepted, because the refrigerant enters only
         through ``rho_1 * dh``.
     basis
-        Compressor basis (type and speed basis) whose catalogue ``eta_vol * rps`` is used.
+        Compressor basis (type and speed basis) whose catalogue ``eta_v * rps`` is used.
     """
     capacity = _check_capacity(hp_capacity)
     artifact = _artifact("compressor_displacement_regression.json")
@@ -130,7 +131,7 @@ def estimate_displacement(
         rated_point,
         dT_superheat=condition["superheat_K"],
         dT_subcool=condition["subcooling_K"],
-        eta_vol=entry["eta_vol_rps_per_f"],
+        eta_v=entry["eta_vol_rps_per_f"],
     )
     low, high = entry["capacity_range_W"]
     cv = entry["nested_refrigerant_cv"]
@@ -144,7 +145,7 @@ def estimate_displacement(
         extrapolated=not low <= capacity <= high,
         source_ids=tuple(entry["source_ids"]),
         assumptions=(
-            f"V_cmp_ref = Q_nom / (rho_1 * dh * eta_vol * rps); eta_vol * rps = {entry['eta_vol_rps']:.2f} rev/s "
+            f"V_cmp_ref = Q_nom / (rho_1 * dh * eta_v * rps); eta_v * rps = {entry['eta_vol_rps']:.2f} rev/s "
             f"from {entry['n']} catalogue rows of {', '.join(entry['manufacturers'])}.",
             f"rho_1 * dh at {entry['reference_protocol']}: Te {condition['T_evap_C']:g} degC, Tc "
             f"{condition['T_cond_C']:g} degC, suction {condition['T_suction_C']:g} degC, liquid "

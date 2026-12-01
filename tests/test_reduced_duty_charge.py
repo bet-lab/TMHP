@@ -31,6 +31,7 @@ import numpy as np
 import pytest
 
 import tmhp
+from tmhp.compressor_efficiency import map_f_loss
 from tmhp.compressor_envelope import (
     BINDING_COMPRESSOR,
     BINDING_CONDENSING,
@@ -54,6 +55,8 @@ from tmhp.dynamic_context import (
     simulate_thermostat_step,
 )
 from tmhp.operating_limits import OperatingLimitWarning
+
+from ._compressor_double import CompressorDouble, compressor_double
 
 # ---------------------------------------------------------------------------
 # the event model: a compressor on the duty limit
@@ -2247,12 +2250,16 @@ def test_a_boiling_stop_of_a_model_is_not_flagged_as_withheld():
 # ---- a limit between the three points of the check ----
 
 #: The final review's case: the default R290 water-source unit with a discharge limit of 92.408 degC and a
-#: compressor whose isentropic efficiency dips around 35 rev/s. At the knee (49.5 rev/s), the middle (30.9 rev/s)
+#: compressor whose efficiency dips around 35 rev/s. At the knee (49.5 rev/s), the middle (30.9 rev/s)
 #: and the stop (15.0 rev/s) of the stretch at 16 degC source water the cycle delivers the condensing limit's duty;
 #: between the knee and the middle (seen from 69.24 to 69.41 degC, about 33 rev/s) another limit holds it below that.
+#: The dip is on eta_ov with the map's f_loss: eta_ov = (0.8 - 0.4 exp(-((N - 35) / 3)^2)) (1 - f_loss), the
+#: compressor this case was found with (until #274 an isentropic efficiency 0.8 - 0.4 exp(...) beside the maps).
+BETWEEN_COMPRESSOR = CompressorDouble(
+    eta_ov=lambda pr, rps, te: (0.8 - 0.4 * math.exp(-(((rps - 35.0) / 3.0) ** 2))) * (1.0 - map_f_loss(pr, rps))
+)
 BETWEEN_KW = dict(
     T_dis_max=92.408,
-    eta_cmp_isen=lambda pr, rps: 0.8 - 0.4 * math.exp(-(((rps - 35.0) / 3.0) ** 2)),
     T_tank_w_lower_bound=72.0,
     T_tank_w_upper_bound=73.0,
 )
@@ -2270,8 +2277,9 @@ def between_the_samples():
     """
     runs = {}
     for dt in STEPS:
-        m = _quiet(tmhp.WaterSourceHeatPumpBoiler, **BETWEEN_KW, condensing_limit_control="reduce_duty")
-        stop = _stop_model_with_the_band_of(tmhp.WaterSourceHeatPumpBoiler, BETWEEN_KW, m)
+        with compressor_double(BETWEEN_COMPRESSOR):
+            m = _quiet(tmhp.WaterSourceHeatPumpBoiler, **BETWEEN_KW, condensing_limit_control="reduce_duty")
+            stop = _stop_model_with_the_band_of(tmhp.WaterSourceHeatPumpBoiler, BETWEEN_KW, m)
         cycles = []
         inner = m._solve_cycle_at
 

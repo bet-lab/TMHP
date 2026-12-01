@@ -123,16 +123,16 @@ def e_cmp(r: Result) -> float:
     return num(r, "E_cmp [W]")
 
 
-def eta_is(r: Result) -> float:
-    return first_num(r, "eta_cmp_isen [-]")
-
-
 def eta_v(r: Result) -> float:
-    return first_num(r, "eta_cmp_vol [-]")
+    return first_num(r, "eta_v [-]")
 
 
-def eta_em(r: Result) -> float:
-    return first_num(r, "eta_cmp [-]")
+def eta_ov(r: Result) -> float:
+    return first_num(r, "eta_ov [-]")
+
+
+def f_loss(r: Result) -> float:
+    return first_num(r, "f_loss [-]")
 
 
 def t_evap_sat(r: Result) -> float:

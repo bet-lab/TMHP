@@ -95,7 +95,7 @@ def test_steady_capacity_keys_on_every_row(models, family):
     assert ceiling["Q_max [W]"] < ceiling["Q_request [W]"]
     off = rows["off"]
     # Off is 0, undefined is NaN.
-    assert math.isnan(off["eta_cmp_isen [-]"]) and math.isnan(off["pr_cmp [-]"]) and off["failure_detail"] is None
+    assert math.isnan(off["eta_ov [-]"]) and math.isnan(off["pr_cmp [-]"]) and off["failure_detail"] is None
 
 
 def _dynamic(model, init_C, n, dt, draw=0.0, T0=7.0):

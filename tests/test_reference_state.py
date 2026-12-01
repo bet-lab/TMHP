@@ -14,16 +14,14 @@ from tmhp import (
     WaterSourceHeatPumpBoiler,
 )
 from tmhp.ashpb_stc_preheat import ASHPB_STC_preheat
-from tmhp.compressor_efficiency import SuctionState, default_efficiencies
+from tmhp.compressor_efficiency import IDENTITY_SCALE, CompressorMapScale
 from tmhp.default_inputs import estimate_displacement
 from tmhp.gshpb_stc_ground import GSHPB_STC_ground
 from tmhp.reference_state import REFERENCE_CAPACITY_INCONSISTENT, ReferenceStateError
 from tmhp.subsystems import SolarThermalCollector
 
 GROUND = {"R_b": 0.2, "t_max_s": 3600}
-EFFICIENCIES = ("eta_cmp_vol", "eta_cmp_isen", "eta_cmp")
-#: A suction state to compare two models at (0 degC evaporation).
-PROBE = SuctionState(273.15)
+EFFICIENCIES = ("eta_v", "eta_ov", "f_loss")
 FAMILIES = {
     AirSourceHeatPump: ({}, "ISO 5151", "cooling"),
     GroundSourceHeatPump: (GROUND, "ISO 13256-1", "cooling"),
@@ -82,25 +80,25 @@ def test_reference_state_closes_cycle_and_both_heat_exchangers(cls):
     hp = build(cls)
     state = hp.reference_state
     cond = state.condition
-    # Rebuild the duty from the model's own (final) efficiencies at rps_rated:
-    # this must reproduce hp_capacity and m_dot_ref_rated.
+    # The three quantities of the reference state are the model's maps at rps_rated.
     T_evap_K, T_cond_K = state.T_evap_sat_C + 273.15, state.T_cond_sat_C + 273.15
     P_evap = CP.PropsSI("P", "T", T_evap_K, "Q", 1, hp.ref)
     P_cond = CP.PropsSI("P", "T", T_cond_K, "Q", 0, hp.ref)
     assert state.pressure_ratio == pytest.approx(P_cond / P_evap, rel=1e-6)
     pr, rps = state.pressure_ratio, hp.rps_rated
-    # The state the default maps read: the reference cycle's evaporating temperature.
-    suction = SuctionState(T_evap_K)
-    defaults = default_efficiencies()
+    # The maps are read at the reference cycle's evaporating temperature.
+    maps = hp.compressor_scale.evaluate(pr, rps, T_evap_K)
+    assert hp.compressor_scale is IDENTITY_SCALE
     for name in EFFICIENCIES:
-        assert getattr(state, name) == pytest.approx(getattr(hp, name)(pr, rps, suction), rel=1e-6)
-        assert getattr(hp, name)(pr, rps, suction) == defaults[name](pr, rps, suction)
+        assert getattr(state, name) == pytest.approx(getattr(maps, name), rel=1e-6)
     # Energy balance of each heat exchanger at rated UA and reference flow.
     heating = cond.mode == "heating"
     evap_side, cond_side = (cond.source, cond.load) if heating else (cond.load, cond.source)
     assert state.Q_evap == pytest.approx(evap_side.conductance * (evap_side.T_in_C - state.T_evap_sat_C))
     assert state.Q_cond == pytest.approx(cond_side.conductance * (state.T_cond_sat_C - cond_side.T_in_C))
     assert state.Q_cond - state.Q_evap == pytest.approx(state.E_cmp_ref)
+    # The electrical input is the gas's enthalpy rise and the shell loss.
+    assert state.E_cmp_ref == pytest.approx((1.0 - state.f_loss) * state.E_cmp)
 
 
 def test_model_cycle_at_reference_saturation_reproduces_rated_speed_and_mass_flow():
@@ -144,11 +142,8 @@ def test_explicit_inputs_override_solved_values(cls):
     hp = build(cls, V_cmp_ref=8e-5, rps_rated=55.0, m_dot_ref_rated=0.03)
     assert (hp.V_cmp_ref, hp.rps_rated, hp.m_dot_ref_rated) == (8e-5, 55.0, 0.03)
     assert hp.reference_state is None  # nothing left to solve
-    # The default models are the default maps, whatever speed the caller gave.
-    defaults = default_efficiencies()
-    for name in EFFICIENCIES:
-        assert getattr(hp, name) == defaults[name]
-        assert getattr(hp, name)(3.0, 40.0, PROBE) == defaults[name](3.0, 40.0, PROBE)
+    # The maps are the default maps, whatever speed the caller gave.
+    assert hp.compressor_scale is IDENTITY_SCALE
 
     only_speed = build(cls, rps_rated=55.0)
     assert only_speed.rps_rated == 55.0 and not only_speed.reference_state.rps_rated_solved
@@ -166,13 +161,13 @@ def test_both_explicit_skips_the_solver(monkeypatch):
 
 @pytest.mark.parametrize("cls", ALL)
 def test_explicit_rated_speed_keeps_former_results(cls):
-    # Former behaviour: rps_rated fixed, the default models built from it.
+    # Former behaviour: rps_rated fixed, the default maps used as they are (the identity scale given or not).
     fixed = 60.0 if cls in (AirSourceHeatPump, GroundSourceHeatPump) else 40.0
-    legacy = dict(**default_efficiencies(), rps_rated=fixed)
+    legacy = dict(compressor_scale=CompressorMapScale(), rps_rated=fixed)
     # The fixed speed is below the default boilers' rated speed (57 rev/s for the
     # R290 air-source unit; 90 for the R134a one this was written for), so the
     # derived ceiling (2 x 40) could not deliver hp_capacity; this test is about
-    # the efficiency factories, so keep the former speed bound.
+    # the compressor maps, so keep the former speed bound.
     new = build(cls, rps_rated=fixed, rps_max=150.0)
     old = build(cls, **legacy, rps_max=150.0)
     if cls is AirSourceHeatPump:
@@ -192,7 +187,7 @@ def test_explicit_rated_speed_keeps_former_results(cls):
 
 def test_unreachable_rated_capacity_fails_instead_of_clamping():
     with pytest.raises(ReferenceStateError) as excinfo:
-        AirSourceHeatPumpBoiler(V_cmp_ref=1e-5, eta_cmp_isen=0.7, eta_cmp_vol=0.9, eta_cmp=0.9)
+        AirSourceHeatPumpBoiler(V_cmp_ref=1e-5)
     assert isinstance(excinfo.value, ValueError)
     assert excinfo.value.reason == REFERENCE_CAPACITY_INCONSISTENT
     assert str(excinfo.value).startswith(REFERENCE_CAPACITY_INCONSISTENT)
@@ -237,17 +232,12 @@ def test_reference_state_is_cached_per_identical_machine():
     assert c.reference_state is not a.reference_state
 
 
-def test_custom_efficiency_callables_remain_supported():
-    seen = []
-
-    def eta_vol(pr, rps):
-        seen.append(rps)
-        return 0.9 - 0.01 * pr
-
-    hp = AirSourceHeatPumpBoiler(eta_cmp_vol=eta_vol, eta_cmp_isen=lambda pr: 0.7, eta_cmp=0.9)
-    assert hp.eta_cmp_vol is eta_vol and hp.eta_cmp == 0.9
-    assert all(hp.rps_min <= r <= hp.rps_max for r in seen)  # never evaluated outside the envelope
+def test_a_scaled_compressor_is_rated_on_its_scaled_maps():
+    hp = AirSourceHeatPumpBoiler(compressor_scale=CompressorMapScale(k_v=0.9, k_ov=1.2))
     s = hp.reference_state
-    assert (s.eta_cmp_isen, s.eta_cmp) == (0.7, 0.9)
-    assert s.eta_cmp_vol == pytest.approx(0.9 - 0.01 * s.pressure_ratio)
+    maps = hp.compressor_scale.evaluate(s.pressure_ratio, hp.rps_rated, s.T_evap_sat_C + 273.15)
+    assert (s.eta_v, s.eta_ov, s.f_loss) == pytest.approx(tuple(maps), rel=1e-9)
+    # less flow per revolution: the same capacity needs a higher speed than the default machine's
+    assert hp.rps_rated > AirSourceHeatPumpBoiler().rps_rated
+    assert s is not AirSourceHeatPumpBoiler().reference_state
     assert math.isfinite(hp.rps_rated)

@@ -1,29 +1,40 @@
-"""Compressor efficiency models: the default maps and the rules every efficiency obeys.
+"""Compressor efficiency: the three quantities, the default maps and the scale factors on them.
 
-A heat-pump model evaluates three compressor quantities at each cycle state:
+A heat-pump model describes its compressor by three quantities, each defined
+from the states and flows around the compressor:
 
-``eta_cmp_isen``
-    Isentropic efficiency -- the loss that reaches the gas. It sets the
-    discharge enthalpy and so the condenser duty and the discharge temperature.
-``eta_cmp_vol``
-    Volumetric efficiency -- the delivered fraction of the swept volume. It
-    sets the mass flow.
-``eta_cmp``
-    The loss that never reaches the gas. It sets the electrical input
-    ``E_cmp = m_dot (h_2 - h_1) / eta_cmp``, the power at the **inverter
-    input** (grid side); the drive is not modelled apart from the compressor.
+``eta_v`` -- volumetric efficiency
+    ``eta_v = m_dot / (rho_1 V N)``: the delivered fraction of the swept
+    volume. It sets the mass flow.
+``eta_ov`` -- overall efficiency
+    ``eta_ov = m_dot (h_2s - h_1) / E_cmp``: the isentropic enthalpy rise of
+    the flow over the electrical input at the **inverter input** (grid side;
+    the drive is not modelled apart from the compressor). It sets the power.
+``f_loss`` -- heat-loss share
+    ``f_loss = Q_cmp_loss / E_cmp``: the share of the electrical input that
+    leaves the compressor as heat instead of reaching the gas.
+
+The cycle closes the compressor with these three alone (#274)::
+
+    m_dot      = rho_1 V N eta_v
+    E_cmp      = m_dot (h_2s - h_1) / eta_ov
+    Q_cmp_loss = f_loss E_cmp
+    h_2        = h_1 + (E_cmp - Q_cmp_loss) / m_dot
+
+so the discharge enthalpy follows from the energy balance and has no
+efficiency of its own (:func:`discharge_enthalpy`). No isentropic or
+electromechanical efficiency is defined: with heat leaving the shell, the
+irreversibility of the compression cannot be told apart from the mechanical
+and electrical losses by what is measured outside the compressor. ``h_2`` may
+lie below ``h_2s`` when the heat loss is large (``f_loss > 1 - eta_ov``).
 
 Default maps
 ------------
 Three maps of one compressor, fitted to the 134 measured points of a 46 cm3
 R290 scroll (Ossorio's thesis, Appendix 1; the same tests as Compressor A of
 Ossorio & Navarro-Peris 2023) with the electrical input as compressor plus
-inverter (#217, #218)::
-
-    eta_v  = m_dot / (rho_1 V N)
-    eta_ov = m_dot (h_2s - h_1) / W
-    f_loss = 1 - m_dot (h_2 - h_1) / W
-
+inverter (#217, #218), where each quantity is computed from the measured
+states as defined above (``h_2`` from the measured discharge temperature).
 Each is a polynomial in the pressure ratio ``PR``, the speed ``N`` in rev/s
 and, for ``eta_v`` and ``eta_ov``, the evaporating saturation temperature
 ``T_e`` in degrees C, both as they are (#247)::
@@ -35,62 +46,60 @@ and, for ``eta_v`` and ``eta_ov``, the evaporating saturation temperature
 ``eta_ov`` is cubic in ``ln PR`` because the measured efficiency rises steeply
 at low pressure ratios and falls slowly at high ones; ``eta_v`` and ``f_loss``
 need no logarithm. Which basis a map uses is recorded with its coefficients
-(``MAP_TERMS``).
+(``MAP_TERMS``). The evaporating temperature is there because the measured
+``eta_ov`` and ``eta_v`` differ at one pressure ratio and speed: at PR 3 and
+70 rev/s the map's ``eta_ov`` rises from 0.62 to 0.69 between T_e = -10 and
+15 degrees C. ``f_loss`` does not (a T_e term leaves its error unchanged). The
+same maps serve every refrigerant and every machine. The fit, its data and its
+scores are archived in ``validation/coefficients/<COEFFICIENT_VERSION>/``
+(README there); the constants between the ``GENERATED`` markers below are
+emitted from that archive by ``validation/compressor_maps/ossorio_te/emit.py``.
 
-The package's quantities follow as ::
+Scale factors
+-------------
+A model does not take efficiencies of its own: the maps are the same for
+every machine, and a target machine is followed by scaling them
+(:class:`CompressorMapScale`, constructor argument ``compressor_scale``). The
+level factors scale each quantity; the shape factors move and stretch the
+``eta_ov`` map about its peak::
 
-    eta_cmp_vol  = eta_v
-    eta_cmp      = 1 - f_loss
-    eta_cmp_isen = eta_ov / (1 - f_loss)
+    eta_v'        = k_v eta_v(PR, N, T_e)
+    f_loss'       = k_f f_loss(PR, N)
+    1/eta_ov' - 1 = k_ov (1/eta_ov(PR~, N~, T_e) - 1)
+    N~  = N* + (N - N* - delta_N) / w_N
+    PR~ = PR* ((PR - delta_r) / PR*) ** (1 / w_r)
 
-so ``eta_cmp_isen * eta_cmp = eta_ov``. The evaporating temperature is there
-because the measured ``eta_ov`` and ``eta_v`` differ at one pressure ratio and
-speed: at PR 3 and 70 rev/s the map's ``eta_ov`` rises from 0.62 to 0.69 between
-T_e = -10 and 15 degrees C. ``f_loss`` does not (a T_e term leaves its error
-unchanged). The same maps serve every refrigerant: a target machine is
-followed by calibrating the maps, not by refrigerant-specific forms. The fit,
-its data and its scores are archived in
-``validation/coefficients/<COEFFICIENT_VERSION>/`` (README there); the
-constants between the ``GENERATED`` markers below are emitted from that
-archive by ``validation/compressor_maps/ossorio_te/emit.py``.
+with ``N* = 70 rev/s`` and ``PR* = 3.79``, the peak of the default ``eta_ov``
+map (rounded; :data:`ETA_OV_PEAK_RPS`, :data:`ETA_OV_PEAK_PR`). The peak moves
+by ``delta_N`` in speed and by ``delta_r`` in pressure ratio (either may be
+negative); ``w_N`` and ``w_r`` stretch the map about the moved peak (``w > 1``
+wider). ``w_r`` stretches the ratio to the peak, which is a uniform stretch
+in ``ln PR``, the coordinate of the ``eta_ov`` map. The defaults (all level
+factors 1, shifts 0, widths 1) give the maps as they are.
 
-Outside their data the maps are followed as they are -- nothing is held,
-clamped or refused there; the range rule below is the only bound.
-
-Call forms
-----------
-An efficiency is a scalar or a callable (:func:`_eval_eff`):
-
-* ``model(PR, rps, state)`` for a model that declares ``needs_state = True``
-  -- the defaults. ``state`` is the :class:`SuctionState` of the cycle;
-  calling such a model without it raises :class:`SuctionStateRequired`.
-* ``model(PR, rps)`` or ``model(PR)`` -- how a caller supplies their own.
-
-``PR`` is the pressure ratio and ``rps`` the shaft speed in rev/s.
+Outside their data the maps are followed as they are -- nothing is held or
+clamped there; the range rule below is the only bound.
 
 Rules
 -----
-* Range: every evaluated efficiency satisfies ``0 < eta <= 1``
-  (:func:`_eval_eff`). A value above one is set to one; a nonpositive or
-  nonfinite value makes the operating point infeasible
-  (:class:`InvalidCompressorEfficiency`).
-* Data domain: the defaults carry the domain of their fitting data
-  (:class:`MapDomain`, attribute ``validity_domain``): the speeds 30-110 rev/s
-  and the convex (PR, T_e) hull of the measured points. It feeds the
-  ``efficiency_extrapolated`` flag of a result and nothing else
-  (:func:`efficiency_extrapolated`).
+* Range (:func:`check_efficiencies`): ``eta_v > 0`` (finite, no upper bound),
+  ``0 < eta_ov <= 1`` and ``0 <= f_loss < 1``. A value outside makes the
+  operating point infeasible (:class:`InvalidCompressorEfficiency`); nothing
+  is clipped.
+* Data domain: the maps carry the domain of their fitting data
+  (:class:`MapDomain`): the speeds 30-110 rev/s and the convex (PR, T_e) hull
+  of the measured points. It feeds the ``efficiency_extrapolated`` flag of a
+  result and nothing else (:meth:`CompressorMapScale.extrapolated`); the
+  ``eta_ov`` map is checked at its transformed coordinates.
 """
 
 from __future__ import annotations
 
-import inspect
 import math
-import weakref
 from collections.abc import Callable
-from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from functools import wraps
-from typing import Any, TypeVar, cast
+from typing import Any, NamedTuple, TypeVar, cast
 
 # --- BEGIN GENERATED Ossorio map coefficients ---
 # Emitted by ``python -m validation.compressor_maps.ossorio_te.emit`` from
@@ -146,23 +155,19 @@ MAP_DOMAIN: dict[str, Any] = {
 }
 # --- END GENERATED Ossorio map coefficients ---
 
-#: The quantities a default model evaluates, by the package's efficiency name.
-QUANTITIES = ("eta_cmp_isen", "eta_cmp_vol", "eta_cmp")
+#: The three quantities, in the order :class:`CompressorEfficiencies` holds them.
+QUANTITIES = ("eta_v", "eta_ov", "f_loss")
+
+#: Speed [rev/s] and pressure ratio of the peak of the default ``eta_ov`` map,
+#: rounded (the exact grid peak is PR 3.786, 70.04 rev/s, the same at every
+#: T_e because T_e enters the map as a plain additive term): the centre of the
+#: shape factors of :class:`CompressorMapScale`.
+ETA_OV_PEAK_RPS = 70.0
+ETA_OV_PEAK_PR = 3.79
 
 
-class SuctionStateRequired(TypeError):
-    """A state-dependent efficiency model was evaluated without the suction state."""
-
-
-@dataclass(frozen=True)
-class SuctionState:
-    """Cycle state handed to an efficiency model that declares ``needs_state``.
-
-    ``T_evap_K`` is the evaporating saturation temperature [K]. The pressure
-    ratio and the speed are passed beside it, as for every model.
-    """
-
-    T_evap_K: float
+class InvalidCompressorEfficiency(ValueError):
+    """An evaluated compressor quantity lies outside its range, or a map has no value at the point."""
 
 
 @dataclass(frozen=True)
@@ -265,96 +270,229 @@ def _dot(coefficients: tuple[float, ...], terms: tuple[float, ...]) -> float:
 
 
 def map_eta_v(pressure_ratio: float, rps: float, T_evap_C: float) -> float:
-    """Volumetric efficiency of the default map (T_e evaporating saturation temperature [C])."""
+    """Volumetric efficiency ``m_dot / (rho_1 V N)`` of the default map (T_e evaporating saturation temperature [C])."""
     return _dot(MAP_COEFFICIENTS["eta_v"], (*_terms("eta_v", pressure_ratio, rps), T_evap_C))
 
 
 def map_eta_ov(pressure_ratio: float, rps: float, T_evap_C: float) -> float:
-    """Overall efficiency ``m_dot (h_2s - h_1) / W`` of the default map, W the compressor + inverter input."""
+    """Overall efficiency ``m_dot (h_2s - h_1) / E_cmp`` of the default map, E_cmp the compressor + inverter input."""
     return _dot(MAP_COEFFICIENTS["eta_ov"], (*_terms("eta_ov", pressure_ratio, rps), T_evap_C))
 
 
 def map_f_loss(pressure_ratio: float, rps: float) -> float:
-    """Share of the electrical input that does not reach the gas, of the default map."""
+    """Heat-loss share ``Q_cmp_loss / E_cmp`` of the default map."""
     return _dot(MAP_COEFFICIENTS["f_loss"], _terms("f_loss", pressure_ratio, rps))
 
 
-class MapEfficiency:
-    """One of the package's three quantities from the default maps.
+class CompressorEfficiencies(NamedTuple):
+    """The three compressor quantities at one operating point (:data:`QUANTITIES`)."""
 
-    All three declare ``needs_state`` and are called ``model(PR, rps, state)``
-    with the :class:`SuctionState` of the cycle; calling one without it raises
-    :class:`SuctionStateRequired`. ``eta_cmp`` does not use the state (its map
-    has no T_e term) but takes it for the one call form of the defaults.
+    eta_v: float
+    eta_ov: float
+    f_loss: float
+
+
+def check_efficiencies(eta_v: float, eta_ov: float, f_loss: float) -> CompressorEfficiencies:
+    """The three quantities if each lies in its range, else :class:`InvalidCompressorEfficiency`.
+
+    * ``eta_v > 0`` and finite, with no upper bound: it is a measured ratio,
+      ``m_dot / (rho_1 V N)`` with ``rho_1`` at the suction port, and the
+      measured points of the default map reach 1.01 at a low pressure ratio and
+      a warm evaporator (the map 1.018), so a value above one is an operating
+      point, not an error.
+    * ``0 < eta_ov <= 1``: no flow is compressed for nothing, and the hermetic
+      compressors the maps describe take at least the isentropic work; a
+      value above one is a map or scale outside what the model represents.
+    * ``0 <= f_loss < 1``: zero is an adiabatic compressor; a negative share
+      would be heat gained through the shell, which runs hotter than its
+      surroundings, and a share of one or more leaves nothing for the gas.
+    """
+    if not (math.isfinite(eta_v) and eta_v > 0.0):
+        raise InvalidCompressorEfficiency(f"eta_v must be finite and positive, got {eta_v!r}")
+    if not (math.isfinite(eta_ov) and 0.0 < eta_ov <= 1.0):
+        raise InvalidCompressorEfficiency(f"eta_ov must lie in (0, 1], got {eta_ov!r}")
+    if not (math.isfinite(f_loss) and 0.0 <= f_loss < 1.0):
+        raise InvalidCompressorEfficiency(f"f_loss must lie in [0, 1), got {f_loss!r}")
+    return CompressorEfficiencies(eta_v, eta_ov, f_loss)
+
+
+def discharge_enthalpy(h_suction: float, h_isentropic: float, eta_ov: float, f_loss: float) -> float:
+    """Discharge enthalpy ``h_2 = h_1 + (E_cmp - Q_cmp_loss) / m_dot`` [J/kg].
+
+    With ``E_cmp = m_dot (h_2s - h_1) / eta_ov`` and ``Q_cmp_loss = f_loss
+    E_cmp`` this is ``h_1 + (1 - f_loss) (h_2s - h_1) / eta_ov``; it lies below
+    ``h_2s`` when ``f_loss > 1 - eta_ov``.
+    """
+    return h_suction + (1.0 - f_loss) * (h_isentropic - h_suction) / eta_ov
+
+
+def compressor_power(m_dot: float, h_suction: float, h_isentropic: float, eta_ov: float) -> float:
+    """Electrical input ``E_cmp = m_dot (h_2s - h_1) / eta_ov`` [W]."""
+    return m_dot * (h_isentropic - h_suction) / eta_ov
+
+
+def restate_compressor_loss(result: dict[str, Any], power_key: str = "E_cmp [W]") -> None:
+    """Set ``Q_cmp_loss [W]`` of a result row to ``f_loss [-]`` times its compressor input, in place.
+
+    For a row whose compressor input has been averaged after the cycle was
+    solved (on/off cycling, frost and defrost): the shell loss is reported as
+    the heat-loss share of the input the row reports. A row without the two
+    keys, or with a non-finite share (an off row), is left as it is.
+    """
+    if "Q_cmp_loss [W]" not in result:
+        return
+    share = result.get("f_loss [-]")
+    power = result.get(power_key)
+    if isinstance(share, (int, float)) and isinstance(power, (int, float)) and math.isfinite(share):
+        result["Q_cmp_loss [W]"] = float(share) * float(power)
+
+
+_SCALE_FIELDS = ("k_v", "k_ov", "k_f", "delta_N", "w_N", "delta_r", "w_r")
+
+
+@dataclass(frozen=True)
+class CompressorMapScale:
+    """Scale factors on the default compressor maps -- the only way to change a model's compressor.
+
+    ``k_v``, ``k_ov`` and ``k_f`` scale the level of ``eta_v``, ``eta_ov`` and
+    ``f_loss``; ``delta_N`` [rev/s] and ``delta_r`` [-] move the peak of the
+    ``eta_ov`` map (either may be negative) and ``w_N`` and ``w_r`` stretch it
+    about the moved peak (see the module docstring for the formulas). The
+    defaults give the maps as they are. ``k_v``, ``k_ov``, ``w_N`` and ``w_r``
+    must be positive and ``k_f`` nonnegative (``ValueError`` otherwise); a
+    factor that puts a quantity outside its range at an operating point makes
+    that point infeasible (:func:`check_efficiencies`).
     """
 
-    def __init__(self, quantity: str) -> None:
-        if quantity not in QUANTITIES:
-            raise ValueError(f"quantity must be one of {QUANTITIES}, got {quantity!r}")
-        self.quantity = quantity
-        self.needs_state = True
+    k_v: float = 1.0
+    k_ov: float = 1.0
+    k_f: float = 1.0
+    delta_N: float = 0.0
+    w_N: float = 1.0
+    delta_r: float = 0.0
+    w_r: float = 1.0
+
+    def __post_init__(self) -> None:
+        for name in _SCALE_FIELDS:
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise TypeError(f"{name} must be a real number, got {value!r}")
+            value = float(value)
+            if not math.isfinite(value):
+                raise ValueError(f"{name} must be finite, got {value!r}")
+            object.__setattr__(self, name, value)
+        for name in ("k_v", "k_ov", "w_N", "w_r"):
+            if not getattr(self, name) > 0.0:
+                raise ValueError(f"{name} must be positive, got {getattr(self, name)!r}")
+        if not self.k_f >= 0.0:
+            raise ValueError(f"k_f must be nonnegative, got {self.k_f!r}")
 
     @property
-    def validity_domain(self) -> MapDomain:
-        return DOMAIN
+    def is_identity(self) -> bool:
+        """Whether the scale leaves the default maps as they are."""
+        return self == CompressorMapScale()
 
-    def __call__(self, pressure_ratio: float, rps: float, state: SuctionState | None = None) -> float:
-        if state is None:
-            raise SuctionStateRequired(
-                f"the default {self.quantity} map needs the suction state: "
-                "call it as model(PR, rps, SuctionState(T_evap_K)) (see tmhp.compressor_efficiency.SuctionState)"
-            )
-        if self.quantity == "eta_cmp":
-            return 1.0 - map_f_loss(pressure_ratio, rps)
-        T_evap_C = state.T_evap_K - 273.15
-        if self.quantity == "eta_cmp_vol":
-            return map_eta_v(pressure_ratio, rps, T_evap_C)
-        eta_em = 1.0 - map_f_loss(pressure_ratio, rps)
-        if not eta_em > 0.0:
-            raise InvalidCompressorEfficiency(f"map loss share {1.0 - eta_em!r} leaves no input for the gas")
-        return map_eta_ov(pressure_ratio, rps, T_evap_C) / eta_em
+    def as_dict(self) -> dict[str, float]:
+        """The seven factors by name."""
+        return {f.name: getattr(self, f.name) for f in fields(self)}
 
-    def __eq__(self, other: object) -> bool:
-        return isinstance(other, MapEfficiency) and other.quantity == self.quantity
+    def eta_ov_coordinates(self, pressure_ratio: float, rps: float) -> tuple[float, float]:
+        """``(PR~, N~)``: where the default ``eta_ov`` map is read for the point ``(PR, N)``.
 
-    def __hash__(self) -> int:
-        return hash((MapEfficiency, self.quantity))
+        Raises :class:`InvalidCompressorEfficiency` when ``PR - delta_r <= 0``.
+        """
+        if self.delta_N == 0.0 and self.w_N == 1.0:
+            rps_map = rps
+        else:
+            rps_map = ETA_OV_PEAK_RPS + (rps - ETA_OV_PEAK_RPS - self.delta_N) / self.w_N
+        if self.delta_r == 0.0 and self.w_r == 1.0:
+            pr_map = pressure_ratio
+        else:
+            shifted = pressure_ratio - self.delta_r
+            if not (math.isfinite(shifted) and shifted > 0.0):
+                raise InvalidCompressorEfficiency(
+                    f"pressure ratio {pressure_ratio!r} minus delta_r {self.delta_r!r} is not positive"
+                )
+            pr_map = ETA_OV_PEAK_PR * (shifted / ETA_OV_PEAK_PR) ** (1.0 / self.w_r)
+        return pr_map, rps_map
 
-    def __repr__(self) -> str:
-        return f"MapEfficiency({self.quantity!r}, {COEFFICIENT_VERSION})"
+    def eta_v(self, pressure_ratio: float, rps: float, T_evap_C: float) -> float:
+        """Scaled volumetric efficiency (no range check)."""
+        value = map_eta_v(pressure_ratio, rps, T_evap_C)
+        return value if self.k_v == 1.0 else self.k_v * value
+
+    def eta_ov(self, pressure_ratio: float, rps: float, T_evap_C: float) -> float:
+        """Scaled overall efficiency (no range check)."""
+        pr_map, rps_map = self.eta_ov_coordinates(pressure_ratio, rps)
+        value = map_eta_ov(pr_map, rps_map, T_evap_C)
+        if self.k_ov == 1.0 or not value > 0.0:
+            return value
+        # 1/eta' - 1 = k (1/eta - 1), written without the reciprocals
+        return value / (value + self.k_ov * (1.0 - value))
+
+    def f_loss(self, pressure_ratio: float, rps: float) -> float:
+        """Scaled heat-loss share (no range check)."""
+        value = map_f_loss(pressure_ratio, rps)
+        return value if self.k_f == 1.0 else self.k_f * value
+
+    def evaluate(self, pressure_ratio: float, rps: float, T_evap_K: float) -> CompressorEfficiencies:
+        """The three quantities at ``(PR, N, T_e)``, range-checked (:func:`check_efficiencies`)."""
+        T_evap_C = T_evap_K - 273.15
+        return check_efficiencies(
+            self.eta_v(pressure_ratio, rps, T_evap_C),
+            self.eta_ov(pressure_ratio, rps, T_evap_C),
+            self.f_loss(pressure_ratio, rps),
+        )
+
+    def extrapolated(self, pressure_ratio: float, rps: float, T_evap_C: float | None = None, rtol: float = 0.0) -> bool:
+        """Whether any of the three maps is read outside its fitting data at ``(PR, N[, T_e])``.
+
+        ``eta_v`` and ``f_loss`` are read at the point itself, ``eta_ov`` at its
+        transformed coordinates (:meth:`eta_ov_coordinates`). Without
+        ``T_evap_C`` only the speed range is checked. ``rtol`` accepts a point
+        that far outside, relatively.
+        """
+        if not DOMAIN.contains(pressure_ratio, rps, T_evap_C, rtol=rtol):
+            return True
+        try:
+            pr_map, rps_map = self.eta_ov_coordinates(pressure_ratio, rps)
+        except InvalidCompressorEfficiency:
+            return True
+        if (pr_map, rps_map) == (pressure_ratio, rps):
+            return False
+        return not DOMAIN.contains(pr_map, rps_map, T_evap_C, rtol=rtol)
 
 
-def default_efficiencies() -> dict[str, Callable]:
-    """The three default efficiency models (the maps are the same for every machine)."""
-    return {quantity: MapEfficiency(quantity) for quantity in QUANTITIES}
+#: The default maps as they are.
+IDENTITY_SCALE = CompressorMapScale()
+
+
+def resolve_scale(scale: CompressorMapScale | None) -> CompressorMapScale:
+    """``scale``, or the identity for ``None``; ``TypeError`` for anything else, a subclass included."""
+    if scale is None:
+        return IDENTITY_SCALE
+    # exactly the class: a subclass could replace the maps, which no model takes (#274)
+    if type(scale) is not CompressorMapScale:
+        raise TypeError(f"compressor_scale must be a CompressorMapScale or None, got {type(scale).__name__}")
+    return scale
 
 
 def efficiency_extrapolated(
-    model: float | Callable, pressure_ratio: float, rps: float, T_evap_C: float | None = None
+    scale: CompressorMapScale | None, pressure_ratio: float, rps: float, T_evap_C: float | None = None
 ) -> bool:
-    """Whether ``model`` is evaluated outside its fitting data at (PR, N[, T_e]).
+    """Whether the (scaled) maps are evaluated outside their fitting data at (PR, N[, T_e]).
 
-    True only for a model that carries a :class:`MapDomain` as its
-    ``validity_domain`` (the defaults here) and a point outside it; scalars and
-    user callables without one give False. Without ``T_evap_C`` only the speed
-    range is checked. For a result row use ``PR = P_ref_cmp_out / P_ref_cmp_in``,
-    ``N = cmp_rpm / 60`` and ``T_e = T_ref_evap_sat``.
+    For a result row use ``PR = P_ref_cmp_out / P_ref_cmp_in``, ``N = cmp_rpm /
+    60`` and ``T_e = T_ref_evap_sat``.
     """
-    domain = getattr(model, "validity_domain", None)
-    if not isinstance(domain, MapDomain):
-        return False
-    return not domain.contains(pressure_ratio, rps, T_evap_C)
-
-
-class InvalidCompressorEfficiency(ValueError):
-    """The evaluated efficiency is nonpositive or nonfinite."""
+    return resolve_scale(scale).extrapolated(pressure_ratio, rps, T_evap_C)
 
 
 _F = TypeVar("_F", bound=Callable)
 
 
 def reject_invalid_efficiency(function: _F) -> _F:
-    """Return an infeasible state for nonpositive or nonfinite efficiencies."""
+    """Return an infeasible state (``None``) where a compressor quantity is out of range."""
 
     @wraps(function)
     def wrapped(*args, **kwargs):
@@ -364,90 +502,3 @@ def reject_invalid_efficiency(function: _F) -> _F:
             return None
 
     return cast(_F, wrapped)
-
-
-# Whether a model is ``model(PR, rps)`` or ``model(PR)`` belongs to the model,
-# not to the call, and ``inspect.signature`` costs about ten times a small
-# model (a polynomial) it guards; a cycle evaluation asks for some twenty
-# efficiencies.
-# The answer is decided once per model and kept in a weak-key dictionary: an
-# entry goes when its model is collected, and reassigning ``eta_cmp_*`` brings
-# a new key. The dictionary finds keys by equality, so each entry also records
-# the identity of the object it was decided for, and an answer is used only for
-# that object: two models that compare equal (a user ``__eq__``) keep their own
-# call forms. The recorded identity cannot be taken over by a new object while
-# its key is alive, and the entry dies with the key. A model that cannot be a
-# weak key (a ``__slots__`` instance without ``__weakref__``, an unhashable
-# one, one whose hash or equality raises) is inspected on every call, as before.
-
-#: model -> (``id`` of the model the answer was decided for, whether it is
-#: called as ``model(PR, rps)`` -- else ``model(PR)``).
-_TAKES_SPEED: weakref.WeakKeyDictionary[Callable, tuple[int, bool]] = weakref.WeakKeyDictionary()
-
-
-def _takes_speed(model: Callable) -> bool:
-    """Whether ``model`` binds ``(PR, rps)``; else it must bind ``(PR)`` (TypeError otherwise)."""
-    try:
-        entry = _TAKES_SPEED.get(model)
-    except Exception:  # not hashable, not weakly referenceable, or a hash / equality that raises
-        entry = None
-    else:
-        if entry is not None and entry[0] == id(model):
-            return entry[1]
-    signature = inspect.signature(model)
-    try:
-        signature.bind(1.0, 1.0)
-    except TypeError:
-        signature.bind(1.0)
-        takes_speed = False
-    else:
-        takes_speed = True
-    if entry is None:  # an equal key of another object keeps its own entry
-        with suppress(Exception):
-            _TAKES_SPEED.setdefault(model, (id(model), takes_speed))
-    return takes_speed
-
-
-def needs_state(model: object) -> bool:
-    """Whether ``model`` declares that it is called ``model(PR, rps, state)`` (attribute ``needs_state``)."""
-    return callable(model) and getattr(model, "needs_state", False) is True
-
-
-def _eval_eff(model: float | Callable, PR: float, rps: float, state: SuctionState | None = None) -> float:
-    """Evaluate a scalar or a callable efficiency model and enforce 0 < eta <= 1.
-
-    Call forms: a model that declares ``needs_state = True`` is called
-    ``model(PR, rps, state)`` with the :class:`SuctionState` of the cycle
-    (:class:`SuctionStateRequired` when the caller has none); otherwise
-    ``model(PR, rps)`` or ``model(PR)`` -- the public way to supply one's own
-    efficiency. Inspect argument binding rather than catching a TypeError
-    raised inside a model; the answer is kept per model (:func:`_takes_speed`).
-    """
-    if not callable(model):
-        value = float(model)
-    elif needs_state(model):
-        if state is None:
-            raise SuctionStateRequired(f"{model!r} needs the suction state; the caller passed none")
-        value = float(model(PR, rps, state))
-    elif _takes_speed(model):
-        value = float(model(PR, rps))
-    else:
-        value = float(model(PR))
-    if not math.isfinite(value) or value <= 0:
-        # No compressor delivers flow or a discharge state with eta <= 0: the
-        # point is infeasible, not a lossless or reversed machine.
-        raise InvalidCompressorEfficiency("Compressor efficiencies must be finite and positive")
-    # Above one: set to one rather than reject. eta_is > 1 puts the discharge
-    # below the isentropic enthalpy (second law), eta_em > 1 gives the gas more
-    # enthalpy than the electrical input (first law), and eta_v > 1 delivers
-    # more than the swept volume, which an adiabatic positive-displacement
-    # machine without ram charging cannot. One is the bound each quantity
-    # approaches, so the nearest admissible value of an overshoot is the bound
-    # itself. The rule is kept for the models a caller supplies (a fitted
-    # polynomial overshoots by its fit noise where a loss vanishes), and it
-    # still acts on the default volumetric map, which passes one at a low
-    # pressure ratio and a warm evaporator (1.015 at PR 1.5, 70 rev/s and
-    # T_e = 25 degC; the measured points there reach 1.01). Rejecting instead
-    # would punch infeasible holes into ordinary low-lift operation and break
-    # the monotone speed bracket.
-    return 1.0 if value > 1.0 else value

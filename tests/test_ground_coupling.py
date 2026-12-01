@@ -29,6 +29,7 @@ from tmhp.source_fluid import SourceFluid  # noqa: E402
 WATER_AS_RECORDED = SourceFluid("water", 0.0, rho_w, c_w, mu_w, k_w)
 from tmhp.ground_coupling import AggregateGFunctionCoupler, GroundCoupler  # noqa: E402
 
+from ._compressor_double import CompressorDouble, build  # noqa: E402
 from ._ground_oracle import step_mean_superposition  # noqa: E402
 
 
@@ -228,7 +229,12 @@ def _historical_efficiency_plant():
     # defaults (UA 500 W/K, 24 L/min, 200 W pump); they are now capacity-scaled,
     # so the recorded machine is spelled out. It was recorded with the steady
     # borehole (resistance without heat capacity), now ``borehole_dynamics=False``.
-    return GroundSourceHeatPumpBoiler(
+    # The recorded compressor, in the quantities of #274: eta_v 0.95 - 0.05 PR, eta_ov 0.684, f_loss 0.145
+    # (until then eta_cmp_isen=0.80, eta_cmp_vol=0.95 - 0.05 PR, eta_cmp=0.855: the same compressor).
+    compressor = CompressorDouble(eta_v=lambda pr, rps, te: 0.95 - 0.05 * pr, eta_ov=0.684, f_loss=0.145)
+    return build(
+        GroundSourceHeatPumpBoiler,
+        compressor,
         ref="R410A",  # the default refrigerant when the plant was recorded (now R290)
         # The displacement of then, 42 cm3/rev per 9 kW: the R410A catalogue default (26.6 cm3/rev)
         # cannot deliver the rating point of this plant below 150 rev/s.
@@ -236,9 +242,6 @@ def _historical_efficiency_plant():
         borehole_dynamics=False,
         source_fluid=WATER_AS_RECORDED,  # the archived loop liquid (the default is now 25 % ethylene glycol)
         t_max_s=200 * 3600,
-        eta_cmp_isen=0.80,
-        eta_cmp_vol=lambda pr: 0.95 - 0.05 * pr,
-        eta_cmp=0.855,
         UA_tank_hx=500.0,
         m_dot_w_rated=0.0,  # the recorded tank coil had no circulating water
         UA_ground=500.0,
@@ -330,7 +333,7 @@ def test_analyze_dynamic_bhe_closes_source_cycle_and_ground_feedback(monkeypatch
         assert abs(Q_source - Q_hx) <= max(0.01, 1e-5 * Q_source)
         assert state["Q_ref_ground [W]"] == pytest.approx(Q_source, rel=1e-9, abs=1e-9)
         assert state["Q_ref_tank [W]"] == pytest.approx(
-            Q_source + state["E_cmp [W]"] * state["eta_cmp [-]"], rel=1e-9, abs=1e-9
+            Q_source + state["E_cmp [W]"] - state["Q_cmp_loss [W]"], rel=1e-9, abs=1e-9
         )
         assert state["Q_bhe [W]"] == pytest.approx(Q_source - state["E_pmp [W]"], rel=1e-9, abs=1e-9)
         # The row reports the step average: the running cycle times its run time.

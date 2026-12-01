@@ -4,11 +4,13 @@ Three figures, always drawn the same way so that results recorded in
 different issues can be compared at a glance:
 
 :func:`plot_compressor_map`
-    One efficiency over (pressure ratio, speed) at a few fixed evaporating
-    temperatures: row 1 *before*, row 2 *after*, one column per ``T_evap``.
+    One compressor quantity (``eta_ov``, ``eta_v`` or ``f_loss``) over
+    (pressure ratio, speed) at a few fixed evaporating temperatures: row 1
+    *before*, row 2 *after*, one column per ``T_evap``, each row the default
+    maps under a :class:`~tmhp.compressor_efficiency.CompressorMapScale`.
     Axis ranges and colour levels are fixed per quantity. Every heat-pump
     model also has it as a method (:class:`CompressorMapPlotMixin`), with its
-    own efficiencies as *after* and the default maps as *before*.
+    own scaled maps as *after* and the default maps as *before*.
 :func:`plot_calibration_stages`
     COP error after each calibration stage: RMSE of ``ln(COP_model /
     COP_catalogue)`` on the left, MAPE on the right; a line for the fit to all
@@ -47,11 +49,9 @@ import numpy as np
 
 from .compressor_efficiency import (
     DOMAIN,
-    QUANTITIES,
+    CompressorMapScale,
     InvalidCompressorEfficiency,
-    SuctionState,
-    _eval_eff,
-    default_efficiencies,
+    resolve_scale,
 )
 
 if TYPE_CHECKING:
@@ -232,63 +232,57 @@ def _apply_spec(ax: Axes, which: str, spec: AxisSpec) -> None:
     axis.set_major_formatter(_tick_formatter(spec[2], spec[0]))
 
 
-#: Quantities :func:`plot_compressor_map` can draw. ``eta_ov`` is the product
-#: ``eta_cmp_isen * eta_cmp`` (the overall efficiency the calibration scales);
-#: the others are the package's three efficiencies as the cycle evaluates them.
+#: Quantities :func:`plot_compressor_map` can draw: the three quantities of
+#: :mod:`tmhp.compressor_efficiency` as the cycle evaluates them.
 MAP_QUANTITIES: dict[str, _MapQuantity] = {
     "eta_ov": _MapQuantity("Overall efficiency", "η_ov", _levels(0.30, 0.85, 0.025), "Overall efficiency (%)"),
-    "eta_cmp_isen": _MapQuantity(
-        "Isentropic efficiency", "η_is", _levels(0.40, 1.00, 0.025), "Isentropic efficiency (%)"
-    ),
-    "eta_cmp_vol": _MapQuantity("Volumetric efficiency", "η_v", _levels(0.70, 1.00, 0.02), "Volumetric efficiency (%)"),
-    "eta_cmp": _MapQuantity(
-        "Electromechanical efficiency", "η_em", _levels(0.70, 1.00, 0.02), "Electromechanical efficiency (%)"
-    ),
+    "eta_v": _MapQuantity("Volumetric efficiency", "η_v", _levels(0.70, 1.04, 0.02), "Volumetric efficiency (%)"),
+    "f_loss": _MapQuantity("Heat-loss share", "f_loss", _levels(0.0, 0.40, 0.02), "Heat-loss share (%)"),
 }
 
 
-class _HasEfficiencies(Protocol):
-    eta_cmp_isen: float | Callable
-    eta_cmp_vol: float | Callable
-    eta_cmp: float | Callable
+class _HasCompressorScale(Protocol):
+    compressor_scale: CompressorMapScale
 
 
-EfficiencySource = Mapping[str, float | Callable] | _HasEfficiencies
+MapSource = CompressorMapScale | _HasCompressorScale
 
 
-def _efficiency_set(source: EfficiencySource | None) -> Mapping[str, float | Callable]:
-    """The three efficiencies of ``source``: a mapping keyed by :data:`QUANTITIES`, or a model with those attributes.
+def _scale_of(source: MapSource | None) -> CompressorMapScale:
+    """The scale of ``source``: a :class:`CompressorMapScale`, or a model with ``compressor_scale``.
 
-    ``None`` gives the default maps. Raises ``TypeError`` for anything that has
-    not all three.
+    ``None`` gives the default maps as they are. Raises ``TypeError`` for anything else.
     """
-    if source is None:
-        return default_efficiencies()
-    if isinstance(source, Mapping):
-        missing = [q for q in QUANTITIES if q not in source]
-        if missing:
-            raise TypeError(f"efficiency mapping lacks {missing}; it needs the keys {QUANTITIES}")
-        return {q: source[q] for q in QUANTITIES}
-    try:
-        return {q: getattr(source, q) for q in QUANTITIES}
-    except AttributeError as exc:
-        raise TypeError(f"{source!r} is neither a mapping of {QUANTITIES} nor a model with those attributes") from exc
+    if source is None or isinstance(source, CompressorMapScale):
+        return resolve_scale(source)
+    scale = getattr(source, "compressor_scale", None)
+    if not isinstance(scale, CompressorMapScale):
+        raise TypeError(f"{source!r} is neither a CompressorMapScale nor a model with a compressor_scale")
+    return scale
 
 
-def _efficiency_value(
-    eff: Mapping[str, float | Callable], quantity: str, pr: float, rps: float, state: SuctionState
-) -> float:
-    """``quantity`` at one point as the cycle evaluates it (above one set to one); NaN where it is infeasible."""
+def _efficiency_value(scale: CompressorMapScale, quantity: str, pr: float, rps: float, T_evap_C: float) -> float:
+    """``quantity`` at one point as the cycle evaluates it; NaN where it is outside its range.
+
+    The range is that quantity's own (:func:`tmhp.compressor_efficiency.check_efficiencies`).
+    """
     try:
         if quantity == "eta_ov":
-            return _eval_eff(eff["eta_cmp_isen"], pr, rps, state) * _eval_eff(eff["eta_cmp"], pr, rps, state)
-        return _eval_eff(eff[quantity], pr, rps, state)
+            value = scale.eta_ov(pr, rps, T_evap_C)
+            ok = 0.0 < value <= 1.0
+        elif quantity == "eta_v":
+            value = scale.eta_v(pr, rps, T_evap_C)
+            ok = value > 0.0
+        else:
+            value = scale.f_loss(pr, rps)
+            ok = 0.0 <= value < 1.0
     except InvalidCompressorEfficiency:
         return math.nan
+    return value if ok and math.isfinite(value) else math.nan
 
 
 def efficiency_grid(
-    efficiencies: EfficiencySource | None,
+    source: MapSource | None,
     quantity: str,
     pressure_ratio: Sequence[float] | np.ndarray,
     rps: Sequence[float] | np.ndarray,
@@ -297,22 +291,30 @@ def efficiency_grid(
     """``quantity`` on the grid ``rps`` x ``pressure_ratio`` at one evaporating temperature.
 
     Returns an array of shape ``(len(rps), len(pressure_ratio))``. Each value is
-    what the cycle would use (:func:`tmhp.compressor_efficiency._eval_eff`: a
-    value above one is set to one); an infeasible point (nonpositive or
-    nonfinite efficiency) is NaN. ``efficiencies`` is as for
+    what the cycle would use; a point where the quantity is outside its range
+    (an infeasible point) is NaN. ``source`` is as for
     :func:`plot_compressor_map`. Raises ``ValueError`` for an unknown quantity.
     """
     if quantity not in MAP_QUANTITIES:
         raise ValueError(f"quantity must be one of {tuple(MAP_QUANTITIES)}, got {quantity!r}")
-    eff = _efficiency_set(efficiencies)
-    state = SuctionState(T_evap_C + 273.15)
+    scale = _scale_of(source)
     prs = np.asarray(pressure_ratio, dtype=float)
     ns = np.asarray(rps, dtype=float)
     out = np.empty((ns.size, prs.size))
     for j, n in enumerate(ns):
         for i, pr in enumerate(prs):
-            out[j, i] = _efficiency_value(eff, quantity, float(pr), float(n), state)
+            out[j, i] = _efficiency_value(scale, quantity, float(pr), float(n), float(T_evap_C))
     return out
+
+
+def _data_range(scale: CompressorMapScale, quantity: str, pr: float, rps: float, T_evap_C: float) -> bool:
+    """Whether the map of ``quantity`` is read inside its fitting data at the point (``eta_ov``: scaled coordinates)."""
+    if quantity == "eta_ov":
+        try:
+            pr, rps = scale.eta_ov_coordinates(pr, rps)
+        except InvalidCompressorEfficiency:
+            return False
+    return DOMAIN.contains(pr, rps, T_evap_C)
 
 
 @dataclass(frozen=True, eq=False)
@@ -558,8 +560,8 @@ def _map_legend(fig: Figure, *, has_range: bool, has_points: bool) -> None:
 
 @_in_figure_style
 def plot_compressor_map(
-    before: EfficiencySource | None,
-    after: EfficiencySource | None,
+    before: MapSource | None,
+    after: MapSource | None,
     *,
     T_evap_C: Sequence[float] = DEFAULT_T_EVAP_C,
     quantity: str = "eta_ov",
@@ -572,9 +574,9 @@ def plot_compressor_map(
 ) -> Figure:
     """Efficiency map before (row 1) and after (row 2), one column per evaporating temperature.
 
-    ``before`` and ``after`` are each a mapping of the three efficiencies
-    (``eta_cmp_isen``, ``eta_cmp_vol``, ``eta_cmp``), a heat-pump model (its
-    attributes of those names), or ``None`` for the default maps. ``quantity``
+    ``before`` and ``after`` are each a
+    :class:`~tmhp.compressor_efficiency.CompressorMapScale`, a heat-pump model
+    (its ``compressor_scale``), or ``None`` for the default maps as they are. ``quantity``
     is a key of :data:`MAP_QUANTITIES`; its colour levels are fixed, values
     beyond them take the end colours. Axes: pressure ratio ``r_p`` (linear,
     ``pr_range`` rounded out to whole numbers, a tick at each) and speed ``N`` [rev/s] (``rps_range``, with ticks at a
@@ -585,7 +587,8 @@ def plot_compressor_map(
     apart from the other row; no axis is shared, so every panel has its own
     tick labels. Drawn on every panel: the efficiency (filled contours,
     labelled lines), the data range of the default maps at that ``T_evap``
-    (orange), the grid peak (diamond, in the row's colour), and ``points`` as
+    (orange; for ``eta_ov`` where the scaled coordinates read the map inside
+    its data), the grid peak (diamond, in the row's colour), and ``points`` as
     small black dots with a thin white rim. The panel's left title is its
     evaporating temperature, the right title the peak value and place. One
     legend under the figure names the outline, the peak and the points at
@@ -598,8 +601,8 @@ def plot_compressor_map(
 
     Returns the figure: 2 x ``len(T_evap_C)`` map axes and a colour bar for
     each row. Raises ``ValueError`` for an unknown quantity or no
-    temperatures, and ``TypeError`` for an efficiency source without the three
-    efficiencies.
+    temperatures, and ``TypeError`` for a source that is neither a scale nor a
+    model with one.
     """
     if quantity not in MAP_QUANTITIES:
         raise ValueError(f"quantity must be one of {tuple(MAP_QUANTITIES)}, got {quantity!r}")
@@ -607,7 +610,7 @@ def plot_compressor_map(
     if not temps:
         raise ValueError("T_evap_C needs at least one temperature")
     spec = MAP_QUANTITIES[quantity]
-    rows = (_efficiency_set(before), _efficiency_set(after))
+    rows = (_scale_of(before), _scale_of(after))
     pts = points if points is None or isinstance(points, OperatingPoints) else OperatingPoints.from_results(points)
     speed_spec = _axis_spec(*rps_range, steps=_FINE_STEPS)
     # a linear pressure-ratio axis with a tick at every whole number
@@ -648,7 +651,7 @@ def plot_compressor_map(
                 fill = filled.cmap(filled.norm(float(text.get_text()) / 100.0))
                 text.set_color(dm.readable_text_color(fill))
                 line_labels.append((ax, text))
-            inside = np.array([[DOMAIN.contains(pr, n, T_e) for pr in prs] for n in ns], dtype=float)
+            inside = np.array([[_data_range(eff, quantity, pr, n, T_e) for pr in prs] for n in ns], dtype=float)
             if 0.0 < inside.mean() < 1.0:
                 ax.contour(prs, ns, inside, levels=[0.5], colors=ORANGE, linewidths=1.1)
                 has_range = True
@@ -916,22 +919,20 @@ def plot_cop_parity(
 
 
 class CompressorMapPlotMixin:
-    """Gives a heat-pump model :meth:`plot_compressor_map` over its own compressor efficiencies."""
+    """Gives a heat-pump model :meth:`plot_compressor_map` over its own (scaled) compressor maps."""
 
-    eta_cmp_isen: float | Callable
-    eta_cmp_vol: float | Callable
-    eta_cmp: float | Callable
+    compressor_scale: CompressorMapScale
 
     def plot_compressor_map(
         self,
-        before: EfficiencySource | None = None,
+        before: MapSource | None = None,
         *,
         labels: tuple[str, str] = ("Default maps", "This model"),
         **kwargs: Any,
     ) -> Figure:
         """This model's compressor map (row 2) against ``before`` (row 1; default maps when None).
 
-        ``before`` is a mapping of the three efficiencies or another model.
+        ``before`` is a :class:`~tmhp.compressor_efficiency.CompressorMapScale` or another model.
         Other keywords go to :func:`plot_compressor_map` (``T_evap_C``,
         ``quantity``, ``points``, ``pr_range``, ``rps_range``, ``title``,
         ``resolution``). Returns the figure.

@@ -15,8 +15,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from validation.coefficients.recorded_maps.v2026_09_24 import make_eta_em, make_eta_isen, make_eta_vol
-
 from tmhp import AirSourceHeatPumpBoiler
 from tmhp.compressor_speed import refrigerant_aware_displacement
 
@@ -29,18 +27,16 @@ DATA_DIR: Path = Path(__file__).parent / "data"
 
 def make_model() -> AirSourceHeatPumpBoiler:
     """Fixed ASHPB configuration shared by golden generation and tests."""
-    # Freeze the archived machine recorded in the goldens: v2026-09-24
-    # efficiencies at 40 rev/s (an earlier release, recorded in
-    # validation/coefficients/recorded_maps) and the A7/W35 refrigerant-aware
-    # displacement. The constructor's defaults are other models and another
-    # displacement now, so leaving either implicit changes the run.
+    # Freeze the archived machine recorded in the goldens: 40 rev/s rated and
+    # the A7/W35 refrigerant-aware displacement. The constructor's default is
+    # another displacement now, so leaving it implicit changes the run. The
+    # compressor is the default maps: until #274 the goldens were recorded on
+    # the v2026-09-24 correlations, which a model can no longer be given; they
+    # were recorded again on the default maps then.
     return AirSourceHeatPumpBoiler(
         ref="R32",
-        V_cmp_ref=refrigerant_aware_displacement(15000, "R32"),
+        V_cmp_ref=refrigerant_aware_displacement(15000, "R32", eta_v=0.90),
         rps_rated=40.0,
-        eta_cmp_isen=make_eta_isen(40.0),
-        eta_cmp_vol=make_eta_vol(40.0),
-        eta_cmp=make_eta_em(40.0),
         # Historical 5% correlation domain, frozen for this characterization.
         vsd_coeffs={"curve_type": "custom"},
         # The outdoor fan of the recorded machine: 1.5e-4 m3/s per watt of
@@ -49,8 +45,9 @@ def make_model() -> AirSourceHeatPumpBoiler:
         dV_fan_a_min=0.05 * 15000 * 0.00015,
         # Compressor envelope as recorded in the goldens (before 2026-11-13):
         # no discharge-temperature limit, PR ceiling 20, 150 rev/s. With the
-        # current defaults this machine (v2026-09-24 efficiencies) discharges at
-        # 150-198 C on most called steps and those steps are refused; and no
+        # current defaults the machine of the first goldens (v2026-09-24
+        # efficiencies) discharged at 150-198 C on most called steps and those
+        # steps were refused; and no
         # condensing limit (R32 charges this tank to 65 C at 70 C condensing,
         # above the 65 C envelope default).
         T_dis_max=None,

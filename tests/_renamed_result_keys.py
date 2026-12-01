@@ -1,8 +1,11 @@
-"""Result keys that were renamed or removed (#96, round 5): old name -> new name.
+"""Result keys that were renamed or removed (#96, round 5; #274): old name -> new name.
 
 The families return only the new names -- no alias, no old key next to the new
 one. ``None`` means the key was removed without a one-key replacement
-(``cmp_rps [rev/s]`` is ``cmp_rpm [rpm] / 60``). The table is the one on
+(``cmp_rps [rev/s]`` is ``cmp_rpm [rpm] / 60``; the isentropic and
+electromechanical efficiencies are not defined since #274, whose compressor
+reports ``eta_v [-]``, ``eta_ov [-]`` and ``f_loss [-]``). ``eta_v [-]`` was
+renamed ``eta_cmp_vol [-]`` in #96 and is the key again since #274. The table is the one on
 ``docs/source/concepts/result-keys.rst`` ("Renamed keys");
 ``tests/test_result_key_names.py`` and ``tests/test_docs_alignment.py`` hold the
 results, the repository and that page to it.
@@ -11,9 +14,11 @@ results, the repository and that page to it.
 from __future__ import annotations
 
 RENAMED_RESULT_KEYS: dict[str, str | None] = {
-    "eta_is [-]": "eta_cmp_isen [-]",
-    "eta_v [-]": "eta_cmp_vol [-]",
-    "eta_em [-]": "eta_cmp [-]",
+    "eta_is [-]": None,
+    "eta_em [-]": None,
+    "eta_cmp_isen [-]": None,
+    "eta_cmp_vol [-]": "eta_v [-]",
+    "eta_cmp [-]": None,
     "pressure_ratio": "pr_cmp [-]",
     "pr_clamped": "pr_floor_active",
     "Q_ref_tank_request [W]": "Q_request [W]",

@@ -39,7 +39,6 @@ from ._boiler_results import fill_missing, report_condenser_dew_point
 from ._opt_utils import (
     OBJ_CAPACITY_LIMITED,
     OBJ_INFEASIBLE,
-    efficiency_evaluator,
     margin_feasible_interval,
     operating_point_objective,
 )
@@ -47,9 +46,8 @@ from ._validation import validate_ctor, validate_dynamic, validate_steady
 from .air_properties import air_heat_capacity_rate
 from .borehole_capacity import configure_borehole_dynamics
 from .compressor_efficiency import (
-    SuctionState,
-    _eval_eff,
-    needs_state,
+    CompressorMapScale,
+    compressor_power,
     reject_invalid_efficiency,
 )
 from .compressor_envelope import (
@@ -487,7 +485,6 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # 1. Refrigerant / cycle / compressor -----------
         ref: str = "R32",
         V_cmp_ref: float | None = None,
-        eta_cmp_isen: float | Callable | None = None,
         dT_superheat: float = 5.0,
         dT_subcool: float = 5.0,
         # 2. Heat exchanger UA ---------------------------
@@ -539,6 +536,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         dP_iu_fan_design: float | None = None,
         eta_iu_fan_design: float | None = None,
         *,
+        compressor_scale: CompressorMapScale | None = None,
         UA_ground_rated: float | None = None,
         # Effective ground heat-exchanger conductance as an evaporator (heating)
         # [W/K]; None: the approach-temperature default, or UA_ground_rated when given.
@@ -549,11 +547,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         UA_iu_rated: float | None = None,
         indoor_approach_min_K: float = 1.0,
         indoor_approach_max_K: float = 25.0,
-        eta_cmp_vol: float | Callable | None = None,
-        eta_cmp: float | Callable | None = None,
         rps_rated: float | None = None,
-        eta_v: float | None = None,
-        eta_em: float | None = None,
         ground_flow_ref_lpm: float | None = None,
         ground_flow_constant_lpm: float | None = None,
         ground_flow_min_lpm: float | None = None,
@@ -665,29 +659,6 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # --- 1. Refrigerant / cycle / compressor ---
         self.ref: str = ref
         self.V_cmp_ref: float = V_cmp_ref
-        # Validation-only speed for scalar/legacy inputs (the rated speed may not
-        # be known yet; scalars do not depend on it).
-        rps_check = rps_rated if rps_rated is not None else rps_min
-        for name, legacy in (("eta_v", eta_v), ("eta_em", eta_em)):
-            if legacy is not None:
-                # A probe at PR 3 of the deprecated inputs. There is no cycle
-                # yet, so a model that needs the suction state is not probed
-                # here; it is evaluated (and rejected if invalid) at every
-                # cycle evaluation, with the cycle's state.
-                if not needs_state(legacy):
-                    _eval_eff(legacy, 3.0, rps_check)
-                warnings.warn(
-                    f"{name} is deprecated; use eta_cmp_vol / eta_cmp. Explicit new inputs take precedence.",
-                    DeprecationWarning,
-                    stacklevel=2,
-                )
-        if eta_cmp_vol is None:
-            eta_cmp_vol = eta_v
-        if eta_cmp is None:
-            eta_cmp = eta_em
-        for efficiency in (eta_cmp_isen, eta_cmp_vol, eta_cmp):
-            if efficiency is not None and not callable(efficiency):
-                _eval_eff(efficiency, 3.0, rps_check)
         self.dT_superheat: float = dT_superheat
         self.dT_subcool: float = dT_subcool
         self.dT_hx_min: float = dT_hx_min
@@ -929,23 +900,12 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             raise ValueError("Require finite 0 < rps_min < rps_max")
         # Compressor reference state at rated (fixed) UA, before variable
         # ground-HX UA is configured with the m_dot_ref_rated it produces.
-        efficiencies = self._initialize_reference_state(
+        self._initialize_reference_state(
             rps_rated=rps_rated,
             m_dot_ref_rated=m_dot_ref_rated,
-            efficiencies={
-                "eta_cmp_isen": eta_cmp_isen,
-                "eta_cmp_vol": eta_cmp_vol,
-                "eta_cmp": eta_cmp,
-            },
+            compressor_scale=compressor_scale,
             rated_condition=rated_condition,
         )
-        self.eta_cmp_isen = efficiencies["eta_cmp_isen"]
-        self.eta_cmp_vol = efficiencies["eta_cmp_vol"]
-        self.eta_cmp = efficiencies["eta_cmp"]
-        self.eta_v, self.eta_em = (
-            self.eta_cmp_vol,
-            self.eta_cmp,
-        )  # read-compatible aliases
         self._ground_settings = configure_ground_flow(
             control=ground_flow_control,
             variable_ground_flow=variable_ground_flow,
@@ -1132,7 +1092,8 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 T_evap_K=T_evap_sat_K,
                 T_cond_K=T_cond_sat_K,
                 refrigerant=self.ref,
-                eta_cmp_isen=1.0,
+                eta_ov=1.0,
+                f_loss=0.0,
                 mode=mode,
                 dT_superheat=actual_dT_superheat,
                 x_suction=self._x_suction,
@@ -1184,7 +1145,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         cmp_rps = 0.0
         converged_rps = True
         capacity_clamped = None
-        val_eta_isen = val_eta_vol = val_eta_em = np.nan
+        eta_v = eta_ov = f_loss = np.nan
         ratio_P_cmp = np.nan
         if is_active:
             # Unit isentropic state supplies pressure, suction density and work.
@@ -1201,30 +1162,20 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             h_liquid = cycle_states["h_ref_exp_in [J/kg]"]
             h_expansion = cycle_states["h_ref_exp_out [J/kg]"]
 
-            # The three efficiencies as functions of (PR, rps): `_eval_eff` with
-            # the call form of each model decided once, not on every candidate.
-            eta_vol_at = efficiency_evaluator(self.eta_cmp_vol)
-            eta_isen_at = efficiency_evaluator(self.eta_cmp_isen)
-            eta_em_at = efficiency_evaluator(self.eta_cmp)
-            suction = SuctionState(T_evap_sat_K)
+            scale = self.compressor_scale
 
             def residual(rps: float) -> float:
-                eta_vol = eta_vol_at(ratio_P_cmp, rps, suction)
-                eta_isen = eta_isen_at(ratio_P_cmp, rps, suction)
-                # Validate the drive model on every candidate as well. It acts
-                # on input power only, not on the refrigerant heat duty.
-                eta_em_at(ratio_P_cmp, rps, suction)
-                m_dot = self.V_cmp_ref * rho_suction * eta_vol * rps
-                h_out = h_in + dh_isen / eta_isen
+                eta_r = scale.evaluate(ratio_P_cmp, rps, T_evap_sat_K)
+                m_dot = self.V_cmp_ref * rho_suction * eta_r.eta_v * rps
+                # energy balance: h_out = h_in + (E_cmp - Q_cmp_loss) / m_dot
+                h_out = h_in + (1.0 - eta_r.f_loss) * dh_isen / eta_r.eta_ov
                 dh = h_in - h_expansion if mode == "cooling" else h_out - h_liquid
                 return float(m_dot * dh - Q_ref_iu)
 
             cmp_rps, converged_rps, capacity_clamped = solve_compressor_speed(residual, self.rps_min, self.rps_max)
-            val_eta_isen = eta_isen_at(ratio_P_cmp, cmp_rps, suction)
-            val_eta_vol = eta_vol_at(ratio_P_cmp, cmp_rps, suction)
-            val_eta_em = eta_em_at(ratio_P_cmp, cmp_rps, suction)
-            cycle_states = with_discharge_state(cycle_states, h_isen, val_eta_isen, self.ref)
-            m_dot_ref = self.V_cmp_ref * rho_suction * val_eta_vol * cmp_rps
+            eta_v, eta_ov, f_loss = scale.evaluate(ratio_P_cmp, cmp_rps, T_evap_sat_K)
+            cycle_states = with_discharge_state(cycle_states, h_isen, eta_ov, f_loss, self.ref)
+            m_dot_ref = self.V_cmp_ref * rho_suction * eta_v * cmp_rps
         else:
             m_dot_ref = 0.0
 
@@ -1235,7 +1186,8 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         Q_ref_cond = m_dot_ref * (h_cmp_out - h_exp_in) if is_active else 0.0
         Q_ref_evap = m_dot_ref * (h_cmp_in - h_exp_out) if is_active else 0.0
         E_cmp_ref = m_dot_ref * (h_cmp_out - h_cmp_in) if is_active else 0.0
-        E_cmp = E_cmp_ref / val_eta_em if is_active else 0.0
+        E_cmp = compressor_power(m_dot_ref, h_cmp_in, h_isen, eta_ov) if is_active else 0.0
+        Q_cmp_loss = f_loss * E_cmp if is_active else 0.0
         E_cmp_loss = E_cmp - E_cmp_ref
 
         if is_active and E_cmp <= 0:
@@ -1395,14 +1347,14 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 "Q_ref_ground [W]": Q_ref_evap if mode == "heating" else Q_ref_cond,
                 "Q_bhe [W]": Q_bhe,
                 "E_cmp [W]": E_cmp,
-                # Electro-mechanical losses are external to the refrigerant
-                # cycle, as in the other TMHP compressor models. Condenser
-                # duty includes refrigerant work, not those external losses.
+                # The shell heat loss leaves the refrigerant cycle: condenser
+                # duty includes the gas's enthalpy rise E_cmp_ref, not the loss.
+                "Q_cmp_loss [W]": Q_cmp_loss,
                 "E_cmp_ref [W]": E_cmp_ref,
                 "E_cmp_loss [W]": E_cmp_loss,
-                "eta_cmp_isen [-]": val_eta_isen,
-                "eta_cmp_vol [-]": val_eta_vol,
-                "eta_cmp [-]": val_eta_em,
+                "eta_v [-]": eta_v,
+                "eta_ov [-]": eta_ov,
+                "f_loss [-]": f_loss,
                 "UA_ground_rated [W/K]": UA_ground_rated,
                 "UA_iu_rated [W/K]": UA_iu_rated,
                 "E_tot [W]": E_tot,
@@ -2511,6 +2463,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 "Q_ref_iu [W]": 0.0,
                 "Q_ref_ground [W]": 0.0,
                 "E_cmp [W]": 0.0,
+                "Q_cmp_loss [W]": 0.0,
                 "E_tot [W]": 0.0,
                 "cop_ref [-]": np.nan,
                 "cop_sys [-]": np.nan,

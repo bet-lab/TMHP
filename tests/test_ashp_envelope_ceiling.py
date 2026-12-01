@@ -24,11 +24,14 @@ import warnings
 import pytest
 
 from tmhp import AirSourceHeatPump
+from tmhp.compressor_efficiency import map_f_loss
 from tmhp.compressor_envelope import (
     BINDING_DISCHARGE,
     BINDING_PRESSURE_RATIO,
     DISCHARGE_TOL_K,
 )
+
+from ._compressor_double import CompressorDouble, build
 
 pytestmark = pytest.mark.earlier_defaults  # scenarios pinned on the earlier default machine: tests/conftest.py
 
@@ -72,9 +75,13 @@ def test_a_request_above_a_duty_that_runs_is_served_at_a_ceiling(r32, r32_cold_c
     assert low["Q_ref_iu [W]"] < r32_cold_ceiling["Q_max [W]"] < 4000.0
 
 
-def _mid_speed_dip(pressure_ratio: float, rps: float) -> float:
-    """Isentropic efficiency lowest at mid speed: 0.35 at 35 rev/s, 0.55 at 15 and 0.76 at 63 rev/s."""
-    return 0.35 + 0.2 * ((rps - 35.0) / 20.0) ** 2
+def _mid_speed_dip(pressure_ratio: float, rps: float, T_evap_C: float) -> float:
+    """Overall efficiency lowest at mid speed: (0.35 at 35 rev/s, 0.55 at 15, 0.76 at 63) times 1 - f_loss.
+
+    With the map's f_loss the discharge enthalpy is h_1 + (h_2s - h_1) / (0.35 + ...): the compressor this
+    case was built with (until #274 an isentropic efficiency 0.35 + 0.2 ((N - 35) / 20)^2 beside the maps).
+    """
+    return (0.35 + 0.2 * ((rps - 35.0) / 20.0) ** 2) * (1.0 - map_f_loss(pressure_ratio, rps))
 
 
 def test_a_duty_the_envelope_refuses_below_the_ceiling_runs_at_the_largest_duty_below_it(r32):
@@ -85,15 +92,20 @@ def test_a_duty_the_envelope_refuses_below_the_ceiling_runs_at_the_largest_duty_
     models do, and names the limit.
 
     The shape is constructed: the compressor maps of 2026-11-21 do not
-    produce it (#222), so the isentropic efficiency is given
-    (:func:`_mid_speed_dip`), and the outdoor fan is held at its largest
+    produce it (#222), so the compressor is given (:func:`_mid_speed_dip`), and the outdoor fan is held at its largest
     airflow so that the duty fixes the evaporating temperature and with it
     the compressor speed (a fan free to slow reaches full speed at a colder
     evaporator at any of these duties). With wet suction the discharge
     reaches the 150 degC limit at a suction quality of 0.902 at 1.9 kW; from
     about 1.92 to 2.5 kW it is above the limit at 0.9.
     """
-    hp = AirSourceHeatPump(ref="R32", defrost=None, eta_cmp_isen=_mid_speed_dip, dV_ou_fan_a_min=r32.dV_ou_fan_a_max)
+    hp = build(
+        AirSourceHeatPump,
+        CompressorDouble(eta_ov=_mid_speed_dip),
+        ref="R32",
+        defrost=None,
+        dV_ou_fan_a_min=r32.dV_ou_fan_a_max,
+    )
     ceiling = hp.max_capacity(**COLD, mode="heating")
     assert ceiling["binding"] == "compressor"
     request = 2000.0

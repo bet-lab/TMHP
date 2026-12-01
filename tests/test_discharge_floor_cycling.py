@@ -64,9 +64,11 @@ from tmhp.cycling import (
 
 pytestmark = pytest.mark.earlier_defaults  # scenarios pinned on the earlier default machine: tests/conftest.py
 
-#: A unit controller's discharge limit: the compressor stops at 100 degC, and
+#: A unit controller's discharge limit: the compressor stops at 99 degC, and
 #: the control lowers the suction superheat but does not wet the suction.
-CONTROLLER_ENVELOPE = dict(T_dis_max=100.0, x_suction_min=1.0)
+#: (100 degC until #274: on the default maps the cold floor then sat 0.8 rev/s above the speed floor,
+#: which this scenario needs well above it.)
+CONTROLLER_ENVELOPE = dict(T_dis_max=99.0, x_suction_min=1.0)
 #: R134a air-source boiler with that envelope: the discharge limit refuses the
 #: small duties, and continuous operation begins at 1.7 kW (18 rev/s, the speed floor 15 rev/s).
 COLD = dict(T_tank_w=60.0, T0=-12.0)
@@ -209,7 +211,8 @@ def test_speed_floor_cycling_is_unchanged():
 def test_source_boilers_share_the_rule(cls, ctor, point):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        model = cls(**ctor, **CONTROLLER_ENVELOPE)
+        # The source boilers' scenario keeps the 100 degC limit it was written with (at 99 degC no duty runs).
+        model = cls(**ctor, **{**CONTROLLER_ENVELOPE, "T_dis_max": 100.0})
     assert solve_request_only(model, 400.0, **point)["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX
     row = solve(model, 400.0, **point)
     assert row["failure_reason"] == "none" and row["capacity_clamped"] == "min"

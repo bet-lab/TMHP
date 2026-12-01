@@ -265,7 +265,8 @@ def test_the_search_is_not_left_on_the_flat_stretch_under_discharge_control():
 
 def test_ordinary_duties_are_where_they_were(r32):
     """The least-lift start is a second start: it replaces the result only for a material gain."""
-    # Recorded on the compressor maps of 2026-11-21 (#222; 361.5508 and
+    # Recorded on the default maps when the marker stopped holding the maps of 2026-11-21 (#274; 383.0346 and
+    # 681.0331 W on those). Recorded on the compressor maps of 2026-11-21 (#222; 361.5508 and
     # 682.1121 W on the map the marker gave before). Re-baselined before that
     # when both coils took the density of the air they draw in (360.9873 and
     # 669.6156 W with 15 °C standard air): in cooling both coils move warm,
@@ -273,10 +274,10 @@ def test_ordinary_duties_are_where_they_were(r32):
     # 27 °C -- so the lift and the input rose by 1.9 %.
     out = _solve(r32, -2000.0, T0=7.0, T_a_room=20.0)
     assert out["capacity_clamped"] is None
-    assert out["E_tot [W]"] == pytest.approx(383.0346307, rel=1e-6)
+    assert out["E_tot [W]"] == pytest.approx(383.0912536, rel=1e-6)
     cooling = _solve(r32, 3000.0, T0=35.0, T_a_room=27.0)
     assert cooling["capacity_clamped"] is None
-    assert cooling["E_tot [W]"] == pytest.approx(681.0331285, rel=1e-5)
+    assert cooling["E_tot [W]"] == pytest.approx(680.9551858, rel=1e-5)
 
 
 def test_cooling_ceiling_is_flat_out_too(r32):

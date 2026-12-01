@@ -452,7 +452,8 @@ def test_small_request_frosts_as_the_machine_that_runs_on_the_speed_floor(Cd_cyc
 
 def test_off_is_the_frost_free_boiler(boilers):
     result = boilers["off"].analyze_steady(T_tank_w=45.0, T0=-7.0, Q_ref_tank=8000.0)
-    assert result["cop_sys [-]"] == pytest.approx(2.697665898531736, rel=1e-6)  # the frost-free solve (#222 maps)
+    # the frost-free solve (2.697665898531736 on the #222 maps; the default maps since #274)
+    assert result["cop_sys [-]"] == pytest.approx(2.6973203836516557, rel=1e-6)
     assert result["defrost_fraction [-]"] == 0.0 and math.isnan(result["RH_out [-]"])
 
 
@@ -461,13 +462,14 @@ def test_off_is_the_frost_free_boiler(boilers):
 # ---------------------------------------------------------------------------
 
 #: ``AirSourceHeatPump()`` (EnergyPlus form, no load weighting) heating a 20 degC room, as on main 91f3fe5
-#: before the load weighting was wired in, recorded again on the compressor maps of 2026-11-21 (#222):
+#: before the load weighting was wired in, recorded again on the compressor maps of 2026-11-21 (#222) and
+#: on the default maps when the marker stopped holding those (#274; cop_sys moved by +0.02 to +0.12 %):
 #: (T0, share of the nameplate) -> (cop_sys, E_tot, defrost fraction).
 ASHP_ENERGYPLUS = {
-    (2.0, 1.0): (2.956059332028579, 1268.1836556413443, 0.09825873459029008),
-    (2.0, 0.5): (3.6307529230931896, 555.4632164775264, 0.09825873459029008),
-    (-7.0, 0.5): (3.115159955965848, 647.7072624174627, 0.04429631693979417),
-    (-15.0, 1.0): (2.316438240199892, 1573.719045954708, 0.01847577393553896),
+    (2.0, 1.0): (2.9585023809499793, 1267.1364248762102, 0.0982587345902903),
+    (2.0, 0.5): (3.633067666759939, 555.1093116372541, 0.0982587345902903),
+    (-7.0, 0.5): (3.1190156248916043, 646.9065640670226, 0.04429631693979424),
+    (-15.0, 1.0): (2.316788163574713, 1573.5390388721937, 0.01847577393553895),
 }
 
 

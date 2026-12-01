@@ -2,25 +2,31 @@
 
 One folder per release of the library's default compressor efficiency models.
 
-`ossorio-r290-te-2026-11-21/` is the fit behind the maps the library ships
+`ossorio-r290-2026-11-30/` is the fit behind the maps the library ships
 (`src/tmhp/compressor_efficiency.py`,
-`COEFFICIENT_VERSION = "ossorio-r290-te-2026-11-21"`): three polynomial maps in
+`COEFFICIENT_VERSION = "ossorio-r290-2026-11-30"`): three polynomial maps in
 the pressure ratio, the speed and the evaporating temperature, fitted to 134
-measured points of one R290 scroll (#217, #218). Its README describes the data,
-the fit and the comparison that chose the axes;
+measured points of one R290 scroll (#217, #218); `eta_v` and `f_loss` are
+quadratic in the pressure ratio, `eta_ov` cubic in its logarithm (#247). Its
+README describes the fit and why this basis;
 `validation/compressor_maps/ossorio_te/emit.py` writes the constants of the
 library module from it.
+
+`ossorio-r290-te-2026-11-21/` is the release before: the same data and axes,
+all three maps cubic in ln PR. Its folder keeps the data extraction notes and
+the comparison that chose the axes (`comparison/`, #218). The pipeline now
+writes the newer folder; this one is reproduced at the commit that made it.
 
 The earlier releases are records. Their maps are no longer in the library; the
 code that evaluates them is kept, number for number, in `recorded_maps/` for
 the validation studies that compare against them and for the tests whose
 scenarios were recorded on machines built with them (#164). `recorded_maps/`
-also records the shipped release, `ossorio-r290-te-2026-11-21`, read from this
-archive, so that the scenarios of the tests (marker `earlier_defaults`,
-`tests/conftest.py`) do not move when the library's maps change (#222).
+also records `ossorio-r290-te-2026-11-21`, read from its archive, so that the
+scenarios of the tests (marker `earlier_defaults`, `tests/conftest.py`) do not
+move when the library's maps change (#222).
 
 Removed (#222): BITZER compressor data are not used in TMHP. The archives fitted
-with them -- `semi-empirical-2026-11-15/` (the release before, discarded by
+with them -- `semi-empirical-2026-11-15/` (the release before 2026-11-21, discarded by
 #217, with its pipeline `validation/compressor_maps/semi_empirical/`) and
 `BITZER-three-C3-absolute-N-2026-10-06/` (the quadratic map of 2026-10-06, with
 `recorded_maps/bitzer_quadratic_2026_10_06.py`) -- the BITZER pilot

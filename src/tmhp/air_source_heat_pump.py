@@ -3867,7 +3867,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         held at one flow, on the pressure-ratio floor, can run at none of
         them and still run flat out -- the state the ceiling search starts
         with (:meth:`max_capacity`; 2.5 kW unit, outdoor 8 degC, room 35
-        degC at 90 %: 9.61 kW). Before the request is answered with the
+        degC at 90 %: 9.63 kW). Before the request is answered with the
         unit off, that state is taken for a candidate, re-solved as a
         request of its own duty (:meth:`_delivering_state`):
 

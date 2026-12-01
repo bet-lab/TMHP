@@ -42,9 +42,33 @@ def test_the_generated_block_is_the_archive():
     assert data["COEFFICIENT_VERSION"] == ce.COEFFICIENT_VERSION
     assert data["MAP_COEFFICIENTS"] == ce.MAP_COEFFICIENTS
     assert data["MAP_DOMAIN"] == ce.MAP_DOMAIN
+    assert data["MAP_TERMS"] == ce.MAP_TERMS
     # N [rev/s] and T_e [C] enter as they are: no reference speed, no temperature scale (#247).
-    assert set(data) == {"COEFFICIENT_VERSION", "MAP_COEFFICIENTS", "MAP_DOMAIN"}
+    assert set(data) == {"COEFFICIENT_VERSION", "MAP_TERMS", "MAP_COEFFICIENTS", "MAP_DOMAIN"}
     assert not hasattr(ce, "MAP_N_REF_RPS") and not hasattr(ce, "MAP_TE_SCALE_K")
+
+
+def test_each_map_has_the_pressure_ratio_basis_of_247():
+    """eta_v and f_loss are quadratic in PR, eta_ov cubic in ln PR; T_e in eta_v and eta_ov only (#247)."""
+    pr = ("1", "PR", "PR^2", "N", "N^2", "N PR")
+    ln_pr = ("1", "ln PR", "(ln PR)^2", "(ln PR)^3", "N", "N^2", "N ln PR")
+    expected = {"eta_v": (*pr, "T_e"), "f_loss": pr, "eta_ov": (*ln_pr, "T_e")}
+    assert expected == ce.MAP_TERMS
+    for quantity, terms in ce.MAP_TERMS.items():
+        assert len(ce.MAP_COEFFICIENTS[quantity]) == len(terms)
+
+
+def test_the_library_terms_are_the_fit_design_matrix():
+    """The library's basis and the fit script's design matrix give the same columns."""
+    from validation.compressor_maps.ossorio_te.fit import PR_BASIS, TE_TERM, basis
+
+    rng = np.random.default_rng(1)
+    for pr, rps, te in zip(rng.uniform(1.2, 9.0, 20), rng.uniform(20, 120, 20), rng.uniform(-30, 20, 20), strict=True):
+        for quantity, function in (("eta_v", map_eta_v), ("eta_ov", map_eta_ov), ("f_loss", map_f_loss)):
+            row = basis([pr], [rps], [te] if TE_TERM[quantity] else None, PR_BASIS[quantity])[0]
+            expected = float(row @ np.asarray(ce.MAP_COEFFICIENTS[quantity]))
+            args = (pr, rps, te) if TE_TERM[quantity] else (pr, rps)
+            assert function(*args) == pytest.approx(expected, rel=1e-12, abs=1e-14)
 
 
 def test_the_archive_refits_from_the_measured_points():
@@ -72,7 +96,7 @@ def test_the_maps_reproduce_their_points_to_the_archived_error():
         assert rmse == pytest.approx(archive[quantity]["rmse"], rel=1e-9)
     # the documented sizes: the evaporating-temperature term is what brings eta_ov to about 0.02
     assert archive["eta_ov"]["cv_rmse"] < 0.025 and archive["eta_v"]["cv_rmse"] < 0.01
-    assert archive["f_loss"]["cv_rmse"] < 0.016
+    assert archive["f_loss"]["cv_rmse"] < 0.014  # 0.0149 as a cubic in ln PR, 0.0129 as a quadratic in PR (#247)
 
 
 def test_points_are_derived_as_the_author_tabulated_them():

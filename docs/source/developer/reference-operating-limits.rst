@@ -192,7 +192,7 @@ Compressor efficiency baseline and speed
 All five heat-pump models resolve ``eta_cmp_isen``, ``eta_cmp_vol`` and
 ``eta_cmp`` set to ``None`` to the default maps of
 :mod:`tmhp.compressor_efficiency` (coefficient set
-``ossorio-r290-te-2026-11-21``: one R290 scroll, the same maps for every
+``ossorio-r290-2026-11-30``: one R290 scroll, the same maps for every
 refrigerant and compressor). These represent isentropic, volumetric and
 electro-mechanical efficiency, respectively; ``eta_cmp`` is fitted on the
 power of compressor and inverter together, so the compressor input is that at
@@ -1052,11 +1052,11 @@ that run at full duty (an inference; not measured).
 
 Discharge control acts on 22 of 153 air-to-water catalogue points. It
 reduces superheat alone on 5 points, including 2 with R410A. The 17 wet-suction
-points all use R32, with suction quality from 0.934 to 0.995. One wet-suction
+points all use R32, with suction quality from 0.933 to 0.995. One wet-suction
 point falls short of its published duty and is excluded from the COP score.
 The other 16 average +0.4 % COP bias against the catalogue. The 5 points with
-reduced superheat average −5.9 %, and the 124 scored points without control
-average −6.7 %. These groups cover different operating conditions and units,
+reduced superheat average −5.7 %, and the 124 scored points without control
+average −6.6 %. These groups cover different operating conditions and units,
 so their biases describe agreement with the catalogues at those points.
 See :doc:`/validation/index` (*Capacity*) for the errors by control state.
 

@@ -204,9 +204,10 @@ def test_max_capacity_is_the_row_analyze_steady_returns_above_it(limited, RH_out
 
 
 #: Relative width of the band at the ceiling inside which the frost-free search of ``AirSourceHeatPump``
-#: answers a request with either the request or the ceiling: a request up to 0.03 % above ``max_capacity``
-#: is delivered in full (measured here; the search is not part of this change, see #234).
-SEARCH_BAND = 5.0e-4
+#: answers a request with either the request or the ceiling: a request up to 0.06 % above ``max_capacity``
+#: is delivered in full (measured here; 0.03 % on the ln PR maps of ossorio-r290-te-2026-11-21, #247). The
+#: band is the ceiling search's own relative tolerance; the search is not part of this change, see #234.
+SEARCH_BAND = 1.0e-3
 
 
 @pytest.mark.parametrize("RH_out", [0.55, 0.84])

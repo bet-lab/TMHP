@@ -1,6 +1,6 @@
 """Fit the default compressor efficiency maps to the Ossorio R290 scroll measurements (#217, #218).
 
-Reads   validation/coefficients/ossorio-r290-te-2026-11-21/ossorio_thesis_r290_134.csv
+Reads   validation/coefficients/ossorio-r290-2026-11-30/ossorio_thesis_r290_134.csv
         (134 measured points, Ossorio PhD thesis Appendix 1, PDF pp. 244-252; the same tests as
         Compressor A of Ossorio & Navarro-Peris 2023, ATE 230:120725: 46 cm3 R290 scroll, 30-110 rev/s)
 Writes  points.csv         efficiencies derived from each measured point
@@ -12,12 +12,16 @@ Efficiencies from a measured point (CoolProp HEOS, Propane), power = compressor 
     eta_ov = m_dot (h_2s - h_1) / W_total
     f_loss = 1 - m_dot (h_2 - h_1) / W_total       h_2 from the measured discharge temperature
 
-Maps (l = ln PR, N the speed in rev/s, T_e the evaporating saturation temperature in C, both as they are)::
+Maps (N the speed in rev/s, T_e the evaporating saturation temperature in C, both as they are; #247)::
 
-    eta_v, eta_ov = c . [1, l, l^2, l^3, N, N^2, l N, T_e]
-    f_loss        = c . [1, l, l^2, l^3, N, N^2, l N]
+    eta_v  = c . [1, PR, PR^2, N, N^2, PR N, T_e]
+    f_loss = c . [1, PR, PR^2, N, N^2, PR N]
+    eta_ov = c . [1, l, l^2, l^3, N, N^2, l N, T_e]        l = ln PR
 
-``f_loss`` has no T_e term: adding one does not lower its error (0.0137 -> 0.0136).
+``eta_ov`` keeps the cubic in ln PR: it rises steeply at low pressure ratios and falls slowly at high
+ones, which a quadratic in PR does not follow (10-fold CV RMSE 0.0221 against 0.0503). For ``eta_v`` and
+``f_loss`` the PR quadratic does as well with one term fewer (``form_compare.py``). ``f_loss`` has no T_e
+term: adding one does not lower its error.
 
     uv run python -m validation.compressor_maps.ossorio_te.fit
 """
@@ -34,7 +38,7 @@ import pandas as pd
 from scipy.spatial import ConvexHull
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-VERSION = "ossorio-r290-te-2026-11-21"
+VERSION = "ossorio-r290-2026-11-30"
 ARCHIVE = REPO_ROOT / "validation" / "coefficients" / VERSION
 DATA = ARCHIVE / "ossorio_thesis_r290_134.csv"
 FLUID = "Propane"
@@ -44,7 +48,12 @@ SEED = 0
 
 #: quantity -> whether the map has the evaporating-temperature term
 TE_TERM = {"eta_v": True, "eta_ov": True, "f_loss": False}
-TERMS = ["1", "ln PR", "(ln PR)^2", "(ln PR)^3", "N", "N^2", "N ln PR"]
+#: quantity -> pressure-ratio basis: "pr" (quadratic in PR) or "ln_pr" (cubic in ln PR) (#247)
+PR_BASIS = {"eta_v": "pr", "eta_ov": "ln_pr", "f_loss": "pr"}
+TERMS = {
+    "pr": ["1", "PR", "PR^2", "N", "N^2", "N PR"],
+    "ln_pr": ["1", "ln PR", "(ln PR)^2", "(ln PR)^3", "N", "N^2", "N ln PR"],
+}
 
 
 def derive(frame: pd.DataFrame) -> pd.DataFrame:
@@ -79,18 +88,24 @@ def derive(frame: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def basis(pressure_ratio, rps, t_evap_c=None) -> np.ndarray:
-    """Design matrix of the maps (``t_evap_c=None``: no evaporating-temperature term)."""
-    log_pr = np.log(np.asarray(pressure_ratio, dtype=float))
+def basis(pressure_ratio, rps, t_evap_c=None, pr_basis: str = "ln_pr") -> np.ndarray:
+    """Design matrix of a map (``t_evap_c=None``: no evaporating-temperature term; ``pr_basis`` as PR_BASIS)."""
+    pr = np.asarray(pressure_ratio, dtype=float)
     n = np.asarray(rps, dtype=float)
-    columns = [np.ones_like(log_pr), log_pr, log_pr**2, log_pr**3, n, n**2, log_pr * n]
+    if pr_basis == "pr":
+        columns = [np.ones_like(pr), pr, pr**2, n, n**2, pr * n]
+    elif pr_basis == "ln_pr":
+        log_pr = np.log(pr)
+        columns = [np.ones_like(log_pr), log_pr, log_pr**2, log_pr**3, n, n**2, log_pr * n]
+    else:
+        raise ValueError(f"pr_basis must be 'pr' or 'ln_pr', got {pr_basis!r}")
     if t_evap_c is not None:
         columns.append(np.asarray(t_evap_c, dtype=float))
     return np.column_stack(columns)
 
 
 def _design(points: pd.DataFrame, quantity: str) -> np.ndarray:
-    return basis(points.PR, points.N_rps, points.T_evap_C if TE_TERM[quantity] else None)
+    return basis(points.PR, points.N_rps, points.T_evap_C if TE_TERM[quantity] else None, PR_BASIS[quantity])
 
 
 def _rmse(residual) -> float:
@@ -111,7 +126,7 @@ def fit(points: pd.DataFrame) -> dict:
             c_k = np.linalg.lstsq(a[train], y[train], rcond=None)[0]
             cv[~train] = a[~train] @ c_k
         out[quantity] = dict(
-            terms=TERMS + (["T_e"] if TE_TERM[quantity] else []),
+            terms=TERMS[PR_BASIS[quantity]] + (["T_e"] if TE_TERM[quantity] else []),
             coefficients=[float(v) for v in coefficients],
             rmse=_rmse(a @ coefficients - y),
             cv_rmse=_rmse(cv - y),
@@ -139,8 +154,9 @@ def main() -> None:
         compressor="46 cm3/rev R290 scroll, superheat about 10 K, 30-110 rev/s",
         power_basis="compressor + inverter input (no separate inverter model, #217)",
         form=(
-            "eta = c . [1, l, l^2, l^3, N, N^2, l N (, T_e)], l = ln PR, N the speed in rev/s, "
-            "T_e the evaporating saturation temperature in C; eta_v and eta_ov have T_e, f_loss not"
+            "eta_v, f_loss = c . [1, PR, PR^2, N, N^2, PR N (, T_e)]; eta_ov = c . [1, l, l^2, l^3, N, N^2, l N, T_e], "
+            "l = ln PR; N the speed in rev/s, T_e the evaporating saturation temperature in C; "
+            "eta_v and eta_ov have T_e, f_loss not"
         ),
         points=len(points),
         cv=dict(folds=FOLDS, seed=SEED),

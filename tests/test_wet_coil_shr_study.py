@@ -197,10 +197,12 @@ def test_net_matched_pass_delivers_the_published_capacity_net_of_the_fan_heat():
     """FTXM42A point 23: the request the harness passes leaves the room 22 W short of the published 4.2 kW."""
     (row,) = study.run_unit("daikin_rxm42a", point_ids=(23,)).itertuples()
     assert row.q_kW == 4.2 and row.shr_catalog == 0.74
-    assert row.net_total_W_wet == pytest.approx(4177.71, abs=0.01) and row.cop_wet == pytest.approx(4.23667, abs=1e-5)
+    assert row.net_total_W_wet == pytest.approx(4177.71, abs=0.01) and row.cop_wet == pytest.approx(
+        4.23659, abs=1e-5
+    )  # 4.23667 on the ln PR maps (#247)
     assert row.q_request_W_wet_net == pytest.approx(4222.29, abs=0.01)
     assert row.net_total_W_wet_net == pytest.approx(4200.0, rel=study.NET_MATCH_TOL)
-    assert row.cop_wet_net == pytest.approx(4.22914, abs=1e-5)
+    assert row.cop_wet_net == pytest.approx(4.22904, abs=1e-5)  # 4.22914 on the ln PR maps (#247)
     # The COP of a matched row is the published capacity over the model's input.
     assert row.cop_wet_net == pytest.approx(row.net_total_W_wet_net / (row.power_kW_wet_net * 1000.0), rel=1e-9)
     assert row.usable_wet_net and row.failure_wet_net == "none"
@@ -295,9 +297,9 @@ def test_what_the_study_found(committed):
     assert numbers["shr_correlation"] > 0.9 and 0.0 < numbers["shr_error_mean"] < 0.05
     assert numbers["shr_abs_error_mean"] < 0.06
     # ... and the wet coil has the higher COP over these rows: a warmer evaporator, less input on all
-    # but one of them.
+    # of them (all but one on the ln PR maps of ossorio-r290-te-2026-11-21, #247).
     assert numbers["T_evap_rise_wet_minus_dry_K_mean"] > 2.0 and numbers["power_change_wet_vs_dry_pct_mean"] < -8.0
-    assert numbers["rows_wet_draws_more_than_dry"] == 1
+    assert numbers["rows_wet_draws_more_than_dry"] == 0
     # The dry coil runs every row low (on the efficiency map of #223; before it the dry bias was within
     # 3 % of zero and the wet one above +10 %). The wet coil is low on average still, and closer.
     assert (committed.cop_dry < committed.cop_target).all()
@@ -347,7 +349,9 @@ def test_what_the_held_units_show(committed, held):
     assert numbers["rows_scored_dry"] == numbers["rows_scored_wet"] == 144
     # The dry bias of the shipped (held) results, and a wet coil that adds to it: away from the
     # catalogue here, where the dry bias is already above zero.
-    assert units.cop_bias_pct_dry["fujitsu_asuh09lpas"] == pytest.approx(0.38, abs=0.01)
+    assert units.cop_bias_pct_dry["fujitsu_asuh09lpas"] == pytest.approx(
+        0.39, abs=0.01
+    )  # 0.38 on the ln PR maps (#247)
     assert units.cop_bias_pct_wet["fujitsu_asuh09lpas"] == pytest.approx(3.98, abs=0.05)
     assert units.cop_bias_pct_dry["fujitsu_asuh12lpas"] == pytest.approx(8.47, abs=0.01)
     assert units.cop_bias_pct_wet["fujitsu_asuh12lpas"] == pytest.approx(14.41, abs=0.05)

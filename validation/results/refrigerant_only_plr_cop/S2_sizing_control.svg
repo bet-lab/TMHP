@@ -252,96 +252,96 @@ L 95.027151 32.102305
    <g id="patch_3">
     <path d="M 40.736152 276.198866 
 L 44.147293 276.198866 
-L 44.147293 97.94211 
-L 40.736152 97.94211 
+L 44.147293 95.693352 
+L 40.736152 95.693352 
 z
 " clip-path="url(#peef392a660)" style="fill: #4c6ef5"/>
    </g>
    <g id="patch_4">
     <path d="M 49.712838 276.198866 
 L 53.123979 276.198866 
-L 53.123979 96.847676 
-L 49.712838 96.847676 
+L 53.123979 94.579797 
+L 49.712838 94.579797 
 z
 " clip-path="url(#peef392a660)" style="fill: #4c6ef5"/>
    </g>
    <g id="patch_5">
     <path d="M 58.689525 276.198866 
 L 62.100666 276.198866 
-L 62.100666 89.321032 
-L 58.689525 89.321032 
+L 62.100666 87.28763 
+L 58.689525 87.28763 
 z
 " clip-path="url(#peef392a660)" style="fill: #4c6ef5"/>
    </g>
    <g id="patch_6">
     <path d="M 67.666211 276.198866 
 L 71.077352 276.198866 
-L 71.077352 95.754159 
-L 67.666211 95.754159 
+L 71.077352 93.789093 
+L 67.666211 93.789093 
 z
 " clip-path="url(#peef392a660)" style="fill: #4c6ef5"/>
    </g>
    <g id="patch_7">
     <path d="M 76.642898 276.198866 
 L 80.054038 276.198866 
-L 80.054038 64.463694 
-L 76.642898 64.463694 
+L 80.054038 61.033163 
+L 76.642898 61.033163 
 z
 " clip-path="url(#peef392a660)" style="fill: #4c6ef5"/>
    </g>
    <g id="patch_8">
     <path d="M 85.619584 276.198866 
 L 89.030725 276.198866 
-L 89.030725 93.723898 
-L 85.619584 93.723898 
+L 89.030725 91.552002 
+L 85.619584 91.552002 
 z
 " clip-path="url(#peef392a660)" style="fill: #4c6ef5"/>
    </g>
    <g id="patch_9">
     <path d="M 44.147293 276.198866 
 L 47.558434 276.198866 
-L 47.558434 97.94211 
-L 44.147293 97.94211 
+L 47.558434 98.104053 
+L 44.147293 98.104053 
 z
 " clip-path="url(#peef392a660)" style="fill: #12b886"/>
    </g>
    <g id="patch_10">
     <path d="M 53.123979 276.198866 
 L 56.53512 276.198866 
-L 56.53512 96.996694 
-L 53.123979 96.996694 
+L 56.53512 97.168572 
+L 53.123979 97.168572 
 z
 " clip-path="url(#peef392a660)" style="fill: #12b886"/>
    </g>
    <g id="patch_11">
     <path d="M 62.100666 276.198866 
 L 65.511806 276.198866 
-L 65.511806 99.576116 
-L 62.100666 99.576116 
+L 65.511806 99.750765 
+L 62.100666 99.750765 
 z
 " clip-path="url(#peef392a660)" style="fill: #12b886"/>
    </g>
    <g id="patch_12">
     <path d="M 71.077352 276.198866 
 L 74.488493 276.198866 
-L 74.488493 100.550197 
-L 71.077352 100.550197 
+L 74.488493 100.630968 
+L 71.077352 100.630968 
 z
 " clip-path="url(#peef392a660)" style="fill: #12b886"/>
    </g>
    <g id="patch_13">
     <path d="M 80.054038 276.198866 
 L 83.465179 276.198866 
-L 83.465179 95.002583 
-L 80.054038 95.002583 
+L 83.465179 95.088757 
+L 80.054038 95.088757 
 z
 " clip-path="url(#peef392a660)" style="fill: #12b886"/>
    </g>
    <g id="patch_14">
     <path d="M 89.030725 276.198866 
 L 92.441866 276.198866 
-L 92.441866 98.838816 
-L 89.030725 98.838816 
+L 92.441866 98.991162 
+L 89.030725 98.991162 
 z
 " clip-path="url(#peef392a660)" style="fill: #12b886"/>
    </g>
@@ -362,7 +362,7 @@ L 95.027151 136.715117
    </g>
    <g id="text_15">
     <text style="font-weight: 200; font-size: 5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif" transform="translate(39.857155 29.938559)">H  ASHP heating</text>
-    <!-- spread without R407C  0.240 $\to$ 0.033,  $r(n^{*}_{rated})$ = +0.65 -->
+    <!-- spread without R407C  0.248 $\to$ 0.033,  $r(n^{*}_{rated})$ = +0.68 -->
     <g transform="translate(39.857155 37.018246)">
      <text>
       <tspan x="0" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">s</tspan>
@@ -391,7 +391,7 @@ L 95.027151 136.715117
       <tspan x="53.476562" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">.</tspan>
       <tspan x="54.597168" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">2</tspan>
       <tspan x="57.348633" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">4</tspan>
-      <tspan x="60.100098" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">0</tspan>
+      <tspan x="60.100098" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">8</tspan>
       <tspan x="62.851562" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'"> </tspan>
       <tspan x="70.419174" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'"> </tspan>
       <tspan x="71.625229" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">0</tspan>
@@ -413,7 +413,7 @@ L 95.027151 136.715117
       <tspan x="110.658207" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">0</tspan>
       <tspan x="113.409672" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">.</tspan>
       <tspan x="114.530278" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">6</tspan>
-      <tspan x="117.281743" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">5</tspan>
+      <tspan x="117.281743" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">8</tspan>
       <tspan x="64.92334" y="-0.39375" style="font-size: 5px; font-family: 'STIXGeneral'">→</tspan>
       <tspan x="93.099662" y="-2.50625" style="font-weight: 200; font-size: 3.5px; font-family: 'Roboto'">*</tspan>
       <tspan x="93.099662" y="1.36875" style="font-weight: 200; font-size: 3.5px; font-family: 'Roboto'">r</tspan>
@@ -630,96 +630,96 @@ L 237.217865 32.102305
    <g id="patch_20">
     <path d="M 182.926865 276.198866 
 L 186.338006 276.198866 
-L 186.338006 79.028996 
-L 182.926865 79.028996 
+L 186.338006 78.92814 
+L 182.926865 78.92814 
 z
 " clip-path="url(#pb8d8949c95)" style="fill: #4c6ef5"/>
    </g>
    <g id="patch_21">
     <path d="M 191.903552 276.198866 
 L 195.314692 276.198866 
-L 195.314692 76.841614 
-L 191.903552 76.841614 
+L 195.314692 76.719669 
+L 191.903552 76.719669 
 z
 " clip-path="url(#pb8d8949c95)" style="fill: #4c6ef5"/>
    </g>
    <g id="patch_22">
     <path d="M 200.880238 276.198866 
 L 204.291379 276.198866 
-L 204.291379 70.161096 
-L 200.880238 70.161096 
+L 204.291379 70.079429 
+L 200.880238 70.079429 
 z
 " clip-path="url(#pb8d8949c95)" style="fill: #4c6ef5"/>
    </g>
    <g id="patch_23">
     <path d="M 209.856924 276.198866 
 L 213.268065 276.198866 
-L 213.268065 76.101948 
-L 209.856924 76.101948 
+L 213.268065 76.097553 
+L 209.856924 76.097553 
 z
 " clip-path="url(#pb8d8949c95)" style="fill: #4c6ef5"/>
    </g>
    <g id="patch_24">
     <path d="M 218.833611 276.198866 
 L 222.244752 276.198866 
-L 222.244752 51.277606 
-L 218.833611 51.277606 
+L 222.244752 51.240019 
+L 218.833611 51.240019 
 z
 " clip-path="url(#pb8d8949c95)" style="fill: #4c6ef5"/>
    </g>
    <g id="patch_25">
     <path d="M 227.810297 276.198866 
 L 231.221438 276.198866 
-L 231.221438 77.681953 
-L 227.810297 77.681953 
+L 231.221438 77.58974 
+L 227.810297 77.58974 
 z
 " clip-path="url(#pb8d8949c95)" style="fill: #4c6ef5"/>
    </g>
    <g id="patch_26">
     <path d="M 186.338006 276.198866 
 L 189.749147 276.198866 
-L 189.749147 83.390467 
-L 186.338006 83.390467 
+L 189.749147 83.318099 
+L 186.338006 83.318099 
 z
 " clip-path="url(#pb8d8949c95)" style="fill: #12b886"/>
    </g>
    <g id="patch_27">
     <path d="M 195.314692 276.198866 
 L 198.725833 276.198866 
-L 198.725833 81.667636 
-L 195.314692 81.667636 
+L 198.725833 81.573582 
+L 195.314692 81.573582 
 z
 " clip-path="url(#pb8d8949c95)" style="fill: #12b886"/>
    </g>
    <g id="patch_28">
     <path d="M 204.291379 276.198866 
 L 207.70252 276.198866 
-L 207.70252 85.028184 
-L 204.291379 85.028184 
+L 207.70252 84.932387 
+L 204.291379 84.932387 
 z
 " clip-path="url(#pb8d8949c95)" style="fill: #12b886"/>
    </g>
    <g id="patch_29">
     <path d="M 213.268065 276.198866 
 L 216.679206 276.198866 
-L 216.679206 85.033741 
-L 213.268065 85.033741 
+L 216.679206 84.962731 
+L 213.268065 84.962731 
 z
 " clip-path="url(#pb8d8949c95)" style="fill: #12b886"/>
    </g>
    <g id="patch_30">
     <path d="M 222.244752 276.198866 
 L 225.655893 276.198866 
-L 225.655893 81.973844 
-L 222.244752 81.973844 
+L 225.655893 81.911661 
+L 222.244752 81.911661 
 z
 " clip-path="url(#pb8d8949c95)" style="fill: #12b886"/>
    </g>
    <g id="patch_31">
     <path d="M 231.221438 276.198866 
 L 234.632579 276.198866 
-L 234.632579 85.44748 
-L 231.221438 85.44748 
+L 234.632579 85.346969 
+L 231.221438 85.346969 
 z
 " clip-path="url(#pb8d8949c95)" style="fill: #12b886"/>
    </g>
@@ -740,7 +740,7 @@ L 237.217865 136.715117
    </g>
    <g id="text_31">
     <text style="font-weight: 200; font-size: 5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif" transform="translate(182.047868 29.938559)">C  ASHP cooling</text>
-    <!-- spread without R407C  0.199 $\to$ 0.027,  $r(n^{*}_{rated})$ = +0.31 -->
+    <!-- spread without R407C  0.199 $\to$ 0.027,  $r(n^{*}_{rated})$ = +0.83 -->
     <g transform="translate(182.047868 37.018246)">
      <text>
       <tspan x="0" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">s</tspan>
@@ -790,8 +790,8 @@ L 237.217865 136.715117
       <tspan x="107.843266" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">+</tspan>
       <tspan x="110.658207" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">0</tspan>
       <tspan x="113.409672" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">.</tspan>
-      <tspan x="114.530278" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">3</tspan>
-      <tspan x="117.281743" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">1</tspan>
+      <tspan x="114.530278" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">8</tspan>
+      <tspan x="117.281743" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">3</tspan>
       <tspan x="64.92334" y="-0.39375" style="font-size: 5px; font-family: 'STIXGeneral'">→</tspan>
       <tspan x="93.099662" y="-2.50625" style="font-weight: 200; font-size: 3.5px; font-family: 'Roboto'">*</tspan>
       <tspan x="93.099662" y="1.36875" style="font-weight: 200; font-size: 3.5px; font-family: 'Roboto'">r</tspan>
@@ -969,96 +969,96 @@ L 379.408578 33.970391
    <g id="patch_35">
     <path d="M 325.117578 342.204569 
 L 328.528719 342.204569 
-L 328.528719 114.835566 
-L 325.117578 114.835566 
+L 328.528719 114.697563 
+L 325.117578 114.697563 
 z
 " clip-path="url(#pfa5f97b735)" style="fill: #4c6ef5"/>
    </g>
    <g id="patch_36">
     <path d="M 334.094265 342.204569 
 L 337.505406 342.204569 
-L 337.505406 115.852017 
-L 334.094265 115.852017 
+L 337.505406 115.673234 
+L 334.094265 115.673234 
 z
 " clip-path="url(#pfa5f97b735)" style="fill: #4c6ef5"/>
    </g>
    <g id="patch_37">
     <path d="M 343.070951 342.204569 
 L 346.482092 342.204569 
-L 346.482092 103.548848 
-L 343.070951 103.548848 
+L 346.482092 102.964226 
+L 343.070951 102.964226 
 z
 " clip-path="url(#pfa5f97b735)" style="fill: #4c6ef5"/>
    </g>
    <g id="patch_38">
     <path d="M 352.047638 342.204569 
 L 355.458778 342.204569 
-L 355.458778 112.123251 
-L 352.047638 112.123251 
+L 355.458778 111.469104 
+L 352.047638 111.469104 
 z
 " clip-path="url(#pfa5f97b735)" style="fill: #4c6ef5"/>
    </g>
    <g id="patch_39">
     <path d="M 361.024324 342.204569 
 L 364.435465 342.204569 
-L 364.435465 70.497841 
-L 361.024324 70.497841 
+L 364.435465 68.238445 
+L 361.024324 68.238445 
 z
 " clip-path="url(#pfa5f97b735)" style="fill: #4c6ef5"/>
    </g>
    <g id="patch_40">
     <path d="M 370.001011 342.204569 
 L 373.412151 342.204569 
-L 373.412151 109.976573 
-L 370.001011 109.976573 
+L 373.412151 109.565027 
+L 370.001011 109.565027 
 z
 " clip-path="url(#pfa5f97b735)" style="fill: #4c6ef5"/>
    </g>
    <g id="patch_41">
     <path d="M 328.528719 342.204569 
 L 331.93986 342.204569 
-L 331.93986 114.835566 
-L 328.528719 114.835566 
+L 331.93986 114.697563 
+L 328.528719 114.697563 
 z
 " clip-path="url(#pfa5f97b735)" style="fill: #12b886"/>
    </g>
    <g id="patch_42">
     <path d="M 337.505406 342.204569 
 L 340.916546 342.204569 
-L 340.916546 115.855222 
-L 337.505406 115.855222 
+L 340.916546 115.712723 
+L 337.505406 115.712723 
 z
 " clip-path="url(#pfa5f97b735)" style="fill: #12b886"/>
    </g>
    <g id="patch_43">
     <path d="M 346.482092 342.204569 
 L 349.893233 342.204569 
-L 349.893233 116.957549 
-L 346.482092 116.957549 
+L 349.893233 116.850923 
+L 346.482092 116.850923 
 z
 " clip-path="url(#pfa5f97b735)" style="fill: #12b886"/>
    </g>
    <g id="patch_44">
     <path d="M 355.458778 342.204569 
 L 358.869919 342.204569 
-L 358.869919 118.276103 
-L 355.458778 118.276103 
+L 358.869919 117.983622 
+L 355.458778 117.983622 
 z
 " clip-path="url(#pfa5f97b735)" style="fill: #12b886"/>
    </g>
    <g id="patch_45">
     <path d="M 364.435465 342.204569 
 L 367.846606 342.204569 
-L 367.846606 113.732987 
-L 364.435465 113.732987 
+L 367.846606 113.489895 
+L 364.435465 113.489895 
 z
 " clip-path="url(#pfa5f97b735)" style="fill: #12b886"/>
    </g>
    <g id="patch_46">
     <path d="M 373.412151 342.204569 
 L 376.823292 342.204569 
-L 376.823292 115.367885 
-L 373.412151 115.367885 
+L 376.823292 115.218222 
+L 373.412151 115.218222 
 z
 " clip-path="url(#pfa5f97b735)" style="fill: #12b886"/>
    </g>
@@ -1079,7 +1079,7 @@ L 379.408578 136.715117
    </g>
    <g id="text_44">
     <text style="font-weight: 200; font-size: 5px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif" transform="translate(324.238581 29.938559)">B  ASHPB heating</text>
-    <!-- spread without R407C  0.221 $\to$ 0.016,  $r(n^{*}_{rated})$ = +0.26 -->
+    <!-- spread without R407C  0.231 $\to$ 0.016,  $r(n^{*}_{rated})$ = +0.26 -->
     <g transform="translate(324.238581 37.018246)">
      <text>
       <tspan x="0" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">s</tspan>
@@ -1107,7 +1107,7 @@ L 379.408578 136.715117
       <tspan x="50.725098" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">0</tspan>
       <tspan x="53.476562" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">.</tspan>
       <tspan x="54.597168" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">2</tspan>
-      <tspan x="57.348633" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">2</tspan>
+      <tspan x="57.348633" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">3</tspan>
       <tspan x="60.100098" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'">1</tspan>
       <tspan x="62.851562" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'"> </tspan>
       <tspan x="70.419174" y="-0.39375" style="font-weight: 200; font-size: 5px; font-family: 'Roboto'"> </tspan>

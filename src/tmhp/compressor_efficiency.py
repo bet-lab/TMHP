@@ -24,12 +24,18 @@ inverter (#217, #218)::
     eta_ov = m_dot (h_2s - h_1) / W
     f_loss = 1 - m_dot (h_2 - h_1) / W
 
-Each is a polynomial in ``l = ln PR``, the speed ``N`` in rev/s and, for
-``eta_v`` and ``eta_ov``, the evaporating saturation temperature ``T_e`` in
-degrees C, both as they are::
+Each is a polynomial in the pressure ratio ``PR``, the speed ``N`` in rev/s
+and, for ``eta_v`` and ``eta_ov``, the evaporating saturation temperature
+``T_e`` in degrees C, both as they are (#247)::
 
-    eta_v, eta_ov = c . [1, l, l^2, l^3, N, N^2, l N, T_e]
-    f_loss        = c . [1, l, l^2, l^3, N, N^2, l N]
+    eta_v  = c . [1, PR, PR^2, N, N^2, PR N, T_e]
+    f_loss = c . [1, PR, PR^2, N, N^2, PR N]
+    eta_ov = c . [1, l, l^2, l^3, N, N^2, l N, T_e]        l = ln PR
+
+``eta_ov`` is cubic in ``ln PR`` because the measured efficiency rises steeply
+at low pressure ratios and falls slowly at high ones; ``eta_v`` and ``f_loss``
+need no logarithm. Which basis a map uses is recorded with its coefficients
+(``MAP_TERMS``).
 
 The package's quantities follow as ::
 
@@ -88,8 +94,13 @@ from typing import Any, TypeVar, cast
 
 # --- BEGIN GENERATED Ossorio map coefficients ---
 # Emitted by ``python -m validation.compressor_maps.ossorio_te.emit`` from
-# validation/coefficients/ossorio-r290-te-2026-11-21/coefficients.json.
-COEFFICIENT_VERSION = "ossorio-r290-te-2026-11-21"
+# validation/coefficients/ossorio-r290-2026-11-30/coefficients.json.
+COEFFICIENT_VERSION = "ossorio-r290-2026-11-30"
+MAP_TERMS: dict[str, tuple[str, ...]] = {
+    "eta_ov": ("1", "ln PR", "(ln PR)^2", "(ln PR)^3", "N", "N^2", "N ln PR", "T_e"),
+    "eta_v": ("1", "PR", "PR^2", "N", "N^2", "N PR", "T_e"),
+    "f_loss": ("1", "PR", "PR^2", "N", "N^2", "N PR"),
+}
 MAP_COEFFICIENTS: dict[str, tuple[float, ...]] = {
     "eta_ov": (
         0.08905261072268404,
@@ -102,23 +113,21 @@ MAP_COEFFICIENTS: dict[str, tuple[float, ...]] = {
         0.002869564011673403,
     ),
     "eta_v": (
-        0.9265573041934589,
-        -0.045846609813794695,
-        0.009912987211867213,
-        -0.006917609173383119,
-        0.0017876290168127274,
-        -1.2355196499572174e-05,
-        0.0003003917072358015,
-        0.0013171342755072463,
+        0.9234128012358083,
+        -0.014353038441887952,
+        6.372018420399103e-05,
+        0.001908677741734932,
+        -1.2320343860275015e-05,
+        6.0803586946354266e-05,
+        0.001313709397835127,
     ),
     "f_loss": (
-        0.10476791730299863,
-        0.08909291250321652,
-        -0.02262142273171179,
-        0.008620732026796633,
-        -0.0010088158162575992,
-        1.0456402287473132e-05,
-        -0.0007925171661581371,
+        0.12734828741090917,
+        0.017281932102947296,
+        8.119406704140209e-05,
+        -0.0012593190760719322,
+        1.0395861625440983e-05,
+        -0.00017572178731773466,
     ),
 }
 MAP_DOMAIN: dict[str, Any] = {
@@ -219,11 +228,36 @@ class MapDomain:
 DOMAIN = MapDomain(_hull(MAP_DOMAIN["hull_PR_Te"]), MAP_DOMAIN["N_rps"])
 
 
-def _terms(pressure_ratio: float, rps: float) -> tuple[float, ...]:
-    if not (math.isfinite(pressure_ratio) and pressure_ratio > 0.0 and math.isfinite(rps)):
-        raise InvalidCompressorEfficiency(f"no map value at PR={pressure_ratio!r}, rps={rps!r}")
+def _pr_terms(pressure_ratio: float, rps: float) -> tuple[float, ...]:
+    return (1.0, pressure_ratio, pressure_ratio * pressure_ratio, rps, rps * rps, pressure_ratio * rps)
+
+
+def _ln_pr_terms(pressure_ratio: float, rps: float) -> tuple[float, ...]:
     log_pr = math.log(pressure_ratio)
     return (1.0, log_pr, log_pr * log_pr, log_pr**3, rps, rps * rps, log_pr * rps)
+
+
+#: The two pressure-ratio bases, by the term names the archive records (``MAP_TERMS``).
+_BASES: dict[tuple[str, ...], Callable[[float, float], tuple[float, ...]]] = {
+    ("1", "PR", "PR^2", "N", "N^2", "N PR"): _pr_terms,
+    ("1", "ln PR", "(ln PR)^2", "(ln PR)^3", "N", "N^2", "N ln PR"): _ln_pr_terms,
+}
+
+
+def _basis_of(quantity: str) -> Callable[[float, float], tuple[float, ...]]:
+    names = tuple(MAP_TERMS[quantity])
+    if names[-1] == "T_e":
+        names = names[:-1]
+    return _BASES[names]
+
+
+_MAP_BASIS = {quantity: _basis_of(quantity) for quantity in MAP_TERMS}
+
+
+def _terms(quantity: str, pressure_ratio: float, rps: float) -> tuple[float, ...]:
+    if not (math.isfinite(pressure_ratio) and pressure_ratio > 0.0 and math.isfinite(rps)):
+        raise InvalidCompressorEfficiency(f"no map value at PR={pressure_ratio!r}, rps={rps!r}")
+    return _MAP_BASIS[quantity](pressure_ratio, rps)
 
 
 def _dot(coefficients: tuple[float, ...], terms: tuple[float, ...]) -> float:
@@ -232,17 +266,17 @@ def _dot(coefficients: tuple[float, ...], terms: tuple[float, ...]) -> float:
 
 def map_eta_v(pressure_ratio: float, rps: float, T_evap_C: float) -> float:
     """Volumetric efficiency of the default map (T_e evaporating saturation temperature [C])."""
-    return _dot(MAP_COEFFICIENTS["eta_v"], (*_terms(pressure_ratio, rps), T_evap_C))
+    return _dot(MAP_COEFFICIENTS["eta_v"], (*_terms("eta_v", pressure_ratio, rps), T_evap_C))
 
 
 def map_eta_ov(pressure_ratio: float, rps: float, T_evap_C: float) -> float:
     """Overall efficiency ``m_dot (h_2s - h_1) / W`` of the default map, W the compressor + inverter input."""
-    return _dot(MAP_COEFFICIENTS["eta_ov"], (*_terms(pressure_ratio, rps), T_evap_C))
+    return _dot(MAP_COEFFICIENTS["eta_ov"], (*_terms("eta_ov", pressure_ratio, rps), T_evap_C))
 
 
 def map_f_loss(pressure_ratio: float, rps: float) -> float:
     """Share of the electrical input that does not reach the gas, of the default map."""
-    return _dot(MAP_COEFFICIENTS["f_loss"], _terms(pressure_ratio, rps))
+    return _dot(MAP_COEFFICIENTS["f_loss"], _terms("f_loss", pressure_ratio, rps))
 
 
 class MapEfficiency:

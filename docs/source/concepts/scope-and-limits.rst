@@ -58,7 +58,7 @@ named in ``capacity_binding``.
         ``"pr_above_max"`` or ``"discharge_temp_above_max"``), the duty is
         reduced (``capacity_binding``), or the point runs and reports the
         single-stage COP: the injection machines of the validation set run
-        4 to 19 % below their catalogues at A−7/W55 and A−7/W65
+        3 to 19 % below their catalogues at A−7/W55 and A−7/W65
         (:ref:`high-lift-deficit`)
       - :doc:`/developer/reference-operating-limits`
     * - Operation beyond the compressor envelope
@@ -130,7 +130,7 @@ The refrigerant cycle
         maps, fitted to dry-suction data, are used unchanged
       - The 16 scored air-to-water points with wet suction average +0.4 %
         COP bias against the catalogues. The 124 scored points without
-        discharge control average −6.7 %. The duty at the edge of the limit
+        discharge control average −6.6 %. The duty at the edge of the limit
         is an upper estimate when liquid reduces compressor efficiency
         (:ref:`discharge control against the catalogues <discharge-control-against-catalogues>`)
     * - No pressure drop
@@ -358,8 +358,8 @@ the three points are within it and the third is just outside it:
     * - WH-UQ12HE8 (R410A, 12 kW)
       - 1.92
       - 1.817
-      - −5.3 %
-      - pressure ratio 7.5, 92 rev/s, isentropic efficiency 0.641
+      - −5.4 %
+      - pressure ratio 7.5, 92 rev/s, isentropic efficiency 0.642
     * - WH-UQ16HE8 (R410A, 16 kW)
       - 1.86
       - 1.763
@@ -377,14 +377,14 @@ of −30 °C. In the previous release, with the semi-empirical
 models, two of the three were within the gate (−2.9 and +1.6 %) and
 WH-UQ12HE8 fell short of the duty at the ceiling. Of the machines without
 injection, the six rotaries of the parity set, the 18 points evaluated at
-−7 °C run −3.6 % on average (:doc:`/validation/index`).
+−7 °C run −3.7 % on average (:doc:`/validation/index`).
 
 **Vapour injection, which the model does not have.** The Panasonic T-CAP M
 units (WH-WXG09/12/16, R290) are sold with an injection scroll; a
 single-stage cycle (`Refused: outside the models`_) cannot hold their
 efficiency or their discharge temperature at these pressure ratios. Their
-A−7/W55 and A−7/W65 points (−18.6 and −14.8 % at 9 kW, −11.0 and −8.7 % at
-12 kW, −3.9 and −3.5 % at 16 kW) are therefore reported beside the gate, not
+A−7/W55 and A−7/W65 points (−18.6 and −14.8 % at 9 kW, −11.0 and −8.8 % at
+12 kW, −4.0 and −3.5 % at 16 kW) are therefore reported beside the gate, not
 part of it. They stay in the parity results of :doc:`/validation/index`,
 where the four injection machines (with the Samsung flash-injection unit) run
 −8.5 % on average and the six without injection −4.4 %.
@@ -392,7 +392,7 @@ where the four injection machines (with the Samsung flash-injection unit) run
 For a result: at outdoor temperatures below about 2 °C and leaving water at
 55 °C or more, the three single-stage machines of the gate run 5 to 10 %
 below their catalogues, and a machine with injection is under-predicted, by
-4 to 19 % at these points.
+3 to 19 % at these points.
 
 A short checklist for any result
 ================================

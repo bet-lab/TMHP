@@ -72,7 +72,7 @@ of the input at the largest flow, inside the tolerance of the search:
      - 3.99
      - 4.45
    * - Indoor fan held at 70 % of its largest flow
-     - 4.99
+     - 5.00
      - 5.16
      - 3.35
      - 3.95
@@ -264,7 +264,7 @@ operating point keeps the indoor fan at its largest airflow, to the tolerance
 of the search, from nameplate down to half load (:ref:`ashp-fan-control`).
 Below that, in heating, the compressor's input is small enough for the fan's
 to count, and the search turns the fan down: for the default unit at 7 °C
-outdoor and a 20 °C room, to 86 % of its largest airflow at 1.5 kW. The
+outdoor and a 20 °C room, to 85 % of its largest airflow at 1.5 kW. The
 supply-air temperature therefore approaches the room temperature at part load.
 A unit that slows its fan for comfort is described with ``dV_iu_fan_a_max``.
 
@@ -555,8 +555,8 @@ coil carries more at a given evaporating temperature:
   the unit runs flat out at — the one the ceiling search starts with — is
   tried before the request is given up (2.5 kW unit with both fans held at
   their largest flow, 8 °C outdoor, 35 °C room at 90 %: a 2.5 kW request is
-  met by cycling at the 9.61 kW the unit runs flat out at, runtime fraction
-  0.319). Where that state lies under the request the unit runs there, as for
+  met by cycling at the 9.63 kW the unit runs flat out at, runtime fraction
+  0.318). Where that state lies under the request the unit runs there, as for
   any request above the ceiling. Where no duty is found to run — fans with
   almost no flow range, in cold weather — the unit is off with
   ``failure_reason == "hx_not_converged"``: a coil cannot carry so little
@@ -568,7 +568,7 @@ duty at one approach temperature only. On the pressure-ratio floor the
 condensing temperature is held above the outdoor air whatever approach is
 asked for, so with both fans held the two coils balance in a narrow window of
 duties, or at none: the 4 kW unit at 8 °C outdoor and a saturated 35 °C room
-runs continuously between 14.31 and 14.35 kW only (2.5 kW unit, same
+runs continuously between 14.31 and 14.34 kW only (2.5 kW unit, same
 conditions: at no duty — the outdoor coil at its one flow carries at least
 1.9 % more than the cycle rejects, up to the compressor's largest speed). The
 three searches —
@@ -963,12 +963,12 @@ difference shrinks (10.1 K at 8.3 °C, 5.9 K at −15 °C). A unit that delivers
      - 2.79
    * - 2 kW, ``load_weighted=False``
      - 3.74
-     - 3.61
+     - 3.62
      - 3.23
-     - 2.77
+     - 2.78
    * - 1 kW (cycling at the minimum speed at 2 and 0 °C)
      - 4.93
-     - 4.74
+     - 4.75
      - 4.00
      - 3.24
 
@@ -997,7 +997,7 @@ width of the transition below it and the default humidity.
 Five things differ from EnergyPlus: the load term above, and four more. The transition above replaces a switch:
 in EnergyPlus the correction is in full at 5.0 °C and absent at 5.1 °C, where
 its cost is at its largest, so the COP of the default unit steps from 3.04 to
-4.29 between 5.0 and 5.5 °C at nameplate capacity. The 5 °C limit is a setting of the defrost
+4.30 between 5.0 and 5.5 °C at nameplate capacity. The 5 °C limit is a setting of the defrost
 controller, not the temperature at which a coil frosts over, and a coil near
 freezing frosts on part of its surface and for part of the time.
 ``DefrostModel(transition_K=0)`` restores the switch. Air too dry to frost

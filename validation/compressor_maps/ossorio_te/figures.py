@@ -1,6 +1,6 @@
 """Figures of the default maps, their data and the comparison that chose them (#218).
 
-Reads   the archive (points.csv, coefficients.json, comparison/)
+Reads   the archive (points.csv, coefficients.json) and the #218 comparison (ossorio-r290-te-2026-11-21/comparison/)
 Writes  figures/<name>.png and .pdf (dartwork-mpl ``scientific`` preset, 17 cm wide):
 
         map_heatmaps                     the maps at T_e = -20 / 0 / 20 degC, the measured points at that T_e on them
@@ -31,7 +31,7 @@ from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 from scripts.visualization._dmpl_common import HAIRLINE, apply_style, finalize, ticks  # noqa: E402
 
-from validation.compressor_maps.ossorio_te.fit import ARCHIVE, FLUID, TE_TERM, basis  # noqa: E402
+from validation.compressor_maps.ossorio_te.fit import ARCHIVE, FLUID, PR_BASIS, TE_TERM, basis  # noqa: E402
 
 apply_style("scientific", svg_fonttype=None)
 
@@ -78,7 +78,8 @@ Y_STEP = {"eta_v": 0.05, "eta_ov": 0.10, "f_loss": 0.05}
 # ═════════════════════════════════════════════════════════════════
 
 FIGURES = ARCHIVE / "figures"
-COMPARISON = ARCHIVE / "comparison"
+#: The comparison that chose the axes (#218) stays with the archive it was made for.
+COMPARISON = ARCHIVE.parent / "ossorio-r290-te-2026-11-21" / "comparison"
 SYMBOL = {"eta_v": r"$\eta_v$", "eta_ov": r"$\eta_{ov}$", "f_loss": r"$f_{loss}$"}
 DIRECTIONS = {
     "current_quadratic": ("PR-N quadratic of 2026-11-01", C_BASELINE, None),
@@ -103,7 +104,7 @@ def _pr_range(te: float) -> tuple[float, float]:
 
 
 def _eval(maps: dict, quantity: str, pr, rps, te) -> np.ndarray:
-    a = basis(pr, rps, te if TE_TERM[quantity] else None)
+    a = basis(pr, rps, te if TE_TERM[quantity] else None, PR_BASIS[quantity])
     return a @ np.asarray(maps[quantity]["coefficients"])
 
 
@@ -267,7 +268,7 @@ def te_residuals(points: pd.DataFrame, maps: dict) -> None:
     jitter = np.random.default_rng(0).uniform(-1.2, 1.2, len(points))
     for ax, quantity in zip(axes, ("eta_ov", "eta_v"), strict=True):
         y = points[quantity].to_numpy()
-        a2 = basis(points.PR, points.N_rps)
+        a2 = basis(points.PR, points.N_rps, None, PR_BASIS[quantity])
         r2 = y - a2 @ np.linalg.lstsq(a2, y, rcond=None)[0]
         r3 = y - _eval(maps, quantity, points.PR, points.N_rps, points.T_evap_C)
         ax.axhline(0.0, color=C_INK, lw=HAIRLINE)

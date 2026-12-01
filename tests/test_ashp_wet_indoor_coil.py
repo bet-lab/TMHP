@@ -179,13 +179,16 @@ def test_coil_solver_above_the_dew_point_is_the_dry_coil_exactly():
 
 
 def test_without_room_humidity_the_issue_example_is_the_dry_coil_of_before(dry):
-    # Values of main 4a87c337 (without the wet coil; the default efficiency map of #223), default
-    # 4 kW unit, 35/27 °C, 4 kW. On the map before it (main 5552d106): 931.50 W, a COP of 4.269.
-    assert dry["T_iu_a_mid [°C]"] == pytest.approx(12.391192110216764, rel=1e-9)
-    assert dry["T_ref_evap_sat [°C]"] == pytest.approx(10.829430747886363, rel=1e-9)
-    assert dry["E_tot [W]"] == pytest.approx(996.7479917389477, rel=1e-9)
-    assert dry["cop_sys [-]"] == pytest.approx(3.989849399418827, rel=1e-9)
-    assert dry["Q_a_iu_out [W]"] - dry["Q_a_iu_in [W]"] == pytest.approx(-3976.8743762115623, rel=1e-9)
+    # Default 4 kW unit, 35/27 °C, 4 kW, on the default maps of #247 (ossorio-r290-2026-11-30).
+    # Values of main 4a87c337 (without the wet coil; the efficiency map of #223), on the ln PR maps
+    # of ossorio-r290-te-2026-11-21:
+    # 12.391192110216764 / 10.829430747886363 °C, 996.7479917389477 W, a COP of 3.989849399418827 and
+    # -3976.8743762115623 W. On the map before #223 (main 5552d106): 931.50 W, a COP of 4.269.
+    assert dry["T_iu_a_mid [°C]"] == pytest.approx(12.39147432353468, rel=1e-9)
+    assert dry["T_ref_evap_sat [°C]"] == pytest.approx(10.829715811157769, rel=1e-9)
+    assert dry["E_tot [W]"] == pytest.approx(996.812871713086, rel=1e-9)
+    assert dry["cop_sys [-]"] == pytest.approx(3.989588388166548, rel=1e-9)
+    assert dry["Q_a_iu_out [W]"] - dry["Q_a_iu_in [W]"] == pytest.approx(-3976.873058161479, rel=1e-9)
     # ... and the new keys say so: all sensible, no water, no humidity known.
     assert dry["Q_iu_latent [W]"] == 0.0 and dry["m_dot_iu_condensate [kg/s]"] == 0.0 and dry["SHR_iu [-]"] == 1.0
     assert dry["Q_iu_sensible [W]"] == pytest.approx(dry["Q_ref_iu [W]"], rel=COIL_TOL)

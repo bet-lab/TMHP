@@ -90,11 +90,12 @@ Summary
         (7.2 / 54.4 °C)
       - ``default_inputs.compressor_displacement``
     * - Compressor efficiencies (volumetric, isentropic, electro-mechanical)
-      - Three maps of one compressor, version ``ossorio-r290-te-2026-11-21``:
+      - Three maps of one compressor, version ``ossorio-r290-2026-11-30``:
         :math:`\eta_v`, :math:`\eta_{ov}` and :math:`f_{loss}`, polynomials
-        in ``ln PR``, the speed ``N`` in rev/s and (for :math:`\eta_v` and
-        :math:`\eta_{ov}`) the evaporating temperature ``T_e`` in °C, both
-        as they are. ``eta_cmp_vol`` is :math:`\eta_v`,
+        in the pressure ratio (quadratic in ``PR`` for :math:`\eta_v` and
+        :math:`f_{loss}`, cubic in ``ln PR`` for :math:`\eta_{ov}`), the
+        speed ``N`` in rev/s and (for :math:`\eta_v` and :math:`\eta_{ov}`)
+        the evaporating temperature ``T_e`` in °C, both as they are. ``eta_cmp_vol`` is :math:`\eta_v`,
         ``eta_cmp`` is :math:`1 - f_{loss}` and ``eta_cmp_isen`` is
         :math:`\eta_{ov} / (1 - f_{loss})`. The same maps for every
         refrigerant and every compressor; the electrical input is the
@@ -102,10 +103,10 @@ Summary
       - 134 measured points of a 46 cm³/rev R290 scroll at 30 to 110 rev/s
         (Ossorio's PhD thesis, Appendix 1; Compressor A of Ossorio &
         Navarro-Peris, 2023), power of compressor and inverter together.
-        10-fold cross-validated RMSE 0.0081 (:math:`\eta_v`), 0.0221
-        (:math:`\eta_{ov}`) and 0.0149 (:math:`f_{loss}`)
+        10-fold cross-validated RMSE 0.0080 (:math:`\eta_v`), 0.0221
+        (:math:`\eta_{ov}`) and 0.0129 (:math:`f_{loss}`)
         (`Compressor efficiency`_)
-      - ``validation/coefficients/ossorio-r290-te-2026-11-21/``,
+      - ``validation/coefficients/ossorio-r290-2026-11-30/``,
         ``compressor_maps.ossorio_te``
     * - Efficiency guards
       - ``0 < η ≤ 1``; data domain of the maps 30–110 rev/s and the convex
@@ -158,13 +159,15 @@ Every ``Reproduce`` entry is a module under ``validation/extraction/``,
     uv run python -m validation.compressor_maps.<name>
     uv run python -m validation.default_inputs.<name>.build
 
-The shipped compressor maps are version ``ossorio-r290-te-2026-11-21``
+The shipped compressor maps are version ``ossorio-r290-2026-11-30``
 (:data:`tmhp.compressor_efficiency.COEFFICIENT_VERSION`).
-``validation/coefficients/ossorio-r290-te-2026-11-21/`` holds the measured
+``validation/coefficients/ossorio-r290-2026-11-30/`` holds the measured
 points as extracted, the efficiencies computed from them, the fitted
-coefficients with their scores, the comparison that chose the axes and a
-README; ``validation/compressor_maps/ossorio_te/`` is the pipeline. Three
-steps regenerate the archive, the constants of the library module and the
+coefficients with their terms and scores, and a README; the comparison that
+chose the axes stays with the release before,
+``validation/coefficients/ossorio-r290-te-2026-11-21/comparison/``.
+``validation/compressor_maps/ossorio_te/`` is the pipeline. Three steps
+regenerate the archive, the constants of the library module and the
 figures::
 
     uv run python -m validation.compressor_maps.ossorio_te.fit
@@ -622,25 +625,25 @@ catalogue displacement since November 2026 like the others.
       - 46.5
     * - ``AirSourceHeatPumpBoiler``, 15 kW, R290
       - 69.0
-      - 57.8
+      - 57.7
     * - ``GroundSourceHeatPump``, 4 kW, R32
       - 25.0
       - 38.1
     * - ``GroundSourceHeatPumpBoiler``, 8 kW, R290
-      - 79.6
+      - 79.7
       - 66.7
     * - ``GroundSourceHeatPumpBoiler``, 8 kW, R134a
-      - 109.4
+      - 109.7
       - 71.8
     * - ``WaterSourceHeatPumpBoiler``, 8 kW, R290
       - 60.6
-      - 50.7
+      - 50.6
 
 Both columns are the present library; only the displacement differs. For the
 two liquid-source boilers the change is the one of November 2026: the default
-8 kW R290 ground-source boiler goes from a rated speed of 79.6 to 66.7 rev/s
-and the water-source boiler from 60.6 to 50.7, and an R134a ground-source
-boiler from 109.4 to 71.8. With the catalogue displacement every machine of
+8 kW R290 ground-source boiler goes from a rated speed of 79.7 to 66.7 rev/s
+and the water-source boiler from 60.6 to 50.6, and an R134a ground-source
+boiler from 109.7 to 71.8. With the catalogue displacement every machine of
 the table is rated inside the speed range of the efficiency data, 30 to
 110 rev/s (`Compressor efficiency`_); with the constant one was below it.
 
@@ -866,14 +869,14 @@ Compressor efficiency
 =====================
 
 The default compressor efficiencies are three maps of one compressor, version
-``ossorio-r290-te-2026-11-21`` (:mod:`tmhp.compressor_efficiency`): a
+``ossorio-r290-2026-11-30`` (:mod:`tmhp.compressor_efficiency`): a
 46 cm³/rev R290 scroll, measured at 134 operating points. The same maps serve
 every refrigerant and every compressor; the library has no compressor type to
 choose (#217). A particular machine is followed by calibrating the maps to its
 data (#90), not by a form of its own. This section says what the maps are,
 what they were fitted to, how their axes were chosen and where they are weak.
 The authority for every statement is the archive,
-``validation/coefficients/ossorio-r290-te-2026-11-21/``, and its README.
+``validation/coefficients/ossorio-r290-2026-11-30/``, and its README.
 
 .. admonition:: Two things to know before the detail
     :class: warning
@@ -882,7 +885,7 @@ The authority for every statement is the archive,
       machine is given its efficiencies, whatever the refrigerant and the
       compressor of the machine (`Limits`_).
     * Uncalibrated, the defaults run **low** against the catalogues: a COP
-      bias of −5.9 % for the air-to-water units and −12.1 % for the
+      bias of −5.8 % for the air-to-water units and −12.1 % for the
       air-to-air units (:doc:`index`).
 
 What is modelled, and where each loss sits
@@ -919,15 +922,28 @@ speed and is used as given.
 The maps
 --------
 
-With :math:`l = \ln PR`, the speed :math:`N` in rev/s and the evaporating
-saturation temperature :math:`T_e` in °C, both as they are (no reference
-speed, no scale):
+With the pressure ratio :math:`PR`, :math:`l = \ln PR`, the speed :math:`N`
+in rev/s and the evaporating saturation temperature :math:`T_e` in °C, both
+as they are (no reference speed, no scale):
 
 .. math::
 
-    \eta_v,\ \eta_{ov} = c \cdot [1,\ l,\ l^2,\ l^3,\ N,\ N^2,\ l\,N,\ T_e]
+    \eta_v = c \cdot [1,\ PR,\ PR^2,\ N,\ N^2,\ PR\,N,\ T_e]
     \qquad
-    f_{loss} = c \cdot [1,\ l,\ l^2,\ l^3,\ N,\ N^2,\ l\,N]
+    f_{loss} = c \cdot [1,\ PR,\ PR^2,\ N,\ N^2,\ PR\,N]
+
+.. math::
+
+    \eta_{ov} = c \cdot [1,\ l,\ l^2,\ l^3,\ N,\ N^2,\ l\,N,\ T_e]
+
+:math:`\eta_{ov}` is cubic in :math:`\ln PR` because the measured overall
+efficiency rises steeply at low pressure ratios and falls slowly at high ones:
+a quadratic in :math:`PR` leaves an error that leans with the pressure ratio
+and has 2.3 times the cross-validated error. :math:`\eta_v` and
+:math:`f_{loss}` need no logarithm: the quadratic in :math:`PR` does as well
+or better with one term fewer (cross-validated RMSE 0.0080 against 0.0081 and
+0.0129 against 0.0149 for the cubic in :math:`\ln PR` of the release before,
+#247).
 
 Each map is fitted to the 134 points by least squares. The speed is absolute:
 no quantity is read relative to the rated speed of the machine. The coefficients are in the
@@ -943,17 +959,17 @@ emitted from it.
       - 10-fold CV RMSE
       - Largest error
     * - :math:`\eta_v`
-      - 0.0075
-      - 0.0081
+      - 0.0074
+      - 0.0080
       - 0.025
     * - :math:`\eta_{ov}`
       - 0.0206
       - 0.0221
       - 0.075
     * - :math:`f_{loss}`
-      - 0.0137
-      - 0.0149
-      - 0.041
+      - 0.0122
+      - 0.0129
+      - 0.035
 
 Errors are in units of efficiency; the cross-validation leaves out a tenth of
 the points at a time.
@@ -1000,9 +1016,10 @@ between :math:`T_e` = −10 and 15 °C. The map gives 0.62 and 0.69 there.
 The comparison that chose the axes
 ----------------------------------
 
-Four candidates were compared (#218; ``comparison/`` of the archive): the PR–N
-quadratic of 2026-11-01; (a) the PR–N form above without :math:`T_e`; (b) the
-same form with :math:`T_e`, the one adopted; and (c) a PR–N map on the
+Four candidates were compared (#218; ``comparison/`` of
+``ossorio-r290-te-2026-11-21/``, when all three maps were cubic in
+:math:`\ln PR`): the PR–N quadratic of 2026-11-01; (a) the PR–N form without
+:math:`T_e`; (b) the same form with :math:`T_e`, the one adopted; and (c) a PR–N map on the
 terminal basis with the inverter of Ossorio & Navarro-Peris (2023), Eq. 5.
 Each was scored against the 134 points and calibrated to the heating
 catalogue of the Fujitsu ASYG30LMTA (50 rows) with the protocol of #90: no
@@ -1055,7 +1072,7 @@ archive says how far another compressor sits from this one. Injection
 compressors are not modelled.
 
 **Uncalibrated, the defaults run low.** Applied unchanged, the shipped
-defaults give a COP bias of −5.9 % for the ten air-to-water units and −12.1 %
+defaults give a COP bias of −5.8 % for the ten air-to-water units and −12.1 %
 for the five air-to-air units, cooling and heating alike (:doc:`index`). How
 much of it is the compressor was not separated.
 
@@ -1075,12 +1092,12 @@ terms, a quadratic in :math:`n`, are followed as they are, and
 :math:`T_e` = 0 °C the map's :math:`\eta_{ov}` is 0.649 at 70 rev/s, 0.616 at
 30 and 0.582 at 15 rev/s, and 0.598 at 110 and 0.572 at 120 rev/s. In a
 machine, with frost left out, the default 9 kW R32 air-to-water unit at −7 °C
-outdoor air and 45 °C leaving water has a COP of 2.64 at full load, 2.68 at
-75 % load and 2.59 at its speed floor (21 % of the nameplate); at +7 °C and
-35 °C it has 4.33, 4.47 and 4.63 (30 %).
+outdoor air and 45 °C leaving water has a COP of 2.63 at full load, 2.68 at
+75 % load and 2.60 at its speed floor (21 % of the nameplate); at +7 °C and
+35 °C it has 4.34, 4.47 and 4.63 (31 %).
 
 **The volumetric map passes one** at a low pressure ratio and a warm
-evaporator (1.009 at a pressure ratio of 1.5, :math:`T_e` = 20 °C and
+evaporator (1.008 at a pressure ratio of 1.5, :math:`T_e` = 20 °C and
 70 rev/s). The value is then set to one, by the rule of the `Summary`_.
 
 Where the earlier maps went
@@ -1095,7 +1112,7 @@ no longer in the library (#217). The correlations of 2026-09-24
 for number for the studies that compare against them, the older sets are
 loaded from their own folders, and ``validation/coefficients/README.md``
 lists the folders. The same folder
-records the maps that ship now (``ossorio-r290-te-2026-11-21``), read from
+records the maps of the release before (``ossorio-r290-te-2026-11-21``), read from
 their archive, for the tests whose scenarios were recorded on them. The
 semi-empirical models and the quadratic map of October 2026 were fitted with
 BITZER compressor data among their inputs, which TMHP no longer uses; their
@@ -1163,10 +1180,10 @@ axes.
       - 744
 
     * - ``defaults``
-      - what TMHP ships: the maps ``ossorio-r290-te-2026-11-21``, the same
+      - what TMHP ships: the maps ``ossorio-r290-2026-11-30``, the same
         for every unit
       - 7.9 %
-      - −5.9 %
+      - −5.8 %
       - 749
 
 Parity figures are the ten adopted air-to-water units; the held Fujitsu
@@ -1179,12 +1196,12 @@ evaluated with the defaults (138, 145 and 140 for the first three rows).
 Every row carries the frost and defrost adjustment of the air-source boiler
 (:ref:`ashpb-frost`), which lowers each description's COP by 16 to 19 % at
 and below +2 °C outdoor (median over those points); without it the four rows
-read 53.3 / 18.4 / 7.1 / 9.6 % with biases of +53.3 / +17.1 / +2.0 / +5.2 %.
+read 53.3 / 18.4 / 7.1 / 9.6 % with biases of +53.3 / +17.1 / +2.0 / +5.3 %.
 
 Three things to read off it.
 
 **The compressor description carries most of the model.** An ideal
-compressor is 35.7 % out. The shipped maps come to 7.94 % with a −5.86 %
+compressor is 35.7 % out. The shipped maps come to 7.93 % with a −5.83 %
 bias. The speed-independent ``constant`` set comes to 7.7 % and the
 pre-refit ``legacy-v1`` set to 11.3 %, and the order of the three depends on
 the frost adjustment as much as on the compressor: without it they read
@@ -1197,9 +1214,9 @@ and sizing ratio the modelled COP rises at every step A → D in all fifteen
 runs of each application (96.9 % of the 9,062 certified low-temperature
 records and 98.7 % of the 9,044 medium-temperature ones do the same), and the
 A-to-D gradient lands inside the certified p10–p90 in all thirty runs: median
-2.46 modelled against 2.63 certified for the low-temperature application and
+2.45 modelled against 2.63 certified for the low-temperature application and
 2.92 against 2.86 for the medium-temperature one. Frost lowers point A and so
-steepens both; without it the two medians are 2.13 and 2.53. The gradient
+steepens both; without it the two medians are 2.12 and 2.53. The gradient
 criterion is not a sharp one: the ``constant`` set, which has no speed
 dependence at all, passes it in all thirty runs as well; ``ideal`` passes in
 20 and ``legacy-v1`` in 15.
@@ -1208,7 +1225,7 @@ dependence at all, passes it in all thirty runs as well; ``ideal`` passes in
 inside the certified p10–p90; ``legacy-v1`` has 20 such runs, ``constant``
 and ``ideal`` none. Read as percentiles of the certified population, the R32
 9 kW low-temperature trajectory (design load two thirds of the nameplate)
-sits at the 34 / 21 / 21 / 22nd percentile at points A / B / C / D, and the
+sits at the 36 / 21 / 21 / 21st percentile at points A / B / C / D, and the
 medium-temperature one at 36 / 44 / 52 / 43.
 
 The part-load points are the ones the compressor runs slowly at. At A it
@@ -1228,10 +1245,10 @@ separated. Nothing was adjusted to improve this count.
 
 Certified COP is measured with defrost, and what the model does about frost
 decides this criterion as much as the compressor does. Without any adjustment
-the same R32 trajectories sit at 90 / 54 / 21 / 22 and 86 / 74 / 52 / 43,
+the same R32 trajectories sit at 90 / 54 / 21 / 21 and 86 / 76 / 52 / 43,
 and three of the 15 low-temperature runs are above the 90th percentile at
 point A; the other 27 runs pass. With the EnergyPlus adjustment applied in
-full at every load they sit at 30 / 1 / 21 / 22 and 33 / 1 / 52 / 43 —
+full at every load they sit at 30 / 1 / 21 / 21 and 33 / 1 / 52 / 43 —
 point B below the 10th percentile in all 30 runs, no run passing: that
 adjustment is a function of outdoor temperature and humidity alone and
 corrects a unit at half load like one flat out. With the load on the coil
@@ -1292,8 +1309,8 @@ checksum is running on identical bytes, and everything under
 .. note::
 
    The compressor maps described above (`Compressor efficiency`_) are the
-   shipped ones, version ``ossorio-r290-te-2026-11-21``. Their archive is
-   ``validation/coefficients/ossorio-r290-te-2026-11-21/``; the three commands
+   shipped ones, version ``ossorio-r290-2026-11-30``. Their archive is
+   ``validation/coefficients/ossorio-r290-2026-11-30/``; the three commands
    under the `Summary`_ regenerate it and the constants of
    :mod:`tmhp.compressor_efficiency`. The models of the earlier releases — the
    semi-empirical models of 2026-11-15, the quadratic fits of 2026-10-06 and

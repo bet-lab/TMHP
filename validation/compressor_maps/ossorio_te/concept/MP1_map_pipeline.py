@@ -12,13 +12,14 @@ they are not on this path (2026-11-21, user question).
 Full width (1044 u), one source and labelled edges, rows chosen so that no edge crosses another (merges are dots):
   rows 0-2  per-point efficiencies f_loss, eta_ov, eta_v (fit targets) -> fitted maps
   row 3     CoolProp states rho_1, h_1, h_2s, h_2 (from T_e, T_c, T_suc, T_dis), merged into rows 0-2
-  rows 4-6  the axes: PR -> ln PR; N [rev/s] and T_e [C] as they are, no scale (#247)
+  rows 4-6  the axes: PR, and ln PR for eta_ov; N [rev/s] and T_e [C] as they are, no scale (#247)
 The map rows run f_loss, eta_ov, eta_v so that the T_e term (accent) reaches eta_v and eta_ov and stops short of
 f_loss. How the cycle uses the three maps is MP2 (the column "read by the cycle" was taken out, user 2026-11-21).
 Independent review 2026-11-21: v1 wired eta_ov to eta_cmp, fed t to f_loss and left the pressures out of CoolProp.
 
-Source of every value: validation/coefficients/ossorio-r290-te-2026-11-21/ (README, coefficients.json),
-validation/compressor_maps/ossorio_te/fit.py and src/tmhp/compressor_efficiency.py in bet-lab/TMHP at 76c35ff1.
+Source of every value: validation/coefficients/ossorio-r290-2026-11-30/ (README, coefficients.json),
+validation/compressor_maps/ossorio_te/fit.py and src/tmhp/compressor_efficiency.py (#247: eta_v and f_loss
+quadratic in PR, eta_ov cubic in ln PR).
 """
 
 import sys
@@ -127,7 +128,7 @@ with c.group("axes"):
     box(X2, AX_C[0], W2, "PR = p_c / p_e")
     edge_label(AX_C[0], "T_e, T_c")
     arrow([(X1 + W1, AX_C[0]), (X2, AX_C[0])])
-    box(X_AX, AX_C[0], AX_W, "ln PR")
+    box(X_AX, AX_C[0], AX_W, "PR, ln PR")
     arrow([(X2 + W2, AX_C[0]), (X_AX, AX_C[0])])
     box(X_AX, AX_C[1], AX_W, "N [rev/s]")
     edge_label(AX_C[1], "N")
@@ -138,11 +139,11 @@ with c.group("axes"):
 
 # ── fitted maps (rows 0-2): targets from the left, axes from below ──────────────────────────────
 MAPS = [
-    ("f_{loss}(PR, N)", "CV RMSE 0.015", False),
-    ("η_{ov}(PR, N, T_e)", "CV RMSE 0.022", True),
-    ("η_v(PR, N, T_e)", "CV RMSE 0.008", True),
+    ("f_{loss}(PR, N)", "in PR · CV RMSE 0.013", False),
+    ("η_{ov}(PR, N, T_e)", "in ln PR · CV RMSE 0.022", True),
+    ("η_v(PR, N, T_e)", "in PR · CV RMSE 0.008", True),
 ]
-X_AXN = X4 - 22  # bus of ln PR and N: every map
+X_AXN = X4 - 22  # bus of PR (ln PR) and N: every map
 X_AXT = X4 - 12  # bus of T_e: the two maps that carry it
 with c.group("maps"):
     for k, (label, sub, with_t) in enumerate(MAPS):

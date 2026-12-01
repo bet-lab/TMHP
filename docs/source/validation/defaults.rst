@@ -873,7 +873,7 @@ The default compressor efficiencies are three maps of one compressor, version
 46 cm³/rev R290 scroll, measured at 134 operating points. The same maps serve
 every refrigerant and every compressor; the library has no compressor type to
 choose (#217). A particular machine is followed by calibrating the maps to its
-data (#90), not by a form of its own. This section says what the maps are,
+data (:func:`tmhp.calibrate_compressor`, #189), not by a form of its own. This section says what the maps are,
 what they were fitted to, how their axes were chosen and where they are weak.
 The authority for every statement is the archive,
 ``validation/coefficients/ossorio-r290-2026-11-30/``, and its README.

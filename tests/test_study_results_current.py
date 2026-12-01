@@ -289,6 +289,8 @@ STUDY_RECORDS = {
     "validation/results/wet_coil_shr_once/": "validation/results/wet_coil_shr_once/provenance.json",
     # Its sample rerun, its findings and its docs section are checked in tests/test_indoor_ua_wet_coil_study.py.
     "validation/results/indoor_ua_wet_coil_once/": "validation/results/indoor_ua_wet_coil_once/provenance.json",
+    # Its records are read back and checked against the parity results in tests/test_compressor_calibration.py.
+    "validation/results/calibration/": "validation/results/calibration/provenance.json",
 }
 
 

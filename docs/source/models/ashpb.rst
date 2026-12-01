@@ -570,6 +570,88 @@ of 2026-11-15, the quadratic map of 2026-10-06 and the correlations before it
 -- are no longer in the library; their archives are kept in
 ``validation/coefficients/`` (``README.md``).
 
+.. _ashpb-compressor-calibration:
+
+Calibrating the compressor to a catalogue
+-----------------------------------------
+
+:func:`tmhp.calibrate_compressor` finds the scale that makes a model follow a
+product's published operating points (#189). Give it a function that builds
+the model for a scale, and the catalogue as a table::
+
+    import pandas as pd
+    from tmhp import AirSourceHeatPumpBoiler, calibrate_compressor
+
+    def make_model(scale):
+        return AirSourceHeatPumpBoiler(ref="R32", hp_capacity=9000.0, V_cmp_ref=42e-6, compressor_scale=scale)
+
+    table = pd.read_csv("catalogue.csv")  # outdoor air, leaving water, heating duty [W], COP
+    cal = calibrate_compressor(make_model, table, columns={"T0": "air_C", "T_w_out": "water_C", "Q": "Q_W", "cop": "COP"})
+    model = make_model(cal.scale)          # the calibrated machine
+    print(cal.adopted_stage, cal.scale)
+    cal.plot_parity(); cal.plot_stages(); cal.plot_map("eta_ov")
+
+Each row is solved with ``analyze_steady`` at the EN 14511 water boundary --
+the water enters the standard's rise below the leaving temperature, at the
+flow that carries the published duty -- as the validation harness and the
+EnergyPlus plugin do. ``table="duty"`` (the default) reads rows at a published
+duty; ``table="max_capacity"`` reads a maximum-capacity table, whose rows the
+model must reach at its ceiling. A published discharge temperature
+(``T_dis``) and compressor speed (``rps``) are used when the table has them.
+
+The factors are fitted in nested stages, each refitting all its free factors
+and judged against the last adopted one:
+
+.. list-table::
+    :header-rows: 1
+    :widths: 10 40 50
+
+    * - Stage
+      - Free factors
+      - Free only when
+    * - L0
+      - ``k_ov`` (and ``k_v``)
+      - ``k_v``: the table gives the speed, or is a maximum-capacity table
+    * - L1
+      - + ``k_f``
+      - the table gives the discharge temperature (a heating COP sees
+        ``eta_ov`` and ``f_loss`` together)
+    * - M1, M2
+      - + ``delta_N``, then + ``w_N``
+      -
+    * - M3
+      - + ``delta_r``, ``w_r``
+      -
+
+A stage is adopted when its 5-fold cross-validated RMSE of
+``ln(COP_model / COP_catalogue)`` drops by at least 10 % against the last
+adopted stage, each new factor's 95 % interval excludes its identity, no two
+free factors correlate beyond ``|rho| = 0.95``, and no new factor rests on its
+search bound (:class:`~tmhp.compressor_calibration.AdoptionRule`). **The rule
+is provisional** until the adoption rule of #272 is settled. The interval is
+the linearised one at the optimum (Student t on the residual degrees of
+freedom); read it as how flat the error valley is, not as a probability,
+since a catalogue's residuals are mostly the model's systematic gap. A factor
+the table cannot locate stays at its identity and is reported
+``"unidentified"``; one fitted in a stage that was not adopted is reported
+``"not_adopted"`` with its estimate. Rows the default model cannot solve (a
+duty above its ceiling, a duty it meets only by cycling) are left out before
+the fit and listed in ``cal.excluded``; a row a candidate cannot solve counts
+with a fixed residual (:data:`~tmhp.compressor_calibration.FAIL_RESIDUAL`).
+Diagnostics -- a discharge below the isentropic one with the shell loss it
+implies, maps read outside their data -- are reported per row and never
+reject a row or a candidate.
+
+``cal.to_dict()`` is a JSON-safe record and
+:meth:`~tmhp.compressor_calibration.CompressorCalibration.from_dict` reads it
+back; a record fitted on other default maps (another
+``COEFFICIENT_VERSION``) is refused, since the same factors on other maps
+describe another machine. Limitation: ``k_ov`` and ``k_f`` move
+independently, so the shell heat loss is not tied to the overall efficiency
+(#275). The air-to-air models (:doc:`ashp`) have no catalogue adapter yet
+(#193). The calibrated parity of the air-to-water catalogues is in
+:ref:`validation-calibrated-parity`.
+
 Source-side mechanics
 =====================
 

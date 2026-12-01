@@ -1,14 +1,14 @@
 {
  "coefficient_version": "ossorio-r290-2026-11-30",
- "src_tmhp_tree": "2122d4814772ae09e81a40f83fbe01bcb9cdb45b",
- "validation_parity_tree": "1018184edb56360bb48c2b06daf283ae5a7c5b65",
+ "src_tmhp_tree": "38f68bb3211a964d393b0bb7eecbe6e82ae718fb",
+ "validation_parity_tree": "ebb3ecd0c3d1ef5ab26a905003f4cfb42cffe551",
  "dirty_digest": null,
  "python": "3.11.15",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "git_head": "b3f3133246b46da1e7cabd143780b07c4fe2e028",
+ "git_head": "f28f8f2e35cb29515b241af6025256d0de37b743",
  "git_heads": [
-  "b3f3133246b46da1e7cabd143780b07c4fe2e028"
+  "f28f8f2e35cb29515b241af6025256d0de37b743"
  ],
  "dirty": false,
  "dirty_scope": [
@@ -18,8 +18,8 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "run_started": "2026-11-29T23:28:01+00:00",
- "run_finished": "2026-11-29T23:28:17+00:00",
+ "run_started": "2026-12-01T07:25:29+00:00",
+ "run_finished": "2026-12-01T07:25:45+00:00",
  "provenance": "provenance/<slug>.json, one per unit",
  "space_conditioning_cop_basis": "final_indoor_air_sensible",
  "units": 17,
@@ -35,17 +35,17 @@
    "capacity_ratio_min": 0.9999999999999921,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 72,
-   "capacity_ceiling_headroom_mean": 1.7484957315170018,
+   "capacity_ceiling_headroom_mean": 1.748495731516998,
    "points_capacity_lower_bound": 0,
    "points_capacity_no_estimate": 0
   },
   "daikin_rxm25a": {
    "points_capacity_short": 0,
-   "capacity_ratio_mean": 1.0000000000000009,
-   "capacity_ratio_min": 0.9999999999999936,
+   "capacity_ratio_mean": 1.0000000000000004,
+   "capacity_ratio_min": 0.9999999999999913,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 72,
-   "capacity_ceiling_headroom_mean": 1.80316320511663,
+   "capacity_ceiling_headroom_mean": 1.8031632051166215,
    "points_capacity_lower_bound": 0,
    "points_capacity_no_estimate": 0
   },
@@ -55,7 +55,7 @@
    "capacity_ratio_min": 0.999999999999992,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 72,
-   "capacity_ceiling_headroom_mean": 1.647520756745406,
+   "capacity_ceiling_headroom_mean": 1.6475207567454062,
    "points_capacity_lower_bound": 0,
    "points_capacity_no_estimate": 0
   },
@@ -75,7 +75,7 @@
    "capacity_ratio_min": 0.9999999999999956,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 72,
-   "capacity_ceiling_headroom_mean": 1.5511497936641698,
+   "capacity_ceiling_headroom_mean": 1.5511497936641696,
    "points_capacity_lower_bound": 0,
    "points_capacity_no_estimate": 0
   },
@@ -85,7 +85,7 @@
    "capacity_ratio_min": 0.9999999999999921,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 122,
-   "capacity_ceiling_headroom_mean": 1.749255458615497,
+   "capacity_ceiling_headroom_mean": 1.7492554586139588,
    "points_capacity_lower_bound": 0,
    "points_capacity_no_estimate": 0
   },
@@ -115,7 +115,7 @@
    "capacity_ratio_min": 0.9999999999999986,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 9,
-   "capacity_ceiling_headroom_mean": 1.276591359736977,
+   "capacity_ceiling_headroom_mean": 1.2765913597369771,
    "points_capacity_lower_bound": 6,
    "points_capacity_no_estimate": 0
   },
@@ -125,17 +125,17 @@
    "capacity_ratio_min": 0.9999999999999997,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 7,
-   "capacity_ceiling_headroom_mean": 1.2392223052536047,
+   "capacity_ceiling_headroom_mean": 1.239222305253605,
    "points_capacity_lower_bound": 8,
    "points_capacity_no_estimate": 0
   },
   "panasonic_wh_uq09he8": {
    "points_capacity_short": 0,
-   "capacity_ratio_mean": 0.9999999999999999,
-   "capacity_ratio_min": 0.9999999999999996,
+   "capacity_ratio_mean": 1.0,
+   "capacity_ratio_min": 0.9999999999999998,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 3,
-   "capacity_ceiling_headroom_mean": 1.4437682919449681,
+   "capacity_ceiling_headroom_mean": 1.4437682919449701,
    "points_capacity_lower_bound": 12,
    "points_capacity_no_estimate": 0
   },
@@ -145,27 +145,27 @@
    "capacity_ratio_min": 0.9999999999999963,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 9,
-   "capacity_ceiling_headroom_mean": 1.2855074574533545,
+   "capacity_ceiling_headroom_mean": 1.2855074574332237,
    "points_capacity_lower_bound": 6,
    "points_capacity_no_estimate": 0
   },
   "panasonic_wh_uq16he8": {
    "points_capacity_short": 0,
    "capacity_ratio_mean": 1.0,
-   "capacity_ratio_min": 0.9999999999999998,
+   "capacity_ratio_min": 0.9999999999999997,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 6,
-   "capacity_ceiling_headroom_mean": 1.2868773803388103,
+   "capacity_ceiling_headroom_mean": 1.28687738030837,
    "points_capacity_lower_bound": 12,
    "points_capacity_no_estimate": 0
   },
   "panasonic_wh_wxg09me8": {
    "points_capacity_short": 0,
    "capacity_ratio_mean": 0.9999999999999993,
-   "capacity_ratio_min": 0.9999999999999797,
+   "capacity_ratio_min": 0.9999999999999795,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 2,
-   "capacity_ceiling_headroom_mean": 1.330675896659395,
+   "capacity_ceiling_headroom_mean": 1.3306758966593955,
    "points_capacity_lower_bound": 13,
    "points_capacity_no_estimate": 0
   },
@@ -187,19 +187,19 @@
     "compressor": 3
    },
    "points_capacity_ceiling": 9,
-   "capacity_ceiling_headroom_mean": 1.0888286084647367,
+   "capacity_ceiling_headroom_mean": 1.0888286084490693,
    "points_capacity_lower_bound": 6,
    "points_capacity_no_estimate": 0
   },
   "samsung_ehs_mono_ht_r32_14kw": {
    "points_capacity_short": 5,
-   "capacity_ratio_mean": 0.9390763388280472,
-   "capacity_ratio_min": 0.7235515919068576,
+   "capacity_ratio_mean": 0.9390763388280468,
+   "capacity_ratio_min": 0.7235515919068555,
    "capacity_binding_counts": {
     "condensing_temperature": 5
    },
    "points_capacity_ceiling": 7,
-   "capacity_ceiling_headroom_mean": 1.023351433882642,
+   "capacity_ceiling_headroom_mean": 1.0233514339125862,
    "points_capacity_lower_bound": 7,
    "points_capacity_no_estimate": 1
   }
@@ -209,23 +209,23 @@
    "ASHP": {
     "points_capacity_short": 0,
     "capacity_ratio_mean": 1.0000000000000007,
-    "capacity_ratio_min": 0.999999999999992,
+    "capacity_ratio_min": 0.9999999999999913,
     "capacity_binding_counts": {},
     "points_capacity_ceiling": 360,
-    "capacity_ceiling_headroom_mean": 1.658298545458226,
+    "capacity_ceiling_headroom_mean": 1.6582985454582235,
     "points_capacity_lower_bound": 0,
     "points_capacity_no_estimate": 0
    },
    "ASHPB": {
     "points_capacity_short": 8,
     "capacity_ratio_mean": 0.9930448737905707,
-    "capacity_ratio_min": 0.7235515919068576,
+    "capacity_ratio_min": 0.7235515919068555,
     "capacity_binding_counts": {
      "compressor": 3,
      "condensing_temperature": 5
     },
     "points_capacity_ceiling": 64,
-    "capacity_ceiling_headroom_mean": 1.2336792298986539,
+    "capacity_ceiling_headroom_mean": 1.233679229894041,
     "points_capacity_lower_bound": 88,
     "points_capacity_no_estimate": 1
    }
@@ -237,7 +237,7 @@
     "capacity_ratio_min": 0.9999999999999881,
     "capacity_binding_counts": {},
     "points_capacity_ceiling": 244,
-    "capacity_ceiling_headroom_mean": 1.6909813873658621,
+    "capacity_ceiling_headroom_mean": 1.690981387365093,
     "points_capacity_lower_bound": 0,
     "points_capacity_no_estimate": 0
    }
@@ -250,32 +250,32 @@
    "rating_standard": "EN 14511",
    "stratum": "no_control",
    "points_usable": 360,
-   "cop_MAPE_pct": 12.611816559175681,
-   "cop_bias_pct": -12.141400225873127
+   "cop_MAPE_pct": 12.611816559175734,
+   "cop_bias_pct": -12.141400225873177
   },
   {
    "model_class": "ASHPB",
    "rating_standard": "unknown",
    "stratum": "no_control",
    "points_usable": 124,
-   "cop_MAPE_pct": 7.886195313129034,
-   "cop_bias_pct": -6.636340804407622
+   "cop_MAPE_pct": 7.886195311475595,
+   "cop_bias_pct": -6.636340802754116
   },
   {
    "model_class": "ASHPB",
    "rating_standard": "unknown",
    "stratum": "reduced_superheat",
    "points_usable": 5,
-   "cop_MAPE_pct": 8.240620543322628,
-   "cop_bias_pct": -5.740037785922123
+   "cop_MAPE_pct": 8.240620544267426,
+   "cop_bias_pct": -5.740037786866855
   },
   {
    "model_class": "ASHPB",
    "rating_standard": "unknown",
    "stratum": "wet_suction",
    "points_usable": 16,
-   "cop_MAPE_pct": 8.18464492905425,
-   "cop_bias_pct": 0.42671210355857303
+   "cop_MAPE_pct": 8.18464492901842,
+   "cop_bias_pct": 0.42671210303621776
   }
  ]
 }

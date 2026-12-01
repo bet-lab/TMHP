@@ -16,6 +16,8 @@ from .ashpb_pv_ess import ASHPB_PV_ESS
 from .ashpb_stc_preheat import ASHPB_STC_preheat
 from .ashpb_stc_tank import ASHPB_STC_tank
 from .calc_util import *  # noqa: F401, F403
+from .compressor_calibration import CompressorCalibration, calibrate_compressor
+from .compressor_efficiency import CompressorMapScale
 from .compressor_envelope import check_pr_envelope
 from .constants import *  # noqa: F401, F403
 from .cycling import CyclingDegradation
@@ -43,6 +45,9 @@ from .weather import *  # noqa: F401, F403
 
 __all__ = [
     "check_pr_envelope",
+    "calibrate_compressor",
+    "CompressorCalibration",
+    "CompressorMapScale",
     "AirSourceHeatPump",
     "AirSourceHeatPumpBoiler",
     "ASHPB_PV_ESS",

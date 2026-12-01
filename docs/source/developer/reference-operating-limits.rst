@@ -1179,8 +1179,9 @@ How each family answers a point the control cannot hold:
 
 Steady results of every family carry ``efficiency_extrapolated`` (bool):
 the point lies outside the data of a default efficiency map (30–110 rev/s and
-the hull in pressure ratio and evaporating temperature). Scalar and user
-efficiencies give ``False``.
+the hull in pressure ratio and evaporating temperature). With shape factors in
+``compressor_scale`` the overall-efficiency map is checked at the transformed
+speed and pressure ratio.
 
 Until November 2026 the envelope had a third limit, an isentropic-efficiency
 floor (``ETA_ISEN_MIN`` = 0.30, ``failure_reason == "eta_isen_below_min"``,

@@ -54,8 +54,8 @@ water follows from the water flow, and the rule implemented here
 * **The entering water** is the point's leaving water less the delivered heat
   over ``m_dot_w c_w``. The delivered heat is the mean over frosting and
   defrost (``Q_ref_tank [W]``, which is what the standard measures), or, at a
-  point below the minimum-speed duty (``capacity_clamped == "min"``), the
-  continuous duty the running machine delivers (``Q_min [W]``). Since that
+  point below the unit's range (``capacity_clamped == "min"``), the heat of
+  the unit at its lowest step (below). Since that
   heat depends on the entering water, the point is solved by fixed-point
   iteration (to 0.01 K).
 
@@ -65,9 +65,11 @@ rating). Not verified against the standard's text here: the clause and table
 numbers, whether the reference flow is set at the nameplate duty or at the
 duty declared at the standard rating (the model's nameplate at the medium
 application's 47/55 °C rating is taken as ``hp_capacity``), the rule for
-units with a variable water flow. A point below the unit's smallest
-continuous duty is declared at the capacity it runs at there: the model is
-solved at that duty (``Q_min [W]`` of the off row, :mod:`validation.floor`). The previous convention (tank = leaving water
+units with a variable water flow. A point without an operating point (the
+speed floor delivers more) is declared at the capacity of the unit's lowest
+step: the model is compared at its minimum speed, at the most efficient of
+the operating points it has there (:func:`validation.floor.at_lowest_step`, a
+convention of this comparison). The previous convention (tank = leaving water
 less 2.5 K, the lumped tank model's) does not apply to the condenser model.
 
 Run
@@ -91,7 +93,7 @@ from tmhp import AirSourceHeatPumpBoiler
 from tmhp.compressor_efficiency import COEFFICIENT_VERSION
 from tmhp.constants import c_w
 from tmhp.standard_conditions import en14511_water_rise
-from validation.floor import at_floor, floor_duty
+from validation.floor import at_lowest_step, floor_duty
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA = REPO_ROOT / "validation" / "data"
@@ -256,8 +258,9 @@ def trajectory(
 ) -> list[dict]:
     # The declared COP of a part-load condition belongs to the capacity the unit
     # runs at there; the standard applies a cycling degradation afterwards, in
-    # the bin calculation. A point below the smallest continuous duty is the
-    # unit off in analyze_steady: compare with the machine at that duty.
+    # the bin calculation. A point without an operating point is the unit off
+    # in analyze_steady: compare with the unit at its lowest step
+    # (validation.floor.at_lowest_step).
     model = AirSourceHeatPumpBoiler(hp_capacity=capacity_w, ref=refrigerant, **variant.kwargs)
     design_load = capacity_w * oversizing
     m_dot_w = en14825_water_flow(capacity_w, application)
@@ -265,8 +268,11 @@ def trajectory(
     for label, t_outdoor, lwt, load_ratio in EN14825_POINTS[application]:
         request = design_load * load_ratio
         below = floor_duty(solve_at_leaving_water(model, t_outdoor, lwt, request, m_dot_w)[0], request) is not None
-        result, t_entering = at_floor(
-            lambda q, t=t_outdoor, w=lwt: solve_at_leaving_water(model, t, w, q, m_dot_w), request, row=lambda o: o[0]
+        result, t_entering = at_lowest_step(
+            lambda q, t=t_outdoor, w=lwt: solve_at_leaving_water(model, t, w, q, m_dot_w),
+            request,
+            model.rps_min,
+            row=lambda o: o[0],
         )
         ok = result.get("failure_reason", "none") == "none"
         rows.append(

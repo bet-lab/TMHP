@@ -153,9 +153,11 @@ never colder than its freezing point plus 3 K -- -8.0 °C for the default,
 largest one that does not (``capacity_clamped == "max"``,
 ``capacity_binding == "source_fluid_freezing"``), and when none does the unit
 is off with ``failure_reason == "source_fluid_freezing"``. On the compressor's
-speed floor the running machine has no smaller state, and a duty below the
-smallest continuous one does not run: a minimum-speed machine that leaves the
-liquid below the limit is off at every request. Cooling
+speed floor the running machine has no smaller state, and a duty without an
+operating point does not run: a minimum-speed machine that leaves the liquid
+below the limit is off at every request. The limit is checked only where the
+request has an operating point: a request the speed floor delivers more than
+is off for that (``"compressor_min_speed"``), whatever the liquid would do. Cooling
 warms the loop and is not affected unless the ground itself is below the
 limit. The ISO 13256-1 ground-loop heating point (liquid entering at 0 °C,
 leaving near -3 °C) and a 0 °C borehole wall are antifreeze conditions, which
@@ -206,12 +208,15 @@ The compressor modulates between ``rps_min`` and ``rps_max``. A request
 outside what the unit delivers over that range is still answered, and the row
 says how — the same convention as :doc:`ashp`.
 
-**Below the minimum capacity** the unit does not run (:mod:`tmhp.min_capacity`).
-The row is the off state — no heat, no power (the loop pump is off with the
-compressor), NaN COP — with ``failure_reason == "compressor_min_speed"``,
-``capacity_clamped == "min"``, the whole request in ``Q_unmet [W]`` and the
-smallest continuous duty in ``Q_min [W]`` (NaN on every other row). A request
-at or above ``Q_min [W]`` runs continuously.
+**A request without an operating point** is not run (:mod:`tmhp.min_capacity`).
+There is no minimum output set beforehand: each request is searched for an
+operating point that delivers it, at or above ``rps_min`` and inside the fan's
+airflow range. Where the compressor at its minimum speed delivers more at
+every point tried, the row is the off state — no heat, no power (the loop pump
+is off with the compressor), NaN COP — with ``failure_reason ==
+"compressor_min_speed"``, ``capacity_clamped == "min"``, the whole request in
+``Q_unmet [W]`` and the least of those deliveries in ``Q_min [W]``, a
+diagnostic (NaN on every other row).
 
 .. list-table:: 4 kW R32 unit, heating at 20 °C room and 0 °C borehole wall
    :header-rows: 1
@@ -235,11 +240,11 @@ at or above ``Q_min [W]`` runs continuously.
      - NaN
      - 0 W
      - 1 000 W
-   * - 1 096 W (``Q_min``)
-     - 1 096 W
-     - 295 W
-     - 3.74
-     - 838 W
+   * - 1 065 W (just above ``Q_min``)
+     - 1 065 W
+     - 361 W
+     - 2.96
+     - 751 W
      - 0 W
    * - 2 000 W
      - 2 000 W
@@ -248,11 +253,13 @@ at or above ``Q_min [W]`` runs continuously.
      - 1 569 W
      - 0 W
 
-The smallest continuous duty is about 1.1 kW in heating from a 0 °C borehole
-wall and 1.7 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C room) — 27 %
-and 43 % of the nameplate.
+The least the speed floor delivers is about 1.06 kW in heating from a 0 °C
+borehole wall and 1.14 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C
+room) — 27 % and 29 % of the nameplate. Just above it the only operating
+points turn the indoor fan down to its smallest airflow, and the COP falls
+(2.96 against 4.00 at 2 kW).
 
-**In a dynamic run** a step below the smallest continuous duty is an off step:
+**In a dynamic run** a step without an operating point is an off step:
 it adds no load to the ground history, and the borehole recovers through it as
 through any other off step. The fluid temperatures of every row follow from
 the load it puts on the ground.
@@ -286,7 +293,7 @@ The coupled ground-flow solver (:doc:`ground-flow`: a prescribed ground flow,
 or ``ground_flow_control`` other than plain constant flow) answers the same
 way: a request whose closure puts the compressor on its speed floor at every
 flow tried is the off row with ``failure_reason == "compressor_min_speed"``,
-and ``Q_min [W]`` is the smallest floor duty the flows gave. A variable flow
+and ``Q_min [W]`` is the least floor delivery the flows gave. A variable flow
 that runs the request continuously at some flow runs there.
 
 COP boundary
@@ -316,7 +323,7 @@ Empirical alternative
 ground-loop curves shipped with EnergyPlus (``WaterToAirHeatPumps.idf``). The
 curves give full-load capacity and power at the rated air flow and have no
 part-load term, so the COP does not change with part load (the model has no
-compressor speed and no smallest continuous duty) and a
+compressor speed, and no request is off below a minimum speed) and a
 request above the available capacity ``Q_cap`` is served at that ceiling
 with ``capacity_clamped = "max"``. Outside the fitted range — entering water
 −1.25 to 32.06 °C in heating and 9.85 to 48.72 °C in cooling, entering air

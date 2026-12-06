@@ -155,9 +155,10 @@ The refrigerant cycle
         warm-up after a start are not simulated. Thermal mass is in the tank
         water and the borehole only
       - Starts cost nothing in a dynamic boiler run (``hp_starts [-]`` counts
-        them). No on/off cycling is modelled: a request below the smallest
-        continuous duty is the unit off, the whole request unmet
-        (``compressor_min_speed``, ``Q_min [W]``; :mod:`tmhp.min_capacity`)
+        them). No on/off cycling is modelled: a request no operating point
+        delivers is the unit off, the whole request unmet
+        (``compressor_min_speed`` below the minimum speed;
+        :mod:`tmhp.min_capacity`)
     * - No standby power
       - An off row draws nothing: crankcase heater, controls and an idling
         pump are not modelled

@@ -350,9 +350,9 @@ searches around it treat a request the fans' smallest airflows refuse
 differently once a room humidity is given (*the two ends of the operating
 range*, below), also where no water condenses: the default 4 kW unit refuses
 ``analyze_steady(1150, 0, 27)`` (0 W, ``"cycle_invalid"``) and, with
-``RH_room=0.02``, finds the smallest duty that runs, 1 156 W, above the request
-(0 W, ``"compressor_min_speed"``, ``Q_min [W]`` 1 156 W) — with no latent heat
-either way, the coil at −1.4 °C being far above that room's dew point of
+``RH_room=0.02``, off for the coil (0 W, ``"hx_not_converged"``: the fans'
+smallest airflows refuse it from below) while 1 160 W runs — with no latent
+heat either way, the coil at −1.5 °C being far above that room's dew point of
 −24 °C. Room air with no water vapour at all (``RH_room=0``) is solved as the
 dry coil is.
 
@@ -534,33 +534,24 @@ coil carries more at a given evaporating temperature:
   verified. Such a row delivers more than was asked, by at most that 0.1 %
   (0.006 % in those conditions). A request the search delivers is not
   touched, whatever its distance from the ceiling.
-- *The smallest continuous duty in mild weather.* At a low outdoor temperature
-  the cycle sits on the pressure-ratio floor (1.5), which holds the condensing
+- *Small requests in mild weather.* At a low outdoor temperature the cycle
+  sits on the pressure-ratio floor (1.5), which holds the condensing
   temperature well above the outdoor air, and each coil has to carry its duty
   at no less than its fan's smallest airflow. The evaporating temperature that
   would make room for the outdoor coil makes a wet indoor coil carry more
   than a small duty, so below some duty no pair of approaches runs
-  continuously: 1.54 kW for the default unit at 10 °C outdoor, 27 °C room and
-  80 % (the dry coil runs down to its minimum speed there, 1.15 kW). A
-  smaller request is answered with the unit off, exactly as below the minimum
-  speed (``failure_reason == "compressor_min_speed"``, ``capacity_clamped ==
-  "min"``, that duty in ``Q_min [W]``, ``capacity_binding == "cycle"``).
-  Fans with a high smallest flow put that duty above twice
-  the nameplate: with both at 65 % of the largest flow it is 8.44 kW at 15 °C
-  outdoor and a saturated 35 °C room, and a 4 kW request is not run there.
-  The search for that duty is a bisection by which
-  side refuses the trial, to 0.5 %; where it closes with nothing running it
-  goes on to 0.1 %, because the duties that run can be a window narrower than
-  the first width (next paragraph). Where it still finds no duty, the state
-  the unit runs flat out at — the one the ceiling search starts with — is
-  tried before the request is given up (2.5 kW unit with both fans held at
-  their largest flow, 8 °C outdoor, 35 °C room at 90 %: the 9.63 kW the unit
-  runs flat out at is the bottom of the range, and a 2.5 kW request is not
-  run). Where that state lies under the request the unit runs there, as for
-  any request above the ceiling. Where no duty is found to run — fans with
-  almost no flow range, in cold weather — the unit is off with
-  ``failure_reason == "hx_not_converged"``: a coil cannot carry so little
-  inside its fan's flow range.
+  continuously: about 1.55 kW for the default unit at 10 °C outdoor, 27 °C
+  room and 80 % (the dry coil runs down to about 1.06 kW there). A smaller
+  request has no operating point and is answered with the unit off,
+  ``failure_reason == "hx_not_converged"`` (a coil cannot carry so little
+  inside its fan's flow range); no larger duty is run in its place (#278).
+  Fans with a high smallest flow put that duty above twice the nameplate:
+  with both at 65 % of the largest flow nothing below about 8.4 kW runs at
+  15 °C outdoor and a saturated 35 °C room. The least-lift point of a request
+  a little above what the unit delivers flat out can be refused the same way;
+  the flat-out state — the one the ceiling search starts with, one solve —
+  tells the two apart, and where it lies at or under the request the unit
+  runs there, as for any request above the ceiling.
 
 **A fan held at one flow, and what the searches can miss.** A coil whose fan
 runs at one flow (``dV_*_fan_a_min`` equal to ``dV_*_fan_a_max``) carries a
@@ -571,15 +562,14 @@ duties, or at none: the 4 kW unit at 8 °C outdoor and a saturated 35 °C room
 runs continuously between 14.31 and 14.34 kW only (2.5 kW unit, same
 conditions: at no duty — the outdoor coil at its one flow carries at least
 1.9 % more than the cycle rejects, up to the compressor's largest speed). The
-three searches —
-the operating point of a request, the smallest continuous duty, the ceiling —
+two searches —
+the operating point of a request and the ceiling —
 sample the duty: a ladder of duties and a bisection between two that differ,
-to 0.1 % for the ceiling and to 0.5 % for the smallest continuous duty (0.1 %
-where nothing ran at 0.5 %). They use each other's verified points as
+to 0.1 % for the ceiling. They use each other's verified points as
 candidates — the ceiling search starts from the duty the low-load search
-ends on where it found none itself, and a low-load request takes the
-flat-out state of the ceiling — but a window narrower than the spacing of
-the samples can be missed by all of them. The caller then sees ``Q_max [W] == 0`` with
+ends on where it found none itself, and a request the fans refuse takes the
+flat-out state of the ceiling where it lies at or under it — but a window
+narrower than the spacing of the samples can be missed by all of them. The caller then sees ``Q_max [W] == 0`` with
 ``binding == "infeasible"`` from ``max_capacity`` and an off row with
 ``failure_reason == "hx_not_converged"`` from ``analyze_steady``, although a
 duty inside the window would run. A held fan can also leave a request under
@@ -600,17 +590,15 @@ A result does not depend on what was solved before it. Inside one
 ``analyze_dynamic`` run the searches of a wet cooling condition are
 remembered — the ordinary search of a duty, the ceiling — but only as what
 solving them again would give, so a step's row is the row of that step solved
-alone, in any order of the steps. (The dry model reuses the smallest
-continuous duty of a condition for the smaller requests of the same run, as
-before; that duty is found by bisection to 0.5 %, and a row can differ by that
-much from the same request solved alone.)
+alone, in any order of the steps; so is a dry step's.
 
   This is the wet coil's behaviour only. Without ``RH_room`` the model is
   left as it was, result for result: a request the fans' smallest airflows
   refuse on the pressure-ratio floor is answered there with the unit off and
   ``failure_reason == "cycle_invalid"`` (default unit, 27 °C room, 0 °C
   outdoor: 1 200 W, 30 % of the nameplate, runs and 1 150 W is refused),
-  where the 1 150 W request with a room humidity of 20 % cycles at 1.24 kW.
+  where the 1 150 W request with a room humidity of 20 % is off for the coil
+  (``"hx_not_converged"``) and 1 300 W runs.
   A dry request equal to the dry ceiling is likewise answered as before: by
   the dry searches, which run the unit up to 0.012 % under it at 42 of 60
   conditions of the default units (none is answered with the unit off).
@@ -651,52 +639,55 @@ Part load: the bottom of the range and unmet load
 The compressor modulates between ``rps_min`` and ``rps_max``. A request outside
 what the unit delivers over that range is still answered, and the row says how.
 
-**Below the minimum capacity** the unit does not run. What the compressor
-delivers at its minimum speed is the smallest heat the unit delivers in
-continuous operation at that condition; a request below it is not delivered
-at all (:mod:`tmhp.min_capacity`). The row is the off state of the condition —
-no heat, no power, NaN COP, as for a zero request — and says why:
+**A request without an operating point** is not run (:mod:`tmhp.min_capacity`).
+There is no minimum output set beforehand: each request is searched for an
+operating point that delivers it exactly — the compressor at or above
+``rps_min``, the fans inside their airflow range, the approaches inside their
+bounds, the cycle inside the compressor envelope — and where there is none,
+the row is the off state of the condition — no heat, no power, NaN COP, as
+for a zero request — and says why:
 
 - ``failure_reason == "compressor_min_speed"`` and ``capacity_clamped ==
-  "min"``; ``capacity_binding`` names what set the bottom of the range
-  (``"compressor"``: the minimum speed).
+  "min"`` where the compressor at its minimum speed delivers more than the
+  request at every operating point the search tried; ``capacity_binding`` is
+  ``"compressor"``. Another limit that refuses the request gives its own
+  reason (``"discharge_temp_above_max"``, ``"hx_not_converged"``, ...).
 - ``Q_unmet [W]`` is the whole request (its magnitude), ``Q_request [W]`` the
   request as asked.
-- ``Q_min [W]`` is the smallest continuous duty: what the operating point the
-  search ranks best at the speed floor delivers. It is NaN on every other row.
-  A request at or above it runs continuously.
+- ``Q_min [W]`` is, on a ``"compressor_min_speed"`` row, the least the speed
+  floor was found to deliver there: a diagnostic of the search, not a
+  threshold. It is NaN on every other row.
 - The COP keys and the exergy efficiencies are NaN, the exergy flows zero:
   there is neither heat nor power, and a ratio of the two has no value (zero
   would claim a unit that drew power for nothing). A COP over a run is the
   ratio of the summed heat to the summed power, which an off step does not
   change.
 
-Among the operating points at the speed floor the search keeps the one of
-least input per unit of heat, as for any request (a floor candidate wins only
-where no continuous point of the request is preferred to it). A request just
-below ``Q_min [W]`` can therefore have continuous points at wider approaches
-— a starved coil, the fan at its smallest airflow — that the search does not
-take; it answers with the unit off instead.
+The search ranks a candidate on the speed floor that delivers more than the
+request after every operating point of the request, and among such
+candidates by the heat they deliver: it moves towards where the floor
+delivers least, next to which the operating points of a small request lie.
+Those are at wider approaches — a coil turned down to its fan's smallest
+airflow — and their COP is lower: the default unit at 7/20 °C heating runs
+1.2 kW at a COP of 5.48 with the outdoor fan at 0.17 m³/s, against 5.67 at
+1.4 kW; at 35/27 °C cooling 1.0 kW at 3.47 with the indoor fan at its
+smallest airflow, against 4.79 at 1.4 kW. Among the operating points of a
+request the ranking is the least input, as at any load.
 
-With frost on the outdoor coil the bottom of the range is the mean the
-smallest continuous duty delivers over frosting and defrost (``Q_min [W]`` of
-a frosted row is on that basis), so a frosted request at or above it runs.
+With frost on the outdoor coil the frost-free cycle of the frosted duty is
+searched the same way, and ``Q_min [W]`` of a frosted off row is the mean the
+least floor delivery makes over frosting and defrost.
 
-The minimum speed is not always the lower end of continuous operation. At a
-large lift the compressor efficiency falls towards low speed, and the
+At a large lift the compressor efficiency falls towards low speed, and the
 compressor envelope (:doc:`../developer/reference-operating-limits`) can
-refuse the point before ``rps_min`` is reached, for the discharge
+refuse a point before ``rps_min`` is reached, for the discharge
 temperature, which the falling efficiency drives above ``T_dis_max`` even
 with the discharge-temperature control used up. The default 4 kW unit does
 not reach that case at −15 to −25 °C outdoors and 20 to 27 °C indoors with
-R32, R410A, R290, R134a, R407C or R1234yf: it runs down to its minimum speed
-(:doc:`ashpb` names boiler cases that do). Where it happens, the smallest duty
-the envelope admits is the bottom of the range, found by bisection on the duty
-to 0.5 %, and a request below it is answered the same way as one below the
-minimum speed: the off row with ``Q_min [W]`` that duty and
-``capacity_binding == "discharge_temperature"``.
-``failure_reason == "discharge_temp_above_max"`` remains where no duty runs
-at all.
+R32, R410A, R290, R134a, R407C or R1234yf (:doc:`ashpb` names boiler cases
+that do). Where it happens, a request refused that way is the off row with
+``failure_reason == "discharge_temp_above_max"``; no larger duty is run in
+its place.
 
 **Above the maximum capacity** the unit runs flat out
 (``capacity_clamped == "max"``): ``Q_ref_iu [W]`` is the ceiling,
@@ -923,16 +914,14 @@ difference shrinks (10.1 K at 8.3 °C, 5.9 K at −15 °C). A unit that delivers
      - 3.23
      - 2.78
    * - 1 kW
-     - off
-     - off
+     - 4.65
+     - 4.66
      - 4.00
      - 3.24
 
-``DefrostModel(load_weighted=False)`` is the rated-load correction at every load. A request
-below the smallest continuous duty is weighed at the load of the smallest
-machine that runs, which decides whether it runs at all (at 2 and 0 °C the
-1 kW request is below the frosted mean of that machine, ``Q_min [W]`` 1 094 and
-1 031 W, and the unit is off), and a unit held at its capacity ceiling is
+``DefrostModel(load_weighted=False)`` is the rated-load correction at every load. A request is
+weighed at the load of the duty it runs at (a request without an operating point is off
+whatever its frost), and a unit held at its capacity ceiling is
 loaded by what it delivers there: the frost of a request
 the unit cannot meet is that of the ceiling duty, whatever was asked, so
 requests above what the ceiling delivers get the same row. (Without the
@@ -1312,11 +1301,13 @@ The latent heat is not a request: a zone's moisture balance takes
 ``m_dot_iu_condensate [kg/s]`` (or ``Q_iu_latent [W]``) from the row.
 
 **Below the range, and frost.** ``Q_room_sensible [W]`` is read as the row
-reports it. A coil duty below the smallest continuous duty is the unit off;
-the search then tries the bottom of the range (``Q_min [W]`` of that trial),
-and where the net sensible heat there is already above the request, the
-request is below what the unit runs at: the answer is the off row, the whole
-request unmet (300 W at 30/26 °C on the default unit). The indoor fan is off
+reports it. A coil duty the speed floor delivers more than is the unit off;
+the search then tries the least floor delivery that trial's search found
+(``Q_min [W]`` of that trial), and where the net sensible heat there is
+already above the request, the answer is the off row, the whole request
+unmet (300 W at 30/26 °C on the default unit). A wet coil duty the fans'
+smallest airflows refuse is too small for the coil, and the search goes on
+upwards from it. The indoor fan is off
 with the compressor; a zone model with a continuously running fan has to add
 that fan's heat to the load itself. In heating with frost the row is the
 mean over frosting and defrost, and that mean equals the request (3 kW at
@@ -1370,10 +1361,7 @@ the total basis: 2.9 times on the dry-coil and heating rows, 5.0 times on the
 wet ones (their trials are at larger duties than the request), 1.8 times at
 the ceiling. A dynamic run
 solves each step as ``analyze_steady`` does, in either basis, and a row does
-not depend on the steps before it — with the exception the total basis has: a
-dry request the compressor envelope refuses from below is compared with a
-smallest continuous duty that a run searches once per condition, to 0.5 %
-(`Wet indoor coil (cooling)`_, *the two ends of the operating range*).
+not depend on the steps before it.
 
 **What it does not do.**
 

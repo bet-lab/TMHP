@@ -92,13 +92,11 @@ Common to all families
         runs at the reduced duty (its run time and step-average heat follow
         from it) and is an off step with this reason only when no duty fits.
         The other limits a smaller duty cures are answered the same way (see
-        *A request above a limit* below). Nor is a request that is only too
-        *small* reported with this reason (at a large lift the efficiency
-        falls towards low speed and the discharge runs hotter there, while a
-        larger duty runs): the smallest duty the envelope admits is then the
-        bottom of the range, and the request below it is
-        ``compressor_min_speed`` with that duty in ``Q_min [W]`` (ASHP and the
-        boilers' ``analyze_steady``).
+        *A request above a limit* below). A request that is only too *small*
+        (at a large lift the efficiency falls towards low speed and the
+        discharge runs hotter there, while a larger duty runs) has no
+        operating point either, and is reported with this reason: no larger
+        duty is run in its place (:mod:`tmhp.min_capacity`).
       - No — only off-mode placeholders (``E_cmp = 0``,
         ``Q_ref_tank = 0``).
     * - ``condensing_temp_above_max``
@@ -119,8 +117,8 @@ Common to all families
       - No — only off-mode placeholders (``E_cmp = 0``,
         ``Q_ref_tank = 0``).
 
-Below the smallest continuous duty (all families)
--------------------------------------------------
+A request without an operating point at the speed floor (all families)
+----------------------------------------------------------------------
 
 .. list-table::
     :header-rows: 1
@@ -130,17 +128,18 @@ Below the smallest continuous duty (all families)
       - Means
       - Result dict carries cycle numbers?
     * - ``compressor_min_speed``
-      - The request is below the smallest duty the unit delivers in
-        continuous operation at that condition: what the compressor delivers
-        at ``rps_min``, or the smallest duty the compressor envelope admits
-        where that is larger (:mod:`tmhp.min_capacity`). The unit does not
-        run: ``capacity_clamped == "min"``, ``capacity_binding`` names what
-        set the bottom of the range (``"compressor"``, or the envelope limit),
-        ``Q_min [W]`` is that duty, and ``Q_unmet [W]`` (ASHP, GSHP) the whole
-        request. A request at or above ``Q_min [W]`` runs. This is the answer
-        of every family's ``analyze_steady`` and of every space-conditioning
-        dynamic step; a boiler's dynamic step runs the compressor at a duty
-        at or above it while its tank thermostat calls.
+      - No operating point delivers the request: at ``rps_min`` the
+        compressor delivers more than the request at every operating point
+        the search tried (:mod:`tmhp.min_capacity`; there is no minimum
+        output set beforehand). The unit does not run: ``capacity_clamped ==
+        "min"``, ``capacity_binding == "compressor"``, ``Q_min [W]`` the least
+        of those deliveries (a diagnostic, not a threshold), and
+        ``Q_unmet [W]`` (ASHP, GSHP) the whole request. This reason comes
+        before the source-freezing limit, which is checked only on an
+        operating point. It is the answer of every family's
+        ``analyze_steady`` and of every space-conditioning dynamic step; a
+        boiler's dynamic step runs the compressor while its tank thermostat
+        calls (that control is unchanged).
       - No — off-mode placeholders (``hp_is_on = False``, no heat, no power,
         NaN COP), with ``Q_min [W]``.
 
@@ -213,7 +212,7 @@ also appear).
       - The requested duty is below what the compressor delivers at
         ``rps_min`` at every loop flow tried (``capacity_clamped == "min"``):
         the unit is off, as in every family (*Common to all families*), and
-        ``Q_min [W]`` is the smallest floor duty of those flows.
+        ``Q_min [W]`` is the least floor delivery of those flows.
     * - ``compressor_max_speed``
       - The requested duty is above what the compressor delivers at
         ``rps_max`` (``capacity_clamped == "max"``).
@@ -435,10 +434,10 @@ notice that the machine did not do what it was asked is one warning category,
         or delivers less than asked (``capacity_clamped == "max"``). It names
         the model and the call, the request and what is delivered, the limit
         in words with its value, and what removes it. The trial solves a call
-        makes on the way (duty reduction, frost mean, smallest-duty search)
-        never warn. A request below the smallest continuous duty
+        makes on the way (duty reduction, frost mean) never warn. A request
+        without an operating point at the speed floor
         (``compressor_min_speed``) is the unit off and is reported like any
-        other off point, with the duty it is below.
+        other off point, with the least floor delivery found.
     * - ``analyze_dynamic``
       - Nothing per step. One warning at the end of a run in which a step was
         stopped or limited: the steps on which the compressor was called but
@@ -571,12 +570,12 @@ named by ``capacity_binding`` (the quoted values marked *binding*).
       - Reduce the temperature lift (a lower tank or supply temperature, or a
         warmer source).
     * - ``compressor_min_speed``
-      - The request is below the smallest duty the machine runs at
-        continuously here -- what the compressor delivers at its minimum
-        speed rps_min, or the smallest duty the compressor envelope admits
-        (Q_min [W] of the row) -- and the unit does not run below it.
-      - Ask for at least Q_min [W] (a smaller unit, or storage that takes the
-        surplus), or lower rps_min if the compressor turns slower.
+      - No operating point delivers the request here: at its minimum speed
+        rps_min the compressor delivers more at every operating point the
+        search tried (the least of them is Q_min [W] of the row), and the unit
+        does not run for the request.
+      - A smaller unit, or storage that takes the surplus, or a lower rps_min
+        if the compressor turns slower.
     * - ``compressor_capacity_limit``
       - The delivered duty differs from the request for another reason than
         the compressor's speed limits (ground-coupled solve).
@@ -604,8 +603,8 @@ standard test conditions of its kind and returns one row per condition:
 whether the compressor runs (``runs``), whether it delivers the nameplate
 duty (``meets_request``) or a reduced one (``capacity_clamped == "max"`` with
 its ``capacity_binding``), the ``failure_reason`` of a point it does not run
-(``compressor_min_speed`` with ``Q_min [W]`` for a request below its smallest
-continuous duty), its ``cop_sys [-]``, and the limit in the words of the
+(``compressor_min_speed`` with ``Q_min [W]`` for a request the speed floor
+delivers more than), its ``cop_sys [-]``, and the limit in the words of the
 :ref:`warnings <operating-limit-warning>` (``limit``). Every family has the
 method and the table has the same columns for all of them
 (``tmhp.standard_conditions.COLUMNS``).

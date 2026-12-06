@@ -274,14 +274,15 @@ power always belong to the same operating state:
 ``Q_cycle`` and ``E_tot`` are the heat and electricity of the solved, continuously
 running cycle; ``q_loop / Q_cycle`` is the share of the timestep it runs.
 
-* **Below the smallest continuous duty.** A variable-speed machine cannot deliver
-  less than its minimum-speed capacity (or the smallest duty its envelope admits).
-  A load request below that is not run: ``analyze_steady`` returns the off row
-  (``failure_reason == "compressor_min_speed"``, the smallest continuous duty in
-  ``Q_min [W]``; :ref:`boiler-steady-min-capacity`), and the plugin hands the loop
-  no heat and meters no electricity for that call. EnergyPlus's own controls --
-  the storage tank's thermostat -- keep asking; once a request reaches ``Q_min``
-  the machine runs at it continuously. No on/off averaging is done in the plugin
+* **A request without an operating point.** Each load request is searched for
+  an operating point that delivers it; there is no minimum output set
+  beforehand. A request none delivers -- the compressor at its minimum speed
+  delivers more -- is not run: ``analyze_steady`` returns the off row
+  (``failure_reason == "compressor_min_speed"``;
+  :ref:`boiler-steady-min-capacity`), and the plugin hands the loop no heat and
+  meters no electricity for that call. EnergyPlus's own controls -- the
+  storage tank's thermostat -- keep asking; once a request has an operating
+  point the machine runs at it continuously. No on/off averaging is done in the plugin
   or in the model, so the host's thermostat is the only on/off control (#269:
   the default cycling mean used to meter an on/off loss on every small request
   of a tank held at its set point, on top of the host's own switching).

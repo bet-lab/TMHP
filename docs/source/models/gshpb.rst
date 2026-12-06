@@ -292,11 +292,12 @@ difference) and for antifreeze whenever the loop may enter below 40-45 °F.
 
 **At the limit** a variable-speed unit lowers its compressor speed, and so does
 the model (``analyze_steady`` applies the limits in this order: the compressor
-envelope with its condensing limit reduces the duty first, the loop liquid's
-limit is held on what the envelope allows, and a request below the
-smallest continuous duty is then answered with the unit off; a compressor
-already on its speed floor has no smaller state, so there the limit switches
-it off). A duty that would chill the liquid below the limit is reduced to the
+envelope with its condensing limit reduces the duty first; a request the
+compressor at its minimum speed delivers more than at every operating point is
+answered with the unit off, ``"compressor_min_speed"``, before any liquid
+temperature is looked at -- as in :doc:`gshp` -- and the loop liquid's limit
+is then held on the operating point the request has; a compressor already on
+its speed floor has no smaller state, so there the limit switches it off). A duty that would chill the liquid below the limit is reduced to the
 largest one that does not: the result runs with ``capacity_clamped == "max"``
 and ``capacity_binding == "source_fluid_freezing"``, ``Q_max [W]`` being what it
 delivers. When no duty helps -- the liquid already arrives below the limit, or
@@ -396,20 +397,22 @@ give a larger ``ground_flow_ref_lpm`` or a smaller pipe.
 
 .. _boiler-steady-min-capacity:
 
-Steady state below the minimum capacity
-=======================================
+Steady state: a request without an operating point
+==================================================
 
-A request below what the compressor delivers at ``rps_min`` is not run, as in
-:doc:`ashp` and :doc:`gshp` (:mod:`tmhp.min_capacity`). ``analyze_steady``
-returns the off row of the point — no heat, no power (the loop pump is off
-with the compressor), NaN COP — with ``failure_reason ==
+A request without an operating point is not run, as in :doc:`ashp` and
+:doc:`gshp` (:mod:`tmhp.min_capacity`). With the source flow and the tank
+temperature given, the operating point of a request is the one approach at
+which the source heat exchanger carries it; where the compressor needs less
+than ``rps_min`` there, it delivers more than the request, and
+``analyze_steady`` returns the off row of the point — no heat, no power (the
+loop pump is off with the compressor), NaN COP — with ``failure_reason ==
 "compressor_min_speed"``, ``capacity_clamped == "min"``, ``Q_request [W]`` the
-request against a ``Q_ref_tank [W]`` of zero, and the smallest continuous duty
-in ``Q_min [W]`` (NaN on every other row). A request at or above it runs
-continuously.
+request against a ``Q_ref_tank [W]`` of zero, and the heat of that
+minimum-speed point in ``Q_min [W]``, a diagnostic (NaN on every other row).
 
-The default machine (8 kW, R290) at a 0 °C source and a 35 °C tank has a
-smallest continuous duty of 2.12 kW: a 400 W or a 1 kW request is not run.
+The default machine (8 kW, R290) at a 0 °C source and a 35 °C tank delivers
+2.12 kW at its minimum speed: a 400 W or a 1 kW request is not run.
 
 A dynamic run uses the tank thermostat: it switches the compressor, which
 runs at ``hp_capacity`` — not at its minimum speed — for ``runtime_fraction

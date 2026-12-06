@@ -29,11 +29,14 @@ How to read a result
   running cycle (COP, refrigerant states, efficiencies).
   ``failure_reason`` separates "not asked to run" (``"none"``) from "could not
   run" (:doc:`failure-reason-semantics`).
-- **Below the smallest continuous duty the unit is off.** A request below
-  what the compressor delivers at its minimum speed (or the smallest duty its
-  envelope admits) is not run: the row is the off row with ``failure_reason ==
-  "compressor_min_speed"``, ``capacity_clamped == "min"`` and that duty in
-  ``Q_min [W]`` (:mod:`tmhp.min_capacity`).
+- **A request without an operating point is the unit off.** There is no
+  minimum output set beforehand: each request is searched for an operating
+  point that delivers it. Where none does, the row is the off row with the
+  reason in ``failure_reason``; where the compressor at its minimum speed
+  delivers more than the request at every point tried, that is
+  ``"compressor_min_speed"``, with ``capacity_clamped == "min"`` and the
+  least of those deliveries in ``Q_min [W]``, a diagnostic
+  (:mod:`tmhp.min_capacity`).
 - **A boiler's dynamic row can be a time average.** A boiler's dynamic step is
   the mean over a step in which the tank thermostat may have switched the
   compressor. ``runtime_fraction [-]`` is below 1 on such rows: rates are
@@ -90,7 +93,7 @@ are an operating point, a reduced one, a time average, or placeholders.
       - ``"none"`` or why a requested point has no operating point; the row then holds off-state placeholders. Values: :doc:`failure-reason-semantics`.
     * - ``capacity_clamped``
       - all
-      - ``None`` when the request was met (and on an off or failed row); ``"min"`` when it was below the smallest continuous duty -- the minimum-speed duty, or (ASHP and the boilers' ``analyze_steady``) the smallest duty the compressor envelope admits, where the discharge-temperature limit refuses lower speeds -- and the unit is off for it (``failure_reason == "compressor_min_speed"``, ``Q_min [W]``; see *Request, capacity and part load*); ``"max"`` when the unit delivers less than asked.
+      - ``None`` when the request was met (and on an off or failed row); ``"min"`` when the compressor at its minimum speed delivered more than the request at every operating point tried and the unit is off for it (``failure_reason == "compressor_min_speed"``, ``Q_min [W]``; see *Request, capacity and part load*); ``"max"`` when the unit delivers less than asked.
     * - ``capacity_binding``
       - all
       - On a ``"max"`` row, the limit the next larger duty runs into: ``"compressor"`` (``rps_max``), ``"discharge_temperature"``, ``"condensing_temperature"``, ``"pressure_ratio"``, ``"cycle"`` (ASHP, GSHP: a coil at the edge of the approach search), ``"outdoor_coil"`` (ASHPB), ``"source_heat_exchanger"`` (GSHPB, WSHPB), ``"source_fluid_freezing"`` (GSHP, GSHPB, WSHPB: the loop liquid at its freezing limit). ``None`` on every other row.
@@ -149,7 +152,7 @@ What was asked for, what was delivered, and how a request outside the modulation
       - On a ``"max"`` row, the duty delivered (the ceiling); in a boiler's dynamic step the running machine's, not the step average (``Q_ref_tank [W]`` is ``Q_max [W]`` times ``runtime_fraction [-]``). NaN on every other row.
     * - ``Q_min [W]``
       - ASHP, GSHP, ASHPB (s), GSHPB (s), WSHPB (s)
-      - On a ``"min"`` row -- the unit off because the request is below it (``failure_reason == "compressor_min_speed"``) -- the smallest continuous duty at that condition, a magnitude: what the compressor delivers at its minimum speed, or the smallest duty the compressor envelope admits where that is larger (the discharge-temperature limit refuses the speeds below it). With frost (ASHP, ASHPB) the mean that duty delivers over frosting and defrost. A request at or above it runs. NaN otherwise.
+      - On a ``"min"`` row -- the unit off because the compressor at its minimum speed delivers more than the request (``failure_reason == "compressor_min_speed"``) -- the least of those deliveries the request's search found, a magnitude. A diagnostic, not a threshold: the decision is the search's, request by request. With frost (ASHP, ASHPB) the mean it delivers over frosting and defrost. NaN otherwise.
     * - ``PLR_request [-]``
       - ASHPB (s)
       - Requested duty over ``hp_capacity``, on every row.
@@ -1116,10 +1119,10 @@ the step goldens use the new column names; their values are unchanged.
     * - ``capacity_ratio [-]``, ``part_load_factor [-]``, ``E_cycling_loss [W]``,
         ``X_cycling_loss [W]`` (ASHP, GSHP, boilers' ``analyze_steady``)
       - removed
-      - The on/off cycling mean below the smallest continuous duty was removed
-        (#278): such a request is the off row (``failure_reason ==
-        "compressor_min_speed"``, ``Q_min [W]``), so there is no capacity ratio,
-        part-load factor or cycling loss to report.
+      - The on/off cycling mean at the speed floor was removed (#278): a
+        request without an operating point is the off row (``failure_reason
+        == "compressor_min_speed"`` below the minimum speed), so there is no
+        capacity ratio, part-load factor or cycling loss to report.
     * - ``runtime_fraction [-]`` (ASHP, GSHP, boilers' ``analyze_steady``)
       - removed
       - Was 1 on every continuous row and below 1 only on the cycling mean
@@ -1133,7 +1136,7 @@ Checking a result in code
 
    ok = (df["failure_reason"] == "none") & df["converged"]
    running = df["hp_is_on"]
-   below_range = df["failure_reason"] == "compressor_min_speed"   # off: request < Q_min [W]
+   below_range = df["failure_reason"] == "compressor_min_speed"   # off: the speed floor delivers more
    electricity_kWh = (df["E_tot [W]"] * dt_s).sum() / 3.6e6
 
 These columns are in every frame of every family. A row that delivered

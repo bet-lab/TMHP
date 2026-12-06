@@ -22,8 +22,8 @@ Energy & exergy helpers
     :undoc-members:
     :show-inheritance:
 
-Below the smallest continuous duty
-==================================
+A request without an operating point
+====================================
 
 .. automodule:: tmhp.min_capacity
     :members:

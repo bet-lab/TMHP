@@ -266,9 +266,10 @@ Each can be switched off to see the bare cycle.
         ``T_cond_max=None``
         (:doc:`/developer/reference-operating-limits`)
     * - Below the minimum speed
-      - No on/off cycling: a request below the smallest continuous duty is the
-        unit off, the whole request unmet (``failure_reason ==
-        "compressor_min_speed"``, the duty in ``Q_min [W]``)
+      - No on/off cycling and no minimum output set beforehand: a request no
+        operating point delivers is the unit off, the whole request unmet
+        (``failure_reason == "compressor_min_speed"`` where the speed floor
+        delivers more)
       - ``rps_min`` (:doc:`/models/ashp`, :doc:`/models/gshpb`)
     * - Frost and defrost
       - ASHP heating and ASHPB below 5 °C outdoor carry the EnergyPlus

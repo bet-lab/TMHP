@@ -181,8 +181,8 @@ carried state that says "running" since that start -- or, with a minimum rest
 time (``min_off_time_s``), rests for that time and restarts, each restart a
 counted start. A tank that is above the stop of its step (warmer air has
 lowered the stop, or the run starts there) cools to it first and is held from
-then on, as one start (the R32 unit with set points of 62–65 °C, from 61.8 °C
-at 35 °C outdoor: the stop is 61.30 °C, and the run has one start with 60 s,
+then on, as one start (the R32 unit with set points of 63–66 °C, from 62.78 °C
+at 35 °C outdoor: the stop is 62.28 °C, and the run has one start with 60 s,
 600 s and 3600 s steps). With a frosting coil the limit binds the frost-free cycle and
 the heat delivered is its mean over frosting and defrost.
 
@@ -224,13 +224,11 @@ and 3600 s steps alike, the rows of ``"stop"`` with
 :ref:`reference <reduced-duty-charging>` has the rule, the table of source
 states and the other cases).
 
-``analyze_steady`` is not changed by the option. For this family it keeps
-returning a running point for up to a kelvin above the charging limit (to
-63.3 °C at 7 °C outdoor, 62.2 °C at 35 °C): its duty search finds
-states at the speed floor that deliver less than the minimum-speed duty by
-widening the outdoor coil's approach. The dynamic run does not use those; its
-floor is the minimum-speed duty ``analyze_steady`` itself reports as
-``Q_min [W]``.
+``analyze_steady`` is not changed by the option. The dynamic run's floor is
+the least duty the speed floor delivers, the ``Q_min [W]`` ``analyze_steady``
+reports on the off row of a smaller request (since #278; before, it was the
+duty of the most efficient floor machine, and ``analyze_steady`` ran up to a
+kelvin above that charging limit by widening the outdoor coil's approach).
 
 **Which control each option stands for, and the default** (#227). The two
 options are two kinds of control found in manufacturers' manuals:
@@ -243,8 +241,9 @@ options are two kinds of control found in manufacturers' manuals:
   that as a continuous duty. It starts where the nameplate duty condenses on
   ``T_cond_max`` (57.99 °C for the R32 unit above, whatever the outdoor
   air), lowers the duty by ``K_tank_hx`` (2.14 kW) per kelvin of tank, and
-  ends where the duty at the compressor's speed floor condenses on the limit
-  (63.63 / 62.64 / 61.30 °C at −7 / 15 / 35 °C outdoor) or at the set point.
+  ends where the least duty the compressor's speed floor delivers condenses
+  on the limit (63.76 / 63.04 / 62.28 °C at −7 / 15 / 35 °C outdoor) or at
+  the set point.
 - ``"stop"`` is a fixed-speed unit, which its high-pressure switch stops, or
   a domestic-hot-water controller whose highest heat-pump tank temperature
   (the "HP MAX" setting of Daikin Altherma controllers, for one) is the
@@ -284,50 +283,51 @@ the start and end by outdoor temperature) are in
 Steady state below the minimum capacity
 =======================================
 
-A request below what the compressor delivers at ``rps_min`` is not run, as
-in :doc:`ashp` (:mod:`tmhp.min_capacity`). ``analyze_steady`` returns the off
-row of the point — no heat, no power, NaN COP — and says why:
+A request without an operating point is not run, as in :doc:`ashp`
+(:mod:`tmhp.min_capacity`). There is no minimum output set beforehand: each
+request is searched for an operating point that delivers it, at or above
+``rps_min``, with the outdoor fan inside its airflow range and the cycle
+inside the compressor envelope. Where there is none, ``analyze_steady``
+returns the off row of the point — no heat, no power, NaN COP — and says why:
 
 - ``failure_reason == "compressor_min_speed"``, ``capacity_clamped ==
-  "min"``, and ``capacity_binding`` for what set the bottom of the range
-  (``"compressor"``: the minimum speed).
+  "min"`` and ``capacity_binding == "compressor"`` where the compressor at
+  its minimum speed delivers more than the request at every outdoor approach
+  tried.
 - ``Q_request [W]`` is the request and ``Q_ref_tank [W]`` zero: the whole
   request is unmet.
-- ``Q_min [W]`` is the smallest continuous duty at that point; NaN on every
-  other row. A request at or above it runs continuously.
+- ``Q_min [W]`` is the least of those minimum-speed deliveries, a diagnostic;
+  NaN on every other row.
 
 On the speed floor the outdoor fan still has a range to choose from, and each
-airflow is a machine that delivers a different heat. ``Q_min [W]`` is the
-delivery of the most efficient of them (the least ``E_tot`` per unit of heat
-delivered), at any tank temperature. A tank within
-0.5 K of ``T_tank_w_upper_bound``, or above it, used to be ranked on total
-power instead, which at the floor is nearly flat in the outdoor approach and
-returned a starved coil. R290 at 45 °C air against a 65 °C tank: the least
-total power on the floor is at 22 K of outdoor approach with the fan at its
-lowest flow, a running-machine COP of 3.83 where the floor offers 5.26 at
-7.7 K (on the default compressor maps, ``ossorio-r290-te-2026-11-21``; with
-the compressor defaults when the ranking was replaced, 16 K, 4.27 and 5.29).
+airflow is a machine that delivers a different heat. None of them is an
+operating point of a smaller request, so the search ranks them after every
+operating point and, among themselves, by the heat they deliver: it moves
+towards the approach at which the floor delivers least, next to which lie
+the operating points of a small request (the coil turned down to its smallest
+airflow). Among the operating points of a request the ranking is the least
+``E_tot``, at any tank temperature: a request that the most efficient floor
+approach delivers runs there. (A tank within 0.5 K of
+``T_tank_w_upper_bound``, or above it, used to be ranked on total power over
+the floor candidates, which returned a starved coil: R290 at 45 °C air
+against a 65 °C tank, a COP of 3.83 where the floor offers 5.26 at 7.7 K.)
+Just above the least floor delivery the only operating points are such
+turned-down coils, and the COP falls: at that point the least floor delivery
+is 6.83 kW, and 7.2 kW runs at a COP of 4.20 against 5.26 at 9.4 kW.
 
-The minimum speed is not always the lower end of continuous operation. At a
-large lift the compressor efficiency falls towards low speed, and the
+At a large lift the compressor efficiency falls towards low speed, and the
 compressor envelope (:doc:`../developer/reference-operating-limits`) can
 refuse the point before ``rps_min`` is reached, for the discharge
 temperature, which the falling efficiency drives above ``T_dis_max`` even
 with the discharge-temperature control used up. The default 15 kW unit with
 R32 at −20 °C outdoors against a 60 °C tank runs down to about 2.2 kW
-(16 rev/s, suction quality 0.9 at the 150 °C limit) and no further. At −15 °C
-against 60 °C, and with R290 at −7 °C against 55 or 65 °C, R134a at −7 °C
-against 55 °C and R410A at −15 °C against 55 °C, it reaches its minimum speed
-first (2.4 to 2.9 kW). The smallest duty the envelope admits is then the
-bottom of the range (found by bisection on the duty, to 0.5 %; the same for
-every request below it), and a request below it is answered the same way as
-one below the minimum speed: the off row, with that duty in ``Q_min [W]`` and
-``capacity_binding == "discharge_temperature"``.
-
-The reason ``discharge_temp_above_max`` remains where no duty runs at all:
-the limits that refuse the duty from above (the pressure ratio, the outdoor
-coil, the condensing temperature, the discharge temperature itself at a
-larger lift) meet the one from below. The default 15 kW unit with R32
+(16 rev/s, suction quality 0.9 at the 150 °C limit) and no further. A request
+refused that way has no operating point and is off with
+``failure_reason == "discharge_temp_above_max"``; no larger duty is run in its
+place. The same reason is given where no duty runs at all: the limits that
+refuse the duty from above (the pressure ratio, the outdoor coil, the
+condensing temperature, the discharge temperature itself at a larger lift)
+meet the one from below. The default 15 kW unit with R32
 against a 55 °C tank is such a case at −25 °C outdoors: the discharge limit
 refuses the smallest duties and the pressure-ratio ceiling every larger one
 (at −24 °C it still runs, at up to 2.9 kW, held by the pressure ratio).
@@ -342,9 +342,11 @@ refuses the smallest duties and the pressure-ratio ceiling every larger one
    continuously.
 
 A dynamic run uses the tank thermostat: it switches the compressor, which
-runs at ``hp_capacity`` (or the duty a limit leaves, never below the smallest
-continuous duty) for ``runtime_fraction [-]`` of a step. The tank stores what
-the compressor delivers, so no request below ``Q_min`` arises there.
+runs at ``hp_capacity`` (or the duty a limit leaves, never below the least
+duty the speed floor delivers) for ``runtime_fraction [-]`` of a step. The
+tank stores what the compressor delivers, so no request without an operating
+point arises there. This control is not part of the rule above; it is left as
+it is (#278).
 
 .. _ashpb-frost:
 
@@ -374,9 +376,8 @@ on by default, in ``analyze_steady`` and in the cycle of every dynamic step:
   are scaled with the delivered heat; temperatures, pressures, speed and
   efficiencies are those of the frost-free cycle, whose duty and input are
   ``Q_ref_tank_frost_free [W]`` and ``E_tot_frost_free [W]``. A request whose
-  frost-free duty is below the smallest continuous duty is the off row; its
-  ``Q_min [W]`` is the mean the smallest continuous duty delivers under frost,
-  so a frosted request at or above it runs.
+  frost-free duty has no operating point is the off row; its ``Q_min [W]`` is
+  the mean the least floor delivery makes under frost (a diagnostic).
 - In a dynamic step the thermostat asks for ``hp_capacity`` and the running
   cycle is that mean; ``E_defrost [W]`` and ``Q_defrost [W]`` are step
   averages like the other rates.
@@ -608,7 +609,7 @@ since a catalogue's residuals are mostly the model's systematic gap. A factor
 the table cannot locate stays at its identity and is reported
 ``"unidentified"``; one fitted in a stage that was not adopted is reported
 ``"not_adopted"`` with its estimate. Rows the default model cannot solve (a
-duty above its ceiling, a duty below its smallest continuous duty) are left out before
+duty above its ceiling, a duty without an operating point) are left out before
 the fit and listed in ``cal.excluded``; a row a candidate cannot solve counts
 with a fixed residual (:data:`~tmhp.compressor_calibration.FAIL_RESIDUAL`).
 Diagnostics -- a discharge below the isentropic one with the shell loss it

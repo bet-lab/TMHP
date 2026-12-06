@@ -86,12 +86,13 @@ at the evaporator approach less ``dT_hx_min``, and on a compressor speed bound
 the tank heat exchanger is solved against the heat actually delivered
 (``dT_ref_tank [K]``, ``tank_hx_residual [W]``).
 
-``analyze_steady`` answers a request below the smallest continuous duty with
-the unit off, exactly as :doc:`gshpb` does (:ref:`boiler-steady-min-capacity`):
-the off row with ``failure_reason == "compressor_min_speed"``,
-``capacity_clamped == "min"`` and that duty in ``Q_min [W]``. The default
-machine at 10 °C source water and a 35 °C tank has a smallest continuous duty
-of 2.78 kW, so a 400 W request is not run. In a dynamic run the tank
+``analyze_steady`` answers a request without an operating point with the
+unit off, exactly as :doc:`gshpb` does (:ref:`boiler-steady-min-capacity`):
+where the compressor at ``rps_min`` delivers more than the request, the off
+row with ``failure_reason == "compressor_min_speed"``, ``capacity_clamped ==
+"min"`` and that minimum-speed heat in ``Q_min [W]``, a diagnostic. The
+default machine at 10 °C source water and a 35 °C tank delivers 2.78 kW at
+its minimum speed, so a 400 W request is not run. In a dynamic run the tank
 thermostat switches the compressor, which runs at ``hp_capacity`` for part of
 a step.
 

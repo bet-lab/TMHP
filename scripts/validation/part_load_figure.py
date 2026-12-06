@@ -96,7 +96,7 @@ from tmhp.constants import c_w  # noqa: E402
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 from validation.analysis.en14825_trend import en14825_water_flow, solve_at_leaving_water  # noqa: E402
-from validation.floor import at_floor  # noqa: E402
+from validation.floor import FLOOR_TRIES, at_floor  # noqa: E402
 
 KEYMARK_SUMMARY = REPO_ROOT / "validation" / "data" / "keymark_en14825_summary.csv"
 DATA_DIR = REPO_ROOT / "validation" / "data" / "part_load_figure"
@@ -244,8 +244,16 @@ def sweep_fixed_temperatures(
             row["q_min_W"] for row in rows[-len(fractions) - 1 :] if row["failure_reason"] == "compressor_min_speed"
         ]
         if q_mins:
+            # The floor moves a little with the duty asked for (the entering water follows it):
+            # ask again at the floor of the last answer until the machine runs.
             q_floor = FLOOR_MARGIN * min(q_mins)
-            rows.append(_sweep_row(model, t_outdoor, lwt, q_floor, q_max, nameplate=False, floor=True))
+            floor_row = _sweep_row(model, t_outdoor, lwt, q_floor, q_max, nameplate=False, floor=True)
+            for _ in range(FLOOR_TRIES):
+                if floor_row["failure_reason"] != "compressor_min_speed":
+                    break
+                q_floor = FLOOR_MARGIN * floor_row["q_min_W"]
+                floor_row = _sweep_row(model, t_outdoor, lwt, q_floor, q_max, nameplate=False, floor=True)
+            rows.append(floor_row)
     return rows
 
 

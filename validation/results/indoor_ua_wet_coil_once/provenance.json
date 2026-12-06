@@ -70,7 +70,7 @@
   "validation/results/indoor_ua_wet_coil_once/ua_from_shr_held.csv"
  ],
  "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "66c0e7e6a9f29646b89451dc34bc7d97986e3e6d",
+ "git_head": "f34e011dcf5159f6542db58f305e1262ee75e5af",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -80,12 +80,12 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "38f68bb3211a964d393b0bb7eecbe6e82ae718fb",
- "validation_parity_tree": "ebb3ecd0c3d1ef5ab26a905003f4cfb42cffe551",
+ "src_tmhp_tree": "2d7318edf7d155977e3fced7ed7b82ae6a14abd1",
+ "validation_parity_tree": "4effcde6070b179679f0bf03f615b14c8a4607ea",
  "python": "3.11.15",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2026-12-01T07:52:19+00:00",
- "study_script_blob": "a977475de0cf49451e6844f1af853c0b0a19228b",
+ "run_at": "2026-12-06T07:32:24+00:00",
+ "study_script_blob": "ecde64e8602cfa38d01046bff37988ba82bc38ee",
  "study_script_uncommitted": false
 }

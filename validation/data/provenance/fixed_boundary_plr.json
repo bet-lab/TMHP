@@ -3,7 +3,6 @@
  "command": "python -m validation.fixed_boundary_plr.sweep && python -m validation.fixed_boundary_plr.decompose && python -m validation.fixed_boundary_plr.shape_metrics",
  "question": "part-load curve of the running cycle at fixed boundary temperatures",
  "model_settings": {
-  "Cd_cycling": null,
   "defrost": false,
   "ASHPB_CASES": [
    [
@@ -80,7 +79,7 @@
   "validation/data/fixed_boundary_plr/shape_metrics.csv"
  ],
  "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "e03c2bfa494bcdc889d88273b2ddfab0bc60f546",
+ "git_head": "09a240f61bd522de8581a6fe4f60707bab851f83",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -90,10 +89,10 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "38f68bb3211a964d393b0bb7eecbe6e82ae718fb",
- "validation_parity_tree": "ebb3ecd0c3d1ef5ab26a905003f4cfb42cffe551",
+ "src_tmhp_tree": "2d7318edf7d155977e3fced7ed7b82ae6a14abd1",
+ "validation_parity_tree": "4effcde6070b179679f0bf03f615b14c8a4607ea",
  "python": "3.11.15",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2026-12-01T07:37:14+00:00"
+ "run_at": "2026-12-06T07:14:16+00:00"
 }

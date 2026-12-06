@@ -22,10 +22,10 @@ Energy & exergy helpers
     :undoc-members:
     :show-inheritance:
 
-On/off cycling below the minimum capacity
-=========================================
+Below the smallest continuous duty
+==================================
 
-.. automodule:: tmhp.cycling
+.. automodule:: tmhp.min_capacity
     :members:
     :undoc-members:
     :show-inheritance:

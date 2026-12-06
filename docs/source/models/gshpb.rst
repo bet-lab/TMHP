@@ -294,9 +294,9 @@ difference) and for antifreeze whenever the loop may enter below 40-45 °F.
 the model (``analyze_steady`` applies the limits in this order: the compressor
 envelope with its condensing limit reduces the duty first, the loop liquid's
 limit is held on what the envelope allows, and a request below the
-minimum-speed duty is then reported as the mean of on/off operation; a
-compressor already on its speed floor has no smaller state, so there the
-limit switches it off). A duty that would chill the liquid below the limit is reduced to the
+smallest continuous duty is then answered with the unit off; a compressor
+already on its speed floor has no smaller state, so there the limit switches
+it off). A duty that would chill the liquid below the limit is reduced to the
 largest one that does not: the result runs with ``capacity_clamped == "max"``
 and ``capacity_binding == "source_fluid_freezing"``, ``Q_max [W]`` being what it
 delivers. When no duty helps -- the liquid already arrives below the limit, or
@@ -394,90 +394,27 @@ give a larger ``ground_flow_ref_lpm`` or a smaller pipe.
       legacy = SourceFluid("water without a freezing point", -60.0, rho=1000.0, cp=4186.0, mu=0.001, k=0.606)
       gshpb = GroundSourceHeatPumpBoiler(source_fluid=legacy)
 
-.. _boiler-steady-cycling:
+.. _boiler-steady-min-capacity:
 
 Steady state below the minimum capacity
 =======================================
 
-A request below what the compressor delivers at ``rps_min`` is met by
-switching it on and off. ``analyze_steady`` reports such a point
-(``capacity_clamped == "min"``) as the mean over the cycling period, with the
-same keys as :doc:`ashp` and :doc:`gshp` (:mod:`tmhp.cycling`):
+A request below what the compressor delivers at ``rps_min`` is not run, as in
+:doc:`ashp` and :doc:`gshp` (:mod:`tmhp.min_capacity`). ``analyze_steady``
+returns the off row of the point — no heat, no power (the loop pump is off
+with the compressor), NaN COP — with ``failure_reason ==
+"compressor_min_speed"``, ``capacity_clamped == "min"``, ``Q_request [W]`` the
+request against a ``Q_ref_tank [W]`` of zero, and the smallest continuous duty
+in ``Q_min [W]`` (NaN on every other row). A request at or above it runs
+continuously.
 
-- ``Q_ref_tank [W]`` equals the request. ``Q_min [W]`` is the duty of the
-  running machine and ``capacity_ratio [-]`` the request divided by it (the
-  *CR* of EN 14825).
-- ``runtime_fraction [-]``, the share of the time the compressor runs, equals
-  *CR*: heat and refrigerant rates (``Q_ref_tank``, ``Q_ref_ground``,
-  ``m_dot_ref``) are the running values times it. This is how a dynamic step
-  reports a compressor that ran part of the step.
-- The electrical inputs (``E_cmp``, ``E_pmp``, ``E_tot``) carry the EN 14825
-  degradation for a unit delivering to water,
-  ``COP = COP_min · CR / (Cc · CR + 1 − Cc)``. The standard takes the start-up
-  loss of a hydronic unit as negligible and charges the power the unit draws
-  while its compressor is off; ``Cc`` is one minus that power over the
-  running input. The mean input is therefore the running input times
-  ``CR + (1 − Cc)(1 − CR)``, and both COPs are the continuous ones times
-  ``part_load_factor [-]``. ``E_cycling_loss [W]`` is the off-state part.
-- ``Q_bhe [W]`` is the mean ground-side heat less the mean pump power.
-- Temperatures, pressures and speed are those of the running machine; the
-  loop flow keeps its running value, as in a dynamic step.
+The default machine (8 kW, R290) at a 0 °C source and a 35 °C tank has a
+smallest continuous duty of 2.12 kW: a 400 W or a 1 kW request is not run.
 
-``Cd_cycling`` is that coefficient ``Cc`` (the constructor argument has the
-same name in every family). The default 0.9 is the value the standard
-prescribes for a unit that has not been tested: an off-state draw of a tenth
-of the running input. For a unit with a measured standby power use
-``Cd_cycling = 1 − P_off / P_on``; ``1.0`` is loss-free cycling; ``None``
-returns the continuous minimum-speed point, which delivers more than the
-request (the behaviour before this report existed).
-
-.. list-table:: EN 14825 degradation with ``Cc = 0.9``
-   :header-rows: 1
-   :widths: 25 25 25 25
-
-   * - ``capacity_ratio``
-     - ``part_load_factor``
-     - Mean input / running input
-     - ``runtime_fraction``
-   * - 0.1
-     - 0.526
-     - 0.190
-     - 0.1
-   * - 0.2
-     - 0.714
-     - 0.280
-     - 0.2
-   * - 0.4
-     - 0.870
-     - 0.460
-     - 0.4
-   * - 0.6
-     - 0.938
-     - 0.640
-     - 0.6
-   * - 0.8
-     - 0.976
-     - 0.820
-     - 0.8
-   * - 1.0
-     - 1.000
-     - 1.000
-     - 1.0
-
-The default machine (8 kW, R290) at a 0 °C source and a 35 °C tank delivers
-1.41 kW at its minimum speed. A 400 W request now returns 400 W at 206 W
-(system COP 1.95 against 2.43 for the running machine), and a 1 kW request
-1 kW at 427 W (COP 2.34). Before the cycling model it returned the
-minimum-speed duty itself (with the defaults of then 1.81 kW at 574 W of
-input). (With R410A the minimum-speed duty is 1.49 kW.)
-
-A dynamic run is not affected. There the tank thermostat switches the
-compressor, which runs at ``hp_capacity`` — not at its minimum speed — for
-``runtime_fraction [-]`` of a step, and the row already is the step mean
-(next section). No standby power is added to the off time of a dynamic run:
-the 10 % default belongs to the standard's part-load points, and applied to
-a storage heater whose compressor runs a fifth of the day it would add more
-than 40 % to the daily electricity.
+A dynamic run uses the tank thermostat: it switches the compressor, which
+runs at ``hp_capacity`` — not at its minimum speed — for ``runtime_fraction
+[-]`` of a step, and the row is the step mean (next section). No standby power
+is added to the off time.
 
 Dynamic operation
 =================

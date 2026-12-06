@@ -174,7 +174,8 @@ applies the stop of its own outdoor state, and where that lies below the set
 point the compressor stops there (``hp_stop_reason == "condensing_limit"``;
 ``"boiling_limit"`` where the stop that acted was 100 °C, which a refrigerant
 with a limit above about 101 °C reaches first). While the call stands it then
-holds the tank at the stop -- a mean of on/off cycling reported as one run:
+holds the tank at the stop -- the tank thermostat switching the compressor at
+the stop with no differential, at the duty it runs there, reported as one run:
 one start, ``runtime_fraction [-]`` the share of the time it is on, and a
 carried state that says "running" since that start -- or, with a minimum rest
 time (``min_off_time_s``), rests for that time and restarts, each restart a
@@ -283,28 +284,22 @@ the start and end by outdoor temperature) are in
 Steady state below the minimum capacity
 =======================================
 
-A request below what the compressor delivers at ``rps_min`` is met by
-switching it on and off, and ``analyze_steady`` reports that point
-(``capacity_clamped == "min"``) as the mean over the cycling period — the
-convention of :doc:`ashp`, with the EN 14825 form for a unit delivering to
-water (:ref:`boiler-steady-cycling` has the formula and a table):
+A request below what the compressor delivers at ``rps_min`` is not run, as
+in :doc:`ashp` (:mod:`tmhp.min_capacity`). ``analyze_steady`` returns the off
+row of the point — no heat, no power, NaN COP — and says why:
 
-- ``Q_ref_tank [W]`` equals the request and ``PLR_delivered [-]`` follows it;
-  ``Q_min [W]`` is the duty of the running machine and ``capacity_ratio [-]``
-  the request divided by it.
-- ``runtime_fraction [-]`` equals the capacity ratio. Heat and flow rates
-  (``Q_ref_tank``, ``Q_ref_ou``, ``Q_ou_a``, ``m_dot_ref``, ``dV_ou_a``) are
-  the running values times it, as in a dynamic step.
-- ``E_cmp``, ``E_ou_fan`` and ``E_tot`` are the running values times
-  ``CR + (1 − Cc)(1 − CR)``: the unit keeps drawing ``1 − Cc`` of its running
-  input while the compressor is off. Both COPs are the continuous ones times
-  ``part_load_factor [-]``; ``E_cycling_loss [W]`` is the off-state part.
-- Temperatures, pressures and speed are those of the running machine.
+- ``failure_reason == "compressor_min_speed"``, ``capacity_clamped ==
+  "min"``, and ``capacity_binding`` for what set the bottom of the range
+  (``"compressor"``: the minimum speed).
+- ``Q_request [W]`` is the request and ``Q_ref_tank [W]`` zero: the whole
+  request is unmet.
+- ``Q_min [W]`` is the smallest continuous duty at that point; NaN on every
+  other row. A request at or above it runs continuously.
 
 On the speed floor the outdoor fan still has a range to choose from, and each
-airflow is a machine that delivers a different heat, all above the request.
-The running machine of the row is the most efficient of them (the least
-``E_tot`` per unit of heat delivered), at any tank temperature. A tank within
+airflow is a machine that delivers a different heat. ``Q_min [W]`` is the
+delivery of the most efficient of them (the least ``E_tot`` per unit of heat
+delivered), at any tank temperature. A tank within
 0.5 K of ``T_tank_w_upper_bound``, or above it, used to be ranked on total
 power instead, which at the floor is nearly flat in the outdoor approach and
 returned a starved coil. R290 at 45 °C air against a 65 °C tank: the least
@@ -323,56 +318,33 @@ R32 at −20 °C outdoors against a 60 °C tank runs down to about 2.2 kW
 (16 rev/s, suction quality 0.9 at the 150 °C limit) and no further. At −15 °C
 against 60 °C, and with R290 at −7 °C against 55 or 65 °C, R134a at −7 °C
 against 55 °C and R410A at −15 °C against 55 °C, it reaches its minimum speed
-first (2.4 to 2.9 kW). A request below that duty was answered
-with the unit switched off (``failure_reason == "discharge_temp_above_max"``)
-while a larger one ran. It is met the same way as one below the minimum speed,
-and as :doc:`ashp` does: the unit cycles at the smallest duty the envelope
-admits. The row has ``capacity_clamped == "min"``, ``Q_min [W]`` is that duty
-(found by bisection on the duty, to 0.5 %; the same for every request below
-it), and the compressor speed of the row is above ``rps_min``. The mean
-carries the EN 14825 degradation like any other cycling row
-(``runtime_fraction [-]``, ``E_cycling_loss [W]``), so its COP is never above
-that of the continuous point it cycles at. With ``Cd_cycling=None`` the row is
-that continuous point, which delivers more than the request.
+first (2.4 to 2.9 kW). The smallest duty the envelope admits is then the
+bottom of the range (found by bisection on the duty, to 0.5 %; the same for
+every request below it), and a request below it is answered the same way as
+one below the minimum speed: the off row, with that duty in ``Q_min [W]`` and
+``capacity_binding == "discharge_temperature"``.
 
-The smallest duty is used, not a more efficient larger one: the request just
-above it is met in continuous operation there, so the result has no step at
-the boundary, and a unit that cycles runs as long as its protections let it.
-Where that duty is a large share of the nameplate the unit is off for most of
-the time at small loads (2.1 kW, 14 % of the nameplate, in the R32 case
-above); ``runtime_fraction [-]`` says how much.
-
-The reason remains where no duty runs at all: the limits that refuse the duty
-from above (the pressure ratio, the outdoor coil, the condensing temperature,
-the discharge temperature itself at a larger lift) meet the one from below.
-The default 15 kW unit with R32 against a 55 °C tank is such a case at −25 °C
-outdoors: the discharge limit refuses the smallest duties and the
-pressure-ratio ceiling every larger one, so there is no duty to cycle at (at
-−24 °C it still runs, at up to 2.9 kW, held by the pressure ratio). A dynamic
-step is not affected: its thermostat runs the compressor at the nameplate
-duty.
-
-``Cd_cycling`` is the coefficient ``Cc``: 0.9 by default (the standard's value
-for an untested unit), ``1 − P_off / P_on`` for a unit with a measured standby
-power, ``1.0`` for loss-free cycling, and ``None`` for the continuous
-minimum-speed point, which delivers more than the request. An 8 kW R32 unit
-at 7 °C air and a 35 °C tank delivers 1.9 kW at its minimum speed: a 400 W
-request now returns 400 W at 154 W (system COP 2.59 against 3.55 for the
-running machine). Before the cycling model it returned the minimum-speed duty
-itself (with the defaults of then 3.7 kW at 822 W of input).
+The reason ``discharge_temp_above_max`` remains where no duty runs at all:
+the limits that refuse the duty from above (the pressure ratio, the outdoor
+coil, the condensing temperature, the discharge temperature itself at a
+larger lift) meet the one from below. The default 15 kW unit with R32
+against a 55 °C tank is such a case at −25 °C outdoors: the discharge limit
+refuses the smallest duties and the pressure-ratio ceiling every larger one
+(at −24 °C it still runs, at up to 2.9 kW, held by the pressure ratio).
 
 .. note::
 
    The declared COP of an EN 14825 part-load condition belongs to the
    declared capacity at that condition — the unit running at its lowest step
-   when the load is below it — and the standard applies the degradation
-   afterwards, in the bin calculation. Compare a certified part-load COP with
-   the running machine: build the model with ``Cd_cycling=None``, or divide
-   ``cop_sys [-]`` by ``part_load_factor [-]``.
+   when the load is below it — and the standard applies a cycling degradation
+   afterwards, in the bin calculation. The model applies none: compare a
+   certified part-load COP with the row of its declared capacity, which runs
+   continuously.
 
-A dynamic run is not affected: the tank thermostat already switches the
-compressor, which runs at ``hp_capacity`` for ``runtime_fraction [-]`` of a
-step.
+A dynamic run uses the tank thermostat: it switches the compressor, which
+runs at ``hp_capacity`` (or the duty a limit leaves, never below the smallest
+continuous duty) for ``runtime_fraction [-]`` of a step. The tank stores what
+the compressor delivers, so no request below ``Q_min`` arises there.
 
 .. _ashpb-frost:
 
@@ -397,13 +369,14 @@ on by default, in ``analyze_steady`` and in the cycle of every dynamic step:
   ``E_defrost [W]`` is the defrosting part. ``E_ou_fan [W]`` is multiplied by
   ``frost_power_factor [-]``.
 - ``Q_defrost [W]`` is the heat a reverse-cycle defrost takes back from the
-  tank water. A unit cycling below its minimum capacity defrosts only while
-  it runs, so that heat is ``runtime_fraction [-]`` of the continuous figure.
+  tank water.
 - Heat and flow rates (``Q_ref_ou``, ``Q_ou_a``, ``m_dot_ref``, ``dV_ou_a``)
   are scaled with the delivered heat; temperatures, pressures, speed and
   efficiencies are those of the frost-free cycle, whose duty and input are
-  ``Q_ref_tank_frost_free [W]`` and ``E_tot_frost_free [W]``. ``Q_min [W]``
-  of a cycling row is the frost-free duty at the minimum speed.
+  ``Q_ref_tank_frost_free [W]`` and ``E_tot_frost_free [W]``. A request whose
+  frost-free duty is below the smallest continuous duty is the off row; its
+  ``Q_min [W]`` is the mean the smallest continuous duty delivers under frost,
+  so a frosted request at or above it runs.
 - In a dynamic step the thermostat asks for ``hp_capacity`` and the running
   cycle is that mean; ``E_defrost [W]`` and ``Q_defrost [W]`` are step
   averages like the other rates.
@@ -635,7 +608,7 @@ since a catalogue's residuals are mostly the model's systematic gap. A factor
 the table cannot locate stays at its identity and is reported
 ``"unidentified"``; one fitted in a stage that was not adopted is reported
 ``"not_adopted"`` with its estimate. Rows the default model cannot solve (a
-duty above its ceiling, a duty it meets only by cycling) are left out before
+duty above its ceiling, a duty below its smallest continuous duty) are left out before
 the fit and listed in ``cal.excluded``; a row a candidate cannot solve counts
 with a fixed residual (:data:`~tmhp.compressor_calibration.FAIL_RESIDUAL`).
 Diagnostics -- a discharge below the isentropic one with the shell loss it

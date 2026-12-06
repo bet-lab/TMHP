@@ -570,14 +570,15 @@ the call stands, and the row says ``hp_stop_reason == "condensing_limit"``
 (``"boiling_limit"`` when the stop that acted was the boiling point: the row
 names the stop the step was resolved with, not the nameplate cut-out). What
 follows depends on the minimum rest time. Without one (``min_off_time_s = 0``,
-the default) the compressor holds the tank at the stop, cycling at ``Q_min``
-against the tank's losses. That hold is the mean of on/off cycling with no
-differential and no rest, reported as one run: ``hp_starts [-]`` counts the
+the default) the compressor holds the tank at the stop, the tank thermostat
+switching it at ``Q_min`` against the tank's losses. That hold is the limit of
+the thermostat's switching with no differential and no rest (the compressor
+runs at the duty it has there, never below ``Q_min``), reported as one run: ``hp_starts [-]`` counts the
 start of the hold only, ``runtime_fraction [-]`` is the share of the time the
 compressor is on, and the carried state says "running" with a phase age that
 counts from that start -- the timers describe the hold, not a compressor that
-has run all that time. With a minimum rest time the cycling is not something
-the compressor can do, and the step resolves it as it happens: stop at the
+has run all that time. With a minimum rest time that switching is not
+something the compressor can do, and the step resolves it as it happens: stop at the
 stop, rest for ``min_off_time_s`` while the tank cools, restart (a counted
 start), run back along the limit. Run time, starts and timers then describe
 the same compressor (R32, 35 °C outdoor, both minimum times 1800 s, three
@@ -1080,9 +1081,11 @@ How each family answers a point the control cannot hold:
   the result is the off state with
   ``failure_reason == "discharge_temp_above_max"`` -- unless (ASHP) the
   request is only too *small*: refused at low speed, where the efficiency
-  falls and the discharge runs hotter, while a larger duty runs. It is then
-  met by on/off cycling at the smallest duty that runs
-  (``capacity_clamped == "min"``), as described for the boilers below.
+  falls and the discharge runs hotter, while a larger duty runs. The
+  smallest duty that runs is then the bottom of the range, and the request
+  is the unit off (``failure_reason == "compressor_min_speed"``,
+  ``capacity_clamped == "min"``, that duty in ``Q_min [W]``), as described
+  for the boilers below.
 
   ASHP decides both questions at the **least-lift point** of a duty — both
   coils at their largest airflow, the smallest pressure ratio and the coolest
@@ -1133,9 +1136,10 @@ How each family answers a point the control cannot hold:
   lift the compressor efficiency falls towards low speed: the discharge runs
   hotter there, past ``T_dis_max`` even at ``x_suction_min``. The smallest
   duty that runs is then the lower end of continuous operation, returned with
-  ``capacity_clamped == "min"`` and averaged over the on/off period like a
-  minimum-speed row (``Q_min [W]`` is that duty; the loss is the EN 14825
-  degradation). The climb passes the rungs refused for the discharge limit
+  ``capacity_clamped == "min"``; the request below it is then the unit off
+  like a request below the minimum speed (``compressor_min_speed``,
+  ``Q_min [W]`` that duty, ``capacity_binding == "discharge_temperature"``;
+  :mod:`tmhp.min_capacity`). The climb passes the rungs refused for the discharge limit
   and ends at the first that is not; if that rung is refused as well, by a
   limit of the other side (the pressure ratio, the heat exchanger, the
   condensing temperature), the duties that run lie between it and the rung
@@ -1146,9 +1150,10 @@ How each family answers a point the control cannot hold:
   against a 55 °C tank: the discharge limit refuses the smallest duties and
   the pressure-ratio ceiling every larger one). Of the 2026-11-15 sweep
   (5,796 boiler points, with the efficiency map of then), 73 requests refused
-  for the discharge temperature while a larger one ran became cycling rows,
-  at a ``Q_min`` of 15--84 % of the nameplate (median 38 %); the 3,803 rows
-  that ran before were unchanged.
+  for the discharge temperature while a larger one ran found a smallest
+  continuous duty, a ``Q_min`` of 15--84 % of the nameplate (median 38 %),
+  and were met by on/off cycling at it then (the unit is off below it now);
+  the 3,803 rows that ran before were unchanged.
   The limits are not monotone in the duty together: above the duties
   that run the pressure ratio or the heat exchanger refuses, below them the
   discharge temperature does (at low speed the efficiency falls). So when no

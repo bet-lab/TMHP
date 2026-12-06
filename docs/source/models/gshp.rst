@@ -153,14 +153,9 @@ never colder than its freezing point plus 3 K -- -8.0 °C for the default,
 largest one that does not (``capacity_clamped == "max"``,
 ``capacity_binding == "source_fluid_freezing"``), and when none does the unit
 is off with ``failure_reason == "source_fluid_freezing"``. On the compressor's
-speed floor the running machine has no smaller state, so against a prescribed
-wall or fluid temperature (``analyze_steady``) a minimum-speed machine that
-leaves the liquid below the limit is off at every request. In a dynamic step
-the borehole wall answers the *mean* load: a unit that cycles with shorter
-runs sees a warmer loop, and the step is reduced to the largest mean duty
-whose running liquid stays on the limit (a ``"max"`` row that is an on/off
-mean: ``runtime_fraction [-]`` and ``capacity_ratio [-]`` below 1, ``Q_unmet
-[W]`` the part not delivered). Cooling
+speed floor the running machine has no smaller state, and a duty below the
+smallest continuous one does not run: a minimum-speed machine that leaves the
+liquid below the limit is off at every request. Cooling
 warms the loop and is not affected unless the ground itself is below the
 limit. The ISO 13256-1 ground-loop heating point (liquid entering at 0 °C,
 leaving near -3 °C) and a 0 °C borehole wall are antifreeze conditions, which
@@ -204,108 +199,63 @@ A zone temperature / load proxy stands in for the building, as in
 positive values are cooling, negative values are heating, and zero
 values are off operation.
 
-Part load: cycling and unmet load
-=================================
+Part load: the bottom of the range and unmet load
+=================================================
 
 The compressor modulates between ``rps_min`` and ``rps_max``. A request
 outside what the unit delivers over that range is still answered, and the row
 says how — the same convention as :doc:`ashp`.
 
-**Below the minimum capacity** the compressor cycles on and off, and the row
-is the mean over the cycling period (``capacity_clamped == "min"``):
-
-- ``Q_ref_iu [W]`` equals the request. ``Q_min [W]`` is what the unit delivers
-  running continuously at its minimum speed, and ``capacity_ratio [-]`` is the
-  request divided by it (the *CR* of EN 14825).
-- The electrical input carries the EN 14825 degradation for a unit delivering
-  to air: ``COP = COP_min · (1 − Cd · (1 − CR))`` with ``Cd = 0.25``, the value
-  the standard prescribes when a unit has not been tested for it
-  (``part_load_factor [-]`` is that bracket; the table in :doc:`ashp` lists
-  it). ``runtime_fraction [-]``, the share of the time the compressor runs, is
-  ``CR / part_load_factor``.
-- Compressor and loop-pump power (``E_cmp``, ``E_pmp``) are the running values
-  times the runtime fraction. The pump is taken to run with the compressor —
-  the usual interlock of a residential flow centre, and what the model already
-  does in its off state, where ``E_pmp`` is zero. Heat and flow rates
-  (``Q_ref_iu``, ``Q_ref_ground``, ``Q_a_iu_in``, ``Q_a_iu_out``,
-  ``m_dot_ref``, ``dV_iu_a``, ``dV_bhe_f``) are the running values times *CR*,
-  and so is the indoor fan's power (``E_iu_fan``): it runs while heat is
-  delivered. The refrigerant cycle and the room air thus stay in balance with
-  the delivered heat. Temperatures, pressures, compressor speed and
-  efficiencies are those of the running machine.
-- ``Q_bhe [W]`` is the mean load on the borefield: the mean ground-side duty
-  less (heating) or plus (cooling) the mean pump power.
-- ``E_cycling_loss [W]`` is the mean electrical power the compressor and the
-  pump draw beyond *CR* times their continuous power. It is not part of any
-  heat flow of the row: the ground-side duty of the mean row is the running
-  duty times *CR*.
-
-The default unit running continuously at its minimum speed delivers about
-1.7 kW in heating from a 0 °C borehole wall and 2.4 kW in cooling into a 25 °C
-one — 41 % and 59 % of the nameplate. Until this model every request below
-that was answered with the minimum capacity itself: 8.3 times a 200 W heating
-request and 11.8 times a cooling one, and over a mild 24 h schedule 18 %
-(heating) and 29 % (cooling) more heat than was asked for.
+**Below the minimum capacity** the unit does not run (:mod:`tmhp.min_capacity`).
+The row is the off state — no heat, no power (the loop pump is off with the
+compressor), NaN COP — with ``failure_reason == "compressor_min_speed"``,
+``capacity_clamped == "min"``, the whole request in ``Q_unmet [W]`` and the
+smallest continuous duty in ``Q_min [W]`` (NaN on every other row). A request
+at or above ``Q_min [W]`` runs continuously.
 
 .. list-table:: 4 kW R32 unit, heating at 20 °C room and 0 °C borehole wall
    :header-rows: 1
-   :widths: 16 16 16 16 18 18
+   :widths: 20 16 16 16 16 16
 
    * - Request
      - ``Q_ref_iu``
-     - ``runtime_fraction``
      - ``E_tot``
      - ``cop_sys``
      - ``Q_bhe``
+     - ``Q_unmet``
    * - 200 W
+     - 0 W (off)
+     - 0 W
+     - NaN
+     - 0 W
      - 200 W
-     - 0.155
-     - 66 W
-     - 3.08
-     - 148 W
    * - 1 000 W
+     - 0 W (off)
+     - 0 W
+     - NaN
+     - 0 W
      - 1 000 W
-     - 0.669
-     - 286 W
-     - 3.54
-     - 749 W
-   * - 1 659 W (``Q_min``)
-     - 1 659 W
-     - 1.000
-     - 430 W
-     - 3.91
-     - 1 252 W
+   * - 1 096 W (``Q_min``)
+     - 1 096 W
+     - 295 W
+     - 3.74
+     - 838 W
+     - 0 W
+   * - 2 000 W
+     - 2 000 W
+     - 505 W
+     - 4.00
+     - 1 569 W
+     - 0 W
 
-``Cd_cycling`` sets the coefficient: a number replaces 0.25, ``0`` is
-loss-free cycling, and ``None`` restores the earlier behaviour (continuous
-operation at the minimum speed, ``Q_ref_iu [W]`` above the request,
-``runtime_fraction [-]`` of 1). The operating-point search weighs the
-degradation, so the minimum-speed point may sit a few watts from the one found
-with ``Cd_cycling=None``.
+The smallest continuous duty is about 1.1 kW in heating from a 0 °C borehole
+wall and 1.7 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C room) — 27 %
+and 43 % of the nameplate.
 
-**In a dynamic run** a cycling step loads the ground with its mean: the pulse
-added to the ground history is the row's ``Q_bhe [W]``, recorded once, and the
-borehole wall of the step (``T_bhe [°C]``) answers that mean load. The fluid
-temperatures of the row (``T_bhe_f [°C]``, ``T_bhe_f_in [°C]``,
-``T_bhe_f_out [°C]``) are those of the running machine — the borehole
-resistance and the loop temperature difference act on the running load — so
-the row's cycle and its fluid still belong together. Where they start from
-depends on the borehole response (:doc:`ground-response`):
-
-- with the dynamic borehole (the default), from the response over the run
-  itself under the running load. The run is taken as one block at the start
-  of the step, ``mean load / running load`` of it long, as for a boiler
-  whose compressor runs part of a step. The heat capacity of the borehole
-  then keeps the fluid from dropping by the running load's full ``q' R_b``
-  the moment a short run begins, and the fluid joins that of a continuous
-  step as the request reaches the minimum capacity;
-- with the steady borehole (``borehole_dynamics=False``), from the step-mean
-  wall under the mean load: the fluid sits the running load's ``q' R_b``
-  below it at once.
-
-The running load only sets that fluid temperature; it is never added to the
-history, so the partial run is not counted twice. The on/off pattern inside a
-step is not resolved beyond that one block.
+**In a dynamic run** a step below the smallest continuous duty is an off step:
+it adds no load to the ground history, and the borehole recovers through it as
+through any other off step. The fluid temperatures of every row follow from
+the load it puts on the ground.
 
 **Above the maximum capacity** the unit runs flat out
 (``capacity_clamped == "max"``): ``Q_ref_iu [W]`` is the ceiling,
@@ -330,18 +280,14 @@ of least total input is reported, normally the fan at its largest airflow
 envelope limit, ``capacity_binding`` other than ``"compressor"``) is solved
 as that duty, so its row is the least-input operating point of the duty too.
 
-What the cycling model does not contain: no standby power is added while the
-compressor is off, and a start is not resolved in time — the degradation is
-the standard's seasonal-average figure.
+No standby power is added while the unit is off.
 
 The coupled ground-flow solver (:doc:`ground-flow`: a prescribed ground flow,
-or ``ground_flow_control`` other than plain constant flow) cycles the same
-way. Its minimum-speed machine is the one the fixed-flow search finds at that
-loop flow, averaged as above, so a prescribed flow equal to the reference
-flow returns the fixed-flow row; a variable flow is chosen for the least mean
-input for the request. Only with ``Cd_cycling=None`` does that solver report
-a request below its minimum-speed duty as the failure
-``compressor_min_speed``.
+or ``ground_flow_control`` other than plain constant flow) answers the same
+way: a request whose closure puts the compressor on its speed floor at every
+flow tried is the off row with ``failure_reason == "compressor_min_speed"``,
+and ``Q_min [W]`` is the smallest floor duty the flows gave. A variable flow
+that runs the request continuously at some flow runs there.
 
 COP boundary
 ============
@@ -368,8 +314,9 @@ Empirical alternative
 
 :class:`tmhp.GroundSourceHeatPumpEmpirical` uses the ClimateMaster TCH072
 ground-loop curves shipped with EnergyPlus (``WaterToAirHeatPumps.idf``). The
-curves give full-load capacity and power at the rated air flow, so the COP
-does not change with part load (no cycling degradation is applied) and a
+curves give full-load capacity and power at the rated air flow and have no
+part-load term, so the COP does not change with part load (the model has no
+compressor speed and no smallest continuous duty) and a
 request above the available capacity ``Q_cap`` is served at that ceiling
 with ``capacity_clamped = "max"``. Outside the fitted range — entering water
 −1.25 to 32.06 °C in heating and 9.85 to 48.72 °C in cooling, entering air

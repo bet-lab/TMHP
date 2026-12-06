@@ -29,9 +29,13 @@ How to read a result
   running cycle (COP, refrigerant states, efficiencies).
   ``failure_reason`` separates "not asked to run" (``"none"``) from "could not
   run" (:doc:`failure-reason-semantics`).
-- **A row can be a time average.** Below the minimum compressor speed a
-  steady result is the mean of on/off operation, and a boiler's dynamic step
-  is the mean over a step in which the thermostat may have switched the
+- **Below the smallest continuous duty the unit is off.** A request below
+  what the compressor delivers at its minimum speed (or the smallest duty its
+  envelope admits) is not run: the row is the off row with ``failure_reason ==
+  "compressor_min_speed"``, ``capacity_clamped == "min"`` and that duty in
+  ``Q_min [W]`` (:mod:`tmhp.min_capacity`).
+- **A boiler's dynamic row can be a time average.** A boiler's dynamic step is
+  the mean over a step in which the tank thermostat may have switched the
   compressor. ``runtime_fraction [-]`` is below 1 on such rows: rates are
   means, temperatures, pressures and speed are those of the running machine.
 
@@ -86,7 +90,7 @@ are an operating point, a reduced one, a time average, or placeholders.
       - ``"none"`` or why a requested point has no operating point; the row then holds off-state placeholders. Values: :doc:`failure-reason-semantics`.
     * - ``capacity_clamped``
       - all
-      - ``None`` when the request was met (and on an off or failed row); ``"min"`` when it was below the minimum-speed duty (the row is then the on/off mean, see *Request, capacity and part load*; ASHP and the boilers' ``analyze_steady`` also when it was below the smallest duty the compressor envelope admits, where the discharge-temperature limit refuses lower speeds); ``"max"`` when the unit delivers less than asked.
+      - ``None`` when the request was met (and on an off or failed row); ``"min"`` when it was below the smallest continuous duty -- the minimum-speed duty, or (ASHP and the boilers' ``analyze_steady``) the smallest duty the compressor envelope admits, where the discharge-temperature limit refuses lower speeds -- and the unit is off for it (``failure_reason == "compressor_min_speed"``, ``Q_min [W]``; see *Request, capacity and part load*); ``"max"`` when the unit delivers less than asked.
     * - ``capacity_binding``
       - all
       - On a ``"max"`` row, the limit the next larger duty runs into: ``"compressor"`` (``rps_max``), ``"discharge_temperature"``, ``"condensing_temperature"``, ``"pressure_ratio"``, ``"cycle"`` (ASHP, GSHP: a coil at the edge of the approach search), ``"outdoor_coil"`` (ASHPB), ``"source_heat_exchanger"`` (GSHPB, WSHPB), ``"source_fluid_freezing"`` (GSHP, GSHPB, WSHPB: the loop liquid at its freezing limit). ``None`` on every other row.
@@ -119,7 +123,7 @@ Request, capacity and part load
 ===============================
 
 What was asked for, what was delivered, and how a request outside the modulation range was answered.
-``runtime_fraction [-]`` is the one key that tells a time-averaged row from a continuous one.
+``runtime_fraction [-]`` (boiler dynamic steps) tells a time-averaged row from a continuous one.
 
 .. list-table::
     :header-rows: 1
@@ -145,22 +149,16 @@ What was asked for, what was delivered, and how a request outside the modulation
       - On a ``"max"`` row, the duty delivered (the ceiling); in a boiler's dynamic step the running machine's, not the step average (``Q_ref_tank [W]`` is ``Q_max [W]`` times ``runtime_fraction [-]``). NaN on every other row.
     * - ``Q_min [W]``
       - ASHP, GSHP, ASHPB (s), GSHPB (s), WSHPB (s)
-      - On a ``"min"`` row, the duty of continuous operation at the minimum speed (or at the smallest duty the compressor envelope admits, where that is larger: the discharge-temperature limit refuses the speeds below it). NaN otherwise.
+      - On a ``"min"`` row -- the unit off because the request is below it (``failure_reason == "compressor_min_speed"``) -- the smallest continuous duty at that condition, a magnitude: what the compressor delivers at its minimum speed, or the smallest duty the compressor envelope admits where that is larger (the discharge-temperature limit refuses the speeds below it). With frost (ASHP, ASHPB) the mean that duty delivers over frosting and defrost. A request at or above it runs. NaN otherwise.
     * - ``PLR_request [-]``
       - ASHPB (s)
       - Requested duty over ``hp_capacity``, on every row.
     * - ``PLR_delivered [-]``
       - ASHPB (s)
       - Delivered duty over ``hp_capacity`` (0 on an off or failed row).
-    * - ``capacity_ratio [-]``
-      - ASHP, GSHP, ASHPB (s), GSHPB (s), WSHPB (s)
-      - Request over the minimum-speed duty (the *CR* of EN 14825); 1 on a row that does not cycle, 0 when off.
-    * - ``part_load_factor [-]``
-      - ASHP, GSHP, ASHPB (s), GSHPB (s), WSHPB (s)
-      - Mean COP over the continuous minimum-speed COP on a cycling row (EN 14825 degradation); 1 otherwise.
     * - ``runtime_fraction [-]``
-      - all
-      - Share of the time the compressor runs. Steady: 1, or below 1 on a ``"min"`` row. Boiler dynamic steps: the part of the step the thermostat kept the compressor on. Heat, flow and power of such a row are means over the whole period; temperatures, pressures and speed are those of the running machine.
+      - ASHPB (d), GSHPB (d), WSHPB (d)
+      - Share of the step the tank thermostat kept the compressor on (boiler dynamic steps). Heat, flow and power of such a row are means over the whole step; temperatures, pressures and speed are those of the running machine.
     * - ``hp_starts [-]``
       - ASHPB (d), GSHPB (d), WSHPB (d)
       - Number of compressor starts inside the step (boiler dynamic steps).
@@ -173,9 +171,6 @@ What was asked for, what was delivered, and how a request outside the modulation
     * - ``reduced_duty_withheld``
       - ASHPB (d), GSHPB (d), WSHPB (d)
       - Only on the rows of a boiler built with ``condensing_limit_control="reduce_duty"``. Reduced-duty charging applies where the condensing limit governs the whole stretch from the nameplate cut-out to the charging limit, which is checked once per source state with three cycles (:ref:`operating-limits reference <reduced-duty-charging>`). Where it does not, the step is solved exactly as ``"stop"`` solves it, and on the rows in which the nameplate cut-out then acted (``hp_stop_reason == "condensing_limit"``) this key names what withheld the charging: the ``capacity_binding`` of the cycle that was held below the limit's duty (``"source_fluid_freezing"``, ``"pressure_ratio"``, ``"outdoor_coil"``, ``"discharge_temperature"``, ``"compressor"`` for the speed ceiling), the ``failure_reason`` of the cycle that did not run (``"source_fluid_freezing"``, ``"discharge_temp_above_max"``), ``"no_smaller_duty"`` where no continuous duty below the nameplate runs, or ``"cycle"`` where there is no name to give: the stretch had qualified but a cycle of the step itself had no operating point, missed the duty its stretch was integrated with by more than 0.1 % (less or more), or named another limit as holding it; or a cycle of the check did not run without a ``failure_reason``, or has ``"cycle"`` as its ``capacity_binding``. The value does not say which of these it was, nor which limit. Where it comes from the step's own cycle, which steps carry it depends on where their cycles land, so the charge can then depend on the step size. ``None`` on every other row, a stop at the boiling point (``hp_stop_reason == "boiling_limit"``) included.
-    * - ``E_cycling_loss [W]``
-      - ASHP, GSHP, ASHPB (s), GSHPB (s), WSHPB (s)
-      - Mean electrical power drawn beyond ``capacity_ratio`` times the continuous power: the cost of on/off operation. 0 on a row that does not cycle.
 
 Heat rates
 ==========
@@ -264,16 +259,16 @@ All ``E_*`` are electrical input, ≥ 0, and 0 on an off row. COPs are NaN on an
       - Meaning
     * - ``E_cmp [W]``
       - all
-      - Compressor electrical input, ``ṁ (h_2s − h_1) / eta_ov`` (the inverter input, drive loss included; on a cycling or frosting row, the mean including that loss).
+      - Compressor electrical input, ``ṁ (h_2s − h_1) / eta_ov`` (the inverter input, drive loss included; on a frosting row, the mean including that loss).
     * - ``Q_cmp_loss [W]``
       - all
-      - Heat the compressor shell gives off, ``f_loss × E_cmp``: the electrical input less the gas's enthalpy rise ``ṁ (h_2 − h_1)`` on the running cycle (on a cycling or frosting row, ``f_loss`` times that row's ``E_cmp``). Zero on an off row.
+      - Heat the compressor shell gives off, ``f_loss × E_cmp``: the electrical input less the gas's enthalpy rise ``ṁ (h_2 − h_1)`` on the running cycle (on a frosting row, ``f_loss`` times that row's ``E_cmp``). Zero on an off row.
     * - ``E_cmp_ref [W]``
       - GSHP
       - Work the compressor does on the refrigerant, ``ṁ (h_cmp_out − h_cmp_in)``.
     * - ``E_cmp_loss [W]``
       - GSHP
-      - ``E_cmp − E_cmp_ref``: the shell heat loss (``Q_cmp_loss [W]``), plus the on/off loss on a cycling row.
+      - ``E_cmp − E_cmp_ref``: the shell heat loss (``Q_cmp_loss [W]``).
     * - ``E_ou_fan [W]``
       - ASHP, ASHPB
       - Outdoor-fan electrical input.
@@ -368,7 +363,7 @@ Values of the running machine. On an off row speeds and flows are 0 and efficien
       - Heat-loss share at this point, ``Q_cmp_loss / E_cmp``: the share of the electrical input that leaves the shell instead of reaching the gas.
     * - ``m_dot_ref [kg/s]``
       - all
-      - Refrigerant mass flow (a mean on a cycling row).
+      - Refrigerant mass flow.
     * - ``rho_ref_cmp_in [kg/m3]``
       - all
       - Refrigerant density at the compressor suction.
@@ -411,7 +406,7 @@ Air side
       - Sensible heat ratio of the indoor coil, ``Q_iu_sensible / (Q_iu_sensible + Q_iu_latent)``: 1 for a dry coil and in heating, below 1 where the coil condenses water, NaN on an off row. The coil's own ratio (gross); a catalogue's is usually net of the fan heat.
     * - ``m_dot_iu_condensate [kg/s]``
       - ASHP
-      - Water the indoor coil condenses out of the room air: the air's dry mass flow times ``w_iu_a_in − w_iu_a_out`` (a mean on a cycling row). 0 for a dry coil.
+      - Water the indoor coil condenses out of the room air: the air's dry mass flow times ``w_iu_a_in − w_iu_a_out``. 0 for a dry coil.
     * - ``T_ou_a_in [°C]``
       - ASHP, ASHPB
       - Air entering the outdoor coil (equals ``T0``).
@@ -432,10 +427,10 @@ Air side
       - Supply air, fan heat included.
     * - ``dV_ou_a [m3/s]``
       - ASHP, ASHPB
-      - Outdoor airflow, a volume at the coil inlet temperature (a mean on a cycling row).
+      - Outdoor airflow, a volume at the coil inlet temperature.
     * - ``dV_iu_a [m3/s]``
       - ASHP, GSHP
-      - Indoor airflow, a volume at the coil inlet temperature (a mean on a cycling row).
+      - Indoor airflow, a volume at the coil inlet temperature.
     * - ``v_ou_a [m/s]``
       - ASHP, ASHPB
       - Face velocity at the outdoor coil.
@@ -534,7 +529,7 @@ reuses these names for its source-water coil.
       - The loop flow sits on its upper limit.
     * - ``m_dot_borehole [kg/s]``
       - GSHP, GSHPB
-      - Mass flow through one borehole (a mean on a cycling row).
+      - Mass flow through one borehole.
     * - ``R_b_eff [mK/W]``
       - GSHP, GSHPB
       - Borehole thermal resistance used at this flow.
@@ -793,9 +788,6 @@ without a running cycle carry NaN or 0.
     * - ``X_cmp_ref [W]``
       - GSHP (d)
       - Exergy of ``E_cmp_ref [W]`` (electricity is pure exergy: the same number).
-    * - ``X_cycling_loss [W]``
-      - ASHP, GSHP (d)
-      - Exergy of ``E_cycling_loss [W]`` (electricity is pure exergy: the same number).
     * - ``X_defrost [W]``
       - ASHP
       - Exergy of ``E_defrost [W]`` (electricity is pure exergy: the same number).
@@ -1121,6 +1113,19 @@ the step goldens use the new column names; their values are unchanged.
       - ASHP's name: the same control volume (refrigerant and outdoor air
         through the outdoor coil) and the same formula.
 
+    * - ``capacity_ratio [-]``, ``part_load_factor [-]``, ``E_cycling_loss [W]``,
+        ``X_cycling_loss [W]`` (ASHP, GSHP, boilers' ``analyze_steady``)
+      - removed
+      - The on/off cycling mean below the smallest continuous duty was removed
+        (#278): such a request is the off row (``failure_reason ==
+        "compressor_min_speed"``, ``Q_min [W]``), so there is no capacity ratio,
+        part-load factor or cycling loss to report.
+    * - ``runtime_fraction [-]`` (ASHP, GSHP, boilers' ``analyze_steady``)
+      - removed
+      - Was 1 on every continuous row and below 1 only on the cycling mean
+        (#278). A boiler's dynamic step keeps it: the share of the step the tank
+        thermostat kept the compressor on.
+
 Checking a result in code
 =========================
 
@@ -1128,10 +1133,10 @@ Checking a result in code
 
    ok = (df["failure_reason"] == "none") & df["converged"]
    running = df["hp_is_on"]
-   averaged = df["runtime_fraction [-]"] < 1
+   below_range = df["failure_reason"] == "compressor_min_speed"   # off: request < Q_min [W]
    electricity_kWh = (df["E_tot [W]"] * dt_s).sum() / 3.6e6
 
-These four columns are in every frame of every family. A row that delivered
+These columns are in every frame of every family. A row that delivered
 less than asked has ``capacity_clamped == "max"``, in a steady result and in a
 dynamic frame of every family.
 

@@ -63,9 +63,10 @@ named in ``capacity_binding``.
       - :doc:`/developer/reference-operating-limits`
     * - Operation beyond the compressor envelope
       - Condensing above ``T_cond_max``, discharge above ``T_dis_max`` or a
-        pressure ratio above 11: reduced duty, on/off cycling at the smallest duty inside the envelope
-        (a request refused only at low speed), or the off state -- never a
-        running row outside it
+        pressure ratio above 11: reduced duty, the off state below the smallest
+        duty inside the envelope (a request refused only at low speed,
+        ``compressor_min_speed``), or the off state with the limit's reason --
+        never a running row outside it
       - :doc:`failure-reason-semantics`
     * - A source loop colder than its liquid allows
       - The loop liquid is never colder than its freezing point plus 3 K
@@ -154,13 +155,12 @@ The refrigerant cycle
         warm-up after a start are not simulated. Thermal mass is in the tank
         water and the borehole only
       - Starts cost nothing in a dynamic boiler run (``hp_starts [-]`` counts
-        them). Below the minimum speed, ASHP and GSHP rows and every
-        ``analyze_steady`` apply the EN 14825 degradation instead
-        (``E_cycling_loss [W]``)
+        them). No on/off cycling is modelled: a request below the smallest
+        continuous duty is the unit off, the whole request unmet
+        (``compressor_min_speed``, ``Q_min [W]``; :mod:`tmhp.min_capacity`)
     * - No standby power
       - An off row draws nothing: crankcase heater, controls and an idling
-        pump are not modelled, except through the EN 14825 ``Cc`` of a
-        boiler's steady on/off mean
+        pump are not modelled
       - ``E_tot [W]`` is 0 on off rows; add a standby load yourself for an
         annual balance
 

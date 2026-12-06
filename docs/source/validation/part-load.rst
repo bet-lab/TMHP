@@ -276,16 +276,14 @@ above the floor.
     Under the same conditions as before (air 7 °C, water entering at 42.5 °C,
     9 kW R32) the outdoor fan now stays above 58 % of rated flow over the whole
     sweep and the air-side temperature drop stays within 5.25 K; the air-to-air
-    sweep stays above 46 % and 6.6 K. A real machine below its modulation floor cycles. The
-    sweeps on this page were run before the air-to-water model reported that
-    cycling (see below), so their sub-floor rows are a continuous-operation
-    figure at the minimum capacity, not a part-load COP.
-    In panel (a) they collapse onto the floor point at the low end of each
-    curve (the triangle), and they are excluded from every trend verdict.
+    sweep stays above 46 % and 6.6 K. Below its smallest continuous duty the
+    model does not run (``failure_reason == "compressor_min_speed"``,
+    :mod:`tmhp.min_capacity`): in panel (a) each curve ends at its floor (the
+    triangle, the machine solved at that duty), the requests below it have no
+    point, and they are excluded from every trend verdict.
 
-    At −7 °C air and 45 °C water the requests below the floor resolve to the
-    minimum-capacity point as well (COP 2.59 at the floor, which delivers
-    1.87 kW, 21 % of the nameplate). They used to fail with ``hx_not_converged``: the outdoor-approach
+    At −7 °C air and 45 °C water the floor machine has a COP of 2.59 and
+    delivers 1.87 kW (21 % of the nameplate); the requests below it are off. They used to fail with ``hx_not_converged``: the outdoor-approach
     search probed only the ends of its range and missed the narrow band of
     approaches the fan can serve, which is now solved from the coil's capacity
     margins at the fan flow limits.
@@ -471,29 +469,20 @@ and from 45–46 % to 94–96 % in cooling, so in cooling everything below about
 What is not modelled
 ====================
 
-.. admonition:: The air-to-water low-load COP is a continuous-operation figure
+.. admonition:: No on/off operation below the floor
     :class: warning
 
     Below its modulation floor a real machine cycles on and off. Every start
     pushes the refrigerant pressures away from equilibrium and re-warms the heat
-    exchangers, and the standard accounts for that loss with a degradation
-    coefficient applied during seasonal integration. Every air-to-water figure
-    on this page shows the running machine (``AirSourceHeatPumpBoiler`` in
-    continuous operation, what ``Cd_cycling=None`` returns), so **at light
-    load it is optimistic against a machine that cycles**, and the size of that
-    optimism is not estimated here.
-
-    Both models now apply the standard's own default below their floor when
-    asked for a steady point, and report the mean over the cycling period
-    (:mod:`tmhp.cycling`): the air-to-air model (``AirSourceHeatPump``) EN
-    14825 ``C_d = 0.25`` in the form written for units delivering to air
-    (:doc:`/models/ashp`), the air-to-water model ``C_c = 0.9`` in the form
-    written for units delivering to water (:doc:`/models/ashpb`). Those are
-    the coefficients the standard prescribes for an untested unit, taken
-    unchanged; they are not fitted to anything here, and ``Cd_cycling=None``
-    restores continuous operation. A certified part-load COP is declared at
-    the capacity the unit runs at, before that degradation, so the comparisons
-    with certified values stay with the running machine.
+    exchangers, and EN 14825 accounts for that loss with a degradation
+    coefficient applied during seasonal integration. The models do not cycle:
+    a request below the smallest continuous duty is the unit off, the whole
+    request unmet (:mod:`tmhp.min_capacity`). Every figure on this page is the
+    running machine; a certified part-load COP is declared at the capacity the
+    unit runs at, before any degradation, so a test point below the floor is
+    compared with the machine at the floor (``Q_min [W]``,
+    :mod:`validation.floor`). What a cycling unit loses at light load is not
+    estimated here.
 
 This is not an oversight to be patched with a fitted penalty. Cuevas & Lebrun
 make the same point from the hardware side: they observe the low-speed
@@ -502,9 +491,9 @@ own answer is to switch to on/off operation below 35 Hz rather than keep
 modulating. The loss lives in the cycling, and the cycling is what the
 running-machine figures leave out.
 
-A second caution concerns the degradation coefficient itself, for anyone
-tempted to change one. The published values are not interchangeable: EN 14825
-writes ``PLF = 1 − C_d(1 − CR)`` with ``C_d = 0.25``, while Dongellini writes
+For anyone who adds a degradation of their own downstream: the published
+coefficients are not interchangeable. EN 14825 writes
+``PLF = 1 − C_d(1 − CR)`` with ``C_d = 0.25``, while Dongellini writes
 ``f_COP = CR / (1 − C_c + C_c·CR)`` with ``C_c = 0.9``. Carrying a coefficient
 from one formulation into the other means something different by it.
 

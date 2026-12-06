@@ -265,12 +265,11 @@ Each can be switched off to see the bare cycle.
       - ``PR_cycle_max``, ``T_dis_max=None``, ``x_suction_min``,
         ``T_cond_max=None``
         (:doc:`/developer/reference-operating-limits`)
-    * - On/off operation below the minimum speed
-      - ``analyze_steady`` returns the mean of on/off cycling with the
-        EN 14825 degradation: ``Cd`` 0.25 for the units delivering to air
-        (ASHP, GSHP), ``Cc`` 0.9 for the boilers
-      - ``Cd_cycling`` (``None``: continuous minimum-speed point)
-        (:doc:`/models/ashp`, :doc:`/models/gshpb`)
+    * - Below the minimum speed
+      - No on/off cycling: a request below the smallest continuous duty is the
+        unit off, the whole request unmet (``failure_reason ==
+        "compressor_min_speed"``, the duty in ``Q_min [W]``)
+      - ``rps_min`` (:doc:`/models/ashp`, :doc:`/models/gshpb`)
     * - Frost and defrost
       - ASHP heating and ASHPB below 5 °C outdoor carry the EnergyPlus
         frost adjustment at 84 % relative humidity
@@ -333,7 +332,7 @@ When you know more
 ==================
 
 Any default can be replaced one at a time: a measured ``UA``, a catalogue
-airflow, a tested ``Cd_cycling``, scale factors on the compressor maps as
+airflow, scale factors on the compressor maps as
 ``compressor_scale``. The
 validation harness does exactly that with what manufacturers publish
 (:doc:`/validation/index`), and :doc:`/validation/adding-a-catalogue` shows

@@ -26,8 +26,7 @@ and `data/` are one-off studies. Each carries a provenance record
 (`results/<study>/provenance.json`, `data/provenance/<study>.json`, written by
 `validation/study_provenance.py`): the script and command, the commit and source
 trees, and the model settings the study chose explicitly (a study of the running
-cycle passes `Cd_cycling=None` and `defrost=False` rather than inheriting the
-defaults). `tests/test_study_results_current.py` reruns a sample of each cheap
+cycle passes `defrost=False` rather than inheriting the default). `tests/test_study_results_current.py` reruns a sample of each cheap
 study, and of the model-drawn docs figures (`docs/source/_static/provenance/`),
 against the committed numbers; a record with `"status": "dated"` says why that
 study was not rerun. Check the record before using a study for a current

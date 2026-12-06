@@ -30,9 +30,8 @@ T_TANK_W = 55.0
 T0 = 7.0
 Q_COND = 8_000
 
-#: The cycle of each refrigerant at this point: no on-off averaging below the
-#: minimum capacity, no frost or defrost.
-CYCLE_SETTINGS: dict = {"Cd_cycling": None, "defrost": False}
+#: The cycle of each refrigerant at this point: no frost or defrost.
+CYCLE_SETTINGS: dict = {"defrost": False}
 
 
 def _envelope(refrigerant: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

@@ -238,7 +238,7 @@ def _leaving_air_saturated(result: dict) -> bool:
 
 def run_point(catalog, point, model, name: str, rh: float | None) -> dict:
     """One catalogue row in one pass, scored as ``validation.parity.run.run_catalog`` scores it."""
-    from validation.parity.run import CAPACITY_SHORT, CAPACITY_SHORT_TOL, CYCLING_MEAN, _cycling_mean, _result_number
+    from validation.parity.run import CAPACITY_SHORT, CAPACITY_SHORT_TOL, _result_number
 
     result = model.analyze_steady(
         Q_r_iu=point.q_kW * 1000.0,
@@ -254,8 +254,6 @@ def run_point(catalog, point, model, name: str, rh: float | None) -> dict:
     requested = point.q_kW * 1000.0
     if failure == "none" and math.isfinite(delivered) and delivered < requested * (1.0 - CAPACITY_SHORT_TOL):
         failure = CAPACITY_SHORT
-    elif failure == "none" and _cycling_mean(result):
-        failure = CYCLING_MEAN
     cop = float(result.get("cop_sys [-]", math.nan))
     usable = failure == "none" and math.isfinite(cop) and cop > 0.0
     nan = math.nan
@@ -284,11 +282,11 @@ def run_point_net(point, model, name: str, rh: float | None) -> dict:
     what the net delivery -- ``Q_room_sensible [W]`` plus ``Q_iu_latent [W]``,
     the coil's heat less the indoor fan's -- is short of it, until the two
     agree to :data:`NET_MATCH_TOL`. A row is scored when the unit runs
-    continuously there (not as an on/off mean) and the net delivery is within
-    1 % of the published capacity, the harness's shortfall test moved to the
-    net side.
+    there (a request below its smallest continuous duty is the unit off,
+    ``compressor_min_speed``) and the net delivery is within 1 % of the
+    published capacity, the harness's shortfall test moved to the net side.
     """
-    from validation.parity.run import CAPACITY_SHORT, CAPACITY_SHORT_TOL, CYCLING_MEAN, _cycling_mean
+    from validation.parity.run import CAPACITY_SHORT, CAPACITY_SHORT_TOL
 
     nan = math.nan
     target = point.q_kW * 1000.0
@@ -301,9 +299,6 @@ def run_point_net(point, model, name: str, rh: float | None) -> dict:
         if failure != "none":
             break
         net_total = float(result["Q_room_sensible [W]"]) + float(result["Q_iu_latent [W]"])
-        if _cycling_mean(result):
-            failure = CYCLING_MEAN
-            break
         if abs(net_total - target) <= NET_MATCH_TOL * target:
             break
         if result.get("capacity_clamped") == "max":

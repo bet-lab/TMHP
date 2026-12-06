@@ -26,9 +26,9 @@ T_TANK_W = 60.0  # °C
 T0 = 12.0  # °C
 Q_COND = 8_000  # W
 
-#: The cycle at this point, nothing averaged over it: no on-off averaging
-#: below the minimum capacity, no frost or defrost (neither is a cycle state).
-CYCLE_SETTINGS: dict = {"Cd_cycling": None, "defrost": False}
+#: The cycle at this point, nothing averaged over it: no frost or defrost
+#: (not a cycle state).
+CYCLE_SETTINGS: dict = {"defrost": False}
 
 OUTPUT_STEM: Path = static_path("mollier_cycle_R32.svg").with_suffix("")
 

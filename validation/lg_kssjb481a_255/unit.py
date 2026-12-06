@@ -13,8 +13,9 @@ Scoring (as the benchmark and the parity harness):
   (positive = cooling) at the catalogue outdoor dry bulb and indoor dry bulb;
 * model COP = ``cop_sys``, model PI = ``E_tot`` (compressor + both fans),
   the catalogue's boundary (PI = compressor + indoor fan + outdoor fan, net capacity);
-* a point delivered at < 99 % of the request (``capacity_short``) or met only
-  as an on/off-cycling mean (``cycling_mean``) is not scored.
+* a point delivered at < 99 % of the request (``capacity_short``) or below the
+  model's smallest continuous duty (the unit off, ``compressor_min_speed``) is
+  not scored.
 
 Heating requests carry the outdoor RH from the catalogue dry and wet bulb.
 
@@ -143,8 +144,6 @@ def run_point(
     failure = res.get("failure_reason", "none") or "none"
     if failure == "none" and math.isfinite(delivered_w) and delivered_w < requested_w * (1 - CAPACITY_SHORT_TOL):
         failure = "capacity_short"
-    elif failure == "none" and res.get("capacity_clamped") == "min":
-        failure = "cycling_mean"
     cop = _num(res, "cop_sys [-]")
     scored = failure == "none" and math.isfinite(cop) and cop > 0
     p_cond, p_evap = _num(res, "P_ref_cond_sat_v [Pa]"), _num(res, "P_ref_evap_sat [Pa]")

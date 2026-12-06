@@ -65,8 +65,9 @@ rating). Not verified against the standard's text here: the clause and table
 numbers, whether the reference flow is set at the nameplate duty or at the
 duty declared at the standard rating (the model's nameplate at the medium
 application's 47/55 °C rating is taken as ``hp_capacity``), the rule for
-units with a variable water flow, and how a cycling point's water
-temperatures are averaged. The previous convention (tank = leaving water
+units with a variable water flow. A point below the unit's smallest
+continuous duty is declared at the capacity it runs at there: the model is
+solved at that duty (``Q_min [W]`` of the off row, :mod:`validation.floor`). The previous convention (tank = leaving water
 less 2.5 K, the lumped tank model's) does not apply to the condenser model.
 
 Run
@@ -90,6 +91,7 @@ from tmhp import AirSourceHeatPumpBoiler
 from tmhp.compressor_efficiency import COEFFICIENT_VERSION
 from tmhp.constants import c_w
 from tmhp.standard_conditions import en14511_water_rise
+from validation.floor import at_floor, floor_duty
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA = REPO_ROOT / "validation" / "data"
@@ -131,11 +133,10 @@ def en14825_water_flow(capacity_w: float, application: str) -> float:
 
 
 def _running_heat(result: dict, fallback: float) -> float:
-    """Heat the water carries at a solved point [W]: the cycling floor's continuous duty, else the delivered mean."""
+    """Heat the water carries at a solved point [W]: the delivered heat of a running row, else ``fallback``."""
     if result.get("failure_reason", "none") != "none":
         return fallback
-    key = "Q_min [W]" if result.get("capacity_clamped") == "min" else "Q_ref_tank [W]"
-    value = float(result.get(key, float("nan")))
+    value = float(result.get("Q_ref_tank [W]", float("nan")))
     return value if value == value and value > 0.0 else fallback
 
 
@@ -254,15 +255,19 @@ def trajectory(
     variant: Variant, capacity_w: float, refrigerant: str, application: str, oversizing: float
 ) -> list[dict]:
     # The declared COP of a part-load condition belongs to the capacity the unit
-    # runs at there; the standard applies the cycling degradation afterwards, in
-    # the bin calculation. Compare with the running machine, not with the mean
-    # over the cycling period that analyze_steady reports by default.
-    model = AirSourceHeatPumpBoiler(hp_capacity=capacity_w, ref=refrigerant, Cd_cycling=None, **variant.kwargs)
+    # runs at there; the standard applies a cycling degradation afterwards, in
+    # the bin calculation. A point below the smallest continuous duty is the
+    # unit off in analyze_steady: compare with the machine at that duty.
+    model = AirSourceHeatPumpBoiler(hp_capacity=capacity_w, ref=refrigerant, **variant.kwargs)
     design_load = capacity_w * oversizing
     m_dot_w = en14825_water_flow(capacity_w, application)
     rows = []
     for label, t_outdoor, lwt, load_ratio in EN14825_POINTS[application]:
-        result, t_entering = solve_at_leaving_water(model, t_outdoor, lwt, design_load * load_ratio, m_dot_w)
+        request = design_load * load_ratio
+        below = floor_duty(solve_at_leaving_water(model, t_outdoor, lwt, request, m_dot_w)[0], request) is not None
+        result, t_entering = at_floor(
+            lambda q, t=t_outdoor, w=lwt: solve_at_leaving_water(model, t, w, q, m_dot_w), request, row=lambda o: o[0]
+        )
         ok = result.get("failure_reason", "none") == "none"
         rows.append(
             {
@@ -279,7 +284,7 @@ def trajectory(
                 "m_dot_w_kg_s": m_dot_w,
                 # A failed point carries no speed (#102); keep the row, NaN speed.
                 "rps": float(result.get("cmp_rpm [rpm]") or float("nan")) / 60.0,
-                "clamped": result.get("capacity_clamped") is not None,
+                "clamped": below or result.get("capacity_clamped") is not None,
                 "cop": float(result["cop_sys [-]"]) if ok else float("nan"),
                 "failure_reason": result.get("failure_reason", "none"),
             }

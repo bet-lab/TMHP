@@ -34,11 +34,11 @@ closed on the *requested* duty, so the condensing temperature kept falling as th
 request did. Both are gone -- see ``tmhp._opt_utils`` and
 ``AirSourceHeatPumpBoiler._calc_state``.)
 
-A real machine cycles below its modulation floor. This figure shows the
-running machine (the model is built with ``Cd_cycling=None``), so these rows
-are a continuous-operation figure at minimum capacity; by default
-``analyze_steady`` reports the mean over the cycling period instead, with the
-EN 14825 degradation (``tmhp.cycling``).
+Below its smallest continuous duty the model does not run the machine
+(``analyze_steady`` returns the off row, ``failure_reason ==
+"compressor_min_speed"``, ``tmhp.min_capacity``): panel (a) has no point there,
+and each curve ends at its floor (the triangle), the machine solved at that
+duty (``Q_min [W]`` of the off row).
 
 **Panel (b) -- the certification trajectory.** EN 14825 lowers the flow
 temperature as it lowers the load, so its four test points are a different curve
@@ -96,6 +96,7 @@ from tmhp.constants import c_w  # noqa: E402
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 from validation.analysis.en14825_trend import en14825_water_flow, solve_at_leaving_water  # noqa: E402
+from validation.floor import at_floor  # noqa: E402
 
 KEYMARK_SUMMARY = REPO_ROOT / "validation" / "data" / "keymark_en14825_summary.csv"
 DATA_DIR = REPO_ROOT / "validation" / "data" / "part_load_figure"
@@ -146,10 +147,11 @@ DESIGN_LOAD_W = 6000.0
 WATER_FLOW_KG_S = en14825_water_flow(NOMINAL_W, "low")
 
 #: The model this figure asks its question of, chosen explicitly so the figure
-#: does not move with a library default: the running machine (below the speed
-#: floor ``analyze_steady`` would otherwise report the mean over the on/off
-#: cycling period, ``tmhp.cycling``), with frost and defrost on, as shipped.
-MODEL_SETTINGS = {"hp_capacity": NOMINAL_W, "ref": "R32", "Cd_cycling": None, "defrost": True}
+#: does not move with a library default: frost and defrost on, as shipped.
+MODEL_SETTINGS = {"hp_capacity": NOMINAL_W, "ref": "R32", "defrost": True}
+#: Factor above ``Q_min [W]`` at which the floor machine is solved (a request at
+#: the floor itself can land a rounding below it).
+FLOOR_MARGIN = 1.001
 
 #: A request this far above the nameplate is above what the machine delivers at
 #: any of the sweep conditions, so the model returns its top-speed capacity
@@ -174,7 +176,14 @@ def maximum_capacity(model: AirSourceHeatPumpBoiler, t_outdoor: float, lwt: floa
 
 
 def _sweep_row(
-    model: AirSourceHeatPumpBoiler, t_outdoor: float, lwt: float, q_request: float, q_max: float, *, nameplate: bool
+    model: AirSourceHeatPumpBoiler,
+    t_outdoor: float,
+    lwt: float,
+    q_request: float,
+    q_max: float,
+    *,
+    nameplate: bool,
+    floor: bool = False,
 ) -> dict:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", OperatingLimitWarning)
@@ -195,7 +204,8 @@ def _sweep_row(
         "q_delivered_W": q_delivered,
         "cop": float(result["cop_sys [-]"]) if failure == "none" else np.nan,
         "rps": rps,
-        "at_floor": failure == "none" and abs(rps - model.rps_min) < 1e-6,
+        "at_floor": floor and failure == "none",
+        "q_min_W": float(result.get("Q_min [W]", np.nan)),
         "capacity_clamped": result.get("capacity_clamped") or "none",
         "efficiency_extrapolated": failure == "none" and bool(result.get("efficiency_extrapolated", False)),
         "failure_reason": failure,
@@ -215,8 +225,10 @@ def sweep_fixed_temperatures(
     (``is_nameplate``). ``plr`` stays the request over the nameplate, so it runs
     above 1 here; ``plr_max`` is the request over the maximum and
     ``delivered_fraction_of_max`` the heat actually delivered over it -- the two
-    differ at the top row, where the machine delivers less than it is asked, and
-    below the speed floor, where it delivers more.
+    differ at the top row, where the machine delivers less than it is asked. A
+    request below the smallest continuous duty is the unit off (``cop`` NaN,
+    ``q_min_W`` that duty), and the duty itself is added as one more row per
+    condition (``at_floor``).
     """
     model = _model()
     conditions = conditions or tuple((t, lwt) for t, lwt, _ in SWEEP_CONDITIONS)
@@ -228,6 +240,12 @@ def sweep_fixed_temperatures(
         for fraction in fractions:
             rows.append(_sweep_row(model, t_outdoor, lwt, q_max * float(fraction), q_max, nameplate=False))
         rows.append(_sweep_row(model, t_outdoor, lwt, NOMINAL_W, q_max, nameplate=True))
+        q_mins = [
+            row["q_min_W"] for row in rows[-len(fractions) - 1 :] if row["failure_reason"] == "compressor_min_speed"
+        ]
+        if q_mins:
+            q_floor = FLOOR_MARGIN * min(q_mins)
+            rows.append(_sweep_row(model, t_outdoor, lwt, q_floor, q_max, nameplate=False, floor=True))
     return rows
 
 
@@ -262,7 +280,12 @@ def sweep_entering_water(fractions: tuple[float, ...] | None = None) -> list[dic
         + [(q_max * float(f), False) for f in (fractions or LOAD_FRACTIONS_OF_MAX)]
         + [(NOMINAL_W, True)]
     )
-    for q_request, nameplate in requests:
+    floor_rows = []
+    for q_request, _ in requests:
+        result = solve(q_request)
+        if result.get("failure_reason") == "compressor_min_speed" and not floor_rows:
+            floor_rows.append(FLOOR_MARGIN * float(result["Q_min [W]"]))
+    for q_request, nameplate in requests + [(q, False) for q in floor_rows]:
         result = solve(q_request)
         failure = result.get("failure_reason", "none")
         rps = float(result.get("cmp_rpm [rpm]") or float("nan")) / 60.0
@@ -281,7 +304,8 @@ def sweep_entering_water(fractions: tuple[float, ...] | None = None) -> list[dic
                 "q_delivered_W": q_delivered,
                 "cop": float(result["cop_sys [-]"]) if failure == "none" else np.nan,
                 "rps": rps,
-                "at_floor": failure == "none" and abs(rps - model.rps_min) < 1e-6,
+                "at_floor": failure == "none" and q_request in floor_rows,
+                "q_min_W": float(result.get("Q_min [W]", np.nan)),
                 "capacity_clamped": result.get("capacity_clamped") or "none",
                 "efficiency_extrapolated": failure == "none" and bool(result.get("efficiency_extrapolated", False)),
                 "failure_reason": failure,
@@ -291,11 +315,26 @@ def sweep_entering_water(fractions: tuple[float, ...] | None = None) -> list[dic
 
 
 def trajectory_en14825() -> list[dict]:
-    """Panel (b): the four EN 14825 test points."""
+    """Panel (b): the four EN 14825 test points.
+
+    A point below the smallest continuous duty is the unit off in
+    ``analyze_steady``; the standard declares such a point at the capacity the
+    unit runs at there (its lowest step), so it is solved at that duty instead
+    (``Q_min [W]`` of the off row) and marked ``clamped``: it delivers more than
+    the point asks for.
+    """
     model = _model()
     rows = []
     for label, t_outdoor, lwt, load_ratio in EN14825_LOW:
-        result, t_entering = solve_at_leaving_water(model, t_outdoor, lwt, DESIGN_LOAD_W * load_ratio, WATER_FLOW_KG_S)
+        request = DESIGN_LOAD_W * load_ratio
+        result, t_entering = solve_at_leaving_water(model, t_outdoor, lwt, request, WATER_FLOW_KG_S)
+        below = result.get("failure_reason") == "compressor_min_speed"
+        if below:
+            result, t_entering = at_floor(
+                lambda q, t=t_outdoor, w=lwt: solve_at_leaving_water(model, t, w, q, WATER_FLOW_KG_S),
+                request,
+                row=lambda out: out[0],
+            )
         rows.append(
             {
                 "point": label,
@@ -305,7 +344,7 @@ def trajectory_en14825() -> list[dict]:
                 "t_water_in_C": t_entering,
                 "q_required_W": DESIGN_LOAD_W * load_ratio,
                 "q_delivered_W": float(result["Q_ref_tank [W]"]),
-                "clamped": result.get("capacity_clamped") is not None,
+                "clamped": below or result.get("capacity_clamped") is not None,
                 "rps": float(result.get("cmp_rpm [rpm]") or float("nan")) / 60.0,
                 "cop": float(result["cop_sys [-]"]) if result.get("failure_reason") == "none" else np.nan,
                 "failure_reason": result.get("failure_reason", "none"),

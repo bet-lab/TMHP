@@ -208,11 +208,12 @@ def test_a_coil_that_never_reaches_the_dew_point_gives_the_dry_numbers_exactly(h
 
 
 def test_a_part_load_coil_above_the_dew_point_is_dry_at_ordinary_humidity(hp):
-    # 1.2 kW is below the smallest continuous duty: the floor machine, whose coil runs
-    # well above the 12.3 °C dew point of 27 °C / 40 %.
-    request = dict(Q_r_iu=1200.0, T0=35.0, T_a_room=27.0, verbose=False)
-    reference = solve_running(hp, **request)
-    row = solve_running(hp, **request, RH_room=0.4)
+    # 1.7 kW runs near the bottom of the range, its coil well above the 12.3 °C dew point of
+    # 27 °C / 40 %. (Below about 1.4 kW the only operating points turn the indoor coil down to
+    # its smallest airflow, and that coil is colder than the dew point: #278.)
+    request = dict(Q_r_iu=1700.0, T0=35.0, T_a_room=27.0, verbose=False)
+    reference = hp.analyze_steady(**request)
+    row = hp.analyze_steady(**request, RH_room=0.4)
     assert row["Q_ref_iu [W]"] == pytest.approx(reference["Q_ref_iu [W]"], rel=1e-9)
     dew_point = float(HAPropsSI("D", "T", 300.15, "P", 101325.0, "R", 0.4)) - 273.15
     assert row["T_ref_evap_sat [°C]"] > dew_point + 2.0
@@ -455,7 +456,8 @@ def test_a_wet_coil_below_the_range_is_off_and_its_floor_machine_keeps_the_balan
     assert off["Q_ref_iu [W]"] == 0.0 and off["Q_unmet [W]"] == pytest.approx(150.0)
     assert off["m_dot_iu_condensate [kg/s]"] == 0.0 or math.isnan(off["m_dot_iu_condensate [kg/s]"])
     row = solve_running(hp, **request)
-    assert row["Q_ref_iu [W]"] == pytest.approx(1.001 * off["Q_min [W]"], rel=1e-6)
+    # Met to the floor's search tolerance (tmhp._opt_utils.FLOOR_MATCH_RTOL).
+    assert row["Q_ref_iu [W]"] == pytest.approx(1.001 * off["Q_min [W]"], rel=2e-4)
     assert row["Q_iu_latent [W]"] > 0.0 and row["SHR_iu [-]"] < 1.0
     assert row["Q_iu_sensible [W]"] + row["Q_iu_latent [W]"] == pytest.approx(row["Q_ref_iu [W]"], rel=COIL_TOL)
     T_e = row["T_ref_evap_sat [°C]"] + 273.15

@@ -10,12 +10,16 @@ and 16.1 K, 3 W apart, system COP 5.1 and 4.3 -- and it returned the starved
 coil at 16.1 K. Half a kelvin of tank temperature, or a search range that
 stopped short of the second minimum, moved the reported COP by a fifth.
 
-The floor candidates are now ranked on their specific energy whatever the
-tank temperature, so the floor machine is the most efficient one the floor
-offers. A request below it is the unit off (``tmhp.min_capacity``), and its
-delivery is that row's ``Q_min [W]``; the running machine itself is the
-undecorated solve (``analyze_steady.__wrapped__``: no duty search, no frost
-mean, the floor row as it runs). These tests fail on the old ranking.
+Since #278 no candidate that delivers more than the request is an operating
+point of it, and none is run: the floor candidates rank after every operating
+point of the request, and among themselves by the heat they deliver. Among the
+operating points of a request the ranking is the specific energy (``E_tot``
+wherever the request is met), whatever the tank temperature: a request that
+the most efficient floor approach delivers runs there, at the fed coil, not at
+the starved one. A request that no operating point delivers is the unit off
+(``tmhp.min_capacity``), and the floor candidate the search ended on -- the
+undecorated solve, ``analyze_steady.__wrapped__`` -- is the one that delivers
+least, whose heat is that row's ``Q_min [W]``.
 """
 
 from __future__ import annotations
@@ -77,13 +81,21 @@ def _approach(result: dict) -> float:
     return result["T0 [°C]"] - result["T_ref_evap_sat [°C]"]
 
 
-def test_running_floor_row_is_the_most_efficient_floor_candidate(model, floor_scan):
+def test_the_search_ends_on_the_floor_candidate_that_delivers_least(model, floor_scan):
     result = _running(model, **_POINT)
     assert result["failure_reason"] == "none" and result["capacity_clamped"] == "min"
-    assert result["Q_ref_tank [W]"] > _POINT["Q_ref_tank"]  # the floor duty
-    best = max(row["cop_sys [-]"] for row in floor_scan)
-    assert result["cop_sys [-]"] >= best * (1.0 - 1e-6)
-    # ... which is not the starved coil: the old point sat at 16.1 K with the fan at its lowest flow.
+    assert result["Q_ref_tank [W]"] > _POINT["Q_ref_tank"]  # every floor candidate delivers more
+    least = min(row["Q_ref_tank [W]"] for row in floor_scan)
+    assert result["Q_ref_tank [W]"] <= least * (1.0 + 1e-6)
+
+
+def test_a_request_the_most_efficient_floor_approach_delivers_runs_there(model, floor_scan):
+    """The #96 point among operating points: the fed coil, not the starved one 3 W cheaper in total."""
+    best = max(floor_scan, key=lambda row: row["cop_sys [-]"])
+    request = 0.999 * best["Q_ref_tank [W]"]
+    result = model.analyze_steady(T_tank_w=_POINT["T_tank_w"], T0=_POINT["T0"], Q_ref_tank=request)
+    assert result["failure_reason"] == "none" and result["capacity_clamped"] is None
+    assert result["cop_sys [-]"] == pytest.approx(best["cop_sys [-]"], rel=1e-3)
     assert _approach(result) < 9.0
     assert result["dV_ou_a [m3/s]"] > 0.5 * model.dV_fan_a_rated
 
@@ -94,7 +106,7 @@ def test_the_request_is_off_and_names_the_floor_machines_duty(model):
     assert result["failure_reason"] == "compressor_min_speed" and result["capacity_clamped"] == "min"
     assert result["Q_ref_tank [W]"] == 0.0 and result["E_tot [W]"] == 0.0
     assert result["Q_request [W]"] == _POINT["Q_ref_tank"]
-    # The bottom of the range is the most efficient floor machine's delivery.
+    # The diagnostic is the heat of the floor candidate the search ended on, the least.
     assert result["Q_min [W]"] == pytest.approx(running["Q_ref_tank [W]"], rel=1e-9)
     # A request at that duty runs.
     floor = model.analyze_steady(T_tank_w=_POINT["T_tank_w"], T0=_POINT["T0"], Q_ref_tank=1.001 * result["Q_min [W]"])
@@ -121,10 +133,8 @@ def test_floor_row_does_not_jump_where_the_tank_runs_out_of_headroom(model):
         {"_OUTDOOR_GRID_POINTS": 9, "_BAND_SCAN_INTERVALS": 8},
         {"_BAND_SCAN_INTERVALS": 2},
         {"_BAND_XATOL_K": 1e-3},
-        # A range that ends before the starved-coil minimum the old ranking chose.
-        {"_OUTDOOR_APPROACH_BOUNDS": (1.0, 14.0)},
     ],
-    ids=["grid7", "grid9-scan8", "scan2", "xatol", "range-to-14K"],
+    ids=["grid7", "grid9-scan8", "scan2", "xatol"],
 )
 def test_floor_row_does_not_depend_on_where_the_search_starts(model, settings, monkeypatch):
     reference = _running(model, **_POINT)

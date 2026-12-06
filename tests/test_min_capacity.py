@@ -1,16 +1,20 @@
-"""A request below the smallest continuous duty: the unit does not run (``tmhp.min_capacity``, #278).
+"""A request without an operating point: the unit does not run (``tmhp.min_capacity``, #278).
 
 The on/off cycling model (``tmhp.cycling``: the EN 14825 ``Cd``/``Cc``
 degradation, the capacity ratio, part-load factor and run time of a mean row)
-is gone from every family. A variable-speed compressor that has reached its
-minimum speed cannot deliver less at that condition: a request below that --
-``Q_min [W]`` -- is the family's off row, the whole request unmet, with
-``failure_reason == "compressor_min_speed"``, ``capacity_clamped == "min"``
-and the duty in ``Q_min [W]``. A request at or above it runs continuously.
+is gone from every family. No minimum output is set beforehand: each request
+is searched for an operating point that delivers it, and where the compressor
+at its minimum speed delivers more at every point tried the row is the
+family's off row, the whole request unmet, with ``failure_reason ==
+"compressor_min_speed"``, ``capacity_clamped == "min"`` and the least of
+those deliveries in ``Q_min [W]`` (a diagnostic).
 
-These tests pin the two sides of that boundary in every family, the flags of
-the off row, its ratio columns (NaN) and exergy flows (zero), and that a
-dynamic run carries its state through such a step as through any off step.
+These tests pin the two sides of that diagnostic in every family, the flags
+of the off row, its ratio columns (NaN) and exergy flows (zero), that a
+request with an operating point runs even where the most efficient floor
+delivers more, that the speed floor is named before the source-freezing
+limit, and that a dynamic run carries its state through such a step as
+through any off step.
 """
 
 from __future__ import annotations
@@ -73,7 +77,7 @@ def test_the_cycling_module_and_its_class_are_gone():
 
 
 # ---------------------------------------------------------------------------
-# 2. The boundary in every family
+# 2. The least floor delivery in every family
 # ---------------------------------------------------------------------------
 
 #: (family, constructor arguments, the call without its duty, duty keyword, sign, delivered key)
@@ -119,7 +123,7 @@ def _solve(model, case, magnitude):
 
 
 @pytest.mark.parametrize("name", list(CASES))
-def test_a_request_just_below_the_smallest_continuous_duty_is_the_off_row(models, name):
+def test_a_request_just_below_the_least_floor_delivery_is_the_off_row(models, name):
     case = CASES[name]
     model, delivered_key = models[name], case[5]
     q_min = _solve(model, case, 0.02 * model.hp_capacity)[MIN_CAPACITY_KEY]
@@ -143,7 +147,7 @@ def test_a_request_just_below_the_smallest_continuous_duty_is_the_off_row(models
 
 
 @pytest.mark.parametrize("name", list(CASES))
-def test_a_request_just_above_it_runs_continuously(models, name):
+def test_a_request_just_above_it_has_an_operating_point(models, name):
     case = CASES[name]
     model, delivered_key = models[name], case[5]
     q_min = _solve(model, case, 0.02 * model.hp_capacity)[MIN_CAPACITY_KEY]
@@ -151,18 +155,84 @@ def test_a_request_just_above_it_runs_continuously(models, name):
     row = _solve(model, case, request)
     assert row["hp_is_on"] and row["failure_reason"] == "none" and row["converged"]
     assert row["capacity_clamped"] is None and math.isnan(row[MIN_CAPACITY_KEY])
-    assert abs(row[delivered_key]) == pytest.approx(request, rel=1e-6)
+    # Met to the floor's search tolerance (tmhp._opt_utils.FLOOR_MATCH_RTOL).
+    assert abs(row[delivered_key]) == pytest.approx(request, rel=2 * MIN_CAPACITY_RTOL)
     if "Q_unmet [W]" in row:
         assert row["Q_unmet [W]"] == 0.0
     assert row["cop_sys [-]"] > 1.0
 
 
 @pytest.mark.parametrize("name", list(CASES))
-def test_every_request_below_the_floor_names_the_same_floor(models, name):
+def test_every_request_below_the_floor_finds_the_same_least_delivery(models, name):
     case = CASES[name]
     model = models[name]
     floors = [_solve(model, case, f * model.hp_capacity)[MIN_CAPACITY_KEY] for f in (0.01, 0.05)]
     assert floors[0] == pytest.approx(floors[1], rel=1e-3)
+
+
+# ---------------------------------------------------------------------------
+# 3. No minimum output set beforehand: the search decides, request by request
+# ---------------------------------------------------------------------------
+
+
+def test_a_floor_candidate_above_the_request_ranks_after_every_operating_point():
+    from tmhp._opt_utils import OBJ_ABOVE_REQUEST, OBJ_CAPACITY_LIMITED, operating_point_objective
+
+    floor = operating_point_objective(100.0, 1200.0, 1000.0, "min")
+    # An operating point of the request, however dear, ranks first.
+    assert operating_point_objective(5000.0, 1000.0, 1000.0, None) < floor
+    assert OBJ_ABOVE_REQUEST < floor < OBJ_CAPACITY_LIMITED
+    # Among floor candidates the one that delivers least, whatever it draws.
+    assert operating_point_objective(300.0, 1100.0, 1000.0, "min") < floor
+    # Within the search tolerance a floor candidate meets its request.
+    assert operating_point_objective(100.0, 1000.05, 1000.0, "min") < OBJ_ABOVE_REQUEST
+
+
+def test_a_request_with_an_operating_point_runs_where_the_most_efficient_floor_delivers_more():
+    """Default 4 kW air-to-air unit, cooling 10/27 degC, 1.2 kW.
+
+    The compressor on its speed floor delivers about 1.47 kW at its most
+    efficient approaches; at others it runs above that speed for 1.2 kW. That
+    operating point is the answer, the one bb4ebe30 (before the cycling model
+    was removed) gave: 162.701 W, COP 7.361.
+    """
+    model = _quiet(AirSourceHeatPump)
+    row = _quiet(model.analyze_steady, 1200.0, T0=10.0, T_a_room=27.0)
+    assert row["hp_is_on"] and row["failure_reason"] == "none" and row["capacity_clamped"] is None
+    assert row["Q_ref_iu [W]"] == pytest.approx(1200.0, rel=1e-6)
+    assert row["E_tot [W]"] == pytest.approx(162.701, rel=1e-4)
+    assert row["cop_sys [-]"] == pytest.approx(7.361, rel=1e-4)
+    # Smaller requests of the same condition still find no operating point.
+    off = _quiet(model.analyze_steady, 1000.0, T0=10.0, T_a_room=27.0)
+    assert off["failure_reason"] == BELOW_MIN_CAPACITY and 1000.0 < off[MIN_CAPACITY_KEY] < 1200.0
+
+
+#: (family, the call without its duty, duty keyword, sign) with the source 0.3 K above its liquid's limit.
+NEAR_FREEZING = {
+    "GSHP": (GroundSourceHeatPump, dict(T0=0.0, T_a_room=20.0), "T_bhe_wall", "Q_r_iu", -1.0),
+    "GSHPB": (GroundSourceHeatPumpBoiler, dict(T_tank_w=45.0, T0=10.0), "T_source", "Q_ref_tank", 1.0),
+    "WSHPB": (WaterSourceHeatPumpBoiler, dict(T_tank_w=45.0, T0=10.0), "T_source", "Q_ref_tank", 1.0),
+}
+
+
+@pytest.mark.parametrize("name", list(NEAR_FREEZING))
+def test_the_speed_floor_is_named_before_the_source_freezing_limit(name):
+    """One rule in every family: a request is checked against the freezing limit only where it has an operating point.
+
+    With the source just above its liquid's limit, the compressor's floor
+    would take the liquid below it. A request below what that floor delivers
+    has no operating point at all, and is off for that
+    (``"compressor_min_speed"``); a request with one is refused for freezing
+    when no smaller duty keeps the liquid on the limit.
+    """
+    cls, call, source_key, duty, sign = NEAR_FREEZING[name]
+    model = _quiet(cls)
+    call = {**call, source_key: model.source_fluid.limit_C + 0.3}
+    small = _quiet(model.analyze_steady, **call, **{duty: sign * 0.05 * model.hp_capacity})
+    assert not small["hp_is_on"] and small["failure_reason"] == BELOW_MIN_CAPACITY
+    assert small["capacity_clamped"] == "min" and math.isfinite(small[MIN_CAPACITY_KEY])
+    large = _quiet(model.analyze_steady, **call, **{duty: sign * 0.6 * model.hp_capacity})
+    assert not large["hp_is_on"] and large["failure_reason"] == "source_fluid_freezing"
 
 
 def test_a_zero_request_is_off_without_a_reason(models):
@@ -194,7 +264,7 @@ def test_the_operating_range_table_reports_the_off_row():
 
 
 # ---------------------------------------------------------------------------
-# 3. Dynamic runs: an off step carries the state on
+# 4. Dynamic runs: an off step carries the state on
 # ---------------------------------------------------------------------------
 
 
@@ -252,7 +322,7 @@ def test_a_boiler_dynamic_run_keeps_its_tank_thermostat():
 
 
 # ---------------------------------------------------------------------------
-# 4. The helpers
+# 5. The helpers
 # ---------------------------------------------------------------------------
 
 

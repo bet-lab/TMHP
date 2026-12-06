@@ -118,8 +118,12 @@ def test_continuous_modulation_is_untouched(hp):
     approach the request implies (the plate condenser at the rated
     circulation flow: ``K_tank_hx`` per kelvin above the entering water).
     """
+    # ``floor`` is the least the speed floor delivers (#278: the search ends there for a smaller
+    # request). Just above it the operating points of a request sit on the speed floor at a turned
+    # down coil, delivering the request to the speed solver's tolerance and flagged by it; 1.3
+    # times it the compressor modulates.
     floor = _floor_plr(hp)
-    for plr in (1.0, 0.8, 0.6, floor * 1.1):
+    for plr in (1.0, 0.8, 0.6, floor * 1.3):
         r = _steady(hp, plr)
         assert r["capacity_clamped"] is None
         assert r["Q_ref_tank [W]"] == pytest.approx(CAP * plr, rel=1.0e-6)

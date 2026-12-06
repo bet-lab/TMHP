@@ -437,7 +437,8 @@ def test_small_request_is_weighed_at_the_machine_on_the_speed_floor(T0):
     # A request at that mean runs, frosted.
     floor = boiler.analyze_steady(T_tank_w=35.0, T0=T0, Q_ref_tank=1.001 * result["Q_min [W]"])
     assert floor["failure_reason"] == "none" and floor["defrost_fraction [-]"] > 0.0
-    assert floor["Q_ref_tank [W]"] == pytest.approx(1.001 * result["Q_min [W]"], rel=1e-6)
+    # Met to the floor's search tolerance (tmhp._opt_utils.FLOOR_MATCH_RTOL).
+    assert floor["Q_ref_tank [W]"] == pytest.approx(1.001 * result["Q_min [W]"], rel=2e-4)
     # Where the floor machine does not frost either, the bottom of the range is the frost-free one.
     warm = boiler.analyze_steady(T_tank_w=35.0, T0=5.5, Q_ref_tank=300.0)
     assert warm["capacity_clamped"] == "min" and warm["failure_reason"] == "compressor_min_speed"

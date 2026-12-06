@@ -384,18 +384,22 @@ def test_steady_limits_apply_in_order_bottom_of_range_then_freezing_then_envelop
     assert r["failure_reason"] == "none" and r["capacity_binding"] == SOURCE_FLUID_FREEZING
     assert limit - TOL_K <= r["T_bhe_f_in [°C]"] <= limit + 0.05
     assert r["T_ref_cond_sat_l [°C]"] < T_cond_max - 1.0 and r["Q_ref_tank [W]"] < 8000.0
-    # A request below the minimum-speed duty is the unit off (tmhp.min_capacity),
-    # where the floor machine's running loop is above the limit ...
+    # A request the speed floor delivers more than has no operating point: the unit off
+    # (tmhp.min_capacity), with the floor's heat as Q_min ...
     r = _quiet(water.analyze_steady, T_tank_w=45.0, T_source=5.0, Q_ref_tank=400.0)
     assert r["failure_reason"] == "compressor_min_speed" and r["capacity_clamped"] == "min"
     assert r["Q_ref_tank [W]"] == 0.0 and r["Q_min [W]"] > 1500.0 and r["hp_is_on"] is False
-    # ... and off for the liquid where the floor machine, already on its speed floor, would
-    # chill the loop below it: no duty runs there at all, so there is no bottom of the range.
-    # (Its 1.47 kW floor duty cools the loop by 0.47 K: from 3.3 °C to below 3 °C.)
-    for request in (400.0, 1.001 * r["Q_min [W]"]):
-        off = _quiet(water.analyze_steady, T_tank_w=45.0, T_source=3.3, Q_ref_tank=request)
-        assert off["failure_reason"] == SOURCE_FLUID_FREEZING and off["hp_is_on"] is False
-        assert off["Q_ref_tank [W]"] == 0.0 and math.isnan(off["Q_min [W]"])
+    # ... also where that floor would chill the loop below the limit (3.3 °C source): the
+    # request has no operating point whose liquid could be checked, and the reason is the
+    # speed floor's, in every family (#278; it was "source_fluid_freezing" before) ...
+    off = _quiet(water.analyze_steady, T_tank_w=45.0, T_source=3.3, Q_ref_tank=400.0)
+    assert off["failure_reason"] == "compressor_min_speed" and off["hp_is_on"] is False
+    assert off["Q_ref_tank [W]"] == 0.0 and math.isfinite(off["Q_min [W]"])
+    # ... while a request with an operating point there is refused for the liquid: no smaller
+    # duty that runs keeps it on the limit.
+    off = _quiet(water.analyze_steady, T_tank_w=45.0, T_source=3.3, Q_ref_tank=2.0 * r["Q_min [W]"])
+    assert off["failure_reason"] == SOURCE_FLUID_FREEZING and off["hp_is_on"] is False
+    assert off["Q_ref_tank [W]"] == 0.0 and math.isnan(off["Q_min [W]"])
 
 
 # ---------------------------------------------------------------------------

@@ -58,8 +58,10 @@ def test_cold_hot_water_point_inside_a_narrow_band_is_solved(request_W):
     # 155 degC (eta_is 0.64 on the compressor maps of 2026-11-21, #222; 233 degC
     # at eta_is 0.34 on the earlier map), where the discharge-temperature control
     # would move it; the search is tested with the limit off.
-    model = AirSourceHeatPumpBoiler(ref="R32", T_dis_max=None)
-    # 3000 W is below the smallest continuous duty there: the floor machine is solved instead.
+    # Frost-free: a frosted row reports its air flow as a mean over frosting and defrost, which
+    # at the fan's smallest airflow -- where a small duty now runs (#278) -- is below that flow.
+    model = AirSourceHeatPumpBoiler(ref="R32", T_dis_max=None, defrost=False)
+    # Where 3000 W has no operating point the machine at the least floor delivery is solved instead.
     result = solve_running(model, T_tank_w=55.0, T0=-7.0, Q_ref_tank=request_W)
     _assert_running(model, result)
     approach = result["T0 [°C]"] - result["T_ref_evap_sat [°C]"]

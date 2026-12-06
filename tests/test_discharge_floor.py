@@ -2,17 +2,16 @@
 
 At a large lift the isentropic efficiency falls towards low speed. Before the
 compressor reaches its minimum speed the discharge then runs above
-``T_dis_max`` even with the discharge-temperature control used up. Requests
-below the duty at which the envelope lets go came back with the unit switched
-off (``failure_reason == "discharge_temp_above_max"``) although a larger duty
-ran: 73 points of the boilers' steady sweep, and the air-to-air unit with
-R407C at -25 degC.
+``T_dis_max`` even with the discharge-temperature control used up, while
+larger duties run.
 
-The smallest duty the envelope admits is the bottom of the range there, as the
-minimum speed is elsewhere: a request below it is the unit off with
-``failure_reason == "compressor_min_speed"``, that duty in ``Q_min [W]`` and
-``capacity_binding == "discharge_temperature"`` (tmhp.min_capacity). A
-condition at which no duty runs stays the off state with its reason.
+Such a request has no operating point, and is answered with the unit off for
+that limit: ``failure_reason == "discharge_temp_above_max"``, the whole request
+unmet, ``Q_min [W]`` NaN. No larger duty is run in its place, and no smallest
+duty is searched for it (#278: no minimum output is set beforehand,
+``tmhp.min_capacity``). A request at a duty that runs runs. The search for
+the smallest duty that runs there (:func:`raise_duty_within_envelope`) is kept
+for a boiler's tank control, and is tested on a stand-in machine at the end.
 
 The scenarios are pinned on the machines a bare constructor built before the
 catalogue default inputs, with the compressor efficiency maps of 2026-11-21
@@ -53,7 +52,6 @@ from tmhp.compressor_envelope import (
     DISCHARGE_TOL_K,
     raise_duty_within_envelope,
     reduce_duty_within_envelope,
-    remembering_smallest_duties,
 )
 from tmhp.min_capacity import BELOW_MIN_CAPACITY, MIN_CAPACITY_KEY
 
@@ -102,55 +100,38 @@ def test_the_request_itself_is_refused_for_the_discharge_temperature(unit):
     assert not refused["hp_is_on"] and refused["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX
 
 
-def test_small_request_is_off_below_the_smallest_duty_inside_the_envelope(unit, row):
-    assert not row["hp_is_on"] and row["failure_reason"] == BELOW_MIN_CAPACITY
-    # The same keys and meanings as a request below the minimum speed, with the limit that set the floor.
-    assert row["capacity_clamped"] == "min" and row["capacity_binding"] == "discharge_temperature"
+def _smallest_running_duty(model, request, **point):
+    """The smallest duty above ``request`` that runs at ``point`` (the tank control's search)."""
+    refused = solve(model, request, **point)
+    found = raise_duty_within_envelope(model, refused, lambda q: solve(model, q, **point), request)
+    assert found["failure_reason"] == "none", found["failure_reason"]
+    return float(found["Q_ref_tank [W]"])
+
+
+def test_small_request_is_off_for_the_discharge_temperature(unit, row):
+    assert not row["hp_is_on"] and row["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX
+    assert row["capacity_clamped"] is None and math.isnan(row[MIN_CAPACITY_KEY])
     assert row["Q_ref_tank [W]"] == 0.0 and row["E_tot [W]"] == 0.0
     assert row["Q_request [W]"] == 750.0
     assert row["PLR_request [-]"] == pytest.approx(750.0 / unit.hp_capacity, rel=1e-12)
-    floor = row[MIN_CAPACITY_KEY]
-    assert 750.0 < floor < unit.hp_capacity
-    # The floor machine is inside the envelope and above the speed floor.
-    running = solve(unit, 1.001 * floor, **COLD)
+
+
+def test_a_larger_duty_runs_inside_the_envelope_above_the_speed_floor(unit):
+    smallest = _smallest_running_duty(unit, 750.0, **COLD)
+    assert 750.0 < smallest < unit.hp_capacity
+    running = solve(unit, 1.02 * smallest, **COLD)
     assert running["failure_reason"] == "none" and running["capacity_clamped"] is None
     assert running["T_ref_cmp_out [°C]"] <= unit.T_dis_max + DISCHARGE_TOL_K
     assert running["cmp_rpm [rpm]"] / 60.0 > unit.rps_min + 1.0
+    below = solve(unit, 0.97 * smallest, **COLD)
+    assert below["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX and below["Q_ref_tank [W]"] == 0.0
 
 
-def test_the_floor_is_where_continuous_operation_begins(unit, row):
-    floor = row[MIN_CAPACITY_KEY]
-    above = solve(unit, 1.02 * floor, **COLD)
-    assert above["failure_reason"] == "none" and above["capacity_clamped"] is None
-    assert math.isnan(above[MIN_CAPACITY_KEY])
-    below = solve(unit, 0.97 * floor, **COLD)
-    # The same floor for every request below it: the search does not start from the request.
-    assert below["failure_reason"] == BELOW_MIN_CAPACITY
-    assert below[MIN_CAPACITY_KEY] == pytest.approx(floor, rel=1e-9)
-
-
-def test_default_unit_with_frost_is_off_below_the_frosted_floor_and_searches_it_once():
-    """Frost on: the frost balance solves the condition at several duties, the floor is searched once."""
+def test_default_unit_with_frost_is_off_for_the_discharge_temperature_too():
     boiler = AirSourceHeatPumpBoiler(ref="R134a", **CONTROLLER_ENVELOPE)
-    solved = []
-    original = boiler._optimize_operation
-
-    def counted(T_tank_w, Q_ref_tank, T0, **kwargs):
-        solved.append(float(Q_ref_tank))
-        return original(T_tank_w, Q_ref_tank, T0, **kwargs)
-
-    boiler._optimize_operation = counted
-    try:
-        frosted = solve(boiler, 750.0, **FROSTY)
-    finally:
-        del boiler._optimize_operation
-    assert frosted["failure_reason"] == BELOW_MIN_CAPACITY and frosted["capacity_clamped"] == "min"
-    assert frosted["Q_ref_tank [W]"] == 0.0 and frosted[MIN_CAPACITY_KEY] > 750.0
-    # A ladder rung (0.2 of the nameplate) is solved by the one search only; the
-    # other duties of the frost balance reuse the floor it found.
-    assert solved.count(0.2 * boiler.hp_capacity) == 1
-    # The memory ends with the call (the model may be changed between calls).
-    assert boiler._smallest_duty_memo is None
+    frosted = solve(boiler, 750.0, **FROSTY)
+    assert frosted["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX and frosted["capacity_clamped"] is None
+    assert frosted["Q_ref_tank [W]"] == 0.0 and math.isnan(frosted[MIN_CAPACITY_KEY])
 
 
 def test_speed_floor_is_unchanged():
@@ -182,11 +163,11 @@ def test_source_boilers_share_the_rule(cls, ctor, point):
         model = cls(**ctor, **{**CONTROLLER_ENVELOPE, "T_dis_max": 100.0})
     assert solve_request_only(model, 400.0, **point)["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX
     row = solve(model, 400.0, **point)
-    assert row["failure_reason"] == BELOW_MIN_CAPACITY and row["capacity_clamped"] == "min"
-    assert row["capacity_binding"] == "discharge_temperature" and row["Q_ref_tank [W]"] == 0.0
-    floor = row[MIN_CAPACITY_KEY]
-    # At the floor the unit runs continuously, inside the envelope.
-    above = solve(model, 1.02 * floor, **point)
+    assert row["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX and row["capacity_clamped"] is None
+    assert row["Q_ref_tank [W]"] == 0.0 and math.isnan(row[MIN_CAPACITY_KEY])
+    # A larger duty runs continuously, inside the envelope.
+    smallest = _smallest_running_duty(model, 400.0, **point)
+    above = solve(model, 1.02 * smallest, **point)
     assert above["failure_reason"] == "none" and above["capacity_clamped"] is None
     assert above["T_ref_cmp_out [°C]"] <= model.T_dis_max + DISCHARGE_TOL_K
 
@@ -209,7 +190,7 @@ def test_a_condition_at_which_no_duty_runs_stays_off_with_its_reason():
 # AirSourceHeatPump (its own search)
 # ---------------------------------------------------------------------------
 
-#: R717 room unit: the discharge limit refuses the duties below 750 W (30 rev/s), and the unit delivers
+#: R717 room unit: the discharge limit refuses the small duties (600 W runs at 28 rev/s), and the unit delivers
 #: 1.28 kW at most (the discharge limit again).
 ARCTIC = dict(T0=-30.0, T_a_room=22.0, verbose=False)
 
@@ -219,86 +200,26 @@ def room_unit():
     return AirSourceHeatPump(ref="R717", defrost=None)
 
 
-def test_air_to_air_unit_is_off_below_the_smallest_duty_inside_the_envelope(room_unit):
+def test_air_to_air_unit_is_off_for_the_discharge_temperature(room_unit):
     refused = room_unit._optimize_operation(Q_r_iu=-200.0, T0=-30.0, T_a_room=22.0)
     assert refused.least_lift_reason == DISCHARGE_TEMP_ABOVE_MAX
     row = room_unit.analyze_steady(Q_r_iu=-200.0, **ARCTIC)
-    assert not row["hp_is_on"] and row["failure_reason"] == BELOW_MIN_CAPACITY
-    assert row["capacity_clamped"] == "min" and row["capacity_binding"] == "discharge_temperature"
+    assert not row["hp_is_on"] and row["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX
+    assert row["capacity_clamped"] is None and math.isnan(row[MIN_CAPACITY_KEY])
     assert row["Q_ref_iu [W]"] == 0.0
     assert row["Q_request [W]"] == -200.0 and row["Q_unmet [W]"] == pytest.approx(200.0, rel=1e-12)
-    floor = row[MIN_CAPACITY_KEY]
-    assert 200.0 < floor < room_unit.hp_capacity
-    running = room_unit.analyze_steady(Q_r_iu=-1.001 * floor, **ARCTIC)
-    assert running["failure_reason"] == "none"
+    # A larger duty runs, inside the envelope and above the speed floor.
+    running = room_unit.analyze_steady(Q_r_iu=-1000.0, **ARCTIC)
+    assert running["failure_reason"] == "none" and running["capacity_clamped"] is None
     assert running["T_ref_cmp_out [°C]"] <= room_unit.T_dis_max + DISCHARGE_TOL_K
     assert running["cmp_rpm [rpm]"] / 60.0 > room_unit.rps_min + 1.0
 
 
-def test_air_to_air_floor_is_where_continuous_operation_begins(room_unit):
-    row = room_unit.analyze_steady(Q_r_iu=-200.0, **ARCTIC)
-    floor = row[MIN_CAPACITY_KEY]
-    above = room_unit.analyze_steady(Q_r_iu=-1.02 * floor, **ARCTIC)
-    assert above["failure_reason"] == "none" and above["capacity_clamped"] is None
-    below = room_unit.analyze_steady(Q_r_iu=-0.97 * floor, **ARCTIC)
-    assert below["failure_reason"] == BELOW_MIN_CAPACITY
-    assert below[MIN_CAPACITY_KEY] == pytest.approx(floor, rel=1e-2)
-
-
-def test_air_to_air_default_unit_with_frost_is_off_below_the_floor_too():
+def test_air_to_air_default_unit_with_frost_is_off_for_the_discharge_temperature_too():
     unit = AirSourceHeatPump(ref="R717")
     frosted = unit.analyze_steady(Q_r_iu=-200.0, **ARCTIC)
-    assert frosted["failure_reason"] == BELOW_MIN_CAPACITY and frosted["capacity_clamped"] == "min"
+    assert frosted["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX and frosted["capacity_clamped"] is None
     assert frosted["Q_ref_iu [W]"] == 0.0 and frosted["Q_unmet [W]"] == pytest.approx(200.0)
-    # The bottom of the range is the frosted mean of the envelope's floor machine.
-    floor = unit.analyze_steady(Q_r_iu=-1.001 * frosted[MIN_CAPACITY_KEY], **ARCTIC)
-    assert floor["failure_reason"] == "none" and floor["defrost_fraction [-]"] > 0.0
-    assert floor["cmp_rpm [rpm]"] / 60.0 > unit.rps_min + 1.0  # the envelope's floor, not the speed floor
-
-
-def test_air_to_air_request_no_larger_duty_cures_keeps_its_reason(room_unit):
-    """The floor search only climbs while the discharge limit is what refuses the duty."""
-    calls = []
-    original = room_unit._optimize_operation
-
-    def refused_for_another_limit(Q_r_iu, T0, T_a_room):
-        calls.append(abs(Q_r_iu))
-        result = original(Q_r_iu=Q_r_iu, T0=T0, T_a_room=T_a_room)
-        if len(calls) > 1 and getattr(result, "least_lift_reason", None) == DISCHARGE_TEMP_ABOVE_MAX:
-            result["least_lift_reason"] = "pr_above_max"
-        return result
-
-    room_unit._optimize_operation = refused_for_another_limit
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            refused = room_unit.analyze_steady(Q_r_iu=-100.0, **ARCTIC)
-    finally:
-        del room_unit._optimize_operation
-    assert not refused["hp_is_on"] and refused["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX
-    assert refused["Q_ref_iu [W]"] == 0.0 and math.isnan(refused[MIN_CAPACITY_KEY])
-
-
-def test_air_to_air_dynamic_run_searches_the_floor_once_per_condition(room_unit):
-    searches = []
-    original = room_unit._optimize_operation
-
-    def counted(Q_r_iu, T0, T_a_room):
-        searches.append(abs(Q_r_iu))
-        return original(Q_r_iu=Q_r_iu, T0=T0, T_a_room=T_a_room)
-
-    room_unit._optimize_operation = counted
-    try:
-        load = np.array([-200.0, -300.0, -400.0])
-        df = room_unit.analyze_dynamic(3 * 3600, 3600, load, np.full(3, -30.0), np.full(3, 22.0))
-    finally:
-        del room_unit._optimize_operation
-    assert (df["failure_reason"] == BELOW_MIN_CAPACITY).all() and (df["capacity_clamped"] == "min").all()
-    assert df["Q_unmet [W]"].to_numpy() == pytest.approx(-load, rel=1e-12)
-    assert df[MIN_CAPACITY_KEY].nunique() == 1
-    # One search of the floor (the first step); the later steps add their own request only.
-    after_first = searches[searches.index(300.0) :]
-    assert after_first == [300.0, 400.0]
 
 
 def test_air_to_air_speed_floor_is_unchanged():
@@ -311,13 +232,12 @@ def test_air_to_air_speed_floor_is_unchanged():
 
 
 def test_air_to_air_dynamic_run_gives_the_steady_rows(room_unit):
-    """A dynamic run solves each step like ``analyze_steady``: the same rows, one floor per condition."""
-    load = np.array([-200.0, -400.0, -600.0, -1000.0])
-    df = room_unit.analyze_dynamic(4 * 3600, 3600, load, np.full(4, -30.0), np.full(4, 22.0))
-    assert list(df["failure_reason"]) == [BELOW_MIN_CAPACITY] * 3 + ["none"]
-    assert list(df["capacity_clamped"].iloc[:3]) == ["min"] * 3 and df[MIN_CAPACITY_KEY].iloc[:3].nunique() == 1
-    assert df["Q_ref_iu [W]"].iloc[3] == pytest.approx(1000.0, rel=1e-12)
-    assert math.isnan(df[MIN_CAPACITY_KEY].iloc[3])
+    """A dynamic run solves each step like ``analyze_steady``: the same rows."""
+    load = np.array([-200.0, -400.0, -1000.0])
+    df = room_unit.analyze_dynamic(3 * 3600, 3600, load, np.full(3, -30.0), np.full(3, 22.0))
+    assert list(df["failure_reason"]) == [DISCHARGE_TEMP_ABOVE_MAX] * 2 + ["none"]
+    assert df["Q_unmet [W]"].iloc[:2].to_numpy() == pytest.approx(-load[:2], rel=1e-12)
+    assert df["Q_ref_iu [W]"].iloc[2] == pytest.approx(1000.0, rel=1e-12)
     for step, request in enumerate(load):
         steady = room_unit.analyze_steady(Q_r_iu=float(request), **ARCTIC)
         assert df["E_tot [W]"].iloc[step] == pytest.approx(steady["E_tot [W]"], rel=1e-9)
@@ -344,7 +264,7 @@ def test_boiler_dynamic_step_runs_at_the_nameplate_duty_and_is_not_refused():
 
 
 # ---------------------------------------------------------------------------
-# The search itself, on a stand-in machine (no cycle solves)
+# The search for the smallest duty that runs (the tank control's), on a stand-in machine
 # ---------------------------------------------------------------------------
 
 
@@ -440,23 +360,6 @@ def test_search_stops_below_the_compressor_ceiling():
     none = _Machine(floor=2345.0, ceiling=2000.0)
     refused = none.solve(300.0)
     assert raise_duty_within_envelope(none, refused, none.solve, 300.0) is refused
-
-
-def test_search_is_remembered_per_condition_inside_the_block_only():
-    machine = _Machine(floor=2345.0)
-    with remembering_smallest_duties(machine):
-        first = raise_duty_within_envelope(machine, machine.solve(300.0), machine.solve, 300.0, condition=("A", 1))
-        count = len(machine.solved)
-        again = raise_duty_within_envelope(machine, machine.solve(900.0), machine.solve, 900.0, condition=("A", 1))
-        assert len(machine.solved) == count + 1  # the request's own solve only
-        assert again["Q_ref_tank [W]"] == first["Q_ref_tank [W]"] and again["Q_request [W]"] == 900.0
-        assert first["Q_request [W]"] == 300.0  # the remembered row is not the one handed out
-        raise_duty_within_envelope(machine, machine.solve(300.0), machine.solve, 300.0, condition=("B", 1))
-        assert len(machine.solved) > count + 3  # another condition is searched
-    assert machine._smallest_duty_memo is None
-    count = len(machine.solved)
-    raise_duty_within_envelope(machine, machine.solve(300.0), machine.solve, 300.0, condition=("A", 1))
-    assert len(machine.solved) > count + 3
 
 
 def test_reduction_from_above_finds_the_duties_between_the_two_limits():

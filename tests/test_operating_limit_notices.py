@@ -159,11 +159,16 @@ OFF_CASES = [
         ["PR_cycle_max = 1.6", "0 W of the 3000 W of heating requested"],
     ),
     (
-        # Below the smallest continuous duty the unit does not run (tmhp.min_capacity).
+        # No operating point: the speed floor delivers more (tmhp.min_capacity).
         "ASHPB",
         dict(T_tank_w=45.0, T0=7.0, Q_ref_tank=500.0),
         "compressor_min_speed",
-        ["0 W of the 500 W requested", "rps_min = ", "smallest continuous duty", "Ask for at least Q_min [W]"],
+        [
+            "0 W of the 500 W requested",
+            "rps_min = ",
+            "least delivery found at rps_min",
+            "storage that takes the surplus",
+        ],
     ),
 ]
 

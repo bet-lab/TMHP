@@ -666,8 +666,10 @@ def test_a_dynamic_run_meets_the_zone_loads_with_a_humidity_schedule(run: pd.Dat
     assert list(run["request_basis"]) == ["sensible"] * len(STEPS)
     assert list(run["Q_request [W]"]) == [s[0] for s in STEPS]
     short = {3, 7}
-    # Below the smallest continuous duty: the unit off, the whole load unmet (tmhp.min_capacity).
-    below = {1, 2, 6}
+    # No operating point (the speed floor delivers more): the unit off, the whole load unmet
+    # (tmhp.min_capacity). 1.5 kW at 30/26 degC runs (it was off while the most efficient floor
+    # machine set the bottom of the range, before #278 dropped it).
+    below = {2, 6}
     for n, (load, *_rest) in enumerate(STEPS):
         row = run.iloc[n]
         if load == 0.0:
@@ -809,23 +811,17 @@ def test_a_dynamic_row_is_the_steady_row_of_its_step(hp: AirSourceHeatPump, run:
 
 @pytest.mark.earlier_defaults  # the dry discharge floor exists on the earlier default machine: tests/conftest.py
 def test_a_request_under_the_dry_discharge_floor_is_off_alone_and_in_a_run() -> None:
-    """Where the envelope refuses small duties (R717, -30 degC) a request below that floor is the unit off.
+    """Where the envelope refuses small duties (R717, -30 degC) such a request is the unit off.
 
-    The floor is 750 W at 30 rev/s on the compressor maps of 2026-11-21 (#222;
-    R407C, the refrigerant of this scenario before, runs at its minimum speed
-    there). The dry model searches that floor once per condition in a run and
-    from each request otherwise, to 0.5 % (``_FLOOR_REL_TOL``): on either basis
-    a run's ``Q_min [W]`` can differ from the steady row's by that search's
-    tolerance.
+    The discharge temperature refuses the request's own operating point: off with that reason,
+    on either basis, alone and in a run; no larger duty is run in its place (#278).
     """
     arctic = AirSourceHeatPump(ref="R717", defrost=None)
     coil = _solve(arctic, -200.0, -30.0, 22.0)
-    assert coil["failure_reason"] == "compressor_min_speed" and coil["capacity_clamped"] == "min"
-    # Not the speed floor: the envelope's (the discharge temperature refuses the duties below it).
-    assert coil["capacity_binding"] == "discharge_temperature"
-    floor = _solve(arctic, -1.001 * coil["Q_min [W]"], -30.0, 22.0)
-    assert floor["failure_reason"] == "none"
-    assert floor["cmp_rpm [rpm]"] / 60.0 > arctic.rps_min + 1.0
+    assert coil["failure_reason"] == "discharge_temp_above_max" and coil["capacity_clamped"] is None
+    larger = _solve(arctic, -1000.0, -30.0, 22.0)
+    assert larger["failure_reason"] == "none"
+    assert larger["cmp_rpm [rpm]"] / 60.0 > arctic.rps_min + 1.0
 
     loads = [-200.0, -300.0, -400.0]
     steady = [_solve(arctic, load, -30.0, 22.0, request_basis="sensible") for load in loads]
@@ -834,10 +830,9 @@ def test_a_request_under_the_dry_discharge_floor_is_off_alone_and_in_a_run() -> 
         frame = arctic.analyze_dynamic(3 * 3600, 3600, loads, [-30.0] * 3, [22.0] * 3, request_basis="sensible")
     for n, load in enumerate(loads):
         for row in (steady[n], frame.iloc[n]):
-            assert row["failure_reason"] == "compressor_min_speed"
+            assert row["failure_reason"] == "discharge_temp_above_max"
             assert row["Q_unmet [W]"] == pytest.approx(abs(load), rel=1e-12)
             assert row["E_tot [W]"] == 0.0
-        assert frame["Q_min [W]"].iloc[n] == pytest.approx(steady[n]["Q_min [W]"], rel=5e-3)
 
 
 def test_a_steady_row_does_not_depend_on_what_was_solved_before() -> None:

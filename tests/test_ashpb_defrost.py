@@ -330,7 +330,8 @@ def test_frosted_request_below_the_floor_is_off_and_the_floor_is_the_frosted_mea
     # The bottom of the range runs, frosted: its mean is what was asked.
     floor = boiler.analyze_steady(T_tank_w=35.0, T0=T0, Q_ref_tank=1.001 * result["Q_min [W]"])
     assert floor["failure_reason"] == "none"
-    assert floor["Q_ref_tank [W]"] == pytest.approx(1.001 * result["Q_min [W]"], rel=1e-6)
+    # Met to the floor's search tolerance (tmhp._opt_utils.FLOOR_MATCH_RTOL).
+    assert floor["Q_ref_tank [W]"] == pytest.approx(1.001 * result["Q_min [W]"], rel=2e-4)
     assert floor["Q_ref_tank [W]"] == pytest.approx(
         floor["frost_capacity_factor [-]"] * floor["Q_ref_tank_frost_free [W]"] - floor["Q_defrost [W]"], rel=1e-9
     )

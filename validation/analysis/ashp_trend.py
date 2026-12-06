@@ -224,7 +224,9 @@ def _on_the_ceiling(request_w: float, q_max_w: float) -> bool:
 def sweep() -> pd.DataFrame:
     """Fixed-temperature part-load sweep: both air temperatures held, from the speed floor to the capacity ceiling.
 
-    The ceiling is the top speed's unless another limit binds first (``capacity_binding``).
+    The ceiling is the top speed's unless another limit binds first (``capacity_binding``). A request below the
+    smallest continuous duty is the unit off and has no row; the floor itself is one row, the machine solved at
+    that duty (``capacity_clamped == "min"``, :mod:`validation.floor`).
     """
     rows = []
     for capacity_w, refrigerant in CONFIGURATIONS:
@@ -240,11 +242,13 @@ def sweep() -> pd.DataFrame:
                         f"{capacity_w / 1000:g} kW {refrigerant} {duty.name} at {t_outdoor} °C: no capacity ceiling "
                         f"(binding {ceiling.get('binding')!r}, Q_max {q_max!r} W)"
                     )
+                below_floor = []
                 for fraction in (*_above_nameplate(q_max, capacity_w)[::-1], *SWEEP_FRACTIONS):
                     if _on_the_ceiling(capacity_w * fraction, q_max):
                         continue
                     point = _run(model, duty, capacity_w * fraction, t_outdoor, sweep_columns=True)
                     if point is None:
+                        below_floor.append(fraction)
                         continue
                     rows.append(
                         {
@@ -260,6 +264,26 @@ def sweep() -> pd.DataFrame:
                             "delivered_fraction_of_max": point["q_delivered_W"] / q_max,
                         }
                     )
+                if below_floor:
+                    # Below the smallest continuous duty the unit is off (no COP): the curve ends at the floor,
+                    # the machine solved at that duty (validation.floor), flagged "min".
+                    smallest = min(below_floor)
+                    point = _run(model, duty, capacity_w * smallest, t_outdoor, sweep_columns=True, at_floor=True)
+                    if point is not None:
+                        rows.append(
+                            {
+                                "duty": duty.name,
+                                "capacity_kW": capacity_w / 1000.0,
+                                "refrigerant": refrigerant,
+                                "t_outdoor_C": t_outdoor,
+                                "t_room_C": duty.t_room_C,
+                                "plr_nameplate": point["q_delivered_W"] / capacity_w,
+                                **point,
+                                "q_max_W": q_max,
+                                "plr_max": point["q_delivered_W"] / q_max,
+                                "delivered_fraction_of_max": point["q_delivered_W"] / q_max,
+                            }
+                        )
     return pd.DataFrame(rows)
 
 

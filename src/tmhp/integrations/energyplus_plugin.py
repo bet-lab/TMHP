@@ -20,24 +20,20 @@ always belong to the same operating state:
 ``E_meter = E_tot * q_loop / Q_cycle``
     the solved cycle runs a fraction ``q_loop / Q_cycle`` of the timestep.
 
-Two situations make ``q_loop`` smaller than the heat ``Q_cycle`` of the solved
-(continuously running) cycle:
+Below the smallest continuous duty
+    A load request below what the machine delivers continuously at its minimum
+    compressor speed (or the smallest duty its envelope admits) is not run:
+    ``analyze_steady`` returns the off row (``failure_reason ==
+    "compressor_min_speed"``, the smallest continuous duty in ``Q_min [W]``;
+    :mod:`tmhp.min_capacity`), and the component hands the host no heat and
+    meters no electricity for that call. The host's own controls -- the
+    storage tank's thermostat -- go on asking, and the machine runs once a
+    request reaches ``Q_min``. No on/off averaging is done here or in the
+    model, so the host's thermostat is the only on/off control.
 
-* **Minimum-speed clamp.** Below its minimum compressor speed the machine cannot
-  deliver the requested part load continuously. With the model's default
-  ``Cd_cycling`` the cycle result is already the on/off mean of the
-  minimum-speed machine (``capacity_clamped == "min"``, ``runtime_fraction [-]``
-  below 1): ``Q_cycle`` equals the request and ``E_tot`` includes the cycling
-  loss (``E_cycling_loss [W]``), so the duty fraction below is 1 and the loss is
-  metered. Only a model built with ``Cd_cycling=None`` returns the continuous
-  minimum-speed point (``Q_cycle`` > request); the plugin then treats it as
-  on/off cycling itself: the time-averaged heat equals the load request and the
-  electricity is scaled by the same duty fraction, with no cycling-degradation
-  penalty. ``PlantComponent:UserDefined`` documents the
-  ``Load Request for Plant Connection N`` as the *desired operating capacity* for
-  a connection in a load-meeting mode, and the loop outlet temperature is
-  ``T_in + q / (m_dot cp)``: supplying the clamped ``Q_cycle`` instead would
-  overheat the loop and the storage tank relative to what EnergyPlus asked for.
+The heat ``q_loop`` is smaller than the heat ``Q_cycle`` of the solved cycle
+only at the outlet limit:
+
 * **Outlet limit** ``TOUT_MAX``. Heat that would push the outlet above the limit
   is not delivered, and the electricity that would have produced it is not metered.
 
@@ -222,9 +218,13 @@ def delivered_heat_and_power(
     The solved cycle delivers ``Q_cycle`` at ``E_tot``; the loop receives
     ``min(Q_cycle, q_request, m_dot * cp * (TOUT_MAX - t_in))`` and the machine is
     metered for the matching share of the timestep (see the module docstring).
+    A row that delivers nothing -- the off row of a request below the smallest
+    continuous duty among them -- gives ``(0, 0)``.
     """
-    q_cycle = float(res["Q_ref_tank [W]"])
-    e_cycle = float(_cycle_electric_power(res))  # type: ignore[arg-type]
+    q_cycle = _finite_float_or_none(res.get("Q_ref_tank [W]"))
+    e_cycle = _cycle_electric_power(res)
+    if q_cycle is None or q_cycle <= 0.0 or e_cycle is None:
+        return 0.0, 0.0
     headroom = max(0.0, m_dot * cp * (TOUT_MAX - t_in))
     q_loop = min(q_cycle, q_request, headroom)
     return q_loop, e_cycle * (q_loop / q_cycle)

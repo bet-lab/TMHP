@@ -310,7 +310,6 @@ COLUMNS: tuple[str, ...] = (
     "Q_min [W]",
     "capacity_clamped",
     "capacity_binding",
-    "runtime_fraction [-]",
     "cop_sys [-]",
     "failure_reason",
     "failure_detail",
@@ -476,7 +475,6 @@ def _solve(model: Any, family: _Family, condition: StandardCondition, sink_offse
         "Q_min [W]": _number(row, "Q_min [W]"),
         "capacity_clamped": _label(row.get("capacity_clamped")),
         "capacity_binding": _label(row.get("capacity_binding")),
-        "runtime_fraction [-]": _number(row, "runtime_fraction [-]"),
         "cop_sys [-]": _number(row, "cop_sys [-]"),
         "failure_reason": reason,
         "failure_detail": _label(row.get("failure_detail")),
@@ -537,14 +535,15 @@ def operating_range(
           below zero); ``Q_delivered`` is ``Q_ref_tank [W]`` or
           ``Q_ref_iu [W]`` of the row.
         - ``Q_max [W]``, ``Q_min [W]``, ``capacity_clamped``,
-          ``capacity_binding``, ``runtime_fraction [-]``, ``cop_sys [-]``,
+          ``capacity_binding``, ``cop_sys [-]``,
           ``failure_reason``, ``failure_detail``: the result keys of the row
           (see *Result keys*). ``capacity_clamped == "max"`` is a reduced
-          duty, ``"min"`` an on/off mean (``runtime_fraction [-]`` below 1).
+          duty, ``"min"`` the unit off below its smallest continuous duty
+          (``failure_reason == "compressor_min_speed"``, that duty in
+          ``Q_min [W]``).
         - ``limit``: what an :class:`~tmhp.OperatingLimitWarning` would say
           about the point -- the call, the limit in words with its value, and
-          what removes it -- or ``None`` when the point meets its request or
-          is an on/off mean.
+          what removes it -- or ``None`` when the point meets its request.
     """
     try:
         spec = _FAMILIES[family]

@@ -87,7 +87,6 @@ from .compressor_envelope import (
 from .compressor_plots import CompressorMapPlotMixin
 from .compressor_speed import solve_compressor_speed
 from .constants import c_w, rho_w
-from .cycling import CC_WATER_DEFAULT, CyclingDegradation, report_boiler_cycling, resolve_cycling, steady_cycling
 from .dhw import dhw_service_columns, warn_if_dhw_unmet
 from .dynamic_context import (
     REDUCED_DUTY_FRACTION_KEY,
@@ -115,6 +114,7 @@ from .enex_functions import (
 )
 from .heat_exchanger import calc_phase_change_hx_effectiveness, calc_tank_hx_conductance, tank_hx_rating_side
 from .heat_transfer import calc_simple_tank_UA
+from .min_capacity import MIN_CAPACITY_KEY, is_below_min_capacity, steady_min_capacity
 from .operating_limits import dynamic_notice, note_refusal, steady_notice
 from .reference_state import HXSide, RatingCondition, ReferenceStateMixin
 from .refrigerant import (
@@ -197,18 +197,15 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     Source water colder than about 6 °C at full duty therefore needs an
     antifreeze mixture in the coil.
 
-    **Below the minimum capacity.** ``analyze_steady`` reports a request below
-    what the compressor delivers at ``rps_min`` as the mean of on/off cycling
-    (``capacity_clamped == "min"``, :mod:`tmhp.cycling`): ``Q_ref_tank [W]``
-    equals the request, ``runtime_fraction [-]`` is the share of the time the
-    compressor runs, and the electrical input carries the EN 14825 degradation
-    of a unit delivering to water -- ``Cd_cycling`` is its coefficient ``Cc``
-    (0.9: while the compressor is off the unit draws a tenth of its running
-    input; 1.0: nothing; a tested unit has ``Cc = 1 - P_off / P_on``).
-    ``Cd_cycling=None`` returns the continuous minimum-speed point, which
-    delivers more than the request. Dynamic runs are not affected: there the
-    tank thermostat switches the compressor, which runs at ``hp_capacity`` for
-    ``runtime_fraction [-]`` of a step.
+    **Below the minimum capacity.** ``analyze_steady`` answers a request below
+    what the compressor delivers at ``rps_min`` -- or below the smallest duty
+    the compressor envelope admits -- with the unit off: the off row with
+    ``failure_reason == "compressor_min_speed"``, ``capacity_clamped ==
+    "min"``, ``Q_ref_tank [W]`` zero against ``Q_request [W]``, and the
+    smallest continuous duty in ``Q_min [W]`` (:mod:`tmhp.min_capacity`). In
+    a dynamic run the tank thermostat switches the compressor, which runs at
+    ``hp_capacity`` (or the duty a limit leaves, never below the smallest
+    continuous duty) for ``runtime_fraction [-]`` of a step.
 
     **Charging at the condensing limit.** ``condensing_limit_control`` says
     what a dynamic run does where the nameplate duty condenses on
@@ -247,13 +244,6 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         "Q_ref_water [W]",
         "m_dot_ref [kg/s]",
     )
-    #: The same rates as ``analyze_steady`` averages them when the unit cycles
-    #: (:meth:`_report_part_load`): heat and refrigerant rates with the
-    #: capacity ratio, electrical inputs with the power fraction. ``Q_bhe``
-    #: follows from the averaged terms.
-    _CYCLING_RATE_KEYS: tuple[str, ...] = ("Q_ref_tank [W]", "Q_ref_water [W]", "m_dot_ref [kg/s]")
-    _CYCLING_POWER_KEYS: tuple[str, ...] = ("E_cmp [W]", "E_pmp [W]")
-    _CYCLING_SOURCE_HEAT_KEY: str | None = "Q_ref_water [W]"
     _RATING_FAMILY = "WSHPB"
     _RATING_DEFAULT_MODE = "heating"
 
@@ -352,10 +342,6 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         UA_tank: float | None = None,  # deprecated alias for UA_tank_hx
         UA_cond_design: float | None = None,
         UA_evap_design: float | None = None,
-        # On/off cycling below the minimum continuous capacity in analyze_steady:
-        # EN 14825 degradation coefficient Cc of a unit delivering to water
-        # (None: no cycling, the row over-delivers at the minimum speed).
-        Cd_cycling: CyclingDegradation | float | None = CC_WATER_DEFAULT,
         source_fluid: str | SourceFluid | None = None,
         # What a dynamic run does where the nameplate duty meets the condensing
         # limit: "stop" (the charge ends there) or "reduce_duty" (an inverter:
@@ -366,8 +352,6 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self.condensing_limit_control: str = resolve_condensing_limit_control(condensing_limit_control)
         #: The stretch on the condensing limit at the step's source water (:meth:`_charge_stretch`).
         self._charge_stretch_cache: tuple[float, float | None, str | None] | None = None
-        #: EN 14825 cycling degradation of ``analyze_steady`` (None: continuous at minimum speed).
-        self.cycling: CyclingDegradation | None = resolve_cycling(Cd_cycling, "water")
         # Liquid of the source loop: its properties enter the source-side
         # balances, its freezing point the operating limit (tmhp.source_fluid).
         fluid = resolve_source_fluid(source_fluid, WATER_LOOP_FLUID_DEFAULT)
@@ -1744,36 +1728,24 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         return result
 
     def _report_part_load(self, result: dict, Q_ref_tank: float) -> None:
-        """Write the cycling keys of an ``analyze_steady`` row; average it if the unit cycles.
+        """Write the part-load keys of an ``analyze_steady`` row (in place).
 
-        A row on the compressor's speed floor that delivers more than the
-        request becomes the mean over the on/off cycling period
-        (:func:`tmhp.cycling.report_boiler_cycling`): the rates a dynamic step
-        averages with its run time are multiplied by ``capacity_ratio [-]``,
-        the electrical inputs by ``capacity_ratio / part_load_factor``.
-
-        Warns
-        -----
-        OperatingLimitWarning
-            Once, at the end of a run in which the compressor was called but
-            did not run on some step, or ran below the request: the steps by
-            limit and what they left unserved. The totals are in
-            ``df.attrs["operating_limits"]``
-            (:func:`tmhp.operating_limits.summarize_operating_limits`).
+        ``Q_request [W]`` is the request on every row, and ``Q_min [W]`` the
+        smallest continuous duty on the off row of a request below it
+        (:func:`tmhp.min_capacity.steady_min_capacity` built that row), NaN on
+        every other row; then the keys every row carries
+        (:meth:`_complete_steady_result`).
         """
-        report_boiler_cycling(
-            result,
-            self.cycling,
-            Q_ref_tank,
-            rate_keys=self._CYCLING_RATE_KEYS,
-            power_keys=self._CYCLING_POWER_KEYS,
-            source_heat_key=self._CYCLING_SOURCE_HEAT_KEY,
-            hp_capacity=self.hp_capacity,
-        )
+        if is_below_min_capacity(result):
+            result["Q_request [W]"] = float(Q_ref_tank)
+            if "PLR_request [-]" in result:
+                result["PLR_request [-]"] = float(Q_ref_tank) / self.hp_capacity
+        else:
+            result[MIN_CAPACITY_KEY] = math.nan
         self._complete_steady_result(result, Q_ref_tank)
 
     @steady_notice()
-    @steady_cycling(duty_arg="Q_ref_tank")
+    @steady_min_capacity(duty_arg="Q_ref_tank")
     @source_freeze_limited(duty_arg="Q_ref_tank", off="_steady_freeze_off")
     @steady_envelope(duty_arg="Q_ref_tank")
     def analyze_steady(
@@ -1821,9 +1793,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
               ``T_dis_max``; a request above the limit that a smaller duty
               meets returns that duty with ``capacity_clamped="max"`` and
               ``capacity_binding="discharge_temperature"``, and one refused
-              only at low speed while a larger duty runs is met by on/off
-              cycling at the smallest duty that runs,
-              ``capacity_clamped="min"``),
+              only at low speed while a larger duty runs is below the
+              smallest continuous duty: ``"compressor_min_speed"``, below),
               ``"condensing_temp_above_max"`` (the same for the condensing
               limit ``T_cond_max``: the tank is too hot for any duty; a
               reduced duty reports ``capacity_binding="condensing_temperature"``),
@@ -1845,24 +1816,14 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
               on the point. ``"T_ref_cond_sat_v [°C]"`` is the dew point of
               the condensing pressure, above ``"T_ref_cond_sat_l [°C]"`` by
               the glide for a zeotropic blend.
-            - ``"runtime_fraction [-]"``, ``"capacity_ratio [-]"``,
-              ``"part_load_factor [-]"``, ``"Q_min [W]"`` and
-              ``"E_cycling_loss [W]"`` — on every row. A request below the
-              duty at ``rps_min`` (``capacity_clamped == "min"``) is reported
-              as the mean of on/off cycling: ``Q_ref_tank [W]`` equals the
-              request (``Q_min [W]`` is the continuous duty), heat and
-              refrigerant rates are the running machine's times
-              ``capacity_ratio [-]`` -- the compressor runs that share of the
-              time, ``runtime_fraction [-]`` -- and the electrical inputs
-              (compressor and source pump) carry the EN 14825 degradation
-              for a unit delivering to water (``Cd_cycling``: the running
-              values times ``capacity_ratio / part_load_factor``), so both
-              COPs are the continuous ones times the part-load factor.
-              ``Q_bhe [W]`` is the mean source-side heat less that pump
-              power. Temperatures, pressures and speed are those of the
-              running machine. With ``Cd_cycling=None`` the row is the
-              continuous minimum-speed point and ``Q_ref_tank [W]`` exceeds
-              the request.
+            - ``"Q_min [W]"`` — on every row. A request below the smallest
+              continuous duty (what the compressor delivers at ``rps_min``,
+              or the smallest duty the envelope admits) is answered with the
+              unit off: the off row (no heat, no power, NaN COP) with
+              ``"failure_reason" == "compressor_min_speed"``,
+              ``"capacity_clamped" == "min"``, ``"Q_request [W]"`` the request
+              and the smallest continuous duty in ``"Q_min [W]"``
+              (:mod:`tmhp.min_capacity`). NaN on every other row.
 
             Every reason other than ``"none"`` comes with an off-mode state:
             ``Q_ref_tank [W] = E_cmp [W] = 0`` and NaN COP. No unsolved point

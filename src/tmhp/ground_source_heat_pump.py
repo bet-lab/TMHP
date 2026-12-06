@@ -67,15 +67,6 @@ from .compressor_envelope import (
 )
 from .compressor_plots import CompressorMapPlotMixin
 from .compressor_speed import CAPACITY_CLAMPED_MAX, solve_compressor_speed
-from .cycling import (
-    CAPACITY_RATIO_KEY,
-    CD_AIR_DEFAULT,
-    PART_LOAD_FACTOR_KEY,
-    CyclingDegradation,
-    CyclingState,
-    report_cycling,
-    resolve_cycling,
-)
 from .enex_functions import (
     calc_energy_flow,
     calc_exergy_flow,
@@ -83,7 +74,6 @@ from .enex_functions import (
     calc_HX_perf_for_target_heat,
 )
 from .g_function import g_step_mean, precompute_gfunction
-from .ground_coupling import AggregateGFunctionCoupler, reset_ground_coupler, run_window_preview
 from .ground_defaults import (
     BOREHOLE_DEFAULT_DEPTH,
     calc_rated_linear_load,
@@ -116,6 +106,13 @@ from .heat_exchanger import (
     resolve_fan_rated_power,
 )
 from .hx_fan import SINGLE_ZONE_VAV_COEFFICIENTS, is_generic_fan_curve
+from .min_capacity import (
+    BELOW_MIN_CAPACITY,
+    MIN_CAPACITY_KEY,
+    below_min_capacity,
+    is_below_min_capacity,
+    mark_below_min_capacity,
+)
 from .operating_limits import dynamic_notice, note_refusal, steady_notice
 from .pump import default_ground_pump_power
 from .reference_state import RATING_STANDARDS, HXSide, RatingCondition, ReferenceStateMixin
@@ -162,57 +159,6 @@ _IU_MARGIN_AT_MAX_FLOW = "iu_hx_max_flow_margin [W]"
 _IU_MARGIN_AT_MIN_FLOW = "iu_hx_min_flow_margin [W]"
 
 
-class _RunHistory:
-    """Run-window response of a dynamic run whose compressor may cycle inside a step.
-
-    The step-mean response the model tabulates answers a load held over a
-    whole step. A compressor that cycles carries its running load for part of
-    the step only, and with a fluid-referenced response (a g-function with
-    borehole heat capacity, :mod:`tmhp.ground_coupling`) the fluid it sees is
-    the response over that part under the running load: the first-instant
-    terms of the response then cancel the ``q' R_b`` and ``Q / (2 m c_p)``
-    applied to the same load. That preview is the coupler's
-    (:func:`~tmhp.ground_coupling.run_window_preview`); this object keeps a
-    coupler on the same pulse history as the model for it. The run is taken
-    as one block at the start of the step, as for the boilers.
-
-    Nothing here loads the ground: the history holds the step-mean load of
-    each step, recorded once by the model and mirrored by :meth:`record`.
-    """
-
-    def __init__(self, g_interp: Any, n_steps: int, time_arr: np.ndarray, dt_s: float, Ts_K: float) -> None:
-        self._coupler = AggregateGFunctionCoupler(g_interp)
-        reset_ground_coupler(self._coupler, n_steps, time_arr, dt_s)
-        window = run_window_preview(self._coupler)
-        assert window is not None  # the caller checked that the response is fluid-referenced
-        self._window = window
-        self._dt = float(dt_s)
-        self._Ts_K = float(Ts_K)
-
-    @staticmethod
-    def applies(g_interp: Any) -> bool:
-        """Whether ``g_interp`` is fluid-referenced (only then is there a run window to ask for)."""
-        return getattr(g_interp, "wall_step_mean", None) is not None
-
-    def running_wall_K(self, n: int, time_arr: np.ndarray, q_mean: float, q_running: float) -> float | None:
-        """Fluid-referenced wall [K] over the run of step ``n``, or ``None`` when the load is held all step.
-
-        ``q_mean`` [W/m] is the step-mean load, ``q_running`` [W/m] the load
-        while the compressor runs; the run lasts ``q_mean / q_running`` of
-        the step, so the run under ``q_running`` carries the step's energy.
-        """
-        if q_running == 0.0:
-            return None
-        fraction = q_mean / q_running
-        if not 0.0 < fraction < 1.0 - 1e-12:
-            return None
-        return self._Ts_K - self._window(n, time_arr, q_running, fraction * self._dt)
-
-    def record(self, n: int, time_arr: np.ndarray, q_mean: float) -> None:
-        """Mirror the step-mean load the model recorded for step ``n``."""
-        self._coupler.wall_temperature_rise(n, time_arr, q_mean)
-
-
 class _StepWall:
     """Borehole wall of one dynamic step as a function of the step's own load.
 
@@ -221,10 +167,6 @@ class _StepWall:
     is fixed, and the candidate adds its own step-mean response. With a
     dynamic borehole it is the fluid-referenced wall. Nothing is recorded.
 
-    :meth:`running` is the wall the fluid of a cycling compressor starts
-    from: the same value under the step-mean load with the steady borehole,
-    the wall over the run under the running load with the dynamic one
-    (:class:`_RunHistory`).
     """
 
     def __init__(
@@ -235,11 +177,9 @@ class _StepWall:
         history_rise: float,
         previous_q: float,
         own_step_response: float,
-        run: _RunHistory | None,
     ) -> None:
         self._model, self._n, self._time = model, n, time_arr
         self._history, self._previous_q, self._own = history_rise, previous_q, own_step_response
-        self._run = run
 
     def __call__(self, q_total: float) -> float:
         rise = self._history
@@ -247,15 +187,6 @@ class _StepWall:
         if abs(delta) > 1e-6:
             rise += delta * self._own
         return self._model.Ts_K - rise
-
-    def running(self, q_mean_total: float, q_running_total: float) -> float:
-        """Wall [K] under the running fluid for a step-mean load and the load while running [W]."""
-        if self._run is not None:
-            length = self._model.total_borehole_length
-            wall = self._run.running_wall_K(self._n, self._time, q_mean_total / length, q_running_total / length)
-            if wall is not None:
-                return wall
-        return self(q_mean_total)
 
 
 class _IndoorSearch:
@@ -322,11 +253,6 @@ class _IndoorSearch:
                         self.Q_r_iu,
                         row.get("capacity_clamped"),
                     )
-                    # A minimum-speed candidate is met by cycling: rank it by
-                    # the mean input its row will report for the request.
-                    state = model._cycling_state(row, self.Q_r_iu)
-                    if state is not None and value < OBJ_CAPACITY_LIMITED:
-                        value = model._cycling_mean_power(row, state)
             self.rows[load_approach] = (value, status, row)
         return self.rows[load_approach]
 
@@ -365,26 +291,16 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     solver failure.
 
     **Below the minimum capacity.** A request below what the unit delivers at
-    its minimum compressor speed is met by switching the compressor on and
-    off. Such a row is reported with ``capacity_clamped == "min"`` as the mean
-    over the cycling period (:mod:`tmhp.cycling`), as for
-    :class:`~tmhp.AirSourceHeatPump`: ``Q_ref_iu [W]`` equals the request, the
-    electrical input carries the EN 14825 degradation (``Cd_cycling``, 0.25
-    for a unit delivering to air), and ``runtime_fraction [-]`` is the share
-    of the time the compressor runs. The loop pump is taken to run with the
-    compressor (it is off in the off state of this model too), so
-    ``E_pmp [W]`` is averaged like ``E_cmp [W]``; the indoor fan runs while
-    heat is delivered. The borefield carries the mean load: ``Q_bhe [W]`` of
-    a cycling row, and with it the pulse a dynamic step adds to the ground
-    history, is the mean ground-side heat, while the fluid temperatures of
-    the row are those of the running machine. ``Cd_cycling=None`` restores
-    continuous operation at the minimum speed (the row then delivers more
-    than the request). The coupled ground-flow solver (a prescribed ground
-    flow, or ``ground_flow_control`` other than plain constant flow) cycles
-    the same way: its minimum-speed machine is the one the fixed-flow search
-    finds at that flow, and a variable flow is chosen for the least mean
-    input. Only with ``Cd_cycling=None`` is a request below its
-    minimum-speed duty the failure ``compressor_min_speed``.
+    its minimum compressor speed is answered with the unit off, as by
+    :class:`~tmhp.AirSourceHeatPump`: the off row (no heat, no power -- the
+    loop pump is off with the compressor --, NaN COP) with ``failure_reason
+    == "compressor_min_speed"``, ``capacity_clamped == "min"``, the whole
+    request in ``Q_unmet [W]`` and the smallest continuous duty in
+    ``Q_min [W]`` (:mod:`tmhp.min_capacity`). The borefield carries no load in
+    such a dynamic step. The coupled ground-flow solver (a prescribed ground
+    flow, or ``ground_flow_control`` other than plain constant flow) answers
+    the same way: a request whose closure puts the compressor on its speed
+    floor at every flow it tries is the same off row.
 
     **Defaults that follow the capacity.** With only ``hp_capacity`` (and
     ``ref``) given, the ground side and the indoor airflow are sized from it,
@@ -439,10 +355,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     ``failure_reason == "source_fluid_freezing"``. A compressor on its speed
     floor has no smaller running state: against a prescribed wall or fluid
     temperature a minimum-speed machine that leaves the liquid below the
-    limit is off at every request. In a dynamic step the wall answers the
-    mean load, so a cycling unit is reduced to the largest mean duty whose
-    running liquid stays on the limit (a ``"max"`` row that is an on/off
-    mean, ``runtime_fraction [-]`` below 1). The liquid's density, heat
+    limit is off at every request. The liquid's density, heat
     capacity, viscosity and conductivity enter the loop balance, the default
     flow and the borehole resistance.
 
@@ -461,24 +374,6 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
     _RATING_FAMILY = "GSHP"
     _RATING_DEFAULT_MODE = "cooling"
-
-    #: Heat and flow rates averaged with the capacity ratio while cycling.
-    _CYCLING_RATE_KEYS: tuple[str, ...] = (
-        "Q_ref_iu [W]",
-        "Q_ref_ground [W]",
-        "Q_a_iu_in [W]",
-        "Q_a_iu_out [W]",
-        "E_cmp_ref [W]",
-        "m_dot_ref [kg/s]",
-        "dV_iu_a [m3/s]",
-        "dV_bhe_f [m3/s]",
-        "ground_flow [m3/s]",
-        "m_dot_borehole [kg/s]",
-    )
-    #: Electrical powers averaged with the power fraction while cycling: the
-    #: compressor and the loop pump, which runs with it. The indoor fan moves
-    #: the delivered heat and is averaged with it.
-    _CYCLING_POWER_KEYS: tuple[str, ...] = ("E_cmp [W]", "E_pmp [W]")
 
     def __init__(
         self,
@@ -581,9 +476,6 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         T_dis_max: float | Literal["auto"] | None = "auto",
         x_suction_min: float | Literal["auto"] | None = "auto",
         borehole_dynamics: bool | None = None,
-        # On/off cycling below the minimum continuous capacity: EN 14825
-        # degradation coefficient Cd (None: no cycling, the unit over-delivers).
-        Cd_cycling: CyclingDegradation | float | None = CD_AIR_DEFAULT,
         # Maximum condensing temperature of the compressor envelope [degC]
         # ("auto": by refrigerant; None: off). Keyword-only, after the
         # arguments above, whose positional order is unchanged.
@@ -595,8 +487,6 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         E_iu_fan_rated: float | None = None,
     ):
         validate_ctor("GSHP", locals())
-        #: EN 14825 cycling degradation (None: continuous at minimum speed).
-        self.cycling: CyclingDegradation | None = resolve_cycling(Cd_cycling, "air")
         # Liquid of the ground loop: its properties enter the source-side
         # balances, its freezing point the operating limit (tmhp.source_fluid).
         fluid = resolve_source_fluid(source_fluid, GROUND_LOOP_FLUID_DEFAULT)
@@ -1417,73 +1307,14 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         T_a_room: float,
         wall_K: float | Callable[[float], float],
     ) -> dict:
-        """Operating point of the coupled solver at one loop flow, cycling included.
+        """Operating point of the coupled solver at one loop flow.
 
         The coupled closure (:meth:`_coupled_flow_point`) solves the request
         in continuous operation and reports a compressor on its speed floor
-        as a failure. A unit asked for less than it delivers there switches
-        on and off, at any loop flow: when cycling is modelled, the
-        minimum-speed machine at this flow is taken from the fixed-flow
-        search (:meth:`_cycling_flow_point`) and returned as the mean over
-        the cycling period, so the flow selection ranks it on the mean input
-        it draws for the request. Just above the smallest minimum-speed duty
-        both exist -- a continuous point at the one indoor approach that
-        still reaches the request, and cycling at a better one -- and the
-        lower mean input is returned, as the fixed-flow solver ranks them.
+        as the failure ``compressor_min_speed``: below the smallest
+        continuous duty the unit does not run (:mod:`tmhp.min_capacity`).
         """
-        row = self._coupled_flow_point(ratio, Q_r_iu, T0, T_a_room, wall_K)
-        if self.cycling is None or Q_r_iu == 0:
-            return row
-        continuous = bool(row.get("converged", False))
-        cycling = self._cycling_flow_point(
-            ratio, Q_r_iu, T0, T_a_room, wall_K, below_speed_floor=row.get("failure_reason") == "compressor_min_speed"
-        )
-        if cycling is None or (continuous and float(row["E_tot [W]"]) <= float(cycling["E_tot [W]"])):
-            return row
-        return cycling
-
-    def _cycling_flow_point(
-        self,
-        ratio: float,
-        Q_r_iu: float,
-        T0: float,
-        T_a_room: float,
-        wall_K: WallTemperature,
-        *,
-        below_speed_floor: bool,
-    ) -> dict | None:
-        """Mean row of a unit that cycles at the loop flow ``ratio``, or ``None``.
-
-        The same search as the fixed-flow solver (:class:`_IndoorSearch`), at
-        this flow: the minimum-speed candidates are ranked on the mean input
-        they draw for the request and the best one is averaged
-        (:meth:`_report_part_load`). With a prescribed flow equal to the
-        reference flow the row is the one :meth:`_solve_operating_point`
-        returns for the same borehole wall. Only a row on the speed floor is
-        taken; where the coupled closure itself says the request is below its
-        minimum-speed duty (``below_speed_floor``), so is a candidate of this
-        search that meets the request exactly -- the two closures put that
-        duty a fraction of a percent apart.
-        """
-        search = _IndoorSearch(self, Q_r_iu, T0, T_a_room, wall_K, ground_flow_ratio=ratio)
-        self._search_indoor(search)
-        value, _, row = search.best()
-        if row is None or not value < OBJ_CAPACITY_LIMITED:
-            return None
-        if self._cycling_state(row, Q_r_iu) is None and not (below_speed_floor and row.get("capacity_clamped") is None):
-            return None
-        result = dict(row)
-        result.update(
-            {
-                "converged": True,
-                "failure_reason": "none",
-                # Balanced as the fixed-flow solver balances the ground side
-                # (duty equality, or spare capacity it accepts: `_BALANCED`).
-                "hx_feasible": True,
-                "approach_solver_success": True,
-            }
-        )
-        return self._report_part_load(result, Q_r_iu)
+        return self._coupled_flow_point(ratio, Q_r_iu, T0, T_a_room, wall_K)
 
     def _coupled_flow_point(
         self,
@@ -1716,11 +1547,8 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         (:func:`calc_bhe_fluid_temperatures`). ``wall_K`` may be a function of
         the borefield load ``Q_bhe`` [W]: a dynamic step passes the wall
         response to the step's own load, so the fluid temperature of the row
-        belongs to the same step as its cycle (#96 G1). The fluid is closed for
-        the running load; the wall it starts from answers the step-mean load,
-        which is less than the running load when the compressor cycles
-        (:meth:`_running_wall_K`). Otherwise the fluid leaves the borefield at
-        the model state ``T_bhe_f_out_K``.
+        belongs to the same step as its cycle (#96 G1). Otherwise the fluid
+        leaves the borefield at the model state ``T_bhe_f_out_K``.
 
         Returns ``(status, row, ground_approach, T_out_K)``. ``status`` is
         ``"equality"`` (duty balance closed), ``"slack_bound"`` (spare ground HX
@@ -1821,12 +1649,9 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             if wall_K is None:
                 T_next = T_out
             else:
-                # The fluid-to-wall resistance and the loop temperature
-                # difference act on the load of the running machine; the wall
-                # they start from answers what the step puts on the ground
-                # (:meth:`_running_wall_K`).
+                # The wall answers the load this row puts on the ground.
                 _, _, T_next = calc_bhe_fluid_temperatures(
-                    self._running_wall_K(wall_K, row, Q_r_iu),
+                    wall_K(float(row["Q_bhe [W]"])) if callable(wall_K) else wall_K,
                     float(row["Q_bhe [W]"]),
                     self.n_boreholes,
                     self.H_b,
@@ -1951,122 +1776,44 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         return self._report_part_load(self._failed_operating_point(reason, Q_r_iu, T0, T_a_room), Q_r_iu)
 
     # =============================================================
-    # Part load: cycling below the minimum capacity, unmet load above the maximum
+    # Part load: off below the smallest continuous duty, unmet load above the maximum
     # =============================================================
-
-    def _cycling_state(self, row: Mapping[str, Any], Q_r_iu: float) -> CyclingState | None:
-        """Cycling state of a continuous row the unit meets by cycling, else ``None``.
-
-        A row cycles when cycling is modelled, the compressor sits on its
-        speed floor and the row delivers more than the request.
-        """
-        if self.cycling is None or row.get("capacity_clamped") != "min" or not row.get("hp_is_on", False):
-            return None
-        delivered = abs(float(row.get("Q_ref_iu [W]", math.nan)))
-        request = abs(float(Q_r_iu))
-        if not (math.isfinite(delivered) and 0.0 < request < delivered):
-            return None
-        return self.cycling.state(request, delivered)
-
-    @staticmethod
-    def _cycling_mean_power(row: Mapping[str, Any], state: CyclingState) -> float:
-        """Mean electrical input [W] a continuous row reports once it is averaged."""
-        machine = float(row["E_cmp [W]"]) + float(row["E_pmp [W]"])
-        return machine * state.power_fraction + float(row["E_iu_fan [W]"]) * state.capacity_ratio
 
     @staticmethod
     def _ground_load(heating: bool, Q_ref_ground: float, E_pmp: float) -> float:
         """Borefield load ``Q_bhe`` [W] (extraction positive) from the ground-HX duty and the pump heat."""
         return Q_ref_ground - E_pmp if heating else -(Q_ref_ground + E_pmp)
 
-    def _mean_ground_load(self, row: Mapping[str, Any], Q_r_iu: float) -> float:
-        """Borefield load of a continuous row averaged over the step [W].
-
-        The row's own ``Q_bhe [W]`` unless the unit cycles; then the load its
-        averaged row reports (:meth:`_report_part_load`).
-        """
-        state = self._cycling_state(row, Q_r_iu)
-        if state is None:
-            return float(row["Q_bhe [W]"])
-        return self._ground_load(
-            Q_r_iu < 0,
-            state.capacity_ratio * float(row["Q_ref_ground [W]"]),
-            state.power_fraction * float(row["E_pmp [W]"]),
-        )
-
-    def _running_wall_K(self, wall_K: WallTemperature, row: Mapping[str, Any], Q_r_iu: float) -> float:
-        """Wall temperature [K] the running fluid of a continuous row is computed from.
-
-        A fixed wall is used as given. A wall that responds to the step's
-        load (a dynamic step) is asked for the load the step puts on the
-        ground: the row's own ``Q_bhe [W]`` in continuous operation, and for a
-        compressor that cycles the mean over the cycling period
-        (:meth:`_mean_ground_load`) -- through :meth:`_StepWall.running`,
-        which with a dynamic borehole returns the wall over the run under the
-        running load instead of the step mean under the mean load. Either way
-        the mean load is what the step records; the running load only sets
-        the temperature of the fluid while the compressor runs.
-        """
-        if not callable(wall_K):
-            return wall_K
-        running_load = float(row["Q_bhe [W]"])
-        mean_load = self._mean_ground_load(row, Q_r_iu)
-        running = getattr(wall_K, "running", None)
-        if running is None or mean_load == running_load:
-            return wall_K(mean_load)
-        return float(running(mean_load, running_load))
-
-    def _running_ground_side(self, row: Mapping[str, Any]) -> tuple[float, float]:
-        """Borefield load [W] and loop flow [m³/s] while the compressor runs.
-
-        The row's own values unless it is a cycling mean; then the values of
-        the running machine, recovered from the averaged ones.
-        """
-        load = float(row.get("Q_bhe [W]", 0.0))
-        flow = float(row.get("dV_bhe_f [m3/s]", self.dV_b_f_m3s))
-        ratio = float(row.get(CAPACITY_RATIO_KEY, 1.0))
-        if not (row.get("hp_is_on", False) and 0.0 < ratio < 1.0):
-            return load, flow
-        power_fraction = ratio / float(row[PART_LOAD_FACTOR_KEY])
-        load = self._ground_load(
-            row.get("mode") == "heating",
-            float(row["Q_ref_ground [W]"]) / ratio,
-            float(row["E_pmp [W]"]) / power_fraction,
-        )
-        return load, flow / ratio
-
     def _report_part_load(self, result: dict, Q_r_iu: float) -> dict:
-        """Write the part-load keys of a solved row and average a cycling one (in place).
+        """Write the part-load keys of a solved row; a request below the smallest continuous duty is off (in place).
 
         Every row gets ``Q_request [W]`` (signed, as asked), ``Q_unmet [W]``
-        (how far the delivered heat falls short of the request, >= 0) and the
-        cycling keys of :mod:`tmhp.cycling`. A row on the compressor's speed
-        floor is averaged over the cycling period: heat and flow rates and
-        the indoor fan with the capacity ratio, the compressor and the loop
-        pump with the power fraction. ``Q_bhe [W]`` and the two sums of
-        electrical input follow from the averaged terms, and
-        ``E_cmp_loss [W]`` stays ``E_cmp - E_cmp_ref`` (it then includes the
-        compressor's share of the cycling loss).
+        (how far the delivered heat falls short of the request, >= 0) and
+        ``Q_min [W]``. A running row on the compressor's speed floor (or the
+        smallest duty the envelope admits) that delivers more than the
+        request is replaced by the off row of its condition, marked as the
+        row of a request below the smallest continuous duty
+        (:mod:`tmhp.min_capacity`): no heat, no power (the loop pump is off
+        with the compressor), NaN COP, the whole request unmet, and the duty
+        the row ran at in ``Q_min [W]``. The coupled solver's off row of the
+        same case (``failure_reason == "compressor_min_speed"``) keeps the
+        ``Q_min [W]`` it carries. Every other row has NaN there.
         """
-        averaged = report_cycling(
-            result,
-            self.cycling,
-            Q_r_iu,
-            delivered_key="Q_ref_iu [W]",
-            rate_keys=self._CYCLING_RATE_KEYS,
-            power_keys=self._CYCLING_POWER_KEYS,
-            delivery_power_keys=("E_iu_fan [W]",),
-        )
-        if averaged:
-            result["Q_bhe [W]"] = self._ground_load(
-                Q_r_iu < 0, float(result["Q_ref_ground [W]"]), float(result["E_pmp [W]"])
-            )
-            result["E_cmp_loss [W]"] = result["E_cmp [W]"] - result["E_cmp_ref [W]"]
-            if "E_cmp_plus_pmp [W]" in result:
-                result["E_cmp_plus_pmp [W]"] = result["E_cmp [W]"] + result["E_pmp [W]"]
-            result["cop_ref [-]"] = result["Q_ref_iu [W]"] / result["E_cmp [W]"]
-            if math.isfinite(float(result["cop_sys [-]"])):
-                result["cop_sys [-]"] = abs(result["Q_a_iu_out [W]"] - result["Q_a_iu_in [W]"]) / result["E_tot [W]"]
+        q_min = below_min_capacity(result, Q_r_iu, "Q_ref_iu [W]")
+        if q_min is not None:
+            binding = result.get("capacity_binding")
+            T0 = float(result.get("T0 [°C]", math.nan))
+            T_a_room = float(result.get("T_a_room [°C]", self.T_a_room))
+            off = self._failed_operating_point(BELOW_MIN_CAPACITY, Q_r_iu, T0, T_a_room)
+            result.clear()
+            result.update(off)
+            mark_below_min_capacity(result, q_min, binding)
+        elif is_below_min_capacity(result):
+            result["capacity_clamped"] = "min"
+            result["capacity_binding"] = result.get("capacity_binding") or "compressor"
+            result.setdefault(MIN_CAPACITY_KEY, math.nan)
+        else:
+            result[MIN_CAPACITY_KEY] = math.nan
         running = bool(result.get("hp_is_on", False)) and result.get("failure_reason", "none") == "none"
         request = abs(float(Q_r_iu))
         delivered = abs(float(result.get("Q_ref_iu [W]", 0.0))) if running else 0.0
@@ -2505,9 +2252,6 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     # Step-mean *wall* responses of the run in progress (dynamic borehole only):
     # (the step-mean table they belong to, W̄ for every lag in reverse order).
     _bhe_wall_mean: tuple[Any, np.ndarray] | None = None
-    # Run-window response of the run in progress (dynamic borehole with the
-    # cycling model only; set by analyze_dynamic).
-    _bhe_run_history: _RunHistory | None = None
 
     def _bhe_wall_rise(self, n: int, time_arr: np.ndarray, pulses: np.ndarray, rise: float) -> float:
         """Physical borehole-wall rise [K] at step ``n`` for the pulses recorded up to it.
@@ -2553,43 +2297,32 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         (see :meth:`_bhe_wall_rise`), as before; only the reported wall is the
         physical one.
 
-        The ground history takes the row's ``Q_bhe [W]``: the step-mean load,
-        which for a cycling row is the mean over the cycling period, recorded
-        once. The fluid temperatures written to the row are those of the
-        running machine (:meth:`_running_ground_side`): the borehole
-        resistance and the loop temperature difference act on the running
-        load. They start from the step-mean wall under the mean load with the
-        steady borehole, and with the dynamic borehole from the wall over the
-        run under the running load (:class:`_StepWall`); the two are the same
-        thing for a row in continuous operation.
+        The ground history takes the row's ``Q_bhe [W]``, recorded once; an off
+        step (a request below the smallest continuous duty among them) adds
+        no load. The fluid temperatures written to the row follow from that
+        load and the row's loop flow.
         """
         Q_bhe_unit = (
             calc_borefield_linear_load(hp_result.get("Q_bhe [W]", 0.0), self.n_boreholes, self.H_b) if hp_is_on else 0.0
         )
-        Q_bhe_running, dV_running = self._running_ground_side(hp_result) if hp_is_on else (0.0, self.dV_b_f_m3s)
-        Q_bhe_unit_running = calc_borefield_linear_load(Q_bhe_running, self.n_boreholes, self.H_b)
-        # The run's wall is a preview: read it before this step's load is recorded.
-        run = self._bhe_run_history
-        T_run_wall_K = None if run is None else run.running_wall_K(n, time_arr, Q_bhe_unit, Q_bhe_unit_running)
+        dV_loop = float(hp_result.get("dV_bhe_f [m3/s]", self.dV_b_f_m3s)) if hp_is_on else self.dV_b_f_m3s
 
         if abs(Q_bhe_unit - Q_bhe_unit_old) > 1e-6:
             Q_bhe_unit_pulse[n] = Q_bhe_unit - Q_bhe_unit_old
             Q_bhe_unit_old = Q_bhe_unit
-        if run is not None:
-            run.record(n, time_arr, Q_bhe_unit)
 
         # Step-mean response over [t_n, t_n + dt], own pulse included (#96 G4).
         dT_bhe = self._bhe_history_rise(n, time_arr, Q_bhe_unit_pulse, n + 1)
 
         self.T_bhe = self.Ts - self._bhe_wall_rise(n, time_arr, Q_bhe_unit_pulse, dT_bhe)
-        # Fluid-referenced wall the running fluid starts from.
-        T_bhe_K = cu.C2K(self.Ts - dT_bhe) if T_run_wall_K is None else T_run_wall_K
-        T_bhe_f_K = T_bhe_K - Q_bhe_unit_running * hp_result.get("R_b_eff [mK/W]", self.R_b)
+        # Fluid-referenced wall the fluid is computed from.
+        T_bhe_K = cu.C2K(self.Ts - dT_bhe)
+        T_bhe_f_K = T_bhe_K - Q_bhe_unit * hp_result.get("R_b_eff [mK/W]", self.R_b)
         self.T_bhe_f = cu.K2C(T_bhe_f_K)
         self.Q_bhe = Q_bhe_unit * self.total_borehole_length
-        m_cp_b = self.source_fluid.cp * self.source_fluid.rho * dV_running
+        m_cp_b = self.source_fluid.cp * self.source_fluid.rho * dV_loop
 
-        dT_half = float((Q_bhe_unit_running * self.total_borehole_length / m_cp_b) / 2) if m_cp_b > 0 else 0.0
+        dT_half = float((Q_bhe_unit * self.total_borehole_length / m_cp_b) / 2) if m_cp_b > 0 else 0.0
         self.T_bhe_f_in_K = T_bhe_f_K - dT_half
         self.T_bhe_f_in = cu.K2C(self.T_bhe_f_in_K)
         self.T_bhe_f_out_K = T_bhe_f_K + dT_half
@@ -2664,22 +2397,14 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
               ``"cycle"``, ``"discharge_temperature"``,
               ``"condensing_temperature"`` or
               ``"source_fluid_freezing"``), ``"min"`` when the
-              request is below the minimum-speed duty.
-            - ``"Q_request [W]"``, ``"Q_unmet [W]"`` and the cycling keys
-              ``"runtime_fraction [-]"``, ``"capacity_ratio [-]"``,
-              ``"part_load_factor [-]"``, ``"Q_min [W]"`` and
-              ``"E_cycling_loss [W]"`` — on every row. A ``"min"`` row is the
-              mean over the on/off cycling period: ``Q_ref_iu [W]`` equals
-              the request, heat and flow rates are the running machine's
-              times ``capacity_ratio [-]`` (the indoor fan's power with
-              them), ``E_cmp [W]`` and ``E_pmp [W]`` carry the EN 14825
-              degradation (``Cd_cycling``; the running values times
-              ``capacity_ratio / part_load_factor``), ``Q_bhe [W]`` is the
-              mean ground load, and the COP keys are the continuous ones
-              times the part-load factor. Temperatures, pressures and speed
-              are those of the running machine (:mod:`tmhp.cycling`). With
-              ``Cd_cycling=None`` the row is the continuous minimum-speed
-              point and delivers more than the request.
+              request is below the smallest continuous duty and the unit is
+              off for it (below).
+            - ``"Q_request [W]"``, ``"Q_unmet [W]"`` and ``"Q_min [W]"`` —
+              on every row. A ``"min"`` row is the unit off: the request is
+              below the smallest continuous duty (``failure_reason ==
+              "compressor_min_speed"``), ``Q_unmet [W]`` is the whole request
+              and ``Q_min [W]`` that duty (:mod:`tmhp.min_capacity`); NaN on
+              every other row.
 
             Every non-``"none"`` reason returns the HP-off state: heat and
             power are 0 and the COP keys are NaN. Those numbers describe no
@@ -2730,11 +2455,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 ground_flow_ratio=ground_flow_ratio,
                 T_bhe_wall=T_bhe_wall,
             )
-            # A row the coupled solver met by cycling is already the mean
-            # over the cycling period; every other row gets the part-load
-            # keys of continuous operation.
-            if CAPACITY_RATIO_KEY not in result:
-                self._report_part_load(result, Q_r_iu)
+            self._report_part_load(result, Q_r_iu)
             self._complete_row(result, coupled=True)
             result["T_bhe_wall [°C]"] = math.nan if T_bhe_wall is None else T_bhe_wall
             return result if return_dict else pd.DataFrame([result])
@@ -2799,17 +2520,11 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         and 11-21 % in cooling (20 min on / 40 min off and 1 h on / 2 h off
         at the default sizing; under 0.5 % in continuous operation).
 
-        A step whose request is below the minimum-speed duty is met by
-        cycling (``Cd_cycling``): its row is the mean over the step, the
-        delivered heat equals the request, and the ground history takes the
-        mean load, once. The wall of the step (``T_bhe [°C]``) answers that
-        mean load. The fluid temperatures of the row are those of the running
-        machine: the borehole resistance and the loop temperature difference
-        act on the running load. With the steady borehole they start from the
-        step-mean wall; with the dynamic borehole from the wall over the run
-        (a block of ``mean load / running load`` of the step at its start)
-        under the running load, so the fluid does not drop by the full
-        ``q' R_b`` of the running load the moment a short run begins.
+        A step whose request is below the smallest continuous duty is an off
+        step (``failure_reason == "compressor_min_speed"``, the whole request
+        in ``Q_unmet [W]``, the duty in ``Q_min [W]``; :mod:`tmhp.min_capacity`):
+        the ground history takes no load for it, and the borehole recovers
+        through it as through any other off step.
 
         Warns
         -----
@@ -2862,14 +2577,6 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # each step's superposition is then a dot product, not a g-function evaluation per pulse.
         gbar = np.asarray(g_step_mean(self._gfunc_interp, time - time[0], dt_s), dtype=float) if tN else np.zeros(0)
         self._bhe_step_mean = (time, self._gfunc_interp, dt_s, np.ascontiguousarray(gbar[::-1]))
-        # A compressor that cycles inside a step carries its running load for
-        # part of it; with a dynamic borehole the fluid it sees is the response
-        # over that part (see _RunHistory). The steady borehole needs none.
-        self._bhe_run_history = (
-            _RunHistory(self._gfunc_interp, tN, time, dt_s, self.Ts_K)
-            if tN and self.cycling is not None and _RunHistory.applies(self._gfunc_interp)
-            else None
-        )
         g_own_step = float(gbar[0]) if tN else 0.0
 
         results_data: list[dict] = []
@@ -2894,9 +2601,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 # The history does not depend on the candidate: one dot
                 # product with the tabulated step-mean response per step.
                 history_rise = self._bhe_history_rise(n, time, Q_bhe_unit_pulse, n)
-                wall_response = _StepWall(
-                    self, n, time, history_rise, Q_bhe_unit_old, g_own_step, self._bhe_run_history
-                )
+                wall_response = _StepWall(self, n, time, history_rise, Q_bhe_unit_old, g_own_step)
 
                 if self._ground_settings["active"]:
                     hp_result = self._solve_ground_flow(Q_r_iu_n, T0_n, T_a_room_n, wall_response=wall_response)
@@ -2919,10 +2624,9 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 }
 
             assert hp_result is not None
-            if CAPACITY_RATIO_KEY not in hp_result:
-                # Off steps and the coupled solver's rows: part-load keys of a
-                # row that is not averaged.
-                self._report_part_load(hp_result, Q_r_iu_n)
+            # Off steps and the coupled solver's rows get their part-load keys
+            # here; on a row that has them the report is the same again.
+            self._report_part_load(hp_result, Q_r_iu_n)
             # Every step has the same keys, so the frame's columns do not
             # depend on what the run happened to do.
             self._complete_row(hp_result, coupled=bool(self._ground_settings["active"]))
@@ -2943,7 +2647,6 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             results_data.append(hp_result)
 
         self._bhe_step_mean = None
-        self._bhe_run_history = None
         results_df = pd.DataFrame(results_data)
         results_df = self.postprocess_exergy(results_df)
         if result_save_csv_path:

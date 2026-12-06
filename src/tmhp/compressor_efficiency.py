@@ -335,7 +335,7 @@ def restate_compressor_loss(result: dict[str, Any], power_key: str = "E_cmp [W]"
     """Set ``Q_cmp_loss [W]`` of a result row to ``f_loss [-]`` times its compressor input, in place.
 
     For a row whose compressor input has been averaged after the cycle was
-    solved (on/off cycling, frost and defrost): the shell loss is reported as
+    solved (frost and defrost): the shell loss is reported as
     the heat-loss share of the input the row reports. A row without the two
     keys, or with a non-finite share (an off row), is left as it is.
     """

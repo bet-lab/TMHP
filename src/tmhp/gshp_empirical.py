@@ -56,9 +56,10 @@ class GroundSourceHeatPumpEmpirical:
     **Performance curve and its limits.** COP and available capacity come
     from the ClimateMaster TCH072_GLHP EquationFit curves of EnergyPlus
     (:func:`~tmhp.cop.gshp_equation_fit_ratios`). They describe full-load
-    operation at the rated air flow; a smaller load is met by cycling, so the
-    COP does not depend on the part-load ratio (no cycling degradation is
-    applied). The available capacity is ``Q_rated_{cooling,heating} ×
+    operation at the rated air flow and have no part-load term, so a smaller
+    load is delivered at the same COP: this model has no compressor speed and
+    no smallest continuous duty (the cycle models' ``Q_min [W]``,
+    :mod:`tmhp.min_capacity`). The available capacity is ``Q_rated_{cooling,heating} ×
     CAP_ratio(T_air, EWT)``; a larger request is served at that ceiling and
     flagged ``capacity_clamped = "max"``. Outside the fitted domain
     (:data:`~tmhp.cop.GSHP_EQFIT_DOMAIN`: entering water −1.25–32.06 °C in

@@ -21,8 +21,9 @@ Catalogue tables (``table``)
         the standard's rise below ``T_w_out``, at the flow that carries ``Q``
         at that rise; :func:`tmhp.standard_conditions.en14511_condenser_water`),
         as the validation harness and the EnergyPlus plugin do. A row the
-        model delivers more than 1 % short of ``Q``, or meets only as an on/off
-        cycling mean, is infeasible for that candidate.
+        model delivers more than 1 % short of ``Q``, or does not run at
+        because ``Q`` is below its smallest continuous duty
+        (``"compressor_min_speed"``), is infeasible for that candidate.
     ``"max_capacity"``
         Each row is the unit's maximum capacity ``Q`` at ``T0`` / ``T_w_out``,
         with its ``cop``. The model is asked for 1.5 ``Q`` at the same water
@@ -302,8 +303,6 @@ class BoilerCatalogue:
         else:
             if delivered < point.Q * (1.0 - CAPACITY_SHORT_TOL):
                 return PointOutcome(False, "capacity_short")
-            if result.get("capacity_clamped") == "min":
-                return PointOutcome(False, "cycling_mean")
         return PointOutcome(
             True,
             cop=cop,

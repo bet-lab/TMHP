@@ -97,8 +97,7 @@ def calc_ASHP_heating_COP(T0, Q_r_int, Q_r_max):
 #   x = T_w,in / T_ref (entering source water), T_ref = 283 K,
 #   y = V_air / V_air,rated, z = V_w / V_w,rated.
 # The curves give the *full-load* capacity and power at those conditions;
-# EnergyPlus meets a smaller load by cycling the coil (run-time fraction), so
-# y is the air-flow ratio while the compressor runs, not a part-load ratio.
+# y is the air-flow ratio of that full-load operation, not a part-load ratio.
 
 GSHP_EQFIT_COEFFS = {
     "CLG_CAPFT": (-4.34283983721389, 7.95908762160623, -2.81781371834254, 0.107825995086305, -9.96686960975482e-3),
@@ -203,7 +202,7 @@ def calc_GSHP_COP(T_a_iu_in_K, T_f_out_K, dV_a_ratio, mode):
     dV_a_ratio : float
         Air flow ratio while the compressor runs, ``V_a / V_a,rated`` [-]
         (fitted range 0.75–1.25). It is **not** a part-load ratio: the curve
-        describes full-load operation and a part load is met by cycling.
+        describes full-load operation.
     mode : str
         "cooling" or "heating"
 

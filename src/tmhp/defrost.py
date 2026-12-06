@@ -154,9 +154,10 @@ more than the correlation says. Against the nameplate alone, a unit delivering
 0.6 of it at -15 degC because that is its capacity there would be read as
 part-loaded. The ratio depends on the correction it gives (the duty is the
 request over the capacity multiplier), so the two are solved together
-(:meth:`DefrostModel.frost_state_at_duty`); a unit cycling on its speed floor
-is loaded by what the running machine delivers, and so is one held at its
-capacity ceiling: the frost of a request the unit cannot meet is that of the
+(:meth:`DefrostModel.frost_state_at_duty`); a request below the smallest
+continuous duty is weighed at the load of the smallest machine that runs
+(``Q_min [W]``, which decides whether the frosted request runs at all), and a
+unit held at its capacity ceiling is loaded by what it delivers there: the frost of a request the unit cannot meet is that of the
 ceiling duty, not of the request (the models keep the request's state where
 the ceiling's would deliver more than was asked, which takes a frost-point
 band of zero or none).
@@ -812,11 +813,12 @@ def steady_defrost(duty_arg: str, outdoor_arg: str = "T0", humidity_arg: str = "
     ``_frost_state(request, T_out, RH_out)``, which is
     :data:`NO_FROST` when its frost model is off, and
     ``_frost_state_of_running(result, frost, T_out)``, the frost state of the
-    machine a frost-free row actually runs (the same state unless a
-    load-weighted model finds the running machine more loaded than the
-    request). It sits outermost: the
-    trial solves of the duty reduction and the cycling mean must see
-    frost-free rows.
+    smallest machine that runs for a frost-free row off below it (the same
+    state unless a load-weighted model finds that machine more loaded than
+    the request). It sits outermost: the
+    trial solves of the duty reduction and the bottom of the range
+    (:func:`tmhp.min_capacity.steady_min_capacity`) must see frost-free
+    rows.
     """
 
     def decorate(function: _F) -> _F:
@@ -847,9 +849,10 @@ def steady_defrost(duty_arg: str, outdoor_arg: str = "T0", humidity_arg: str = "
                 result = function(*bound.args, **bound.kwargs)
                 if isinstance(result, dict):
                     # A request the model's frost state finds too small to
-                    # frost may still be met by a machine that does: on its
-                    # speed floor the unit runs at more than the request
-                    # (a load-weighted frost model; otherwise unchanged).
+                    # frost may still be met by a machine that does: below
+                    # the smallest continuous duty a machine that runs runs
+                    # at Q_min or more (a load-weighted frost model;
+                    # otherwise unchanged).
                     frost = self._frost_state_of_running(result, frost, T_out)
             if frost.active:
                 result = self._steady_over_frost(frost, solve, request, T_out)
@@ -862,7 +865,7 @@ def steady_defrost(duty_arg: str, outdoor_arg: str = "T0", humidity_arg: str = "
             return pd.DataFrame([result])
 
         # ``analyze_steady.__wrapped__`` stays the undecorated solve, as under
-        # the cycling and envelope decorators.
+        # the bottom-of-range and envelope decorators.
         wrapped.__wrapped__ = getattr(function, "__wrapped__", function)  # type: ignore[attr-defined]
         return cast(_F, wrapped)
 

@@ -3,9 +3,10 @@
 A variable-speed compressor can only deliver duties inside the band spanned by
 its speed range. Below ``rps_min`` the machine still turns at ``rps_min``; it
 does not stop modulating and it does not fail. Asking such a machine for less
-than that minimum is therefore an ordinary operating situation -- a real
-inverter unit answers it by running at its floor and cycling on/off -- not a
-numerical failure.
+than that minimum is therefore an ordinary operating situation -- the request
+lies below what the machine delivers continuously, and the system models
+answer it with the unit off (:mod:`tmhp.min_capacity`) -- not a numerical
+failure.
 
 The speed search itself is a one-dimensional root find on
 

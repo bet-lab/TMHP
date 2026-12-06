@@ -7,11 +7,12 @@ request that keeps falling keeps pulling the condensing temperature down, and
 the on-cycle COP rises for a machine whose operating point has not moved.
 
 These tests pin the closure, the invariance it implies, and the untouched
-continuous-modulation band. They look at the machine while it runs, so the
-model is built with ``Cd_cycling=None``: ``analyze_steady`` then returns the
-continuous minimum-speed point instead of the mean over the on/off cycling
-period (``tests/test_boiler_steady_cycling.py`` covers that mean, and checks
-that its state points are the ones pinned here).
+continuous-modulation band. They look at the machine while it runs: a request
+below the floor is the unit off in ``analyze_steady`` (``tmhp.min_capacity``),
+so the floor machine is read from the undecorated solve
+(``analyze_steady.__wrapped__``, the running row on the speed floor), whose
+delivery is the off row's ``Q_min [W]`` (``tests/test_min_capacity.py``). The
+outdoor air is above the frost range, so the frost mean does not apply.
 """
 
 from __future__ import annotations
@@ -33,7 +34,7 @@ T0_C = 7.0
 
 @pytest.fixture
 def hp() -> AirSourceHeatPumpBoiler:
-    return AirSourceHeatPumpBoiler(ref="R32", hp_capacity=CAP, Cd_cycling=None)
+    return AirSourceHeatPumpBoiler(ref="R32", hp_capacity=CAP)
 
 
 def _floor_plr(hp: AirSourceHeatPumpBoiler) -> float:
@@ -48,7 +49,7 @@ def _pr(r: dict) -> float:
 
 
 def _steady(hp: AirSourceHeatPumpBoiler, plr: float, **kw) -> dict:
-    r = hp.analyze_steady(T_tank_w=TANK_C, T0=T0_C, Q_ref_tank=CAP * plr, **kw)
+    r = AirSourceHeatPumpBoiler.analyze_steady.__wrapped__(hp, T_tank_w=TANK_C, T0=T0_C, Q_ref_tank=CAP * plr, **kw)
     assert isinstance(r, dict)
     return r
 
@@ -61,7 +62,7 @@ def test_fixed_ua_speed_floor_closes_on_delivered_heat(hp):
     assert r["converged"] is True
     assert r["cmp_rpm [rpm]"] / 60.0 == pytest.approx(hp.rps_min)
     # The machine delivers more than the request; that is what being clamped means.
-    assert r["Q_ref_tank [W]"] > r["Q_request [W]"]
+    assert r["Q_ref_tank [W]"] > 0.12 * CAP
 
     residual = r["Q_ref_tank [W]"] - hp.UA_tank_hx * r["dT_ref_tank [K]"]
     assert abs(residual) < 1.0e-3 * r["Q_ref_tank [W]"]

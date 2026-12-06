@@ -355,8 +355,9 @@ def test_low_speed_high_pressure_ratio_corner_is_outside_the_envelope():
     limit and the superheat stage of the control only (``x_suction_min=1``):
     wet suction would hold the corner at x 0.99, and the superheat is already
     nil there. With the control used up the corner is above ``T_dis_max``. The
-    unit does not run there: the request is met by on/off cycling at the
-    smallest duty inside the envelope, well above the speed floor.
+    smallest duty inside the envelope, well above the speed floor, is then the
+    bottom of the range, and the request below it is the unit off with that
+    duty named (tmhp.min_capacity).
     """
     case = dict(T_tank_w=75.0, T_source=-5.0, Q_ref_tank=1000.0, T0=10.0)
     hp = _quiet(tmhp.GroundSourceHeatPumpBoiler, ref="R134a", hp_capacity=8000.0, T_dis_max=108.0, x_suction_min=1.0)
@@ -364,11 +365,13 @@ def test_low_speed_high_pressure_ratio_corner_is_outside_the_envelope():
     assert refused["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX
     assert not refused["hp_is_on"]
     r = _quiet(hp.analyze_steady, **case)
-    assert r["failure_reason"] == "none" and r["capacity_clamped"] == "min"
-    assert r["Q_ref_tank [W]"] == pytest.approx(1000.0) and r["Q_min [W]"] > 1000.0
-    assert r["runtime_fraction [-]"] < 1.0
-    assert r["cmp_rpm [rpm]"] / 60.0 > hp.rps_min + 1.0
-    assert r["T_ref_cmp_out [°C]"] <= hp.T_dis_max + 0.01
+    assert r["failure_reason"] == "compressor_min_speed" and r["capacity_clamped"] == "min"
+    assert r["capacity_binding"] == "discharge_temperature"
+    assert r["Q_ref_tank [W]"] == 0.0 and r["Q_min [W]"] > 1000.0
+    floor = _quiet(hp.analyze_steady, **{**case, "Q_ref_tank": 1.001 * r["Q_min [W]"]})
+    assert floor["failure_reason"] == "none"
+    assert floor["cmp_rpm [rpm]"] / 60.0 > hp.rps_min + 1.0
+    assert floor["T_ref_cmp_out [°C]"] <= hp.T_dis_max + 0.01
 
 
 # ---------------------------------------------------------------------------

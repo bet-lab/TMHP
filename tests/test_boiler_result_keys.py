@@ -86,8 +86,13 @@ def test_steady_capacity_keys_on_every_row(models, family):
         q = {"off": 0.0, "running": 0.6, "speed floor": 0.05, "speed ceiling": 3.0}.get(name)
         if q is not None:
             assert row["Q_request [W]"] == pytest.approx(q * model.hp_capacity), name
-    for name in ("off", "running", "speed floor", "tank at the condensing limit"):
+    for name in ("off", "running", "tank at the condensing limit"):
         assert rows[name]["capacity_binding"] is None and math.isnan(rows[name]["Q_max [W]"]), name
+    # Below the smallest continuous duty: the off row, which names the speed floor (tmhp.min_capacity).
+    floor = rows["speed floor"]
+    assert floor["failure_reason"] == "compressor_min_speed" and not floor["hp_is_on"]
+    assert floor["capacity_binding"] == "compressor" and math.isnan(floor["Q_max [W]"])
+    assert floor["Q_min [W]"] > floor["Q_request [W]"] and floor["Q_ref_tank [W]"] == 0.0
     ceiling = rows["speed ceiling"]
     # At the speed ceiling the delivered heat is the ceiling, as in ASHP.
     assert ceiling["capacity_binding"] == "compressor"

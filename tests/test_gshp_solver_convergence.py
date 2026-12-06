@@ -76,16 +76,14 @@ def test_reported_failure_point_now_converges(hp):
 def test_low_cooling_requests_are_met_or_flagged_at_minimum_speed(hp):
     rows = [steady(hp, load, 27.0, 10.0) for load in (1000.0, 2000.0)]
     for load, row in zip((1000.0, 2000.0), rows, strict=True):
+        if row["failure_reason"] == "compressor_min_speed":
+            # Below the smallest continuous duty: the unit off (tmhp.min_capacity), that duty named.
+            assert row["capacity_clamped"] == "min" and row["Q_min [W]"] > load
+            assert row["Q_unmet [W]"] == pytest.approx(load, rel=1e-12)
+            continue
         assert row["converged"]
-        # Met exactly either way: in continuous operation, or as the mean of
-        # on/off cycling at the minimum speed (tmhp.cycling), flagged "min".
         assert row["Q_ref_iu [W]"] == pytest.approx(load, rel=1e-9)
-        if row["capacity_clamped"] == "min":
-            assert row["Q_min [W]"] > load
-            assert 0.0 < row["runtime_fraction [-]"] < 1.0
-        else:
-            assert row["capacity_clamped"] is None
-            assert row["runtime_fraction [-]"] == 1.0
+        assert row["capacity_clamped"] is None and math.isnan(row["Q_min [W]"])
     assert rows[0]["capacity_clamped"] == "min"
 
 

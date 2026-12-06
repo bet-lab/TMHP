@@ -1400,18 +1400,25 @@ def test_defaults_figures_measured_on_a_model_are_what_the_library_returns() -> 
 
     # Frost left out, the running machine: full load, 75 % and the speed floor at two conditions.
     limits = re.sub(r"\s+", " ", _defaults_section("Limits")).replace("−", "-")
-    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32", Cd_cycling=None, defrost=False)
+    from validation.floor import at_floor
+
+    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32", defrost=False)
     flow = en14825_water_flow(model.hp_capacity, "low")
     figures = {}
     for t_outdoor, leaving in ((-7.0, 45.0), (7.0, 35.0)):
         cops = []
         for fraction in (1.0, 0.75, 0.1):
-            result, _ = solve_at_leaving_water(model, t_outdoor, leaving, model.hp_capacity * fraction, flow)
+            # Below what the machine delivers at its floor the unit is off: the floor machine is read.
+            result, _ = at_floor(
+                lambda q, t=t_outdoor, w=leaving: solve_at_leaving_water(model, t, w, q, flow),
+                model.hp_capacity * fraction,
+                row=lambda out: out[0],
+            )
             assert result["failure_reason"] == "none"
             cops.append(float(result["cop_sys [-]"]))
-        # The smallest request is below what the machine delivers at its floor: it runs at ``rps_min``.
-        assert result["capacity_clamped"] == "min" and result["cmp_rpm [rpm]"] / 60.0 == pytest.approx(model.rps_min)
-        figures[t_outdoor] = (*cops, 100.0 * float(result["Q_min [W]"]) / model.hp_capacity)
+        # The smallest request is below the floor: the machine there runs at ``rps_min``.
+        assert result["cmp_rpm [rpm]"] / 60.0 == pytest.approx(model.rps_min, rel=2e-3)
+        figures[t_outdoor] = (*cops, 100.0 * float(result["Q_ref_tank [W]"]) / model.hp_capacity)
         assert model.rps_min < DOMAIN.rps_range[0] and bool(result["efficiency_extrapolated"])
     cold, mild = figures[-7.0], figures[7.0]
     assert (
@@ -1446,19 +1453,23 @@ def _defaults_trend_cops(**model_settings) -> pd.DataFrame:
         en14825_water_flow,
         solve_at_leaving_water,
     )
+    from validation.floor import at_floor
 
     from tmhp import AirSourceHeatPumpBoiler
 
     rows = []
     for application, test_points in EN14825_POINTS.items():
         for capacity, refrigerant in CONFIGURATIONS:
-            model = AirSourceHeatPumpBoiler(hp_capacity=capacity, ref=refrigerant, Cd_cycling=None, **model_settings)
+            model = AirSourceHeatPumpBoiler(hp_capacity=capacity, ref=refrigerant, **model_settings)
             flow = en14825_water_flow(capacity, application)
             for oversizing in OVERSIZING:
                 row = dict(zip(_TREND_KEY, (application, capacity / 1000.0, refrigerant, oversizing), strict=True))
                 for label, t_outdoor, leaving, load_ratio in test_points:
-                    result, _ = solve_at_leaving_water(
-                        model, t_outdoor, leaving, capacity * oversizing * load_ratio, flow
+                    # Declared at the capacity it runs at there (validation.floor).
+                    result, _ = at_floor(
+                        lambda q, m=model, t=t_outdoor, w=leaving, f=flow: solve_at_leaving_water(m, t, w, q, f),
+                        capacity * oversizing * load_ratio,
+                        row=lambda out: out[0],
                     )
                     assert result["failure_reason"] == "none", (application, refrigerant, label)
                     row[label] = float(result["cop_sys [-]"])

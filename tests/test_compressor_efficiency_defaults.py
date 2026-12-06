@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+from tests._min_capacity import solve_running
 from tmhp import AirSourceHeatPump as _AirSourceHeatPump
 from tmhp import AirSourceHeatPumpBoiler as _AirSourceHeatPumpBoiler
 from tmhp.compressor_efficiency import IDENTITY_SCALE
@@ -77,7 +78,9 @@ def test_low_load_operation_meets_the_request_and_keeps_the_coil_fed() -> None:
     """
     model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32")
     for fraction in (0.5, 0.4, 0.3, 0.25, 0.2):
-        result = model.analyze_steady(T_tank_w=42.5, T0=7.0, Q_ref_tank=9000.0 * fraction, return_dict=True)
+        # A request below the smallest continuous duty is the unit off (tmhp.min_capacity):
+        # the floor machine is then the one examined.
+        result = solve_running(model, T_tank_w=42.5, T0=7.0, Q_ref_tank=9000.0 * fraction, return_dict=True)
         assert isinstance(result, dict)
         assert result.get("failure_reason", "none") == "none", (fraction, result.get("failure_reason"))
         request = 9000.0 * fraction
@@ -96,7 +99,7 @@ def test_air_to_air_low_load_keeps_the_coil_fed_too() -> None:
     """Same guard for the air-to-air model: no starved coil at the speed floor."""
     model = AirSourceHeatPump(hp_capacity=3500.0, ref="R32")
     for fraction in (0.4, 0.3, 0.2):
-        result = model.analyze_steady(Q_r_iu=-3500.0 * fraction, T0=7.0, T_a_room=20.0, return_dict=True, verbose=False)
+        result = solve_running(model, Q_r_iu=-3500.0 * fraction, T0=7.0, T_a_room=20.0, return_dict=True, verbose=False)
         assert isinstance(result, dict)
         assert result.get("failure_reason", "none") == "none", (fraction, result.get("failure_reason"))
         assert abs(result["Q_ref_iu [W]"]) >= 3500.0 * fraction * (1 - 0.02)
@@ -110,12 +113,12 @@ def test_en14825_trajectory_cop_rises_monotonically() -> None:
     design_load = 6000.0
     # The running machine at each point (see the gradient test below): the
     # certified COP of a condition is declared at the capacity run there.
-    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32", Cd_cycling=None)
+    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32")
 
     cops = []
     for label, t_outdoor, lwt, load_ratio in points:
-        result = model.analyze_steady(
-            T_tank_w=lwt - 2.5, T0=t_outdoor, Q_ref_tank=max(design_load * load_ratio, 0.0), return_dict=True
+        result = solve_running(
+            model, T_tank_w=lwt - 2.5, T0=t_outdoor, Q_ref_tank=max(design_load * load_ratio, 0.0), return_dict=True
         )
         assert isinstance(result, dict)
         assert result.get("failure_reason", "none") == "none", (label, result.get("failure_reason"))
@@ -184,16 +187,16 @@ def test_en14825_gradient_matches_the_certified_population() -> None:
     design_load = 6000.0
     # Point D is below the minimum-speed duty. The declared COP of a part-load
     # condition belongs to the declared capacity there -- the unit running at
-    # its lowest step -- and the standard applies the cycling degradation
+    # its lowest step -- and the standard applies a cycling degradation
     # afterwards, in the bin calculation. The comparison is therefore with the
-    # continuous minimum-speed point (``Cd_cycling=None``), not with the mean
-    # over the cycling period that ``analyze_steady`` reports by default.
-    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32", Cd_cycling=None)
+    # machine running at the smallest continuous duty (``analyze_steady``
+    # answers the request itself with the unit off, tmhp.min_capacity).
+    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32")
 
     cop = {}
     for label, t_outdoor, lwt, load_ratio in points:
-        result = model.analyze_steady(
-            T_tank_w=lwt - 2.5, T0=t_outdoor, Q_ref_tank=design_load * load_ratio, return_dict=True
+        result = solve_running(
+            model, T_tank_w=lwt - 2.5, T0=t_outdoor, Q_ref_tank=design_load * load_ratio, return_dict=True
         )
         assert isinstance(result, dict)
         assert result.get("failure_reason", "none") == "none", label

@@ -5,6 +5,7 @@ import warnings
 
 import pytest
 
+from tests._min_capacity import solve_running
 from tmhp import AirSourceHeatPump, AirSourceHeatPumpBoiler, GroundSourceHeatPump
 from tmhp.heat_exchanger import DEFAULT_FAN_EFFICIENCY, DEFAULT_FAN_PRESSURE_PA, resolve_fan_rated_power
 
@@ -119,7 +120,8 @@ def test_same_rated_power_same_result_gshp():
 def test_fan_power_follows_the_flow_at_part_load():
     """The given power is that at the rated flow: at a third of the load the fan draws less."""
     model = AirSourceHeatPump(E_iu_fan_rated=400.0)
-    row = model.analyze_steady(Q_r_iu=0.35 * model.hp_capacity, T0=27.8, T_a_room=26.7, return_dict=True)
+    # Below the smallest continuous duty the floor machine is read (tmhp.min_capacity).
+    row = solve_running(model, Q_r_iu=0.35 * model.hp_capacity, T0=27.8, T_a_room=26.7, return_dict=True)
     assert row["dV_iu_a [m3/s]"] < model.dV_iu_fan_a_rated
     assert 0.0 < row["E_iu_fan [W]"] < 400.0
 

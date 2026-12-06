@@ -158,6 +158,13 @@ OFF_CASES = [
         "pr_above_max",
         ["PR_cycle_max = 1.6", "0 W of the 3000 W of heating requested"],
     ),
+    (
+        # Below the smallest continuous duty the unit does not run (tmhp.min_capacity).
+        "ASHPB",
+        dict(T_tank_w=45.0, T0=7.0, Q_ref_tank=500.0),
+        "compressor_min_speed",
+        ["0 W of the 500 W requested", "rps_min = ", "smallest continuous duty", "Ask for at least Q_min [W]"],
+    ),
 ]
 
 
@@ -240,7 +247,6 @@ def test_steady_point_that_runs_reduced_is_reported_with_request_and_delivery(
 
 SILENT_CASES = [
     ("ASHPB", dict(T_tank_w=45.0, T0=7.0, Q_ref_tank=8000.0), None),
-    ("ASHPB", dict(T_tank_w=45.0, T0=7.0, Q_ref_tank=500.0), "min"),  # on/off mean
     ("ASHPB", dict(T_tank_w=45.0, T0=7.0, Q_ref_tank=0.0), None),  # not called
     ("GSHPB", dict(T_tank_w=35.0, T_source=8.0, Q_ref_tank=8000.0), None),
     ("WSHPB", dict(T_tank_w=45.0, T_source=12.0, Q_ref_tank=8000.0), None),
@@ -299,7 +305,7 @@ def test_solve_paths_print_nothing_to_standard_output(machines, capsys):
         for family, call, *_ in OFF_CASES + LIMITED_CASES:
             machines[family].analyze_steady(**call)
         # A ratio below the floor is held on it: a running row, flagged in its own key.
-        floor = machines["ASHPB"].analyze_steady(T_tank_w=20.0, T0=30.0, Q_ref_tank=8000.0)
+        floor = machines["ASHPB"].analyze_steady(T_tank_w=20.0, T0=30.0, Q_ref_tank=15000.0)
         dt, n = 300.0, 2
         machines["WSHPB"].analyze_dynamic(
             n * dt, dt, 30.0, np.zeros(n), np.full(n, 5.0), T_source_w_schedule=np.full(n, 1.0)
@@ -329,11 +335,12 @@ def test_sweep_of_200_points_prints_a_line_per_limit_not_per_point():
     off = sum(1 for r in rows if r["failure_reason"] != "none")
     reduced = sum(1 for r in rows if r["failure_reason"] == "none" and r["capacity_clamped"] == "max")
     assert len(rows) == 200 and off >= 30 and reduced >= 10
-    # One line for the points the limit stops and one for those it reduces, and each says so.
-    assert len(notices) == 2
+    # One line for the points the limit stops, one for those it reduces and one for the requests
+    # below the smallest continuous duty (2 kW), and each says so.
+    assert len(notices) == 3
     assert all("Reported once per model and limit" in str(w.message) for w in notices)
     # Nothing is lost: the rows carry every occurrence.
-    assert {r["failure_reason"] for r in rows} == {"none", "source_fluid_freezing"}
+    assert {r["failure_reason"] for r in rows} == {"none", "source_fluid_freezing", "compressor_min_speed"}
 
     # A second sweep of the same model stays quiet; "always" reports every point; starting over reports again.
     _, again = _notices(lambda: _sweep(model), "default")
@@ -343,7 +350,7 @@ def test_sweep_of_200_points_prints_a_line_per_limit_not_per_point():
     assert not any("Reported once" in str(w.message) for w in every)
     reset_notices(model)
     _, fresh = _notices(lambda: _sweep(model), "default")
-    assert len(fresh) == 2
+    assert len(fresh) == 3
 
 
 def test_the_once_memory_survives_catch_warnings_inside_the_loop():

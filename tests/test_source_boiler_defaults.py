@@ -190,28 +190,35 @@ def test_overloaded_field_laminar_flow_and_unreachable_set_point_warn():
 # ---------------------------------------------------------------------------
 
 
+def _floor(m, **call):
+    """The running machine on the speed floor: the undecorated solve (no duty search, no off row below the floor)."""
+    return _quiet(type(m).analyze_steady.__wrapped__, m, **call)
+
+
 @pytest.mark.parametrize("family", list(FAMILIES))
 def test_min_speed_clamp_closes_tank_hx_on_delivered_heat(machines, family):
     m = machines[family, 8e3]
     # Below the speed-floor duty of the default 8 kW machine at 10/50 degC: 1.71 kW (GSHPB) and
     # 1.89 kW (WSHPB) with the rotary-compressor efficiencies and the catalogue displacement.
     requests = (400.0, 800.0, 1500.0)
-    results = [_quiet(m.analyze_steady, T_tank_w=50.0, T_source=10.0, Q_ref_tank=q, T0=10.0) for q in requests]
+    results = [_floor(m, T_tank_w=50.0, T_source=10.0, Q_ref_tank=q, T0=10.0) for q in requests]
     for request, r in zip(requests, results, strict=True):
         assert r["failure_reason"] == "none" and r["capacity_clamped"] == "min"
         assert r["cmp_rpm [rpm]"] == pytest.approx(60.0 * m.rps_min)
-        # The row is the mean over the on/off cycling period (tmhp.cycling);
-        # ``Q_min [W]`` is what the running machine delivers.
-        assert r["Q_ref_tank [W]"] == pytest.approx(request, rel=1e-12)
-        delivered = r["Q_min [W]"]
+        # ``analyze_steady`` answers the request with the unit off (tmhp.min_capacity),
+        # and its ``Q_min [W]`` is what this running machine delivers.
+        off = _quiet(m.analyze_steady, T_tank_w=50.0, T_source=10.0, Q_ref_tank=request, T0=10.0)
+        assert off["failure_reason"] == "compressor_min_speed" and off["Q_ref_tank [W]"] == 0.0
+        delivered = r["Q_ref_tank [W]"]
+        assert off["Q_min [W]"] == pytest.approx(delivered, rel=1e-9)
         assert delivered > max(requests)
         # The condenser runs at the approach of the heat it delivers, not of the request.
         assert r["T_ref_cond_sat_l [°C]"] - 50.0 == pytest.approx(delivered / m.K_tank_hx, abs=1e-5)
         assert r["dT_ref_tank [K]"] == pytest.approx(delivered / m.K_tank_hx, abs=1e-5)
         assert abs(r["tank_hx_residual [W]"]) < 1e-2
-        assert r["Q_request [W]"] < delivered
+        assert request < delivered
     # On the floor the machine no longer knows the request: one operating point.
-    for key in ("Q_min [W]", "T_ref_cond_sat_l [°C]", "T_ref_evap_sat [°C]", "cmp_rpm [rpm]"):
+    for key in ("Q_ref_tank [W]", "T_ref_cond_sat_l [°C]", "T_ref_evap_sat [°C]", "cmp_rpm [rpm]"):
         assert results[0][key] == pytest.approx(results[2][key], rel=1e-6)
 
 
@@ -221,19 +228,23 @@ def test_min_speed_clamp_closes_tank_hx_on_delivered_heat(machines, family):
     [("R290", 0.0, 55.0), ("R1234yf", 10.0, 55.0), ("R717", 10.0, 50.0)],
 )
 def test_request_below_the_speed_floor_runs_at_the_floor_capacity(family, ref, T_source, T_tank):
-    """A request below the minimum-speed capacity runs at that capacity, whatever the refrigerant.
+    """The floor machine of a request below the minimum-speed capacity closes, whatever the refrigerant.
 
     The evaporator approach of these points is about 1 K against the
     capacity-scaled source conductance; the approach search used to stop at
     1e-4 K, which left about 0.1 W of the source balance open and failed the
-    0.01 W check that follows (``hx_not_converged``).
+    0.01 W check that follows (``hx_not_converged``). The request itself is the
+    unit off, with that machine's delivery as ``Q_min [W]``.
     """
     m = _quiet(FAMILIES[family], ref=ref, **(COLD_LOOP[family] if T_source < 5.0 else {}))
-    r = _quiet(m.analyze_steady, T_tank_w=T_tank, T_source=T_source, Q_ref_tank=400.0, T0=10.0)
+    call = dict(T_tank_w=T_tank, T_source=T_source, Q_ref_tank=400.0, T0=10.0)
+    r = _floor(m, **call)
     assert r["failure_reason"] == "none" and r["hp_is_on"] and r["capacity_clamped"] == "min"
-    # Reported as the mean of cycling at that capacity: the request is delivered.
-    assert r["Q_min [W]"] > 400.0 and r["Q_ref_tank [W]"] == pytest.approx(400.0, rel=1e-12)
+    assert r["Q_ref_tank [W]"] > 400.0
     assert abs(r["tank_hx_residual [W]"]) < 1e-2
+    off = _quiet(m.analyze_steady, **call)
+    assert off["failure_reason"] == "compressor_min_speed"
+    assert off["Q_min [W]"] == pytest.approx(r["Q_ref_tank [W]"], rel=1e-9)
 
 
 @pytest.mark.parametrize("family", list(FAMILIES))
@@ -250,11 +261,11 @@ def test_speed_floor_closure_lifts_a_small_lift_cycle_off_the_pressure_ratio_flo
     floor duty is too small to lift the cycle off ``PR_cycle_min``.
     """
     m = _quiet(FAMILIES[family], ref="R32")
-    r = _quiet(m.analyze_steady, T_tank_w=33.0, T_source=20.0, Q_ref_tank=400.0, T0=10.0)
+    r = _floor(m, T_tank_w=33.0, T_source=20.0, Q_ref_tank=400.0, T0=10.0)
     assert r["failure_reason"] == "none" and r["capacity_clamped"] == "min"
     ratio = r["P_ref_cmp_out [Pa]"] / r["P_ref_cmp_in [Pa]"]
     assert ratio > m.PR_cycle_min + 0.05
-    delivered = r["Q_min [W]"]  # the running machine; the row's heat is the cycling mean
+    delivered = r["Q_ref_tank [W]"]  # the running floor machine
     assert r["T_ref_cond_sat_l [°C]"] - 33.0 == pytest.approx(delivered / m.K_tank_hx, abs=1e-4)
     assert abs(r["tank_hx_residual [W]"]) < 1e-2
 
@@ -274,7 +285,9 @@ def test_suction_is_not_hotter_than_the_entering_source(family, ref):
     """C11: at low load the evaporator approach is below the nominal superheat."""
     m = _quiet(FAMILIES[family], ref=ref, **COLD_LOOP[family])
     for T_source, T_tank, load in ((0.0, 50.0, 2000.0), (10.0, 55.0, 400.0)):
-        r = _quiet(m.analyze_steady, T_tank_w=T_tank, T_source=T_source, Q_ref_tank=load, T0=10.0)
+        # 400 W is below the floor (the unit off in analyze_steady): the floor machine's suction.
+        solve = _floor if load < 1000.0 else (lambda model, **kw: _quiet(model.analyze_steady, **kw))
+        r = solve(m, T_tank_w=T_tank, T_source=T_source, Q_ref_tank=load, T0=10.0)
         assert r["failure_reason"] == "none"
         approach = T_source - r["T_ref_evap_sat [°C]"]
         assert approach < m.dT_superheat  # the cap binds here

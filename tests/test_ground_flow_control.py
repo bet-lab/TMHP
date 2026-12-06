@@ -288,14 +288,13 @@ def test_dynamic_hx_uses_current_wall_and_selected_flow(cls):
 
 @pytest.mark.parametrize("cls", [GroundSourceHeatPump, GroundSourceHeatPumpBoiler])
 def test_speed_limit_is_distinct_from_hx_limit(cls):
-    # The space-conditioning unit meets a request below its minimum-speed duty
-    # by cycling, in the coupled solver too (tests/test_gshp_coupled_cycling.py);
-    # the solver's own failure is what it reports without the cycling model.
-    extra = {"Cd_cycling": None} if cls is GroundSourceHeatPump else {}
-    row = _run(_model(cls, rps_min=100, rps_max=150, **extra))
-    assert not row["converged"]
-    assert row["failure_reason"] == "compressor_min_speed"
+    # A request below the minimum-speed duty is the unit off in every family,
+    # in the coupled solver too (tmhp.min_capacity), with that duty named.
+    row = _run(_model(cls, rps_min=100, rps_max=150))
+    assert not row["converged"] and not row["hp_is_on"]
+    assert row["failure_reason"] == "compressor_min_speed" and row["capacity_clamped"] == "min"
     assert math.isnan(row["cop_sys [-]"])
+    assert row["Q_min [W]"] > 0.0
 
 
 @pytest.mark.parametrize("cls", [GroundSourceHeatPump, GroundSourceHeatPumpBoiler])

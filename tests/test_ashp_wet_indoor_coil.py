@@ -31,6 +31,7 @@ import numpy as np
 import pytest
 from CoolProp.HumidAirProp import HAPropsSI
 
+from tests._min_capacity import solve_running
 from tmhp import AirSourceHeatPump
 from tmhp.air_properties import air_density
 from tmhp.constants import c_a
@@ -207,10 +208,12 @@ def test_a_coil_that_never_reaches_the_dew_point_gives_the_dry_numbers_exactly(h
 
 
 def test_a_part_load_coil_above_the_dew_point_is_dry_at_ordinary_humidity(hp):
-    # 1.2 kW: the coil runs near 22 °C, above the 12.3 °C dew point of 27 °C / 40 %.
+    # 1.2 kW is below the smallest continuous duty: the floor machine, whose coil runs
+    # well above the 12.3 °C dew point of 27 °C / 40 %.
     request = dict(Q_r_iu=1200.0, T0=35.0, T_a_room=27.0, verbose=False)
-    reference = hp.analyze_steady(**request)
-    row = hp.analyze_steady(**request, RH_room=0.4)
+    reference = solve_running(hp, **request)
+    row = solve_running(hp, **request, RH_room=0.4)
+    assert row["Q_ref_iu [W]"] == pytest.approx(reference["Q_ref_iu [W]"], rel=1e-9)
     dew_point = float(HAPropsSI("D", "T", 300.15, "P", 101325.0, "R", 0.4)) - 273.15
     assert row["T_ref_evap_sat [°C]"] > dew_point + 2.0
     for key in ("E_tot [W]", "E_cmp [W]", "T_ref_evap_sat [°C]", "T_iu_a_out [°C]", "dV_iu_a [m3/s]", "cop_sys [-]"):
@@ -439,43 +442,31 @@ def test_dynamic_run_checks_the_room_humidity_schedule(hp):
 
 
 # ---------------------------------------------------------------------------
-# Cycling and frost means keep the balances
+# The floor machine and frost means keep the balances
 # ---------------------------------------------------------------------------
 
 
-def test_cycling_mean_of_a_wet_coil_keeps_the_balances(hp):
+def test_a_wet_coil_below_the_range_is_off_and_its_floor_machine_keeps_the_balances(hp):
     # 95 % at 27 °C: dew point 26.1 °C, so even the minimum-speed coil is wet.
     request = dict(Q_r_iu=150.0, T0=35.0, T_a_room=27.0, RH_room=0.95, verbose=False)
-    row = hp.analyze_steady(**request)
-    assert row["capacity_clamped"] == "min" and 0.0 < row["runtime_fraction [-]"] < 1.0
-    assert row["Q_ref_iu [W]"] == pytest.approx(150.0, rel=1e-9)
+    off = hp.analyze_steady(**request)
+    # 150 W is below the smallest continuous duty: the unit off (tmhp.min_capacity), nothing condensed.
+    assert off["failure_reason"] == "compressor_min_speed" and off["capacity_clamped"] == "min"
+    assert off["Q_ref_iu [W]"] == 0.0 and off["Q_unmet [W]"] == pytest.approx(150.0)
+    assert off["m_dot_iu_condensate [kg/s]"] == 0.0 or math.isnan(off["m_dot_iu_condensate [kg/s]"])
+    row = solve_running(hp, **request)
+    assert row["Q_ref_iu [W]"] == pytest.approx(1.001 * off["Q_min [W]"], rel=1e-6)
     assert row["Q_iu_latent [W]"] > 0.0 and row["SHR_iu [-]"] < 1.0
     assert row["Q_iu_sensible [W]"] + row["Q_iu_latent [W]"] == pytest.approx(row["Q_ref_iu [W]"], rel=COIL_TOL)
     T_e = row["T_ref_evap_sat [°C]"] + 273.15
     h_fg = CP.PropsSI("H", "T", T_e, "Q", 1, "Water") - CP.PropsSI("H", "T", T_e, "Q", 0, "Water")
     assert row["Q_iu_latent [W]"] == pytest.approx(row["m_dot_iu_condensate [kg/s]"] * h_fg, rel=1e-9)
-    # Mean flows of the cycling period: the mean air mass flow times the running machine's humidity drop.
     m_dot_air = air_density(27.0) * row["dV_iu_a [m3/s]"]
     drop = row["w_iu_a_in [kg/kg]"] - row["w_iu_a_out [kg/kg]"]
     assert row["m_dot_iu_condensate [kg/s]"] == pytest.approx(m_dot_air * drop, rel=1e-9)
     assert row["Q_room_sensible [W]"] == pytest.approx(row["Q_iu_sensible [W]"] - row["E_iu_fan [W]"], rel=1e-12)
     room_total = row["Q_room_sensible [W]"] + row["Q_iu_latent [W]"]
     assert row["cop_sys [-]"] == pytest.approx(room_total / row["E_tot [W]"], rel=1e-9)
-    # The mean of the running machine's rates: its total coil heat is Q_min, and the split is its own.
-    ratio = row["capacity_ratio [-]"]
-    assert row["Q_iu_sensible [W]"] + row["Q_iu_latent [W]"] == pytest.approx(ratio * row["Q_min [W]"], rel=COIL_TOL)
-    # The machine that runs without the cycling mean is at its minimum speed as well, with nearly the
-    # same sensible share and, scaled, nearly the same rates. Not the same: the search weighs the
-    # cycling cost, its fans settle elsewhere (an evaporator 0.45 K colder here), and the capacity at
-    # the minimum speed moves with the evaporating temperature -- 1 939 W in the cycling row, 1 986 W
-    # without the mean, shares 3 % apart. (The dry coil's two differ the same way: 0.1 % at this
-    # condition, 17 % at 15 °C outdoor.)
-    running = _quiet(AirSourceHeatPump, Cd_cycling=None).analyze_steady(**request)
-    assert running["capacity_clamped"] == "min" and running["Q_ref_iu [W]"] > 150.0
-    assert running["Q_ref_iu [W]"] == pytest.approx(row["Q_min [W]"], rel=5e-2)
-    assert row["SHR_iu [-]"] == pytest.approx(running["SHR_iu [-]"], rel=5e-2)
-    for key in ("Q_iu_sensible [W]", "Q_iu_latent [W]", "m_dot_iu_condensate [kg/s]"):
-        assert row[key] / 150.0 == pytest.approx(running[key] / running["Q_ref_iu [W]"], rel=5e-2), key
 
 
 def test_frost_mean_keeps_the_room_side_balance(hp):
@@ -553,7 +544,8 @@ def test_coil_line_that_crosses_the_saturation_curve_ends_on_it():
 @pytest.mark.parametrize("load", [150.0, 1500.0, 4000.0, 20000.0])
 @pytest.mark.parametrize("humidity", [0.5, 0.8, 0.9, 0.95, 1.0])
 def test_supply_air_is_never_beyond_saturation(hp, load, humidity):
-    row = hp.analyze_steady(Q_r_iu=load, T0=35.0, T_a_room=27.0, RH_room=humidity, verbose=False, postprocess=False)
+    # A load below the smallest continuous duty is read at that duty (the floor machine).
+    row = solve_running(hp, Q_r_iu=load, T0=35.0, T_a_room=27.0, RH_room=humidity, verbose=False, postprocess=False)
     assert row["failure_reason"] == "none"
     limit = saturation_humidity_ratio(row["T_iu_a_mid [°C]"])
     assert row["w_iu_a_out [kg/kg]"] <= limit * (1.0 + 1e-9), (row["w_iu_a_out [kg/kg]"], limit)

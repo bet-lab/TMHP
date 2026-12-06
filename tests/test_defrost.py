@@ -507,29 +507,25 @@ def test_dynamic_run_takes_a_humidity_schedule(hp):
         hp.analyze_dynamic(**kwargs, RH_out_schedule=[0.84, 0.84])
 
 
-def test_a_cycling_unit_pays_the_defrost_loss_only_while_it_runs(hp):
-    """Below the minimum continuous capacity the defrost heat loss follows the runtime.
+def test_a_request_below_the_range_pays_no_defrost_loss(hp):
+    """Below the smallest continuous duty the unit is off: no heat, no power, no defrost loss.
 
-    The reverse-cycle loss was the continuous-operation figure (20 W for this
-    machine at 2 °C) whatever the runtime, so a 1 W request still drew 6.4 W
-    (COP 0.16). It is now that figure times the runtime fraction: power falls
-    to zero with the request and the COP tends to a finite limit.
+    The reverse-cycle loss used to be the continuous-operation figure (20 W for
+    this machine at 2 °C) whatever was delivered, so a 1 W request drew 6.4 W
+    (COP 0.16); later it followed the run time of an on/off mean. A request
+    below the bottom of the range is not run at all (tmhp.min_capacity).
     """
     full = hp.analyze_steady(Q_r_iu=-3000.0, T0=2.0, T_a_room=20.0, verbose=False)
     assert full["capacity_clamped"] is None
-    q_continuous = full["Q_defrost [W]"]
-    assert q_continuous > 10.0
+    assert full["Q_defrost [W]"] > 10.0
     rows = {q: hp.analyze_steady(Q_r_iu=-q, T0=2.0, T_a_room=20.0, verbose=False) for q in (400.0, 100.0, 10.0, 1.0)}
     for q, r in rows.items():
-        assert r["failure_reason"] == "none" and r["capacity_clamped"] == "min"
-        assert r["Q_ref_iu [W]"] == pytest.approx(q, rel=1e-6)
-        assert r["Q_defrost [W]"] == pytest.approx(q_continuous * r["runtime_fraction [-]"], rel=1e-6)
-        assert r["Q_defrost [W]"] < q_continuous
-    # power follows the request down ...
-    assert rows[1.0]["E_tot [W]"] < 0.02 * rows[100.0]["E_tot [W]"]
-    # ... and the COP settles instead of collapsing (it was 0.16 at 1 W)
-    assert rows[1.0]["cop_sys [-]"] == pytest.approx(rows[10.0]["cop_sys [-]"], rel=0.01)
-    assert rows[1.0]["cop_sys [-]"] > 2.5
+        assert r["failure_reason"] == "compressor_min_speed" and r["capacity_clamped"] == "min"
+        assert r["Q_ref_iu [W]"] == 0.0 and r["Q_unmet [W]"] == pytest.approx(q, rel=1e-12)
+        assert r["Q_defrost [W]"] == 0.0 and r["E_tot [W]"] == 0.0 and r["E_defrost [W]"] == 0.0
+        assert math.isnan(r["cop_sys [-]"])
+    # One bottom of the range for every request below it.
+    assert len({round(r["Q_min [W]"], 6) for r in rows.values()}) == 1
 
 
 def test_return_format_is_honoured_on_a_frosted_point(hp):

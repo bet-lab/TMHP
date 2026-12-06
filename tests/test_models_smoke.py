@@ -380,7 +380,9 @@ def test_wshpb_pr_floor_clamp_keeps_cycle():
     # Low-lift heating (source close to tank) with the lift guard relaxed so PR
     # becomes the binding constraint. A raised floor forces the clamp; the cycle
     # must still converge (continuous low-lift transition, not rejection). A
-    # small compressor keeps the speed search inside [rps_min, rps_max].
+    # small compressor keeps the speed search inside [rps_min, rps_max]; the
+    # request is its nameplate, above the smallest continuous duty there
+    # (6.9 kW: a smaller request is the unit off, tmhp.min_capacity).
     wshpb = WaterSourceHeatPumpBoiler(
         ref="R410A",
         V_cmp_ref=5e-5,
@@ -389,7 +391,7 @@ def test_wshpb_pr_floor_clamp_keeps_cycle():
         PR_cycle_min=2.2,
         PR_cycle_max=10.0,
     )
-    result = wshpb.analyze_steady(T_tank_w=28.0, T_source=22.0, Q_ref_tank=6000.0, T0=15.0)
+    result = wshpb.analyze_steady(T_tank_w=28.0, T_source=22.0, Q_ref_tank=8000.0, T0=15.0)
     assert result["converged"] is True
     assert result["failure_reason"] == "none"
     assert wshpb._last_pr_event is not None

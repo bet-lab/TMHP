@@ -51,10 +51,10 @@ def test_issue_104_example_constructs_and_solves():
     # default reference of a 4 kW unit when it was filed).
     fixed = dict(dV_iu_fan_a_rated=0.80, dV_iu_fan_a_min=0.80, dV_iu_fan_a_max=0.80)
     # 2.5 kW is just below this unit's minimum-speed duty: read the running
-    # machine (``Cd_cycling=None``), whose airflow is the fixed one.
-    hp = GroundSourceHeatPump(ref="R32", R_b=0.2, t_max_s=3600, Cd_cycling=None, **fixed)
+    # machine at that duty (``Q_min [W]`` of the off row), whose airflow is the fixed one.
+    hp = GroundSourceHeatPump(ref="R32", R_b=0.2, t_max_s=3600, **fixed)
     assert hp.dV_iu_fan_a_min == hp.dV_iu_fan_a_max == 0.80
-    out = hp.analyze_steady(Q_r_iu=-2500, T0=7, T_a_room=20)
+    out = _run(hp, Q_r_iu=-2500, T0=7, T_a_room=20)
     assert out["converged"] and out["failure_reason"] == "none"
     assert out["dV_iu_a [m3/s]"] == pytest.approx(0.80)
 
@@ -168,20 +168,27 @@ FLOW_GSHP = 0.5
 EPS = 5e-4  # +/- 0.05 % around the fixed flow
 
 
-# These tests read the airflow and fan power of the running machine, so the
-# models are built with ``Cd_cycling=None``: a request below the minimum-speed
-# duty then returns the continuous point, not the mean over the on/off cycling
-# period (whose airflow and powers are the running ones times the capacity
-# ratio or the power fraction; ``tests/test_gshp_cycling.py`` and
-# ``tests/test_boiler_steady_cycling.py``).
+# These tests read the airflow and fan power of the running machine. A request
+# below the minimum-speed duty is the unit off (``tmhp.min_capacity``), so it is
+# read at that duty: the off row's ``Q_min [W]`` (``_run``).
 
 
 def _ashpb(**fan):
-    return AirSourceHeatPumpBoiler(Cd_cycling=None, **fan)
+    return AirSourceHeatPumpBoiler(**fan)
 
 
 def _gshp(**fan):
-    return GroundSourceHeatPump(R_b=0.2, t_max_s=3600, Cd_cycling=None, **fan)
+    return GroundSourceHeatPump(R_b=0.2, t_max_s=3600, **fan)
+
+
+def _run(model, **call):
+    """``analyze_steady``, or the running machine at the smallest continuous duty where the request is below it."""
+    out = model.analyze_steady(**call)
+    if out["failure_reason"] == "compressor_min_speed":
+        duty = "Q_ref_tank" if "Q_ref_tank" in call else "Q_r_iu"
+        call = {**call, duty: math.copysign(1.001 * out["Q_min [W]"], call[duty])}
+        out = model.analyze_steady(**call)
+    return out
 
 
 def _assert_same_state(a, b):
@@ -200,8 +207,8 @@ def _fixed_and_narrow(make, prefix, flow):
 @pytest.mark.parametrize("Q", [1000.0, 2000.0, 5000.0, 8000.0])
 def test_ashpb_dhw_at_a_fixed_outdoor_fan(Q):
     fixed, narrow = _fixed_and_narrow(_ashpb, "dV_fan_a", FLOW_ASHPB)
-    a = fixed.analyze_steady(T_tank_w=40.0, T0=7.0, Q_ref_tank=Q)
-    b = narrow.analyze_steady(T_tank_w=40.0, T0=7.0, Q_ref_tank=Q)
+    a = _run(fixed, T_tank_w=40.0, T0=7.0, Q_ref_tank=Q)
+    b = _run(narrow, T_tank_w=40.0, T0=7.0, Q_ref_tank=Q)
     assert a["converged"] and a["failure_reason"] == "none" and b["converged"]
     assert a["dV_ou_a [m3/s]"] == pytest.approx(FLOW_ASHPB)
     assert a["ou_fan_flow_min_limit"] and a["ou_fan_flow_max_limit"]
@@ -216,8 +223,8 @@ def test_ashpb_dhw_at_a_fixed_outdoor_fan(Q):
 )
 def test_gshp_heating_and_cooling_at_a_fixed_indoor_fan(Q, T0, T_room):
     fixed, narrow = _fixed_and_narrow(_gshp, "dV_iu_fan_a", FLOW_GSHP)
-    a = fixed.analyze_steady(Q_r_iu=Q, T0=T0, T_a_room=T_room)
-    b = narrow.analyze_steady(Q_r_iu=Q, T0=T0, T_a_room=T_room)
+    a = _run(fixed, Q_r_iu=Q, T0=T0, T_a_room=T_room)
+    b = _run(narrow, Q_r_iu=Q, T0=T0, T_a_room=T_room)
     assert a["converged"] and a["failure_reason"] == "none" and b["converged"]
     assert a["dV_iu_a [m3/s]"] == pytest.approx(FLOW_GSHP)
     assert a["iu_fan_flow_min_limit"] and a["iu_fan_flow_max_limit"]
@@ -234,12 +241,15 @@ def test_gshp_fixed_fan_delivers_the_requested_duty_exactly_below_the_compressor
 
 @pytest.mark.earlier_defaults  # tests/conftest.py
 def test_fixed_fan_cannot_turn_down_but_the_approach_absorbs_a_small_duty():
-    # A variable fan reports the minimum-capacity clamp for a tiny request; the
-    # fixed fan reaches the same compressor floor through a smaller approach.
+    # A variable fan reports the bottom of the range for a tiny request; the
+    # fixed fan reaches the same compressor floor through a smaller approach:
+    # the request is below its smallest continuous duty, and the unit is off.
     fixed = _gshp(dV_iu_fan_a_rated=FLOW_GSHP, dV_iu_fan_a_min=FLOW_GSHP, dV_iu_fan_a_max=FLOW_GSHP)
     out = fixed.analyze_steady(Q_r_iu=-100.0, T0=7.0, T_a_room=20.0)
-    assert out["converged"] and out["capacity_clamped"] == "min"
-    assert out["Q_ref_iu [W]"] > 100.0
+    assert out["failure_reason"] == "compressor_min_speed" and out["capacity_clamped"] == "min"
+    assert out["Q_min [W]"] > 100.0 and out["Q_unmet [W]"] == pytest.approx(100.0)
+    floor = _run(fixed, Q_r_iu=-100.0, T0=7.0, T_a_room=20.0)
+    assert floor["converged"] and floor["dV_iu_a [m3/s]"] == pytest.approx(FLOW_GSHP)
 
 
 @pytest.mark.earlier_defaults  # tests/conftest.py
@@ -310,8 +320,11 @@ def test_gshp_dynamic_24h_with_a_fixed_indoor_fan():
         T_a_room_schedule=np.full(n, 20.0),
     )
     assert len(df) == n
-    assert df["converged"].all() and (df["failure_reason"] == "none").all()
-    assert np.allclose(df["dV_iu_a [m3/s]"], 0.5)
+    # A step below the smallest continuous duty is off (tmhp.min_capacity); every other runs at the fixed flow.
+    on = df["failure_reason"] == "none"
+    assert (df.loc[~on, "failure_reason"] == "compressor_min_speed").all()
+    assert on.iloc[:12].all() and df.loc[on, "converged"].all()
+    assert np.allclose(df.loc[on, "dV_iu_a [m3/s]"], 0.5)
 
 
 # ── AirSourceHeatPump ─────────────────────────────────────────────────────

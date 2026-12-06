@@ -95,20 +95,24 @@ def test_ashp_table_of_the_system_cop_by_load(ashp_page: str, ashp: AirSourceHea
         "3 kW (:math:`r = 1` at each)": (ashp, 3000.0),
         "2 kW": (ashp, 2000.0),
         "2 kW, ``load_weighted=False``": (rated_load_form, 2000.0),
-        "1 kW (cycling at the minimum speed at 2 and 0 °C)": (ashp, 1000.0),
+        "1 kW": (ashp, 1000.0),
     }
     assert list(rows)[1:] == list(cases)
     assert ashp.hp_capacity == 4000.0  # "The default 4 kW unit against a 20 °C room"
     for label, (model, request) in cases.items():
         for cell, T0 in zip(rows[label], outdoor, strict=True):
             row = model.analyze_steady(Q_r_iu=-request, T0=T0, T_a_room=20.0, return_dict=True)
+            if label == "1 kW" and T0 >= 0.0:
+                # Below the bottom of the range there (the floor machine's frosted mean): the unit off.
+                assert row["failure_reason"] == "compressor_min_speed" and row["Q_unmet [W]"] == 1000.0
+                assert cell == "off"
+                assert f"{round(row['Q_min [W]']):,}".replace(",", " ") in ashp_page
+                continue
             assert row["failure_reason"] == "none" and row["Q_unmet [W]"] == 0.0
             _quotes(cell, row["cop_sys [-]"], f"ashp.rst, COP by load, {label} at {T0} °C")
             ratio = DefrostModel.load_ratio(row["Q_ref_iu_frost_free [W]"], model.hp_capacity, T0)
             if label.startswith("3 kW"):
                 assert ratio == 1.0
-            if label.startswith("1 kW"):
-                assert (row["capacity_clamped"] == "min") is (T0 >= 0.0)
 
 
 def test_ashp_step_of_the_energyplus_switch(ashp_page: str, ashp: AirSourceHeatPump) -> None:

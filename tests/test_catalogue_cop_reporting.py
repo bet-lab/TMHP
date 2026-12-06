@@ -43,8 +43,6 @@ def test_catalogue_power_uses_actual_electrical_input(monkeypatch, capacity_mode
         (None, 3000.0, "none", True),
         ("max", 2990.0, "none", True),  # within 1 % of the published duty
         ("max", 2900.0, "capacity_short", False),
-        # The request met as the mean of on/off cycling: the duty matches, the quantity does not.
-        ("min", 3000.0, "cycling_mean", False),
     ],
 )
 def test_a_row_that_is_not_the_catalogue_operating_point_is_not_scored(

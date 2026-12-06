@@ -16,6 +16,7 @@ import atexit
 import os
 import random
 import re
+import warnings
 from types import SimpleNamespace
 
 import pytest
@@ -721,7 +722,11 @@ def test_surrogate_adds_fan_when_result_has_no_e_tot(monkeypatch):
 
 
 def test_surrogate_does_not_deliver_more_heat_than_requested(monkeypatch):
-    """Minimum-speed clamp: the cycle gives 6 kW, EnergyPlus asked for 1.5 kW -> cycling average."""
+    """A (stubbed) row that delivers more than the request: the loop gets the request, metered for its share.
+
+    The model itself no longer returns such a row below its smallest continuous
+    duty (it returns the off row, ``tmhp.min_capacity``); the cap stays a guard.
+    """
     from tmhp.integrations.energyplus_plugin import LOOP_DESIGN_VDOT, RHO_WATER
 
     res = {
@@ -767,12 +772,13 @@ def test_surrogate_metered_power_and_loop_heat_share_one_operating_state(monkeyp
         assert ex.globals[9] / q_loop == pytest.approx(2000.0 / 6000.0)
 
 
-def test_surrogate_with_real_model_at_minimum_speed_clamp(monkeypatch):
-    """Real ASHPB at a clamped point: loop heat = request, metered power includes the fan.
+def test_surrogate_with_real_model_below_the_smallest_continuous_duty(monkeypatch):
+    """Real ASHPB asked for less than its smallest continuous duty: no heat to the loop, nothing metered.
 
-    ``analyze_steady`` reports such a point as the mean over the on/off
-    cycling period (heat = request, electrical input with the EN 14825
-    degradation), and the plugin meters that row as it is.
+    ``analyze_steady`` returns the off row (``failure_reason == "compressor_min_speed"``,
+    ``tmhp.min_capacity``); the plugin hands EnergyPlus the inlet temperature back and
+    meters nothing, and the tally names the reason. EnergyPlus's own thermostat is the
+    only on/off control (#269).
     """
     from tmhp.integrations.energyplus_plugin import TmhpPlantSurrogate
 
@@ -783,21 +789,46 @@ def test_surrogate_with_real_model_at_minimum_speed_clamp(monkeypatch):
     plant.h = _surrogate_handles()
     plant.api = _FakeApi({1: 30.0, 2: 3.0, 3: CP_WATER, 4: 1500.0, 7: 7.0})
     full = plant.hp.analyze_steady(T_tank_w=30.0, T0=7.0, Q_ref_tank=1500.0, m_dot_w=3.0)
-    assert full["capacity_clamped"] == "min" and full["Q_min [W]"] > 1500.0  # scenario precondition
-    assert full["Q_ref_tank [W]"] == pytest.approx(1500.0)
-    assert full["E_ou_fan [W]"] > 0.0
+    assert full["failure_reason"] == "compressor_min_speed" and full["Q_min [W]"] > 1500.0  # scenario precondition
 
     assert plant.on_user_defined_component_model(object()) == 0
 
     ex = plant.api.exchange
-    q_loop = 3.0 * CP_WATER * (ex.actuators[5] - 30.0)
-    assert q_loop == pytest.approx(1500.0)
-    assert ex.globals[9] == pytest.approx(full["E_tot [W]"])
-    assert ex.globals[9] > full["E_cmp [W]"]
-    # More than the running machine's input for the share of the time it runs:
-    # the row carries the cycling degradation.
-    running_input = (full["E_tot [W]"] - full["E_cycling_loss [W]"]) / full["capacity_ratio [-]"]
-    assert ex.globals[9] > running_input * 1500.0 / full["Q_min [W]"]
+    assert ex.actuators[5] == pytest.approx(30.0)  # outlet = inlet: no heat
+    assert ex.globals[9] == 0.0 and ex.globals[8] == 0.0
+    assert plant._reasons == {"compressor_min_speed": 1}
+
+
+def test_issue_269_maintenance_requests_meter_no_cycling_loss():
+    """#269: a tank held at its set point asks for tens to hundreds of watts.
+
+    The 9 kW R32 machine of the issue (42 cm3/rev, 69.2 m3/min outdoors) at a
+    59.9 °C inlet, 0.6 kg/s and 1 °C outdoors: a request below its smallest
+    continuous duty is not run (no heat, no power), where the cycling mean
+    metered 170 W for 40 W (COP 0.24). A request at or above that duty runs
+    continuously, metered at the row's own COP.
+    """
+    from tmhp.integrations.energyplus_plugin import _ashpb_model_kwargs, delivered_heat_and_power
+
+    T_IN, T0, M_DOT = 59.9, 1.0, 0.6
+    kw = _ashpb_model_kwargs(ref="R32", hp_capacity=9000.0)
+    kw.update(V_cmp_ref=42.0e-6, dV_fan_a_rated=69.2 / 60.0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        hp = AirSourceHeatPumpBoiler(**kw)
+        q_min = None
+        for q in (40.0, 100.0, 300.0, 1000.0):
+            res = hp.analyze_steady(T_tank_w=T_IN, T0=T0, Q_ref_tank=q, m_dot_w=M_DOT)
+            assert res["failure_reason"] == "compressor_min_speed"
+            assert delivered_heat_and_power(res, q_request=q, t_in=T_IN, m_dot=M_DOT, cp=CP_WATER) == (0.0, 0.0)
+            q_min = res["Q_min [W]"]
+        assert q_min is not None and q_min > 1000.0
+        q = 1.01 * q_min
+        res = hp.analyze_steady(T_tank_w=T_IN, T0=T0, Q_ref_tank=q, m_dot_w=M_DOT)
+    assert res["failure_reason"] == "none"
+    q_loop, e_meter = delivered_heat_and_power(res, q_request=q, t_in=T_IN, m_dot=M_DOT, cp=CP_WATER)
+    assert q_loop == pytest.approx(q, rel=1e-9)
+    assert q_loop / e_meter == pytest.approx(res["Q_ref_tank [W]"] / res["E_tot [W]"], rel=1e-12)
 
 
 def test_plugin_classes_when_energyplus_available():

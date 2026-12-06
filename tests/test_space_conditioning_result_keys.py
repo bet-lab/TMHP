@@ -47,7 +47,7 @@ def ashp_rows(ashp):
     steady = dict(verbose=False, postprocess=False)
     return {
         "running": ashp.analyze_steady(Q_r_iu=-2500.0, T0=7.0, T_a_room=20.0, **steady),
-        "cycling": ashp.analyze_steady(Q_r_iu=-200.0, T0=7.0, T_a_room=20.0, **steady),
+        "below range": ashp.analyze_steady(Q_r_iu=-200.0, T0=7.0, T_a_room=20.0, **steady),
         "ceiling": ashp.analyze_steady(Q_r_iu=-20000.0, T0=-7.0, T_a_room=20.0, **steady),
         "frosting": ashp.analyze_steady(Q_r_iu=-2500.0, T0=0.0, T_a_room=20.0, **steady),
         "cooling": ashp.analyze_steady(Q_r_iu=2500.0, T0=35.0, T_a_room=27.0, **steady),
@@ -65,7 +65,7 @@ def gshp_rows(gshp):
     return {
         "running": gshp.analyze_steady(Q_r_iu=-2500.0, **wall),
         "no wall given": gshp.analyze_steady(Q_r_iu=-2500.0, T0=0.0, T_a_room=20.0),
-        "cycling": gshp.analyze_steady(Q_r_iu=-200.0, **wall),
+        "below range": gshp.analyze_steady(Q_r_iu=-200.0, **wall),
         "ceiling": gshp.analyze_steady(Q_r_iu=-20000.0, **wall),
         "freeze-limited": _quiet(water.analyze_steady, Q_r_iu=-4000.0, T0=0.0, T_a_room=20.0, T_bhe_wall=7.0),
         "freeze-off": _quiet(water.analyze_steady, Q_r_iu=-4000.0, T0=0.0, T_a_room=20.0, T_bhe_wall=2.0),
@@ -85,13 +85,13 @@ def _same_keys(rows):
 
 
 def test_ashp_steady_rows_have_the_same_keys(ashp_rows):
-    assert ashp_rows["ceiling"]["capacity_clamped"] == "max" and ashp_rows["cycling"]["capacity_clamped"] == "min"
+    assert ashp_rows["ceiling"]["capacity_clamped"] == "max" and ashp_rows["below range"]["capacity_clamped"] == "min"
     assert ashp_rows["failed"]["failure_reason"] != "none" and not ashp_rows["off"]["hp_is_on"]
     _same_keys(ashp_rows)
 
 
 def test_gshp_steady_rows_have_the_same_keys(gshp_rows):
-    assert gshp_rows["ceiling"]["capacity_clamped"] == "max" and gshp_rows["cycling"]["capacity_clamped"] == "min"
+    assert gshp_rows["ceiling"]["capacity_clamped"] == "max" and gshp_rows["below range"]["capacity_clamped"] == "min"
     assert gshp_rows["freeze-limited"]["capacity_binding"] == "source_fluid_freezing"
     assert gshp_rows["freeze-off"]["failure_reason"] == "source_fluid_freezing"
     assert gshp_rows["failed"]["failure_reason"] not in ("none", "source_fluid_freezing")
@@ -101,9 +101,15 @@ def test_gshp_steady_rows_have_the_same_keys(gshp_rows):
 @pytest.mark.parametrize("family", ["ashp", "gshp"])
 def test_keys_that_do_not_apply_are_none_or_nan(family, ashp_rows, gshp_rows):
     rows = ashp_rows if family == "ashp" else gshp_rows
-    for name in ("running", "cycling", "cooling", "off", "failed"):
+    for name in ("running", "cooling", "off", "failed"):
         assert rows[name]["capacity_binding"] is None, name
         assert math.isnan(rows[name]["Q_max [W]"]), name
+        assert math.isnan(rows[name]["Q_min [W]"]), name
+    # Below the smallest continuous duty: the off row, which names the speed floor.
+    below = rows["below range"]
+    assert below["failure_reason"] == "compressor_min_speed" and not below["hp_is_on"]
+    assert below["capacity_binding"] == "compressor" and math.isnan(below["Q_max [W]"])
+    assert below["Q_min [W]"] > 200.0 and below["Q_unmet [W]"] == pytest.approx(200.0)
     ceiling = rows["ceiling"]
     assert ceiling["capacity_binding"] is not None and ceiling["Q_max [W]"] == pytest.approx(ceiling["Q_ref_iu [W]"])
 
@@ -136,14 +142,15 @@ def test_dynamic_frames_have_the_same_columns_whatever_the_run_does(family, ashp
         label: _quiet(model.analyze_dynamic, STEPS * DT, DT, np.array(load), T0, np.full(STEPS, 20.0))
         for label, load in {
             "running": [-2500.0] * STEPS,
-            "ceiling, cycling and off": [-20000.0, -300.0, 0.0],
+            "ceiling, below range and off": [-20000.0, -300.0, 0.0],
             "off": [0.0] * STEPS,
         }.items()
     }
-    mixed = frames["ceiling, cycling and off"]
+    mixed = frames["ceiling, below range and off"]
     assert list(mixed["capacity_clamped"].fillna("none")) == ["max", "min", "none"]
     # In a frame a name that does not apply reads as missing (pandas shows ``None`` in a text column as NaN).
-    assert isinstance(mixed["capacity_binding"].iloc[0], str) and mixed["capacity_binding"].iloc[1:].isna().all()
+    assert isinstance(mixed["capacity_binding"].iloc[0], str) and mixed["capacity_binding"].iloc[1] == "compressor"
+    assert pd.isna(mixed["capacity_binding"].iloc[2])
     assert np.isnan(mixed["Q_max [W]"].iloc[1:]).all() and mixed["Q_max [W]"].iloc[0] > 0.0
     columns = list(frames["running"].columns)
     for label, frame in frames.items():

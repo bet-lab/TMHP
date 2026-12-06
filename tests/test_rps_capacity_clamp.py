@@ -113,20 +113,19 @@ def test_default_speed_floor_is_15_rps(hp):
     assert hp.rps_max == 120.0
 
 
-def test_duty_below_minimum_capacity_returns_that_minimum(hp):
-    """Previously this reported hx_not_converged and callers discarded the row."""
+def test_duty_below_minimum_capacity_reports_that_minimum(hp):
+    """Previously this reported hx_not_converged and callers discarded the row.
+
+    The machine's floor is well above the request: the unit is off for it
+    (tmhp.min_capacity), and the row says so and names the floor.
+    """
     tiny = hp.analyze_steady(T_tank_w=54.0, T0=7.0, Q_ref_tank=50.0, m_dot_w=0.5)
 
-    assert tiny["converged"] is True
-    assert tiny["failure_reason"] == "none"
-    assert tiny["capacity_clamped"] == CAPACITY_CLAMPED_MIN
+    assert tiny["failure_reason"] == "compressor_min_speed"
+    assert tiny["capacity_clamped"] == CAPACITY_CLAMPED_MIN and tiny["capacity_binding"] == "compressor"
     assert tiny["Q_request [W]"] == pytest.approx(50.0)
-    # The machine's floor is well above the request: it cycles at that floor,
-    # and the row is the mean over the cycling period (tmhp.cycling).
     assert tiny["Q_min [W]"] > 1000.0
-    assert tiny["Q_ref_tank [W]"] == pytest.approx(50.0, rel=1e-12)
-    assert 0.0 < tiny["runtime_fraction [-]"] < 0.05
-    assert tiny["E_cmp [W]"] > 0.0
+    assert tiny["Q_ref_tank [W]"] == 0.0 and tiny["E_cmp [W]"] == 0.0 and not tiny["hp_is_on"]
 
 
 def test_duty_inside_the_band_is_met_and_not_flagged(hp):
@@ -138,22 +137,28 @@ def test_duty_inside_the_band_is_met_and_not_flagged(hp):
     assert served["Q_ref_tank [W]"] == pytest.approx(14000.0, rel=1e-6)
 
 
-def test_any_request_below_the_floor_runs_at_the_floor_speed(hp):
+def test_any_request_below_the_floor_lands_on_the_floor_speed(hp):
     """Requests under the floor all land on rps_min, whatever the shortfall.
 
     The floor duty (``Q_min [W]``) still shifts marginally between them
     because the condensing approach is set from the *requested* duty before
-    the speed search; the operating speed is the invariant. The delivered
-    heat is the request in both: the rows are means over the cycling period.
+    the speed search; the operating speed is the invariant. The undecorated
+    solve is the running floor machine; ``analyze_steady`` answers both
+    requests with the unit off and that machine's duty.
     """
-    a = hp.analyze_steady(T_tank_w=54.0, T0=7.0, Q_ref_tank=50.0, m_dot_w=0.5)
-    b = hp.analyze_steady(T_tank_w=54.0, T0=7.0, Q_ref_tank=200.0, m_dot_w=0.5)
+    solve = AirSourceHeatPumpBoiler.analyze_steady.__wrapped__
+    a = solve(hp, T_tank_w=54.0, T0=7.0, Q_ref_tank=50.0, m_dot_w=0.5)
+    b = solve(hp, T_tank_w=54.0, T0=7.0, Q_ref_tank=200.0, m_dot_w=0.5)
 
     assert a["capacity_clamped"] == b["capacity_clamped"] == CAPACITY_CLAMPED_MIN
     assert a["cmp_rpm [rpm]"] == pytest.approx(60.0 * hp.rps_min, rel=1e-9)
     assert b["cmp_rpm [rpm]"] == pytest.approx(60.0 * hp.rps_min, rel=1e-9)
-    assert a["Q_min [W]"] == pytest.approx(b["Q_min [W]"], rel=1e-3)
-    assert (a["Q_ref_tank [W]"], b["Q_ref_tank [W]"]) == pytest.approx((50.0, 200.0), rel=1e-12)
+    assert a["Q_ref_tank [W]"] == pytest.approx(b["Q_ref_tank [W]"], rel=1e-3)
+    off_a = hp.analyze_steady(T_tank_w=54.0, T0=7.0, Q_ref_tank=50.0, m_dot_w=0.5)
+    off_b = hp.analyze_steady(T_tank_w=54.0, T0=7.0, Q_ref_tank=200.0, m_dot_w=0.5)
+    assert off_a["failure_reason"] == off_b["failure_reason"] == "compressor_min_speed"
+    assert off_a["Q_min [W]"] == pytest.approx(a["Q_ref_tank [W]"], rel=1e-9)
+    assert off_b["Q_min [W]"] == pytest.approx(b["Q_ref_tank [W]"], rel=1e-9)
 
 
 def test_a_low_speed_floor_builds_with_the_default_maps():

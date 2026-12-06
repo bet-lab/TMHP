@@ -13,6 +13,7 @@ passes, and the same user passes the room humidity. With ``RH_room``:
 
 from __future__ import annotations
 
+import math
 import warnings
 
 import pytest
@@ -95,29 +96,27 @@ def indoor_held(default):
     return _build(dV_iu_fan_a_min=flow, dV_iu_fan_a_max=flow)
 
 
-def test_request_below_the_smallest_continuous_duty_of_a_held_indoor_fan_is_met_by_cycling(indoor_held):
+def test_request_below_the_smallest_continuous_duty_of_a_held_indoor_fan_is_off(indoor_held):
     dry = indoor_held.analyze_steady(2300.0, **MILD, verbose=False)
     assert dry["failure_reason"] == "none" and dry["capacity_clamped"] is None
     assert dry["Q_ref_iu [W]"] == pytest.approx(2300.0, rel=1e-9)
 
     # 0 W and "hx_not_converged" were reported while 2,500 W ran continuously.
     row = indoor_held.analyze_steady(2300.0, **MILD, RH_room=1.0, verbose=False)
-    assert row["failure_reason"] == "none" and row["capacity_clamped"] == "min"
-    assert row["Q_ref_iu [W]"] == pytest.approx(2300.0, rel=1e-9) and row["Q_unmet [W]"] == 0.0
+    assert row["failure_reason"] == "compressor_min_speed" and row["capacity_clamped"] == "min"
+    assert row["Q_ref_iu [W]"] == 0.0 and row["Q_unmet [W]"] == pytest.approx(2300.0, rel=1e-12)
     assert row["Q_min [W]"] == pytest.approx(2343.75, rel=5e-3) and row["Q_min [W]"] > 2300.0
-    ratio = 2300.0 / row["Q_min [W]"]
-    assert row["runtime_fraction [-]"] == pytest.approx(ratio / indoor_held.cycling.part_load_factor(ratio), rel=1e-9)
 
     above = indoor_held.analyze_steady(2500.0, **MILD, RH_room=1.0, verbose=False)
     assert above["failure_reason"] == "none" and above["capacity_clamped"] is None
-    assert above["Q_ref_iu [W]"] == pytest.approx(2500.0, rel=1e-9) and above["runtime_fraction [-]"] == 1.0
+    assert above["Q_ref_iu [W]"] == pytest.approx(2500.0, rel=1e-9) and math.isnan(above["Q_min [W]"])
 
 
 @pytest.mark.parametrize("load", [200.0, 1200.0])
-def test_small_wet_requests_of_a_held_indoor_fan_are_delivered(indoor_held, load):
+def test_small_wet_requests_of_a_held_indoor_fan_are_off_with_the_smallest_duty(indoor_held, load):
     row = indoor_held.analyze_steady(load, **MILD, RH_room=1.0, verbose=False)
-    assert row["failure_reason"] == "none" and row["capacity_clamped"] == "min"
-    assert row["Q_ref_iu [W]"] == pytest.approx(load, rel=1e-9) and row["Q_unmet [W]"] == 0.0
+    assert row["failure_reason"] == "compressor_min_speed" and row["capacity_clamped"] == "min"
+    assert row["Q_ref_iu [W]"] == 0.0 and row["Q_unmet [W]"] == pytest.approx(load, rel=1e-12)
     assert row["Q_min [W]"] == pytest.approx(2343.75, rel=5e-3)
 
 
@@ -149,10 +148,9 @@ def test_smallest_continuous_wet_duty_above_twice_the_nameplate_is_found(high_mi
     # 0 W and "hx_not_converged" were reported: every duty up to 8 kW (twice the nameplate) is
     # refused by the fans' smallest flows, and the search ended there, under 8.44 kW that runs.
     row = high_minimum.analyze_steady(4000.0, **MILD_HOT_ROOM, verbose=False)
-    assert row["failure_reason"] == "none" and row["capacity_clamped"] == "min"
-    assert row["Q_ref_iu [W]"] == pytest.approx(4000.0, rel=1e-9) and row["Q_unmet [W]"] == 0.0
+    assert row["failure_reason"] == "compressor_min_speed" and row["capacity_clamped"] == "min"
+    assert row["Q_ref_iu [W]"] == 0.0 and row["Q_unmet [W]"] == pytest.approx(4000.0, rel=1e-12)
     assert row["Q_min [W]"] == pytest.approx(8437.5, rel=5e-3) and row["Q_min [W]"] > 2.0 * high_minimum.hp_capacity
-    assert row["runtime_fraction [-]"] == pytest.approx(0.546, abs=5e-3)
 
     above = high_minimum.analyze_steady(8750.0, **MILD_HOT_ROOM, verbose=False)
     assert above["failure_reason"] == "none" and above["capacity_clamped"] is None
@@ -184,8 +182,8 @@ def test_ceiling_of_a_unit_with_both_fans_held_is_found_above_its_smallest_conti
     assert ceiling["binding"] == "cycle"
     assert ceiling["Q_max [W]"] == pytest.approx(13676.88, rel=1.5e-3)
     row = both_held.analyze_steady(4000.0, **MILD_HOT_ROOM, verbose=False)
-    assert row["failure_reason"] == "none" and row["capacity_clamped"] == "min"
-    assert row["Q_ref_iu [W]"] == pytest.approx(4000.0, rel=1e-9)
+    assert row["failure_reason"] == "compressor_min_speed" and row["capacity_clamped"] == "min"
+    assert row["Q_ref_iu [W]"] == 0.0 and row["Q_unmet [W]"] == pytest.approx(4000.0, rel=1e-12)
     assert row["Q_min [W]"] == pytest.approx(12187.5, rel=5e-3) and row["Q_min [W]"] < ceiling["Q_max [W]"]
     above = both_held.analyze_steady(20000.0, **MILD_HOT_ROOM, verbose=False)
     assert above["failure_reason"] == "none" and above["capacity_clamped"] == "max"
@@ -208,7 +206,7 @@ def test_ceiling_of_fans_with_a_narrow_range_is_above_the_duty_the_unit_cycles_a
     # 9846.2 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247)
     assert ceiling["binding"] == "compressor" and ceiling["Q_max [W]"] == pytest.approx(9873.0, rel=2e-3)
     row = stiff.analyze_steady(200.0, -5.0, 21.0, RH_room=1.0, verbose=False)
-    assert row["failure_reason"] == "none" and row["capacity_clamped"] == "min"
+    assert row["failure_reason"] == "compressor_min_speed" and row["capacity_clamped"] == "min"
     assert row["Q_min [W]"] < ceiling["Q_max [W]"]
     above = stiff.analyze_steady(20000.0, -5.0, 21.0, RH_room=1.0, verbose=False)
     assert above["failure_reason"] == "none" and above["capacity_clamped"] == "max"
@@ -230,7 +228,7 @@ def test_dry_lower_end_quoted_on_the_model_page(default):
     refused = default.analyze_steady(1150.0, 0.0, 27.0, verbose=False)
     assert refused["failure_reason"] == "cycle_invalid" and refused["Q_ref_iu [W]"] == 0.0
     wet = default.analyze_steady(1150.0, 0.0, 27.0, RH_room=0.2, verbose=False)
-    assert wet["failure_reason"] == "none" and wet["capacity_clamped"] == "min"
+    assert wet["failure_reason"] == "compressor_min_speed" and wet["capacity_clamped"] == "min"
     assert wet["Q_min [W]"] == pytest.approx(1240.6, rel=5e-3)
 
 

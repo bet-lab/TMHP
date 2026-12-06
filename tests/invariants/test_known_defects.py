@@ -128,8 +128,14 @@ def test_c11_wshpb_suction_not_hotter_than_source():
     # compressor envelope; the defect is in the suction state, so look at it with
     # the discharge check off.
     # A -5 degC loop is an antifreeze loop (water would be refused: source_fluid_freezing).
+    # 400 W is below the smallest continuous duty (the unit off, tmhp.min_capacity):
+    # the speed-floor machine is the row of that duty.
     case = SteadyCase(T_source=-5.0, T_demand=55.0, load_W=400.0)
-    _, r = FAMILIES["WSHPB"].run("R32", case, T_dis_max=None, source_fluid=ANTIFREEZE_WITH_WATER_PROPERTIES)
+    kwargs = {"T_dis_max": None, "source_fluid": ANTIFREEZE_WITH_WATER_PROPERTIES}
+    _, r = FAMILIES["WSHPB"].run("R32", case, **kwargs)
+    if r.get("failure_reason") == "compressor_min_speed":
+        floor = SteadyCase(T_source=-5.0, T_demand=55.0, load_W=1.001 * num(r, "Q_min [W]"))
+        _, r = FAMILIES["WSHPB"].run("R32", floor, **kwargs)
     require(is_reported_running(r), f"expected a running result, got {r.get('failure_reason')!r}")
     expect(num(r, "T_ref_cmp_in [°C]") <= -5.0 + 0.05, 'num(r, "T_ref_cmp_in [°C]") <= -5.0 + 0.05')
 

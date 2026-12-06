@@ -1,0 +1,302 @@
+"""A request below the smallest continuous duty: the unit does not run (``tmhp.min_capacity``, #278).
+
+The on/off cycling model (``tmhp.cycling``: the EN 14825 ``Cd``/``Cc``
+degradation, the capacity ratio, part-load factor and run time of a mean row)
+is gone from every family. A variable-speed compressor that has reached its
+minimum speed cannot deliver less at that condition: a request below that --
+``Q_min [W]`` -- is the family's off row, the whole request unmet, with
+``failure_reason == "compressor_min_speed"``, ``capacity_clamped == "min"``
+and the duty in ``Q_min [W]``. A request at or above it runs continuously.
+
+These tests pin the two sides of that boundary in every family, the flags of
+the off row, its ratio columns (NaN) and exergy flows (zero), and that a
+dynamic run carries its state through such a step as through any off step.
+"""
+
+from __future__ import annotations
+
+import importlib
+import math
+import warnings
+
+import numpy as np
+import pytest
+
+import tmhp
+from tmhp import (
+    AirSourceHeatPump,
+    AirSourceHeatPumpBoiler,
+    GroundSourceHeatPump,
+    GroundSourceHeatPumpBoiler,
+    WaterSourceHeatPumpBoiler,
+)
+from tmhp.min_capacity import (
+    BELOW_MIN_CAPACITY,
+    MIN_CAPACITY_KEY,
+    MIN_CAPACITY_RTOL,
+    below_min_capacity,
+    is_below_min_capacity,
+    mark_below_min_capacity,
+    zero_rates,
+)
+
+FAMILIES = (
+    AirSourceHeatPump,
+    GroundSourceHeatPump,
+    AirSourceHeatPumpBoiler,
+    GroundSourceHeatPumpBoiler,
+    WaterSourceHeatPumpBoiler,
+)
+
+
+def _quiet(function, *args, **kwargs):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return function(*args, **kwargs)
+
+
+# ---------------------------------------------------------------------------
+# 1. The cycling model is gone
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("cls", FAMILIES, ids=lambda c: c.__name__)
+def test_no_family_takes_a_cycling_coefficient(cls):
+    with pytest.raises(TypeError, match="Cd_cycling"):
+        cls(Cd_cycling=0.25)
+
+
+def test_the_cycling_module_and_its_class_are_gone():
+    assert not hasattr(tmhp, "CyclingDegradation")
+    with pytest.raises(ModuleNotFoundError):
+        importlib.import_module("tmhp.cycling")
+
+
+# ---------------------------------------------------------------------------
+# 2. The boundary in every family
+# ---------------------------------------------------------------------------
+
+#: (family, constructor arguments, the call without its duty, duty keyword, sign, delivered key)
+CASES = {
+    "ASHP heating": (AirSourceHeatPump, {}, dict(T0=7.0, T_a_room=20.0), "Q_r_iu", -1.0, "Q_ref_iu [W]"),
+    "ASHP cooling": (AirSourceHeatPump, {}, dict(T0=30.0, T_a_room=26.0), "Q_r_iu", 1.0, "Q_ref_iu [W]"),
+    "GSHP heating": (
+        GroundSourceHeatPump,
+        {},
+        dict(T0=0.0, T_a_room=20.0, T_bhe_wall=5.0),
+        "Q_r_iu",
+        -1.0,
+        "Q_ref_iu [W]",
+    ),
+    "ASHPB": (AirSourceHeatPumpBoiler, {}, dict(T_tank_w=45.0, T0=7.0), "Q_ref_tank", 1.0, "Q_ref_tank [W]"),
+    "GSHPB": (
+        GroundSourceHeatPumpBoiler,
+        {},
+        dict(T_tank_w=45.0, T_source=5.0, T0=10.0),
+        "Q_ref_tank",
+        1.0,
+        "Q_ref_tank [W]",
+    ),
+    "WSHPB": (
+        WaterSourceHeatPumpBoiler,
+        {},
+        dict(T_tank_w=45.0, T_source=10.0, T0=10.0),
+        "Q_ref_tank",
+        1.0,
+        "Q_ref_tank [W]",
+    ),
+}
+
+
+@pytest.fixture(scope="module")
+def models():
+    return {name: _quiet(case[0], **case[1]) for name, case in CASES.items()}
+
+
+def _solve(model, case, magnitude):
+    _, _, call, duty, sign, _ = case
+    return _quiet(model.analyze_steady, **call, **{duty: sign * magnitude})
+
+
+@pytest.mark.parametrize("name", list(CASES))
+def test_a_request_just_below_the_smallest_continuous_duty_is_the_off_row(models, name):
+    case = CASES[name]
+    model, delivered_key = models[name], case[5]
+    q_min = _solve(model, case, 0.02 * model.hp_capacity)[MIN_CAPACITY_KEY]
+    assert math.isfinite(q_min) and q_min > 0.02 * model.hp_capacity
+    request = 0.99 * q_min
+    row = _solve(model, case, request)
+    assert not row["hp_is_on"] and row["failure_reason"] == BELOW_MIN_CAPACITY
+    assert row["capacity_clamped"] == "min" and row["capacity_binding"] == "compressor"
+    assert row["converged"] is False
+    assert row[MIN_CAPACITY_KEY] == pytest.approx(q_min, rel=1e-3)
+    # No heat, no power: the whole request unmet.
+    assert row[delivered_key] == 0.0 and row["E_tot [W]"] == 0.0 and row["E_cmp [W]"] == 0.0
+    assert abs(row["Q_request [W]"]) == pytest.approx(request, rel=1e-12)
+    if "Q_unmet [W]" in row:
+        assert row["Q_unmet [W]"] == pytest.approx(request, rel=1e-12)
+    # 0/0: the ratio columns have no value, as on every off row.
+    assert math.isnan(row["cop_sys [-]"]) and math.isnan(row["cop_ref [-]"])
+    # None of the removed keys is on the row.
+    for key in ("capacity_ratio [-]", "part_load_factor [-]", "E_cycling_loss [W]", "runtime_fraction [-]"):
+        assert key not in row, key
+
+
+@pytest.mark.parametrize("name", list(CASES))
+def test_a_request_just_above_it_runs_continuously(models, name):
+    case = CASES[name]
+    model, delivered_key = models[name], case[5]
+    q_min = _solve(model, case, 0.02 * model.hp_capacity)[MIN_CAPACITY_KEY]
+    request = 1.01 * q_min
+    row = _solve(model, case, request)
+    assert row["hp_is_on"] and row["failure_reason"] == "none" and row["converged"]
+    assert row["capacity_clamped"] is None and math.isnan(row[MIN_CAPACITY_KEY])
+    assert abs(row[delivered_key]) == pytest.approx(request, rel=1e-6)
+    if "Q_unmet [W]" in row:
+        assert row["Q_unmet [W]"] == 0.0
+    assert row["cop_sys [-]"] > 1.0
+
+
+@pytest.mark.parametrize("name", list(CASES))
+def test_every_request_below_the_floor_names_the_same_floor(models, name):
+    case = CASES[name]
+    model = models[name]
+    floors = [_solve(model, case, f * model.hp_capacity)[MIN_CAPACITY_KEY] for f in (0.01, 0.05)]
+    assert floors[0] == pytest.approx(floors[1], rel=1e-3)
+
+
+def test_a_zero_request_is_off_without_a_reason(models):
+    for name, case in CASES.items():
+        row = _solve(models[name], case, 0.0)
+        assert not row["hp_is_on"] and row["failure_reason"] == "none", name
+        assert math.isnan(row[MIN_CAPACITY_KEY]), name
+
+
+def test_the_exergy_of_an_off_row_below_the_range_is_that_of_an_off_row():
+    hp = _quiet(AirSourceHeatPump)
+    below = _quiet(hp.analyze_steady, Q_r_iu=-300.0, T0=7.0, T_a_room=20.0)
+    zero = _quiet(hp.analyze_steady, Q_r_iu=0.0, T0=7.0, T_a_room=20.0)
+    assert below["failure_reason"] == BELOW_MIN_CAPACITY
+    for key in ("X_cmp [W]", "X_tot [W]", "X_iu_fan [W]", "X_ou_fan [W]", "Xc_iu_hx [W]"):
+        assert below[key] == zero[key] == 0.0, key
+    for key in ("X_eff_sys [-]", "X_eff_cmp [-]"):
+        assert math.isnan(below[key]) and math.isnan(zero[key]), key
+
+
+def test_the_operating_range_table_reports_the_off_row():
+    model = _quiet(WaterSourceHeatPumpBoiler)
+    condition = tmhp.standard_conditions.WATER_TO_WATER[0].at_part_load(0.05)
+    table = model.operating_range([condition])
+    row = table.iloc[0]
+    assert not row["runs"] and row["failure_reason"] == BELOW_MIN_CAPACITY
+    assert row["capacity_clamped"] == "min" and row["Q_min [W]"] > row["Q_request [W]"]
+    assert "runtime_fraction [-]" not in table.columns
+
+
+# ---------------------------------------------------------------------------
+# 3. Dynamic runs: an off step carries the state on
+# ---------------------------------------------------------------------------
+
+
+def test_air_to_air_dynamic_off_steps_are_the_steady_rows():
+    hp = _quiet(AirSourceHeatPump)
+    load = np.array([-3000.0, -300.0, -2000.0])
+    df = _quiet(hp.analyze_dynamic, 3 * 3600, 3600, load, np.full(3, 7.0), np.full(3, 20.0))
+    assert list(df["failure_reason"]) == ["none", BELOW_MIN_CAPACITY, "none"]
+    assert df["E_tot [W]"].iloc[1] == 0.0 and df["Q_unmet [W]"].iloc[1] == pytest.approx(300.0)
+    summary = df.attrs["operating_limits"]
+    assert summary["off_reasons"] == {BELOW_MIN_CAPACITY: {"steps [-]": 1, "first_time [s]": 3600.0}}
+    assert summary["Q_unmet [kWh]"] == pytest.approx(0.3, rel=1e-9)
+
+
+@pytest.mark.parametrize("borehole_dynamics", [False, None], ids=["steady borehole", "dynamic borehole"])
+def test_ground_source_off_steps_load_the_ground_as_any_off_step(borehole_dynamics):
+    """A step below the floor adds no heat to the ground: the run is the one with a zero request there."""
+    gshp = _quiet(GroundSourceHeatPump, borehole_dynamics=borehole_dynamics)
+    steps, dt = 6, 3600
+
+    def run(load):
+        return _quiet(gshp.analyze_dynamic, steps * dt, dt, np.array(load), np.full(steps, 0.0), np.full(steps, 20.0))
+
+    with_small = run([-3000.0, -200.0, -200.0, -3000.0, -150.0, -3000.0])
+    with_zero = run([-3000.0, 0.0, 0.0, -3000.0, 0.0, -3000.0])
+    small = [1, 2, 4]
+    assert (with_small["failure_reason"].iloc[small] == BELOW_MIN_CAPACITY).all()
+    assert (with_small["Q_bhe [W]"].iloc[small] == 0.0).all()
+    # The ground history, the wall and the fluid of every step are those of the run with zeros.
+    for key in ("T_bhe [°C]", "T_bhe_f [°C]", "Q_bhe [W]", "E_tot [W]", "Q_ref_iu [W]"):
+        np.testing.assert_allclose(with_small[key].to_numpy(), with_zero[key].to_numpy(), rtol=1e-12, err_msg=key)
+    np.testing.assert_allclose(with_small["Q_unmet [W]"].iloc[small].to_numpy(), [200.0, 200.0, 150.0])
+
+
+def test_a_boiler_dynamic_run_keeps_its_tank_thermostat():
+    """The tank thermostat still switches the compressor inside a step; while on it runs at or above Q_min."""
+    boiler = _quiet(AirSourceHeatPumpBoiler, T_tank_w_lower_bound=50.0, T_tank_w_upper_bound=55.0)
+    n, dt = 12, 600
+    df = _quiet(
+        boiler.analyze_dynamic,
+        simulation_period_sec=n * dt,
+        dt_s=dt,
+        T_tank_w_init_C=49.0,
+        dhw_usage_schedule=np.zeros(n),
+        T0_schedule=np.full(n, 7.0),
+    )
+    assert "runtime_fraction [-]" in df.columns
+    assert (df["failure_reason"] == "none").all()
+    ran = df[df["hp_is_on"].astype(bool)]
+    assert len(ran) > 0 and (ran["runtime_fraction [-]"] > 0.0).all()
+    # A step the thermostat ends early is a step-mean of the running machine, never below its floor.
+    floor = _quiet(boiler.analyze_steady, T_tank_w=52.0, T0=7.0, Q_ref_tank=100.0)[MIN_CAPACITY_KEY]
+    running = ran["Q_ref_tank [W]"] / ran["runtime_fraction [-]"]
+    assert (running >= floor * (1.0 - 1e-3)).all()
+
+
+# ---------------------------------------------------------------------------
+# 4. The helpers
+# ---------------------------------------------------------------------------
+
+
+def _floor_row(delivered: float) -> dict:
+    return {"hp_is_on": True, "failure_reason": "none", "capacity_clamped": "min", "Q_ref_iu [W]": delivered}
+
+
+def test_below_min_capacity_reads_a_running_floor_row_only():
+    assert below_min_capacity(_floor_row(1000.0), 500.0, "Q_ref_iu [W]") == 1000.0
+    assert below_min_capacity(_floor_row(-1000.0), -500.0, "Q_ref_iu [W]") == 1000.0  # magnitudes
+    assert below_min_capacity({**_floor_row(1000.0), "capacity_clamped": None}, 500.0, "Q_ref_iu [W]") is None
+    assert below_min_capacity({**_floor_row(1000.0), "hp_is_on": False}, 500.0, "Q_ref_iu [W]") is None
+    assert below_min_capacity({**_floor_row(1000.0), "failure_reason": "x"}, 500.0, "Q_ref_iu [W]") is None
+    assert below_min_capacity(_floor_row(1000.0), 0.0, "Q_ref_iu [W]") is None
+
+
+def test_a_floor_row_within_the_tolerance_of_its_request_meets_it():
+    """A floor candidate that delivers its request plus the search's scatter is continuous operation."""
+    inside = _floor_row(1000.0)
+    assert below_min_capacity(inside, 1000.0 * (1.0 - 0.5 * MIN_CAPACITY_RTOL), "Q_ref_iu [W]") is None
+    assert inside["capacity_clamped"] is None
+    outside = _floor_row(1000.0)
+    assert below_min_capacity(outside, 1000.0 * (1.0 - 2.0 * MIN_CAPACITY_RTOL), "Q_ref_iu [W]") == 1000.0
+    assert outside["capacity_clamped"] == "min"
+
+
+def test_mark_and_recognise_the_off_row():
+    row = mark_below_min_capacity({"hp_is_on": False, "failure_reason": "none"}, -1234.0, "discharge_temperature")
+    assert is_below_min_capacity(row)
+    assert row[MIN_CAPACITY_KEY] == 1234.0 and row["capacity_binding"] == "discharge_temperature"
+    assert row["capacity_clamped"] == "min" and row["converged"] is False
+    assert mark_below_min_capacity({}, 10.0)["capacity_binding"] == "compressor"
+    assert not is_below_min_capacity({"hp_is_on": True, "failure_reason": BELOW_MIN_CAPACITY})
+
+
+def test_zero_rates_is_an_off_row_fallback():
+    row = zero_rates(
+        {"hp_is_on": True, "E_tot [W]": 500.0, "m_dot_ref [kg/s]": 0.01, "cop_sys [-]": 3.0, "T0 [°C]": 7.0}
+    )
+    assert row == {
+        "hp_is_on": False,
+        "E_tot [W]": 0.0,
+        "m_dot_ref [kg/s]": 0.0,
+        "cop_sys [-]": row["cop_sys [-]"],
+        "T0 [°C]": 7.0,
+    }
+    assert math.isnan(row["cop_sys [-]"])

@@ -14,6 +14,7 @@ import warnings
 import numpy as np
 import pytest
 
+from tests._min_capacity import solve_running
 from tmhp import AirSourceHeatPumpBoiler
 from tmhp._opt_utils import margin_feasible_interval
 from tmhp.air_source_heat_pump_boiler import OUTDOOR_COIL_EXCESS, OUTDOOR_COIL_SHORT
@@ -58,7 +59,8 @@ def test_cold_hot_water_point_inside_a_narrow_band_is_solved(request_W):
     # at eta_is 0.34 on the earlier map), where the discharge-temperature control
     # would move it; the search is tested with the limit off.
     model = AirSourceHeatPumpBoiler(ref="R32", T_dis_max=None)
-    result = _steady(model, T_tank_w=55.0, T0=-7.0, Q_ref_tank=request_W)
+    # 3000 W is below the smallest continuous duty there: the floor machine is solved instead.
+    result = solve_running(model, T_tank_w=55.0, T0=-7.0, Q_ref_tank=request_W)
     _assert_running(model, result)
     approach = result["T0 [°C]"] - result["T_ref_evap_sat [°C]"]
     assert 2.0 < approach < 7.5
@@ -79,22 +81,21 @@ def test_search_is_not_beaten_by_a_dense_scan():
     assert opt.fun <= best_scan + 1e-6
 
 
-def test_request_below_minimum_speed_delivers_the_floor_capacity():
-    """Same convention as ASHP and GSHP: run at rps_min, mark 'min', stay within the nameplate."""
-    # The running machine (``Cd_cycling=None``: no averaging over the cycling period;
-    # ``defrost=False``: nor over frost and defrost, which this point at -7 degC has).
-    model = AirSourceHeatPumpBoiler(ref="R32", Cd_cycling=None, defrost=False)
-    result = _steady(model, T_tank_w=50.0, T0=-7.0, Q_ref_tank=750.0)
+def test_request_below_minimum_speed_is_off_and_names_the_floor_capacity():
+    """Same convention as ASHP and GSHP: the floor machine runs at rps_min within the nameplate, and a smaller request is off."""
+    # The running machine is the undecorated solve (``defrost=False``: no frost mean either,
+    # which this point at -7 degC has).
+    model = AirSourceHeatPumpBoiler(ref="R32", defrost=False)
+    result = AirSourceHeatPumpBoiler.analyze_steady.__wrapped__(model, T_tank_w=50.0, T0=-7.0, Q_ref_tank=750.0)
     _assert_running(model, result)
     assert result["capacity_clamped"] == "min"
     assert result["cmp_rpm [rpm]"] == pytest.approx(60.0 * model.rps_min)
     assert 750.0 < result["Q_ref_tank [W]"] <= model.hp_capacity
-    assert result["Q_request [W]"] == 750.0
-    # By default the row is the cycling mean of that machine: the request is delivered.
-    mean = _steady(AirSourceHeatPumpBoiler(ref="R32", defrost=False), T_tank_w=50.0, T0=-7.0, Q_ref_tank=750.0)
-    assert mean["capacity_clamped"] == "min" and mean["Q_ref_tank [W]"] == pytest.approx(750.0, rel=1e-12)
-    assert mean["Q_min [W]"] == pytest.approx(result["Q_ref_tank [W]"], rel=1e-9)
-    assert mean["cmp_rpm [rpm]"] == pytest.approx(60.0 * model.rps_min)
+    # ``analyze_steady`` answers the request with the unit off, and that machine's duty (tmhp.min_capacity).
+    off = _steady(model, T_tank_w=50.0, T0=-7.0, Q_ref_tank=750.0)
+    assert off["failure_reason"] == "compressor_min_speed" and off["capacity_clamped"] == "min"
+    assert off["Q_ref_tank [W]"] == 0.0 and off["Q_request [W]"] == 750.0
+    assert off["Q_min [W]"] == pytest.approx(result["Q_ref_tank [W]"], rel=1e-9)
 
 
 @pytest.mark.earlier_defaults  # tests/conftest.py

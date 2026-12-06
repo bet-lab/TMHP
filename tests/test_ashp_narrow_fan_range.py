@@ -34,14 +34,12 @@ def _solve(model, **point):
 def _running(out, key):
     """A flow while the compressor runs.
 
-    A row may be reported as a mean: over an on/off cycling period below the
-    minimum capacity (flows scaled by ``capacity_ratio [-]``), or over frosting
-    and defrost of the outdoor coil (flows scaled by the delivered heat over
-    the frost-free heat).
+    A row may be reported as a mean over frosting and defrost of the outdoor
+    coil (flows scaled by the delivered heat over the frost-free heat).
     """
-    factor = out.get("capacity_ratio [-]", 1.0)
+    factor = 1.0
     if "Q_ref_iu_frost_free [W]" in out:
-        factor = factor * out["Q_ref_iu [W]"] / out["Q_ref_iu_frost_free [W]"]
+        factor = out["Q_ref_iu [W]"] / out["Q_ref_iu_frost_free [W]"]
     return out[key] / factor
 
 
@@ -179,10 +177,13 @@ def test_a_very_narrow_range_matches_the_fixed_fan(both_fixed):
     assert out["E_tot [W]"] == pytest.approx(ref["E_tot [W]"], rel=2e-3)
 
 
-def test_a_small_request_runs_at_the_compressor_floor(both_fixed):
-    out = _solve(both_fixed, Q_r_iu=-800.0, T0=7.0, T_a_room=20.0)
-    assert out["converged"] and out["capacity_clamped"] == "min"
-    assert out["Q_ref_iu [W]"] >= 800.0 * (1.0 - 1e-6)
+def test_a_small_request_is_below_the_compressor_floor(both_fixed):
+    off = _solve(both_fixed, Q_r_iu=-800.0, T0=7.0, T_a_room=20.0)
+    # The unit off (tmhp.min_capacity), and the floor machine at its fixed flows.
+    assert off["failure_reason"] == "compressor_min_speed" and off["capacity_clamped"] == "min"
+    assert off["Q_min [W]"] > 800.0 and off["Q_unmet [W]"] == pytest.approx(800.0)
+    out = _solve(both_fixed, Q_r_iu=-1.001 * off["Q_min [W]"], T0=7.0, T_a_room=20.0)
+    assert out["converged"] and out["failure_reason"] == "none"
     assert _running(out, "dV_iu_a [m3/s]") == pytest.approx(IU_FLOW, rel=1e-12)
     assert _running(out, "dV_ou_a [m3/s]") == pytest.approx(OU_FLOW, rel=1e-12)
 
@@ -228,8 +229,11 @@ def test_dynamic_run_with_fixed_fans(both_fixed):
         T0_schedule=[7.0, 6.0, 7.0],
         T_a_room_schedule=[20.0] * 3,
     )
-    assert df["converged"].all() and (df["failure_reason"] == "none").all()
-    assert np.allclose(_running(df, "dV_iu_a [m3/s]"), IU_FLOW)
-    assert np.allclose(_running(df, "dV_ou_a [m3/s]"), OU_FLOW)
-    assert df["Q_ref_iu [W]"].iloc[:2].to_numpy() == pytest.approx(-load[:2], rel=1e-5)
-    assert df["capacity_clamped"].iloc[2] == "min"
+    on = df.iloc[:2]
+    assert on["converged"].all() and (on["failure_reason"] == "none").all()
+    assert np.allclose(_running(on, "dV_iu_a [m3/s]"), IU_FLOW)
+    assert np.allclose(_running(on, "dV_ou_a [m3/s]"), OU_FLOW)
+    assert on["Q_ref_iu [W]"].to_numpy() == pytest.approx(-load[:2], rel=1e-5)
+    # 800 W is below the smallest continuous duty: an off step (tmhp.min_capacity).
+    assert df["capacity_clamped"].iloc[2] == "min" and df["failure_reason"].iloc[2] == "compressor_min_speed"
+    assert df["Q_unmet [W]"].iloc[2] == pytest.approx(800.0)

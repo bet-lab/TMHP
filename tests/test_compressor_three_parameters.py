@@ -18,6 +18,7 @@ import inspect
 
 import pytest
 
+from tests._min_capacity import solve_running
 from tmhp import (
     AirSourceHeatPump,
     AirSourceHeatPumpBoiler,
@@ -69,11 +70,11 @@ def test_every_family_takes_the_scale_and_nothing_else(cls):
 
 
 def test_the_energy_balance_closes_on_an_air_source_boiler():
-    # The running cycle: frost and defrost, and on/off cycling below the speed floor, average a row's
-    # powers and heats over a period.
-    hp = AirSourceHeatPumpBoiler(defrost=False, Cd_cycling=None)
+    # The running cycle: frost and defrost average a row's powers and heats over a period, and a
+    # request below the smallest continuous duty is the unit off (read at that duty instead).
+    hp = AirSourceHeatPumpBoiler(defrost=False)
     for T0, T_tank, Q in ((-7.0, 45.0, 6000.0), (7.0, 35.0, 4000.0), (15.0, 55.0, 3000.0)):
-        row = hp.analyze_steady(T_tank_w=T_tank, T0=T0, Q_ref_tank=Q, return_dict=True)
+        row = solve_running(hp, T_tank_w=T_tank, T0=T0, Q_ref_tank=Q, return_dict=True)
         assert row["failure_reason"] == "none"
         _balance(row, hp.ref)
 
@@ -88,8 +89,8 @@ def test_the_energy_balance_closes_on_an_air_to_air_unit_in_both_modes():
 
 def test_a_large_heat_loss_puts_the_discharge_below_the_isentropic_enthalpy():
     """eta_ov near 0.75 and f_loss near 0.3: h_2 < h_2s, and the power is m_dot (h_2s - h_1) / eta_ov."""
-    hp = AirSourceHeatPumpBoiler(compressor_scale=CompressorMapScale(k_ov=0.5, k_f=2.4), Cd_cycling=None)
-    row = hp.analyze_steady(T_tank_w=35.0, T0=7.0, Q_ref_tank=4000.0, return_dict=True)
+    hp = AirSourceHeatPumpBoiler(compressor_scale=CompressorMapScale(k_ov=0.5, k_f=2.4))
+    row = solve_running(hp, T_tank_w=35.0, T0=7.0, Q_ref_tank=4000.0, return_dict=True)
     assert row["failure_reason"] == "none"
     assert row["eta_ov [-]"] > 0.7 and row["f_loss [-]"] > 0.28
     assert row["h_ref_cmp_out [J/kg]"] < _isentropic_discharge(row, hp.ref)

@@ -6,8 +6,7 @@ default). A building simulation hands over the zone's sensible load, which
 differs from the coil's heat by the latent heat of a wet coil and, in both
 modes, by the indoor fan's heat. With ``request_basis="sensible"`` the
 model finds the coil duty at which ``Q_room_sensible [W]`` -- as the row
-reports it, averaged over cycling and over frost and defrost -- equals the
-request:
+reports it, averaged over frost and defrost -- equals the request:
 
 - the row is the total-basis row of that duty, key for key; only
   ``Q_request [W]`` and ``Q_unmet [W]`` are in the requested basis, and
@@ -189,10 +188,14 @@ MET_CASES = {
     "cooling, wet coil (RH 0.8)": (2500.0, 35.0, 27.0, {"RH_room": 0.8}, "wet"),
     "heating, no frost": (-4000.0, 7.0, 20.0, {}, "continuous"),
     "heating, frost": (-3000.0, 0.0, 20.0, {"RH_out": 0.85}, "frost"),
-    "cooling, low load (cycling)": (300.0, 30.0, 26.0, {}, "cycling"),
-    "cooling, wet coil, low load (cycling)": (400.0, 30.0, 27.0, {"RH_room": 0.8}, "wet cycling"),
-    "heating, low load (cycling)": (-300.0, 7.0, 20.0, {}, "cycling"),
-    "heating, frost, low load (cycling)": (-300.0, 0.0, 20.0, {"RH_out": 0.85}, "frost cycling"),
+}
+
+#: Requests below what the unit runs at continuously (tmhp.min_capacity): (request [W], T0, T_a_room, extra).
+BELOW_CASES = {
+    "cooling, low load": (300.0, 30.0, 26.0, {}),
+    "cooling, wet coil, low load": (400.0, 30.0, 27.0, {"RH_room": 0.8}),
+    "heating, low load": (-300.0, 7.0, 20.0, {}),
+    "heating, frost, low load": (-300.0, 0.0, 20.0, {"RH_out": 0.85}),
 }
 
 
@@ -220,8 +223,31 @@ def test_the_net_sensible_heat_equals_the_request(hp: AirSourceHeatPump, case: s
 
     # The case is the one its name says.
     assert (row["Q_iu_latent [W]"] > 0.0) == ("wet" in kind)
-    assert (row["capacity_clamped"] == "min" and row["runtime_fraction [-]"] < 1.0) == ("cycling" in kind)
+    assert row["capacity_clamped"] is None
     assert (row["defrost_fraction [-]"] > 0.0) == ("frost" in kind)
+
+
+@pytest.mark.parametrize("case", list(BELOW_CASES), ids=list(BELOW_CASES))
+def test_a_request_below_the_range_is_the_off_row_with_all_of_it_unmet(hp: AirSourceHeatPump, case: str) -> None:
+    """Below the smallest continuous duty the unit does not run, on the sensible basis as on the coil one.
+
+    The search tries the coil duty of the request, finds it below the bottom of
+    the range, tries the bottom itself (``Q_min [W]`` of that trial), and
+    stops where the net sensible heat there is already above the request.
+    """
+    request, T0, T_a_room, extra = BELOW_CASES[case]
+    row = _solve(hp, request, T0, T_a_room, request_basis="sensible", **extra)
+    assert row["request_basis"] == "sensible"
+    assert row["hp_is_on"] is False
+    assert row["failure_reason"] == "compressor_min_speed" and row["capacity_clamped"] == "min"
+    assert row["Q_request [W]"] == request
+    assert row["Q_unmet [W]"] == pytest.approx(abs(request), rel=1e-12)
+    assert row["Q_ref_iu [W]"] == 0.0 and row["E_tot [W]"] == 0.0
+    assert row["Q_min [W]"] > abs(request)
+    assert row[SOLVES_KEY] <= 3
+    # The bottom of the range on the coil basis runs, and gives more net sensible heat than asked.
+    floor = _solve(hp, math.copysign(1.001 * row["Q_min [W]"], request), T0, T_a_room, **extra)
+    assert floor["failure_reason"] == "none" and floor["Q_room_sensible [W]"] > abs(request)
 
 
 def test_the_example_of_the_issue(hp: AirSourceHeatPump) -> None:
@@ -374,20 +400,6 @@ def test_max_capacity_keeps_its_keys_where_the_unit_cannot_run() -> None:
         assert 0.0 < ceiling["Q_room_sensible_at_Q_max [W]"] <= ceiling["Q_max [W]"]
 
 
-def test_a_unit_that_does_not_cycle_delivers_more_than_a_small_request() -> None:
-    """Without the cycling model the unit runs at its smallest duty, in either basis: nothing is unmet."""
-    steady = AirSourceHeatPump(Cd_cycling=None)
-    coil = _solve(steady, 300.0, 30.0, 26.0)
-    assert coil["capacity_clamped"] == "min"
-    assert coil["Q_ref_iu [W]"] > 300.0
-    room = _solve(steady, 300.0, 30.0, 26.0, request_basis="sensible")
-    assert room["capacity_clamped"] == "min"
-    assert room["Q_room_sensible [W]"] > 300.0
-    assert room["Q_request [W]"] == 300.0
-    assert room["Q_unmet [W]"] == 0.0
-    assert room["Q_room_sensible [W]"] == pytest.approx(coil["Q_room_sensible [W]"], rel=1e-3)
-
-
 def test_a_request_the_unit_is_off_for_is_the_off_row_with_all_of_it_unmet() -> None:
     """A coil duty the model answers with the unit off is reported as that: nothing delivered."""
     # Outdoor air above the largest condensing temperature the compressor allows: no cooling duty runs.
@@ -413,9 +425,9 @@ def test_a_request_is_met_where_the_first_trial_heats_the_room() -> None:
     90 %. The total-basis row of the request heats the room (measured: -87 W
     of net sensible heat at 300 W, -434 W at 1,500 W); a larger coil duty
     cools it. Before the fix the search ended on that first row and reported
-    all of the request and more unmet. Without the cycling model the first
-    two trials (300 W and 600 W) sit on the smallest duty and give the same
-    net sensible heat, under the request: the search goes on up from there.
+    all of the request and more unmet. Every request here is below the
+    smallest continuous duty as a coil duty (the unit off): the search tries
+    the bottom of the range, which heats the room, and goes on up from there.
     """
     base = AirSourceHeatPump(hp_capacity=4000.0)
     weak_fan = AirSourceHeatPump(
@@ -424,18 +436,12 @@ def test_a_request_is_met_where_the_first_trial_heats_the_room() -> None:
         dV_iu_fan_a_min=base.dV_iu_fan_a_max,
         dV_iu_fan_a_max=base.dV_iu_fan_a_max,
     )
-    no_cycling = AirSourceHeatPump(
-        hp_capacity=4000.0,
-        eta_iu_fan_rated=0.01,
-        Cd_cycling=None,
-        dV_iu_fan_a_min=base.dV_iu_fan_a_max,
-        dV_iu_fan_a_max=base.dV_iu_fan_a_max,
-    )
     conditions = dict(T0=35.0, T_a_room=27.0, RH_room=0.9)
     # 30 W: the duty that meets it is some 150 times the request.
-    cases = ((weak_fan, 30.0), (weak_fan, 300.0), (weak_fan, 1500.0), (no_cycling, 30.0), (no_cycling, 300.0))
-    for unit, request in cases:
-        first = _solve(unit, request, **conditions)
+    for unit, request in ((weak_fan, 30.0), (weak_fan, 300.0), (weak_fan, 1500.0)):
+        off = _solve(unit, request, **conditions)
+        assert off["failure_reason"] == "compressor_min_speed"
+        first = _solve(unit, 1.001 * off["Q_min [W]"], **conditions)
         assert first["hp_is_on"] is True
         assert first["Q_room_sensible [W]"] < 0.0
 
@@ -450,14 +456,14 @@ def test_a_request_is_met_where_the_first_trial_heats_the_room() -> None:
         assert again["Q_room_sensible [W]"] == pytest.approx(room["Q_room_sensible [W]"], rel=WET_TOL)
 
 
-def test_a_unit_without_cycling_meets_a_request_above_its_smallest_duty_in_a_wet_room() -> None:
-    """Default fans, no cycling model: two trials on the smallest duty under the request do not end the search.
+def test_a_request_above_the_smallest_duty_in_a_wet_room_is_met() -> None:
+    """Default fans: a first trial below the smallest continuous duty does not end the search.
 
-    4 kW unit, 35/27 degC, room at 90 %: the first two trials of a 1,000 W
-    request sit on the smallest duty and deliver the same 722.5 W of net
-    sensible heat. The search used to end there with 277 W unmet.
+    4 kW unit, 35/27 degC, room at 90 %: the coil duty of a 1,000 W request is
+    below the bottom of the range (the unit off), and the bottom itself
+    delivers less net sensible heat than the request: the search goes on up.
     """
-    steady = AirSourceHeatPump(hp_capacity=4000.0, Cd_cycling=None)
+    steady = AirSourceHeatPump(hp_capacity=4000.0)
     room = _solve(steady, 1000.0, 35.0, 27.0, RH_room=0.9, request_basis="sensible")
     assert room["Q_unmet [W]"] == 0.0
     assert room["Q_room_sensible [W]"] == pytest.approx(1000.0, rel=WET_TOL)
@@ -468,10 +474,10 @@ def test_a_search_ending_at_the_ceiling_keeps_a_better_earlier_trial() -> None:
     """Net sensible heat that falls with the coil duty up to the ceiling: the answer is the best trial, not the last.
 
     Indoor fan held at its largest flow with a rated efficiency of 0.003, the
-    other conditions as above. The cycling row of a 300 W request heats the
-    room by 581 W (fan heat scaled with the runtime); every larger duty runs
-    the fan full and heats it more, down to -1,406 W at the ceiling, where
-    the search ends. The row reported is the first.
+    other conditions as above. The coil duty of a 300 W request is below the
+    smallest continuous duty (the unit off, no net sensible heat); every duty
+    that runs heats the room, down to -1,406 W at the ceiling. The row
+    reported is the first: the off row, with all of the request unmet.
     """
     base = AirSourceHeatPump(hp_capacity=4000.0)
     hopeless = AirSourceHeatPump(
@@ -484,57 +490,30 @@ def test_a_search_ending_at_the_ceiling_keeps_a_better_earlier_trial() -> None:
     first = _solve(hopeless, 300.0, **conditions)
     room = _solve(hopeless, 300.0, request_basis="sensible", **conditions)
     assert room[SOLVES_KEY] > 1
+    assert room["failure_reason"] == first["failure_reason"] == "compressor_min_speed"
     assert room["Q_room_sensible [W]"] == pytest.approx(first["Q_room_sensible [W]"], rel=1e-9)
     assert room["Q_unmet [W]"] == pytest.approx(300.0 - first["Q_room_sensible [W]"], rel=1e-9)
     ceiling = hopeless.max_capacity(mode="cooling", **conditions)
     assert ceiling["Q_room_sensible_at_Q_max [W]"] < room["Q_room_sensible [W]"]
 
 
-def test_a_request_is_met_where_the_net_sensible_heat_is_not_monotone_in_the_coil_duty() -> None:
-    """A wet coil cycling on the pressure-ratio floor: more coil heat can mean less sensible heat."""
-    small = AirSourceHeatPump(hp_capacity=2500.0)
-    conditions = dict(T0=20.0, T_a_room=30.0, RH_room=0.5)
-    # The running state of the cycling unit changes with the request, and the
-    # latent share with it: between these two coil duties the room loses less.
-    lower = _solve(small, 135.5, **conditions)
-    higher = _solve(small, 158.2, **conditions)
-    assert lower["capacity_clamped"] == higher["capacity_clamped"] == "min"
-    assert higher["Q_room_sensible [W]"] < lower["Q_room_sensible [W]"] < 125.0
-
-    row = _solve(small, 125.0, request_basis="sensible", **conditions)
-    assert row["Q_unmet [W]"] == 0.0
-    assert row["Q_room_sensible [W]"] == pytest.approx(125.0, rel=WET_TOL)
-    assert row["Q_ref_iu [W]"] > 158.2
-    assert row[SOLVES_KEY] <= MAX_SOLVES
+#: (request [W], T0, T_a_room, RH_room) of the 2.5 kW unit: wet loads on the
+#: pressure-ratio floor that the on/off cycling mean once met (a kink of the
+#: net sensible heat lay there, where the running state of the cycling unit
+#: stopped changing with the request). They are below the smallest continuous
+#: duty: the unit off.
+FLOOR_CASES = [(125.0, 20.0, 30.0, 0.5), (125.25, 20.0, 29.9, 0.5), (125.5, 20.0, 30.1, 0.495)]
 
 
-#: (request [W], T0, T_a_room, RH_room) of the 2.5 kW unit: wet cycling loads a
-#: little above a kink of the net sensible heat along the coil duty, which the
-#: search left 0.05 W short of after twelve solves before it took its steps
-#: from the two sides of the request (three of the eight an independent review
-#: of #219 found among 528 requests around this one).
-KINK_CASES = [(125.25, 20.0, 29.9, 0.5), (125.5, 20.0, 30.1, 0.495), (125.25, 20.2, 29.9, 0.5)]
-
-
-@pytest.mark.parametrize("case", KINK_CASES, ids=[f"{q} W, {T0}/{Ta} degC, RH {RH}" for q, T0, Ta, RH in KINK_CASES])
-def test_a_wet_cycling_load_just_above_a_kink_is_met(case: tuple[float, float, float, float]) -> None:
-    """The running state of the cycling unit stops changing with the request there, and the slope triples."""
+@pytest.mark.parametrize("case", FLOOR_CASES, ids=[f"{q} W, {T0}/{Ta} degC, RH {RH}" for q, T0, Ta, RH in FLOOR_CASES])
+def test_a_wet_load_below_the_floor_is_the_off_row(case: tuple[float, float, float, float]) -> None:
     request, T0, T_a_room, RH_room = case
     small = AirSourceHeatPump(hp_capacity=2500.0)
-    conditions = dict(T0=T0, T_a_room=T_a_room, RH_room=RH_room)
-    row = _solve(small, request, request_basis="sensible", **conditions)
-    assert row["capacity_clamped"] == "min"
-    assert row["Q_iu_latent [W]"] > 0.0
-    assert row["Q_unmet [W]"] == 0.0
-    assert row["Q_room_sensible [W]"] == pytest.approx(request, rel=WET_TOL)
-    assert row[SOLVES_KEY] <= MAX_SOLVES
-
-    # The kink the duty lies just above: net sensible heat per coil heat, under and over it.
-    duty = row["Q_ref_iu [W]"]
-    sensible = [_solve(small, f * duty, **conditions)["Q_room_sensible [W]"] for f in (0.96, 0.98, 1.02, 1.04)]
-    under = (sensible[1] - sensible[0]) / (0.02 * duty)
-    over = (sensible[3] - sensible[2]) / (0.02 * duty)
-    assert 0.0 < under < 0.5 * over
+    row = _solve(small, request, request_basis="sensible", T0=T0, T_a_room=T_a_room, RH_room=RH_room)
+    assert row["failure_reason"] == "compressor_min_speed"
+    assert row["Q_unmet [W]"] == pytest.approx(request, rel=1e-12)
+    assert row["Q_min [W]"] > request
+    assert row[SOLVES_KEY] <= 3
 
 
 def _fans_held(capacity: float, *, indoor: bool, outdoor: bool) -> AirSourceHeatPump:
@@ -687,11 +666,17 @@ def test_a_dynamic_run_meets_the_zone_loads_with_a_humidity_schedule(run: pd.Dat
     assert list(run["request_basis"]) == ["sensible"] * len(STEPS)
     assert list(run["Q_request [W]"]) == [s[0] for s in STEPS]
     short = {3, 7}
+    # Below the smallest continuous duty: the unit off, the whole load unmet (tmhp.min_capacity).
+    below = {1, 2, 6}
     for n, (load, *_rest) in enumerate(STEPS):
         row = run.iloc[n]
         if load == 0.0:
             assert not row["hp_is_on"]
             assert row["Q_unmet [W]"] == 0.0
+        elif n in below:
+            assert not row["hp_is_on"] and row["failure_reason"] == "compressor_min_speed"
+            assert row["Q_unmet [W]"] == pytest.approx(abs(load), rel=1e-12)
+            assert row["Q_min [W]"] > abs(load)
         elif n in short:
             assert row["capacity_clamped"] == "max"
             assert row["Q_unmet [W]"] == pytest.approx(abs(load) - row["Q_room_sensible [W]"], rel=1e-12)
@@ -703,14 +688,17 @@ def test_a_dynamic_run_meets_the_zone_loads_with_a_humidity_schedule(run: pd.Dat
     assert run["Q_iu_latent [W]"].iloc[0] > 0.0
     assert run["RH_room [-]"].iloc[0] == 0.5
     assert math.isnan(run["RH_room [-]"].iloc[5])
-    # Cycling and frost are met in the mean.
+    # Frost is met in the mean.
     assert run["capacity_clamped"].iloc[2] == "min"
+    assert pd.isna(run["capacity_clamped"].iloc[0])
     assert run["defrost_fraction [-]"].iloc[5] > 0.0
     # The run's unmet energy is the rows', in the basis.
     summary = run.attrs["operating_limits"]
     assert summary["Q_unmet [kWh]"] == pytest.approx(run["Q_unmet [W]"].sum() / 1000.0, rel=1e-12)
     assert summary["Q_request [kWh]"] == pytest.approx(sum(abs(s[0]) for s in STEPS) / 1000.0, rel=1e-12)
     assert summary["limited_steps [-]"] == len(short)
+    assert summary["off_steps [-]"] == len(below)
+    assert set(summary["off_reasons"]) == {"compressor_min_speed"}
 
 
 def test_the_default_dynamic_run_is_on_the_coil_basis(hp: AirSourceHeatPump) -> None:
@@ -820,19 +808,24 @@ def test_a_dynamic_row_is_the_steady_row_of_its_step(hp: AirSourceHeatPump, run:
 
 
 @pytest.mark.earlier_defaults  # the dry discharge floor exists on the earlier default machine: tests/conftest.py
-def test_a_request_under_the_dry_discharge_floor_is_met_by_cycling_alone_and_in_a_run() -> None:
-    """Where the envelope refuses small duties (R717, -30 degC) the request is met by cycling at the floor.
+def test_a_request_under_the_dry_discharge_floor_is_off_alone_and_in_a_run() -> None:
+    """Where the envelope refuses small duties (R717, -30 degC) a request below that floor is the unit off.
 
     The floor is 750 W at 30 rev/s on the compressor maps of 2026-11-21 (#222;
     R407C, the refrigerant of this scenario before, runs at its minimum speed
     there). The dry model searches that floor once per condition in a run and
     from each request otherwise, to 0.5 % (``_FLOOR_REL_TOL``): on either basis
-    a run's row can differ from the steady row by that search's tolerance.
+    a run's ``Q_min [W]`` can differ from the steady row's by that search's
+    tolerance.
     """
     arctic = AirSourceHeatPump(ref="R717", defrost=None)
     coil = _solve(arctic, -200.0, -30.0, 22.0)
-    assert coil["capacity_clamped"] == "min"
-    assert coil["cmp_rpm [rpm]"] / 60.0 > arctic.rps_min + 1.0  # not the speed floor: the envelope's
+    assert coil["failure_reason"] == "compressor_min_speed" and coil["capacity_clamped"] == "min"
+    # Not the speed floor: the envelope's (the discharge temperature refuses the duties below it).
+    assert coil["capacity_binding"] == "discharge_temperature"
+    floor = _solve(arctic, -1.001 * coil["Q_min [W]"], -30.0, 22.0)
+    assert floor["failure_reason"] == "none"
+    assert floor["cmp_rpm [rpm]"] / 60.0 > arctic.rps_min + 1.0
 
     loads = [-200.0, -300.0, -400.0]
     steady = [_solve(arctic, load, -30.0, 22.0, request_basis="sensible") for load in loads]
@@ -841,11 +834,9 @@ def test_a_request_under_the_dry_discharge_floor_is_met_by_cycling_alone_and_in_
         frame = arctic.analyze_dynamic(3 * 3600, 3600, loads, [-30.0] * 3, [22.0] * 3, request_basis="sensible")
     for n, load in enumerate(loads):
         for row in (steady[n], frame.iloc[n]):
-            assert row["capacity_clamped"] == "min"
-            assert row["Q_unmet [W]"] == 0.0
-            assert row["Q_room_sensible [W]"] == pytest.approx(abs(load), rel=WET_TOL)
-            assert row["Q_ref_iu [W]"] < abs(load)
-        assert frame["E_tot [W]"].iloc[n] == pytest.approx(steady[n]["E_tot [W]"], rel=5e-3)
+            assert row["failure_reason"] == "compressor_min_speed"
+            assert row["Q_unmet [W]"] == pytest.approx(abs(load), rel=1e-12)
+            assert row["E_tot [W]"] == 0.0
         assert frame["Q_min [W]"].iloc[n] == pytest.approx(steady[n]["Q_min [W]"], rel=5e-3)
 
 

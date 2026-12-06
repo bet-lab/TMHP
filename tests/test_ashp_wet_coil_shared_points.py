@@ -125,7 +125,7 @@ def both_held():
     return _held(4000.0, "iu", "ou")
 
 
-def test_low_load_request_is_met_by_cycling_at_the_flat_out_state_the_ceiling_search_found(small_both_held):
+def test_low_load_request_is_below_the_flat_out_state_the_ceiling_search_found(small_both_held):
     # Both fans at one flow, on the pressure-ratio floor: no duty the climb from 2.5 kW tries runs,
     # while the unit runs flat out at 9.6 kW (`max_capacity`, and a 10 kW request ends there).
     # 0 W and "hx_not_converged" were the answer.
@@ -135,15 +135,11 @@ def test_low_load_request_is_met_by_cycling_at_the_flat_out_state_the_ceiling_se
     assert ceiling["binding"] == "compressor" and ceiling["Q_max [W]"] == pytest.approx(9634.24, rel=1e-4)
     above = _steady(small_both_held, 10000.0, **mild)
     assert above["capacity_clamped"] == "max" and above["Q_ref_iu [W]"] == pytest.approx(ceiling["Q_max [W]"], rel=1e-9)
+    # The flat-out state is the bottom of the range: 2.5 kW is the unit off (tmhp.min_capacity).
     row = _steady(small_both_held, 2500.0, **mild)
-    assert row["failure_reason"] == "none" and row["capacity_clamped"] == "min"
-    assert row["Q_ref_iu [W]"] == pytest.approx(2500.0, rel=1e-9) and row["Q_unmet [W]"] == 0.0
+    assert row["failure_reason"] == "compressor_min_speed" and row["capacity_clamped"] == "min"
+    assert row["Q_ref_iu [W]"] == 0.0 and row["Q_unmet [W]"] == pytest.approx(2500.0, rel=1e-12)
     assert row["Q_min [W]"] == pytest.approx(ceiling["Q_max [W]"], rel=1e-9)
-    # EN 14825 with Cd = 0.25: capacity ratio 0.259, runtime fraction 0.318
-    # (0.260 and 0.319 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247)).
-    ratio = 2500.0 / ceiling["Q_max [W]"]
-    assert row["runtime_fraction [-]"] == pytest.approx(ratio / (1.0 - 0.25 * (1.0 - ratio)), rel=1e-9)
-    assert row["runtime_fraction [-]"] == pytest.approx(0.318, abs=5e-4)
 
 
 def test_ceiling_point_is_used_only_when_it_reproduces_as_a_request(small_both_held, monkeypatch):
@@ -198,8 +194,8 @@ def test_low_load_search_closes_on_a_window_narrower_than_its_first_tolerance(bo
     room = dict(T0=8.0, T_a_room=35.0, RH_room=1.0)
     for request in (13700.0, 14050.0):
         row = _steady(both_held, request, **room)
-        assert row["failure_reason"] == "none" and row["capacity_clamped"] == "min"
-        assert row["Q_ref_iu [W]"] == pytest.approx(request, rel=1e-9) and row["Q_unmet [W]"] == 0.0
+        assert row["failure_reason"] == "compressor_min_speed" and row["capacity_clamped"] == "min"
+        assert row["Q_ref_iu [W]"] == 0.0 and row["Q_unmet [W]"] == pytest.approx(request, rel=1e-12)
         # 14312.0 and 14346.0 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247)
         assert 14305.0 < row["Q_min [W]"] < 14340.0
         continuous = _steady(both_held, row["Q_min [W]"], **room)
@@ -243,11 +239,11 @@ def test_only_a_wet_search_that_found_nothing_is_bisected_on(monkeypatch, humidi
 def test_ceiling_of_both_fans_held_is_not_below_the_duty_the_unit_cycles_at(
     both_held, outdoor, humidity, cycles_at, top
 ):
-    # 0 W and "infeasible" were reported for the ceiling while the nameplate was met by cycling at
-    # 13.7 to 14.3 kW, and a 15 kW request was answered with the unit off.
+    # 0 W and "infeasible" were reported for the ceiling while the unit ran from 13.7 to 14.3 kW,
+    # and a 15 kW request was answered with the unit off. 4 kW is below that range: the unit off.
     room = dict(T0=outdoor, T_a_room=35.0, RH_room=humidity)
     low = _steady(both_held, 4000.0, **room)
-    assert low["failure_reason"] == "none" and low["capacity_clamped"] == "min"
+    assert low["failure_reason"] == "compressor_min_speed" and low["capacity_clamped"] == "min"
     assert low["Q_min [W]"] == pytest.approx(cycles_at, rel=5e-3)
     ceiling = both_held.max_capacity(outdoor, 35.0, mode="cooling", RH_room=humidity)
     assert ceiling["binding"] == "cycle"
@@ -353,8 +349,8 @@ def test_searches_the_two_tests_above_watch_are_the_ones_a_wet_ceiling_on_the_fl
 
 
 def test_dynamic_rows_of_both_fans_held_do_not_depend_on_the_steps_before(both_held):
-    # Alone, 13.7 and 14.05 kW were answered with the unit off; after a 4 kW step of the same
-    # condition they were met by cycling at the duty that step had found.
+    # Alone, 13.7 and 14.05 kW were answered without a smallest continuous duty; after a 4 kW
+    # step of the same condition they were answered with the duty that step had found.
     room = (8.0, 35.0, 1.0)
     loads = (4000.0, 13700.0, 14050.0)
     after_a_smaller_load = _rows_by_load(_dynamic(both_held, loads, *room), loads)
@@ -364,8 +360,8 @@ def test_dynamic_rows_of_both_fans_held_do_not_depend_on_the_steps_before(both_h
     without_the_smaller = _rows_by_load(_dynamic(both_held, pair, *room), pair)
     for load in loads:
         alone = _rows_by_load(_dynamic(both_held, [load], *room), [load])[load]
-        assert alone["failure_reason"] == "none" and alone["capacity_clamped"] == "min"
-        assert alone["Q_ref_iu [W]"] == pytest.approx(load, rel=1e-9) and alone["Q_unmet [W]"] == 0.0
+        assert alone["failure_reason"] == "compressor_min_speed" and alone["capacity_clamped"] == "min"
+        assert alone["Q_ref_iu [W]"] == 0.0 and alone["Q_unmet [W]"] == pytest.approx(load, rel=1e-12)
         # Each request closes on the window from its own side (14,308.59 / 14,313.09 / 14,312.30 W;
         # 14,343.75 / 14,313.09 / 14,320.02 W on the ln PR maps of ossorio-r290-te-2026-11-21 (#247)).
         # 14312.0 and 14346.0 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247)
@@ -388,12 +384,14 @@ def test_dynamic_rows_of_the_default_unit_do_not_depend_on_the_steps_before():
     reversed_rows = _rows_by_load(_dynamic(unit, reverse, *room), reverse)
     for load in loads:
         alone = _rows_by_load(_dynamic(unit, [load], *room), [load])[load]
-        assert alone["capacity_clamped"] == "min" and alone["Q_min [W]"] == pytest.approx(1543.75, rel=5e-3)
+        # Every load is below that duty: the unit off (tmhp.min_capacity), with the duty as Q_min.
+        assert alone["capacity_clamped"] == "min" and alone["failure_reason"] == "compressor_min_speed"
+        assert alone["Q_min [W]"] == pytest.approx(1543.75, rel=5e-3)
         _assert_same_row(as_given[load], alone)
         _assert_same_row(reversed_rows[load], alone)
         steady = _steady(unit, load, room[0], room[1], RH_room=room[2])
-        for key in ("Q_ref_iu [W]", "Q_min [W]", "E_tot [W]", "runtime_fraction [-]", "Q_iu_latent [W]", "cop_sys [-]"):
-            assert alone[key] == steady[key], key
+        for key in ("Q_ref_iu [W]", "Q_min [W]", "E_tot [W]", "Q_unmet [W]", "cop_sys [-]"):
+            assert alone[key] == steady[key] or (math.isnan(alone[key]) and math.isnan(steady[key])), key
 
 
 def test_dynamic_run_searches_a_duty_of_a_wet_condition_once():
@@ -437,15 +435,18 @@ def test_dry_dynamic_rows_keep_the_floor_of_the_first_step(monkeypatch):
 
 def test_coil_above_the_dew_point_is_the_dry_coil_equation_but_not_the_dry_searches():
     # Quoted on the model page: with a room humidity a request the fans' smallest airflows refuse
-    # is met by cycling, also where no water condenses; the dry model answers it with the unit off.
+    # finds the smallest duty that runs above it (and is off below it, with that duty as Q_min),
+    # also where no water condenses; the dry model answers it with "cycle_invalid".
     unit = _build()
     dry = _steady(unit, 1150.0, 0.0, 27.0)
     assert dry["Q_ref_iu [W]"] == 0.0 and dry["failure_reason"] == "cycle_invalid"
     humid = _steady(unit, 1150.0, 0.0, 27.0, RH_room=0.02)
-    assert humid["failure_reason"] == "none" and humid["capacity_clamped"] == "min"
-    assert humid["Q_ref_iu [W]"] == pytest.approx(1150.0, rel=1e-9) and humid["Q_iu_latent [W]"] == 0.0
+    assert humid["failure_reason"] == "compressor_min_speed" and humid["capacity_clamped"] == "min"
+    assert humid["Q_ref_iu [W]"] == 0.0 and humid["Q_unmet [W]"] == pytest.approx(1150.0, rel=1e-12)
     assert humid["Q_min [W]"] == pytest.approx(1153.1, rel=5e-3)
-    assert humid["T_ref_evap_sat [°C]"] == pytest.approx(-1.4, abs=0.1)
+    floor = _steady(unit, 1.001 * humid["Q_min [W]"], 0.0, 27.0, RH_room=0.02)
+    assert floor["failure_reason"] == "none" and floor["Q_iu_latent [W]"] == 0.0
+    assert floor["T_ref_evap_sat [°C]"] == pytest.approx(-1.4, abs=0.1)
     # Room air with no water vapour is solved as the dry coil is.
     none = _steady(unit, 1150.0, 0.0, 27.0, RH_room=0.0)
     assert none["Q_ref_iu [W]"] == 0.0 and none["failure_reason"] == "cycle_invalid"
@@ -588,12 +589,12 @@ def test_request_at_the_flat_out_ceiling_of_both_fans_held_runs_at_it(capacity, 
         row = _steady(unit, request, **room)
         _assert_ceiling_row(row, request, ceiling)
         assert row["Q_unmet [W]"] == 0.0
-    # Under it, by one float step or by 1e-5: met in full by cycling at that state, as before.
+    # Under it, by one float step or by 1e-5: that state is the bottom of the range, and a request
+    # within MIN_CAPACITY_RTOL (1e-4) of it is met there in full -- a little more than was asked.
     for request in (math.nextafter(exact, 0.0), exact * (1.0 - 1e-5)):
         row = _steady(unit, request, **room)
-        assert row["failure_reason"] == "none" and row["capacity_clamped"] == "min"
-        assert row["Q_ref_iu [W]"] == pytest.approx(request, rel=1e-12) and row["Q_unmet [W]"] == 0.0
-        assert row["Q_min [W]"] == pytest.approx(exact, rel=1e-12)
+        assert row["failure_reason"] == "none" and row["capacity_clamped"] is None
+        assert row["Q_ref_iu [W]"] == pytest.approx(exact, rel=1e-12) and row["Q_unmet [W]"] == 0.0
 
 
 @pytest.mark.parametrize("humidity", [None, 0.0])

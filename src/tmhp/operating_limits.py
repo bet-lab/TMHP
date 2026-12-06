@@ -195,11 +195,10 @@ LIMITS: tuple[Limit, ...] = (
     Limit(
         "compressor_min_speed",
         None,
-        "the request is below the smallest duty the machine runs at continuously here -- what the compressor "
-        "delivers at its minimum speed rps_min, or the smallest duty the compressor envelope admits (Q_min [W] "
-        "of the row) -- and the unit does not run below it",
-        "Ask for at least Q_min [W] (a smaller unit, or storage that takes the surplus), or lower rps_min if the "
-        "compressor turns slower.",
+        "no operating point delivers the request here: at its minimum speed rps_min the compressor delivers more "
+        "at every operating point the search tried (the least of them is Q_min [W] of the row), and the unit "
+        "does not run for the request",
+        "A smaller unit, or storage that takes the surplus, or a lower rps_min if the compressor turns slower.",
     ),
     Limit(
         "compressor_capacity_limit",
@@ -297,7 +296,7 @@ def _numbers(model: Any, limit: Limit, note: _Note | None, where: str = "at this
         if bound is not None:
             parts.append(f"rps_min = {bound:.1f} rev/s")
         if here is not None:
-            parts.append(f"smallest continuous duty {here:.0f} W {where}")
+            parts.append(f"least delivery found at rps_min {here:.0f} W {where}")
     return f" ({'; '.join(parts)})" if parts else ""
 
 
@@ -538,7 +537,7 @@ def steady_message(
         limit = limit_for(reason=reason)
         note = _note_for(notes or [], reason)
         if reason == "compressor_min_speed" and math.isfinite(_number(row, "Q_min [W]")):
-            # The row itself carries the smallest continuous duty it was refused for.
+            # The row itself carries the least delivery its search found at the speed floor.
             note = _Note(reason, request, _number(row, "Q_min [W]"), None)
         detail = _text(row.get("failure_detail")) or (note.detail if note is not None else None)
         named = f"failure_reason={reason!r}" + (f", failure_detail={detail!r}" if detail else "")

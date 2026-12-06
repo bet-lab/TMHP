@@ -16,10 +16,11 @@ from .ground_loop import calc_bhe_fluid_temperatures
 def failed_ground_point(reason: str, diagnostic: dict | None = None, load_key: str | None = None) -> dict:
     """A failed requested operating point: no delivered heat or usable COP.
 
-    For ``reason == "compressor_min_speed"`` (the request is below the
-    smallest continuous duty, :mod:`tmhp.min_capacity`) the duty the
-    diagnostic row delivers at the speed floor is kept as ``Q_min [W]``
-    (its ``load_key``), and the row says what set it
+    For ``reason == "compressor_min_speed"`` (no operating point delivers
+    the request: the compressor at its minimum speed delivers more,
+    :mod:`tmhp.min_capacity`) the heat the diagnostic row delivers at the
+    speed floor is kept as ``Q_min [W]`` (its ``load_key``), a diagnostic,
+    and the row says what held it
     (``capacity_clamped == "min"``, ``capacity_binding == "compressor"``).
     """
     result = dict(diagnostic or {})
@@ -171,8 +172,8 @@ def solve_ground_approach(
                 pass
         previous = (x, value)
     failures = []
-    # Candidates on the compressor's speed floor: the request is below the
-    # duty they deliver (the smallest of them is the row's ``Q_min [W]``).
+    # Candidates on the compressor's speed floor: they deliver more than the
+    # request (the least of them is the row's ``Q_min [W]``, a diagnostic).
     floor_rows: list[dict] = []
     for approach, row in candidates:
         if not row.get("hx_feasible", False):
@@ -263,8 +264,8 @@ def select_ground_flow(
         reason = "ground_hx_capacity_insufficient" if "ground_hx_capacity_insufficient" in reasons else reasons[0]
         diagnostic = rows[0]
         if reason == "compressor_min_speed":
-            # Below the smallest continuous duty at every flow: the smallest
-            # floor duty over the flows tried is the row's ``Q_min [W]``.
+            # On the speed floor above the request at every flow: the least
+            # floor delivery over the flows tried is the row's ``Q_min [W]``.
             floors = [r for r in rows if r.get("failure_reason") == reason and np.isfinite(r.get("Q_min [W]", np.nan))]
             if floors:
                 diagnostic = min(floors, key=lambda r: float(r["Q_min [W]"]))

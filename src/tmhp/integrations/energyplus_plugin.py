@@ -20,16 +20,15 @@ always belong to the same operating state:
 ``E_meter = E_tot * q_loop / Q_cycle``
     the solved cycle runs a fraction ``q_loop / Q_cycle`` of the timestep.
 
-Below the smallest continuous duty
-    A load request below what the machine delivers continuously at its minimum
-    compressor speed (or the smallest duty its envelope admits) is not run:
-    ``analyze_steady`` returns the off row (``failure_reason ==
-    "compressor_min_speed"``, the smallest continuous duty in ``Q_min [W]``;
+A request without an operating point
+    A load request no operating point delivers -- the compressor at its
+    minimum speed delivers more -- is not run: ``analyze_steady`` returns
+    the off row (``failure_reason == "compressor_min_speed"``;
     :mod:`tmhp.min_capacity`), and the component hands the host no heat and
     meters no electricity for that call. The host's own controls -- the
     storage tank's thermostat -- go on asking, and the machine runs once a
-    request reaches ``Q_min``. No on/off averaging is done here or in the
-    model, so the host's thermostat is the only on/off control.
+    request has an operating point. No on/off averaging is done here or in
+    the model, so the host's thermostat is the only on/off control.
 
 The heat ``q_loop`` is smaller than the heat ``Q_cycle`` of the solved cycle
 only at the outlet limit:

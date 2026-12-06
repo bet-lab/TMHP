@@ -22,8 +22,9 @@ Catalogue tables (``table``)
         at that rise; :func:`tmhp.standard_conditions.en14511_condenser_water`),
         as the validation harness and the EnergyPlus plugin do. A row the
         model delivers more than 1 % short of ``Q``, or does not run at
-        because ``Q`` is below its smallest continuous duty
-        (``"compressor_min_speed"``), is infeasible for that candidate.
+        because no operating point delivers ``Q`` (``"compressor_min_speed"``:
+        the compressor delivers more at its minimum speed), is infeasible for
+        that candidate.
     ``"max_capacity"``
         Each row is the unit's maximum capacity ``Q`` at ``T0`` / ``T_w_out``,
         with its ``cop``. The model is asked for 1.5 ``Q`` at the same water

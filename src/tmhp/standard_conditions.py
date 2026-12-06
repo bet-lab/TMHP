@@ -538,9 +538,10 @@ def operating_range(
           ``capacity_binding``, ``cop_sys [-]``,
           ``failure_reason``, ``failure_detail``: the result keys of the row
           (see *Result keys*). ``capacity_clamped == "max"`` is a reduced
-          duty, ``"min"`` the unit off below its smallest continuous duty
-          (``failure_reason == "compressor_min_speed"``, that duty in
-          ``Q_min [W]``).
+          duty, ``"min"`` the unit off because the compressor at its minimum
+          speed delivers more than the request (``failure_reason ==
+          "compressor_min_speed"``; ``Q_min [W]`` the least delivery its
+          search found there, a diagnostic).
         - ``limit``: what an :class:`~tmhp.OperatingLimitWarning` would say
           about the point -- the call, the limit in words with its value, and
           what removes it -- or ``None`` when the point meets its request.

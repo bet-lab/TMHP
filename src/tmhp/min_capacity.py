@@ -1,12 +1,21 @@
-"""A request below the smallest continuous duty: the unit does not run.
+"""A request without an operating point: the unit does not run.
+
+There is no minimum output set beforehand. Each request is searched for an
+operating point that delivers it exactly: the compressor at or above its
+minimum speed, the fans inside their airflow range and the approach
+temperatures inside their bounds, the cycle inside the compressor envelope.
+Where there is none the unit does not run for the request, and the row is the
+family's off state with the reason in ``failure_reason``.
 
 A variable-speed compressor modulates down to its minimum speed and no
-further. At a given condition the heat the unit delivers there is the
-smallest it can deliver in continuous operation, ``Q_min``; at a large lift
-the compressor envelope can raise that floor further (the discharge runs
-above its limit at low speed, and the controller holds the frequency above
-it). A request below ``Q_min`` cannot be delivered at that condition, and the
-models do not run the unit for it: the row is the family's off state.
+further. Candidates that sit there and deliver more heat than the request
+(:func:`tmhp._opt_utils.over_delivers`) are not operating points of the
+request. The searches rank them after every candidate that delivers the
+request, and among themselves by the heat they deliver, so a search moves
+towards where the floor delivers least -- next to it lie the operating
+points of a small request, at the approaches that make the compressor work
+harder for the same heat (a coil turned down to its smallest airflow). A
+search that still ends on such a candidate found no operating point.
 
 The row of such a request
 -------------------------
@@ -16,12 +25,14 @@ The row of such a request
   boiler's ``Q_request [W]`` is the request and ``Q_ref_tank [W]`` is zero).
 * ``failure_reason == "compressor_min_speed"`` (:data:`BELOW_MIN_CAPACITY`)
   says why the unit is off, ``capacity_clamped == "min"`` that the request
-  lay below the bottom of the range, and ``capacity_binding`` what set the
-  bottom there (``"compressor"``: the minimum speed; ``"discharge_temperature"``
-  and the like: the envelope).
-* ``Q_min [W]`` (:data:`MIN_CAPACITY_KEY`) is the magnitude of the smallest
-  continuous duty at that condition, for diagnosis. Every other row has NaN
-  there.
+  lay below what the compressor delivers at its minimum speed, and
+  ``capacity_binding`` what held the bottom there (``"compressor"``: the
+  minimum speed).
+* ``Q_min [W]`` (:data:`MIN_CAPACITY_KEY`) is the heat of the candidate the
+  search ended on: the least the compressor was found to deliver at its
+  minimum speed at that condition. A diagnostic of the search, not a
+  threshold: the decision is the search's, request by request. Every other
+  row has NaN there.
 * Ratio columns -- the COPs and the exergy efficiencies -- are NaN, as on
   every off row: there is no heat and no power, and 0/0 has no value. Zero
   would claim a unit that drew power and delivered nothing. A COP over a run
@@ -29,25 +40,19 @@ The row of such a request
   leaves alone either way. Exergy *flows* of the off row are zero.
 * ``converged`` is false, as on every off row with a ``failure_reason``.
 
-Where ``Q_min`` comes from
---------------------------
-The operating point a request is answered with is the one the family's
-search ranks best (:mod:`tmhp._opt_utils`); where the best candidate sits on
-the compressor's speed floor and delivers more than the request, no
-continuous operating point of the request is preferred to it, and its
-delivery is ``Q_min``. The smallest duty the envelope admits at low speed is
-found by the envelope's own search
-(:func:`tmhp.compressor_envelope.raise_duty_within_envelope`). Either way a
-request at or above ``Q_min`` runs continuously: nothing changes there.
+A request refused for another reason -- the discharge temperature at low
+speed, a coil that cannot carry so little at its fan's smallest airflow -- is
+off with that reason, as at any other load. No larger duty is run in place of
+a request.
 
 Dynamic runs
 ------------
-A step whose request is below ``Q_min`` is an off step: the unit adds no heat
-to the room, the ground or the tank in it, and the state carried to the next
+A step without an operating point is an off step: the unit adds no heat to
+the room, the ground or the tank in it, and the state carried to the next
 step (borehole history, tank temperature) follows from that, as after any
 other off step. A boiler's tank thermostat still switches the compressor on
-and off inside a step (``runtime_fraction [-]`` of its dynamic rows); while
-it runs, the compressor runs at a duty at or above ``Q_min``.
+and off inside a step (``runtime_fraction [-]`` of its dynamic rows); that
+control is not changed here.
 """
 
 from __future__ import annotations
@@ -58,6 +63,8 @@ from collections.abc import Callable, Mapping
 from functools import wraps
 from typing import Any, TypeVar, cast
 
+from ._opt_utils import FLOOR_MATCH_RTOL
+
 __all__ = [
     "BELOW_MIN_CAPACITY",
     "MIN_CAPACITY_KEY",
@@ -66,6 +73,7 @@ __all__ = [
     "is_below_min_capacity",
     "mark_below_min_capacity",
     "steady_min_capacity",
+    "steady_part_load",
     "zero_rates",
 ]
 
@@ -73,16 +81,13 @@ _F = TypeVar("_F", bound=Callable[..., Any])
 
 #: ``failure_reason`` of a row whose request is below the smallest continuous duty.
 BELOW_MIN_CAPACITY = "compressor_min_speed"
-#: Smallest continuous duty at the row's condition [W] (magnitude; NaN on every other row).
+#: Least heat the search found the compressor to deliver at its minimum speed [W]
+#: (magnitude; a diagnostic on the off row of :data:`BELOW_MIN_CAPACITY`, NaN on every other row).
 MIN_CAPACITY_KEY = "Q_min [W]"
-#: Relative margin by which a running row on the bottom of the range may
-#: deliver more than its request and still be the request met. A search
-#: tolerance, not a property of the machine: the operating-point searches
-#: locate a point to 1e-3 K of approach and 0.1 W of input, and a request a
-#: little above the smallest continuous duty can end on a floor candidate that
-#: delivers it plus that much (default 4 kW air-to-air unit at 30/26 degC:
-#: 1,720.893 W for 1,720.860 W asked, 2e-5 above).
-MIN_CAPACITY_RTOL = 1e-4
+#: Relative margin by which a running row on the speed floor may deliver more
+#: than its request and still be the request met
+#: (:data:`tmhp._opt_utils.FLOOR_MATCH_RTOL`, the searches' own).
+MIN_CAPACITY_RTOL = FLOOR_MATCH_RTOL
 
 
 def _running(result: Mapping[str, Any]) -> bool:
@@ -90,15 +95,15 @@ def _running(result: Mapping[str, Any]) -> bool:
 
 
 def below_min_capacity(result: dict, request: float, delivered_key: str) -> float | None:
-    """``Q_min`` [W] of a solved row whose request is below it, else ``None``.
+    """The heat [W] of a solved row the search ended on above its request, else ``None``.
 
-    The row is a running operating point on the bottom of the range
-    (``capacity_clamped == "min"``: the compressor's speed floor, or the
-    smallest duty the envelope admits) that delivers more than a request
-    above zero, by more than :data:`MIN_CAPACITY_RTOL` of its delivery.
-    ``request`` and the delivered heat are compared as magnitudes. A floor
-    row within that margin meets its request: it is continuous operation,
-    and its ``capacity_clamped`` is set to ``None`` here (in place).
+    The row runs with the compressor on its speed floor
+    (``capacity_clamped == "min"``) and delivers more than a request above
+    zero, by more than :data:`MIN_CAPACITY_RTOL` of its delivery: the search
+    found no operating point of the request. ``request`` and the delivered
+    heat are compared as magnitudes. A floor row within that margin meets its
+    request: it is continuous operation, and its ``capacity_clamped`` is set
+    to ``None`` here (in place).
     """
     if not _running(result) or result.get("capacity_clamped") != "min":
         return None
@@ -116,7 +121,7 @@ def below_min_capacity(result: dict, request: float, delivered_key: str) -> floa
 
 
 def is_below_min_capacity(result: Mapping[str, Any]) -> bool:
-    """Whether ``result`` is the off row of a request below the smallest continuous duty."""
+    """Whether ``result`` is the off row of a request below what the compressor delivers at its minimum speed."""
     return not bool(result.get("hp_is_on", False)) and result.get("failure_reason") == BELOW_MIN_CAPACITY
 
 
@@ -143,10 +148,12 @@ def zero_rates(result: dict) -> dict:
 
 
 def mark_below_min_capacity(off_row: dict, q_min: float, binding: str | None = None) -> dict:
-    """Make the family's off row ``off_row`` the row of a request below ``q_min`` (in place).
+    """Make the family's off row ``off_row`` the row of a request the floor delivers ``q_min`` above (in place).
 
-    ``binding`` is what set the bottom of the range (the ``capacity_binding``
-    of the solved row; ``None`` is the speed floor, ``"compressor"``).
+    ``q_min`` is the heat of the floor candidate the search ended on
+    (:data:`MIN_CAPACITY_KEY`). ``binding`` is what held the bottom of the
+    range (the ``capacity_binding`` of the solved row; ``None`` is the speed
+    floor, ``"compressor"``).
     """
     from .operating_limits import note_refusal
 
@@ -164,17 +171,24 @@ def mark_below_min_capacity(off_row: dict, q_min: float, binding: str | None = N
     return off_row
 
 
-def steady_min_capacity(duty_arg: str, delivered_key: str = "Q_ref_tank [W]") -> Callable[[_F], _F]:
+def steady_min_capacity(
+    duty_arg: str, delivered_key: str = "Q_ref_tank [W]", *, report: bool = True
+) -> Callable[[_F], _F]:
     """Decorate a boiler's ``analyze_steady`` with the bottom of its range.
 
-    The decorated method is solved as before. A row that runs on the bottom
-    of the range above the request (:func:`below_min_capacity`) is replaced
-    by the method's own off row -- the same call with a zero duty -- marked
-    with :func:`mark_below_min_capacity`. Every row is then handed to the
-    model's ``_report_part_load(result, request)``. The decorator sits
-    outside the envelope's duty search
+    The decorated method is solved as before. A row the search ended on with
+    the compressor at its speed floor above the request
+    (:func:`below_min_capacity`) is replaced by the method's own off row --
+    the same call with a zero duty -- marked with
+    :func:`mark_below_min_capacity`. With ``report`` every row is then
+    handed to the model's ``_report_part_load(result, request)``; a model
+    that reports outside a decorator between them passes ``report=False``
+    and decorates further out with :func:`steady_part_load`. The decorator
+    sits outside the envelope's duty search
     (:func:`tmhp.compressor_envelope.steady_envelope`), whose trial solves
-    must see the running rows, and inside the frost mean
+    must see the running rows, inside the source-freezing limit
+    (:func:`tmhp.source_fluid.source_freeze_limited`), which checks only an
+    operating point of the request, and inside the frost mean
     (:func:`tmhp.defrost.steady_defrost`), whose frost-free solves it
     answers.
     """
@@ -201,7 +215,8 @@ def steady_min_capacity(duty_arg: str, delivered_key: str = "Q_ref_tank [W]") ->
                 off = function(*trial.args, **trial.kwargs)
                 if isinstance(off, dict):
                     result = mark_below_min_capacity(off, q_min, result.get("capacity_binding"))
-            self._report_part_load(result, request)
+            if report:
+                self._report_part_load(result, request)
             if want_dict:
                 return result
             import pandas as pd
@@ -210,6 +225,42 @@ def steady_min_capacity(duty_arg: str, delivered_key: str = "Q_ref_tank [W]") ->
 
         # ``analyze_steady.__wrapped__`` stays the undecorated solve (one
         # request, no duty search, the running row on the bottom of the range).
+        wrapped.__wrapped__ = getattr(function, "__wrapped__", function)  # type: ignore[attr-defined]
+        return cast(_F, wrapped)
+
+    return decorate
+
+
+def steady_part_load(duty_arg: str) -> Callable[[_F], _F]:
+    """Decorate a boiler's ``analyze_steady`` with its part-load report.
+
+    Every row the decorated method returns is handed to the model's
+    ``_report_part_load(result, request)``. For a model whose
+    :func:`steady_min_capacity` sits inside another decorator that reduces
+    or refuses the duty (``report=False`` there): the report then sees the
+    row that decorator returns.
+    """
+
+    def decorate(function: _F) -> _F:
+        signature = inspect.signature(function)
+
+        @wraps(function)
+        def wrapped(self: Any, *args: Any, **kwargs: Any) -> Any:
+            bound = signature.bind(self, *args, **kwargs)
+            bound.apply_defaults()
+            want_dict = bool(bound.arguments.get("return_dict", True))
+            if "return_dict" in bound.arguments:
+                bound.arguments["return_dict"] = True
+            result = function(*bound.args, **bound.kwargs)
+            if not isinstance(result, dict):
+                return result
+            self._report_part_load(result, float(bound.arguments[duty_arg]))
+            if want_dict:
+                return result
+            import pandas as pd
+
+            return pd.DataFrame([result])
+
         wrapped.__wrapped__ = getattr(function, "__wrapped__", function)  # type: ignore[attr-defined]
         return cast(_F, wrapped)
 

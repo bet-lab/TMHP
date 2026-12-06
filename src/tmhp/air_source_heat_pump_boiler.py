@@ -62,7 +62,7 @@ from ._boiler_results import (
     report_condenser_dew_point,
     step_request,
 )
-from ._opt_utils import PENALTY, margin_feasible_interval, safe_float_attr, specific_energy_objective
+from ._opt_utils import PENALTY, margin_feasible_interval, over_delivers, safe_float_attr, specific_energy_objective
 from ._tank_solve import recover_tank_temperature
 from ._validation import validate_ctor, validate_dynamic, validate_initial_state, validate_steady, validate_step
 from .air_properties import air_heat_capacity_rate
@@ -93,7 +93,6 @@ from .compressor_envelope import (
     limit_tank_setpoints_to_envelope,
     on_condensing_limit,
     reduce_duty_within_envelope,
-    remember_smallest_duty,
     resolve_condensing_limit_control,
     resolve_condensing_temp_max,
     resolve_discharge_temp_max,
@@ -174,6 +173,14 @@ from .thermodynamics import calc_energy_flow
 #: between ``PENALTY`` and ``2 PENALTY``). Ordered so the search never prefers
 #: a worse class of candidate, and so that among candidates none of which is an
 #: operating point it returns the one closest to being one.
+#: A candidate on the compressor's speed floor that delivers more than the
+#: request (:func:`~tmhp._opt_utils.over_delivers`): not an operating point of
+#: the request, so never preferred to one, and among such candidates the one
+#: that delivers least first (+ delivered heat [W]), which moves the search
+#: towards where the operating points of a small request lie. A search that
+#: ends here found none: the unit is off for the request
+#: (:mod:`tmhp.min_capacity`).
+_OBJ_ABOVE_REQUEST = 0.5 * PENALTY
 #: A solved, physical cycle outside the compressor envelope (discharge above
 #: ``T_dis_max`` even under the discharge-temperature control, or condensing
 #: above ``T_cond_max``); graded by how far
@@ -265,18 +272,12 @@ class _OutdoorSearch:
         outside = envelope_excess(perf, self.model)
         if outside > 0.0:
             return _OBJ_OUTSIDE_ENVELOPE + min(outside, 0.45 * PENALTY)
-        # Cost of the requested heat. Where the compressor modulates, every
-        # candidate delivers the request and this is ``E_tot``. On the speed
-        # floor the candidates deliver different amounts, all above the
-        # request, and the whole delivery is credited whatever the tank
-        # temperature: the row is the most efficient machine the floor offers.
-        # With the credit capped at the request the ranking is ``E_tot``
-        # again, which there is nearly flat in the approach and has a second
-        # minimum at the starved coil (R290 A45/W65: 8.7 K and 16.1 K within
-        # 3 W of each other, system COP 5.1 and 4.3), so 3 W decided a fifth
-        # of the COP. A request below the floor is not run (`analyze_steady`
-        # returns the off row, this machine's delivery as `Q_min [W]`); in a
-        # dynamic run the tank thermostat runs the machine part of a step.
+        delivered = float(perf.get("Q_ref_tank [W]", 0.0))
+        if over_delivers(perf.get("capacity_clamped"), delivered, self.Q_ref_tank):
+            # On the speed floor above the request: not an operating point of
+            # it. Ranked by what it delivers, after every one that is.
+            return _OBJ_ABOVE_REQUEST + min(abs(delivered), 0.45 * PENALTY)
+        # Cost of the requested heat: ``E_tot`` wherever the request is met.
         return specific_energy_objective(
             float(perf.get("E_tot [W]", math.nan)),
             float(perf.get("Q_ref_tank [W]", 0.0)),
@@ -360,17 +361,21 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     maps of :mod:`tmhp.compressor_efficiency`, evaluated at the pressure
     ratio, the shaft speed in rev/s and the evaporating temperature. A scalar or a callable given for one replaces that model.
 
-    **Below the minimum capacity.** ``analyze_steady`` answers a request below
-    what the compressor delivers at ``rps_min`` -- or below the smallest duty
-    the compressor envelope admits -- with the unit off: the off row with
-    ``failure_reason == "compressor_min_speed"``, ``capacity_clamped ==
-    "min"``, ``Q_ref_tank [W]`` zero against ``Q_request [W]``, and the
-    smallest continuous duty in ``Q_min [W]`` (:mod:`tmhp.min_capacity`). Of
-    the machines the speed floor offers (the outdoor fan still has a range
-    there) ``Q_min [W]`` is the delivery of the most efficient one, whatever
-    the tank temperature. In a dynamic run the tank thermostat switches the
-    compressor, which runs at ``hp_capacity`` (or the duty a limit leaves, never
-    below the smallest continuous duty) for ``runtime_fraction [-]`` of a step.
+    **A request without an operating point.** ``analyze_steady`` searches
+    each request for an operating point that delivers it exactly; there is
+    no minimum output set beforehand. Where the compressor at ``rps_min``
+    delivers more than the request at every point tried, the unit is off:
+    the off row with ``failure_reason == "compressor_min_speed"``,
+    ``capacity_clamped == "min"``, ``Q_ref_tank [W]`` zero against
+    ``Q_request [W]``, and the least of those deliveries in ``Q_min [W]``, a
+    diagnostic (:mod:`tmhp.min_capacity`). The
+    outdoor fan still has a range at the speed floor: the search moves
+    towards the approach at which the floor delivers least, where the
+    operating points of a small request lie (the coil turned down to its
+    smallest airflow). In a dynamic run the tank thermostat switches the
+    compressor, which runs at ``hp_capacity`` (or the duty a limit leaves) for
+    ``runtime_fraction [-]`` of a step; that control is not part of this
+    rule.
 
     **Frost and defrost.** Below 5 degC outdoor the coil frosts and the unit
     stops heating from time to time to melt it. ``analyze_steady`` and the
@@ -1728,29 +1733,6 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # ratio of this request; otherwise this is `frost_state(T0, RH_out)`.
         return self.defrost.frost_state_at_duty(T0, RH_out, Q_ref_tank, self.hp_capacity)
 
-    def _frost_state_of_running(self, result: dict, frost: FrostState, T0: float) -> FrostState:
-        """Frost state of the smallest machine that runs, for a frost-free row off below it.
-
-        The same state, unless the frost model is load-weighted and the
-        frost-free row is off because its duty is below the smallest
-        continuous duty (:func:`~tmhp.min_capacity.is_below_min_capacity`):
-        a machine that runs runs at ``Q_min [W]`` or more, more than the duty
-        the load ratio was taken from, and its coil is loaded by what that
-        machine absorbs. Frost lowers the mean a duty delivers, so the
-        request solved again with this state can need a duty at or above
-        ``Q_min`` and run there.
-        """
-        model = self.defrost
-        if model is None or not model.load_weighted or not is_below_min_capacity(result):
-            return frost
-        q_min = float(result.get(MIN_CAPACITY_KEY, math.nan))
-        if not (math.isfinite(q_min) and q_min > 0.0):
-            return frost
-        ratio = model.load_ratio(q_min, self.hp_capacity, T0)
-        if ratio <= frost.load_ratio:
-            return frost
-        return model.frost_state(T0, frost.RH_out, load_ratio=ratio)
-
     def _frost_state_at_ceiling(self, result: dict, frost: FrostState, request: float, T0: float) -> FrostState:
         """Frost state of a request whose frost-free solve was held at a capacity ceiling.
 
@@ -1834,18 +1816,23 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             result["PLR_request [-]"] = Q_ref_tank / self.hp_capacity
 
     def _frosted_min_capacity(self, result: dict, frost: FrostState, T0: float) -> float:
-        """Mean heat [W] the smallest continuous duty of a frost-free row delivers under frost.
+        """``Q_min [W]`` of a frost-free off row on the request's basis: the mean it delivers under frost.
 
-        ``Q_min [W]`` of ``result`` (frost-free) times the capacity multiplier
-        of its frost (:meth:`_frost_state_of_running`, else ``frost``), less
+        A diagnostic only (:mod:`tmhp.min_capacity`). ``Q_min [W]`` of
+        ``result`` (frost-free) times the capacity multiplier of the frost at
+        its own load (a load-weighted frost model; ``frost`` otherwise), less
         the heat its defrosts take. The frost-free value where no frost
-        applies.
+        applies. Nothing is solved.
         """
         model = self.defrost
         q_min = abs(float(result.get(MIN_CAPACITY_KEY, math.nan)))
         if model is None or not math.isfinite(q_min):
             return q_min
-        state = self._frost_state_of_running(result, frost, T0)
+        state = frost
+        if model.load_weighted and q_min > 0.0:
+            ratio = model.load_ratio(q_min, self.hp_capacity, T0)
+            if ratio > frost.load_ratio:
+                state = model.frost_state(T0, frost.RH_out, load_ratio=ratio)
         if not state.active:
             return q_min
         return max(state.capacity_multiplier * q_min - model.defrost_load(state, T0, self.hp_capacity), 0.0)
@@ -1860,9 +1847,11 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         the duty reduction of the compressor envelope). It is solved at the
         duty whose mean is the request, ``(Q_ref_tank + Q_defrost) / capacity
         multiplier``, and the row is then averaged
-        (:func:`~tmhp.defrost.apply_defrost`). Where that duty is below the
-        smallest continuous duty the row is off, with ``Q_min [W]`` the mean
-        the smallest continuous duty delivers under frost. The convention is
+        (:func:`~tmhp.defrost.apply_defrost`). Where that duty has no
+        operating point the row is off as the frost-free solve answers it --
+        below what the compressor delivers at its minimum speed, the off row
+        of :mod:`tmhp.min_capacity`, whose ``Q_min [W]`` is then put on the
+        request's basis (:meth:`_frosted_min_capacity`). The convention is
         that of :class:`~tmhp.AirSourceHeatPump`.
         """
         model = self.defrost
@@ -1870,16 +1859,6 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         q_defrost = model.defrost_load(frost, T0, self.hp_capacity)
         gross = model.gross_duty(frost, Q_ref_tank, q_defrost)
         result = solve(gross)
-        # Off below the smallest continuous duty: a machine that runs runs at
-        # Q_min or more, more than the duty the load ratio was taken from
-        # (`_frost_state_of_running`). The frost is that of Q_min, and the row
-        # is solved again with it.
-        on_floor = self._frost_state_of_running(result, frost, T0)
-        if on_floor is not frost:
-            frost = on_floor
-            q_defrost = model.defrost_load(frost, T0, self.hp_capacity)
-            gross = model.gross_duty(frost, Q_ref_tank, q_defrost)
-            result = solve(gross)
         # At a capacity ceiling it runs at less than that duty: the frost is
         # that of the ceiling duty, whatever was asked, and the row -- the
         # ceiling's operating point -- stands (`_frost_state_at_ceiling`).
@@ -1896,8 +1875,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             # without frost: the frost-free row, as a request below it gets.
             self._write_frost_free(result, frost)
             if is_below_min_capacity(result):
-                # The bottom of the range on the request's basis: the mean
-                # the smallest continuous duty delivers under its frost.
+                # The diagnostic on the request's basis: the mean the least
+                # floor delivery would make under its frost.
                 result[MIN_CAPACITY_KEY] = self._frosted_min_capacity(result, frost, T0)
         # The request is the caller's, not the frost-free solve's.
         self._restore_request(result, Q_ref_tank)
@@ -1921,9 +1900,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         """Write the part-load keys of an ``analyze_steady`` row (in place).
 
         ``Q_request [W]`` is the request on every row, and ``Q_min [W]`` the
-        smallest continuous duty on the off row of a request below it
-        (:func:`tmhp.min_capacity.steady_min_capacity` built that row), NaN on
-        every other row; then the keys every row carries
+        least floor delivery on the off row of a request without an operating
+        point (:func:`tmhp.min_capacity.steady_min_capacity` built that row),
+        NaN on every other row; then the keys every row carries
         (:meth:`_complete_steady_result`).
         """
         if is_below_min_capacity(result):
@@ -1934,7 +1913,6 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self._complete_steady_result(result, Q_ref_tank)
 
     @steady_notice()
-    @remember_smallest_duty
     @steady_defrost(duty_arg="Q_ref_tank", outdoor_arg="T0", humidity_arg="RH_out")
     @steady_min_capacity(duty_arg="Q_ref_tank")
     @steady_envelope(duty_arg="Q_ref_tank", bindings=_CAPACITY_BINDINGS)
@@ -1992,14 +1970,14 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
               ``"cycle_invalid"``, ``"t_cond_below_t_in"``,
               ``"pr_above_max"``, ``"discharge_temp_above_max"`` (even
               under the discharge-temperature control the discharge exceeds
-              ``T_dis_max``, at the request and at every smaller and larger
-              duty tried: a request that is only too small for the limit,
-              refused at low speed while a larger duty runs, is a ``"min"``
-              point, below),
+              ``T_dis_max``, at the request and at every smaller duty tried;
+              a request refused at low speed is off with this reason, no
+              larger duty is run in its place),
               ``"condensing_temp_above_max"`` (even a reduced duty condenses
               above ``T_cond_max``: the tank is too hot),
-              ``"compressor_min_speed"`` (the request is below the smallest
-              continuous duty: the unit off, below),
+              ``"compressor_min_speed"`` (the compressor at ``rps_min``
+              delivers more than the request at every point tried: the unit
+              off, below),
               ``"hx_not_converged"``, or ``"optimizer_failed"``.
             - ``"failure_detail"`` (str, failures only) — on
               ``"cycle_invalid"``, which check of
@@ -2010,10 +1988,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
               ``"outdoor_coil_excess_at_min_airflow"`` or
               ``"outdoor_coil_no_band"``).
             - ``"capacity_clamped"`` (str | None) — ``"min"`` when the
-              requested duty was below what the compressor delivers at
-              ``rps_min`` (or below the smallest duty the compressor envelope
-              admits, where the discharge exceeds ``T_dis_max`` before
-              ``rps_min`` is reached) and the unit is off for it,
+              compressor at ``rps_min`` delivered more than the request at
+              every point tried and the unit is off for it,
               ``"max"`` for the corresponding ceiling case, ``None`` when the
               request was met exactly. A ``"max"`` point is **converged**: the
               request lay above the machine's deliverable band, and the unit
@@ -2040,13 +2016,13 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
               on the point. ``"T_ref_cond_sat_v [°C]"`` is the dew point of
               the condensing pressure, above ``"T_ref_cond_sat_l [°C]"`` by
               the glide for a zeotropic blend.
-            - ``"Q_min [W]"`` — on every row. A request below the smallest
-              continuous duty (what the compressor delivers at ``rps_min``,
-              or the smallest duty the envelope admits) is answered with the
-              unit off: the off row (no heat, no power, NaN COP) with
-              ``"failure_reason" == "compressor_min_speed"``,
-              ``"capacity_clamped" == "min"``, ``"Q_request [W]"`` the request
-              and the smallest continuous duty in ``"Q_min [W]"``
+            - ``"Q_min [W]"`` — on every row. A request no operating point
+              delivers because the compressor at ``rps_min`` delivers more at
+              every point tried is answered with the unit off: the off row
+              (no heat, no power, NaN COP) with ``"failure_reason" ==
+              "compressor_min_speed"``, ``"capacity_clamped" == "min"``,
+              ``"Q_request [W]"`` the request and the least of those
+              deliveries in ``"Q_min [W]"``, a diagnostic
               (:mod:`tmhp.min_capacity`). NaN on every other row.
             - ``"efficiency_extrapolated"`` (bool) — a default efficiency model
               is evaluated outside its data at this point.

@@ -65,9 +65,13 @@ the limit even at the compressor's lowest speed -- the compressor does not
 run: the off state with ``failure_reason == "source_fluid_freezing"``.
 
 At the lowest speed the running machine cannot take less heat, and a duty
-below the smallest continuous one does not run (:mod:`tmhp.min_capacity`): a
-point whose liquid is below the limit even at the smallest duty that runs is
-off with ``failure_reason == "source_fluid_freezing"``.
+without an operating point does not run (:mod:`tmhp.min_capacity`): a point
+whose liquid is below the limit even at the smallest duty that runs is off
+with ``failure_reason == "source_fluid_freezing"``. The limit is checked only
+where the request has an operating point: a request below what the
+compressor delivers at its minimum speed is off for that
+(``"compressor_min_speed"``) before any liquid temperature is looked at, in
+every model.
 
 Properties
 ----------

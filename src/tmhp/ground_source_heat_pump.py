@@ -290,17 +290,20 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     ``Q_ref_iu [W]`` below the request; the difference is unmet load, not a
     solver failure.
 
-    **Below the minimum capacity.** A request below what the unit delivers at
-    its minimum compressor speed is answered with the unit off, as by
-    :class:`~tmhp.AirSourceHeatPump`: the off row (no heat, no power -- the
-    loop pump is off with the compressor --, NaN COP) with ``failure_reason
-    == "compressor_min_speed"``, ``capacity_clamped == "min"``, the whole
-    request in ``Q_unmet [W]`` and the smallest continuous duty in
-    ``Q_min [W]`` (:mod:`tmhp.min_capacity`). The borefield carries no load in
-    such a dynamic step. The coupled ground-flow solver (a prescribed ground
-    flow, or ``ground_flow_control`` other than plain constant flow) answers
-    the same way: a request whose closure puts the compressor on its speed
-    floor at every flow it tries is the same off row.
+    **A request without an operating point.** There is no minimum output set
+    beforehand: each request is searched for an operating point that
+    delivers it exactly, as by :class:`~tmhp.AirSourceHeatPump`. Where the
+    compressor at its minimum speed delivers more than the request at every
+    point the search tries, the unit is off for it: the off row (no heat, no
+    power -- the loop pump is off with the compressor --, NaN COP) with
+    ``failure_reason == "compressor_min_speed"``, ``capacity_clamped ==
+    "min"``, the whole request in ``Q_unmet [W]`` and the least of those
+    deliveries in ``Q_min [W]``, a diagnostic (:mod:`tmhp.min_capacity`).
+    The borefield carries no load in such a dynamic step. The coupled
+    ground-flow solver (a prescribed ground flow, or ``ground_flow_control``
+    other than plain constant flow) answers the same way: a request whose
+    closure puts the compressor on its speed floor at every flow it tries is
+    the same off row.
 
     **Defaults that follow the capacity.** With only ``hp_capacity`` (and
     ``ref``) given, the ground side and the indoor airflow are sized from it,
@@ -1776,7 +1779,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         return self._report_part_load(self._failed_operating_point(reason, Q_r_iu, T0, T_a_room), Q_r_iu)
 
     # =============================================================
-    # Part load: off below the smallest continuous duty, unmet load above the maximum
+    # Part load: off without an operating point, unmet load above the maximum
     # =============================================================
 
     @staticmethod
@@ -1785,19 +1788,20 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         return Q_ref_ground - E_pmp if heating else -(Q_ref_ground + E_pmp)
 
     def _report_part_load(self, result: dict, Q_r_iu: float) -> dict:
-        """Write the part-load keys of a solved row; a request below the smallest continuous duty is off (in place).
+        """Write the part-load keys of a solved row; a request without an operating point is off (in place).
 
         Every row gets ``Q_request [W]`` (signed, as asked), ``Q_unmet [W]``
         (how far the delivered heat falls short of the request, >= 0) and
-        ``Q_min [W]``. A running row on the compressor's speed floor (or the
-        smallest duty the envelope admits) that delivers more than the
-        request is replaced by the off row of its condition, marked as the
-        row of a request below the smallest continuous duty
-        (:mod:`tmhp.min_capacity`): no heat, no power (the loop pump is off
-        with the compressor), NaN COP, the whole request unmet, and the duty
-        the row ran at in ``Q_min [W]``. The coupled solver's off row of the
-        same case (``failure_reason == "compressor_min_speed"``) keeps the
-        ``Q_min [W]`` it carries. Every other row has NaN there.
+        ``Q_min [W]``. A row the search ended on with the compressor at its
+        speed floor and more heat than the request -- no candidate delivered
+        the request -- is replaced by the off row of its condition, marked
+        as the row of a request below what the compressor delivers at its
+        minimum speed (:mod:`tmhp.min_capacity`): no heat, no power (the loop
+        pump is off with the compressor), NaN COP, the whole request unmet,
+        and the heat the row delivered in ``Q_min [W]``. The coupled
+        solver's off row of the same case (``failure_reason ==
+        "compressor_min_speed"``) keeps the ``Q_min [W]`` it carries. Every
+        other row has NaN there.
         """
         q_min = below_min_capacity(result, Q_r_iu, "Q_ref_iu [W]")
         if q_min is not None:
@@ -2298,8 +2302,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         physical one.
 
         The ground history takes the row's ``Q_bhe [W]``, recorded once; an off
-        step (a request below the smallest continuous duty among them) adds
-        no load. The fluid temperatures written to the row follow from that
+        step (a request without an operating point among them) adds no load. The fluid temperatures written to the row follow from that
         load and the row's loop flow.
         """
         Q_bhe_unit = (
@@ -2397,14 +2400,15 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
               ``"cycle"``, ``"discharge_temperature"``,
               ``"condensing_temperature"`` or
               ``"source_fluid_freezing"``), ``"min"`` when the
-              request is below the smallest continuous duty and the unit is
-              off for it (below).
+              compressor at its minimum speed delivers more than the request
+              at every point tried and the unit is off for it (below).
             - ``"Q_request [W]"``, ``"Q_unmet [W]"`` and ``"Q_min [W]"`` —
-              on every row. A ``"min"`` row is the unit off: the request is
-              below the smallest continuous duty (``failure_reason ==
+              on every row. A ``"min"`` row is the unit off: no operating
+              point delivers the request (``failure_reason ==
               "compressor_min_speed"``), ``Q_unmet [W]`` is the whole request
-              and ``Q_min [W]`` that duty (:mod:`tmhp.min_capacity`); NaN on
-              every other row.
+              and ``Q_min [W]`` the least the search found the floor to
+              deliver, a diagnostic (:mod:`tmhp.min_capacity`); NaN on every
+              other row.
 
             Every non-``"none"`` reason returns the HP-off state: heat and
             power are 0 and the COP keys are NaN. Those numbers describe no
@@ -2520,9 +2524,10 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         and 11-21 % in cooling (20 min on / 40 min off and 1 h on / 2 h off
         at the default sizing; under 0.5 % in continuous operation).
 
-        A step whose request is below the smallest continuous duty is an off
-        step (``failure_reason == "compressor_min_speed"``, the whole request
-        in ``Q_unmet [W]``, the duty in ``Q_min [W]``; :mod:`tmhp.min_capacity`):
+        A step whose request has no operating point is an off step (below
+        the compressor's minimum speed: ``failure_reason ==
+        "compressor_min_speed"``, the whole request in ``Q_unmet [W]``;
+        :mod:`tmhp.min_capacity`):
         the ground history takes no load for it, and the borehole recovers
         through it as through any other off step.
 

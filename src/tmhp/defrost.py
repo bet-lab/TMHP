@@ -154,9 +154,8 @@ more than the correlation says. Against the nameplate alone, a unit delivering
 0.6 of it at -15 degC because that is its capacity there would be read as
 part-loaded. The ratio depends on the correction it gives (the duty is the
 request over the capacity multiplier), so the two are solved together
-(:meth:`DefrostModel.frost_state_at_duty`); a request below the smallest
-continuous duty is weighed at the load of the smallest machine that runs
-(``Q_min [W]``, which decides whether the frosted request runs at all), and a
+(:meth:`DefrostModel.frost_state_at_duty`); a request without an operating
+point is off whatever its frost, and a
 unit held at its capacity ceiling is loaded by what it delivers there: the frost of a request the unit cannot meet is that of the
 ceiling duty, not of the request (the models keep the request's state where
 the ceiling's would deliver more than was asked, which takes a frost-point
@@ -238,6 +237,7 @@ from typing import Any, TypeVar, cast
 
 from ._validation import validate_steady
 from .compressor_efficiency import restate_compressor_loss
+from .min_capacity import MIN_CAPACITY_KEY, is_below_min_capacity
 
 _F = TypeVar("_F", bound=Callable[..., Any])
 
@@ -811,12 +811,8 @@ def steady_defrost(duty_arg: str, outdoor_arg: str = "T0", humidity_arg: str = "
     is solved as before and gets the frost keys of a row that was not
     corrected (``_write_frost_free``). The model supplies
     ``_frost_state(request, T_out, RH_out)``, which is
-    :data:`NO_FROST` when its frost model is off, and
-    ``_frost_state_of_running(result, frost, T_out)``, the frost state of the
-    smallest machine that runs for a frost-free row off below it (the same
-    state unless a load-weighted model finds that machine more loaded than
-    the request). It sits outermost: the
-    trial solves of the duty reduction and the bottom of the range
+    :data:`NO_FROST` when its frost model is off. It sits outermost: the
+    trial solves of the duty reduction and of the bottom of the range
     (:func:`tmhp.min_capacity.steady_min_capacity`) must see frost-free
     rows.
     """
@@ -847,17 +843,14 @@ def steady_defrost(duty_arg: str, outdoor_arg: str = "T0", humidity_arg: str = "
             result: Any = None
             if not frost.active:
                 result = function(*bound.args, **bound.kwargs)
-                if isinstance(result, dict):
-                    # A request the model's frost state finds too small to
-                    # frost may still be met by a machine that does: below
-                    # the smallest continuous duty a machine that runs runs
-                    # at Q_min or more (a load-weighted frost model;
-                    # otherwise unchanged).
-                    frost = self._frost_state_of_running(result, frost, T_out)
             if frost.active:
                 result = self._steady_over_frost(frost, solve, request, T_out)
             elif isinstance(result, dict):
                 self._write_frost_free(result, frost)
+                if is_below_min_capacity(result) and hasattr(self, "_frosted_min_capacity"):
+                    # The diagnostic on the request's basis: the least floor
+                    # delivery's mean under the frost of its own load.
+                    result[MIN_CAPACITY_KEY] = self._frosted_min_capacity(result, frost, T_out)
             if want_dict or not isinstance(result, dict):
                 return result
             import pandas as pd

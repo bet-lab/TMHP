@@ -114,7 +114,7 @@ from .enex_functions import (
 )
 from .heat_exchanger import calc_phase_change_hx_effectiveness, calc_tank_hx_conductance, tank_hx_rating_side
 from .heat_transfer import calc_simple_tank_UA
-from .min_capacity import MIN_CAPACITY_KEY, is_below_min_capacity, steady_min_capacity
+from .min_capacity import MIN_CAPACITY_KEY, is_below_min_capacity, steady_min_capacity, steady_part_load
 from .operating_limits import dynamic_notice, note_refusal, steady_notice
 from .reference_state import HXSide, RatingCondition, ReferenceStateMixin
 from .refrigerant import (
@@ -197,15 +197,17 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     Source water colder than about 6 °C at full duty therefore needs an
     antifreeze mixture in the coil.
 
-    **Below the minimum capacity.** ``analyze_steady`` answers a request below
-    what the compressor delivers at ``rps_min`` -- or below the smallest duty
-    the compressor envelope admits -- with the unit off: the off row with
-    ``failure_reason == "compressor_min_speed"``, ``capacity_clamped ==
-    "min"``, ``Q_ref_tank [W]`` zero against ``Q_request [W]``, and the
-    smallest continuous duty in ``Q_min [W]`` (:mod:`tmhp.min_capacity`). In
-    a dynamic run the tank thermostat switches the compressor, which runs at
-    ``hp_capacity`` (or the duty a limit leaves, never below the smallest
-    continuous duty) for ``runtime_fraction [-]`` of a step.
+    **A request without an operating point.** ``analyze_steady`` searches
+    each request for an operating point that delivers it exactly; there is
+    no minimum output set beforehand. Where the compressor at ``rps_min``
+    delivers more than the request at every point tried, the unit is off:
+    the off row with ``failure_reason == "compressor_min_speed"``,
+    ``capacity_clamped == "min"``, ``Q_ref_tank [W]`` zero against
+    ``Q_request [W]``, and the least of those deliveries in ``Q_min [W]``, a
+    diagnostic (:mod:`tmhp.min_capacity`). In a dynamic run the
+    tank thermostat switches the compressor, which runs at ``hp_capacity``
+    (or the duty a limit leaves) for ``runtime_fraction [-]`` of a step; that
+    control is not part of this rule.
 
     **Charging at the condensing limit.** ``condensing_limit_control`` says
     what a dynamic run does where the nameplate duty condenses on
@@ -1731,9 +1733,9 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         """Write the part-load keys of an ``analyze_steady`` row (in place).
 
         ``Q_request [W]`` is the request on every row, and ``Q_min [W]`` the
-        smallest continuous duty on the off row of a request below it
-        (:func:`tmhp.min_capacity.steady_min_capacity` built that row), NaN on
-        every other row; then the keys every row carries
+        least floor delivery on the off row of a request without an operating
+        point (:func:`tmhp.min_capacity.steady_min_capacity` built that row),
+        NaN on every other row; then the keys every row carries
         (:meth:`_complete_steady_result`).
         """
         if is_below_min_capacity(result):
@@ -1745,8 +1747,9 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self._complete_steady_result(result, Q_ref_tank)
 
     @steady_notice()
-    @steady_min_capacity(duty_arg="Q_ref_tank")
+    @steady_part_load(duty_arg="Q_ref_tank")
     @source_freeze_limited(duty_arg="Q_ref_tank", off="_steady_freeze_off")
+    @steady_min_capacity(duty_arg="Q_ref_tank", report=False)
     @steady_envelope(duty_arg="Q_ref_tank")
     def analyze_steady(
         self,
@@ -1789,12 +1792,13 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
               not an operating point, see
               :func:`tmhp.dynamic_context.unphysical_cycle_detail`),
               ``"pr_above_max"`` (pressure-ratio ceiling),
-              ``"discharge_temp_above_max"`` (every duty tried exceeds
-              ``T_dis_max``; a request above the limit that a smaller duty
-              meets returns that duty with ``capacity_clamped="max"`` and
-              ``capacity_binding="discharge_temperature"``, and one refused
-              only at low speed while a larger duty runs is below the
-              smallest continuous duty: ``"compressor_min_speed"``, below),
+              ``"discharge_temp_above_max"`` (the request and every
+              smaller duty tried exceed ``T_dis_max``; a request above the
+              limit that a smaller duty meets returns that duty with
+              ``capacity_clamped="max"`` and
+              ``capacity_binding="discharge_temperature"``; a request refused
+              at low speed is off with this reason, no larger duty is run in
+              its place),
               ``"condensing_temp_above_max"`` (the same for the condensing
               limit ``T_cond_max``: the tank is too hot for any duty; a
               reduced duty reports ``capacity_binding="condensing_temperature"``),
@@ -1816,13 +1820,13 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
               on the point. ``"T_ref_cond_sat_v [°C]"`` is the dew point of
               the condensing pressure, above ``"T_ref_cond_sat_l [°C]"`` by
               the glide for a zeotropic blend.
-            - ``"Q_min [W]"`` — on every row. A request below the smallest
-              continuous duty (what the compressor delivers at ``rps_min``,
-              or the smallest duty the envelope admits) is answered with the
-              unit off: the off row (no heat, no power, NaN COP) with
-              ``"failure_reason" == "compressor_min_speed"``,
-              ``"capacity_clamped" == "min"``, ``"Q_request [W]"`` the request
-              and the smallest continuous duty in ``"Q_min [W]"``
+            - ``"Q_min [W]"`` — on every row. A request no operating point
+              delivers because the compressor at ``rps_min`` delivers more at
+              every point tried is answered with the unit off: the off row
+              (no heat, no power, NaN COP) with ``"failure_reason" ==
+              "compressor_min_speed"``, ``"capacity_clamped" == "min"``,
+              ``"Q_request [W]"`` the request and the least of those
+              deliveries in ``"Q_min [W]"``, a diagnostic
               (:mod:`tmhp.min_capacity`). NaN on every other row.
 
             Every reason other than ``"none"`` comes with an off-mode state:

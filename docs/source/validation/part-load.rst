@@ -128,7 +128,7 @@ shipped compressor maps the 9 kW R32 air-to-water model covers these ranges:
       - 17.21 kW
       - 52 %
     * - +7 °C / 45 °C
-      - 2.68 kW
+      - 2.69 kW
       - 17.36 kW
       - 52 %
     * - −7 °C / 45 °C
@@ -168,7 +168,7 @@ closer to the top of the range.
       - +28.1 %
 
 No curve peaks before the floor: at each condition the COP rises at every step
-of the sweep from the top speed down to the speed floor and stays flat below it.
+of the sweep from the top speed down to the speed floor, and below it the unit is off.
 Most of the rise at +7 °C lies above the nameplate: from the maximum to the 9 kW
 duty COP rises by 29.6 %, 24.5 % and 7.8 % at the three conditions, and from
 the 9 kW duty to the speed floor by 6.8 %, 3.9 % and 18.8 %.
@@ -249,7 +249,7 @@ not a rule of the model: the type-specific compressor model shipped before
 them (#217) lost more at low speed, and with it these curves turned over
 above the floor.
 
-.. admonition:: Below the speed floor the model delivers its minimum capacity, and says so
+.. admonition:: Below the speed floor the model does not run, and says so
     :class: note
 
     Once the compressor can go no slower the model cannot follow a smaller
@@ -268,15 +268,15 @@ above the floor.
     That was a model artefact, and it has been removed: the search now compares
     candidates on electrical input per unit of heat delivered and rejects any
     that fall short of the request (:mod:`tmhp._opt_utils`). Below the floor the
-    model therefore reports ``capacity_clamped == "min"`` together with the heat
-    it actually delivers, which exceeds the request -- the *requested* part-load
-    ratio and the *actual* capacity ratio are two different numbers, and the
+    model therefore reports ``capacity_clamped == "min"`` with the unit off and
+    the heat the floor delivers in ``Q_min [W]``: the *requested* part-load
+    ratio and the floor's capacity ratio are two different numbers, and the
     output carries both.
 
     Under the same conditions as before (air 7 °C, water entering at 42.5 °C,
-    9 kW R32) the outdoor fan now stays above 58 % of rated flow over the whole
+    9 kW R32) the outdoor fan now stays above 61 % of rated flow over the whole
     sweep and the air-side temperature drop stays within 5.25 K; the air-to-air
-    sweep stays above 46 % and 6.6 K. Below its smallest continuous duty the
+    sweep stays above 48 % and 6.6 K. Below its smallest continuous duty the
     model does not run (``failure_reason == "compressor_min_speed"``,
     :mod:`tmhp.min_capacity`): in panel (a) each curve ends at its floor (the
     triangle, the machine solved at that duty), the requests below it have no
@@ -327,7 +327,7 @@ carries there (:ref:`ashpb-frost`).
     * - D
       - +12 °C / 24 °C
       - 0.90 kW
-      - 3.20 kW
+      - 3.21 kW
       - 7.07
       - 7.88 (6.40–8.97)
 
@@ -361,7 +361,7 @@ it. No coefficient is adjusted to move any of this; the load term has none.
 
     Look at the *delivered* column. At points C and D the modelled machine
     cannot modulate down to the required load and delivers more than the test
-    point asks for — 3.20 kW where 0.90 kW is required. (At B the 3.24 kW is
+    point asks for — 3.21 kW where 0.90 kW is required. (At B the 3.24 kW is
     the mean over frosting and defrost of a machine that delivers 3.46 kW
     frost-free; with the larger displacement of before November 2026 B was on
     the speed floor as well.)
@@ -437,7 +437,7 @@ first and the ceiling is at 115 rev/s (``capacity_binding == "cycle"``).
       - 1.50 kW
       - 5.93 kW
       - 59 %
-      - 5.55
+      - 5.54
       - 4.09
       - 2.20
     * - Cooling, 30 °C
@@ -448,10 +448,10 @@ first and the ceiling is at 115 rev/s (``capacity_binding == "cycle"``).
       - 4.73
       - 2.46
     * - Cooling, 25 °C
-      - 1.47 kW
+      - 1.48 kW
       - 6.25 kW
       - 56 %
-      - 7.35
+      - 7.34
       - 5.51
       - 2.76
 
@@ -460,7 +460,7 @@ capacity; none peaks above the speed floor. From the maximum to the minimum COP
 rises by 61 to 97 % in heating and by 152 to 166 % in cooling, against 28 to
 38 % for the air-to-water curves above. At 3.5 kW, heating at +7 °C goes from
 COP 2.93 at the maximum to 4.52 at the nameplate and 5.77 at the minimum, and
-cooling at 35 °C from 2.20 to 4.09 and 5.55. The maps' data cover the middle of
+cooling at 35 °C from 2.20 to 4.09 and 5.54. The maps' data cover the middle of
 each curve: the flag is clear from 29–32 % to 91–95 % of the maximum in heating
 and from 45–46 % to 94–96 % in cooling, so in cooling everything below about
 45 % of the maximum, the whole rise to the floor, is extrapolated.

@@ -113,18 +113,18 @@ def test_fixed_boundary_sweep_reproduces() -> None:
     assert not mismatches, f"validation/data/fixed_boundary_plr: {HINT}.\n  " + "\n  ".join(mismatches[:15])
 
 
-def test_fixed_boundary_sub_floor_rows_are_the_running_cycle() -> None:
-    """The study asks for the cycle, so a request below the floor is over-delivered, not averaged."""
+def test_fixed_boundary_sub_floor_rows_are_the_unit_off() -> None:
+    """A request below the floor is the unit off (tmhp.min_capacity): nothing delivered, nothing drawn."""
     committed = pd.read_csv(DATA / "fixed_boundary_plr" / "ashpb_sweep.csv")
     floor = committed[committed.capacity_clamped == "min"]
     assert len(floor) > 0
-    # An on/off mean would deliver exactly the request. The running cycle delivers the duty of the speed
-    # floor instead: above every request clamped onto it (by 1 % or more, except where a request of the
-    # 4 % grid happens to lie just under the floor), and the same duty for all of them at one condition.
-    assert (floor.q_delivered_W > floor.q_request_W * 1.005).all()
-    assert (floor.q_delivered_W > floor.q_request_W * 1.01).mean() > 0.8
-    for _, rows in floor.groupby(["refrigerant", "t_outdoor_C", "t_sink_C"]):
-        assert rows.q_delivered_W.to_numpy() == pytest.approx(rows.q_delivered_W.iloc[0], rel=1e-5)
+    assert (floor.failure_reason == "compressor_min_speed").all()
+    assert (floor.q_delivered_W == 0.0).all() and (floor.E_tot == 0.0).all() and floor.cop_sys.isna().all()
+    # Each condition's curve runs down to some request and is off below it.
+    for _, rows in committed.groupby(["refrigerant", "t_outdoor_C", "t_sink_C"]):
+        rows = rows.sort_values("plr_request", ascending=False)
+        off = (rows.capacity_clamped == "min").to_numpy()
+        assert not off[0] and (off == off.cumsum().astype(bool)).all()
 
 
 def test_ashp_trend_sample_reproduces() -> None:
@@ -140,15 +140,20 @@ def test_ashp_trend_sample_reproduces() -> None:
     # first request at or above the maximum capacity is the last row of the curve, answered at the top speed.
     q_max = float(model.max_capacity(7.0, at.HEATING.t_room_C, mode="heating")["Q_max [W]"])
     top = at._above_nameplate(q_max, capacity)[-1]
+    curve = sweep[
+        (sweep.duty == "heating")
+        & (sweep.capacity_kW == capacity / 1000.0)
+        & (sweep.refrigerant == ref)
+        & (sweep.t_outdoor_C == 7.0)
+    ]
+    floor_fraction = float(curve[curve.capacity_clamped == "min"].plr_nameplate.iat[0])
+    # 0.12 is below the floor: the unit is off there, and the curve's floor row is the machine at the floor.
+    assert at._run(model, at.HEATING, capacity * 0.12, 7.0, sweep_columns=True) is None
     for fraction in (top, 1.0, 0.4, 0.12):
-        fresh = at._run(model, at.HEATING, capacity * fraction, 7.0, sweep_columns=True)
-        row = sweep[
-            (sweep.duty == "heating")
-            & (sweep.capacity_kW == capacity / 1000.0)
-            & (sweep.refrigerant == ref)
-            & (sweep.t_outdoor_C == 7.0)
-            & (sweep.plr_nameplate == fraction)
-        ]
+        at_floor = fraction == 0.12
+        fresh = at._run(model, at.HEATING, capacity * fraction, 7.0, sweep_columns=True, at_floor=at_floor)
+        committed_fraction = floor_fraction if at_floor else fraction
+        row = curve[curve.plr_nameplate == committed_fraction]
         assert fresh is not None and len(row) == 1
         mismatches += [
             f"sweep {fraction} {k}: committed {row[k].iat[0]!r}, now {v!r}"
@@ -158,7 +163,7 @@ def test_ashp_trend_sample_reproduces() -> None:
         # The axis columns: the maximum at the condition, the request over it, the delivery over it.
         fresh_axis = {
             "q_max_W": q_max,
-            "plr_max": capacity * fraction / q_max,
+            "plr_max": fresh["q_delivered_W"] / q_max if at_floor else capacity * fraction / q_max,
             "delivered_fraction_of_max": fresh["q_delivered_W"] / q_max,
         }
         mismatches += [
@@ -167,12 +172,6 @@ def test_ashp_trend_sample_reproduces() -> None:
             if not _same(v, row[k].iat[0])
         ]
     assert row.capacity_clamped.iat[0] == "min"
-    curve = sweep[
-        (sweep.duty == "heating")
-        & (sweep.capacity_kW == capacity / 1000.0)
-        & (sweep.refrigerant == ref)
-        & (sweep.t_outdoor_C == 7.0)
-    ]
     assert (curve[curve.plr_nameplate == top].capacity_clamped == "max").all()
     points = pd.read_csv(DATA / "ashp_en14825_points.csv")
     oversizing = at.HEATING.oversizing[1]

@@ -1199,7 +1199,7 @@ and sizing ratio the modelled COP rises at every step A → D in all fifteen
 runs of each application (96.9 % of the 9,062 certified low-temperature
 records and 98.7 % of the 9,044 medium-temperature ones do the same), and the
 A-to-D gradient lands inside the certified p10–p90 in all thirty runs: median
-2.45 modelled against 2.63 certified for the low-temperature application and
+2.46 modelled against 2.63 certified for the low-temperature application and
 2.92 against 2.86 for the medium-temperature one. Frost lowers point A and so
 steepens both; without it the two medians are 2.12 and 2.53. The gradient
 criterion is not a sharp one: until #274 the 2026-09-24 correlations frozen at

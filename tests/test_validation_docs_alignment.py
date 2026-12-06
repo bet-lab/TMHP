@@ -1384,7 +1384,11 @@ def test_defaults_trend_verdict_prose_matches_the_study() -> None:
         f"at B at {speed.min()['B']:.0f} to {speed.max()['B']:.0f}, below the {n_low:g} rev/s where the data of the "
         f"maps start, in all {slow_b} runs"
     ) in flat
-    assert speed.min()["C"] == speed.max()["C"] == speed.min()["D"] == speed.max()["D"] == 15.0
+    # C and D are below the smallest continuous duty: the machine at the floor (validation.floor), a hair above it.
+    for point in ("C", "D"):
+        assert speed.min()[point] == pytest.approx(15.0, rel=1e-3) and speed.max()[point] == pytest.approx(
+            15.0, rel=1e-3
+        )
     assert "at C and D at 15, the speed floor" in flat
 
     # The history of the count: the present value is the committed verdict's.

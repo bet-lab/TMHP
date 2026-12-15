@@ -19,9 +19,9 @@ from tmhp.default_inputs import estimate_max_airflow
 from tmhp.heat_exchanger import calc_HX_perf_for_target_heat, calc_UA_from_dV_fan, resolve_fan_flow_limits
 from tmhp.hx_fan import ASHRAE_VSD_COEFFICIENTS, calc_fan_operating_point, calc_fan_power_from_dV_fan
 
-from ._expected_warnings import STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
+from ._expected_warnings import DYNAMIC_COMPRESSOR_OFF, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
 
-pytestmark = pytest.mark.filterwarnings(STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED)
+pytestmark = pytest.mark.filterwarnings(STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED, DYNAMIC_COMPRESSOR_OFF)
 
 CONSTANT_POWER = dict(c1=1.0, c2=0.0, c3=0.0, c4=0.0, c5=0.0, curve_type="custom")
 

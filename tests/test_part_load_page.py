@@ -35,9 +35,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF
 
-pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PAGE = REPO_ROOT / "docs" / "source" / "validation" / "part-load.rst"

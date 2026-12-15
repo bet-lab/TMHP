@@ -23,9 +23,10 @@ from tmhp import AirSourceHeatPump as _AirSourceHeatPump
 from tmhp import AirSourceHeatPumpBoiler as _AirSourceHeatPumpBoiler
 from tmhp.compressor_efficiency import IDENTITY_SCALE
 
-from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF
 
-pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
+# The off rows are the first answer of validation.floor.at_lowest_step below the range (#278).
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF)
 
 
 # The machines the historical refit was examined with: 60 rev/s (space

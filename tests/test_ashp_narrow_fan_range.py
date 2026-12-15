@@ -19,6 +19,10 @@ from tmhp._opt_utils import margin_band_on_valid_range
 from tmhp.air_properties import air_density
 from tmhp.constants import c_a
 
+from ._expected_warnings import DYNAMIC_COMPRESSOR_OFF
+
+pytestmark = pytest.mark.filterwarnings(DYNAMIC_COMPRESSOR_OFF)
+
 IU_FLOW, OU_FLOW = 0.2, 0.5
 FIXED_IU = dict(dV_iu_fan_a_min=IU_FLOW, dV_iu_fan_a_max=IU_FLOW)
 FIXED_OU = dict(dV_ou_fan_a_min=OU_FLOW, dV_ou_fan_a_max=OU_FLOW)

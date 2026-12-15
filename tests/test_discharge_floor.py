@@ -55,11 +55,11 @@ from tmhp.compressor_envelope import (
 )
 from tmhp.min_capacity import BELOW_MIN_CAPACITY, MIN_CAPACITY_KEY
 
-from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+from ._expected_warnings import DYNAMIC_COMPRESSOR_OFF, ENVELOPE_BELOW_SET_POINT
 
 pytestmark = [
     pytest.mark.earlier_defaults,
-    pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT),
+    pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, DYNAMIC_COMPRESSOR_OFF),
 ]  # scenarios pinned on the earlier default machine: tests/conftest.py
 
 #: A unit controller's discharge limit: the compressor stops at 99 degC, and

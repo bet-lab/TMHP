@@ -16,6 +16,7 @@ The helpers that read figures off a page are ``tests/_docs_figures.py``.
 
 from __future__ import annotations
 
+import re
 import warnings
 from pathlib import Path
 
@@ -205,11 +206,17 @@ def test_page_table_and_sentences_of_the_season(page: str, season: pd.DataFrame)
     _quotes(high, max(spans["band"]), "ashp.rst, largest effect of the band")
     least, most = _sentence(
         page,
-        "and dropping the band (the fixed losses in any air below 5 °C, with that release's load term and "
-        "transition) by {} to {} %",
+        "and dropping the band (the fixed losses in any air below 5 °C, as shipped) by {} to {} %",
     )
     _quotes(least, min(spans["none"]), "ashp.rst, least effect of dropping the band")
     _quotes(most, max(spans["none"]), "ashp.rst, largest effect of dropping the band")
+    # "as shipped ... the most pessimistic of the four settings at every site and reading" (#280).
+    assert DefrostModel().frost_point_band_K is None
+    for _, part in season.groupby(["site", "humidity"]):
+        assert part.set_index("band").electricity_kWh.idxmax() == "none"
+    assert "the shipped default is the most pessimistic of the four settings at every site and reading" in re.sub(
+        r"\s+", " ", page
+    )
     readings = _sentence(page, "moves it by as much: {} % (Denver), {} % (Helena) and {} % (Fairbanks) with 3 K")
     for figure, value, site in zip(readings, spans["reading"], SITE_ROWS.values(), strict=True):
         _quotes(figure, value, f"ashp.rst, effect of the humidity reading at {site}")

@@ -834,21 +834,29 @@ def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.
 
     injection = gate["reported"]["vapour_injection"]["catalogue_points"]
     by_unit: dict[str, list[str]] = {}
-    shortfalls = []
+    shortfalls: dict[str, list[float]] = {}
     for entry in injection:
         catalog, _, row = stored(entry)
-        by_unit.setdefault(f"{catalog.nominal_capacity_kW:g} kW", []).append(
-            f"{100 * (row.cop_pred / row.cop_target - 1):+.1f}".replace("-", "−")
-        )
-        shortfalls.append(-100 * (row.cop_pred / row.cop_target - 1))
+        size = f"{catalog.nominal_capacity_kW:g} kW"
+        by_unit.setdefault(size, []).append(f"{100 * (row.cop_pred / row.cop_target - 1):+.1f}".replace("-", "−"))
+        shortfalls.setdefault(size, []).append(-100 * (row.cop_pred / row.cop_target - 1))
     for size, (w55, w65) in by_unit.items():
         assert f"{w55} and {w65} % at {size}" in flat, (size, w55, w65)
-    assert min(shortfalls) > 0
-    assert f"under-predicted, by {min(shortfalls):.0f} to {max(shortfalls):.0f} % at these points" in flat
+    # Since the frost correction at the evaporating temperature (#280) the 16 kW machine is no longer
+    # under-predicted: "the 9 and 12 kW units below and the 16 kW one within 1 %".
+    assert min(shortfalls["9 kW"] + shortfalls["12 kW"]) > 0
+    assert max(abs(s) for s in shortfalls["16 kW"]) < 1.0
+    deepest = max(max(s) for s in shortfalls.values())
+    assert deepest == max(shortfalls["9 kW"])
+    assert (
+        f"a machine with injection runs from {deepest:.0f} % below its catalogue (9 kW) to within 1 % of it "
+        "(16 kW) at these points"
+    ) in flat
     refused = re.sub(r"\s+", " ", text[: text.index("Simplified: computed, but approximately")])
-    assert f"run {min(shortfalls):.0f} to {max(shortfalls):.0f} % below their catalogues at A−7/W55 and A−7/W65" in (
-        refused
-    )
+    assert (
+        f"run up to {deepest:.0f} % below their catalogues at A−7/W55 and A−7/W65, the 9 and 12 kW units below "
+        "and the 16 kW one within 1 %"
+    ) in refused
 
     ashpb = points[_ashpb(points)]
     single = ashpb[~_injected(ashpb)]
@@ -1365,11 +1373,31 @@ def test_defaults_trend_verdict_prose_matches_the_study() -> None:
     ) in flat
     assert "which have no speed dependence at all, passed it in all thirty runs as well" in flat
 
-    # Level: every run passes, and how many runs the other descriptions pass.
+    # Level: since the frost correction at the evaporating temperature (#280) nineteen runs pass, and every miss
+    # is point B below the certified p10.
     flags = outside("defaults")
     inside = (flags == 0).all(axis=1)
-    assert int(inside.sum()) == int(shipped.C2_level.sum()) == 30
-    assert "All thirty runs have all four points inside the certified p10–p90" in flat
+    assert int(inside.sum()) == int(shipped.C2_level.sum()) == 19
+    assert "**The level passes in nineteen of the thirty runs.** Nineteen runs have all four points inside" in flat
+    missed = ~inside
+    assert ((flags.drop(columns="B") == 0).all(axis=None)) and (flags.B <= 0).all()
+    assert (missed == (flags.B < 0)).all()
+    low_missed, medium_missed = by_application(missed)
+    assert (low_missed, medium_missed) == (8, 3)
+    assert (
+        "In the other eleven, eight of the low-temperature application and three of the medium-temperature one, "
+        "point B is below the 10th percentile; no other point of any run is outside the band"
+    ) in flat
+    by_refrigerant = missed.groupby(level=["refrigerant", "application"]).sum()
+    assert by_refrigerant[("R410A", "low")] == by_refrigerant[("R410A", "medium")] == 3
+    assert by_refrigerant[("R290", "low")] == by_refrigerant[("R290", "medium")] == 0
+    assert (by_refrigerant[("R32", "low")], by_refrigerant[("R32", "medium")]) == (5, 0)
+    runs = missed.groupby(level=["refrigerant", "application"]).size()
+    assert runs[("R32", "low")] == runs[("R32", "medium")] == 9  # "five of the nine"
+    assert (
+        "The R410A runs miss in both applications, all six of them, and the R290 runs in neither; the R32 runs "
+        "miss in five of the nine low-temperature runs and in none of the medium-temperature ones"
+    ) in flat
 
     def percentiles(frame: pd.DataFrame, application: str) -> str:
         row = frame[
@@ -1400,7 +1428,8 @@ def test_defaults_trend_verdict_prose_matches_the_study() -> None:
     assert "at C and D at 15, the speed floor" in flat
 
     # The history of the count: the present value is the committed verdict's.
-    assert f"and {int(inside.sum())} now, with the maps of one R290 scroll" in flat
+    assert "and 30 with the maps of one R290 scroll; only the compressor model changed in that step" in flat
+    assert f"{int(inside.sum())} now, with the frost correction evaluated at the evaporating temperature" in flat
 
 
 def test_defaults_figures_measured_on_a_model_are_what_the_library_returns() -> None:

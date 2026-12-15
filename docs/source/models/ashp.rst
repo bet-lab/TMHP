@@ -1260,10 +1260,12 @@ on at the frost point.
    and 6 K spread that step over the band.
 
 Over a heating season the band matters less than these tables suggest: a
-part-loaded coil is warmer than the correlation's, and where the weather
-file's dew point is taken at its word most cold hours are humid ones. The
-season below was computed before #280, with the correlation's coil, the load
-term of that release and the 3 K onset; the band is compared with 3 K. The
+part-loaded coil, at the evaporating temperature of its operating point, is
+warmer than the correlation's, and where the weather file's dew point is
+taken at its word most cold hours are humid ones. The season below is the
+shipped model's, the correction at the evaporating temperature, run with
+each band; the shipped default has none (the column *No band*), and every
+setting is compared with 3 K, the onset of the release before #280. The
 default 4 kW unit against a 20 °C room, in three cold climates of the United
 States: the load is a straight line from nothing at 16 °C outdoor to the
 nameplate capacity at the site's 99.6 % heating design temperature, counted at
@@ -1289,28 +1291,29 @@ first reading and 7 % under the second.
      - 6 K
    * - Denver, CO (5B, cool and dry)
      - 5,509 (117)
-     - 4.09 / 4.13
-     - +1.4 % / +2.0 %
-     - +0.2 % / +0.3 %
-     - −0.7 % / −1.0 %
+     - 4.18 / 4.22
+     - +5.5 % / +6.4 %
+     - +1.2 % / +1.5 %
+     - −1.7 % / −1.5 %
    * - Helena, MT (6B, cold and dry)
      - 6,624 (459)
-     - 3.86 / 3.91
-     - +0.5 % / +1.0 %
-     - +0.1 % / +0.5 %
-     - −0.9 % / −1.2 %
+     - 3.92 / 3.97
+     - +4.6 % / +5.9 %
+     - +1.5 % / +2.2 %
+     - −2.1 % / −1.7 %
    * - Fairbanks, AK (8, subarctic)
      - 7,441 (2,926)
-     - 2.82 / 2.91
-     - +1.5 % / +4.2 %
-     - +0.6 % / +2.0 %
-     - −2.2 % / −2.0 %
+     - 2.83 / 2.95
+     - +2.7 % / +6.9 %
+     - +1.0 % / +3.9 %
+     - −3.4 % / −1.9 %
 
 Within a site and a reading, a band of 0 or 6 K moves a season's electricity
-by −2.2 to +2.0 % against 3 K, and dropping the band (the fixed losses
-in any air below 5 °C, with that release's load term and transition) by 0.5 to
-4.2 %. The reading of the weather file's humidity moves it by as much: 0.9 %
-(Denver), 1.1 % (Helena) and 3.2 % (Fairbanks) with 3 K.
+by −3.4 to +3.9 % against 3 K, and dropping the band (the fixed losses
+in any air below 5 °C, as shipped) by 2.7 to 6.9 %: the shipped default is
+the most pessimistic of the four settings at every site and reading. The
+reading of the weather file's humidity moves it by as much: 1.0 % (Denver),
+1.4 % (Helena) and 4.2 % (Fairbanks) with 3 K.
 
 What the literature says about it. No measurement of capacity or COP against
 the excess of the frost point over a known coil temperature was found, so 3 K

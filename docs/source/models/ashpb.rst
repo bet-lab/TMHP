@@ -571,9 +571,9 @@ described in :doc:`/validation/defaults` and in the coefficient archive
    11) reaches outside it, and outside it the maps are followed as they are
    -- nothing is held -- with ``efficiency_extrapolated`` set on steady
    results. That is the case at every speed below 30 rev/s and above
-   110 rev/s. Applied without calibration, the defaults run low against the
-   catalogues of :doc:`/validation/index` (COP bias −5.9 % for the
-   air-to-water units). With R32 the default 15 kW unit runs at pressure
+   110 rev/s. Applied without calibration, the defaults come close to the
+   air-to-water catalogues of :doc:`/validation/index` on average (COP bias
+   +1.2 %: low where the coil frosts, high in warm, humid air). With R32 the default 15 kW unit runs at pressure
    ratios 8.3 and 10.9 at A−7/W65 and A−15/W65 and has an uncontrolled
    discharge of 172 and 196 °C there; the
    discharge-temperature control holds ``T_dis_max`` (150 °C) by lowering

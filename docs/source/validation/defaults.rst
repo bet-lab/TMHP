@@ -885,8 +885,8 @@ The authority for every statement is the archive,
       machine is given its efficiencies, whatever the refrigerant and the
       compressor of the machine (`Limits`_).
     * Uncalibrated, the defaults run **low** against the air-to-air
-      catalogues and match the air-to-water ones on average: a COP
-      bias of +0.0 % for the air-to-water units and −10.2 % for the
+      catalogues and come close to the air-to-water ones on average: a COP
+      bias of +1.2 % for the air-to-water units and −9.3 % for the
       air-to-air units (:doc:`index`). The air-to-water mean nets a low bias
       where the coil frosts against a high one in warm, humid air.
 
@@ -1084,8 +1084,8 @@ archive says how far another compressor sits from this one. Injection
 compressors are not modelled.
 
 **Uncalibrated, the defaults run low against the air-to-air catalogues.**
-Applied unchanged, the shipped defaults give a COP bias of +0.0 % for the ten
-air-to-water units and −10.2 % for the five air-to-air units, low in cooling
+Applied unchanged, the shipped defaults give a COP bias of +1.2 % for the ten
+air-to-water units and −9.3 % for the five air-to-air units, low in cooling
 and in heating (:doc:`index`). The air-to-water mean is a balance, not a
 match: those units run low where the coil frosts and high in warm air, where
 the wet outdoor coil takes latent heat from air at the default relative
@@ -1184,8 +1184,8 @@ in the history before that change).
     * - ``defaults``
       - what TMHP ships: the maps ``ossorio-r290-2026-11-30``, the same
         for every unit
-      - 7.1 %
-      - +0.0 %
+      - 6.4 %
+      - +1.2 %
       - 749
 
 Parity figures are the ten adopted air-to-water units; the held Fujitsu
@@ -1196,7 +1196,7 @@ units, 145 are evaluated with the defaults. The row carries the frost and
 defrost adjustment of the air-source boiler (:ref:`ashpb-frost`).
 
 **The compressor description carries most of the model.** The shipped maps
-come to 7.12 % with a +0.04 % bias. The case for the present maps is the
+come to 6.36 % with a +1.16 % bias. The case for the present maps is the
 compressor-level evidence of the previous subsections; this table neither
 adds to it nor takes from it.
 
@@ -1205,21 +1205,28 @@ and sizing ratio the modelled COP rises at every step A → D in all fifteen
 runs of each application (96.9 % of the 9,062 certified low-temperature
 records and 98.7 % of the 9,044 medium-temperature ones do the same), and the
 A-to-D gradient lands inside the certified p10–p90 in all thirty runs: median
-2.53 modelled against 2.63 certified for the low-temperature application and
-3.01 against 2.86 for the medium-temperature one. Frost lowers point A and so
+2.50 modelled against 2.63 certified for the low-temperature application and
+2.96 against 2.86 for the medium-temperature one. Frost lowers point A and so
 steepens both; without it the two medians are 2.19 and 2.61. The gradient
 criterion is not a sharp one: until #274 the 2026-09-24 correlations frozen at
 their rated point, which have no speed dependence at all, passed it in all
 thirty runs as well.
 
-**The level passes in every run.** All thirty runs have all four points
-inside the certified p10–p90. Read as percentiles of the certified population, the R32
-9 kW low-temperature trajectory (design load two thirds of the nameplate)
-sits at the 45 / 40 / 28 / 36th percentile at points A / B / C / D, and the
-medium-temperature one at 41 / 60 / 70 / 64.
+**The level passes in nineteen of the thirty runs.** Nineteen runs have all
+four points inside the certified p10–p90. In the other eleven, eight of the
+low-temperature application and three of the medium-temperature one, point B
+is below the 10th percentile; no other point of any run is outside the band.
+The R410A runs miss in both applications, all six of them, and the R290 runs
+in neither; the R32 runs miss in five of the nine low-temperature runs and
+in none of the medium-temperature ones. Point B, at +2 °C outdoor, is where
+the frost correction weighs most (see the frost paragraph below). Read as
+percentiles of the certified population, the R32 9 kW low-temperature
+trajectory (design load two thirds of the nameplate) sits at the
+49 / 10 / 28 / 36th percentile at points A / B / C / D, and the
+medium-temperature one at 47 / 17 / 70 / 64.
 
 The part-load points are the ones the compressor runs slowly at. At A it
-turns at 39 to 61 rev/s; at B at 16 to 25, below the 30 rev/s where the data
+turns at 40 to 59 rev/s; at B at 18 to 27, below the 30 rev/s where the data
 of the maps start, in all 30 runs; at C and D at 15, the speed floor. The
 level at B, C and D therefore rests on the maps followed below their data
 (`Limits`_).
@@ -1228,10 +1235,13 @@ The count has moved four times in November 2026, and the committed verdicts
 give each step: 25 of the 30 runs met the criterion in the results of
 14 November, 14 once the default inputs came from catalogues (displacement
 and airflow; 15 November), 9 with the semi-empirical models, the
-approach-temperature conductances and the plate-condenser sink, and 30 now,
-with the maps of one R290 scroll. Only the compressor model changed in the
-last step. Which input moved which point within the earlier steps was not
-separated. Nothing was adjusted to improve this count.
+approach-temperature conductances and the plate-condenser sink, and 30 with
+the maps of one R290 scroll; only the compressor model changed in that step.
+It moved a fifth time in December 2026: 19 now, with the frost correction
+evaluated at the evaporating temperature of the operating point (#280); only
+the frost model changed in that step, and every run it took out of the band
+is out at point B. Which input moved which point within the earlier steps was
+not separated. Nothing was adjusted to improve this count.
 
 Certified COP is measured with defrost, and what the model does about frost
 decides this criterion as much as the compressor does. Without any adjustment

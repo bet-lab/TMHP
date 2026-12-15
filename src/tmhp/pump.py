@@ -8,7 +8,7 @@ import warnings
 
 import numpy as np
 
-from .ground_loop import calc_borehole_mass_flow, calc_total_borehole_length
+from ._borefield_count import calc_borehole_mass_flow, calc_total_borehole_length
 
 
 def darcy_friction_factor(Re: float, e: float, d: float, is_active: bool = True) -> float:

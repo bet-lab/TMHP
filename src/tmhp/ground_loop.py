@@ -7,6 +7,17 @@ borehole resistance is a per-length quantity [m K/W], never a field resistance.
 import math
 import warnings
 
+from ._borefield_count import calc_borehole_count as calc_borehole_count
+from ._borefield_count import calc_borehole_mass_flow as calc_borehole_mass_flow
+from ._borefield_count import calc_total_borehole_length as calc_total_borehole_length
+from .pump import (
+    PumpPerformanceMap,
+    calc_aux_pressure_drop,
+    calc_parallel_borefield_pressure_drop,
+    calc_pump_power,
+    resolve_aux_pressure_drop,
+)
+
 
 def resolve_ground_flow_rates(
     *,
@@ -36,29 +47,6 @@ def resolve_ground_flow_rates(
     if not low <= constant <= high:
         raise ValueError("Constant ground flow is outside the configured bounds")
     return dict(ref_lpm=ref, constant_lpm=constant, min_lpm=low, max_lpm=high)
-
-
-def calc_borehole_count(N_1: int, N_2: int) -> int:
-    """Return the number of identical parallel boreholes."""
-    if any(isinstance(n, bool) or not isinstance(n, int) or n < 1 for n in (N_1, N_2)):
-        raise ValueError("N_1 and N_2 must be positive integers")
-    return N_1 * N_2
-
-
-def calc_total_borehole_length(n_boreholes: int, H_b: float) -> float:
-    """Total active borehole length [m] (not the U-tube pipe length)."""
-    calc_borehole_count(n_boreholes, 1)
-    if not math.isfinite(H_b) or H_b <= 0:
-        raise ValueError("H_b must be finite and positive")
-    return n_boreholes * H_b
-
-
-def calc_borehole_mass_flow(m_dot_total: float, n_boreholes: int) -> float:
-    """Mass flow in one parallel U-tube [kg/s]."""
-    calc_borehole_count(n_boreholes, 1)
-    if not math.isfinite(m_dot_total) or m_dot_total < 0:
-        raise ValueError("m_dot_total must be finite and nonnegative")
-    return m_dot_total / n_boreholes
 
 
 def calc_borefield_linear_load(Q_bhe_total: float, n_boreholes: int, H_b: float) -> float:
@@ -132,15 +120,20 @@ def configure_ground_flow(
     The new coupled solver is opt-in. ``variable_ground_flow`` is a convenience
     alias for optimal_power; hydraulic power is mandatory in that control mode.
     Fixed Rb supplied by a user cannot simultaneously specify variable geometry.
+
+    Returns the settings dict that :func:`ground_flow_state` and
+    :func:`ground_hx_UA` read (flows [m3/s], field size, pump and pipe data,
+    the Rb* interpolant when ``variable_Rb``). Raises ``ValueError`` for an
+    unknown ``control``, non-finite or non-positive flows, bounds that do not
+    hold the constant setpoint, a negative ``pump_power``, a pipe diameter that
+    disagrees with ``geometry``, ``variable_UA`` without ``m_dot_ref_rated``,
+    ``variable_Rb`` with a supplied ``R_b``, or (from the helpers it calls) an
+    invalid field size, pump efficiency or pump map; emits ``DeprecationWarning`` when only ``volume_flow_rated`` is given. It
+    has no other effect.
     """
     from .borehole import precompute_borehole_resistance_from_flow
     from .constants import c_w, rho_w
     from .heat_exchanger import calc_UA_two_stream_scaled
-    from .pump import (
-        calc_parallel_borefield_pressure_drop,
-        calc_pump_power,
-        resolve_aux_pressure_drop,
-    )
 
     if control not in ("constant", "optimal_power"):
         raise ValueError("ground_flow_control must be 'constant' or 'optimal_power'")
@@ -179,8 +172,6 @@ def configure_ground_flow(
     if not math.isclose(pipe_inner_diameter, 2 * geometry["r_in"], rel_tol=1e-10):
         raise ValueError("pipe_inner_diameter must match 2*r_in for the same U-tube")
     calc_pump_power(0, 0, pump_efficiency)
-    from .pump import PumpPerformanceMap
-
     performance_map = PumpPerformanceMap(pump_map) if pump_map is not None else None
     dp_aux_ref = resolve_aux_pressure_drop(dp_common, dp_aux_ref, dp_aux_exponent)
     calc_parallel_borefield_pressure_drop(
@@ -266,13 +257,18 @@ def configure_ground_flow(
 
 
 def ground_flow_state(settings: dict, ratio: float | None = None, *, volume_flow: float | None = None) -> dict:
-    """Evaluate pump, branch flow and Rb* at the same field flow ratio."""
+    """Evaluate pump, branch flow and Rb* at the same field flow ratio.
+
+    ``settings`` is the dict :func:`configure_ground_flow` returned. The field
+    flow is ``volume_flow`` [m3/s] when given, else ``ratio`` (default 1) times
+    the reference flow. Returns the field volume and mass flow, the flow per
+    U-tube, ``R_b`` (interpolated when ``variable_Rb``), the pump power and,
+    with a hydraulic pump, the pressure drops and the pump-map operating point
+    (``nan`` otherwise). Raises ``ValueError`` when both ``ratio`` and
+    ``volume_flow`` are given, when no reference flow is stored or when the flow
+    is not positive and finite. It has no side effects.
+    """
     from .constants import mu_w, rho_w
-    from .pump import (
-        calc_aux_pressure_drop,
-        calc_parallel_borefield_pressure_drop,
-        calc_pump_power,
-    )
 
     if ratio is not None and volume_flow is not None:
         raise ValueError("Supply ratio or actual volume_flow, not both")

@@ -2,9 +2,11 @@
 
 For each coil an air stream crosses,
 
-    m_air * c_a * (T_out - T_in) = heat from the refrigerant + fan power
+    m_air * c_a * (T_out - T_in) = sensible heat from the refrigerant + fan power
 
-with one air mass flow ``m_air = rho * dV`` for the coil duty, the fan heat and
+where the sensible heat is the coil duty less the latent heat of the water a
+wet coil takes out of the air (``Q_ou_latent``, ``Q_iu_latent``; the wet
+outdoor coil in heating, #279), with one air mass flow ``m_air = rho * dV`` for the coil duty, the fan heat and
 the reported energy flows. The check is relative 1e-6 of the coil duty: the
 model closes it by construction, so a larger residual means two different air
 densities (or specific heats) were mixed inside a row.
@@ -51,6 +53,7 @@ class AirCoil:
     T_mid_key: str
     T_out_key: str
     Q_ref_key: str
+    Q_latent_key: str
     E_fan_key: str
     density: Callable[[float], float]
     # True when the refrigerant heats the air on this coil in heating mode.
@@ -59,11 +62,11 @@ class AirCoil:
 
 OUTDOOR = AirCoil(
     "outdoor", "dV_ou_a [m3/s]", "T_ou_a_in [°C]", "T_ou_a_mid [°C]", "T_ou_a_out [°C]", "Q_ref_ou [W]",
-    "E_ou_fan [W]", air_density, heated_in_heating=False,
+    "Q_ou_latent [W]", "E_ou_fan [W]", air_density, heated_in_heating=False,
 )  # fmt: skip
 INDOOR = AirCoil(
     "indoor", "dV_iu_a [m3/s]", "T_iu_a_in [°C]", "T_iu_a_mid [°C]", "T_iu_a_out [°C]", "Q_ref_iu [W]",
-    "E_iu_fan [W]", air_density, heated_in_heating=True,
+    "Q_iu_latent [W]", "E_iu_fan [W]", air_density, heated_in_heating=True,
 )  # fmt: skip
 
 COILS: dict[str, tuple[AirCoil, ...]] = {
@@ -100,7 +103,10 @@ def air_balance_residuals(family: str, r: Result) -> list[tuple[str, float, floa
         dV, T_in = num(r, coil.dV_key), num(r, coil.T_in_key)
         T_mid, T_out = num(r, coil.T_mid_key), num(r, coil.T_out_key)
         Q_ref, E_fan = num(r, coil.Q_ref_key), num(r, coil.E_fan_key)
-        to_air = Q_ref if coil.heated_in_heating == heating else -Q_ref
+        # Latent heat leaves the air as water, not as a temperature change; a
+        # coil without that key (GSHP) is dry.
+        Q_sensible = Q_ref - (num(r, coil.Q_latent_key) if coil.Q_latent_key in r else 0.0)
+        to_air = Q_sensible if coil.heated_in_heating == heating else -Q_sensible
         C_air = c_a * coil.density(T_in) * dV
         coil_only = (C_air * (T_mid - T_in) - to_air) / Q_ref
         with_fan = (C_air * (T_out - T_in) - (to_air + E_fan)) / Q_ref

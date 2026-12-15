@@ -94,6 +94,18 @@ def test_ashp_steady_rows_have_the_same_keys(ashp_rows):
     _same_keys(ashp_rows)
 
 
+def test_ashp_outdoor_coil_keys_of_the_wet_coil(ashp_rows):
+    """The wet outdoor coil (#279): humidity on heating rows, NaN where the outdoor coil is no evaporator."""
+    for name in ("running", "cycling", "ceiling", "frosting"):
+        row = ashp_rows[name]
+        assert row["Q_ou_latent [W]"] > 0.0 and row["m_dot_ou_condensate [kg/s]"] > 0.0, name
+        assert row["w_ou_a_out [kg/kg]"] < row["w_ou_a_in [kg/kg]"], name
+    for name in ("cooling", "off"):
+        row = ashp_rows[name]
+        assert math.isnan(row["w_ou_a_in [kg/kg]"]) and math.isnan(row["w_ou_a_out [kg/kg]"]), name
+        assert row["Q_ou_latent [W]"] == row["m_dot_ou_condensate [kg/s]"] == 0.0, name
+
+
 def test_gshp_steady_rows_have_the_same_keys(gshp_rows):
     assert gshp_rows["ceiling"]["capacity_clamped"] == "max" and gshp_rows["cycling"]["capacity_clamped"] == "min"
     assert gshp_rows["freeze-limited"]["capacity_binding"] == "source_fluid_freezing"

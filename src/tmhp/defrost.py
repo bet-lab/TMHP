@@ -130,6 +130,31 @@ that estimate, and the solved saturation temperature is a different quantity
 own coil temperature passes ``T_coil_C``; the physical condition that the coil
 be below 0 degC is checked either way.
 
+The wet outdoor coil and the correction
+---------------------------------------
+The air-source models solve their outdoor coil (the evaporator in heating) as
+a wet coil (``outdoor_wet_coil=True``, the default; issue #279): where the
+evaporating temperature is below the dew or frost point of the outdoor air,
+the coil takes water out of it, the refrigerant takes up its latent heat --
+the sublimation heat below the triple point of water -- and the cycle is
+solved with it (:func:`tmhp.heat_exchanger.calc_HX_perf_for_target_heat`,
+``w_a_in``). The humidity is the one this correction uses
+(:func:`outdoor_humidity`). That latent heat is the frost-free steady state
+of the coil, the state this correction starts from; it is not counted twice.
+The capacity and power multipliers describe the frost layer -- its
+resistance and blockage between two defrosts and the defrost itself -- not
+the latent heat of the water it is made of: a catalogue check (#279, ten
+air-to-water units of two manufacturers, 84 rows at A7, A2 and A-7, the
+humidity of each from its EN 14511 wet bulb) found the wet coil raising the
+COP by the same 6 % at A7, which does not frost, as at A2, which does, and
+every frosting point still below its catalogue value with the wet coil
+(COP bias at A2 -12.0 % dry, -6.7 % wet; -2.3 % wet with the #280
+approximation). Counting the latent heat twice would have put the frosting
+points above the catalogue and made the A2/A7 ratio worse (-14.3 % against
+-9.3 %); neither is seen. The check is limited to two manufacturers. The
+correction's own coil temperature (``T_coil``, below) stays the correlation
+it was fitted with, not the evaporating temperature of the cycle.
+
 The load on the coil
 --------------------
 The EnergyPlus correction is a function of the outdoor temperature and
@@ -262,6 +287,7 @@ __all__ = [
     "steady_defrost",
     "saturation_humidity_ratio",
     "humidity_ratio",
+    "outdoor_humidity",
     "frost_point",
 ]
 
@@ -716,6 +742,19 @@ def frost_point(T_C: float, W: float, P_Pa: float = P_ATM) -> float:
     from CoolProp.HumidAirProp import HAPropsSI
 
     return float(HAPropsSI("D", "T", T_C + 273.15, "P", P_Pa, "W", W)) - 273.15
+
+
+def outdoor_humidity(RH_out: float | None, model: DefrostModel | None) -> float:
+    """Outdoor relative humidity (0-1) an air-source model solves with.
+
+    ``RH_out`` when given (checked to be a fraction); otherwise the humidity
+    the frost correction uses -- the frost model's ``RH_out`` -- or, with the
+    correction off, :data:`RH_OUT_DEFAULT`. The wet outdoor coil and the frost
+    correction of one row so see the same air.
+    """
+    if RH_out is not None:
+        return _check_humidity(RH_out)
+    return model.RH_out if model is not None else RH_OUT_DEFAULT
 
 
 def _check_humidity(value: float) -> float:

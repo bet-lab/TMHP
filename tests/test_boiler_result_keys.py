@@ -30,6 +30,14 @@ FAMILIES = {
 }
 CAPACITY_KEYS = ("capacity_clamped", "capacity_binding", "Q_max [W]", "Q_request [W]")
 FLOW_KEYS = ("dV_mix_w_out [m3/s]", "dV_tank_w_out [m3/s]", "dV_tank_w_in [m3/s]", "dV_mix_sup_w_in [m3/s]")
+#: The wet outdoor coil of the air-source boiler (#279), on every row of it.
+OUTDOOR_COIL_KEYS = (
+    "Q_ou_sensible [W]",
+    "Q_ou_latent [W]",
+    "m_dot_ou_condensate [kg/s]",
+    "w_ou_a_in [kg/kg]",
+    "w_ou_a_out [kg/kg]",
+)
 
 
 def _quiet(fn, *args, **kwargs):
@@ -75,6 +83,13 @@ def test_every_steady_row_has_the_same_keys(models, family):
     for name, ks in keys.items():
         assert ks == reference, (name, sorted(ks ^ reference))
     assert set(CAPACITY_KEYS) <= reference
+    if family == "ASHPB":
+        assert set(OUTDOOR_COIL_KEYS) <= reference
+        # A row that does not run takes no water out: the air leaves as it came.
+        for name in ("off", "tank at the condensing limit", "cold source"):
+            row = rows[name]
+            assert row["Q_ou_latent [W]"] == row["m_dot_ou_condensate [kg/s]"] == 0.0, name
+            assert row["w_ou_a_out [kg/kg]"] == row["w_ou_a_in [kg/kg]"], name
 
 
 @pytest.mark.parametrize("family", list(FAMILIES))

@@ -266,9 +266,17 @@ def test_ashpb_fixed_fan_with_an_undersized_coil_runs_at_the_duty_the_coil_carri
     An 8 kW machine: with the 300 W/K coil the 15 kW default has no A7/W55
     rating point (the reference solve finds no speed up to 150 rev/s; 400 W/K
     is the smallest coil of 50 W/K steps it builds with). The coil carries
-    7.65 kW here at any capacity from 8 to 12 kW.
+    7.65 kW here at any capacity from 8 to 12 kW. The dry coil: wet, at the
+    default 84 % outdoor humidity, the same coil carries more than 12 kW (#279).
     """
-    hp = _ashpb(hp_capacity=8000.0, dV_fan_a_rated=1.4, dV_fan_a_min=1.4, dV_fan_a_max=1.4, UA_ou_rated=300.0)
+    hp = _ashpb(
+        hp_capacity=8000.0,
+        dV_fan_a_rated=1.4,
+        dV_fan_a_min=1.4,
+        dV_fan_a_max=1.4,
+        UA_ou_rated=300.0,
+        outdoor_wet_coil=False,
+    )
     out = hp.analyze_steady(T_tank_w=40.0, T0=7.0, Q_ref_tank=9000.0)
     assert out["converged"] and out["failure_reason"] == "none"
     assert out["capacity_clamped"] == "max" and out["capacity_binding"] == "outdoor_coil"

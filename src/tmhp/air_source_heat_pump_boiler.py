@@ -121,6 +121,8 @@ from .defrost import (
     FrostState,
     apply_defrost,
     frost_free_keys,
+    humidity_ratio,
+    outdoor_humidity,
     resolve_defrost,
     steady_defrost,
 )
@@ -155,6 +157,7 @@ from .enex_functions import (
 from .heat_exchanger import (
     AirCoilSide,
     calc_tank_hx_conductance,
+    outdoor_coil_moisture_keys,
     resolve_fan_flow_limits,
     resolve_fan_rated_power,
     tank_hx_rating_side,
@@ -221,6 +224,7 @@ class _OutdoorSearch:
         T0: float,
         flow_state: dict,
         m_dot_w: float | None,
+        w_ou_a_in: float | None = None,
     ) -> None:
         self.model = model
         self.T_tank_w = T_tank_w
@@ -228,6 +232,8 @@ class _OutdoorSearch:
         self.T0 = T0
         self.flow_state = flow_state
         self.m_dot_w = m_dot_w
+        #: Humidity ratio of the outdoor air [kg/kg] (the wet coil's margins depend on it).
+        self.w_ou_a_in = w_ou_a_in
         #: approach -> (objective, max-flow margin [W], min-flow margin [W])
         self.rows: dict[float, tuple[float, float, float]] = {}
         #: approach -> (cycle state, pressure-ratio event, cycle failure reason) as evaluated
@@ -247,6 +253,7 @@ class _OutdoorSearch:
                 Q_ref_tank=self.Q_ref_tank,
                 T0=self.T0,
                 flow_state=self.flow_state,
+                w_ou_a_in=self.w_ou_a_in,
                 m_dot_w=self.m_dot_w,
                 hx_diag=diag,
             )
@@ -396,6 +403,16 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     ``RH_out`` (``RH_out_schedule`` in a dynamic run, ``inputs["RH_out"]`` in
     ``step``) is the outdoor relative humidity, 0.84 when not given.
 
+    **Wet outdoor coil.** The outdoor coil takes water out of the outdoor air
+    where it is below the air's dew or frost point (``outdoor_wet_coil=True``,
+    the default): ``Q_ref_ou [W]`` is ``Q_ou_sensible [W]`` plus
+    ``Q_ou_latent [W]`` (sublimation below 0.01 degC), with
+    ``m_dot_ou_condensate [kg/s]`` and ``w_ou_a_in`` / ``w_ou_a_out [kg/kg]``,
+    by the coil of :func:`tmhp.heat_exchanger.calc_HX_perf_for_target_heat`
+    at the humidity the frost correction sees. The frost layer is the frost
+    correction's, not the coil's. ``outdoor_wet_coil=False`` is the dry coil.
+    The rated state and the default inputs are those of the dry coil.
+
     **Charging at the condensing limit.** ``condensing_limit_control`` says
     what a dynamic run does where the nameplate duty condenses on
     ``T_cond_max`` (the tank at ``T_cond_max`` less ``hp_capacity /
@@ -432,9 +449,12 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         "E_ou_fan [W]",
         "E_tot [W]",
         "Q_ou_a [W]",
+        "Q_ou_sensible [W]",
+        "Q_ou_latent [W]",
         "Q_ref_ou [W]",
         "Q_ref_tank [W]",
         "dV_ou_a [m3/s]",
+        "m_dot_ou_condensate [kg/s]",
         "m_dot_ref [kg/s]",
         # Frost: the defrost power and heat, and the frost-free cycle of the row.
         "E_defrost [W]",
@@ -447,9 +467,12 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     #: ratio, electrical inputs with the power fraction.
     _CYCLING_RATE_KEYS: tuple[str, ...] = (
         "Q_ou_a [W]",
+        "Q_ou_sensible [W]",
+        "Q_ou_latent [W]",
         "Q_ref_ou [W]",
         "Q_ref_tank [W]",
         "dV_ou_a [m3/s]",
+        "m_dot_ou_condensate [kg/s]",
         "m_dot_ref [kg/s]",
     )
     _CYCLING_POWER_KEYS: tuple[str, ...] = ("E_cmp [W]", "E_ou_fan [W]")
@@ -567,6 +590,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # limit: "stop" (the charge ends there) or "reduce_duty" (an inverter:
         # the compressor slows down and keeps charging). See the class docstring.
         condensing_limit_control: str = CONTROL_STOP,
+        # Outdoor coil (evaporator) as a wet coil: it takes water out of the
+        # outdoor air below its dew / frost point (False: the dry coil).
+        outdoor_wet_coil: bool = True,
     ):
         validate_ctor("ASHPB", locals())
         self.condensing_limit_control: str = resolve_condensing_limit_control(condensing_limit_control)
@@ -575,6 +601,10 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         #: EN 14825 cycling degradation of ``analyze_steady`` (None: continuous at minimum speed).
         self.cycling: CyclingDegradation | None = resolve_cycling(Cd_cycling, "water")
         self.defrost = resolve_defrost(defrost)
+        if not isinstance(outdoor_wet_coil, bool):
+            raise ValueError(f"outdoor_wet_coil must be True or False, got {outdoor_wet_coil!r}")
+        #: Whether the outdoor coil takes water out of the outdoor air (the wet coil, #279).
+        self.outdoor_wet_coil: bool = outdoor_wet_coil
         #: Outdoor relative humidity of the step being solved (None: the frost model's default).
         self._RH_out_step: float | None = None
         self._frost_step_cache: tuple[tuple[float, float | None], FrostState] | None = None
@@ -832,7 +862,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         floor (:func:`~tmhp.compressor_envelope.steady_smallest_duty`) runs
         with the frost correction switched off for its duration.
         """
-        floor_at = steady_smallest_duty(self, T0=T0)
+        # The outdoor humidity is resolved before the frost model is switched
+        # off: the wet coil sees the air the model sees.
+        floor_at = steady_smallest_duty(self, T0=T0, RH_out=outdoor_humidity(None, self.defrost))
 
         def frost_free(T_tank_w: float) -> float | None:
             defrost, self.defrost = self.defrost, None
@@ -883,6 +915,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         T0: float,
         *,
         flow_state: dict,
+        w_ou_a_in: float | None = None,
         m_dot_w: float | None = None,
         hx_diag: dict | None = None,
     ) -> dict | None:
@@ -902,6 +935,15 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Explicit mixing-valve / tank-flow context. Must contain:
             ``dV_mix_w_out``, ``dV_tank_w_out``, ``dV_tank_w_in``,
             ``dV_mix_sup_w_in``. Replaces former implicit ``self.dV_*`` reads.
+        w_ou_a_in : float | None
+            Humidity ratio of the outdoor air entering the coil [kg water /
+            kg dry air] (:meth:`_outdoor_humidity_ratio`). With
+            ``outdoor_wet_coil`` the coil takes water out of it where the
+            evaporating temperature is below its dew or frost point
+            (:func:`~tmhp.heat_exchanger.calc_HX_perf_for_target_heat`,
+            ``w_a_in``); otherwise it is only reported. ``None`` (no
+            humidity: the dry coil, NaN humidity keys) is for a caller that
+            evaluates a cycle by itself; the solves pass it.
         m_dot_w : float | None
             Water flow through the condenser [kg/s]; ``T_tank_w`` is the water
             entering it. ``None`` is the rated circulation flow
@@ -1019,6 +1061,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                     "E_ou_fan [W]": 0.0,
                     "Q_ref_ou [W]": 0.0,
                     "Q_ou_a [W]": 0.0,
+                    **outdoor_coil_moisture_keys(w_ou_a_in),
                     "E_cmp [W]": 0.0,
                     "Q_cmp_loss [W]": 0.0,
                     "Q_ref_tank [W]": 0.0,
@@ -1268,6 +1311,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             is_active=True,
             exponent=self.n_ou,
             rho_air="inlet",
+            # The wet coil: water leaves the outdoor air where the evaporating
+            # temperature is below its dew or frost point (None: the dry coil).
+            w_a_in=w_ou_a_in if self.outdoor_wet_coil else None,
         )
         if hx_diag is not None:
             hx_diag.update(HX_perf_ou)
@@ -1389,6 +1435,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 "E_ou_fan [W]": E_ou_fan,
                 "Q_ref_ou [W]": Q_ref_ou,
                 "Q_ou_a [W]": Q_ou_a,
+                **outdoor_coil_moisture_keys(w_ou_a_in, HX_perf_ou),
                 "E_cmp [W]": E_cmp,
                 "Q_cmp_loss [W]": state["Q_cmp_loss"],
                 "Q_ref_tank [W]": Q_ref_tank_calc,
@@ -1445,6 +1492,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         T0: float,
         *,
         flow_state: dict,
+        w_ou_a_in: float | None = None,
         m_dot_w: float | None = None,
     ) -> OptimizeResult:
         """Find the least specific-energy operating point over the outdoor approach.
@@ -1471,6 +1519,10 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Dead-state temperature [°C].
         flow_state : dict
             Explicit flow context passed through to ``_calc_state()``.
+        w_ou_a_in : float | None
+            Humidity ratio of the outdoor air [kg water / kg dry air], passed
+            through to ``_calc_state()``: the band edges are the wet coil's
+            capacity margins where the coil takes water out of the air.
         m_dot_w : float | None
             Water flow through the condenser [kg/s] (``None``: the rated circulation flow).
 
@@ -1488,7 +1540,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             at the smallest airflow), or ``"outdoor_coil_no_band"`` (the two
             limits leave no approach between them); otherwise ``None``.
         """
-        search = _OutdoorSearch(self, T_tank_w, Q_ref_tank, T0, flow_state, m_dot_w)
+        search = _OutdoorSearch(self, T_tank_w, Q_ref_tank, T0, flow_state, m_dot_w, w_ou_a_in)
         self._search_outdoor(search)
         value, x = search.best()
         # Read by the duty reduction (`reduce_duty_within_envelope`): below
@@ -1512,6 +1564,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         T0: float,
         *,
         flow_state: dict,
+        w_ou_a_in: float | None = None,
         m_dot_w: float | None = None,
     ) -> dict | None:
         """Cycle state at the best approach of :meth:`_optimize_operation`.
@@ -1530,6 +1583,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 Q_ref_tank=Q_ref_tank,
                 T0=T0,
                 flow_state=flow_state,
+                w_ou_a_in=w_ou_a_in,
                 m_dot_w=m_dot_w,
             )
         state, self._last_pr_event, self._last_cycle_failure_reason = solved
@@ -1737,6 +1791,20 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     # =============================================================
     # Steady-state analysis
     # =============================================================
+
+    # -------------------------------------------------------------
+    # Outdoor air humidity (the wet outdoor coil)
+    # -------------------------------------------------------------
+
+    def _outdoor_humidity_ratio(self, T0: float, RH_out: float | None) -> float:
+        """Humidity ratio of the outdoor air at ``T0`` [°C] [kg water / kg dry air].
+
+        At the relative humidity ``RH_out`` (0-1) and one standard atmosphere
+        (:func:`tmhp.defrost.humidity_ratio`); ``None`` is the humidity the
+        frost correction uses (:func:`tmhp.defrost.outdoor_humidity`: the
+        frost model's ``RH_out``, 0.84 without one).
+        """
+        return humidity_ratio(T0, outdoor_humidity(RH_out, self.defrost))
 
     # -------------------------------------------------------------
     # Frost on the outdoor coil and its defrost
@@ -2144,6 +2212,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             ``"always"`` filter is set (:mod:`tmhp.operating_limits`).
         """
         validate_steady(locals())
+        # Humidity ratio of the outdoor air: the wet coil's, and reported on every row.
+        w_ou_a_in = self._outdoor_humidity_ratio(T0, RH_out)
 
         # Empty flow state as steady state ignores dynamic withdrawal/refill
         flow_state = {
@@ -2161,6 +2231,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 Q_ref_tank=0.0,
                 T0=T0,
                 flow_state=flow_state,
+                w_ou_a_in=w_ou_a_in,
                 m_dot_w=m_dot_w,
             )
         else:
@@ -2169,12 +2240,13 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 Q_ref_tank=Q_ref_tank,
                 T0=T0,
                 flow_state=flow_state,
+                w_ou_a_in=w_ou_a_in,
                 m_dot_w=m_dot_w,
             )
             result = None
             with contextlib.suppress(Exception):
                 result = self._state_at_optimum(
-                    opt_result, T_tank_w, Q_ref_tank, T0, flow_state=flow_state, m_dot_w=m_dot_w
+                    opt_result, T_tank_w, Q_ref_tank, T0, flow_state=flow_state, w_ou_a_in=w_ou_a_in, m_dot_w=m_dot_w
                 )
 
             # A solved cycle that is not an operating point (undefined
@@ -2245,6 +2317,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                         Q_ref_tank=0.0,
                         T0=T0,
                         flow_state=flow_state,
+                        w_ou_a_in=w_ou_a_in,
                         m_dot_w=m_dot_w,
                     )
                 except (ValueError, RuntimeError, ArithmeticError):
@@ -2363,7 +2436,14 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
     def _off_cycle_result(self, ctx: StepContext, T_tank_w: float) -> dict:
         """Off-mode row (compressor stopped, nothing asked of it) at ``T_tank_w`` [°C]."""
-        off_result = self._calc_state(5.0, T_tank_w, 0.0, ctx.T0, flow_state=self._step_flow_state(ctx, T_tank_w))
+        off_result = self._calc_state(
+            5.0,
+            T_tank_w,
+            0.0,
+            ctx.T0,
+            flow_state=self._step_flow_state(ctx, T_tank_w),
+            w_ou_a_in=self._outdoor_humidity_ratio(ctx.T0, self._RH_out_step),
+        )
         hp_result = off_result if off_result is not None else {}
         hp_result["failure_reason"] = "none"
         self._write_frost_free(hp_result, self._step_frost(ctx))
@@ -2504,13 +2584,15 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     def _solve_cycle_at_duty(self, ctx: StepContext, T_tank_w: float, Q_ref_tank: float) -> dict:
         """:meth:`_solve_cycle_at` for a requested duty ``Q_ref_tank`` [W]."""
         flow_state = self._step_flow_state(ctx, T_tank_w)
+        w_ou_a_in = self._outdoor_humidity_ratio(ctx.T0, self._RH_out_step)
         opt = self._optimize_operation(
             T_tank_w,
             Q_ref_tank,
             ctx.T0,
             flow_state=flow_state,
+            w_ou_a_in=w_ou_a_in,
         )
-        solved = self._state_at_optimum(opt, T_tank_w, Q_ref_tank, ctx.T0, flow_state=flow_state)
+        solved = self._state_at_optimum(opt, T_tank_w, Q_ref_tank, ctx.T0, flow_state=flow_state, w_ou_a_in=w_ou_a_in)
         reason = self._active_step_failure(opt, solved)
         if reason is None:
             assert solved is not None
@@ -2520,7 +2602,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # Called but not solved: the compressor does not run. Report an
         # off-mode row (no heat, no power, NaN COP) with the reason instead
         # of a half-filled active row.
-        off_result = self._calc_state(5.0, T_tank_w, 0.0, ctx.T0, flow_state=flow_state)
+        off_result = self._calc_state(5.0, T_tank_w, 0.0, ctx.T0, flow_state=flow_state, w_ou_a_in=w_ou_a_in)
         hp_result = off_result if off_result is not None else {"hp_is_on": False}
         hp_result.update({"converged": False, "failure_reason": reason})
         # The detail `analyze_steady` reports for the same failure; the duty

@@ -381,6 +381,43 @@ def saturated_leaving_state(T_C: float, w: float, h_fg: float, T_max_C: float, P
     return T_sat, saturation_humidity_ratio(T_sat, P)
 
 
+def outdoor_coil_moisture_keys(w_ou_a_in: float | None, coil: dict | None = None) -> dict[str, float]:
+    """Result keys of an air-source model's outdoor coil: its sensible and latent heat, the water it takes out.
+
+    ``Q_ou_sensible [W]`` and ``Q_ou_latent [W]`` (their sum is the coil's
+    total heat, what the refrigerant exchanges with the air),
+    ``m_dot_ou_condensate [kg/s]`` (water the coil takes out of the air, as
+    condensate or, below the triple point, as frost), and the humidity
+    ratio of the outdoor air entering it, ``w_ou_a_in [kg/kg]`` [kg water /
+    kg dry air], and leaving it, ``w_ou_a_out [kg/kg]`` (the fan after the
+    coil adds only sensible heat). ``coil`` is the solved coil
+    (:func:`calc_HX_perf_for_target_heat`);
+    ``None`` for a coil that does not run (nothing crosses it, the air
+    leaves as it entered). A dry coil (``outdoor_wet_coil=False``, a
+    surface above the air's dew point, a coil that heats the air) has no
+    latent heat, and its leaving air has the entering humidity ratio.
+    ``w_ou_a_in`` ``None`` (no outdoor humidity applies) makes both
+    humidity ratios NaN; a coil result without its heat makes the sensible
+    heat NaN.
+    """
+    w_in = math.nan if w_ou_a_in is None else float(w_ou_a_in)
+    if coil is None:
+        return {
+            "Q_ou_sensible [W]": 0.0,
+            "Q_ou_latent [W]": 0.0,
+            "m_dot_ou_condensate [kg/s]": 0.0,
+            "w_ou_a_in [kg/kg]": w_in,
+            "w_ou_a_out [kg/kg]": w_in,
+        }
+    return {
+        "Q_ou_sensible [W]": float(coil.get("Q_sensible", coil.get("Q_air", math.nan))),
+        "Q_ou_latent [W]": float(coil.get("Q_latent", 0.0)),
+        "m_dot_ou_condensate [kg/s]": float(coil.get("m_dot_condensate", 0.0)),
+        "w_ou_a_in [kg/kg]": w_in,
+        "w_ou_a_out [kg/kg]": float(coil.get("w_a_mid", w_in)),
+    }
+
+
 def calc_UA_from_dV_fan(
     dV_fan: float,
     dV_fan_rated: float | None = None,

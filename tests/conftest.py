@@ -39,7 +39,10 @@
       circulating water and a source exchanger of ``0.18 hp_capacity``;
     - the compressor speed ceiling of before the fixed 120 rev/s, where the
       test gives no ``rps_max``: ``max(min(2 rps_rated, 120), 1.5 rps_rated)``
-      (:func:`earlier_rps_max`).
+      (:func:`earlier_rps_max`);
+    - the dry outdoor coil of before the wet one (issue #279,
+      ``outdoor_wet_coil=False``) for ``AirSourceHeatPump`` and
+      ``AirSourceHeatPumpBoiler``.
 
     These are explicit inputs given on the test's behalf -- the constructors
     still take them through ``default_input_estimates`` -- so the scenario
@@ -96,6 +99,8 @@ EARLIER_AIRFLOW_PER_W = {
 EARLIER_ARGUMENTS: tuple[tuple[type, str, Any], ...] = (
     (AirSourceHeatPumpBoiler, "ref", "R134a"),  # R290 now
     (AirSourceHeatPump, "dT_approach_bounds", (1.0, 20.0)),  # (1, 30) now
+    (AirSourceHeatPumpBoiler, "outdoor_wet_coil", False),  # the wet outdoor coil now (#279)
+    (AirSourceHeatPump, "outdoor_wet_coil", False),  # the wet outdoor coil now (#279)
 )
 
 

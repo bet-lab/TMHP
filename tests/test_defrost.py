@@ -271,7 +271,8 @@ def test_a_dry_cold_hour_of_a_unit_is_the_frost_free_hour():
     """Outdoor -5 degC at 50 % relative humidity: the result of the model with no frost model."""
     kwargs = dict(Q_r_iu=-3000.0, T0=-5.0, T_a_room=20.0, return_dict=True, verbose=False)
     dry = AirSourceHeatPump(defrost=True).analyze_steady(RH_out=0.49, **kwargs)
-    free = AirSourceHeatPump(defrost=False).analyze_steady(**kwargs)
+    # The same air: the wet outdoor coil reads the humidity without a frost model too (#279).
+    free = AirSourceHeatPump(defrost=False).analyze_steady(RH_out=0.49, **kwargs)
     assert dry[FROST_CAPACITY_FACTOR_KEY] == 1.0 and dry[DEFROST_FRACTION_KEY] == 0.0
     assert dry["E_tot [W]"] == pytest.approx(free["E_tot [W]"], rel=1e-9)
     humid = AirSourceHeatPump(defrost=True).analyze_steady(RH_out=0.84, **kwargs)

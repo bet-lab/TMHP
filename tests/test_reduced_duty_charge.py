@@ -1133,7 +1133,10 @@ def _quiet(fn, *args, **kwargs):
 
 
 #: The issue's machine: R32, 15 kW air-to-water, set points 60-62 degC, outdoor 15 degC.
-ISSUE = dict(ref="R32", hp_capacity=15000.0, T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=62.0)
+#: The R32 unit of the model page, whose figures are those of the dry outdoor coil (#279).
+ISSUE = dict(
+    ref="R32", hp_capacity=15000.0, T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=62.0, outdoor_wet_coil=False
+)
 
 #: family -> (class, constructor arguments, source temperature of the runs [degC], steady source keyword).
 #: The ground-source run uses a long response table so that every step size shares one model.
@@ -1659,6 +1662,7 @@ def test_run_time_and_compressor_state_agree_at_the_stop():
     hold = _quiet(
         tmhp.AirSourceHeatPumpBoiler,
         ref="R32",
+        outdoor_wet_coil=False,  # the figures of the model page: the dry outdoor coil (#279)
         T_tank_w_lower_bound=62.0,
         T_tank_w_upper_bound=65.0,
         condensing_limit_control="reduce_duty",
@@ -1686,6 +1690,7 @@ def test_a_tank_that_cools_to_the_stop_and_is_held_there_starts_once(dt, steps):
     m = _quiet(
         tmhp.AirSourceHeatPumpBoiler,
         ref="R32",
+        outdoor_wet_coil=False,  # the figures of the model page: the dry outdoor coil (#279)
         T_tank_w_lower_bound=62.0,
         T_tank_w_upper_bound=65.0,
         min_on_time_s=0.0,
@@ -1728,6 +1733,7 @@ def test_the_heat_of_a_hold_after_cooling_depends_on_the_step_as_the_closing_bal
     m = _quiet(
         tmhp.AirSourceHeatPumpBoiler,
         ref="R32",
+        outdoor_wet_coil=False,  # the figures of the model page: the dry outdoor coil (#279)
         T_tank_w_lower_bound=62.0,
         T_tank_w_upper_bound=65.0,
         condensing_limit_control="reduce_duty",
@@ -1767,6 +1773,7 @@ def test_near_the_bound_of_the_scaling_the_row_is_still_one_cycle():
     m = _quiet(
         tmhp.AirSourceHeatPumpBoiler,
         ref="R32",
+        outdoor_wet_coil=False,  # the figures of the model page: the dry outdoor coil (#279)
         rps_min=8.0,
         T_tank_w_lower_bound=63.0,
         T_tank_w_upper_bound=64.0,

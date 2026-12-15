@@ -201,7 +201,8 @@ def test_ashpb_dry_air_paragraph(ashpb_page: str, boilers) -> None:
         assert row["failure_reason"] == "none" and row["capacity_clamped"] is None
         return float(row["E_tot [W]"])
 
-    frost_free = power("frost_free")
+    # The same air: the wet outdoor coil reads the humidity without a frost model too (#279).
+    frost_free = power("frost_free", 0.50)
     assert power("default", 0.50) == pytest.approx(frost_free, rel=1e-9)  # "the frost-free figure"
     _quotes(here_50, frost_free, "ashpb.rst, dry air, 50 %")
     _quotes(source_50, power("without_band", 0.50), "ashpb.rst, dry air, 50 %, EnergyPlus multipliers")

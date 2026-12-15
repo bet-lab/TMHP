@@ -123,7 +123,7 @@ def test_the_dry_coil_leaves_supersaturated_air_where_the_wet_one_does_not(boile
     """The defect of the dry coil: humid air cooled below its dew point keeps all its water."""
     row = _quiet(boilers[False].analyze_steady, T_tank_w=45.0, T0=2.0, Q_ref_tank=6000.0, RH_out=0.84)
     assert row["w_ou_a_out [kg/kg]"] == row["w_ou_a_in [kg/kg]"]
-    assert row["w_ou_a_out [kg/kg]"] > 1.05 * saturation_humidity_ratio(row["T_ou_a_mid [°C]"])
+    assert row["w_ou_a_out [kg/kg]"] > 1.04 * saturation_humidity_ratio(row["T_ou_a_mid [°C]"])
     wet = _quiet(boilers[True].analyze_steady, T_tank_w=45.0, T0=2.0, Q_ref_tank=6000.0, RH_out=0.84)
     _check_coil(wet, 2.0)
 
@@ -146,8 +146,11 @@ def test_wet_coil_carries_its_latent_heat_into_the_search_and_the_ceiling(boiler
     assert wet["T_ref_evap_sat [°C]"] > dry["T_ref_evap_sat [°C]"] + 0.5
     assert wet["dV_ou_a [m3/s]"] < dry["dV_ou_a [m3/s]"]
     assert wet["cop_sys [-]"] > dry["cop_sys [-]"]
-    # The frost correction sees the same air with either coil.
-    assert wet["frost_capacity_factor [-]"] == dry["frost_capacity_factor [-]"] < 1.0
+    # The frost correction sees the same air with either coil, each at its own evaporating temperature
+    # (#280): the warmer wet evaporator frosts less.
+    for row in (dry, wet):
+        assert row["T_frost_coil [°C]"] == row["T_ref_evap_sat [°C]"]
+    assert dry["frost_capacity_factor [-]"] < wet["frost_capacity_factor [-]"] < 1.0
     ceilings = {w: splits[w].max_capacity(T0=2.0, T_a_room=20.0, mode="heating") for w in (False, True)}
     assert ceilings[True]["Q_max [W]"] > ceilings[False]["Q_max [W]"]
 
@@ -225,23 +228,28 @@ def test_the_dry_coil_takes_no_water_out(boilers, splits):
         assert row["Q_ou_sensible [W]"] == pytest.approx(row["Q_ref_ou [W]"], rel=DUTY_RTOL)
 
 
-def test_the_dry_coil_is_the_result_of_before(boilers, splits):
-    """Rows of the commit before the wet coil (7a02f57e), to the last bit on the platform they were taken on."""
-    row = _quiet(boilers[False].analyze_steady, T_tank_w=45.0, T0=2.0, Q_ref_tank=6000.0)
-    assert row["E_tot [W]"] == pytest.approx(2028.2931140642443, rel=1e-9)
-    assert row["T_ref_evap_sat [°C]"] == pytest.approx(-2.7359275340477325, rel=1e-9)
-    row = _quiet(boilers[False].analyze_steady, T_tank_w=45.0, T0=2.0, Q_ref_tank=6000.0, RH_out=0.6)
+def test_the_dry_coil_is_the_result_of_before():
+    """Frost-free rows of the commit before the wet coil (7a02f57e), to the last bit on the platform they were taken on.
+
+    Frost-free: the frost correction itself changed after it (#280, at the evaporating temperature).
+    """
+    boiler = _quiet(AirSourceHeatPumpBoiler, outdoor_wet_coil=False, defrost=False)
+    split = _quiet(AirSourceHeatPump, outdoor_wet_coil=False, defrost=False)
+    row = _quiet(boiler.analyze_steady, T_tank_w=45.0, T0=2.0, Q_ref_tank=6000.0)
     assert row["E_tot [W]"] == pytest.approx(1886.6686502827736, rel=1e-9)
-    row = _quiet(splits[False].analyze_steady, Q_r_iu=-3000.0, T0=2.0, T_a_room=20.0, verbose=False)
-    assert row["E_tot [W]"] == pytest.approx(906.9955184953152, rel=1e-9)
-    assert row["dV_ou_a [m3/s]"] == pytest.approx(0.4243624481428077, rel=1e-9)
-    row = _quiet(splits[False].analyze_steady, Q_r_iu=-6000.0, T0=-7.0, T_a_room=20.0, RH_out=0.95, verbose=False)
-    assert row["E_tot [W]"] == pytest.approx(2341.8119564414783, rel=1e-9)
-    ceiling = splits[False].max_capacity(T0=2.0, T_a_room=20.0, mode="heating")
-    assert ceiling["Q_max [W]"] == pytest.approx(5808.617602042326, rel=1e-9)
+    assert row["T_ref_evap_sat [°C]"] == pytest.approx(-2.502218846630001, rel=1e-9)
+    row = _quiet(boiler.analyze_steady, T_tank_w=45.0, T0=2.0, Q_ref_tank=6000.0, RH_out=0.6)
+    assert row["E_tot [W]"] == pytest.approx(1886.6686502827736, rel=1e-9)
+    row = _quiet(split.analyze_steady, Q_r_iu=-3000.0, T0=2.0, T_a_room=20.0, verbose=False)
+    assert row["E_tot [W]"] == pytest.approx(693.054235760677, rel=1e-9)
+    assert row["dV_ou_a [m3/s]"] == pytest.approx(0.47287806772076035, rel=1e-9)
+    row = _quiet(split.analyze_steady, Q_r_iu=-6000.0, T0=-7.0, T_a_room=20.0, RH_out=0.95, verbose=False)
+    assert row["E_tot [W]"] == pytest.approx(2344.268734546228, rel=1e-9)
+    ceiling = split.max_capacity(T0=2.0, T_a_room=20.0, mode="heating")
+    assert ceiling["Q_max [W]"] == pytest.approx(7387.364970094294, rel=1e-9)
     n = 18
     frame = _quiet(
-        boilers[False].analyze_dynamic,
+        boiler.analyze_dynamic,
         simulation_period_sec=n * 600,
         dt_s=600,
         T_tank_w_init_C=50.0,
@@ -249,11 +257,11 @@ def test_the_dry_coil_is_the_result_of_before(boilers, splits):
         T0_schedule=np.linspace(-6, 8, n),
         RH_out_schedule=np.linspace(0.6, 0.95, n),
     )
-    assert frame["E_tot [W]"].sum() == pytest.approx(105367.37963877537, rel=1e-9)
+    assert frame["E_tot [W]"].sum() == pytest.approx(93252.52207748569, rel=1e-9)
     assert frame["Q_ref_tank [W]"].sum() == pytest.approx(202443.8427679945, rel=1e-9)
     n = 8
     frame = _quiet(
-        splits[False].analyze_dynamic,
+        split.analyze_dynamic,
         simulation_period_sec=n * 3600,
         dt_s=3600,
         Q_r_iu_schedule=np.linspace(-2000, -6000, n),
@@ -261,7 +269,7 @@ def test_the_dry_coil_is_the_result_of_before(boilers, splits):
         T_a_room_schedule=np.full(n, 20.0),
         RH_out_schedule=np.linspace(0.6, 0.95, n),
     )
-    assert frame["E_tot [W]"].sum() == pytest.approx(9276.541855933707, rel=1e-9)
+    assert frame["E_tot [W]"].sum() == pytest.approx(8355.476679939455, rel=1e-9)
 
 
 @pytest.mark.parametrize("cls", [AirSourceHeatPump, AirSourceHeatPumpBoiler])

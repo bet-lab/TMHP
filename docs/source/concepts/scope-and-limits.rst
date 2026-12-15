@@ -58,7 +58,8 @@ named in ``capacity_binding``.
         ``"pr_above_max"`` or ``"discharge_temp_above_max"``), the duty is
         reduced (``capacity_binding``), or the point runs and reports the
         single-stage COP: the injection machines of the validation set run
-        1 to 17 % below their catalogues at A−7/W55 and A−7/W65
+        up to 15 % below their catalogues at A−7/W55 and A−7/W65, the 9 and
+        12 kW units below and the 16 kW one within 1 %
         (:ref:`high-lift-deficit`)
       - :doc:`/developer/reference-operating-limits`
     * - Operation beyond the compressor envelope
@@ -112,9 +113,9 @@ The refrigerant cycle
         same for every refrigerant and every compressor. The electrical input
         is that of the inverter input; there is no separate drive model.
         Applied without calibration the defaults run low against the
-        air-to-air catalogues (COP bias −10.2 %) and match the air-to-water
-        ones on average (+0.0 %: low where the coil frosts, high in warm,
-        humid air).
+        air-to-air catalogues (COP bias −9.3 %) and come close to the
+        air-to-water ones on average (+1.2 %: low where the coil frosts, high
+        in warm, humid air).
         A model can only scale these maps (``compressor_scale``), not replace
         them. Outside the data the maps are followed as they are, not held
       - ``efficiency_extrapolated == True`` outside the data (30–110 rev/s
@@ -133,9 +134,9 @@ The refrigerant cycle
     * - Wet suction without an efficiency penalty
       - When the discharge control lets the suction go wet, the efficiency
         maps, fitted to dry-suction data, are used unchanged
-      - The 15 scored air-to-water points with wet suction average +2.9 %
-        COP bias against the catalogues. The 127 scored points without
-        discharge control average −0.2 %. The duty at the edge of the limit
+      - The 15 scored air-to-water points with wet suction average +3.4 %
+        COP bias against the catalogues. The 128 scored points without
+        discharge control average +1.0 %. The duty at the edge of the limit
         is an upper estimate when liquid reduces compressor efficiency
         (:ref:`discharge control against the catalogues <discharge-control-against-catalogues>`)
     * - No pressure drop
@@ -227,18 +228,19 @@ Air side
         ``dV_ou_fan_a_max`` (ASHP), ``dV_fan_a_min`` / ``dV_fan_a_max``
         (ASHPB)
     * - Frost as a correlation (ASHP, ASHPB)
-      - Below 5 °C outdoor the EnergyPlus frost multipliers are applied to a
-        frost-free cycle. They depend on outdoor temperature and humidity,
-        not on the coil the model solves, and a defrost is in the mean, not
-        resolved in time. Air too dry to frost the correlation's coil is not
-        corrected; the 3 K band over which the fixed losses come in is a
-        modelling choice, not a measurement. The multipliers were fitted to air-to-air units;
-        the boiler takes them unchanged, with the defrost heat drawn from
-        the tank water. Below the capacity of the unit the correlation
-        describes, the correction shrinks with the frost drive of a less
-        loaded coil (air flow taken as independent of the load)
+      - At and below 5 °C outdoor the EnergyPlus frost multipliers are
+        applied to a frost-free cycle, evaluated at the evaporating
+        temperature of each candidate operating point (#280). The constants
+        were fitted with EnergyPlus' coil-temperature correlation and are not
+        refitted, so at the evaporating temperature -- colder than the fin
+        surface -- they are an extrapolation; a defrost is in the mean, not
+        resolved in time. As in EnergyPlus the fixed losses apply in any air
+        below 5 °C, also air too dry to frost the coil (an optional
+        frost-point band removes them). The multipliers were fitted to
+        air-to-air units; the boiler takes them unchanged, with the defrost
+        heat drawn from the tank water
       - ``defrost_fraction [-]``, ``frost_capacity_factor [-]``,
-        ``E_defrost [W]``; ``Q_ref_iu_frost_free [W]`` (ASHP) or
+        ``E_defrost [W]``, ``T_frost_coil [°C]``; ``Q_ref_iu_frost_free [W]`` (ASHP) or
         ``Q_ref_tank_frost_free [W]`` (ASHPB) is the cycle that was solved
         (:doc:`/models/ashp`, :doc:`/models/ashpb`)
 
@@ -357,19 +359,19 @@ three points are within it:
       - At the solved point
     * - WH-UQ09HE8 (R410A, 9 kW)
       - 2.02
-      - 1.858
-      - −8.0 %
-      - pressure ratio 7.0, 66 rev/s, overall efficiency 0.577
+      - 1.896
+      - −6.2 %
+      - pressure ratio 6.9, 65 rev/s, overall efficiency 0.578
     * - WH-UQ12HE8 (R410A, 12 kW)
       - 1.92
-      - 1.867
-      - −2.8 %
-      - pressure ratio 7.2, 88 rev/s, overall efficiency 0.579
+      - 1.892
+      - −1.5 %
+      - pressure ratio 7.1, 87 rev/s, overall efficiency 0.579
     * - WH-UQ16HE8 (R410A, 16 kW)
       - 1.86
-      - 1.821
-      - −2.1 %
-      - pressure ratio 7.5, 80 rev/s, overall efficiency 0.571
+      - 1.818
+      - −2.3 %
+      - pressure ratio 7.5, 81 rev/s, overall efficiency 0.571
 
 All three deliver the published duty below the 120 rev/s ceiling, so each
 COP is compared (:doc:`/validation/index`). WH-UQ09HE8 is the closest to
@@ -377,7 +379,8 @@ the tolerance, and the gate is met as it is written. With the dry outdoor coil
 before the wet coil of :ref:`ashpb-wet-outdoor-coil` it was −10.0 %, just
 outside it: at A−7 the default outdoor humidity (relative humidity 0.84)
 deposits frost on the coil, and the latent heat it gives up raises the
-evaporating temperature.
+evaporating temperature. With the wet coil but the frost correction taken at
+the coil temperature of the correlation (before #280) it was −8.0 %.
 
 All three points are solved inside the data of the maps (pressure ratio,
 speed and evaporating temperature; ``efficiency_extrapolated`` is false at
@@ -386,22 +389,22 @@ of −30 °C. In the previous release, with the semi-empirical
 models, two of the three were within the gate (−2.9 and +1.6 %) and
 WH-UQ12HE8 fell short of the duty at the ceiling. Of the machines without
 injection, the six rotaries of the parity set, the 18 points evaluated at
-−7 °C run −0.8 % on average (:doc:`/validation/index`).
+−7 °C run +0.1 % on average (:doc:`/validation/index`).
 
 **Vapour injection, which the model does not have.** The Panasonic T-CAP M
 units (WH-WXG09/12/16, R290) are sold with an injection scroll; a
 single-stage cycle (`Refused: outside the models`_) cannot hold their
 efficiency or their discharge temperature at these pressure ratios. Their
-A−7/W55 and A−7/W65 points (−16.7 and −13.3 % at 9 kW, −8.6 and −7.1 % at
-12 kW, −0.9 and −1.2 % at 16 kW) are therefore reported beside the gate, not
+A−7/W55 and A−7/W65 points (−15.0 and −11.1 % at 9 kW, −7.2 and −4.8 % at
+12 kW, +0.4 and +0.9 % at 16 kW) are therefore reported beside the gate, not
 part of it. They stay in the parity results of :doc:`/validation/index`,
 where the four injection machines (with the Samsung flash-injection unit) run
-−2.5 % on average and the six without injection +1.5 %.
+−1.1 % on average and the six without injection +2.4 %.
 
 For a result: at outdoor temperatures below about 2 °C and leaving water at
-55 °C or more, the three single-stage machines of the gate run 2 to 8 %
-below their catalogues, and a machine with injection is under-predicted, by
-1 to 17 % at these points.
+55 °C or more, the three single-stage machines of the gate run 1 to 6 %
+below their catalogues, and a machine with injection runs from 15 % below
+its catalogue (9 kW) to within 1 % of it (16 kW) at these points.
 
 A short checklist for any result
 ================================

@@ -227,32 +227,36 @@ def _shape(sweep: pd.DataFrame, t_outdoor: float, lwt: float) -> dict:
 
 
 def test_panel_a_shape_prose_quotes_the_sweep(page: str, sweep: pd.DataFrame) -> None:
-    """'only the -7/45 °C curve rises all the way to it. At +7 °C the COP peaks above the floor ...', the one small
-    step down on the way up, and the split of the rise at the nameplate duty.
+    """'every curve peaks above it. At +7 °C the COP peaks ...', the one small step down on the way up, and the
+    split of the rise at the nameplate duty.
 
     Until the wet outdoor coil (#279) every curve rose at every step to the floor. The coil adds most at the top
-    speed, where it is coldest and condenses the most water, so at +7 °C the curves now peak above the floor.
+    speed, where it is coldest and condenses the most water, so at +7 °C the curves peak above the floor; since
+    the frost correction at the evaporating temperature (#280) the -7/45 °C curve does as well.
     """
     w35, w45, cold = (_curve(sweep, t, lwt) for t, lwt in CONDITIONS)
     s35, s45, s_cold = (_shape(sweep, t, lwt) for t, lwt in CONDITIONS)
     text = _flat(page)
     for curve in (w35, w45, cold):
-        # Flat below the floor: one operating point, its COP agreeing to a few in 1e4.
-        assert curve["below"] == pytest.approx(curve["floor"], rel=2e-4), curve["below"]
-    assert s_cold["peak_is_floor"] and not s35["peak_is_floor"] and not s45["peak_is_floor"]
-    assert s35["falls_after_peak"] and s45["falls_after_peak"]
+        # Flat below the floor: one operating point, its COP agreeing to a few in 1e4. The first sub-floor request
+        # at -7/45 °C lies 1.1 % below the floor's heat, so the leaving-water iteration of the figure stops at its
+        # first step (``WATER_ITERATION_TOL_K``, 0.01 K) and that row's COP is 2.1e-4 below the others'.
+        assert curve["below"] == pytest.approx(curve["floor"], rel=3e-4), curve["below"]
+    assert not any(s["peak_is_floor"] for s in (s35, s45, s_cold))
+    assert s35["falls_after_peak"] and s45["falls_after_peak"] and s_cold["falls_after_peak"]
     assert (
-        "Every curve stays flat below the floor, but only the -7/45 °C curve rises all the way to it. At +7 °C the "
-        f"COP peaks above the floor: with 35 °C water at {s35['peak_pct']:.0f} % of the maximum, "
-        f"{s35['above_floor_pct']:.1f} % above the floor's COP, and with 45 °C water at {s45['peak_pct']:.0f} % of the "
-        f"maximum ({s45['peak_rps']:.0f} rev/s), {s45['above_floor_pct']:.1f} % above it"
+        "Every curve stays flat below the floor, and every curve peaks above it. At +7 °C the COP peaks with 35 °C "
+        f"water at {s35['peak_pct']:.0f} % of the maximum, {s35['above_floor_pct']:.1f} % above the floor's COP, and "
+        f"with 45 °C water at {s45['peak_pct']:.0f} % of the maximum ({s45['peak_rps']:.0f} rev/s), "
+        f"{s45['above_floor_pct']:.1f} % above it; at -7/45 °C it peaks at {s_cold['peak_pct']:.0f} % of the maximum "
+        f"({s_cold['peak_rps']:.0f} rev/s), {s_cold['above_floor_pct']:.1f} % above it"
     ) in text, HINT
-    # Up to the peak: one step down at 7/45 and one at -7/45 °C, each of less than 0.1 %.
-    assert not s35["dips"] and len(s45["dips"]) == 1 and len(s_cold["dips"]) == 1
-    assert all(-1e-3 < step < 0 for _, step in s45["dips"] + s_cold["dips"])
+    # Up to the peak: one step down, at 7/45 °C, of less than 0.1 %.
+    assert not s35["dips"] and len(s45["dips"]) == 1 and not s_cold["dips"]
+    assert all(-1e-3 < step < 0 for _, step in s45["dips"])
     assert (
         "Up to its peak each curve rises at every step of the sweep but one step down of less than 0.1 % at 7/45 °C "
-        f"(at {s45['dips'][0][0]:.0f} % of the maximum) and one at -7/45 °C (at {s_cold['dips'][0][0]:.0f} %)"
+        f"(at {s45['dips'][0][0]:.0f} % of the maximum)"
     ) in text, HINT
     # "At +7 °C the rise lies above the nameplate".
     assert w35["top_to_nameplate_pct"] > w35["gain_pct"] and w45["top_to_nameplate_pct"] > w45["gain_pct"]
@@ -464,16 +468,21 @@ def test_trajectory_claims_hold(page: str, trajectory: pd.DataFrame, band: pd.Da
         assert band.at[point, "cop_p10"] <= cop[point] <= band.at[point, "cop_p90"], point
     text = _flat(page)
     assert "rises monotonically A → D and sits inside the certified band at all four points" in text
-    for point in "ABCD":
+    for point in "ACD":
         assert band.at[point, "cop_p25"] < cop[point] < band.at[point, "cop_median"], point
-    assert "The model sits between the 25th percentile and the median at all four points" in text
+    # Since the frost correction at the evaporating temperature (#280) B sits just above the 10th percentile.
+    assert band.at["B", "cop_p10"] <= cop["B"] < band.at["B", "cop_p10"] + 0.01 < band.at["B", "cop_p25"]
+    assert (
+        "The model sits between the 25th percentile and the median at A, C and D, and just above the 10th "
+        "percentile at B"
+    ) in text
     # C and D deliver more than the point asks for; A and B modulate to it.
     assert not trajectory.loc[["A", "B"], "clamped"].any()
     assert trajectory.loc[["C", "D"], "clamped"].all()
 
 
 def test_trajectory_check_counts_quote_the_study(page: str) -> None:
-    """'the present defaults pass that shape check in 30 and the level check ... in 30', as the committed verdict has it."""
+    """'the present defaults pass that shape check in 30 and the level check ... in 19', as the committed verdict has it."""
     verdict = pd.read_csv(REPO_ROOT / "validation" / "data" / "en14825_trend_verdict.csv")
     defaults = verdict[verdict.variant == "defaults"]
     text = _flat(page)
@@ -486,6 +495,13 @@ def test_trajectory_check_counts_quote_the_study(page: str) -> None:
     ) in text
     # The shape check of the page is the study's D/A criterion, and the level check every point inside.
     assert (defaults.C2_level == (defaults.points_inside == 4)).all()
+    # "in each of the other eleven, point B is below its 10th percentile" (#280).
+    missed = defaults[~defaults.C2_level]
+    assert len(missed) == 11 and (missed.points_inside == 3).all() and (missed.pct_B < 10.0).all()
+    assert ((missed[["pct_A", "pct_C", "pct_D"]] >= 10.0) & (missed[["pct_A", "pct_C", "pct_D"]] <= 90.0)).all(
+        axis=None
+    )
+    assert "in each of the other eleven, point B is below its 10th percentile" in text
 
 
 # ---------------------------------------------------------------------------
@@ -540,8 +556,11 @@ def test_the_cold_rise_is_the_defrost_adjustment(
     """'that easing is what makes the curve rise below the nameplate duty. Without it (defrost=False) the same
     curve reads COP 2.71 at the nameplate duty (74 rev/s), 2.75 at 75 % of it and 2.61 at the speed floor (21 %
     of the nameplate): within 4 % of its nameplate-duty value all the way down, and lower at the floor than at the
-    nameplate duty.' and the floor point it names (15 rev/s, its pressure ratio and efficiencies). (With the dry
-    outdoor coil of before #279 the frost-free curve stayed within 2 %.)"""
+    nameplate duty. With the adjustment the curve rises 5.0 % ... against 1.2 % without, and ends at the floor
+    4.1 % above ..., against 3.8 % below without.' and the floor point it names (15 rev/s, its pressure ratio and
+    efficiencies). (With the dry outdoor coil of before #279 the frost-free curve stayed within 2 %; with the
+    frost correction at the correlation's coil temperature, before #280, the frosted curve gained 15 % to the
+    floor.)"""
     frosted = _curve(sweep, -7.0, 45.0)
     monkeypatch.setattr(figure, "MODEL_SETTINGS", {**figure.MODEL_SETTINGS, "defrost": False})
     model = figure._model()
@@ -552,9 +571,11 @@ def test_the_cold_rise_is_the_defrost_adjustment(
     assert rows.at_floor.iloc[-1]
     cop = rows.cop.to_numpy()
     text = _flat(page)
+    # The frost-free floor delivers its own heat, more than the frosted floor's mean over frosting and defrost.
+    frost_free_floor_pct = float(rows.q_delivered_W.iloc[-1]) / figure.NOMINAL_W * 100.0
     assert (
         f"the same curve reads COP {cop[0]:.2f} at the nameplate duty ({rows.rps.iloc[0]:.0f} rev/s), {cop[1]:.2f} at "
-        f"75 % of it and {cop[2]:.2f} at the speed floor ({frosted['floor_of_nameplate_pct']:.0f} % of the "
+        f"75 % of it and {cop[2]:.2f} at the speed floor ({frost_free_floor_pct:.0f} % of the "
         "nameplate): within 4 % of its nameplate-duty value all the way down, and lower at the floor than at the "
         "nameplate duty"
     ) in text, f"frost-free -7/45 °C: {cop}. {HINT}."
@@ -565,9 +586,18 @@ def test_the_cold_rise_is_the_defrost_adjustment(
     at_nameplate = float(curve[curve.is_nameplate].cop.iloc[0])
     below = curve[curve.q_request_W <= figure.NOMINAL_W]
     assert (below.cop / at_nameplate - 1.0).abs().max() < 0.04, below.cop.to_numpy()
-    # The frosted curve's rise below the nameplate duty is the adjustment easing.
-    assert frosted["at_75"] / frosted["at_nameplate"] - 1.0 > 0.02 + (cop[1] / cop[0] - 1.0)
-    assert frosted["gain_pct"] > 10.0 + 100.0 * (cop[2] / cop[0] - 1.0)
+    # The frosted curve's rise below the nameplate duty is the adjustment easing: it rises more than the
+    # frost-free curve to 75 % of the nameplate, and it ends above its nameplate-duty value at the floor where the
+    # frost-free curve ends below it.
+    rise_75, free_75 = frosted["at_75"] / frosted["at_nameplate"] - 1.0, cop[1] / cop[0] - 1.0
+    assert rise_75 > 0.02 + free_75
+    free_gain = 100.0 * (cop[2] / cop[0] - 1.0)
+    assert frosted["gain_pct"] > 0.0 > free_gain
+    assert (
+        f"With the adjustment the curve rises {100 * rise_75:.1f} % from the nameplate duty to 75 % of it, against "
+        f"{100 * free_75:.1f} % without, and ends at the floor {frosted['gain_pct']:.1f} % above its nameplate-duty "
+        f"value, against {-free_gain:.1f} % below without"
+    ) in text
     # The floor point: below the maps' data in speed, its efficiencies as the page states them.
     monkeypatch.setattr(figure, "MODEL_SETTINGS", {**figure.MODEL_SETTINGS, "defrost": True})
     model = figure._model()
@@ -641,8 +671,9 @@ def test_max_capacity_paragraph_describes_the_model(page: str, figure, sweep: pd
 def test_panel_b_frost_paragraph_is_what_the_model_returns(
     page: str, figure, trajectory: pd.DataFrame, band: pd.DataFrame, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The trajectory without the frost adjustment and with it in full at every load, the frost-free duty at B,
-    the load ratios at A and B and the share of the full correction each keeps."""
+    """The trajectory without the frost adjustment and with it at the correlation's coil temperature, the
+    frost-free duty and the evaporating temperature at B, and the share of the correlation's correction each
+    point keeps."""
     from tmhp.defrost import DefrostModel
 
     def run(defrost) -> pd.DataFrame:
@@ -651,7 +682,7 @@ def test_panel_b_frost_paragraph_is_what_the_model_returns(
         assert (rows.failure_reason == "none").all()
         return rows
 
-    without, in_full = run(False).cop, run(DefrostModel(load_weighted=False)).cop
+    without, correlation = run(False).cop, run(DefrostModel(coil_temperature="correlation")).cop
     shipped = trajectory.cop
     text = _flat(page)
     # With the wet outdoor coil (#279) the frost-free A is above the band; with the dry coil it was just under p90.
@@ -660,28 +691,29 @@ def test_panel_b_frost_paragraph_is_what_the_model_returns(
         f"Without the frost and defrost adjustment the same trajectory reads {without['A']:.2f} at A, above "
         f"the 90th percentile ({band.at['A', 'cop_p90']:.2f}), and {without['B']:.2f} at B"
     ) in text
-    assert in_full["B"] < band.at["B", "cop_p10"]
-    assert f"it reads {in_full['A']:.2f} at A and {in_full['B']:.2f} at B, below the 10th percentile at B" in text
+    assert correlation["B"] < band.at["B", "cop_p10"]
+    assert (
+        f"it reads {correlation['A']:.2f} at A and {correlation['B']:.2f} at B, below the 10th percentile at B" in text
+    )
     # Frost acts on A and B only (C and D are above the 5 degC limit of the adjustment).
     assert (without[["C", "D"]] - shipped[["C", "D"]]).abs().max() < 1e-9
     monkeypatch.setattr(figure, "MODEL_SETTINGS", {**figure.MODEL_SETTINGS, "defrost": True})
     model = figure._model()
-    ratio = {}
-    for label, t_outdoor, lwt, load_ratio in figure.EN14825_LOW[:2]:
-        result, _ = figure.solve_at_leaving_water(
-            model, t_outdoor, lwt, figure.DESIGN_LOAD_W * load_ratio, figure.WATER_FLOW_KG_S
-        )
-        frost_free = result["Q_ref_tank_frost_free [W]"]
-        ratio[label] = (frost_free, DefrostModel.load_ratio(frost_free, model.hp_capacity, t_outdoor))
+    label, t_outdoor, lwt, load_ratio = figure.EN14825_LOW[1]
+    assert label == "B"
+    result, _ = figure.solve_at_leaving_water(
+        model, t_outdoor, lwt, figure.DESIGN_LOAD_W * load_ratio, figure.WATER_FLOW_KG_S
+    )
+    frost_free = result["Q_ref_tank_frost_free [W]"]
+    assert result["T_frost_coil [°C]"] == result["T_ref_evap_sat [°C]"]
     assert (
-        f"the unit at B delivers {ratio['B'][0] / 1000:.2f} kW frost-free, {ratio['B'][1]:.2f} of what the "
-        "adjustment's coil-temperature correlation is written for"
+        f"the unit at B delivers {frost_free / 1000:.2f} kW frost-free and evaporates at "
+        f"{result['T_ref_evap_sat [°C]']:.2f} °C, where the correlation puts its coil at "
+        f"{0.82 * t_outdoor - 8.589:.2f} °C"
     ) in text
-    assert f"at A the unit is at {ratio['A'][1]:.2f} of that load" in text
-    assert f"machine that delivers {ratio['B'][0] / 1000:.2f} kW frost-free" in text
-    kept = {p: (without[p] - shipped[p]) / (without[p] - in_full[p]) for p in "AB"}
-    assert kept["A"] > 0.9 and 0.25 < kept["B"] < 0.3, kept
-    assert "keeps nearly the whole correction, at B a little over a quarter of it" in text
+    assert f"machine that delivers {frost_free / 1000:.2f} kW frost-free" in text
+    kept = {p: (without[p] - shipped[p]) / (without[p] - correlation[p]) for p in "AB"}
+    assert f"at A the unit keeps {kept['A']:.2f} of the correlation's correction, at B {kept['B']:.2f} of it" in text
 
 
 # ---------------------------------------------------------------------------

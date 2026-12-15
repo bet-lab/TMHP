@@ -16,12 +16,10 @@ checked the same way.
 
 from __future__ import annotations
 
-import math
 import warnings
 from pathlib import Path
 
 import pytest
-from scipy.optimize import brentq
 
 import tmhp.defrost
 from tests._docs_figures import flat as _flat
@@ -30,12 +28,15 @@ from tests._docs_figures import sentence as _sentence
 from tests._docs_figures import table as _table
 from tests._docs_figures import value as _value
 from tmhp import AirSourceHeatPump, AirSourceHeatPumpBoiler
-from tmhp.defrost import DefrostModel, frost_point, humidity_ratio, saturation_humidity_ratio
+from tmhp.defrost import DefrostModel, frost_point, humidity_ratio
 
 DOCS = Path(__file__).resolve().parents[1] / "docs" / "source"
 DEFAULT = DefrostModel()
-#: EnergyPlus as published: a switch at the outdoor limit, the fixed losses whatever the air deposits, no load term.
-ENERGYPLUS = DefrostModel(transition_K=0.0, frost_point_band_K=None, load_weighted=False)
+#: EnergyPlus as published: its coil-temperature correlation, a switch at the outdoor limit, the fixed losses
+#: whatever the air deposits.
+ENERGYPLUS = DefrostModel(coil_temperature="correlation")
+#: The frost-point band of earlier releases, at the evaporating temperature.
+BAND = DefrostModel(frost_point_band_K=3.0)
 
 
 @pytest.fixture(autouse=True)
@@ -75,100 +76,100 @@ def ashp() -> AirSourceHeatPump:
     return _build(AirSourceHeatPump)
 
 
-def test_ashp_table_of_the_adjustment_at_the_rating_humidity(ashp_page: str) -> None:
-    rows = _table(ashp_page, "Frost adjustment at 84 % relative humidity")
-    assert list(rows)[1:] == ["5", "3.5", "2", "−7", "−15"]
+def _ashp_row(model: AirSourceHeatPump, request: float, T0: float, **kwargs) -> dict:
+    row = model.analyze_steady(Q_r_iu=-request, T0=T0, T_a_room=20.0, return_dict=True, **kwargs)
+    assert row["failure_reason"] == "none" and row["Q_unmet [W]"] == 0.0
+    return row
+
+
+def test_ashp_table_of_the_adjustment_by_coil_temperature(ashp_page: str) -> None:
+    rows = _table(ashp_page, "Frost adjustment at 2 °C and 84 % relative humidity, by coil temperature")
+    assert list(rows)[1:] == ["2", "0", "−2", "−4", "−6.9", "−10"]
+    correlation = 0.82 * 2.0 - 8.589
     for label, cells in list(rows.items())[1:]:
-        T_out = _value(label)
-        frost = DEFAULT.frost_state(T_out)
-        values = (0.82 * T_out - 8.589, frost.defrost_fraction, frost.capacity_multiplier, frost.power_multiplier)
-        for cell, value, name in zip(cells, values, ("coil", "defrost_fraction", "capacity", "power"), strict=True):
-            _quotes(cell, value, f"ashp.rst, frost adjustment at {label} °C, {name}")
+        coil = correlation if label == "−6.9" else _value(label)
+        frost = DEFAULT.frost_state(2.0, 0.84, T_coil_C=coil)
+        values = (frost.defrost_fraction, frost.capacity_multiplier, frost.power_multiplier, _cop_multiplier(frost))
+        for cell, value, name in zip(cells, values, ("defrost_fraction", "capacity", "power", "cop"), strict=True):
+            _quotes(cell, value, f"ashp.rst, frost adjustment at a {label} °C coil, {name}")
+    (point,) = _sentence(ashp_page, "The frost point of that air is {} °C.")
+    _quotes(point, frost_point(2.0, humidity_ratio(2.0, 0.84)), "ashp.rst, frost point at 2 °C / 84 %")
+    (floor,) = _sentence(ashp_page, "only the fixed losses remain (the COP multiplier {}), down to the frost point")
+    _quotes(floor, _cop_multiplier(DEFAULT.frost_state(2.0, 0.84, T_coil_C=0.0)), "ashp.rst, fixed losses alone")
+    (coil,) = _sentence(ashp_page, "{} °C is the coil of the correlation at 2 °C.")
+    _quotes(coil, correlation, "ashp.rst, coil of the correlation at 2 °C")
 
 
 def test_ashp_table_of_the_system_cop_by_load(ashp_page: str, ashp: AirSourceHeatPump) -> None:
     rows = _table(ashp_page, "System COP under frost, by load (84 % relative humidity)")
     assert rows["Request"] == ["2 °C", "0 °C", "−7 °C", "−15 °C"]
     outdoor = (2.0, 0.0, -7.0, -15.0)
-    rated_load_form = _build(AirSourceHeatPump, defrost=DefrostModel(load_weighted=False))
+    correlation = _build(AirSourceHeatPump, defrost=ENERGYPLUS)
     cases = {
-        "3 kW (:math:`r = 1` at each)": (ashp, 3000.0),
-        "2 kW": (ashp, 2000.0),
-        "2 kW, ``load_weighted=False``": (rated_load_form, 2000.0),
-        "1 kW (cycling at the minimum speed at 2 and 0 °C)": (ashp, 1000.0),
+        "3 kW": (ashp, 3000.0, "cop_sys [-]"),
+        "2 kW": (ashp, 2000.0, "cop_sys [-]"),
+        '2 kW, ``coil_temperature="correlation"``': (correlation, 2000.0, "cop_sys [-]"),
+        "1 kW": (ashp, 1000.0, "cop_sys [-]"),
+        "0.5 kW (cycling at the minimum speed)": (ashp, 500.0, "cop_sys [-]"),
+        "``T_frost_coil [°C]`` at 3 kW": (ashp, 3000.0, "T_frost_coil [°C]"),
+        "``T_frost_coil [°C]`` at 1 kW": (ashp, 1000.0, "T_frost_coil [°C]"),
     }
     assert list(rows)[1:] == list(cases)
     assert ashp.hp_capacity == 4000.0  # "The default 4 kW unit against a 20 °C room"
-    for label, (model, request) in cases.items():
+    for label, (model, request, key) in cases.items():
         for cell, T0 in zip(rows[label], outdoor, strict=True):
-            row = model.analyze_steady(Q_r_iu=-request, T0=T0, T_a_room=20.0, return_dict=True)
-            assert row["failure_reason"] == "none" and row["Q_unmet [W]"] == 0.0
-            _quotes(cell, row["cop_sys [-]"], f"ashp.rst, COP by load, {label} at {T0} °C")
-            ratio = DefrostModel.load_ratio(row["Q_ref_iu_frost_free [W]"], model.hp_capacity, T0)
-            if label.startswith("3 kW"):
-                assert ratio == 1.0
-            if label.startswith("1 kW"):
-                assert (row["capacity_clamped"] == "min") is (T0 >= 0.0)
+            row = _ashp_row(model, request, T0)
+            _quotes(cell, row[key], f"ashp.rst, COP by load, {label} at {T0} °C")
+            if model is ashp:
+                assert row["T_frost_coil [°C]"] == row["T_ref_evap_sat [°C]"]
+            assert (row["capacity_clamped"] == "min") is label.startswith("0.5 kW"), (label, T0)
+
+
+def test_ashp_ceiling_under_frost(ashp_page: str, ashp: AirSourceHeatPump) -> None:
+    mean, frost_free, coil = _sentence(ashp_page, "at 2 °C a mean of {} kW from a frost-free {} kW, the coil at {} °C")
+    ceiling = ashp.max_capacity(T0=2.0, T_a_room=20.0, mode="heating")
+    _quotes(mean, ceiling["Q_max [W]"] / 1000.0, "ashp.rst, heating ceiling at 2 °C")
+    _quotes(frost_free, ceiling["Q_max_frost_free [W]"] / 1000.0, "ashp.rst, frost-free heating ceiling at 2 °C")
+    _quotes(coil, ceiling["T_frost_coil [°C]"], "ashp.rst, coil of the heating ceiling at 2 °C")
 
 
 def test_ashp_step_of_the_energyplus_switch(ashp_page: str, ashp: AirSourceHeatPump) -> None:
     low, high = _sentence(
         ashp_page, "the COP of the default unit steps from {} to {} between 5.0 and 5.5 °C at nameplate capacity"
     )
-    switch = _build(AirSourceHeatPump, defrost=DefrostModel(transition_K=0.0))
-    at = {
-        T0: switch.analyze_steady(Q_r_iu=-switch.hp_capacity, T0=T0, T_a_room=20.0, return_dict=True)
-        for T0 in (5.0, 5.5)
-    }
-    assert all(row["Q_unmet [W]"] == 0.0 for row in at.values())
+    at = {T0: _ashp_row(ashp, ashp.hp_capacity, T0) for T0 in (5.0, 5.5)}
     _quotes(low, at[5.0]["cop_sys [-]"], "ashp.rst, EnergyPlus switch at 5.0 °C")
     _quotes(high, at[5.5]["cop_sys [-]"], "ashp.rst, EnergyPlus switch at 5.5 °C")
-    # The default has no such step: at 5.0 degC the correction has not begun.
-    default = ashp.analyze_steady(Q_r_iu=-ashp.hp_capacity, T0=5.0, T_a_room=20.0, return_dict=True)
-    assert default["defrost_fraction [-]"] == 0.0 and default["cop_sys [-]"] > at[5.0]["cop_sys [-]"] + 1.0
+    assert at[5.0]["defrost_fraction [-]"] > 0.0 and at[5.5]["defrost_fraction [-]"] == 0.0
+    # The ramp of earlier releases has no such step: at 5.0 degC its correction has not begun.
+    ramp = _build(AirSourceHeatPump, defrost=DefrostModel(transition_K=3.0))
+    assert _ashp_row(ramp, ramp.hp_capacity, 5.0)["defrost_fraction [-]"] == 0.0
 
 
-def test_ashp_dry_air_paragraph_and_table(ashp_page: str) -> None:
-    point, coil, multiplier, share = _sentence(
+def test_ashp_dry_air_paragraph(ashp_page: str, ashp: AirSourceHeatPump) -> None:
+    point, coil, multiplier, share, cop, frost_free = _sentence(
         ashp_page,
-        "its frost point, {} °C, is below the coil at {} °C — and EnergyPlus still multiplies the COP by {}, "
-        "with a defrost time of {} % of the runtime",
+        "its frost point, {} °C, is below the coil at {} °C — and the correction still multiplies the COP by {}, "
+        "with a defrost time of {} % of the runtime: {} against {} frost-free",
     )
     T_out, RH = -5.0, 0.50
-    assert "At −5 °C and 50 % relative humidity the air cannot deposit on the coil" in _flat(ashp_page)
-    _quotes(point, frost_point(T_out, humidity_ratio(T_out, RH)), "ashp.rst, frost point at −5 °C / 50 %")
-    _quotes(coil, 0.82 * T_out - 8.589, "ashp.rst, coil at −5 °C")
-    source = ENERGYPLUS.frost_state(T_out, RH)
-    _quotes(multiplier, _cop_multiplier(source), "ashp.rst, EnergyPlus COP multiplier in dry air")
-    _quotes(share, 100.0 * source.defrost_fraction, "ashp.rst, EnergyPlus defrost time in dry air [%]")
-    assert not DEFAULT.frost_state(T_out, RH).active
-
-    rows = _table(ashp_page, "COP multiplier of the frost adjustment at the rated load, by outdoor humidity")
-    assert rows["Outdoor"] == ["84 %", "70 %", "60 %", "50 %", "30 %", "EnergyPlus, 30 %"]
-    assert list(rows)[1:] == ["2 °C", "−5 °C", "−10 °C", "−15 °C"]
-    for label, cells in list(rows.items())[1:]:
-        T = _value(label.removesuffix(" °C"))
-        values = [_cop_multiplier(DEFAULT.frost_state(T, rh)) for rh in (0.84, 0.70, 0.60, 0.50, 0.30)]
-        values.append(_cop_multiplier(ENERGYPLUS.frost_state(T, 0.30)))
-        for cell, value, column in zip(cells, values, rows["Outdoor"], strict=True):
-            _quotes(cell, value, f"ashp.rst, COP multiplier at {label}, {column}")
-
-
-def test_ashp_where_dry_air_stops_frosting_the_rated_load_coil(ashp_page: str) -> None:
-    at_60, at_84 = _sentence(ashp_page, "(below {} °C at 60 % relative humidity, below {} °C at 84 %)")
-    for cell, rh in ((at_60, 0.60), (at_84, 0.84)):
-        # The outdoor temperature at which the air holds what saturated air holds at the coil of the correlation.
-        limit = brentq(lambda T, rh=rh: humidity_ratio(T, rh) - saturation_humidity_ratio(0.82 * T - 8.589), -60.0, 0.0)
-        _quotes(cell, limit, f"ashp.rst, no frost on the rated-load coil below, {rh:.0%}")
-        assert not DEFAULT.frost_state(limit - 0.1, rh).active and DEFAULT.frost_state(limit + 0.1, rh).active
-    before, T_before, after, T_after = _sentence(
-        ashp_page, "the COP multiplier would fall from {} at {} °C to {} at {} °C"
+    assert "At −5 °C and 50 % relative humidity the air cannot deposit on the coil of the default unit" in _flat(
+        ashp_page
     )
-    without_band = DefrostModel(frost_point_band_K=None)
-    for cell, T_cell in ((before, T_before), (after, T_after)):
-        frost = without_band.frost_state(_value(T_cell), 0.60, load_ratio=0.5)
-        _quotes(cell, _cop_multiplier(frost), f"ashp.rst, half load at 60 % without the band, {T_cell} °C")
-    assert _value(T_after) == _value(at_60)
+    row = _ashp_row(ashp, 2000.0, T_out, RH_out=RH)
+    _quotes(point, frost_point(T_out, humidity_ratio(T_out, RH)), "ashp.rst, frost point at −5 °C / 50 %")
+    _quotes(coil, row["T_frost_coil [°C]"], "ashp.rst, coil at −5 °C, 2 kW")
+    assert frost_point(T_out, humidity_ratio(T_out, RH)) < row["T_frost_coil [°C]"]
+    frost = DEFAULT.frost_state(T_out, RH, T_coil_C=row["T_frost_coil [°C]"])
+    _quotes(multiplier, _cop_multiplier(frost), "ashp.rst, COP multiplier in dry air")
+    _quotes(share, 100.0 * row["defrost_fraction [-]"], "ashp.rst, defrost time in dry air [%]")
+    _quotes(cop, row["cop_sys [-]"], "ashp.rst, COP in dry air")
+    reference = _ashp_row(_build(AirSourceHeatPump, defrost=False), 2000.0, T_out, RH_out=RH)
+    _quotes(frost_free, reference["cop_sys [-]"], "ashp.rst, frost-free COP in dry air")
+    # "With the band that unit draws the frost-free figure."
+    banded = _ashp_row(_build(AirSourceHeatPump, defrost=BAND), 2000.0, T_out, RH_out=RH)
+    assert banded["defrost_fraction [-]"] == 0.0
+    assert banded["cop_sys [-]"] == pytest.approx(reference["cop_sys [-]"], rel=1e-9)
 
 
 # ---------------------------------------------------------------------------
@@ -181,78 +182,90 @@ def boilers() -> dict[str, AirSourceHeatPumpBoiler]:
     return {
         "default": _build(AirSourceHeatPumpBoiler),
         "frost_free": _build(AirSourceHeatPumpBoiler, defrost=False),
-        "rated_load_form": _build(AirSourceHeatPumpBoiler, defrost=DefrostModel(load_weighted=False)),
-        "without_band": _build(AirSourceHeatPumpBoiler, defrost=DefrostModel(frost_point_band_K=None)),
+        "correlation": _build(AirSourceHeatPumpBoiler, defrost=ENERGYPLUS),
+        "band": _build(AirSourceHeatPumpBoiler, defrost=BAND),
     }
 
 
 def test_ashpb_dry_air_paragraph(ashpb_page: str, boilers) -> None:
-    here_50, source_50, here_60, source_60, rating = _sentence(
+    here_50, frost_free_50, here_60, band_60, rating = _sentence(
         ashpb_page,
         "At −5 °C and 50 % relative humidity the default 15 kW unit delivering 10 kW to a 40 °C tank draws {} W, "
-        "the frost-free figure, where the EnergyPlus multipliers (``frost_point_band_K=None``) give {} W; "
-        "at 60 % it draws {} W against {} W, and at the rating humidity, 84 %, {} W either way.",
+        "where the frost-free cycle draws {} W;",
+    ) + _sentence(
+        ashpb_page,
+        "At 60 % it draws {} W against {} W with the band, and at the rating humidity, 84 %, {} W either way.",
     )
     point = {"T_tank_w": 40.0, "T0": -5.0, "Q_ref_tank": 10000.0}
     assert boilers["default"].hp_capacity == 15000.0
 
-    def power(name: str, RH_out: float | None = None) -> float:
+    def power(name: str, RH_out: float) -> float:
         row = boilers[name].analyze_steady(**point, RH_out=RH_out)
         assert row["failure_reason"] == "none" and row["capacity_clamped"] is None
         return float(row["E_tot [W]"])
 
+    _quotes(here_50, power("default", 0.50), "ashpb.rst, dry air, 50 %")
     # The same air: the wet outdoor coil reads the humidity without a frost model too (#279).
-    frost_free = power("frost_free", 0.50)
-    assert power("default", 0.50) == pytest.approx(frost_free, rel=1e-9)  # "the frost-free figure"
-    _quotes(here_50, frost_free, "ashpb.rst, dry air, 50 %")
-    _quotes(source_50, power("without_band", 0.50), "ashpb.rst, dry air, 50 %, EnergyPlus multipliers")
+    _quotes(frost_free_50, power("frost_free", 0.50), "ashpb.rst, dry air, 50 %, frost-free")
+    assert power("band", 0.50) == pytest.approx(power("frost_free", 0.50), rel=1e-9)  # "the frost-free figure"
     _quotes(here_60, power("default", 0.60), "ashpb.rst, dry air, 60 %")
-    _quotes(source_60, power("without_band", 0.60), "ashpb.rst, dry air, 60 %, EnergyPlus multipliers")
+    _quotes(band_60, power("band", 0.60), "ashpb.rst, dry air, 60 %, with the band")
     _quotes(rating, power("default", 0.84), "ashpb.rst, dry air, 84 %")
-    assert power("without_band", 0.84) == pytest.approx(power("default", 0.84), rel=1e-9)  # "either way"
+    assert power("band", 0.84) == pytest.approx(power("default", 0.84), rel=1e-9)  # "either way"
 
 
-def test_ashpb_table_of_the_system_cop_by_outdoor_temperature(ashpb_page: str, boilers) -> None:
-    rows = _table(ashpb_page, "The default 15 kW unit delivering 8 kW to a 45 °C tank, system COP")
+def test_ashpb_table_by_outdoor_temperature(ashpb_page: str, boilers) -> None:
+    rows = _table(ashpb_page, "The default 15 kW unit delivering 8 kW to a 45 °C tank")
     assert rows["Outdoor air"] == ["7 °C", "4 °C", "2 °C", "0 °C", "−7 °C", "−15 °C"]
     assert list(rows)[1:] == [
-        "Frost-free",
-        "With frost and defrost",
-        "Load ratio ``r``",
+        "System COP, frost-free",
+        "System COP, with frost and defrost",
+        'System COP, ``coil_temperature="correlation"``',
         "``defrost_fraction [-]``",
-        "``load_weighted=False``",
+        "``T_ref_evap_sat [°C]``, frost-free",
+        "``T_ref_evap_sat [°C]``, with frost (``T_frost_coil``)",
+        "Coil of the correlation [°C]",
     ]
     for column, label in enumerate(rows["Outdoor air"]):
         T0 = _value(label.removesuffix(" °C"))
         point = {"T_tank_w": 45.0, "T0": T0, "Q_ref_tank": 8000.0}
-        solved = {name: boilers[name].analyze_steady(**point) for name in ("default", "frost_free", "rated_load_form")}
+        solved = {name: boilers[name].analyze_steady(**point) for name in ("default", "frost_free", "correlation")}
         for name, row in solved.items():
             assert row["failure_reason"] == "none" and row["capacity_clamped"] is None, (name, T0)
             assert row["Q_ref_tank [W]"] == pytest.approx(8000.0, rel=1e-9)
         where = f"ashpb.rst, 8 kW to a 45 °C tank at {label}"
-        _quotes(rows["Frost-free"][column], solved["frost_free"]["cop_sys [-]"], f"{where}, frost-free")
-        _quotes(rows["With frost and defrost"][column], solved["default"]["cop_sys [-]"], f"{where}, with frost")
-        _quotes(rows["``load_weighted=False``"][column], solved["rated_load_form"]["cop_sys [-]"], f"{where}, rated")
-        fraction = solved["default"]["defrost_fraction [-]"]
-        ratio = DefrostModel.load_ratio(solved["default"]["Q_ref_tank_frost_free [W]"], 15000.0, T0)
-        if fraction == 0.0:
-            # Above the outdoor limit nothing frosts: no load ratio to quote.
-            assert rows["Load ratio ``r``"][column] == "—" and rows["``defrost_fraction [-]``"][column] == "0"
-            assert T0 > 5.0
+        default, free = solved["default"], solved["frost_free"]
+        _quotes(rows["System COP, frost-free"][column], free["cop_sys [-]"], f"{where}, frost-free")
+        _quotes(rows["System COP, with frost and defrost"][column], default["cop_sys [-]"], f"{where}, with frost")
+        _quotes(
+            rows['System COP, ``coil_temperature="correlation"``'][column],
+            solved["correlation"]["cop_sys [-]"],
+            f"{where}, correlation",
+        )
+        _quotes(rows["``defrost_fraction [-]``"][column], default["defrost_fraction [-]"], f"{where}, defrost")
+        _quotes(rows["``T_ref_evap_sat [°C]``, frost-free"][column], free["T_ref_evap_sat [°C]"], f"{where}, T_e")
+        coil = rows["``T_ref_evap_sat [°C]``, with frost (``T_frost_coil``)"][column]
+        _quotes(coil, default["T_ref_evap_sat [°C]"], f"{where}, T_e with frost")
+        correlation = rows["Coil of the correlation [°C]"][column]
+        if T0 > 5.0:
+            # Above the outdoor limit nothing frosts: no coil temperature to quote.
+            assert correlation == "—" and default["defrost_fraction [-]"] == 0.0
         else:
-            _quotes(rows["Load ratio ``r``"][column], ratio, f"{where}, load ratio")
-            _quotes(rows["``defrost_fraction [-]``"][column], fraction, f"{where}, defrost fraction")
+            _quotes(correlation, 0.82 * T0 - 8.589, f"{where}, coil of the correlation")
+        assert default["T_frost_coil [°C]"] == default["T_ref_evap_sat [°C]"]
 
 
 def test_ashpb_light_load_and_the_ceiling_under_frost(ashpb_page: str, boilers) -> None:
-    ratio, frosted, frost_free = _sentence(
-        ashpb_page, "At 4 kW the same unit hardly frosts (``r`` {}: {} at 2 °C against {} frost-free)"
+    frosted, coil, frost_free = _sentence(
+        ashpb_page, "At 4 kW the unit frosts less ({} at 2 °C, evaporating at {} °C, against {} frost-free)"
     )
     point = {"T_tank_w": 45.0, "T0": 2.0, "Q_ref_tank": 4000.0}
     row, reference = boilers["default"].analyze_steady(**point), boilers["frost_free"].analyze_steady(**point)
-    _quotes(ratio, DefrostModel.load_ratio(row["Q_ref_tank_frost_free [W]"], 15000.0, 2.0), "ashpb.rst, 4 kW, r")
     _quotes(frosted, row["cop_sys [-]"], "ashpb.rst, 4 kW at 2 °C")
+    _quotes(coil, row["T_frost_coil [°C]"], "ashpb.rst, 4 kW at 2 °C, coil")
     _quotes(frost_free, reference["cop_sys [-]"], "ashpb.rst, 4 kW at 2 °C, frost-free")
+    eight = boilers["default"].analyze_steady(T_tank_w=45.0, T0=2.0, Q_ref_tank=8000.0)
+    assert 0.0 < row["defrost_fraction [-]"] < eight["defrost_fraction [-]"]  # "frosts less"
 
     ceiling, mean, request = _sentence(
         ashpb_page,
@@ -268,6 +281,29 @@ def test_ashpb_light_load_and_the_ceiling_under_frost(ashpb_page: str, boilers) 
     assert held["Q_ref_tank [W]"] < asked < held["Q_ref_tank_frost_free [W]"]  # frost is what holds it short
 
 
+def test_ashpb_wet_coil_table_frosts_each_coil_at_its_own_evaporating_temperature(ashpb_page: str) -> None:
+    capacity_dry, capacity_wet, power_dry, power_wet = _sentence(
+        ashpb_page, "the multipliers differ: capacity {} dry and {} wet, power {} and {}"
+    )
+    point = {"T_tank_w": 45.0, "T0": 2.0, "Q_ref_tank": 6000.0}
+    rows = {wet: _build(AirSourceHeatPumpBoiler, outdoor_wet_coil=wet).analyze_steady(**point) for wet in (False, True)}
+    _quotes(capacity_dry, rows[False]["frost_capacity_factor [-]"], "ashpb.rst, wet-coil table, dry capacity")
+    _quotes(capacity_wet, rows[True]["frost_capacity_factor [-]"], "ashpb.rst, wet-coil table, wet capacity")
+    _quotes(power_dry, rows[False]["frost_power_factor [-]"], "ashpb.rst, wet-coil table, dry power")
+    _quotes(power_wet, rows[True]["frost_power_factor [-]"], "ashpb.rst, wet-coil table, wet power")
+    table = _table(ashpb_page, "The default 15 kW unit, 6 kW to a 45 °C tank at 2 °C and 84 %")
+    keys = {
+        "``T_ref_evap_sat [°C]``": "T_ref_evap_sat [°C]",
+        "``dV_ou_a [m3/s]``": "dV_ou_a [m3/s]",
+        "``E_ou_fan [W]``": "E_ou_fan [W]",
+        "``E_tot [W]``": "E_tot [W]",
+        "``cop_sys [-]``": "cop_sys [-]",
+    }
+    for label, key in keys.items():
+        for cell, wet in zip(table[label], (False, True), strict=True):
+            _quotes(cell, rows[wet][key], f"ashpb.rst, wet-coil table, {label}, wet={wet}")
+
+
 # ---------------------------------------------------------------------------
 # tmhp.defrost (the module docstring the API reference renders)
 # ---------------------------------------------------------------------------
@@ -279,30 +315,26 @@ def test_defrost_module_docstring_quotes_the_frost_model() -> None:
     def read(template: str) -> list[str]:
         return _sentence(text, template.replace("-", "−"))
 
-    (at_limit,) = read("at 5.0 degC and the default humidity the capacity multiplier is {}, at 5.1 degC it is 1")
-    _quotes(at_limit, DefrostModel(transition_K=0.0).frost_state(5.0).capacity_multiplier, "defrost.py, switch at 5.0")
-    here, source = read(
-        "at 2 degC and 50 % relative humidity it is not: the COP multiplier is {} here and {} in EnergyPlus"
+    (at_limit,) = read(
+        "with the correlation's coil at 5.0 degC and the default humidity the capacity multiplier is {}, "
+        "at 5.1 degC it is 1"
     )
-    _quotes(here, _cop_multiplier(DEFAULT.frost_state(2.0, 0.50)), "defrost.py, 2 degC / 50 %")
-    _quotes(source, _cop_multiplier(ENERGYPLUS.frost_state(2.0, 0.50)), "defrost.py, 2 degC / 50 %, EnergyPlus")
+    _quotes(at_limit, ENERGYPLUS.frost_state(5.0).capacity_multiplier, "defrost.py, switch at 5.0")
+    assert not ENERGYPLUS.frost_state(5.1).active
     share, multiplier = read(
-        "at −5 degC and 50 % relative humidity the defrost time is {} % of the runtime and the COP is still multiplied by {}"
+        "at −5 degC and 50 % relative humidity the defrost time is {} % of the runtime and the COP is still "
+        "multiplied by {}"
     )
     dry = ENERGYPLUS.frost_state(-5.0, 0.50)
+    assert frost_point(-5.0, humidity_ratio(-5.0, 0.50)) < dry.T_coil_C  # the air cannot deposit on that coil
     _quotes(share, 100.0 * dry.defrost_fraction, "defrost.py, dry air defrost time [%]")
     _quotes(multiplier, _cop_multiplier(dry), "defrost.py, dry air COP multiplier")
-    warm, at_warm, cold, at_cold = read("({} K at {} degC, {} K at {} degC)")
-    for difference, T_cell in ((warm, at_warm), (cold, at_cold)):
-        T = _value(T_cell)
-        _quotes(difference, 0.18 * T + 8.589, f"defrost.py, air-to-coil difference at {T_cell} degC")
-    at_60, at_84 = read("(at 60 % relative humidity below {} degC, at 84 % below {} degC)")
-    before, T_before, after, T_after = read("the COP multiplier falls from {} at {} degC to {} at {} degC")
-    without_band = DefrostModel(frost_point_band_K=None)
-    for cell, T_cell in ((before, T_before), (after, T_after)):
-        frost = without_band.frost_state(_value(T_cell), 0.60, load_ratio=0.5)
-        _quotes(cell, _cop_multiplier(frost), f"defrost.py, half load at 60 % without the band, {T_cell} degC")
-    for cell, rh in ((at_60, 0.60), (at_84, 0.84)):
-        limit = brentq(lambda T, rh=rh: humidity_ratio(T, rh) - saturation_humidity_ratio(0.82 * T - 8.589), -60.0, 0.0)
-        _quotes(cell, limit, f"defrost.py, no frost on the rated-load coil below, {rh:.0%}")
-    assert math.isclose(_value(T_after), _value(at_60))
+    floor, point, at_two, at_correlation_cop, correlation = read(
+        "at 2 degC and 84 % relative humidity the COP multiplier is {} for a coil at or above the frost point "
+        "of the air ({} degC), {} at −2 degC and {} at the correlation's {} degC"
+    )
+    _quotes(point, frost_point(2.0, humidity_ratio(2.0, 0.84)), "defrost.py, frost point at 2 degC / 84 %")
+    _quotes(floor, _cop_multiplier(DEFAULT.frost_state(2.0, 0.84, T_coil_C=0.0)), "defrost.py, fixed losses alone")
+    _quotes(at_two, _cop_multiplier(DEFAULT.frost_state(2.0, 0.84, T_coil_C=-2.0)), "defrost.py, coil at -2 degC")
+    _quotes(correlation, 0.82 * 2.0 - 8.589, "defrost.py, coil of the correlation at 2 degC")
+    _quotes(at_correlation_cop, _cop_multiplier(ENERGYPLUS.frost_state(2.0, 0.84)), "defrost.py, correlation coil")

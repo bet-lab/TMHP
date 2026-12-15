@@ -66,6 +66,8 @@ CEILING_KEYS = frozenset(
         "T_a_room [°C]",
         "Q_max_frost_free [W]",
         "defrost_fraction [-]",
+        "T_frost_coil [°C]",
+        "T_ref_evap_sat [°C]",
         "SHR_iu [-]",
     }
 )
@@ -108,7 +110,10 @@ def _differing_keys(a: dict, b: dict, *, skip: frozenset[str] = BASIS_KEYS) -> l
 
 
 def _tolerance(row: dict) -> float:
-    return WET_TOL if float(row["Q_iu_latent [W]"]) > 0.0 else DRY_TOL
+    # A frosting row scatters like a wet one: its frost follows the evaporating temperature of the
+    # operating point (#280), which moves with the approach within the search's refinement.
+    scatters = float(row["Q_iu_latent [W]"]) > 0.0 or float(row.get("defrost_fraction [-]", 0.0)) > 0.0
+    return WET_TOL if scatters else DRY_TOL
 
 
 # ---------------------------------------------------------------------------

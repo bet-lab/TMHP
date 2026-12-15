@@ -10,13 +10,14 @@ depends on it:
    over outdoor dry bulb -30 ... 5 degC and relative humidity 30 ... 100 %,
    for a band of 0, 3 and 6 K and without one (``frost_point_band_K=None``:
    the fixed losses whatever the air can deposit, EnergyPlus' rule). The frost
-   model alone, no cycle. Only the band changes between the four: the
-   setting without a band keeps this model's transition between 2 and 5 degC
-   and, in the season below, its load term, so it is not EnergyPlus.
+   model alone, no cycle, at the coil of the EnergyPlus correlation (a unit
+   running flat out) with the 3 K transition between 2 and 5 degC: the
+   defaults before #280. Only the band changes between the four.
 2. ``seasonal.csv`` and ``seasonal_by_temperature.csv`` -- a heating season of
    the default 4 kW air-to-air unit against a 20 degC room in three cold
    climates of the United States (Denver, cool and dry; Helena, cold and dry;
-   Fairbanks, subarctic), with the same four settings. The load is a straight
+   Fairbanks, subarctic), with the same four bands on the library's frost
+   model (at the evaporating temperature since #280). The load is a straight
    line from nothing at 16 degC outdoor (the balance point EN 14825 uses) to
    the nameplate capacity at the site's 99.6 % heating design dry bulb; what
    the unit does not deliver is made up by resistance heat. Load, heat and
@@ -70,7 +71,7 @@ import numpy as np
 import pandas as pd
 
 from tmhp import AirSourceHeatPump
-from tmhp.defrost import P_ATM, DefrostModel
+from tmhp.defrost import FROST_TRANSITION_K, P_ATM, DefrostModel
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = REPO_ROOT / "validation" / "results" / "frost_band_sensitivity"
@@ -79,7 +80,7 @@ WEATHER_BINS = Path(__file__).resolve().parent / "weather_bins.csv"
 #: Settings compared: the label of each and its ``frost_point_band_K`` (``None``: no band, the fixed
 #: losses whatever the air deposits; nothing else of the frost model changes).
 BANDS: dict[str, float | None] = {"none": None, "0": 0.0, "3": 3.0, "6": 6.0}
-#: The library default, which the others are compared with.
+#: The band the others are compared with (the library default before #280; the default since is no band).
 DEFAULT_BAND = "3"
 
 #: Grid of the multiplier table: outdoor dry bulb [degC] and relative humidity [-].
@@ -101,7 +102,16 @@ SITES: dict[str, dict] = {
 T_CLASSES = ((-60.0, -20.0), (-20.0, -10.0), (-10.0, -5.0), (-5.0, 2.0), (2.0, 5.0), (5.0, T_BALANCE))
 
 
+def _rated_load_model(band: float | None) -> DefrostModel:
+    """The frost model alone at the rated load: the coil of the EnergyPlus correlation and the 3 K onset.
+
+    The defaults before #280; the multiplier table is that of the band at the coil of a unit running flat out.
+    """
+    return DefrostModel(coil_temperature="correlation", transition_K=FROST_TRANSITION_K, frost_point_band_K=band)
+
+
 def _model(band: float | None) -> DefrostModel:
+    """The model of the season: the library's frost model (at the evaporating temperature) with ``band``."""
     return DefrostModel(frost_point_band_K=band)
 
 
@@ -109,7 +119,7 @@ def multipliers() -> pd.DataFrame:
     """Rated-load multipliers of the frost adjustment over the grid, for each band."""
     rows = []
     for label, band in BANDS.items():
-        model = _model(band)
+        model = _rated_load_model(band)
         for T_out in T_OUT_GRID:
             for RH in RH_GRID:
                 frost = model.frost_state(T_out, RH)
@@ -279,6 +289,7 @@ def main(argv: list[str] | None = None) -> None:
         [OUT_DIR / name for name in tables],
         {
             "model": "AirSourceHeatPump(defrost=DefrostModel(frost_point_band_K=band)), every other argument the default",
+            "multiplier_model": "DefrostModel(coil_temperature='correlation', transition_K=3.0, frost_point_band_K=band)",
             "bands": {label: band for label, band in BANDS.items()},
             "T_room_C": T_ROOM,
             "T_balance_C": T_BALANCE,

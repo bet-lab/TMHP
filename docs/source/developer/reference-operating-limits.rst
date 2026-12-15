@@ -1055,13 +1055,13 @@ that run at full duty (an inference; not measured).
 
 .. _discharge-control-against-catalogues:
 
-Discharge control acts on 19 of 153 air-to-water catalogue points. It
-reduces superheat alone on 3 points, including 2 with R410A. The 16 wet-suction
-points all use R32, with suction quality from 0.937 to 0.999. One wet-suction
+Discharge control acts on 18 of 153 air-to-water catalogue points. It
+reduces superheat alone on 2 points, including 1 with R410A. The 16 wet-suction
+points all use R32, with suction quality from 0.937 to 1.000. One wet-suction
 point falls short of its published duty and is excluded from the COP score.
-The other 15 average +2.9 % COP bias against the catalogue. The 3 points with
-reduced superheat average −5.6 %, and the 127 scored points without control
-average −0.2 %. These groups cover different operating conditions and units,
+The other 15 average +3.4 % COP bias against the catalogue. The 2 points with
+reduced superheat average −6.0 %, and the 128 scored points without control
+average +1.0 %. These groups cover different operating conditions and units,
 so their biases describe agreement with the catalogues at those points.
 See :doc:`/validation/index` (*Capacity*) for the errors by control state.
 

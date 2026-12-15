@@ -5,6 +5,12 @@ with on-demand reverse-cycle defrost (Engineering Reference, "Frost Adjustment
 Factors" and "Defrost Operation"; from DOE-2.1E). The constants asserted here
 were read from that text, not recalled.
 
+The equations are pinned at the coil temperature of the EnergyPlus correlation
+(``coil_temperature="correlation"``) with the 3 K ramp and the 3 K frost-point
+band of earlier releases: the former ``load_weighted=False`` model (``MODEL``).
+The default model evaluates them at the evaporating temperature of each
+operating point (#280); its tests are in ``test_frost_at_evaporating_temperature.py``.
+
 Without it the air-to-air model ran 15 to 28 % high against the Daikin heating
 grids below 5 degC outdoor and within 2 % above.
 """
@@ -38,9 +44,16 @@ from tmhp.defrost import (
     saturation_humidity_ratio,
 )
 
-MODEL = DefrostModel()
+
+def correlation(**kwargs) -> DefrostModel:
+    """The correction of earlier releases at the EnergyPlus coil-temperature correlation, with ``kwargs`` changed."""
+    return DefrostModel(**{"coil_temperature": "correlation", "transition_K": 3.0, "frost_point_band_K": 3.0, **kwargs})
+
+
+#: The former ``DefrostModel(load_weighted=False)``: correlation, 3 K ramp, 3 K frost-point band.
+MODEL = correlation()
 #: The EnergyPlus fixed losses, applied whatever the air can deposit (no frost-point band).
-NO_BAND = DefrostModel(frost_point_band_K=None)
+NO_BAND = correlation(frost_point_band_K=None)
 
 
 # ── EnergyPlus frost adjustment ───────────────────────────────────────────
@@ -59,7 +72,7 @@ def test_defaults_are_the_energyplus_limit_and_the_en14511_a2_humidity():
 def test_on_demand_defrost_follows_the_published_equations(T_out, RH):
     # EnergyPlus as published: the switch at its 5 degC limit (``transition_K=0``)
     # and the fixed losses whatever the deposition (``frost_point_band_K=None``).
-    frost = DefrostModel(transition_K=0.0, frost_point_band_K=None).frost_state(T_out, RH)
+    frost = correlation(transition_K=0.0, frost_point_band_K=None).frost_state(T_out, RH)
     assert frost.active
     coil = 0.82 * T_out - 8.589
     assert frost.T_coil_C == pytest.approx(coil, rel=1e-12)
@@ -97,8 +110,8 @@ def test_no_frost_above_the_outdoor_limit():
         assert not warm.active and warm.frost_share == 0.0
         assert (warm.defrost_fraction, warm.capacity_multiplier, warm.power_multiplier) == (0.0, 1.0, 1.0)
     assert MODEL.frost_state(4.999).active
-    assert DefrostModel(T_out_max=2.0).frost_state(3.0).active is False
-    assert DefrostModel(T_out_max=7.0).frost_state(6.0).active
+    assert correlation(T_out_max=2.0).frost_state(3.0).active is False
+    assert correlation(T_out_max=7.0).frost_state(6.0).active
 
 
 def test_the_correction_grows_from_the_limit_to_the_frosting_rating_condition():
@@ -120,7 +133,7 @@ def test_the_correction_grows_from_the_limit_to_the_frosting_rating_condition():
 
 
 def test_a_zero_transition_is_the_energyplus_switch():
-    switch = DefrostModel(transition_K=0.0)
+    switch = correlation(transition_K=0.0)
     at_limit = switch.frost_state(5.0)
     assert at_limit.active and at_limit.frost_share == 1.0
     assert at_limit.capacity_multiplier == pytest.approx(0.771, abs=1e-3)
@@ -208,7 +221,7 @@ def test_rating_conditions_carry_the_full_correction():
 
 
 def test_a_zero_band_switches_the_fixed_losses_at_the_frost_point():
-    step = DefrostModel(frost_point_band_K=0.0)
+    step = correlation(frost_point_band_K=0.0)
     assert not step.frost_state(-10.0, 0.5).active  # frost point below the coil
     wet = step.frost_state(-10.0, 0.6)  # a little above it: the fixed losses in full
     assert wet.active and wet.frost_onset == 1.0
@@ -221,7 +234,7 @@ def test_a_zero_band_switches_the_fixed_losses_at_the_frost_point():
 @pytest.mark.parametrize("band_K", [1e-300, 1e-6, 0.5, 3.0, 10.0, 30.0, 120.0, 1e3, 1e6, 1e300])
 def test_any_finite_band_gives_a_correction_at_every_outdoor_state(band_K):
     """The band ends at 0 degC: a wide one does not leave the range of the humid-air properties."""
-    model = DefrostModel(frost_point_band_K=band_K)
+    model = correlation(frost_point_band_K=band_K)
     for T_out in (4.9, 2.0, 0.0, -7.0, -15.0, -30.0, -45.0):
         for RH in (0.0, 0.3, 0.6, 0.84, 1.0):
             frost = model.frost_state(T_out, RH)
@@ -267,16 +280,25 @@ def test_a_width_too_large_for_a_float_is_an_input_error(name):
         DefrostModel(**{name: 10**1000})
 
 
-def test_a_dry_cold_hour_of_a_unit_is_the_frost_free_hour():
-    """Outdoor -5 degC at 50 % relative humidity: the result of the model with no frost model."""
+def test_with_the_band_a_dry_cold_hour_of_a_unit_is_the_frost_free_hour():
+    """Outdoor -5 degC at 49 % relative humidity: with a frost-point band, the model with no frost model.
+
+    The frost point of that air (-13 degC) is below the evaporating temperature
+    of the unit: the band leaves such a coil alone. The default (no band, the
+    EnergyPlus form) keeps the fixed frosted-coil losses there.
+    """
     kwargs = dict(Q_r_iu=-3000.0, T0=-5.0, T_a_room=20.0, return_dict=True, verbose=False)
-    dry = AirSourceHeatPump(defrost=True).analyze_steady(RH_out=0.49, **kwargs)
+    banded = AirSourceHeatPump(defrost=DefrostModel(frost_point_band_K=3.0))
+    dry = banded.analyze_steady(RH_out=0.49, **kwargs)
     # The same air: the wet outdoor coil reads the humidity without a frost model too (#279).
     free = AirSourceHeatPump(defrost=False).analyze_steady(RH_out=0.49, **kwargs)
+    assert frost_point(-5.0, humidity_ratio(-5.0, 0.49)) < dry["T_ref_evap_sat [°C]"]
     assert dry[FROST_CAPACITY_FACTOR_KEY] == 1.0 and dry[DEFROST_FRACTION_KEY] == 0.0
     assert dry["E_tot [W]"] == pytest.approx(free["E_tot [W]"], rel=1e-9)
-    humid = AirSourceHeatPump(defrost=True).analyze_steady(RH_out=0.84, **kwargs)
+    humid = banded.analyze_steady(RH_out=0.84, **kwargs)
     assert humid["E_tot [W]"] > 1.05 * free["E_tot [W]"]
+    default = AirSourceHeatPump().analyze_steady(RH_out=0.49, **kwargs)
+    assert default[FROST_CAPACITY_FACTOR_KEY] == pytest.approx(0.875, abs=1e-3)
 
 
 def test_more_humid_air_defrosts_more():
@@ -312,6 +334,8 @@ def test_humidity_outside_zero_to_one_is_an_input_error(bad):
 def test_resolve_defrost():
     assert resolve_defrost(None) is None and resolve_defrost(False) is None
     assert resolve_defrost(True) == DefrostModel()
+    assert DefrostModel().coil_temperature == "evaporating"
+    assert DefrostModel().transition_K == 0.0 and DefrostModel().frost_point_band_K is None
     custom = DefrostModel(T_out_max=3.0, RH_out=0.7)
     assert resolve_defrost(custom) is custom
     with pytest.raises(ValueError):
@@ -361,10 +385,19 @@ def _solve(model, Q_r_iu, **kwargs):
 
 @pytest.fixture(scope="module")
 def hp():
-    # The EnergyPlus form at every load: these tests pin that correction and its
-    # bookkeeping at stated requests. The load weighting the default adds on top
-    # is tested in test_defrost_load_weighting.py.
-    return AirSourceHeatPump(defrost=DefrostModel(load_weighted=False))
+    # The default: the EnergyPlus form at the evaporating temperature of each
+    # operating point (#280). The row's own frost state is that of its
+    # ``T_ref_evap_sat [°C]`` (:func:`_frost_of`).
+    return AirSourceHeatPump()
+
+
+DEFAULT = DefrostModel()
+
+
+def _frost_of(row: dict, T_out: float, RH: float = 0.84) -> FrostState:
+    """Frost state of a row's own operating point: the default model at its evaporating temperature."""
+    assert row["T_frost_coil [°C]"] == row["T_ref_evap_sat [°C]"]
+    return DEFAULT.frost_state(T_out, RH, T_coil_C=row["T_ref_evap_sat [°C]"])
 
 
 @pytest.fixture(scope="module")
@@ -378,9 +411,10 @@ def frosted(hp):
 
 
 def test_the_frost_model_is_on_by_default_and_can_be_switched_off(hp, frost_free):
-    assert AirSourceHeatPump().defrost == DefrostModel() and DefrostModel().load_weighted is True
-    assert hp.defrost == DefrostModel(load_weighted=False)
+    assert hp.defrost == DefrostModel() and DefrostModel().coil_temperature == "evaporating"
     assert frost_free.defrost is None and AirSourceHeatPump(defrost=False).defrost is None
+    with pytest.raises(TypeError, match="load_weighted"):
+        DefrostModel(load_weighted=False)  # type: ignore[call-arg]
 
 
 def test_above_the_outdoor_limit_nothing_changes(hp, frost_free):
@@ -392,25 +426,34 @@ def test_above_the_outdoor_limit_nothing_changes(hp, frost_free):
 
 
 def test_frosting_delivers_the_request_from_a_larger_frost_free_duty(hp, frost_free, frosted):
-    frost = MODEL.frost_state(2.0)
-    q_defrost = MODEL.defrost_load(frost, 2.0, hp.hp_capacity)
+    frost = _frost_of(frosted, 2.0)
+    q_defrost = DEFAULT.defrost_load(frost, 2.0, hp.hp_capacity)
     gross = (3000.0 + q_defrost) / frost.capacity_multiplier
     assert frosted["converged"] and frosted["capacity_clamped"] is None
     assert frosted["Q_ref_iu [W]"] == pytest.approx(3000.0, rel=1e-9)
     assert frosted["Q_ref_iu_frost_free [W]"] == pytest.approx(gross, rel=1e-6)
     assert frosted[DEFROST_FRACTION_KEY] == pytest.approx(frost.defrost_fraction, rel=1e-12)
+    assert frosted[FROST_CAPACITY_FACTOR_KEY] == pytest.approx(frost.capacity_multiplier, rel=1e-12)
     assert frosted[DEFROST_LOAD_KEY] == pytest.approx(q_defrost, rel=1e-12)
     assert frosted[RH_OUT_KEY] == 0.84
 
-    # The frost-free machine at that duty, averaged as the module says.
-    steady = _solve(frost_free, -gross, **A2)
+    # The frost-free cycle at that duty and at the row's approaches, averaged as the module says.
+    x = (2.0 - frosted["T_ref_evap_sat [°C]"], frosted["T_ref_cond_sat_l [°C]"] - 20.0)
+    w_out = humidity_ratio(2.0, 0.84)
+    steady = frost_free._calc_state(x[0], x[1], -gross, 2.0, 20.0, w_ou_a_in=w_out)
+    assert steady["converged"] and steady["Q_ref_iu [W]"] == pytest.approx(gross, rel=1e-9)
     t_frac, ipm = frost.defrost_fraction, frost.power_multiplier
     assert frosted["E_tot_frost_free [W]"] == pytest.approx(steady["E_tot [W]"], rel=1e-9)
     assert frosted["E_cmp [W]"] == pytest.approx(steady["E_cmp [W]"] * (ipm + t_frac), rel=1e-9)
     assert frosted["E_ou_fan [W]"] == pytest.approx(steady["E_ou_fan [W]"] * ipm, rel=1e-9)
     assert frosted["E_iu_fan [W]"] == pytest.approx(steady["E_iu_fan [W]"] * 3000.0 / gross, rel=1e-9)
     assert frosted[DEFROST_POWER_KEY] == pytest.approx(steady["E_cmp [W]"] * t_frac, rel=1e-9)
-    assert frosted["T_ref_evap_sat [°C]"] == steady["T_ref_evap_sat [°C]"]  # the running machine's state
+    # The search ranked the mean: the frost-free optimum of that duty, averaged over its own frost, costs more.
+    other = _solve(frost_free, -gross, **A2)
+    other_frost = DEFAULT.frost_state(2.0, 0.84, T_coil_C=other["T_ref_evap_sat [°C]"])
+    other_power = other_frost.power_multiplier * other["E_tot [W]"] + other_frost.defrost_fraction * other["E_cmp [W]"]
+    other_heat = other_frost.capacity_multiplier * gross - DEFAULT.defrost_load(other_frost, 2.0, hp.hp_capacity)
+    assert frosted["E_tot [W]"] / 3000.0 <= other_power / other_heat * (1.0 + 1e-6)
 
 
 def test_frost_lowers_the_cop_by_about_a_fifth(frost_free, frosted):
@@ -449,8 +492,8 @@ def test_frost_lowers_the_capacity_ceiling(hp, frost_free):
     cold = dict(T0=-15.0, T_a_room=20.0)
     on, off = _solve(hp, -6000.0, **cold), _solve(frost_free, -6000.0, **cold)
     assert on["capacity_clamped"] == "max" and off["capacity_clamped"] == "max"
-    frost = MODEL.frost_state(-15.0)
-    q_defrost = MODEL.defrost_load(frost, -15.0, hp.hp_capacity)
+    frost = _frost_of(on, -15.0)
+    q_defrost = DEFAULT.defrost_load(frost, -15.0, hp.hp_capacity)
     assert on["Q_ref_iu_frost_free [W]"] == pytest.approx(off["Q_ref_iu [W]"], rel=1e-9)
     assert on["Q_ref_iu [W]"] == pytest.approx(frost.capacity_multiplier * off["Q_ref_iu [W]"] - q_defrost, rel=1e-9)
     assert on["Q_request [W]"] == -6000.0
@@ -462,9 +505,12 @@ def test_max_capacity_is_the_ceiling_analyze_steady_delivers_under_frost(hp, fro
     mild = dict(T0=2.0, T_a_room=20.0)
     grid = dict(grid_points=7, rel_tol=5e-2)
     ceiling, steady = hp.max_capacity(**mild, **grid), frost_free.max_capacity(**mild, **grid)
-    frost = MODEL.frost_state(2.0)
-    q_defrost = MODEL.defrost_load(frost, 2.0, hp.hp_capacity)
-    assert ceiling["Q_max_frost_free [W]"] == steady["Q_max [W]"] == steady["Q_max_frost_free [W]"]
+    frost = _frost_of(ceiling, 2.0)
+    q_defrost = DEFAULT.defrost_load(frost, 2.0, hp.hp_capacity)
+    # The indoor coil's limit sets both (binding "cycle"): the frost-free ceiling is that limit either way.
+    assert ceiling["binding"] == steady["binding"]
+    assert ceiling["Q_max_frost_free [W]"] == pytest.approx(steady["Q_max [W]"], rel=1e-8)
+    assert steady["Q_max [W]"] == steady["Q_max_frost_free [W]"]
     assert ceiling["Q_max [W]"] == pytest.approx(frost.capacity_multiplier * steady["Q_max [W]"] - q_defrost, rel=1e-9)
     assert ceiling["defrost_fraction [-]"] == frost.defrost_fraction and steady["defrost_fraction [-]"] == 0.0
     assert ceiling["cop_sys [-]"] < steady["cop_sys [-]"]
@@ -477,9 +523,13 @@ def test_max_capacity_is_the_ceiling_analyze_steady_delivers_under_frost(hp, fro
 
 
 def test_cooling_and_off_are_never_frosted(hp):
-    assert hp._frost_state(3000.0, 2.0, None) is NO_FROST
+    with hp._frosting(3000.0, 2.0, None, None) as condition:
+        assert condition is None and hp._frost_condition_active is None
+    cooling = _solve(hp, 3000.0, **A2)
+    assert cooling[DEFROST_FRACTION_KEY] == 0.0 and math.isnan(cooling["T_frost_coil [°C]"])
     off = _solve(hp, 0.0, **A2)
     assert off[DEFROST_FRACTION_KEY] == 0.0 and off["E_tot [W]"] == 0.0
+    assert NO_FROST.defrost_fraction == 0.0
 
 
 def test_exergy_post_processing_runs_on_a_frosted_row(hp):
@@ -512,18 +562,20 @@ def test_a_cycling_unit_pays_the_defrost_loss_only_while_it_runs(hp):
     """Below the minimum continuous capacity the defrost heat loss follows the runtime.
 
     The reverse-cycle loss was the continuous-operation figure (20 W for this
-    machine at 2 °C) whatever the runtime, so a 1 W request still drew 6.4 W
-    (COP 0.16). It is now that figure times the runtime fraction: power falls
-    to zero with the request and the COP tends to a finite limit.
+    machine at 2 °C, with the coil-temperature correlation) whatever the
+    runtime, so a 1 W request still drew 6.4 W (COP 0.16). It is that figure
+    of the floor machine times the runtime fraction: power falls to zero with
+    the request and the COP tends to a finite limit.
     """
     full = hp.analyze_steady(Q_r_iu=-3000.0, T0=2.0, T_a_room=20.0, verbose=False)
-    assert full["capacity_clamped"] is None
-    q_continuous = full["Q_defrost [W]"]
-    assert q_continuous > 10.0
+    assert full["capacity_clamped"] is None and full["Q_defrost [W]"] > 5.0
     rows = {q: hp.analyze_steady(Q_r_iu=-q, T0=2.0, T_a_room=20.0, verbose=False) for q in (400.0, 100.0, 10.0, 1.0)}
     for q, r in rows.items():
         assert r["failure_reason"] == "none" and r["capacity_clamped"] == "min"
         assert r["Q_ref_iu [W]"] == pytest.approx(q, rel=1e-6)
+        # The continuous-operation figure of the floor machine, at its own evaporating temperature.
+        q_continuous = DEFAULT.defrost_load(_frost_of(r, 2.0), 2.0, hp.hp_capacity)
+        assert q_continuous > 1.0
         assert r["Q_defrost [W]"] == pytest.approx(q_continuous * r["runtime_fraction [-]"], rel=1e-6)
         assert r["Q_defrost [W]"] < q_continuous
     # power follows the request down ...
@@ -541,8 +593,9 @@ def test_return_format_is_honoured_on_a_frosted_point(hp):
     assert frame["defrost_fraction [-]"].iloc[0] > 0.0
 
 
-def test_the_steady_result_has_no_step_at_the_frost_limit(hp):
-    """COP 3.49 at 5.0 degC and 4.64 at 5.5 degC: a switch, not a coil frosting over."""
+def test_the_ramp_leaves_no_step_at_the_frost_limit():
+    """With ``transition_K=3`` there is no step at 5 degC (the default is the EnergyPlus switch there)."""
+    hp = AirSourceHeatPump(defrost=MODEL)
     room = dict(T_a_room=20.0)
     temps = np.arange(1.0, 6.01, 0.25)
     cop = np.array([_solve(hp, -2000.0, T0=float(T), **room)["cop_sys [-]"] for T in temps])
@@ -550,40 +603,9 @@ def test_the_steady_result_has_no_step_at_the_frost_limit(hp):
     # No quarter-kelvin step carries more than a seventh of the whole frost penalty.
     assert np.max(np.diff(cop)) < 0.15 * (cop[-1] - cop[0])
     # Outside the transition nothing moved: full correction at 2 degC, none above 5 degC.
-    switch = AirSourceHeatPump(defrost=DefrostModel(transition_K=0.0, load_weighted=False))
+    switch = AirSourceHeatPump(defrost=correlation(transition_K=0.0))
     for T in (-7.0, 2.0, 5.5, 7.0):
         a, b = _solve(hp, -2000.0, T0=T, **room), _solve(switch, -2000.0, T0=T, **room)
         assert a["cop_sys [-]"] == pytest.approx(b["cop_sys [-]"], rel=1e-12)
     stepped = [_solve(switch, -2000.0, T0=T, **room)["cop_sys [-]"] for T in (5.0, 5.25)]
     assert stepped[1] / stepped[0] > 1.2
-
-
-def test_the_dry_air_example_of_the_model_page_is_what_the_model_gives():
-    """docs/source/models/ashpb.rst, 'Dry air': the default 15 kW unit, 10 kW to a 40 degC tank at -5 degC."""
-    import re
-    import warnings
-    from pathlib import Path
-
-    import tmhp
-
-    page = re.sub(r"\s+", " ", (Path(__file__).resolve().parents[1] / "docs/source/models/ashpb.rst").read_text())
-    point = dict(T_tank_w=40.0, T0=-5.0, Q_ref_tank=10000.0)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        default = tmhp.AirSourceHeatPumpBoiler()
-        energyplus = tmhp.AirSourceHeatPumpBoiler(defrost=DefrostModel(frost_point_band_K=None))
-        free = tmhp.AirSourceHeatPumpBoiler(defrost=False)
-        power = {
-            (name, humidity): model.analyze_steady(RH_out=humidity, **point)["E_tot [W]"]
-            for name, model in (("default", default), ("energyplus", energyplus), ("free", free))
-            for humidity in (0.5, 0.6, 0.84)
-        }
-    assert default.hp_capacity == 15000.0
-    assert power["default", 0.5] == pytest.approx(power["free", 0.5], rel=1e-9)  # "the frost-free figure"
-    assert power["default", 0.84] == pytest.approx(power["energyplus", 0.84], rel=1e-12)  # "either way"
-    assert (
-        f"draws {power['default', 0.5]:,.0f} W, the frost-free figure, where the EnergyPlus multipliers "
-        f"(``frost_point_band_K=None``) give {power['energyplus', 0.5]:,.0f} W; at 60 % it draws "
-        f"{power['default', 0.6]:,.0f} W against {power['energyplus', 0.6]:,.0f} W, and at the rating humidity, "
-        f"84 %, {power['default', 0.84]:,.0f} W either way"
-    ) in page

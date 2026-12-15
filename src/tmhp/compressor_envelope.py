@@ -809,13 +809,18 @@ def smallest_continuous_duty(
     return delivered if math.isfinite(delivered) and delivered > 0.0 else None
 
 
-def smallest_duty_on_condensing_limit(model: Any, floor_at: Callable[[float], float | None]) -> float | None:
+def smallest_duty_on_condensing_limit(
+    model: Any, floor_at: Callable[[float], float | None], line: tuple[float, float] | None = None
+) -> float | None:
     """Smallest continuous duty of a boiler where that duty condenses on the limit [W].
 
     ``floor_at(T)`` is the smallest continuous duty at tank temperature ``T``
     [degC] (:func:`smallest_continuous_duty` at the source of interest). The
     tank temperature at which it condenses on the limit is
-    ``T_reach - floor / K_tank_hx`` (:func:`condensing_tank_reach`); the floor
+    ``T_reach - floor / K_tank_hx`` (:func:`condensing_tank_reach`), or
+    ``T_zero - floor / K`` on another duty line ``line = (T_zero, K)`` (a
+    frosting coil's: the duties are then the mean over frosting and defrost,
+    :meth:`tmhp.AirSourceHeatPumpBoiler._duty_line`); the floor
     depends on that temperature only through the condensing pressure, weakly,
     so a fixed-point iteration from the nameplate cut-out closes in two or
     three evaluations (to :data:`_FLOOR_CLOSE_K`). A trial the limit refuses
@@ -840,6 +845,8 @@ def smallest_duty_on_condensing_limit(model: Any, floor_at: Callable[[float], fl
     if T_reach is None:
         return None
     K, capacity = float(model.K_tank_hx), float(model.hp_capacity)
+    if line is not None:
+        T_reach, K = float(line[0]), float(line[1])
     T = min(T_reach - capacity / K, T_WATER_BOIL_C)
     floor = floor_at(T)
     if floor is None or not floor < capacity:
@@ -2020,7 +2027,8 @@ def remembering_smallest_duties(model: Any) -> Iterator[None]:
 
     The smallest continuous duty belongs to the condition, not to the request.
     One ``analyze_steady`` call can solve the same condition at several duties
-    (the frost balance of :func:`tmhp.defrost.steady_defrost`); inside the
+    (with a frosting coil each candidate runs the duty of its own frost,
+    :class:`tmhp.defrost.FrostCondition`); inside the
     block the search runs once per condition. The memory ends with the block,
     because the model may be changed between calls.
     """

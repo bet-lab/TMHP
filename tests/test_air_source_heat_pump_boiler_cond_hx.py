@@ -11,8 +11,12 @@ from tmhp import air_source_heat_pump_boiler as ashpb_module
 from tmhp import calc_util as cu
 
 from ._compressor_double import CompressorDouble, build
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
 
-pytestmark = pytest.mark.earlier_defaults  # scenarios pinned on the earlier default machine: tests/conftest.py
+pytestmark = [
+    pytest.mark.earlier_defaults,
+    pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT),
+]  # scenarios pinned on the earlier default machine: tests/conftest.py
 
 
 @pytest.fixture

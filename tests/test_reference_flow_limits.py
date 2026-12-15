@@ -15,6 +15,9 @@ from tmhp.heat_exchanger import calc_HX_perf_for_target_heat, calc_UA_from_dV_fa
 from tmhp.hx_fan import calc_fan_power_from_dV_fan
 
 from ._compressor_double import CompressorDouble, build
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT, SET_POINT_AT_CRITICAL_POINT
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, SET_POINT_AT_CRITICAL_POINT)
 
 
 @lru_cache(maxsize=8)

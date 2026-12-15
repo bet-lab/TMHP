@@ -11,6 +11,25 @@ from tmhp.ground_flow_control import failed_ground_point, select_ground_flow
 from tmhp.source_fluid import SourceFluid
 
 from ._compressor_double import CompressorDouble, build
+from ._expected_warnings import (
+    DEPRECATED_GROUND_FLOW_RATIO,
+    DEPRECATED_GROUND_FLOW_RATIOS,
+    DEPRECATED_UA_CYCLE_ROLE,
+    DYNAMIC_COMPRESSOR_OFF,
+    ENVELOPE_BELOW_SET_POINT,
+    STEADY_COMPRESSOR_OFF,
+    STEADY_DUTY_CLAMPED,
+)
+
+pytestmark = pytest.mark.filterwarnings(
+    DEPRECATED_GROUND_FLOW_RATIO,
+    DEPRECATED_GROUND_FLOW_RATIOS,
+    DEPRECATED_UA_CYCLE_ROLE,
+    DYNAMIC_COMPRESSOR_OFF,
+    ENVELOPE_BELOW_SET_POINT,
+    STEADY_COMPRESSOR_OFF,
+    STEADY_DUTY_CLAMPED,
+)
 
 #: Water as these values were recorded: its 20 °C viscosity (``mu_w``) at every
 #: temperature. ``source_fluid="water"`` now takes the viscosity of the source-side

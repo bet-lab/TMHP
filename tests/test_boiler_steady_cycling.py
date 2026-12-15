@@ -33,7 +33,12 @@ from tmhp.cycling import (
     RUNTIME_FRACTION_KEY,
 )
 
-pytestmark = pytest.mark.earlier_defaults  # scenarios pinned on the earlier default machine: tests/conftest.py
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+
+pytestmark = [
+    pytest.mark.earlier_defaults,
+    pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT),
+]  # scenarios pinned on the earlier default machine: tests/conftest.py
 
 # GSHPB / WSHPB: R410A, the refrigerant these minimum-speed duties belong to.
 # The default is now R290, whose higher rated speed puts the minimum-speed duty

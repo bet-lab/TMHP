@@ -23,6 +23,10 @@ from tmhp.g_function import precompute_gfunction  # noqa: E402
 from tmhp.ground_coupling import AggregateGFunctionCoupler, GroundCoupler, reset_ground_coupler  # noqa: E402
 from tmhp.ground_superposition import FastGFunctionCoupler, enable_fast_superposition  # noqa: E402
 
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
+
 K_S, RHOC_S, H, R_BH = 2.0, 2.0e6, 120.0, 0.075
 ATOL = 1e-10  # K; observed differences are below 1e-12
 

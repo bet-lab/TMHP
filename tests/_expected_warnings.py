@@ -1,0 +1,46 @@
+"""Filters for the warnings a test provokes without testing them.
+
+Many tests build a machine with a refrigerant whose compressor envelope is narrower than the default tank
+set point (``ref="R32"`` or ``"R410A"`` with the default 65 °C), or drive a model into a point where it
+reports that the compressor does not run. The library is right to warn there; the test is about something
+else. Each constant below is one ``pytest.mark.filterwarnings`` string that ignores exactly one such message,
+matched by category **and** message, so that a warning the test did not expect still reaches the report. Use
+them as ``pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, ...)`` and list only the messages
+the module actually emits. A test that is about a warning asserts it with ``pytest.warns(..., match=...)``
+instead. There is deliberately no blanket ``ignore`` of a category, here or in ``pyproject.toml``.
+"""
+
+from __future__ import annotations
+
+_LIMIT = "tmhp.operating_limits.OperatingLimitWarning"
+
+#: ``<Model>: T_tank_w_upper_bound=65 °C is above the tank temperature the compressor envelope of R32 allows ...``
+ENVELOPE_BELOW_SET_POINT = (
+    f"ignore:.*T_tank_w_upper_bound=.* is above the tank temperature the compressor envelope:{_LIMIT}"
+)
+#: ``<Model>: reaching T_tank_w_upper_bound=65 °C at hp_capacity needs a condensing temperature ... critical temperature``
+SET_POINT_AT_CRITICAL_POINT = (
+    f"ignore:.*reaching T_tank_w_upper_bound=.* needs a condensing temperature.*critical temperature:{_LIMIT}"
+)
+#: ``<Model>.analyze_steady(...): the compressor does not run at this point, so the result is the off state ...``
+STEADY_COMPRESSOR_OFF = f"ignore:.*analyze_steady.*the compressor does not run at this point:{_LIMIT}"
+#: ``<Model>.analyze_steady(...): the heat pump delivers 3840 W of the 6400 W requested ...``
+STEADY_DUTY_CLAMPED = f"ignore:.*analyze_steady.*the heat pump delivers .* W of .*requested:{_LIMIT}"
+#: ``<Model>.analyze_dynamic: the compressor was called but did not run on 3 of 4 steps ...``
+DYNAMIC_COMPRESSOR_OFF = f"ignore:.*analyze_dynamic.*the compressor was called but did not run on:{_LIMIT}"
+#: ``<Model>.analyze_dynamic: it ran below the requested duty on 2 of 48 steps ...``
+DYNAMIC_BELOW_DUTY = f"ignore:.*analyze_dynamic.*it ran below the requested duty on:{_LIMIT}"
+#: ``<Model>: hot-water demand was not fully met on 1 of 4 draw steps ...``
+DHW_DEMAND_UNMET = "ignore:.*hot-water demand was not fully met on:tmhp.dhw.DHWUnmetWarning"
+#: ``UA_cond/UA_evap (including *_design) are deprecated cycle-role inputs ...``
+DEPRECATED_UA_CYCLE_ROLE = "ignore:UA_cond/UA_evap .* are deprecated cycle-role inputs:DeprecationWarning"
+#: ``dV_b_f_lpm/ground_flow_min_ratio/ground_flow_max_ratio are deprecated ...``
+DEPRECATED_GROUND_FLOW_RATIOS = (
+    "ignore:dV_b_f_lpm/ground_flow_min_ratio/ground_flow_max_ratio are deprecated:DeprecationWarning"
+)
+#: ``ground_flow_ratio is deprecated; use ground_flow_lpm ...``
+DEPRECATED_GROUND_FLOW_RATIO = "ignore:ground_flow_ratio is deprecated:DeprecationWarning"
+#: ``dp_common is deprecated and now denotes auxiliary loss at reference flow ...``
+DEPRECATED_DP_COMMON = "ignore:dp_common is deprecated and now denotes auxiliary loss:DeprecationWarning"
+#: ``direct-normal irradiance given while the sun is below the horizon at this site and time ...``
+BEAM_BELOW_HORIZON = "ignore:direct-normal irradiance given while the sun is below the horizon:UserWarning"

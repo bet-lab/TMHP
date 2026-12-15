@@ -12,6 +12,10 @@ import pytest
 
 from tmhp import GroundSourceHeatPump, OperatingLimitWarning
 
+from ._expected_warnings import STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
+
+pytestmark = pytest.mark.filterwarnings(STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED)
+
 # The cases are built around an indoor unit with a 0.8 m3/s reference airflow
 # (the default before the 400 cfm/ton rule), so the fan range is given
 # explicitly: at the present default the 4 kW coil runs at its largest airflow.

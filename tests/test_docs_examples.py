@@ -5,6 +5,12 @@ import re
 import warnings
 from pathlib import Path
 
+import pytest
+
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 

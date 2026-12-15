@@ -486,7 +486,9 @@ its frequency and keeps charging at the largest duty the limit leaves, which
 is what ``analyze_steady`` returns against a hotter tank; ending the charge at
 the nameplate cut-out understates the temperature such a unit reaches on the
 heat pump alone (R32, 15 kW: 58.0 against about 63 °C). With ``"reduce_duty"``
-a dynamic run follows the unit along the limit.
+a dynamic run follows the unit along the limit. The air-source figures below
+are those of the dry outdoor coil (``outdoor_wet_coil=False``; see
+:doc:`/models/ashpb` for the wet one).
 
 *The limit as a duty.* The cycle condenses at the tank temperature plus
 ``Q / K_tank_hx``, so on the limit the compressor delivers

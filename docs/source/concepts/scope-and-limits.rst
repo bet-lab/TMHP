@@ -217,7 +217,7 @@ Air side
         points of :ref:`ashp-fan-control` the default 4 kW air-to-air unit
         runs its indoor fan at its largest flow (in heating at 2 kW, to the
         tolerance of the search); with the indoor flow held at half of that,
-        the COP is 12 to 16 % lower at half load and 24 to 34 % lower at
+        the COP is 12 to 16 % lower at half load and 25 to 34 % lower at
         nameplate load, which the unit then falls 1 to 3 % short of
       - Not flagged. ``dV_iu_a [m3/s]`` and ``dV_ou_a [m3/s]`` are the flows
         the search chose. Equal limits hold a fan at one flow:

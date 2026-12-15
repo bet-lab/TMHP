@@ -129,7 +129,7 @@ Summary
       - Operating points above it are rejected. 11 is the hardware limit of a
         single-stage scroll (self-unloading), kept as the bound for every
         compressor; a default split unit delivering its nameplate heating
-        from −15 °C outdoor air reaches 6.1 to 6.9. Higher ratios are
+        from −15 °C outdoor air reaches 5.9 to 6.7 (6.1 to 6.9 with the dry outdoor coil). Higher ratios are
         two-stage or injection machines; the discharge-temperature limit
         (R32 150 °C, other refrigerants 135 °C, held first by suction
         control) binds before it almost everywhere
@@ -1102,9 +1102,10 @@ terms, a quadratic in :math:`n`, are followed as they are, and
 :math:`T_e` = 0 °C the map's :math:`\eta_{ov}` is 0.649 at 70 rev/s, 0.616 at
 30 and 0.582 at 15 rev/s, and 0.598 at 110 and 0.572 at 120 rev/s. In a
 machine, with frost left out, the default 9 kW R32 air-to-water unit at −7 °C
-outdoor air and 45 °C leaving water has a COP of 2.63 at full load, 2.68 at
-75 % load and 2.60 at its speed floor (21 % of the nameplate); at +7 °C and
-35 °C it has 4.34, 4.47 and 4.63 (31 %).
+outdoor air and 45 °C leaving water has a COP of 2.71 at full load, 2.75 at
+75 % load and 2.61 at its speed floor (21 % of the nameplate); at +7 °C and
+35 °C it has 4.65, 4.74 and 4.75 (31 %), with the wet outdoor coil at 84 %
+outdoor humidity (2.63, 2.68 and 2.60; 4.34, 4.47 and 4.63 with the dry coil).
 
 **The volumetric map passes one** at a low pressure ratio and a warm
 evaporator (1.008 at a pressure ratio of 1.5, :math:`T_e` = 20 °C and

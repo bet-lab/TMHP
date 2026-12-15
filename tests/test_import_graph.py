@@ -11,6 +11,11 @@ Edges are explicit imports only. The implicit import of a parent package that Py
 submodule (``tmhp/__init__.py`` before ``tmhp.pump``) is not an edge: every submodule would otherwise sit
 on a cycle with the package ``__init__`` that re-exports it, and that pattern is safe because the package
 is already partly initialised when its submodules run.
+
+Limits: imports made at run time by name (``importlib.import_module``, ``__import__``) are not edges; the
+guard is recognised only as the name ``TYPE_CHECKING`` or ``typing.TYPE_CHECKING`` (an alias such as
+``from typing import TYPE_CHECKING as TC`` reads as an ordinary condition, so its body counts); a module
+importing itself is not a cycle here.
 """
 
 from __future__ import annotations
@@ -33,26 +38,34 @@ def module_name(path: Path, src_root: Path) -> str:
 
 
 def _is_type_checking(test: ast.expr) -> bool:
-    """True for the guard ``TYPE_CHECKING`` or ``typing.TYPE_CHECKING`` (any ``<name>.TYPE_CHECKING``)."""
+    """True for the guard ``TYPE_CHECKING`` or ``typing.TYPE_CHECKING``."""
     if isinstance(test, ast.Name):
         return test.id == "TYPE_CHECKING"
-    return isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING"
+    return (
+        isinstance(test, ast.Attribute)
+        and test.attr == "TYPE_CHECKING"
+        and isinstance(test.value, ast.Name)
+        and test.value.id == "typing"
+    )
 
 
 def _imports(node: ast.AST) -> list[ast.Import | ast.ImportFrom]:
-    """Every import statement under ``node`` at any depth, skipping the bodies of ``if TYPE_CHECKING:``.
+    """Every import statement under ``node`` at any depth, skipping the bodies of ``if TYPE_CHECKING:``."""
+    return _imports_in(ast.iter_child_nodes(node))
 
-    The ``else`` branch of such a block does run, so it is walked.
+
+def _imports_in(statements) -> list[ast.Import | ast.ImportFrom]:
+    """Every import statement in ``statements`` and below them, skipping the bodies of ``if TYPE_CHECKING:``.
+
+    The ``else`` branch of such a block does run, so it is walked like any other statement list (a guard
+    nested in it is recognised too).
     """
     found: list[ast.Import | ast.ImportFrom] = []
-    for child in ast.iter_child_nodes(node):
+    for child in statements:
         if isinstance(child, ast.Import | ast.ImportFrom):
             found.append(child)
         elif isinstance(child, ast.If) and _is_type_checking(child.test):
-            for sub in child.orelse:
-                if isinstance(sub, ast.Import | ast.ImportFrom):
-                    found.append(sub)
-                found.extend(_imports(sub))
+            found.extend(_imports_in(child.orelse))
         else:
             found.extend(_imports(child))
     return found

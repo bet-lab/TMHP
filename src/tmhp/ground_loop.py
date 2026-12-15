@@ -7,16 +7,10 @@ borehole resistance is a per-length quantity [m K/W], never a field resistance.
 import math
 import warnings
 
+from . import pump as _pump
 from ._borefield_count import calc_borehole_count as calc_borehole_count
 from ._borefield_count import calc_borehole_mass_flow as calc_borehole_mass_flow
 from ._borefield_count import calc_total_borehole_length as calc_total_borehole_length
-from .pump import (
-    PumpPerformanceMap,
-    calc_aux_pressure_drop,
-    calc_parallel_borefield_pressure_drop,
-    calc_pump_power,
-    resolve_aux_pressure_drop,
-)
 
 
 def resolve_ground_flow_rates(
@@ -172,10 +166,10 @@ def configure_ground_flow(
     calc_total_borehole_length(n_boreholes, H_b)
     if not math.isclose(pipe_inner_diameter, 2 * geometry["r_in"], rel_tol=1e-10):
         raise ValueError("pipe_inner_diameter must match 2*r_in for the same U-tube")
-    calc_pump_power(0, 0, pump_efficiency)
-    performance_map = PumpPerformanceMap(pump_map) if pump_map is not None else None
-    dp_aux_ref = resolve_aux_pressure_drop(dp_common, dp_aux_ref, dp_aux_exponent)
-    calc_parallel_borefield_pressure_drop(
+    _pump.calc_pump_power(0, 0, pump_efficiency)
+    performance_map = _pump.PumpPerformanceMap(pump_map) if pump_map is not None else None
+    dp_aux_ref = _pump.resolve_aux_pressure_drop(dp_common, dp_aux_ref, dp_aux_exponent)
+    _pump.calc_parallel_borefield_pressure_drop(
         0,
         n_boreholes,
         H_b,
@@ -289,7 +283,7 @@ def ground_flow_state(settings: dict, ratio: float | None = None, *, volume_flow
     pump_speed = math.nan
     pump_efficiency = settings.get("pump_efficiency", math.nan)
     if settings["hydraulic_pump"]:
-        pressure_bhe = calc_parallel_borefield_pressure_drop(
+        pressure_bhe = _pump.calc_parallel_borefield_pressure_drop(
             mass,
             settings["n_boreholes"],
             settings["H_b"],
@@ -298,7 +292,7 @@ def ground_flow_state(settings: dict, ratio: float | None = None, *, volume_flow
             mu_w,
             settings["pipe_roughness"],
         )
-        pressure_aux = calc_aux_pressure_drop(
+        pressure_aux = _pump.calc_aux_pressure_drop(
             volume,
             settings["volume_flow_ref"],
             settings["dp_aux_ref"],
@@ -306,7 +300,7 @@ def ground_flow_state(settings: dict, ratio: float | None = None, *, volume_flow
         )
         pressure = pressure_bhe + pressure_aux
         if settings.get("pump_map") is None:
-            pump = calc_pump_power(pressure, volume, settings["pump_efficiency"])
+            pump = _pump.calc_pump_power(pressure, volume, settings["pump_efficiency"])
         else:
             point = settings["pump_map"].operating_point(pressure, volume, rho_w)
             pump, pump_speed, pump_efficiency = (

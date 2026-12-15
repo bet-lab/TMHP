@@ -1238,15 +1238,15 @@ decides this criterion as much as the compressor does. Without any adjustment
 the same R32 trajectories sit at 92 / 70 / 28 / 36 and 87 / 83 / 70 / 64,
 and fourteen of the 15 low-temperature runs and two of the 15
 medium-temperature runs are above the 90th percentile at point A (one of the
-two also at point B); the other 14 runs pass. With the EnergyPlus adjustment
-applied in full at every load they sit at 42 / 3 / 28 / 36 and
-37 / 2 / 70 / 64 —
-point B below the 10th percentile in all 30 runs, no run passing: that
-adjustment is a function of outdoor temperature and humidity alone and
-corrects a unit at half load like one flat out. With the load on the coil
-taken into account (:ref:`frost at part load <ashp-frost-load>`; no constant
-added) point A keeps over nine tenths of the correction and point B a
-quarter of it.
+two also at point B); the other 14 runs pass. With
+the EnergyPlus adjustment at its own coil temperature
+(``coil_temperature="correlation"``: the coil of a unit running flat out,
+whatever the load) point B is below the 10th percentile in all 30 runs, no
+run passing. The adjustment is evaluated at the evaporating temperature of
+the operating point (:ref:`the coil temperature <ashp-frost-coil>`; no
+constant added): point A keeps 0.77 to 0.89 of the correlation's correction
+and point B 0.56 to 0.66 of it, and point B is below the 10th percentile in
+11 of the 30 runs.
 
 .. admonition:: Point C of the medium-temperature trajectory
     :class: note
@@ -1269,9 +1269,9 @@ from the hplib archive listed in ``validation/registry/sources.yaml``. The
 study writes ``en14825_trend_verdict.csv``, ``en14825_trend_points.csv`` and
 ``coefficient_ablation_parity.csv`` (the parity of the description, one row
 since #274) under ``validation/data/``. The figures without frost and with the
-full adjustment are not committed outputs: they were measured
+correlation's coil are not committed outputs: they were measured
 with the study's own functions on models built with ``defrost=False`` and
-``DefrostModel(load_weighted=False)``.
+``DefrostModel(coil_temperature="correlation")``.
 
 
 Provenance

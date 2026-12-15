@@ -322,13 +322,12 @@ humidity of 0.84. At +25 °C that air holds three times the water it holds at
 temperature and the COP; the catalogues do not state the humidity of these
 rows. The wet coil is what moved the headline: with the dry outdoor coil the
 air-to-water bias was −5.8 % and the Daikin heating bias −11.4 %.
-The adjustment follows
-the load on the coil (:ref:`frost at part load <ashp-frost-load>`), but these
-catalogues do not test that: every air-to-water point at or below +2 °C, and
-all but four of the air-to-air ones (at −15 °C, +0.2 to +1.2 % in COP), is
-at or above the capacity the adjustment's correlation is written for, so the
-figures on this page are those of the full correction. What the load term changes is the
-part-load trajectory of :doc:`part-load` and :doc:`defaults`.
+The adjustment is
+evaluated at the evaporating temperature of each operating point
+(:ref:`the coil temperature <ashp-frost-coil>`, #280), which follows the
+load on the coil; these catalogues are rated at or near full load, so what
+the load changes shows in the part-load trajectory of :doc:`part-load` and
+:doc:`defaults`.
 
 The Fujitsu offset, large and of one sign in heating, was checked before
 being published rather than after.

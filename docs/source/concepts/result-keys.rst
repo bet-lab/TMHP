@@ -341,6 +341,9 @@ Present on every ASHP and ASHPB row; neutral (0 or 1) in cooling, above the fros
     * - ``RH_out [-]``
       - ASHP, ASHPB
       - Outdoor relative humidity the frost correction used (fraction); NaN where no correction applies.
+    * - ``T_frost_coil [°C]``
+      - ASHP, ASHPB
+      - Outdoor-coil temperature the frost correction was evaluated at: the row's own ``T_ref_evap_sat [°C]`` by default (``DefrostModel(coil_temperature="evaporating")``), ``0.82 T0 − 8.589`` with ``coil_temperature="correlation"``. NaN where no correction was evaluated (off, failed, cooling, ``defrost=False``).
 
 Compressor and cycle
 ====================

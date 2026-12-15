@@ -1496,17 +1496,17 @@ def _defaults_count(mask: pd.Series) -> tuple[int, int]:
 
 
 def test_defaults_frost_paragraph_is_what_the_models_return() -> None:
-    """The trajectory without the frost adjustment and with it in full at every load, on the study's thirty cases."""
+    """The trajectory without the frost adjustment and with it at the correlation's coil, on the study's thirty cases."""
     from tmhp.defrost import DefrostModel
 
     committed = pd.read_csv(TREND_POINTS).query("variant == 'defaults'")
     shipped = committed.pivot_table(index=_TREND_KEY, columns="point", values="cop")
     without = _defaults_trend_cops(defrost=False)
-    in_full = _defaults_trend_cops(defrost=DefrostModel(load_weighted=False))
+    correlation = _defaults_trend_cops(defrost=DefrostModel(coil_temperature="correlation"))
     flat = re.sub(r"\s+", " ", _defaults_section("Does the map survive both tests?"))
 
     # Frost acts on the two cold points only.
-    for other in (without, in_full):
+    for other in (without, correlation):
         assert (other[["C", "D"]] - shipped.loc[other.index, ["C", "D"]]).abs().to_numpy().max() < 1e-6
     flags = _defaults_outside_band(without)
     above_a = _defaults_count(flags.A > 0)
@@ -1520,19 +1520,21 @@ def test_defaults_frost_paragraph_is_what_the_models_return() -> None:
     assert f"the other {passing} runs pass" in flat
     medians = (without.D / without.A).groupby(level="application").median()
     assert f"without it the two medians are {medians['low']:.2f} and {medians['medium']:.2f}" in flat
-    flags = _defaults_outside_band(in_full)
+    flags = _defaults_outside_band(correlation)
     assert not (flags == 0).all(axis=1).any()
     assert int((flags.B < 0).sum()) == 30
-    assert "point B below the 10th percentile in all 30 runs, no run passing" in flat
-    # How much of the full correction the shipped, load-weighted adjustment keeps at each cold point.
-    case = ("low", 9.0, "R32", 0.667)
+    assert "point B is below the 10th percentile in all 30 runs, no run passing" in flat
+    # How much of the correlation's correction the shipped adjustment, at the evaporating temperature, keeps.
     kept = {
-        point: (without.loc[case, point] - shipped.loc[case, point])
-        / (without.loc[case, point] - in_full.loc[case, point])
+        point: (without[point] - shipped.loc[without.index, point]) / (without[point] - correlation[point])
         for point in "AB"
     }
-    assert kept["A"] > 0.9 and 0.2 < kept["B"] < 0.3
-    assert "point A keeps over nine tenths of the correction and point B a quarter of it" in flat
+    assert (
+        f"point A keeps {kept['A'].min():.2f} to {kept['A'].max():.2f} of the correlation's correction and "
+        f"point B {kept['B'].min():.2f} to {kept['B'].max():.2f} of it"
+    ) in flat
+    below_b = int((_defaults_outside_band(shipped.loc[without.index]).B < 0).sum())
+    assert f"point B is below the 10th percentile in {below_b} of the 30 runs" in flat
 
 
 def test_implied_conductance_table_matches_the_decomposition() -> None:

@@ -220,8 +220,8 @@ its curves, further down this page, rise further. These rows are in
     same ceiling as a method: ``max_capacity(T0, T_a_room, mode=...)["Q_max [W]"]``.
 
 The −7/45 °C curve carries the frost and defrost adjustment, which is on by
-default (:ref:`ashpb-frost`) and follows the load on the outdoor coil
-(:ref:`frost at part load <ashp-frost-load>`): it costs more at a higher load and
+default (:ref:`ashpb-frost`) and follows the evaporating temperature of the
+outdoor coil (:ref:`frost at part load <ashp-frost-load>`): it costs more at a higher load and
 eases as the load falls, and that easing is what makes the curve rise below the
 nameplate duty. Without it (``defrost=False``) the same curve reads COP 2.71 at
 the nameplate duty (74 rev/s), 2.75 at 75 % of it and 2.61 at the speed floor
@@ -306,8 +306,8 @@ Panel (b) — the certification trajectory
 
 This is the curve that has to match. The modelled trajectory rises
 monotonically A → D and sits inside the certified band at all four points.
-Points A and B carry the frost and defrost adjustment at the load the coil
-carries there (:ref:`ashpb-frost`).
+Points A and B carry the frost and defrost adjustment at the evaporating
+temperature of their operating points (:ref:`ashpb-frost`).
 
 .. list-table::
     :header-rows: 1
@@ -359,14 +359,14 @@ The model sits between the 25th percentile and the median at all four points.
 
 Without the frost and defrost adjustment the same trajectory reads 3.41 at A,
 above the 90th percentile (3.35), and 4.71 at B. With the EnergyPlus
-adjustment applied in full at every load — a function of outdoor temperature
-and humidity alone — it reads 2.92 at A and 3.79 at B, below the 10th
-percentile at B: the unit at B delivers 3.46 kW frost-free, 0.42 of what the
-adjustment's coil-temperature correlation is written for, and would be
-corrected as if it ran flat out. The adjustment follows the load on the coil
-(:ref:`frost at part load <ashp-frost-load>`): at A the unit is at 0.94 of that
-load and keeps nearly the whole correction, at B a little over a quarter of
-it. No coefficient is adjusted to move any of this; the load term has none.
+adjustment at its own coil temperature (``coil_temperature="correlation"``:
+the coil of a unit running flat out, whatever the load) it reads 2.92 at A
+and 3.79 at B, below the 10th percentile at B: the unit at B delivers
+3.83 kW frost-free and evaporates at −1.84 °C, where the correlation puts its
+coil at −6.95 °C. The adjustment is evaluated at the evaporating temperature
+of the operating point (:ref:`the coil temperature <ashp-frost-coil>`): at A
+the unit keeps 0.86 of the correlation's correction, at B 0.63 of it. No
+coefficient is adjusted to move any of this.
 
 .. admonition:: One result nobody put in by hand
     :class: note
@@ -374,7 +374,7 @@ it. No coefficient is adjusted to move any of this; the load term has none.
     Look at the *delivered* column. At points C and D the modelled machine
     cannot modulate down to the required load and delivers more than the test
     point asks for — 3.30 kW where 0.90 kW is required. (At B the 3.24 kW is
-    the mean over frosting and defrost of a machine that delivers 3.46 kW
+    the mean over frosting and defrost of a machine that delivers 3.83 kW
     frost-free; with the larger displacement of before November 2026 B was on
     the speed floor as well.)
 

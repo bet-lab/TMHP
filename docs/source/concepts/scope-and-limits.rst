@@ -227,18 +227,19 @@ Air side
         ``dV_ou_fan_a_max`` (ASHP), ``dV_fan_a_min`` / ``dV_fan_a_max``
         (ASHPB)
     * - Frost as a correlation (ASHP, ASHPB)
-      - Below 5 °C outdoor the EnergyPlus frost multipliers are applied to a
-        frost-free cycle. They depend on outdoor temperature and humidity,
-        not on the coil the model solves, and a defrost is in the mean, not
-        resolved in time. Air too dry to frost the correlation's coil is not
-        corrected; the 3 K band over which the fixed losses come in is a
-        modelling choice, not a measurement. The multipliers were fitted to air-to-air units;
-        the boiler takes them unchanged, with the defrost heat drawn from
-        the tank water. Below the capacity of the unit the correlation
-        describes, the correction shrinks with the frost drive of a less
-        loaded coil (air flow taken as independent of the load)
+      - At and below 5 °C outdoor the EnergyPlus frost multipliers are
+        applied to a frost-free cycle, evaluated at the evaporating
+        temperature of each candidate operating point (#280). The constants
+        were fitted with EnergyPlus' coil-temperature correlation and are not
+        refitted, so at the evaporating temperature -- colder than the fin
+        surface -- they are an extrapolation; a defrost is in the mean, not
+        resolved in time. As in EnergyPlus the fixed losses apply in any air
+        below 5 °C, also air too dry to frost the coil (an optional
+        frost-point band removes them). The multipliers were fitted to
+        air-to-air units; the boiler takes them unchanged, with the defrost
+        heat drawn from the tank water
       - ``defrost_fraction [-]``, ``frost_capacity_factor [-]``,
-        ``E_defrost [W]``; ``Q_ref_iu_frost_free [W]`` (ASHP) or
+        ``E_defrost [W]``, ``T_frost_coil [°C]``; ``Q_ref_iu_frost_free [W]`` (ASHP) or
         ``Q_ref_tank_frost_free [W]`` (ASHPB) is the cycle that was solved
         (:doc:`/models/ashp`, :doc:`/models/ashpb`)
 

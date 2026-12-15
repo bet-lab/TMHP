@@ -521,7 +521,7 @@ def test_request_at_a_flat_out_ceiling_is_delivered_the_ceiling():
         (2500.0, 8.0, 0.9, 9634.24),  # 9612.94 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247)
         # The room was at 50 % (11869.94 W) on the ln PR maps of ossorio-r290-te-2026-11-21 (#247).
         # On the PR maps the least-lift point of a request a hair under that ceiling reads as flat
-        # out rather than refused from below, so it runs at the ceiling instead of cycling at it;
+        # out rather than refused from below, so it runs at the ceiling instead of being refused;
         # at 52 % it is refused from below again.
         (4000.0, 0.0, 0.52, 12056.94),
     ],
@@ -529,7 +529,8 @@ def test_request_at_a_flat_out_ceiling_is_delivered_the_ceiling():
 def test_request_at_the_flat_out_ceiling_of_both_fans_held_runs_at_it(capacity, outdoor, humidity, top):
     # Both fans at one flow, on the pressure-ratio floor: the request is refused from below and no
     # larger duty runs, so the flat-out state the ceiling search starts with is taken. It was taken
-    # for a request under it (met by cycling at it) and for one above it (the unit runs there) --
+    # for a request under it (then met by on/off cycling at it, removed in #278) and for one above it (the unit
+    # runs there) --
     # and the request equal to it was answered with the unit off, "hx_not_converged".
     unit = _held(capacity, "iu", "ou")
     room = dict(T0=outdoor, T_a_room=35.0, RH_room=humidity)

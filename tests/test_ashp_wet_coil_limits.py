@@ -10,8 +10,8 @@ exergy columns do when the room humidity is given:
   the ceiling: the region above it that runs is delivered, by
   ``max_capacity`` and by an overloaded ``analyze_steady``;
 - a request below the smallest duty the fans' minimum flows leave on the
-  pressure-ratio floor is met by cycling at that duty, as one below the
-  minimum compressor speed is;
+  pressure-ratio floor is the unit off, as one below the minimum compressor
+  speed is (#278);
 - a humidity schedule is read on cooling rows only;
 - a row whose coil removes water has no indoor-coil exergy destruction and no
   efficiency that presupposes a complete exergy balance.

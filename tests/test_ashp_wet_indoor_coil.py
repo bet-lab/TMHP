@@ -13,8 +13,8 @@ is the dry coil's with the driving temperature difference enlarged by
   line to saturated air at the evaporating temperature;
 - the sensible heat ratio falls with the room humidity from 1 at the dew-point
   onset, and at a fixed total duty the evaporating temperature rises;
-- the capacity ceiling, a dynamic run, and the cycling and frost means take
-  the input and keep the balances.
+- the capacity ceiling, a dynamic run, and the frost mean take the input and
+  keep the balances, and a request below the range is the unit off (#278).
 
 The room-side keys are checked with it: ``Q_room_sensible [W]`` is the net
 sensible heat the room air gives up (cooling) or receives (heating) after the
@@ -338,7 +338,7 @@ def test_every_row_has_the_wet_coil_keys(hp):
     rows = {
         "wet": hp.analyze_steady(**POINT, RH_room=0.6, **steady),
         "dry": hp.analyze_steady(**POINT, **steady),
-        "cycling": hp.analyze_steady(Q_r_iu=150.0, T0=35.0, T_a_room=27.0, RH_room=0.6, **steady),
+        "below range": hp.analyze_steady(Q_r_iu=150.0, T0=35.0, T_a_room=27.0, RH_room=0.6, **steady),
         "ceiling": hp.analyze_steady(Q_r_iu=20000.0, T0=35.0, T_a_room=27.0, RH_room=0.6, **steady),
         "heating": hp.analyze_steady(Q_r_iu=-2500.0, T0=7.0, T_a_room=20.0, RH_room=0.6, **steady),
         "frosting": hp.analyze_steady(Q_r_iu=-2500.0, T0=0.0, T_a_room=20.0, **steady),

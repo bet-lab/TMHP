@@ -824,12 +824,21 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             }
 
         def _cycle(dT_tank: float, rps_fixed: float | None = None) -> dict | None:
-            """:func:`_cycle_unchecked`, with a state CoolProp cannot evaluate counted as infeasible."""
+            """:func:`_cycle_unchecked`, with a state CoolProp cannot evaluate counted as infeasible.
+
+            ``None`` on a numerical failure of this one approach -- CoolProp's
+            ``ValueError``, a root finder of the speed solve out of iterations
+            (``RuntimeError``), a ``FloatingPointError`` from SciPy's bounded
+            speed search under ``np.errstate`` or another ``ArithmeticError``
+            -- so the search rejects the candidate and goes on.
+            :class:`InvalidCompressorEfficiency` and any other exception (a
+            code error) propagate (#283).
+            """
             try:
                 return _cycle_unchecked(dT_tank, rps_fixed)
             except InvalidCompressorEfficiency:
                 raise
-            except Exception:
+            except (ValueError, RuntimeError, ArithmeticError):
                 return None
 
         # 2. Refrigerant cycle at the approach of the requested duty
@@ -958,6 +967,23 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         Returns a :class:`CycleSolveOutcome` naming the failure reason, if any.
         ``source_temperature_K`` is the fluid temperature entering the heat
         pump (default: the model's current ``T_bhe_f_out_K``).
+
+        A request the cycle cannot meet is a failed outcome, never an
+        exception: no approach gives a cycle (``cycle_invalid`` or
+        ``pr_above_max``), none balances the source-water HX
+        (``hx_not_converged``), the solved cycle is not an operating point
+        (``cycle_invalid`` with ``detail``) or lies outside the compressor
+        envelope (the envelope's reason), or the search did not settle
+        (``optimizer_failed``). A numerical failure -- ``ValueError``
+        (CoolProp, SciPy), ``RuntimeError`` (a SciPy root finder out of
+        iterations) or ``ArithmeticError`` (``FloatingPointError`` under
+        ``np.errstate``, ``OverflowError``, ``ZeroDivisionError``) -- is
+        such a failed outcome: a ``ValueError`` while bracketing the
+        approach is ``hx_not_converged`` or the no-cycle reason, every other
+        one ``optimizer_failed``. Any other exception (``KeyError``,
+        ``TypeError``, ``AttributeError``, ...) is a code error and
+        propagates (#283). Effects: sets ``_opt_evals`` and, through
+        :meth:`_calc_state`, ``_last_pr_event``.
         """
         from scipy.optimize import brentq
 
@@ -985,16 +1011,21 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             evaluable = True
             return err
 
-        reason = "optimizer_failed"
-        detail: str | None = None
+        def failed(reason: str, detail: str | None = None) -> CycleSolveOutcome:
+            """The failed outcome: no approach (NaN), ``reason`` and ``detail``."""
+            return CycleSolveOutcome(False, float("nan"), reason, detail)
+
         try:
-            try:
-                bracket = approach_bracket(_objective)
-            except ValueError:
-                # A cycle existed at some approach but none balances the
-                # source-water HX, or no approach gave a cycle at all.
-                reason = "hx_not_converged" if evaluable else self._infeasible_cycle_reason()
-                raise
+            bracket = approach_bracket(_objective)
+        except ValueError:
+            # A cycle existed at some approach but none balances the
+            # source-water HX, or no approach gave a cycle at all.
+            return failed("hx_not_converged" if evaluable else self._infeasible_cycle_reason())
+        except (RuntimeError, ArithmeticError):
+            # An inner root finder (the compressor speed) out of iterations,
+            # or the arithmetic of a state: the search did not settle.
+            return failed("optimizer_failed")
+        try:
             # Closed far below the energy-balance check that follows (0.01 W at
             # small duties): with the capacity-scaled source conductance an
             # approach known to 1e-4 K leaves about 0.1 W open.
@@ -1007,29 +1038,33 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 opt_x, T_tank_w, Q_tank_load, T0, flow_state=flow_state, source_temperature_K=source_temperature_K
             )
             if final is None:
-                reason = self._infeasible_cycle_reason()
-                raise ValueError("No cycle at the solved approach")
+                return failed(self._infeasible_cycle_reason())
             if not final.get("converged_rps", False):
-                raise ValueError("Reference operating speed did not converge")
+                # The reference operating speed did not converge.
+                return failed("optimizer_failed")
             residual = float(final["source_hx_residual [W]"])
             required = float(final["Q_ref_water [W]"])
             if not (math.isfinite(residual) and math.isfinite(required) and required > 0):
-                reason = "hx_not_converged"
-                raise ValueError("Source-water heat exchanger has no finite energy balance")
+                # The source-water heat exchanger has no finite energy balance.
+                return failed("hx_not_converged")
             if abs(residual) > max(0.01, 1e-5 * required):
-                reason = "hx_not_converged"
-                raise ValueError("Source-water heat exchanger did not close the energy balance")
+                # The source-water heat exchanger did not close the energy balance.
+                return failed("hx_not_converged")
             detail = unphysical_cycle_detail(final, self.hp_capacity)
             if detail is not None:
-                reason = "cycle_invalid"
-                raise ValueError(f"Solved cycle is not an operating point ({detail})")
+                # The solved cycle is not an operating point.
+                return failed("cycle_invalid", detail)
             envelope = envelope_violation(final, self)
             if envelope is not None:
-                reason = envelope
-                raise ValueError("Solved cycle is outside the compressor envelope")
+                # The solved cycle is outside the compressor envelope.
+                return failed(envelope)
             return CycleSolveOutcome(True, float(opt_x), "none")
-        except Exception:
-            return CycleSolveOutcome(False, float("nan"), reason, detail)
+        except (ValueError, RuntimeError, ArithmeticError):
+            # The cycle existed but the search did not settle: brentq ran out
+            # of iterations (RuntimeError) or met an approach without a cycle
+            # (ValueError), or CoolProp / the arithmetic of the state or of
+            # its checks failed.
+            return failed("optimizer_failed")
 
     def _failed_cycle_result(
         self, T_tank_w: float, T0: float, flow_state: dict, reason: str, detail: str | None = None

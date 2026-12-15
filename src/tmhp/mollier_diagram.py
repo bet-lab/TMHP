@@ -185,6 +185,16 @@ def _draw_cycle_lines_and_annotations(
 
 @lru_cache(maxsize=8)
 def _get_saturation_curves(refrigerant: str):
+    """Saturation dome of ``refrigerant`` for the diagrams, cached per refrigerant.
+
+    Returns ``(temps [°C], h_liq, h_vap [kJ/kg], p_sat [kPa], s_liq, s_vap
+    [kJ/(kg·K)])`` on 10,000 temperatures from 1 K above CoolProp's ``Tmin`` to
+    0.5 K below the critical point, closed at the critical point where
+    CoolProp evaluates it. A critical point that fails numerically
+    (``ValueError``, ``RuntimeError`` or ``ArithmeticError``) leaves the dome open; an
+    unknown refrigerant raises CoolProp's ``ValueError``; any other
+    exception propagates (#283).
+    """
     T_min = CP.PropsSI("Tmin", refrigerant)
     T_crit = CP.PropsSI("Tcrit", refrigerant)
     temps_K = np.linspace(T_min + 1, T_crit - 0.5, 10000)
@@ -204,7 +214,7 @@ def _get_saturation_curves(refrigerant: str):
         p_sat.append(p_crit)
         s_liq.append(s_crit)
         s_vap.append(s_crit)
-    except Exception:
+    except (ValueError, RuntimeError, ArithmeticError):
         pass
     return temps, h_liq, h_vap, p_sat, s_liq, s_vap
 

@@ -2128,7 +2128,10 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             limit a smaller duty cures is not a failure when such a duty
             runs (``capacity_clamped = "max"`` above); ``"cycle_invalid"``
             with no cycle at all (a condensing temperature at or above the
-            critical point) is not reduced.
+            critical point) is not reduced. When the off-mode state itself
+            fails numerically (``ValueError``, ``RuntimeError`` or ``ArithmeticError``), the row is the
+            zero-power placeholder with the reason; any other exception
+            while building it (a code error) propagates (#283).
 
         Warns
         -----
@@ -2244,7 +2247,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                         flow_state=flow_state,
                         m_dot_w=m_dot_w,
                     )
-                except Exception:
+                except (ValueError, RuntimeError, ArithmeticError):
+                    # The off-mode state failed numerically (CoolProp raises
+                    # ValueError); a code error propagates (#283).
                     # `dict[str, object]` so the later string-valued
                     # `failure_reason` assignment doesn't violate inferred
                     # `dict[str, bool | float]`.

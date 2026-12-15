@@ -2738,10 +2738,12 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
         The base class restores the Kelvin borehole outlet temperature
         ``T_bhe_f_out_K`` to the undisturbed ground temperature (#96 T13).
-        Within a run each step hands its cycle the source temperature of the
-        ground model, but :meth:`_calc_state` called without one takes this
-        attribute as the source temperature, so a rejected run must not leave
-        an earlier run's value behind.  The other borehole
+        A step's cycle reads it as the source temperature when the ground
+        coupler cannot preview the wall temperature (no
+        ``preview_wall_temperature_rise``: the first step then starts from this
+        value), and so does :meth:`_calc_state` called without a source
+        temperature; with a coupler that previews it, a step hands its cycle
+        the source temperature of its own extraction.  The other borehole
         temperatures, the ground coupler's pulse history and the tank are
         restored by ``analyze_dynamic`` after validation.  A subclass extends
         the hook, calling ``super()`` first, to restore what it carries between

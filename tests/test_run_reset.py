@@ -26,6 +26,7 @@ import pytest
 pytest.importorskip("pygfunction")
 
 import tmhp  # noqa: E402
+from tmhp._stc_scenarios import STAGNATION_RELEASE_K  # noqa: E402
 from tmhp.subsystems import EnergyStorageSystem, PhotovoltaicSystem, SolarThermalCollector  # noqa: E402
 
 DT = 3600
@@ -146,8 +147,15 @@ def noon_step(model) -> pd.DataFrame:
 
 @pytest.mark.parametrize("name", ["GSHPB_STC_tank", "GSHPB_STC_ground", "GSHPB_STC_routed"])
 def test_a_collector_locked_out_by_an_earlier_run_starts_the_next_unlocked(name):
-    """Below the lock-out release a lock-out holds only if the previous step had one: a new run must not inherit it."""
-    reference = noon_step(noon_collector(name))
+    """Between the release and the lock-out temperature a lock-out holds only if the previous step had one.
+
+    The step's stagnation temperature lies in that band, so a lock-out a new run inherited would hold.
+    """
+    model = noon_collector(name)
+    reference = noon_step(model)
+    T_stag = reference["T_stc_stag [°C]"].iloc[0]
+    T_lockout = model._stc.T_stc_lockout
+    assert T_lockout - STAGNATION_RELEASE_K <= T_stag < T_lockout, "the fixture must sit in the hold band to bite"
     assert reference["stc_active [-]"].iloc[0], "the collector must pump in this step for the test to bite"
     assert not reference["stc_stagnation_lockout [-]"].iloc[0]
     model = noon_collector(name)

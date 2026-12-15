@@ -125,17 +125,17 @@ shipped compressor maps the 9 kW R32 air-to-water model covers these ranges:
       - Maximum capacity (120 rev/s)
       - 9 kW as a share of the maximum
     * - +7 °C / 35 °C
-      - 2.27 kW
-      - 17.21 kW
-      - 52 %
+      - 2.49 kW
+      - 19.51 kW
+      - 46 %
     * - +7 °C / 45 °C
-      - 2.25 kW
-      - 17.36 kW
-      - 52 %
+      - 2.45 kW
+      - 19.46 kW
+      - 46 %
     * - −7 °C / 45 °C
-      - 1.68 kW
-      - 11.22 kW
-      - 80 %
+      - 1.43 kW
+      - 11.61 kW
+      - 78 %
 
 Frost and defrost are on, as shipped, so the heat is the mean over the frost
 and defrost cycle (:ref:`ashpb-frost`). The maximum is the heat of the top speed;
@@ -153,54 +153,57 @@ closer to the top of the range.
       - COP at minimum
       - Change, maximum to minimum
     * - +7 °C / 35 °C
-      - 3.35
-      - 4.34 (53 rev/s)
-      - 3.90
-      - +16.6 %
+      - 3.68
+      - 4.65 (50 rev/s)
+      - 4.28
+      - +16.4 %
     * - +7 °C / 45 °C
-      - 2.84
-      - 3.53 (54 rev/s)
-      - 3.14
-      - +10.7 %
+      - 3.09
+      - 3.75 (51 rev/s)
+      - 3.41
+      - +10.4 %
     * - −7 °C / 45 °C
-      - 2.02
-      - 2.18 (94 rev/s)
-      - 2.34
-      - +15.9 %
+      - 2.06
+      - 2.28 (90 rev/s)
+      - 2.08
+      - +0.8 %
 
-Each curve peaks near the bottom of its range, not at it: at each condition the
-COP rises at every step of the sweep from the top speed down to the most efficient
-operating point near the speed floor (4.63, 3.67 and 2.58, at 2.75, 2.78 and
-2.02 kW), falls over the last stretch below it, and below that the unit is off. On that stretch the compressor is on
-its speed floor and the only operating points of a smaller request turn the outdoor fan
-down towards its smallest airflow, which a request runs at since #278 (no minimum output
-is set beforehand, :mod:`tmhp.min_capacity`): the COP at the end of each curve is
-15.8 %, 14.3 % and 9.1 % under the peak. Most of the rise at +7 °C lies above the
-nameplate: from the maximum to the 9 kW duty COP rises by 29.6 %, 24.5 % and 7.8 %
-at the three conditions, and from the 9 kW duty to the end of the curve it changes
-by −10.0 %, −11.0 % and +7.5 %.
+Every curve peaks above its floor, falls from there to the end of the curve,
+and below that the unit is off. At +7 °C the COP peaks with 35 °C water at 20 %
+of the maximum, 11.1 % above the end of the curve, and with 45 °C water at 36 %
+of the maximum (39 rev/s), 11.2 % above it; at −7/45 °C it peaks at 44 % of the
+maximum (48 rev/s), 16.2 % above it. Up to its peak each curve rises at every
+step of the sweep but one step down of less than 0.1 % at 7/45 °C (at 58 % of
+the maximum). Most of the fall is the last step, onto the floor: 8.8 %, 8.9 %
+and 11.9 % of the COP. There the compressor is on its speed floor and the only
+operating points of the smallest requests turn the outdoor fan down towards its
+smallest airflow, which a request runs at since #278 (no minimum output is set
+beforehand, :mod:`tmhp.min_capacity`). At +7 °C the rise lies above the
+nameplate: from the maximum to the 9 kW duty COP rises by 26.5 %, 21.4 % and
+10.3 % at the three conditions, and from the 9 kW duty to the end of the curve it
+changes by −8.0 %, −9.0 % and −8.6 %.
 
 The same numbers on the nameplate axis, the way this page used to give them:
-the model loses 10.0 % between the 9 kW duty and the speed floor (which delivers
-2.27 kW, 25 % of the nameplate) at 7 °C air / 35 °C water, and 11.0 % at 7/45 °C.
-At −7/45 °C it gains 7.5 % (COP 2.18 at the nameplate duty, 2.28 at 75 % of it,
-2.34 at the floor, which delivers 1.68 kW, 19 % of the nameplate).
+the model loses 8.0 % between the 9 kW duty and the speed floor (which delivers
+2.49 kW, 28 % of the nameplate) at 7 °C air / 35 °C water, and loses 9.0 % at
+7/45 °C. At −7/45 °C it loses 8.6 % (COP 2.28 at the nameplate duty, 2.39 at
+75 % of it, 2.08 at the floor, which delivers 1.43 kW, 16 % of the nameplate).
 
 The dashed stretches are where the default compressor maps are evaluated
 outside their data (``efficiency_extrapolated``; :doc:`defaults`). The measured
 R290 scroll behind the maps runs from 30 to 110 rev/s, and on these three curves
 the flag is clear from 28–30 % to 92 % of the maximum; both ends of every curve,
 the top speed and the last stretch above the speed floor, are the maps followed
-past their data. Read the two ends accordingly: the rise towards the floor, and the
-fall over the last stretch, in particular are extrapolations.
+past their data. Read the two ends accordingly: the fall over the last stretch,
+in particular, is an extrapolation.
 
 Which water temperature is held matters as much as the denominator. The curves
 above hold the *leaving* water, so the water temperature the refrigerant has to
 exceed does not move with the load. Holding the *entering* water instead (7 °C
 air, water entering at 30 °C at the same flow, which is the 7/35 °C point at the
 9 kW duty) lets the rise across the condenser shrink with the load. That curve
-peaks near the speed floor as well, at COP 5.04 (2.76 kW), 16.1 % above the
-9 kW duty, and ends at COP 4.24 at its floor, 2.1 % under the 9 kW duty (10.0 %
+peaks above its floor as well, at COP 5.16 (3.12 kW, 17 rev/s), 10.8 % above the
+9 kW duty, and ends at COP 4.66 at its floor, 0.3 % above the 9 kW duty (8.0 %
 under it with the leaving water held). The entering side is also
 what the air-to-air model holds (the indoor air entering the coil), which is why
 its curves, further down this page, rise further. These rows are in
@@ -223,53 +226,60 @@ its curves, further down this page, rise further. These rows are in
     same ceiling as a method: ``max_capacity(T0, T_a_room, mode=...)["Q_max [W]"]``.
 
 The −7/45 °C curve carries the frost and defrost adjustment, which is on by
-default (:ref:`ashpb-frost`) and follows the load on the outdoor coil
-(:ref:`frost at part load <ashp-frost-load>`): it costs more at a higher load and
-eases as the load falls, and that easing is most of the rise below the nameplate
-duty. Without it (``defrost=False``) the same curve reads COP 2.63 at the
-nameplate duty (76 rev/s), 2.68 at 75 % of it and 2.34 at the speed floor (19 %
-of the nameplate): within 2 % of its nameplate-duty value down to 21 % of the
-nameplate, and 11 % under it at the end of the curve, where the outdoor fan is
-turned down. The low-load end is where the compressor maps are extrapolated: at
-the floor the frosted point runs at 15 rev/s and a pressure ratio of 5.5, with an
-overall efficiency (``eta_ov``) of 0.502 against 0.580 at the nameplate duty, and
-a larger share of its electrical input leaves the shell as heat (``f_loss``):
-0.193 against 0.109. The maps' data start at 30 rev/s, and below that speed the maps
+default (:ref:`ashpb-frost`) and follows the evaporating temperature of the
+outdoor coil (:ref:`frost at part load <ashp-frost-load>`): it costs more at a
+higher load and eases as the load falls, and that easing is what makes the curve
+rise below the nameplate duty. Without it (``defrost=False``) the same curve
+reads COP 2.71 at the nameplate duty (74 rev/s), 2.75 at 75 % of it and 2.41 at
+the speed floor (19 % of the nameplate): within 2 % of its nameplate-duty value
+down to 34 % of the nameplate, and 11 % under it at the end of the curve, where
+the outdoor fan is turned down. With the adjustment the curve rises 5.0 % from
+the nameplate duty to 75 % of it, against 1.2 % without, and ends at the floor
+8.6 % under its nameplate-duty value, against 11.0 % under it without. The
+low-load end is where the compressor maps are extrapolated: at the floor the
+frosted point runs at 15 rev/s and a pressure ratio of 5.3, with an overall
+efficiency (``eta_ov``) of 0.510 against 0.592 at the nameplate duty, and a
+larger share of its electrical input leaves the shell as heat (``f_loss``):
+0.190 against 0.110. The maps' data start at 30 rev/s, and below that speed the maps
 are followed as they are (``efficiency_extrapolated``; :doc:`defaults`).
 
 Two effects set the frost-free shapes: the heat exchangers grow large relative
 to the duty, which raises COP, and the compressor loses efficiency at low
 speed, which takes some of it back. Their balance is measured by
-``validation/fixed_boundary_plr/decompose`` on the running cycle (no on-off
-averaging below the floor): with the shipped maps the same model gains 6.7 %
-between full load and the speed floor (R32, 7 °C air, water entering at
-42.5 °C); the air-to-air model, at pressure ratios of 2.4 to 2.8 at full load,
-changes by −6 to +14 %. (These ends are the smallest duties that run, where the
-coil is turned down; before #278 the floor was the most efficient floor machine,
-and the gains were 11.3 % and +28 to +35 %.) (Until #274 the study also froze the three efficiencies at
+``validation/fixed_boundary_plr/decompose`` on the running cycle: with the
+shipped maps the same model gains 0.8 % between full load and the speed floor
+(R32, 7 °C air, water entering at 42.5 °C); the air-to-air model, at pressure
+ratios of 2.4 to 2.6 at full load, changes by −6 to +22 %. (These ends are the
+smallest duties that run, where the coil is turned down; before #278 the floor
+was the most efficient floor machine, and the gains were 7.4 % and +22 to
++35 %.) (Until #274 the study also froze the three efficiencies at
 their full-load values, which gained 19.8 %: the heat exchangers alone. A
 model takes no efficiencies of its own since then.) None of these shapes is
 prescribed.
 
 Below the floor the curves end: the requests there have no operating point and
 the unit is off (see the note below). Above the speed floor the compressor maps
-take back part of what the heat exchangers give, not all of it, so none of the
-three curves turns over before the speed floor is reached; what turns them over
-at the very end is the outdoor fan turned down at that speed. That is a property
-of the shipped maps, not a rule of the model: the type-specific compressor model
-shipped before them (#217) lost more at low speed, and with it these curves turned
-over above the floor.
+take back part of what the heat exchangers give, not all of it. What turns the
++7/45 °C curve over at 36 % of the maximum is the wet outdoor coil
+(:ref:`ashpb-wet-outdoor-coil`): the colder the coil, the more water it
+condenses from the outdoor air (relative humidity 0.84 by default), so it adds
+most at the top speed. With a dry coil (``outdoor_wet_coil=False``) the same
+curve rises at every step down to the speed floor, from COP 2.84 to a peak of
+3.67 at 16 rev/s, before its own turned-down end; the wet coil adds 8.8 % at the
+top speed and 3.3 % at the peak. Neither shape is a rule of the model: the
+type-specific compressor model shipped before the present maps (#217) lost more
+at low speed, and with it these curves turned over well above the floor.
 
 .. admonition:: Below the speed floor the model does not run, and says so
     :class: note
 
     Once the compressor can go no slower the model cannot follow a smaller
-    request. The tank-side condenser is closed on the heat the machine actually
-    delivers at that speed rather than on the heat that was asked for, so every
-    request below the floor resolves to the same operating point: same speed,
-    same delivered capacity, same condensing temperature, same COP. (Closing it
-    on the request instead made the condensing temperature follow a request the
-    machine could not meet, and the reported COP rose as the request fell.)
+    request. Each operating point the search tries is closed on the heat it
+    actually delivers at that speed rather than on the heat that was asked
+    for, so a request below the least of those deliveries has no operating
+    point. (Closing the tank-side condenser on the request instead made the
+    condensing temperature follow a request the machine could not meet, and
+    the reported COP rose as the request fell.)
 
     Earlier versions matched a sub-floor request anyway by starving the outdoor coil --
     the operating-point search minimised absolute electrical input, and among
@@ -289,17 +299,17 @@ over above the floor.
     output carries both.
 
     Under the same conditions as before (air 7 °C, water entering at 42.5 °C,
-    9 kW R32) the outdoor fan now stays above 31 % of rated flow over the whole
-    sweep and the air-side temperature drop stays within 5.25 K; the air-to-air
-    sweep stays above 16 % and 7.0 K (61 %, 48 % and 6.6 K before #278, when the
-    turned-down points were not run). Below the smallest duty that runs the model
+    9 kW R32) the outdoor fan now stays above 19 % of rated flow over the whole
+    sweep and the air-side temperature drop stays within 5.20 K; the air-to-air
+    sweep stays above 34 % and 6.6 K (50 %, 3.92 K, 41 % and 6.6 K before #278,
+    when the turned-down points were not run). Below the smallest duty that runs the model
     does not run (``failure_reason == "compressor_min_speed"``,
     :mod:`tmhp.min_capacity`): in panel (a) each curve ends at its floor (the
     triangle, the machine solved at the least the floor delivers), the requests
     below it have no point, and they are excluded from every trend verdict.
 
-    At −7 °C air and 45 °C water the floor machine has a COP of 2.34 and
-    delivers 1.68 kW (19 % of the nameplate); the requests below it are off. They used to fail with ``hx_not_converged``: the outdoor-approach
+    At −7 °C air and 45 °C water the floor machine has a COP of 2.08 and
+    delivers 1.43 kW (16 % of the nameplate); the requests below it are off. They used to fail with ``hx_not_converged``: the outdoor-approach
     search probed only the ends of its range and missed the narrow band of
     approaches the fan can serve, which is now solved from the coil's capacity
     margins at the fan flow limits.
@@ -337,14 +347,14 @@ temperature of their operating points (:ref:`ashpb-frost`).
     * - C
       - +7 °C / 27 °C
       - 2.10 kW
-      - 2.78 kW
-      - 5.64
+      - 2.85 kW
+      - 5.83
       - 6.16 (5.37–6.82)
     * - D
       - +12 °C / 24 °C
       - 0.90 kW
-      - 3.21 kW
-      - 7.07
+      - 3.31 kW
+      - 7.47
       - 7.88 (6.40–8.97)
 
 The model sits between the 25th percentile and the median at A, C and D, and
@@ -360,12 +370,10 @@ percentile and the median as well.
     check counts the number of cases whose COP(D)/COP(A) lies inside the
     certified population's p10–p90. On the study's 30 cases the present
     defaults pass that shape check in 30 and the level check (every point
-    inside its p10–p90) in 21. The nine that fail it are the cases sized at
-    0.75 of the nameplate: there point C has an operating point of its own at
-    the bottom of the range, with the outdoor fan turned down, and runs it
-    (#278) at a COP under the certified 10th percentile (4.6–4.9 against 5.4
-    in the low-temperature application); where C has no operating point it is
-    compared with the unit at its lowest step, as on this page. Neither check, nor the certified population,
+    inside its p10–p90) in 19; in each of the other eleven, point B is below
+    its 10th percentile. Points C and D have no operating point in any of the
+    cases (#278) and are compared with the unit at its lowest step, as on this
+    page. Neither check, nor the certified population,
     was used to fit the compressor maps or to choose their form (#218).
 
 Without the frost and defrost adjustment the same trajectory reads 3.41 at A,
@@ -384,8 +392,8 @@ coefficient is adjusted to move any of this.
 
     Look at the *delivered* column. At points C and D the modelled machine
     cannot modulate down to the required load and delivers more than the test
-    point asks for — 3.21 kW where 0.90 kW is required. (At B the 3.24 kW is
-    the mean over frosting and defrost of a machine that delivers 3.46 kW
+    point asks for — 3.31 kW where 0.90 kW is required. (At B the 3.24 kW is
+    the mean over frosting and defrost of a machine that delivers 3.83 kW
     frost-free; with the larger displacement of before November 2026 B was on
     the speed floor as well.)
 
@@ -421,8 +429,8 @@ temperatures (``AirSourceHeatPump.max_capacity``), and the nameplate is the
 3.5 kW cooling capacity for both duties. The COP and EER divide the heat the
 indoor air carries by the electrical input; that heat differs from the coil duty
 by at most 1.3 % over the six curves. The maximum is the top speed's, 120 rev/s,
-except in heating at +7 °C: there a coil reaches its largest airflow
-first and the ceiling is at 115 rev/s (``capacity_binding == "cycle"``).
+except in heating at +2 and +7 °C: there a coil reaches its largest airflow
+first and the ceiling is at 119 and 104 rev/s (``capacity_binding == "cycle"``).
 
 .. list-table::
     :header-rows: 1
@@ -436,26 +444,26 @@ first and the ceiling is at 115 rev/s (``capacity_binding == "cycle"``).
       - COP at 3.5 kW
       - COP at maximum
     * - Heating, −7 °C
-      - 0.69 kW
-      - 5.40 kW
-      - 65 %
-      - 3.22
-      - 3.27
-      - 2.56
+      - 0.71 kW
+      - 5.61 kW
+      - 62 %
+      - 3.04
+      - 3.38
+      - 2.60
     * - Heating, +2 °C
-      - 0.85 kW
-      - 6.49 kW
-      - 54 %
-      - 3.31
-      - 4.03
-      - 2.74
-    * - Heating, +7 °C
-      - 0.94 kW
+      - 0.89 kW
       - 6.91 kW
       - 51 %
-      - 3.47
-      - 4.52
-      - 2.93
+      - 3.36
+      - 4.25
+      - 2.84
+    * - Heating, +7 °C
+      - 1.00 kW
+      - 6.91 kW
+      - 51 %
+      - 3.55
+      - 4.80
+      - 3.28
     * - Cooling, 35 °C
       - 0.89 kW
       - 5.93 kW
@@ -482,12 +490,12 @@ Each of the six curves rises as the load falls down to a peak near the bottom of
 its range, and falls over the last stretch, where the only operating points of a
 smaller request turn a fan down towards its smallest airflow (#278: a request
 runs wherever an operating point delivers it); the COP at the end of each curve
-is 22 to 48 % under the peak. From the maximum to the minimum COP rises by 19 to
-26 % in heating and by 37 to 63 % in cooling, against 11 to 17 % for the
-air-to-water curves above. At 3.5 kW, heating at +7 °C goes from COP 2.93 at the
-maximum to 4.52 at the nameplate and 3.47 at the minimum, and cooling at 35 °C
+is 27 to 48 % under the peak. From the maximum to the minimum COP rises by 8 to
+18 % in heating and by 37 to 63 % in cooling, against 1 to 16 % for the
+air-to-water curves above. At 3.5 kW, heating at +7 °C goes from COP 3.28 at the
+maximum to 4.80 at the nameplate and 3.55 at the minimum, and cooling at 35 °C
 from 2.20 to 4.09 and 3.53. The maps' data cover the middle of each curve: the
-flag is clear from 29–32 % to 91–95 % of the maximum in heating and from 45–46 %
+flag is clear from 27–32 % to 92–100 % of the maximum in heating and from 45–46 %
 to 94–96 % in cooling, so in cooling everything below about 45 % of the maximum,
 the rise to the peak and the fall after it, is extrapolated.
 
@@ -507,7 +515,7 @@ What is not modelled
     machine; a certified part-load COP is declared at the capacity the unit
     runs at, before any degradation, so a test point without an operating point
     is compared with the unit at its lowest step -- the most efficient operating
-    point at the bottom of the range (:func:`validation.floor.at_lowest_step`, a
+    point at the speed floor (:func:`validation.floor.at_lowest_step`, a
     convention of this comparison). What a cycling unit loses at light load is
     not estimated here.
 

@@ -10,7 +10,7 @@
   "docs/source/_static/dynamic_24h_timeseries.svg"
  ],
  "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "26a805690b968ae75d191614efeea79cd7d5d963",
+ "git_head": "8e83e19a10058dff82253f3b3e3dcdcc29e0dcd6",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -20,17 +20,17 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "2800e5a0296168bf8c4de6a87aee690a42040c37",
+ "src_tmhp_tree": "b554c283a6fbb7021940da92e3e627b160a7ca3e",
  "validation_parity_tree": "ebb3ecd0c3d1ef5ab26a905003f4cfb42cffe551",
  "python": "3.11.15",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2026-12-15T09:01:12+00:00",
+ "run_at": "2026-12-15T10:27:07+00:00",
  "data": {
-  "Q_ref_tank_kWh": 39.429404594119625,
-  "E_cmp_kWh": 14.044639938375736,
-  "E_tot_kWh": 14.40443264003926,
-  "T_tank_w_end_C": 54.93480722116789,
+  "Q_ref_tank_kWh": 39.44079970585789,
+  "E_cmp_kWh": 15.028896816693068,
+  "E_tot_kWh": 15.381295975057991,
+  "T_tank_w_end_C": 54.99723541456888,
   "hp_on_steps": 169
  }
 }

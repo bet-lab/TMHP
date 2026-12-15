@@ -3506,6 +3506,21 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         with self._frosting(-1.0 if mode == "heating" else 0.0, T0, RH_out, w_ou_a_in):
             return self._max_capacity(T0, T_a_room, mode, rel_tol, RH_out, RH_room, w_ou_a_in)
 
+    def _ceiling_frost_coil(self, perf: dict, mode: str, T0: float) -> float:
+        """``T_frost_coil [°C]`` of a ceiling: the coil temperature its frost correction is evaluated at.
+
+        As on an ``analyze_steady`` row: in heating with the frost model the
+        coil temperature of the ceiling's operating point (its evaporating
+        temperature by default), above the outdoor limit too; NaN in cooling
+        and without the frost model.
+        """
+        if mode != "heating" or self.defrost is None:
+            return math.nan
+        coil = float(perf.get(FROST_COIL_TEMPERATURE_KEY, math.nan))
+        if math.isnan(coil):
+            coil = self.defrost.coil_temperature_C(T0, float(perf.get("T_ref_evap_sat [°C]", math.nan)))
+        return coil
+
     def _max_capacity(
         self,
         T0: float,
@@ -3553,8 +3568,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             "T_a_room [°C]": T_a_room,
             "Q_max_frost_free [W]": 0.0,
             "defrost_fraction [-]": 0.0,
-            FROST_COIL_TEMPERATURE_KEY: float("nan"),
-            "T_ref_evap_sat [°C]": float("nan"),
+            FROST_COIL_TEMPERATURE_KEY: math.nan,
+            "T_ref_evap_sat [°C]": math.nan,
             "SHR_iu [-]": float("nan"),
             "Q_room_sensible_at_Q_max [W]": 0.0,
         }
@@ -3634,8 +3649,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             "T_a_room [°C]": T_a_room,
             "Q_max_frost_free [W]": abs(float(frost_free["Q_ref_iu [W]"])),
             "defrost_fraction [-]": float(lo_perf.get(DEFROST_FRACTION_KEY, 0.0)),
-            FROST_COIL_TEMPERATURE_KEY: float(lo_perf.get(FROST_COIL_TEMPERATURE_KEY, float("nan"))),
-            "T_ref_evap_sat [°C]": float(lo_perf.get("T_ref_evap_sat [°C]", float("nan"))),
+            FROST_COIL_TEMPERATURE_KEY: self._ceiling_frost_coil(lo_perf, mode, T0),
+            "T_ref_evap_sat [°C]": float(lo_perf.get("T_ref_evap_sat [°C]", math.nan)),
             "SHR_iu [-]": float(lo_perf.get("SHR_iu [-]", float("nan"))),
             # The same ceiling as the room's net sensible heat: the coil's
             # sensible heat there with the indoor fan's heat counted.
@@ -4455,7 +4470,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     #: apart; 30/27 degC at 80 %, 3 kW: 4e-5). A dry row of a unit with a fan
     #: held at one flow scatters too, by about 1e-5 (both fans of a 4 kW unit
     #: held, 46/27 degC, 2 kW: a step of 0.018 W between duties 0.0003 W
-    #: apart). No duty need have a net sensible heat closer to the request
+    #: apart), and so does a frosting heating row, whose frost follows the
+    #: evaporating temperature of the operating point (#280): by 4.7e-6
+    #: of itself (default 4 kW unit, 0 degC at 85 %, 3 kW, 41 duties
+    #: 0.005 % apart; 1.7e-7 frost-free). No duty need have a net sensible heat closer to the request
     #: than that scatter, so a search that has not arrived by then is not
     #: held to 1e-6.
     _ROOM_SENSIBLE_LOOSE_RTOL = 1e-4

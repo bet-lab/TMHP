@@ -418,14 +418,15 @@ def test_dynamic_run_searches_a_duty_of_a_wet_condition_once():
 def test_dry_dynamic_rows_keep_the_floor_of_the_first_step(monkeypatch):
     # Without a room humidity, and with dry room air, the floor of a condition is still searched once
     # per run and reused for smaller requests (the dry model's rule, left as it is).
+    # The key: (sign, T0, T_a_room, humidity ratio of the evaporator air, frosting coil).
     unit = _build()
     searches = _noting_calls(monkeypatch, unit, "_optimize_operation")
     state = {"Q_ref_iu [W]": 900.0, "capacity_clamped": "min"}
     with unit._remembering_floors():
-        unit._floor_memo[(1.0, 10.0, 27.0, None)] = dict(state)
+        unit._floor_memo[(1.0, 10.0, 27.0, None, False)] = dict(state)
         assert unit._smallest_continuous_operating_point(500.0, 10.0, 27.0) == state
         with unit._solving_with_room_humidity(0.0, 27.0, cooling=True):
-            unit._floor_memo[(1.0, 10.0, 27.0, 0.0)] = dict(state)
+            unit._floor_memo[(1.0, 10.0, 27.0, 0.0, False)] = dict(state)
             assert unit._smallest_continuous_operating_point(500.0, 10.0, 27.0) == state
     assert searches == []
 

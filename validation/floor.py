@@ -66,6 +66,9 @@ def at_floor(solve: Callable[[float], _R], request: float, row: Callable[[_R], M
 LOWEST_STEP_SCAN = 0.02
 #: Duties the scan tries at most above the bottom of the range.
 LOWEST_STEP_TRIES = 40
+#: How far the compressor speed may rise above that of the bottom of the range and the
+#: operating point still be the lowest step: the scan stays at the speed floor.
+LOWEST_STEP_SPEED_RTOL = 0.05
 
 
 def _runs(row: Mapping[str, Any]) -> bool:
@@ -85,13 +88,16 @@ def at_lowest_step(
     the declared COP. The model has no lowest step of its own: from the least
     duty the search finds the speed floor to deliver (``Q_min [W]``, a coil
     turned down to its smallest airflow) the COP rises with the duty while
-    the coil opens up, to the most efficient operating point at the bottom of
-    the range, and then falls as the speed rises. That first peak is taken
-    for the lowest step -- the convention of this comparison with declared
-    data, not a property of the library, which runs a request wherever an
-    operating point delivers it. The duties from the bottom of the range up
-    are scanned in steps of :data:`LOWEST_STEP_SCAN` until ``cop_sys [-]``
-    falls, and the row of the largest is returned.
+    the coil opens up at the minimum speed. The most efficient operating
+    point at the minimum speed is taken for the lowest step -- the convention
+    of this comparison with declared data, not a property of the library,
+    which runs a request wherever an operating point delivers it. The duties
+    from the bottom of the range up are scanned in steps of
+    :data:`LOWEST_STEP_SCAN` until ``cop_sys [-]`` falls or the compressor
+    speed leaves the floor (more than :data:`LOWEST_STEP_SPEED_RTOL` above
+    that of the bottom row), and the row of the largest is returned. Where
+    the COP still rises with the speed above the floor, the scan does not
+    follow it: that is no longer the lowest step.
     """
     first = solve(request)
     duty = floor_duty(row(first), request)
@@ -106,11 +112,14 @@ def at_lowest_step(
         duty = moved
     best = out
     best_cop = float(row(out).get("cop_sys [-]", math.nan)) if _runs(row(out)) else -math.inf
+    floor_rpm = float(row(out).get("cmp_rpm [rpm]", math.nan))
     for _ in range(LOWEST_STEP_TRIES):
         duty *= 1.0 + LOWEST_STEP_SCAN
         trial = solve(math.copysign(abs(duty), float(request)))
         found = row(trial)
         if not _runs(found):
+            break
+        if float(found.get("cmp_rpm [rpm]", math.nan)) > floor_rpm * (1.0 + LOWEST_STEP_SPEED_RTOL):
             break
         cop = float(found.get("cop_sys [-]", math.nan))
         if not (math.isfinite(cop) and cop >= best_cop):

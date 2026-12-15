@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="analyze_steady returns a flat dict and analyze_dynamic a pandas.DataFrame whose columns are the same keys, one row per time step. This page lists every key the five released families return with th..." />
 
-    <meta property="article:modified_time" content="2026-12-15T09:44:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-15T12:24:30+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -646,6 +646,10 @@ temperature of the row and can be negative; only their differences are heat rate
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">RH_out</span> <span class="pre">[-]</span></code></p></td>
 <td><p>ASHP, ASHPB</p></td>
 <td><p>Outdoor relative humidity the frost correction used (fraction); NaN where no correction applies.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">T_frost_coil</span> <span class="pre">[°C]</span></code></p></td>
+<td><p>ASHP, ASHPB</p></td>
+<td><p>Outdoor-coil temperature the frost correction was evaluated at: the row’s own <code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">[°C]</span></code> by default (<code class="docutils literal notranslate"><span class="pre">DefrostModel(coil_temperature=&quot;evaporating&quot;)</span></code>), <code class="docutils literal notranslate"><span class="pre">0.82</span> <span class="pre">T0</span> <span class="pre">−</span> <span class="pre">8.589</span></code> with <code class="docutils literal notranslate"><span class="pre">coil_temperature=&quot;correlation&quot;</span></code>. NaN where no correction was evaluated (off, failed, cooling, <code class="docutils literal notranslate"><span class="pre">defrost=False</span></code>).</p></td>
 </tr>
 </tbody>
 </table>

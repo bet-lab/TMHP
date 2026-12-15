@@ -34,7 +34,7 @@
 refrigerant loop, hot-water tank, and mixing valve." />
 <meta name="description" content="The ASHPB family pairs the shared refrigerant cycle with an outdoor-coil source side and a DHW tank sink side. This is the validated reference example used by the Getting Started flow. Overview: so..." />
 
-    <meta property="article:modified_time" content="2026-12-15T09:44:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-15T12:24:30+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -668,30 +668,48 @@ step.</p>
 time to melt it; a catalogue figure at A2 or A−7 is the mean over both. The
 boiler applies the adjustment <a class="reference internal" href="ashp.html"><span class="doc">Air-source heat pump (ASHP — space conditioning)</span></a> applies (<a class="reference internal" href="../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>: the
 EnergyPlus DX heating-coil model with on-demand reverse-cycle defrost, its
-constants unchanged, growing from nothing at 5 °C to its full size at 2 °C),
-on by default, in <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> and in the cycle of every dynamic step:</p>
+constants unchanged, switched on at and below 5 °C), on by default, in
+<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> and in the cycle of every dynamic step. The coil
+temperature of the correction is the evaporating temperature of the
+operating point (#280; <a class="reference internal" href="ashp.html#ashp-frost-coil"><span class="std std-ref">the coil temperature</span></a>):</p>
 <ul class="simple">
-<li><p>The request is met by the mean, so the frost-free cycle is solved at the
-larger duty <code class="docutils literal notranslate"><span class="pre">(Q_ref_tank</span> <span class="pre">+</span> <span class="pre">Q_defrost)</span> <span class="pre">/</span> <span class="pre">frost_capacity_factor</span></code> and the row
-is then averaged. <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code> is the mean heat that reaches the tank:
-the request, unless that larger duty runs into the compressor’s speed
-ceiling or the operating envelope (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>).</p></li>
+<li><p>The operating-point search evaluates the correction for every outdoor
+approach it tries, at that candidate’s <code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span></code>. A request is met
+by the mean, so each candidate’s frost-free cycle is solved at the larger
+duty <code class="docutils literal notranslate"><span class="pre">(Q_ref_tank</span> <span class="pre">+</span> <span class="pre">Q_defrost)</span> <span class="pre">/</span> <span class="pre">frost_capacity_factor</span></code> of its own frost,
+and the candidates are ranked by the mean: the input over frosting and
+defrost per unit of the heat that reaches the tank. A warmer coil frosts
+less and costs more outdoor-fan power; the search weighs the two. Nothing
+about the frost is fixed before the cycle is solved, and there is no loop
+between the two. <code class="docutils literal notranslate"><span class="pre">T_frost_coil</span> <span class="pre">[°C]</span></code> is the coil temperature the row was
+corrected at, its own <code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">[°C]</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code> is the mean heat that reaches the tank: the request,
+unless the larger duty runs into the compressor’s speed ceiling or the
+operating envelope (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>); the ceiling is then
+that of the ceiling machine’s own frost.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span></code> is the frost-free compressor power times
 <code class="docutils literal notranslate"><span class="pre">frost_power_factor</span> <span class="pre">+</span> <span class="pre">defrost_fraction</span></code> (heating, then defrosting — the
 compressor is taken to draw the same power while it defrosts);
 <code class="docutils literal notranslate"><span class="pre">E_defrost</span> <span class="pre">[W]</span></code> is the defrosting part. <code class="docutils literal notranslate"><span class="pre">E_ou_fan</span> <span class="pre">[W]</span></code> is multiplied by
 <code class="docutils literal notranslate"><span class="pre">frost_power_factor</span> <span class="pre">[-]</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">Q_defrost</span> <span class="pre">[W]</span></code> is the heat a reverse-cycle defrost takes back from the
-tank water. A unit cycling below its minimum capacity defrosts only while
-it runs, so that heat is <code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code> of the continuous figure.</p></li>
+tank water. A unit cycling below its minimum capacity frosts at the
+evaporating temperature of the running floor machine and defrosts only
+while it runs, so that heat is <code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code> of the continuous
+figure.</p></li>
 <li><p>Heat and flow rates (<code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_ou_a</span></code>, <code class="docutils literal notranslate"><span class="pre">m_dot_ref</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_ou_a</span></code>)
 are scaled with the delivered heat; temperatures, pressures, speed and
 efficiencies are those of the frost-free cycle, whose duty and input are
 <code class="docutils literal notranslate"><span class="pre">Q_ref_tank_frost_free</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">E_tot_frost_free</span> <span class="pre">[W]</span></code>. <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>
 of a cycling row is the frost-free duty at the minimum speed.</p></li>
 <li><p>In a dynamic step the thermostat asks for <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> and the running
-cycle is that mean; <code class="docutils literal notranslate"><span class="pre">E_defrost</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_defrost</span> <span class="pre">[W]</span></code> are step
-averages like the other rates.</p></li>
+cycle is that mean, searched the same way; <code class="docutils literal notranslate"><span class="pre">E_defrost</span> <span class="pre">[W]</span></code> and
+<code class="docutils literal notranslate"><span class="pre">Q_defrost</span> <span class="pre">[W]</span></code> are step averages like the other rates. The stretch a
+<code class="docutils literal notranslate"><span class="pre">condensing_limit_control=&quot;reduce_duty&quot;</span></code> step charges on the condensing
+limit is a straight line in the tank temperature only with one frost
+state, so the line takes the frost of the cycle where it begins (the
+nameplate duty on the condensing limit); the stretch’s own cycles are
+solved with their own frost.</p></li>
 </ul>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
 </span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.defrost</span><span class="w"> </span><span class="kn">import</span> <span class="n">DefrostModel</span>
@@ -699,45 +717,29 @@ averages like the other rates.</p></li>
 </span><span data-line="4"><span class="n">AirSourceHeatPumpBoiler</span><span class="p">()</span>                                   <span class="c1"># frost and defrost, 84 % RH</span>
 </span><span data-line="5"><span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">defrost</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>                      <span class="c1"># the frost-free steady state</span>
 </span><span data-line="6"><span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">defrost</span><span class="o">=</span><span class="n">DefrostModel</span><span class="p">(</span><span class="n">RH_out</span><span class="o">=</span><span class="mf">0.70</span><span class="p">))</span>  <span class="c1"># another default humidity</span>
-</span><span data-line="7"><span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">defrost</span><span class="o">=</span><span class="n">DefrostModel</span><span class="p">(</span><span class="n">frost_point_band_K</span><span class="o">=</span><span class="kc">None</span><span class="p">))</span>  <span class="c1"># EnergyPlus in dry air too</span>
-</span><span data-line="8">
-</span><span data-line="9"><span class="c1"># Humidity per call, per step, or as a schedule (fraction, 0-1):</span>
-</span><span data-line="10"><span class="c1"># model.analyze_steady(T_tank_w=45.0, T0=0.0, Q_ref_tank=8000.0, RH_out=0.9)</span>
-</span><span data-line="11"><span class="c1"># model.analyze_dynamic(..., RH_out_schedule=rh)      # one value per step</span>
-</span><span data-line="12"><span class="c1"># model.step(state, {..., &quot;RH_out&quot;: 0.9}, dt_s)</span>
+</span><span data-line="7"><span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">defrost</span><span class="o">=</span><span class="n">DefrostModel</span><span class="p">(</span><span class="n">coil_temperature</span><span class="o">=</span><span class="s2">&quot;correlation&quot;</span><span class="p">))</span>  <span class="c1"># EnergyPlus&#39; coil</span>
+</span><span data-line="8"><span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">defrost</span><span class="o">=</span><span class="n">DefrostModel</span><span class="p">(</span><span class="n">frost_point_band_K</span><span class="o">=</span><span class="mf">3.0</span><span class="p">))</span>  <span class="c1"># no fixed losses in dry air</span>
+</span><span data-line="9">
+</span><span data-line="10"><span class="c1"># Humidity per call, per step, or as a schedule (fraction, 0-1):</span>
+</span><span data-line="11"><span class="c1"># model.analyze_steady(T_tank_w=45.0, T0=0.0, Q_ref_tank=8000.0, RH_out=0.9)</span>
+</span><span data-line="12"><span class="c1"># model.analyze_dynamic(..., RH_out_schedule=rh)      # one value per step</span>
+</span><span data-line="13"><span class="c1"># model.step(state, {..., &quot;RH_out&quot;: 0.9}, dt_s)</span>
 </span></pre></div>
 </div>
-<p><strong>Dry air.</strong> Air whose frost point is at or below the coil of the correlation
-leaves no frost and is not corrected; the fixed losses grow to their full
-size as the frost point rises 3 K above it (<a class="reference internal" href="ashp.html#ashp-frost-dry"><span class="std std-ref">dry air</span></a>).
-At −5 °C and 50 % relative humidity the default 15 kW unit delivering 10 kW
-to a 40 °C tank draws 3,391 W, the frost-free figure, where the EnergyPlus
-multipliers (<code class="docutils literal notranslate"><span class="pre">frost_point_band_K=None</span></code>) give 3,734 W; at 60 % it draws
-3,550 W against 3,768 W, and at the rating humidity, 84 %, 3,895 W either
-way. (The wet outdoor coil: at 50 % it takes no water out.)</p>
-<p><strong>Part load.</strong> The correction is that of the load the coil carries
-(<a class="reference internal" href="ashp.html#ashp-frost-load"><span class="std std-ref">frost at part load</span></a>): the coil sits <code class="docutils literal notranslate"><span class="pre">r</span> <span class="pre">(0.18</span> <span class="pre">T_out</span> <span class="pre">+</span> <span class="pre">8.589)</span></code> below the
-air, with <code class="docutils literal notranslate"><span class="pre">r</span></code> the frost-free duty over the capacity the correlation’s unit
-has at that outdoor temperature (<code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at 7 °C, 0.6 of it at
-−15 °C), at most 1. At <code class="docutils literal notranslate"><span class="pre">r</span> <span class="pre">=</span> <span class="pre">1</span></code> it is the rated-load correction unchanged;
-below, the deposition and the fixed losses shrink with the frost drive that is
-left, to nothing once the coil is at the air’s frost point.
-<code class="docutils literal notranslate"><span class="pre">DefrostModel(load_weighted=False)</span></code> applies the full correction at every
-load.</p>
-<p>The default 15 kW unit delivering 8 kW to a 45 °C tank, system COP at 84 %
-relative humidity (<code class="docutils literal notranslate"><span class="pre">defrost=False</span></code> is the frost-free cycle; all with the
-wet outdoor coil, <a class="reference internal" href="#ashpb-wet-outdoor-coil"><span class="std std-ref">Wet outdoor coil</span></a>, which raises every entry by
-1 to 4 % against the dry coil of earlier releases):</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+<p>The default 15 kW unit delivering 8 kW to a 45 °C tank at 84 % relative
+humidity (<code class="docutils literal notranslate"><span class="pre">defrost=False</span></code> is the frost-free cycle; all with the wet outdoor
+coil, <a class="reference internal" href="#ashpb-wet-outdoor-coil"><span class="std std-ref">Wet outdoor coil</span></a>):</p>
+<div class="table-wrapper colwidths-given docutils container" id="id3">
+<table class="docutils align-default" id="id3">
+<caption><span class="caption-text">The default 15 kW unit delivering 8 kW to a 45 °C tank</span><a class="headerlink" href="#id3" title="Link to this table">¶</a></caption>
 <colgroup>
-<col style="width: 28.0%" />
-<col style="width: 12.0%" />
-<col style="width: 12.0%" />
-<col style="width: 12.0%" />
-<col style="width: 12.0%" />
-<col style="width: 12.0%" />
-<col style="width: 12.0%" />
+<col style="width: 29.4%" />
+<col style="width: 11.8%" />
+<col style="width: 11.8%" />
+<col style="width: 11.8%" />
+<col style="width: 11.8%" />
+<col style="width: 11.8%" />
+<col style="width: 11.8%" />
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Outdoor air</p></th>
@@ -750,7 +752,7 @@ wet outdoor coil, <a class="reference internal" href="#ashpb-wet-outdoor-coil"><
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Frost-free</p></td>
+<tr class="row-even"><td><p>System COP, frost-free</p></td>
 <td><p>3.64</p></td>
 <td><p>3.40</p></td>
 <td><p>3.25</p></td>
@@ -758,68 +760,86 @@ wet outdoor coil, <a class="reference internal" href="#ashpb-wet-outdoor-coil"><
 <td><p>2.64</p></td>
 <td><p>2.23</p></td>
 </tr>
-<tr class="row-odd"><td><p>With frost and defrost</p></td>
+<tr class="row-odd"><td><p>System COP, with frost and defrost</p></td>
 <td><p>3.64</p></td>
-<td><p>3.33</p></td>
-<td><p>2.85</p></td>
-<td><p>2.72</p></td>
+<td><p>2.96</p></td>
+<td><p>2.84</p></td>
+<td><p>2.71</p></td>
 <td><p>2.35</p></td>
-<td><p>1.99</p></td>
+<td><p>2.01</p></td>
 </tr>
-<tr class="row-even"><td><p>Load ratio <code class="docutils literal notranslate"><span class="pre">r</span></code></p></td>
-<td><p>—</p></td>
-<td><p>0.58</p></td>
-<td><p>0.69</p></td>
-<td><p>0.72</p></td>
-<td><p>0.84</p></td>
-<td><p>1.00</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">defrost_fraction</span> <span class="pre">[-]</span></code></p></td>
-<td><p>0</p></td>
-<td><p>0.012</p></td>
-<td><p>0.065</p></td>
-<td><p>0.061</p></td>
-<td><p>0.036</p></td>
-<td><p>0.018</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">load_weighted=False</span></code></p></td>
+<tr class="row-even"><td><p>System COP, <code class="docutils literal notranslate"><span class="pre">coil_temperature=&quot;correlation&quot;</span></code></p></td>
 <td><p>3.64</p></td>
-<td><p>3.18</p></td>
+<td><p>2.72</p></td>
 <td><p>2.64</p></td>
 <td><p>2.55</p></td>
 <td><p>2.28</p></td>
 <td><p>1.99</p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">defrost_fraction</span> <span class="pre">[-]</span></code></p></td>
+<td><p>0</p></td>
+<td><p>0.037</p></td>
+<td><p>0.036</p></td>
+<td><p>0.034</p></td>
+<td><p>0.022</p></td>
+<td><p>0.011</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">[°C]</span></code>, frost-free</p></td>
+<td><p>2.39</p></td>
+<td><p>−0.52</p></td>
+<td><p>−2.40</p></td>
+<td><p>−4.29</p></td>
+<td><p>−11.24</p></td>
+<td><p>−19.07</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">[°C]</span></code>, with frost (<code class="docutils literal notranslate"><span class="pre">T_frost_coil</span></code>)</p></td>
+<td><p>2.39</p></td>
+<td><p>−0.35</p></td>
+<td><p>−2.26</p></td>
+<td><p>−4.19</p></td>
+<td><p>−11.25</p></td>
+<td><p>−19.18</p></td>
+</tr>
+<tr class="row-even"><td><p>Coil of the correlation [°C]</p></td>
+<td><p>—</p></td>
+<td><p>−5.31</p></td>
+<td><p>−6.95</p></td>
+<td><p>−8.59</p></td>
+<td><p>−14.33</p></td>
+<td><p>−20.89</p></td>
+</tr>
 </tbody>
 </table>
 </div>
-<p>At 4 kW the same unit hardly frosts (<code class="docutils literal notranslate"><span class="pre">r</span></code> 0.3: 3.22 at 2 °C against 3.26
-frost-free). Frost also lowers what the unit can deliver: at A2 against a
-35 °C tank the default unit reaches its speed ceiling at a frost-free 27.8 kW,
-a mean of 21.9 kW – what a 25 kW request receives (25.4 and 20.0 kW with the
-dry coil). The frost of a request the
-unit cannot meet is that of the duty it runs at its ceiling, not of the
-request (the ceiling the envelope search reports varies by a few per cent
-with the request, where the search starts; the correction is that of the
-duty each row reports). In a dynamic
-run the thermostat asks for <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>, so a running step is at
-<code class="docutils literal notranslate"><span class="pre">r</span> <span class="pre">=</span> <span class="pre">1</span></code> – unless the envelope holds its cycle below the capacity of the
-correlation’s unit (a hot tank in very cold air: at −20 °C the pressure-ratio
-ceiling leaves about 6.4 kW frost-free against a 65 °C tank, where that unit
-delivers 7.6 kW), where <code class="docutils literal notranslate"><span class="pre">r</span></code> is that of the duty it runs. The stretch a <code class="docutils literal notranslate"><span class="pre">condensing_limit_control=&quot;reduce_duty&quot;</span></code> step charges on
-the condensing limit keeps <code class="docutils literal notranslate"><span class="pre">r</span> <span class="pre">=</span> <span class="pre">1</span></code> all along (the duty of that stretch is a
-straight line in the tank temperature only with one frost state): exact where
-the stretch begins, and it can overstate the frost once the duty falls below
-the capacity of the correlation’s unit.</p>
+<p>With frost the unit runs a frost-free duty of about 9.5 kW to deliver the
+mean 8 kW, yet evaporates no colder than the frost-free 8 kW cycle near
+freezing: the search buys a lighter frost with more outdoor air. The
+correlation’s coil is 3 to 5 K colder than the evaporating temperature
+between 0 and 4 °C and collects much more frost there; at −15 °C the two are
+within 2 K. At 4 kW the unit frosts less (2.92 at 2 °C, evaporating at
+−1.14 °C, against 3.26 frost-free): the fixed losses of the frosted coil
+(12.5 % of the capacity, 4.6 % of the power) apply at every load, and only
+the deposition follows the coil. Frost also lowers what the unit can deliver:
+at A2 against a 35 °C tank the default unit reaches its speed ceiling at a
+frost-free 27.8 kW, a mean of 21.6 kW – what a 25 kW request receives.</p>
+<p><strong>Dry air.</strong> The default keeps EnergyPlus’ rule: the fixed losses apply in
+any air below 5 °C, also air whose frost point is below the evaporating
+temperature (<a class="reference internal" href="ashp.html#ashp-frost-dry"><span class="std std-ref">dry air</span></a>). At −5 °C and 50 % relative
+humidity the default 15 kW unit delivering 10 kW to a 40 °C tank draws
+3,734 W, where the frost-free cycle draws 3,391 W; with a frost-point band
+(<code class="docutils literal notranslate"><span class="pre">DefrostModel(frost_point_band_K=3.0)</span></code>, the default before #280) the air,
+whose frost point is below the coil, is not corrected and the unit draws the
+frost-free figure. At 60 % it draws 3,737 W against 3,391 W with the band,
+and at the rating humidity, 84 %, 3,787 W either way.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>The multipliers come from air-to-air DX coils and depend on the outdoor
-temperature, the humidity and the load ratio, not on the coil the model
-solves; the condenser approach, the discharge temperature and the envelope
-checks are those of the frost-free cycle at the larger duty, not of a coil
-with frost on it. The load term takes the air flow as independent of the
-load, and it inherits the EnergyPlus fixed loss in air too dry to frost
-(<a class="reference internal" href="ashp.html"><span class="doc">Air-source heat pump (ASHP — space conditioning)</span></a>, <em>Frost and defrost</em>). See <a class="reference internal" href="../concepts/scope-and-limits.html"><span class="doc">Scope and limits</span></a>.</p>
+<p>The multipliers come from air-to-air DX coils and were fitted with
+EnergyPlus’ coil-temperature correlation; evaluated at the evaporating
+temperature they are an extrapolation, not refitted (<a class="reference internal" href="ashp.html"><span class="doc">Air-source heat pump (ASHP — space conditioning)</span></a>,
+<em>Frost and defrost</em>). The condenser approach, the discharge temperature
+and the envelope checks are those of the frost-free cycle at the larger
+duty, not of a coil with frost on it. See
+<a class="reference internal" href="../concepts/scope-and-limits.html"><span class="doc">Scope and limits</span></a>.</p>
 </div>
 </section>
 <section id="default-compressor-efficiencies">
@@ -847,9 +867,9 @@ evaporating temperature. The model’s operating range (<code class="docutils li
 11) reaches outside it, and outside it the maps are followed as they are
 – nothing is held – with <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code> set on steady
 results. That is the case at every speed below 30 rev/s and above
-110 rev/s. Applied without calibration, the defaults run low against the
-catalogues of <a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a> (COP bias −5.9 % for the
-air-to-water units). With R32 the default 15 kW unit runs at pressure
+110 rev/s. Applied without calibration, the defaults come close to the
+air-to-water catalogues of <a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a> on average (COP bias
++1.2 %: low where the coil frosts, high in warm, humid air). With R32 the default 15 kW unit runs at pressure
 ratios 8.3 and 10.9 at A−7/W65 and A−15/W65 and has an uncontrolled
 discharge of 172 and 196 °C there; the
 discharge-temperature control holds <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> (150 °C) by lowering
@@ -1014,7 +1034,8 @@ default of the <code class="xref py py-class docutils literal notranslate"><span
 <code class="docutils literal notranslate"><span class="pre">defrost=False</span></code>). Below 0 °C it is relative to saturation over ice. The
 coil and the frost correction see the same air.</p>
 <p>The default 15 kW unit, 6 kW to a 45 °C tank at 2 °C and 84 %, with frost and
-defrost (the multipliers are the same for both coils, 0.922 and 0.948):</p>
+defrost (each coil frosts at its own evaporating temperature, so the
+multipliers differ: capacity 0.843 dry and 0.852 wet, power 0.919 and 0.928):</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -1030,32 +1051,32 @@ defrost (the multipliers are the same for both coils, 0.922 and 0.948):</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">[°C]</span></code></p></td>
-<td><p>−2.74</p></td>
-<td><p>−2.02</p></td>
+<td><p>−2.32</p></td>
+<td><p>−1.74</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dV_ou_a</span> <span class="pre">[m3/s]</span></code></p></td>
-<td><p>1.025</p></td>
-<td><p>0.889</p></td>
+<td><p>1.174</p></td>
+<td><p>1.020</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_ou_fan</span> <span class="pre">[W]</span></code></p></td>
-<td><p>59.3</p></td>
-<td><p>40.0</p></td>
+<td><p>109.9</p></td>
+<td><p>71.4</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code></p></td>
-<td><p>2,028</p></td>
-<td><p>1,976</p></td>
+<td><p>2,173</p></td>
+<td><p>2,083</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code></p></td>
-<td><p>2.958</p></td>
-<td><p>3.036</p></td>
+<td><p>2.761</p></td>
+<td><p>2.881</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Q_ou_sensible</span></code> / <code class="docutils literal notranslate"><span class="pre">Q_ou_latent</span> <span class="pre">[W]</span></code></p></td>
-<td><p>4,441 / 0</p></td>
-<td><p>3,351 / 1,115</p></td>
+<td><p>4,456 / 0</p></td>
+<td><p>3,443 / 1,033</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">w_ou_a_in</span></code> → <code class="docutils literal notranslate"><span class="pre">w_ou_a_out</span> <span class="pre">[g/kg]</span></code></p></td>
 <td><p>3.68 → 3.68</p></td>
-<td><p>3.68 → 3.33</p></td>
+<td><p>3.68 → 3.40</p></td>
 </tr>
 </tbody>
 </table>
@@ -1068,8 +1089,9 @@ of sublimation, the heat of vaporisation at the triple point plus the heat
 of fusion, 333.55 kJ/kg: 2 834 kJ/kg
 (<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.heat_exchanger.surface_latent_heat()</span></code>). The frost layer itself –
 its growth, its resistance, the defrost that melts it – is not in the coil
-equation; that is the frost correction’s (below), which multiplies the
-frost-free cycle of the wet coil as it multiplied that of the dry one.
+equation; that is the frost correction’s (above), which multiplies the
+frost-free cycle of the wet coil as it multiplied that of the dry one, at
+that cycle’s evaporating temperature.
 <code class="docutils literal notranslate"><span class="pre">m_dot_ou_condensate</span> <span class="pre">[kg/s]</span></code> is the water the frost-free coil takes out,
 scaled like every rate.</p></li>
 <li><p><strong>The surface is at the evaporating temperature.</strong> A real fin surface is
@@ -1454,7 +1476,7 @@ from <code class="docutils literal notranslate"><span class="pre">ess.SOC_init</
 </span><span data-line="11"><span class="c1"># as you would for ASHPB_STC_preheat.</span>
 </span></pre></div>
 </div>
-<figure class="align-center" id="id3">
+<figure class="align-center" id="id4">
 <a class="reference internal image-reference" href="../_images/pv_ess_energy_balance.svg"><img alt="Two-panel daily energy balance for the PV + ESS scenario. Panel (a) is the timeseries of PV generation, HP load, and grid import. Panel (b) is the stacked-bar daily ledger of where PV ended up and where HP load came from." src="../_images/pv_ess_energy_balance.svg" style="width: 100%;" />
 </a>
 <figcaption>
@@ -1463,7 +1485,7 @@ and default <code class="docutils literal notranslate"><span class="pre">Photovo
 Panel (b) makes the sizing tradeoff readable: shrinking the ESS
 column on the left would push more of the right-hand bar from
 “PV” to “Grid”. Generated by
-<code class="docutils literal notranslate"><span class="pre">scripts/visualization/pv_ess_energy_balance.py</span></code>.</span><a class="headerlink" href="#id3" title="Link to this image">¶</a></p>
+<code class="docutils literal notranslate"><span class="pre">scripts/visualization/pv_ess_energy_balance.py</span></code>.</span><a class="headerlink" href="#id4" title="Link to this image">¶</a></p>
 </figcaption>
 </figure>
 <dl class="py class">
@@ -1615,14 +1637,17 @@ delivers more than the request. Of the machines the speed floor offers
 one, whatever the tank temperature. Dynamic runs are not affected: there the
 tank thermostat switches the compressor, which runs at <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> for
 <code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code> of a step.</p>
-<p><strong>Frost and defrost.</strong> Below 5 degC outdoor the coil frosts and the unit
-stops heating from time to time to melt it. <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> and the
-cycle of a dynamic step then report the mean over frosting and defrost
-(<a class="reference internal" href="../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>, the EnergyPlus / DOE-2.1E adjustment, in full at and
-below 2 degC), as <code class="xref py py-class docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> does: the request is
-met by the mean, so the frost-free cycle is solved at the larger duty
-<code class="docutils literal notranslate"><span class="pre">(Q_ref_tank</span> <span class="pre">+</span> <span class="pre">Q_defrost)</span> <span class="pre">/</span> <span class="pre">frost_capacity_factor</span></code>, the compressor draws
-its power while it defrosts too, and a reverse-cycle defrost takes
+<p><strong>Frost and defrost.</strong> At and below 5 degC outdoor the coil frosts and the
+unit stops heating from time to time to melt it. <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> and
+the cycle of a dynamic step then report the mean over frosting and
+defrost (<a class="reference internal" href="../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>, the EnergyPlus / DOE-2.1E adjustment), as
+<code class="xref py py-class docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> does. The coil temperature of the
+correction is the evaporating temperature of the operating point: the
+outdoor-approach search evaluates it for every candidate, solves the
+candidate’s frost-free cycle at the larger duty
+<code class="docutils literal notranslate"><span class="pre">(Q_ref_tank</span> <span class="pre">+</span> <span class="pre">Q_defrost)</span> <span class="pre">/</span> <span class="pre">frost_capacity_factor</span></code> of its own frost and
+ranks the candidates by the mean (#280). The compressor draws its power
+while it defrosts too, and a reverse-cycle defrost takes
 <code class="docutils literal notranslate"><span class="pre">Q_defrost</span> <span class="pre">[W]</span></code> from the tank. A request the unit cannot meet under
 frost is delivered short (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>).
 <code class="docutils literal notranslate"><span class="pre">defrost=False</span></code> (or <code class="docutils literal notranslate"><span class="pre">None</span></code>) returns the frost-free steady state;
@@ -2220,11 +2245,13 @@ control held <code class="docutils literal notranslate"><span class="pre">T_dis_
 <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>); see <a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_envelope" title="tmhp.compressor_envelope"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_envelope</span></code></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&quot;defrost_fraction</span> <span class="pre">[-]&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;frost_capacity_factor</span> <span class="pre">[-]&quot;</span></code>,
 <code class="docutils literal notranslate"><span class="pre">&quot;frost_power_factor</span> <span class="pre">[-]&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;E_defrost</span> <span class="pre">[W]&quot;</span></code>,
-<code class="docutils literal notranslate"><span class="pre">&quot;Q_defrost</span> <span class="pre">[W]&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;RH_out</span> <span class="pre">[-]&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">&quot;Q_defrost</span> <span class="pre">[W]&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;RH_out</span> <span class="pre">[-]&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;T_frost_coil</span> <span class="pre">[°C]&quot;</span></code>,
 <code class="docutils literal notranslate"><span class="pre">&quot;Q_ref_tank_frost_free</span> <span class="pre">[W]&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;E_tot_frost_free</span> <span class="pre">[W]&quot;</span></code>
-— on every row. Below the frost model’s outdoor limit (5 degC;
-the correction grows to its full size at 2 degC) a running row
-is the mean over frosting and defrost (<a class="reference internal" href="../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>):
+— on every row. At and below the frost model’s outdoor limit
+(5 degC) a running row is the mean over frosting and defrost
+(<a class="reference internal" href="../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>), at the coil temperature
+<code class="docutils literal notranslate"><span class="pre">T_frost_coil</span> <span class="pre">[°C]</span></code> (the row’s own <code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">[°C]</span></code> by
+default; NaN on a row that does not run):
 <code class="docutils literal notranslate"><span class="pre">defrost_fraction</span> <span class="pre">[-]</span></code> is the share of the runtime spent
 defrosting, the two factors the multipliers of the frosted
 coil, <code class="docutils literal notranslate"><span class="pre">E_defrost</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_defrost</span> <span class="pre">[W]</span></code> the mean power

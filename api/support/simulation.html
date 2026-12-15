@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Per-step state, energy / exergy helpers, and the stdout summary tables emitted at the end of a dynamic run. Per-step dynamic context: Shared dynamic simulation context and control helpers. Provides..." />
 
-    <meta property="article:modified_time" content="2026-12-15T09:44:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-15T12:24:30+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -221,18 +221,20 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li><a class="reference internal" href="#module-tmhp.defrost">Frost and defrost of an outdoor coil</a><ul>
+<li><a class="reference internal" href="#the-coil-temperature">The coil temperature</a></li>
+<li><a class="reference internal" href="#searched-with-the-operating-point">Searched with the operating point</a></li>
+<li><a class="reference internal" href="#options">Options</a></li>
 <li><a class="reference internal" href="#the-wet-outdoor-coil-and-the-correction">The wet outdoor coil and the correction</a></li>
-<li><a class="reference internal" href="#the-load-on-the-coil">The load on the coil</a></li>
 <li><a class="reference internal" href="#id1">How a result row is averaged</a></li>
 <li><a class="reference internal" href="#tmhp.defrost.T_OUT_MAX_DEFROST_C"><code class="docutils literal notranslate"><span class="pre">T_OUT_MAX_DEFROST_C</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.FROST_TRANSITION_K"><code class="docutils literal notranslate"><span class="pre">FROST_TRANSITION_K</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.FROST_POINT_BAND_K"><code class="docutils literal notranslate"><span class="pre">FROST_POINT_BAND_K</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.defrost.LOAD_RATIO_ATOL"><code class="docutils literal notranslate"><span class="pre">LOAD_RATIO_ATOL</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.defrost.COIL_TEMPERATURES"><code class="docutils literal notranslate"><span class="pre">COIL_TEMPERATURES</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.RH_OUT_DEFAULT"><code class="docutils literal notranslate"><span class="pre">RH_OUT_DEFAULT</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.defrost.T_RATING_HEATING_C"><code class="docutils literal notranslate"><span class="pre">T_RATING_HEATING_C</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.DEFROST_FRACTION_KEY"><code class="docutils literal notranslate"><span class="pre">DEFROST_FRACTION_KEY</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.FROST_CAPACITY_FACTOR_KEY"><code class="docutils literal notranslate"><span class="pre">FROST_CAPACITY_FACTOR_KEY</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.FROST_POWER_FACTOR_KEY"><code class="docutils literal notranslate"><span class="pre">FROST_POWER_FACTOR_KEY</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.defrost.FROST_COIL_TEMPERATURE_KEY"><code class="docutils literal notranslate"><span class="pre">FROST_COIL_TEMPERATURE_KEY</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.DEFROST_POWER_KEY"><code class="docutils literal notranslate"><span class="pre">DEFROST_POWER_KEY</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.DEFROST_LOAD_KEY"><code class="docutils literal notranslate"><span class="pre">DEFROST_LOAD_KEY</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.RH_OUT_KEY"><code class="docutils literal notranslate"><span class="pre">RH_OUT_KEY</span></code></a></li>
@@ -240,13 +242,12 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.defrost.DefrostModel.T_out_max"><code class="docutils literal notranslate">T_out_max</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.DefrostModel.RH_out"><code class="docutils literal notranslate">RH_out</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.DefrostModel.transition_K"><code class="docutils literal notranslate">transition_K</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.defrost.DefrostModel.load_weighted"><code class="docutils literal notranslate">load_weighted</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.DefrostModel.frost_point_band_K"><code class="docutils literal notranslate">frost_point_band_K</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.defrost.DefrostModel.coil_temperature"><code class="docutils literal notranslate">coil_temperature</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.defrost.DefrostModel.load_weighted"><code class="docutils literal notranslate">load_weighted</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.DefrostModel.frost_share"><code class="docutils literal notranslate">frost_share()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.defrost.DefrostModel.coil_temperature_C"><code class="docutils literal notranslate">coil_temperature_C()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.DefrostModel.frost_state"><code class="docutils literal notranslate">frost_state()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.defrost.DefrostModel.frost_state_at_duty"><code class="docutils literal notranslate">frost_state_at_duty()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.defrost.DefrostModel.reference_capacity"><code class="docutils literal notranslate">reference_capacity()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.defrost.DefrostModel.load_ratio"><code class="docutils literal notranslate">load_ratio()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.DefrostModel.defrost_load"><code class="docutils literal notranslate">defrost_load()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.DefrostModel.gross_duty"><code class="docutils literal notranslate">gross_duty()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.DefrostModel.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
@@ -261,17 +262,26 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.defrost.FrostState.humidity_ratio_difference"><code class="docutils literal notranslate">humidity_ratio_difference</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.FrostState.RH_out"><code class="docutils literal notranslate">RH_out</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.FrostState.frost_share"><code class="docutils literal notranslate">frost_share</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.defrost.FrostState.frost_drive_ratio"><code class="docutils literal notranslate">frost_drive_ratio</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.defrost.FrostState.load_ratio"><code class="docutils literal notranslate">load_ratio</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.FrostState.frost_onset"><code class="docutils literal notranslate">frost_onset</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.FrostState.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#tmhp.defrost.FrostCondition"><code class="docutils literal notranslate"><span class="pre">FrostCondition</span></code></a><ul>
+<li><a class="reference internal" href="#tmhp.defrost.FrostCondition.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.defrost.FrostCondition.frosts"><code class="docutils literal notranslate">frosts</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.defrost.FrostCondition.no_frost"><code class="docutils literal notranslate">no_frost()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.defrost.FrostCondition.state"><code class="docutils literal notranslate">state()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.defrost.FrostCondition.kinks"><code class="docutils literal notranslate">kinks()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.defrost.FrostCondition.defrost_load"><code class="docutils literal notranslate">defrost_load()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.defrost.FrostCondition.gross_duty"><code class="docutils literal notranslate">gross_duty()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.defrost.FrostCondition.mean"><code class="docutils literal notranslate">mean()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#tmhp.defrost.NO_FROST"><code class="docutils literal notranslate"><span class="pre">NO_FROST</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.resolve_defrost"><code class="docutils literal notranslate"><span class="pre">resolve_defrost()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.frost_free_keys"><code class="docutils literal notranslate"><span class="pre">frost_free_keys()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.apply_defrost"><code class="docutils literal notranslate"><span class="pre">apply_defrost()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.defrost.steady_defrost"><code class="docutils literal notranslate"><span class="pre">steady_defrost()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.defrost.frosted_cycling"><code class="docutils literal notranslate"><span class="pre">frosted_cycling()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.saturation_humidity_ratio"><code class="docutils literal notranslate"><span class="pre">saturation_humidity_ratio()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.humidity_ratio"><code class="docutils literal notranslate"><span class="pre">humidity_ratio()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.outdoor_humidity"><code class="docutils literal notranslate"><span class="pre">outdoor_humidity()</span></code></a></li>
@@ -3897,10 +3907,10 @@ computes.</p>
 <p>The correction here is the one EnergyPlus applies to its DX heating coils
 (<code class="docutils literal notranslate"><span class="pre">Coil:Heating:DX:SingleSpeed</span></code>; Engineering Reference, “Frost Adjustment
 Factors” and “Defrost Operation”), which it takes from DOE-2.1E (Miller and
-Jaster 1985). For on-demand defrost:</p>
+Jaster 1985). For on-demand defrost, with the outdoor coil at <code class="docutils literal notranslate"><span class="pre">T_coil</span></code>:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
-\[ \begin{align}\begin{aligned}T_{coil} &amp;= 0.82\,T_{out} - 8.589 \qquad [^\circ C]\\\Delta\omega &amp;= \max\left(10^{-6},\;
+\[ \begin{align}\begin{aligned}\Delta\omega &amp;= \max\left(10^{-6},\;
     \omega_{out} - \omega_{sat}(T_{coil})\right)\\t_{frac} &amp;= \frac{1}{1 + 0.01446 / \Delta\omega}\\\text{heating capacity multiplier} &amp;= 0.875\,(1 - t_{frac})\\\text{input power multiplier} &amp;= 0.954\,(1 - t_{frac})\end{aligned}\end{align} \]</div>
 </div>
 <p>with no correction when the outdoor dry bulb is above the maximum temperature
@@ -3911,77 +3921,105 @@ runs, an extra heating load of</p>
 <div class="math notranslate nohighlight">
 \[Q_{defrost} = 0.01\,t_{frac}\,(7.222 - T_{out})\,Q_{rated} / 1.01667 .\]</div>
 </div>
-<p>Five things differ from EnergyPlus. The first three change the correction –
-the onset of frosting with the outdoor temperature and with the outdoor
-humidity, here, and the load on the coil, in the next section:</p>
+<section id="the-coil-temperature">
+<h3>The coil temperature<a class="headerlink" href="#the-coil-temperature" title="Link to this heading">¶</a></h3>
+<p>EnergyPlus estimates the coil temperature from the outdoor dry bulb alone,
+<code class="docutils literal notranslate"><span class="pre">T_coil</span> <span class="pre">=</span> <span class="pre">0.82</span> <span class="pre">T_out</span> <span class="pre">-</span> <span class="pre">8.589</span></code>: the coil of a unit running flat out. Here
+it is, by default, the evaporating (saturation) temperature <code class="docutils literal notranslate"><span class="pre">T_e</span></code> of the
+operating point the model solves (<code class="docutils literal notranslate"><span class="pre">DefrostModel(coil_temperature=</span>
+<span class="pre">&quot;evaporating&quot;)</span></code>, #280). <code class="docutils literal notranslate"><span class="pre">T_e</span></code> carries what the correlation cannot: the
+load on the coil (a unit at part load evaporates warmer and collects less
+frost), the outdoor fan’s airflow, the coil’s size and the wet coil’s latent
+heat. <code class="docutils literal notranslate"><span class="pre">coil_temperature=&quot;correlation&quot;</span></code> keeps the EnergyPlus estimate at
+every operating point.</p>
+<p>What that assumes, and what it is not:</p>
+<ul class="simple">
+<li><p><strong>The constants are not refitted.</strong> 0.01446, 0.875 and 0.954 were fitted
+with the correlation’s coil temperature; evaluating them at <code class="docutils literal notranslate"><span class="pre">T_e</span></code> is an
+extrapolation, not a calibrated model. Nothing here was adjusted to
+catalogue data.</p></li>
+<li><p><strong>``T_e`` is colder than the fin surface,</strong> by the refrigerant-side film
+and the fin’s own resistance, and the frost grows on the fin. Read at
+<code class="docutils literal notranslate"><span class="pre">T_e</span></code> the air is above saturation by more than at the fin, so the
+correction sees more frost than the surface collects. The default units
+evaporate warmer than the correlation’s coil all the same, by 3 to 5 K at
+2 degC: at 2 degC and 84 % relative humidity the COP multiplier is 0.917
+for a coil at or above the frost point of the air (-0.4 degC), 0.887 at
+-2 degC and 0.823 at the correlation’s -6.9 degC.</p></li>
+</ul>
+</section>
+<section id="searched-with-the-operating-point">
+<h3>Searched with the operating point<a class="headerlink" href="#searched-with-the-operating-point" title="Link to this heading">¶</a></h3>
+<p>The models do not fix a frost state before they solve the cycle. Their
+operating-point searches (the outdoor approach of the air-to-water boiler,
+the approach pair of the air-to-air unit, and the speed ceiling and floor of
+both) evaluate the correction for every candidate they try, at that
+candidate’s <code class="docutils literal notranslate"><span class="pre">T_e</span></code> (<a class="reference internal" href="#tmhp.defrost.FrostCondition" title="tmhp.defrost.FrostCondition"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrostCondition</span></code></a>): a request <code class="docutils literal notranslate"><span class="pre">Q</span></code> is met by the
+mean over frosting and defrost, so the candidate’s frost-free cycle is solved
+at the duty <code class="docutils literal notranslate"><span class="pre">(Q</span> <span class="pre">+</span> <span class="pre">Q_defrost)</span> <span class="pre">/</span> <span class="pre">capacity</span> <span class="pre">multiplier</span></code> of its own frost, and
+candidates are ranked by the mean – the electrical input of that mean per
+unit of the heat it delivers. A warmer coil collects less frost and costs
+more fan power or a larger coil approach; the search weighs one against the
+other. There is no fixed point to iterate: each candidate’s frost follows
+from its own evaporating temperature. A unit cycling on its speed floor
+frosts at the evaporating temperature of the running floor machine
+(<a class="reference internal" href="#tmhp.defrost.frosted_cycling" title="tmhp.defrost.frosted_cycling"><code class="xref py py-func docutils literal notranslate"><span class="pre">frosted_cycling()</span></code></a>), and a unit held at its ceiling at that of the
+ceiling machine.</p>
+<p>The correction is continuous in <code class="docutils literal notranslate"><span class="pre">T_e</span></code>, so the objective of a search has no
+step: through the frost point of the air, where <span class="math notranslate nohighlight">\(\Delta\omega\)</span>
+reaches its floor and only the fixed losses (<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">0.875</span></code>,
+<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">0.954</span></code>) remain, and through 0 degC. EnergyPlus corrects only a coil
+below 0 degC; at the evaporating temperature that would be a cliff in the
+objective at <code class="docutils literal notranslate"><span class="pre">T_e</span> <span class="pre">=</span> <span class="pre">0</span></code>, so with the evaporating temperature and no
+frost-point band the correction goes on above 0 degC, on the floor of
+<span class="math notranslate nohighlight">\(\Delta\omega\)</span>. Its slope changes at the frost point and at the
+triple point of water, where the saturation humidity ratio switches from ice
+to water (<a class="reference internal" href="#tmhp.defrost.FrostCondition.kinks" title="tmhp.defrost.FrostCondition.kinks"><code class="xref py py-meth docutils literal notranslate"><span class="pre">FrostCondition.kinks()</span></code></a>; the searches evaluate those points
+too).</p>
+</section>
+<section id="options">
+<h3>Options<a class="headerlink" href="#options" title="Link to this heading">¶</a></h3>
+<p>The defaults are EnergyPlus’ rules at the evaporating temperature. Two
+options of earlier releases remain:</p>
 <ul>
-<li><p><strong>Onset.</strong> In EnergyPlus the correction is a switch at the maximum outdoor
-temperature for defrost operation: at 5.0 degC and the default humidity the
-capacity multiplier is 0.771, at 5.1 degC it is 1, and the system COP of a
-unit steps by a quarter across a tenth of a kelvin. That limit is a setting
-of the defrost controller, not a temperature at which a coil frosts over:
-the coil-temperature correlation is at -4.5 degC there, and it puts a
-0 degC coil at 10.5 degC outdoor. A coil does not frost all at once
-either. Near the onset its surface is close to freezing, so frost forms on
-part of it and for part of the time, and what a rating measures falls off
-gradually. Here the limit keeps its EnergyPlus meaning – no frost above
-<code class="docutils literal notranslate"><span class="pre">T_out_max</span></code> (5 degC) – and the correction grows from nothing there to
-its full size <code class="docutils literal notranslate"><span class="pre">transition_K</span></code> (3 K) below, at 2 degC: the frosting rating
-condition of EN 14511 (A2: 2 degC dry bulb, 1 degC wet bulb), which is
-also where the default humidity comes from. In between it applies to the
-share <code class="docutils literal notranslate"><span class="pre">w</span></code> of the runtime that rises linearly from zero to one:</p>
+<li><p><strong>Onset with the outdoor temperature</strong> (<code class="docutils literal notranslate"><span class="pre">transition_K</span></code>, default 0). In
+EnergyPlus the correction is a switch at <code class="docutils literal notranslate"><span class="pre">T_out_max</span></code>: with the
+correlation’s coil at 5.0 degC and the default humidity the capacity
+multiplier is 0.771, at 5.1 degC it is 1. <code class="docutils literal notranslate"><span class="pre">transition_K</span></code> spreads the
+switch over a ramp below <code class="docutils literal notranslate"><span class="pre">T_out_max</span></code>, over which the correction applies to
+the share <code class="docutils literal notranslate"><span class="pre">w</span></code> of the runtime rising linearly from zero to one (the mean of
+a unit that frosts for that share and runs frost-free for the rest):</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[ \begin{align}\begin{aligned}t_{frac} &amp;\leftarrow w\,t_{frac}\\\text{capacity multiplier} &amp;= 1 - w\,\left(1 - 0.875\,(1 - t_{frac})\right)\\\text{power multiplier} &amp;= 1 - w\,\left(1 - 0.954\,(1 - t_{frac})\right)\end{aligned}\end{align} \]</div>
 </div>
-<p>– the mean of a unit that frosts for the share <code class="docutils literal notranslate"><span class="pre">w</span></code> of its runtime and
-runs frost-free for the rest. Above 5 degC nothing differs from
-EnergyPlus, nor at and below 2 degC at the rated load in air whose frost
-point is the band of the next item above the coil or more (at 2 degC and
-50 % relative humidity it is not: the COP multiplier is 0.983 here and
-0.912 in EnergyPlus); <code class="docutils literal notranslate"><span class="pre">transition_K=0</span></code> restores the switch.</p>
+<p>3 K (<a class="reference internal" href="#tmhp.defrost.FROST_TRANSITION_K" title="tmhp.defrost.FROST_TRANSITION_K"><code class="xref py py-data docutils literal notranslate"><span class="pre">FROST_TRANSITION_K</span></code></a>) was the default before #280.</p>
 </li>
-<li><p><strong>Air too dry to frost the coil.</strong> The factors 0.875 and 0.954 are what a
-coil loses, on average, between two defrosts: the frost that builds up on
-it. EnergyPlus applies them wherever the outdoor temperature is below the
-limit – also to air that cannot deposit on the coil, where
-<span class="math notranslate nohighlight">\(\Delta\omega\)</span> sits on its floor of 1e-6: at -5 degC and 50 %
-relative humidity the defrost time is 0.01 % of the runtime and the COP is
-still multiplied by 0.917. The rating conditions the factors describe are
-humid (EN 14511: wet bulb 1 K below the dry bulb, 84 % at 2 degC and 75 %
-at -7 degC); a cold dry winter is not, and there the fixed losses add 8 to
-9 % to the electricity of every sub-zero hour. A coil warmer than the frost
-point of the air collects no frost, so here the correction ends there: with
-the coil of the correlation at <code class="docutils literal notranslate"><span class="pre">T_coil</span></code>, the frost point of the air at
-<code class="docutils literal notranslate"><span class="pre">T_fp</span></code> and <span class="math notranslate nohighlight">\(\Delta\omega = \omega_{out} - \omega_{sat}(T_{coil})\)</span>
-(positive exactly when <code class="docutils literal notranslate"><span class="pre">T_fp</span></code> is above <code class="docutils literal notranslate"><span class="pre">T_coil</span></code>),</p>
+<li><p><strong>Air too dry to frost the coil</strong> (<code class="docutils literal notranslate"><span class="pre">frost_point_band_K</span></code>, default None).
+The factors 0.875 and 0.954 are what a coil loses, on average, between two
+defrosts: the frost that builds up on it. EnergyPlus applies them
+wherever the outdoor temperature is below the limit – also to air that
+cannot deposit on the coil, where <span class="math notranslate nohighlight">\(\Delta\omega\)</span> sits on its floor
+of 1e-6: at -5 degC and 50 % relative humidity the defrost time is 0.01 %
+of the runtime and the COP is still multiplied by 0.917. With a band, a
+coil warmer than the frost point of the air <code class="docutils literal notranslate"><span class="pre">T_fp</span></code> is not corrected, and
+the fixed losses grow linearly in the frost point to their full size
+<code class="docutils literal notranslate"><span class="pre">frost_point_band_K</span></code> above the coil:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[ \begin{align}\begin{aligned}s &amp;= \min\left(1,\;
     \frac{\max(0,\, T_{fp} - T_{coil})}{\min(\Delta T_{band},\, -T_{coil})}\right)\\t_{frac} &amp;= \frac{\max(0, \Delta\omega)}{\max(0, \Delta\omega) + 0.01446}\\\text{capacity multiplier} &amp;= (1 - 0.125\,s)(1 - t_{frac}), \qquad
 \text{power multiplier} = (1 - 0.046\,s)(1 - t_{frac})\end{aligned}\end{align} \]</div>
 </div>
-<p>– no correction when the frost point of the air is at or below the coil
-temperature (<span class="math notranslate nohighlight">\(\Delta\omega \le 0\)</span>), the fixed losses in full when
-it is <code class="docutils literal notranslate"><span class="pre">frost_point_band_K</span></code> (3 K) or more above it, and linearly in the
-frost point in between: a coil is not at one temperature, so near the
-onset part of it frosts. No measurement fixes the width of that band. 3 K
-is the width this module already uses for the onset with the outdoor
-temperature, and it leaves the rating conditions that give a wet bulb at
-the full correction (EN 14511 A2 and A-7, AHRI 210/240 H2, and the default
-84 % down to -20 degC), so wherever the air is as humid as a test room the
-result is EnergyPlus unchanged. The band ends at 0 degC whatever its
-width (the denominator above: <code class="docutils literal notranslate"><span class="pre">T_coil</span></code> is below 0 degC): air with a dew
-point at or above freezing leaves all the frost a coil can take. Only the
-frost point of the air itself enters, so the share is defined wherever
-the air state is, at any pressure. A coil at or above 0 degC is not
-corrected, as in EnergyPlus; with the default limit of 5 degC the coil of
-the correlation is at -4.5 degC or colder and never reaches that step,
-which a higher <code class="docutils literal notranslate"><span class="pre">T_out_max</span></code> or a given <code class="docutils literal notranslate"><span class="pre">T_coil_C</span></code> near 0 degC does. <code class="docutils literal notranslate"><span class="pre">frost_point_band_K=0</span></code> switches the fixed losses at the frost
-point; <code class="docutils literal notranslate"><span class="pre">None</span></code> is EnergyPlus (the fixed losses whatever the deposition).</p>
+<p>No measurement fixes the width; 3 K (<a class="reference internal" href="#tmhp.defrost.FROST_POINT_BAND_K" title="tmhp.defrost.FROST_POINT_BAND_K"><code class="xref py py-data docutils literal notranslate"><span class="pre">FROST_POINT_BAND_K</span></code></a>) was the
+default before #280. The band ends at 0 degC whatever its width, and a coil
+at or above 0 degC is not corrected, as in EnergyPlus – at the evaporating
+temperature that is a step in the objective of the search where <code class="docutils literal notranslate"><span class="pre">T_e</span></code>
+crosses 0 degC with air whose frost point is above it, which the default
+does not have.</p>
 </li>
 </ul>
-<p>The other two are there so that no input is added:</p>
+<p>Two more things differ from EnergyPlus, so that no input is added:</p>
 <ul class="simple">
 <li><p><strong>Defrost power.</strong> EnergyPlus asks for a curve of defrost power per unit of
 rated capacity. Here the compressor is taken to draw, while it defrosts,
@@ -3990,12 +4028,14 @@ the power it draws while it heats: <code class="docutils literal notranslate"><s
 an optional input; without it the relative humidity is 84 %, the value of
 the EN 14511 rating condition A2 (dry bulb 2 degC, wet bulb 1 degC).</p></li>
 </ul>
-<p>The coil temperature is the correlation above, not the evaporating temperature
-a cycle model solves: the constants 0.01446, 0.875 and 0.954 were fitted with
-that estimate, and the solved saturation temperature is a different quantity
-(colder than the fin surface, and dependent on load). A caller that wants its
-own coil temperature passes <code class="docutils literal notranslate"><span class="pre">T_coil_C</span></code>; the physical condition that the coil
-be below 0 degC is checked either way.</p>
+<p>The load weighting of earlier releases is gone (#280). It scaled the frost
+drive and the fixed losses with the load ratio of the coil (a share
+<code class="docutils literal notranslate"><span class="pre">phi(r)</span></code> of the rated-load correction) and solved the load ratio and the
+correction together; the evaporating temperature carries the load on the
+coil without it. <code class="docutils literal notranslate"><span class="pre">DefrostModel(load_weighted=...)</span></code> raises <code class="docutils literal notranslate"><span class="pre">TypeError</span></code>;
+<code class="docutils literal notranslate"><span class="pre">DefrostModel(coil_temperature=&quot;correlation&quot;,</span> <span class="pre">transition_K=3.0,</span>
+<span class="pre">frost_point_band_K=3.0)</span></code> is the former <code class="docutils literal notranslate"><span class="pre">load_weighted=False</span></code>.</p>
+</section>
 <section id="the-wet-outdoor-coil-and-the-correction">
 <h3>The wet outdoor coil and the correction<a class="headerlink" href="#the-wet-outdoor-coil-and-the-correction" title="Link to this heading">¶</a></h3>
 <p>The air-source models solve their outdoor coil (the evaporator in heating) as
@@ -4017,83 +4057,12 @@ every frosting point still below its catalogue value with the wet coil
 (COP bias at A2 -12.0 % dry, -6.7 % wet; -2.3 % wet with the #280
 approximation). Counting the latent heat twice would have put the frosting
 points above the catalogue and made the A2/A7 ratio worse (-14.3 % against
--9.3 %); neither is seen. The check is limited to two manufacturers. The
-correction’s own coil temperature (<code class="docutils literal notranslate"><span class="pre">T_coil</span></code>, below) stays the correlation
-it was fitted with, not the evaporating temperature of the cycle.</p>
-</section>
-<section id="the-load-on-the-coil">
-<h3>The load on the coil<a class="headerlink" href="#the-load-on-the-coil" title="Link to this heading">¶</a></h3>
-<p>The EnergyPlus correction is a function of the outdoor temperature and
-humidity alone: a unit at a third of its load is corrected like one flat out.
-Its coil-temperature correlation <code class="docutils literal notranslate"><span class="pre">0.82</span> <span class="pre">T_out</span> <span class="pre">-</span> <span class="pre">8.589</span></code> is that of a unit
-running flat out. The difference between the air and the coil surface is what
-drives the heat into the coil, so at a load ratio <code class="docutils literal notranslate"><span class="pre">r</span></code> it is taken <code class="docutils literal notranslate"><span class="pre">r</span></code>
-times as large: <code class="docutils literal notranslate"><span class="pre">T_coil</span> <span class="pre">=</span> <span class="pre">T_out</span> <span class="pre">-</span> <span class="pre">r</span> <span class="pre">(0.18</span> <span class="pre">T_out</span> <span class="pre">+</span> <span class="pre">8.589)</span></code>. A lightly loaded
-coil is warmer and takes less water out of the air. This is on by default
-(<code class="docutils literal notranslate"><span class="pre">DefrostModel.load_weighted</span></code>); <code class="docutils literal notranslate"><span class="pre">load_weighted=False</span></code> is EnergyPlus at
-every load. No constant is added.</p>
-<p><em>The load ratio.</em> The difference of the correlation itself shrinks with the
-outdoor temperature (10.1 K at 8.3 degC, 5.9 K at -15 degC): it carries the
-capacity decline of the unit it describes. <code class="docutils literal notranslate"><span class="pre">r</span></code> is therefore the frost-free
-duty over what that unit delivers at the same outdoor temperature,
-<code class="docutils literal notranslate"><span class="pre">Q_rated</span> <span class="pre">(0.18</span> <span class="pre">T_out</span> <span class="pre">+</span> <span class="pre">8.589)</span> <span class="pre">/</span> <span class="pre">(0.18</span> <span class="pre">*</span> <span class="pre">7</span> <span class="pre">+</span> <span class="pre">8.589)</span></code> with the nameplate
-<code class="docutils literal notranslate"><span class="pre">Q_rated</span></code> declared at 7 degC (EN 14511 A7, ISO 5151 H1), and at most 1
-(<a class="reference internal" href="#tmhp.defrost.DefrostModel.reference_capacity" title="tmhp.defrost.DefrostModel.reference_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">DefrostModel.reference_capacity()</span></code></a>, <a class="reference internal" href="#tmhp.defrost.DefrostModel.load_ratio" title="tmhp.defrost.DefrostModel.load_ratio"><code class="xref py py-meth docutils literal notranslate"><span class="pre">DefrostModel.load_ratio()</span></code></a>). In
-other words the coil sits <code class="docutils literal notranslate"><span class="pre">(duty</span> <span class="pre">/</span> <span class="pre">Q_rated)</span> <span class="pre">*</span> <span class="pre">9.85</span> <span class="pre">K</span></code> below the air, never
-more than the correlation says. Against the nameplate alone, a unit delivering
-0.6 of it at -15 degC because that is its capacity there would be read as
-part-loaded. The ratio depends on the correction it gives (the duty is the
-request over the capacity multiplier), so the two are solved together
-(<a class="reference internal" href="#tmhp.defrost.DefrostModel.frost_state_at_duty" title="tmhp.defrost.DefrostModel.frost_state_at_duty"><code class="xref py py-meth docutils literal notranslate"><span class="pre">DefrostModel.frost_state_at_duty()</span></code></a>); a unit cycling on its speed floor
-is loaded by what the running machine delivers, and so is one held at its
-capacity ceiling: the frost of a request the unit cannot meet is that of the
-ceiling duty, not of the request (the models keep the request’s state where
-the ceiling’s would deliver more than was asked, which takes a frost-point
-band of zero or none).</p>
-<p><em>The frost drive.</em> The humidity ratio the air can leave on the coil as frost
-– what it holds, up to saturation at 0 degC, less saturation at the coil
-temperature (a coil at or above 0 degC counts as 0 degC: it collects water,
-not frost) – is a share <code class="docutils literal notranslate"><span class="pre">phi(r)</span></code> of the rated-load drive. The rated-load
-<span class="math notranslate nohighlight">\(\Delta\omega\)</span> and the two fixed losses (<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">0.875</span></code>,
-<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">0.954</span></code>) are multiplied by it:</p>
-<div class="math-wrapper docutils container">
-<div class="math notranslate nohighlight">
-\[ \begin{align}\begin{aligned}\Delta\omega(r) &amp;= \varphi(r)\,\Delta\omega(1), \qquad
-t_{frac} = \frac{1}{1 + 0.01446 / \Delta\omega(r)}\\\text{capacity multiplier} &amp;= \left(1 - 0.125\,\varphi\right)(1 - t_{frac}), \qquad
-\text{power multiplier} = \left(1 - 0.046\,\varphi\right)(1 - t_{frac})\end{aligned}\end{align} \]</div>
-</div>
-<p>At <code class="docutils literal notranslate"><span class="pre">r</span> <span class="pre">=</span> <span class="pre">1</span></code>, <code class="docutils literal notranslate"><span class="pre">phi</span> <span class="pre">=</span> <span class="pre">1</span></code> and the result is the rated-load correction
-unchanged at every outdoor state; it goes to no correction continuously as
-the load falls and the coil rises to the air’s frost point.</p>
-<p><em>Air too dry to frost the rated-load coil.</em> The fixed losses carry the onset
-share <code class="docutils literal notranslate"><span class="pre">s</span></code> of the rated-load coil as well as <code class="docutils literal notranslate"><span class="pre">phi</span></code>: <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">0.125</span> <span class="pre">s</span> <span class="pre">phi</span></code>
-and <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">0.046</span> <span class="pre">s</span> <span class="pre">phi</span></code>. Where the air cannot deposit even on the rated-load
-coil (at 60 % relative humidity below -18.4 degC, at 84 % below -39.1 degC)
-there is no correction at any load, and the approach to it is continuous in
-the outdoor state and in the load. A part-loaded coil at or above the frost
-point of the air is not corrected either: the drive of the load term is cut
-at zero, not at the EnergyPlus floor. Without the frost-point band
-(<code class="docutils literal notranslate"><span class="pre">frost_point_band_K=None</span></code>) that floor shows through: there is no drive in
-dry air for the load to scale, the fixed losses stay at every load, and at
-half load and 60 % humidity the COP multiplier falls from 0.997 at -15 degC
-to 0.917 at -18.4 degC – more correction in drier, colder air. A band of
-zero, or one much narrower than the default, keeps one thing of that form:
-where the air can barely frost the rated-load coil the fixed losses switch
-between none and all over a small range of load, so the load a request
-resolves to can step from a part-loaded coil to the rated-load one. The form
-without the band steps too, though not at the same requests; only
-<code class="docutils literal notranslate"><span class="pre">frost_point_band_K=None</span></code> reproduces it request for request. At one
-atmosphere the default band has no such step.</p>
-<p><em>What it assumes.</em> The air flow over the coil does not follow the load. A
-unit that slows its outdoor fan with the compressor has a colder coil than
-this, so the part-load frost here is a lower bound.</p>
+-9.3 %); neither is seen. The check is limited to two manufacturers.</p>
 </section>
 <section id="id1">
 <h3>How a result row is averaged<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h3>
-<p>A request <code class="docutils literal notranslate"><span class="pre">Q</span></code> has to be met by the mean over frosting and defrost, so the
-frost-free cycle is solved at the larger duty
-<code class="docutils literal notranslate"><span class="pre">(Q</span> <span class="pre">+</span> <span class="pre">Q_defrost)</span> <span class="pre">/</span> <span class="pre">capacity</span> <span class="pre">multiplier</span></code>. <a class="reference internal" href="#tmhp.defrost.apply_defrost" title="tmhp.defrost.apply_defrost"><code class="xref py py-func docutils literal notranslate"><span class="pre">apply_defrost()</span></code></a> then turns
-that frost-free row into the mean:</p>
+<p><a class="reference internal" href="#tmhp.defrost.apply_defrost" title="tmhp.defrost.apply_defrost"><code class="xref py py-func docutils literal notranslate"><span class="pre">apply_defrost()</span></code></a> turns the frost-free row of the chosen candidate into
+the mean over frosting and defrost:</p>
 <ul class="simple">
 <li><p>heat and flow rates are multiplied by <code class="docutils literal notranslate"><span class="pre">heat_factor</span></code> (delivered heat over
 frost-free heat), so the delivered heat is the request and the refrigerant
@@ -4103,10 +4072,9 @@ indoor fan) is averaged with it;</p></li>
 then defrosting) and outdoor-fan power by the power multiplier;</p></li>
 <li><p>temperatures, pressures, speed and efficiencies keep the frost-free values.</p></li>
 </ul>
-<p>The air-to-air model does this inside its <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>; a boiler’s
-<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> is decorated with <a class="reference internal" href="#tmhp.defrost.steady_defrost" title="tmhp.defrost.steady_defrost"><code class="xref py py-func docutils literal notranslate"><span class="pre">steady_defrost()</span></code></a>, which solves the
-frost-free row through the model’s own part-load and envelope handling and
-hands it to the model for averaging. For a boiler the heat a reverse-cycle
+<p>The row records the coil temperature the correction was evaluated at as
+<code class="docutils literal notranslate"><span class="pre">T_frost_coil</span> <span class="pre">[°C]</span></code> (<a class="reference internal" href="#tmhp.defrost.FROST_COIL_TEMPERATURE_KEY" title="tmhp.defrost.FROST_COIL_TEMPERATURE_KEY"><code class="xref py py-data docutils literal notranslate"><span class="pre">FROST_COIL_TEMPERATURE_KEY</span></code></a>): the row’s own
+<code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">[°C]</span></code> by default. For a boiler the heat a reverse-cycle
 defrost takes comes out of the water it heats.</p>
 </section>
 <dl class="py data">
@@ -4118,29 +4086,28 @@ defrost takes comes out of the water it heats.</p>
 <dl class="py data">
 <dt class="sig sig-object py" id="tmhp.defrost.FROST_TRANSITION_K">
 <span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">FROST_TRANSITION_K</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3.0</span></span><a class="headerlink" href="#tmhp.defrost.FROST_TRANSITION_K" title="Link to this definition">¶</a></dt>
-<dd><p>Width of the outdoor-temperature band below <code class="docutils literal notranslate"><span class="pre">T_out_max</span></code> over which the frost
-correction grows to its full size [K]: from the EnergyPlus limit (5 degC, no
-frost above) to the frosting rating condition of EN 14511 (A2, 2 degC dry bulb).</p>
+<dd><p>Width of the optional outdoor-temperature ramp below <code class="docutils literal notranslate"><span class="pre">T_out_max</span></code> over which
+the frost correction grows to its full size [K] (<code class="docutils literal notranslate"><span class="pre">DefrostModel(transition_K=...)</span></code>):
+from the EnergyPlus limit (5 degC) to the frosting rating condition of EN 14511
+(A2, 2 degC dry bulb). The default since #280 is no ramp (0, the EnergyPlus switch).</p>
 </dd></dl>
 
 <dl class="py data">
 <dt class="sig sig-object py" id="tmhp.defrost.FROST_POINT_BAND_K">
 <span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">FROST_POINT_BAND_K</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3.0</span></span><a class="headerlink" href="#tmhp.defrost.FROST_POINT_BAND_K" title="Link to this definition">¶</a></dt>
-<dd><p>Width of the band of frost points above the coil temperature over which the
-fixed frosted-coil losses grow to their full size [K]. No measurement fixes
-it: it is the width of the temperature onset above (<a class="reference internal" href="#tmhp.defrost.FROST_TRANSITION_K" title="tmhp.defrost.FROST_TRANSITION_K"><code class="xref py py-data docutils literal notranslate"><span class="pre">FROST_TRANSITION_K</span></code></a>),
-and it keeps the rating conditions that give a wet bulb (EN 14511 A2, A-7;
-AHRI 210/240 H2) and the default humidity down to -20 degC at the full
-correction. See “Air too dry to frost the coil” in the module docstring.</p>
+<dd><p>Width of the optional band of frost points above the coil temperature over
+which the fixed frosted-coil losses grow to their full size [K]
+(<code class="docutils literal notranslate"><span class="pre">DefrostModel(frost_point_band_K=...)</span></code>; the default since #280 is no band,
+<code class="docutils literal notranslate"><span class="pre">None</span></code>: the EnergyPlus rule). No measurement fixes it: it is the width of the
+temperature ramp above (<a class="reference internal" href="#tmhp.defrost.FROST_TRANSITION_K" title="tmhp.defrost.FROST_TRANSITION_K"><code class="xref py py-data docutils literal notranslate"><span class="pre">FROST_TRANSITION_K</span></code></a>). See “Options” in the
+module docstring.</p>
 </dd></dl>
 
 <dl class="py data">
-<dt class="sig sig-object py" id="tmhp.defrost.LOAD_RATIO_ATOL">
-<span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">LOAD_RATIO_ATOL</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1e-09</span></span><a class="headerlink" href="#tmhp.defrost.LOAD_RATIO_ATOL" title="Link to this definition">¶</a></dt>
-<dd><p>Two load ratios closer than this are the same load [-]. Not a physical
-constant: <a class="reference internal" href="#tmhp.defrost.DefrostModel.frost_state_at_duty" title="tmhp.defrost.DefrostModel.frost_state_at_duty"><code class="xref py py-meth docutils literal notranslate"><span class="pre">DefrostModel.frost_state_at_duty()</span></code></a> finds its ratio to
-1e-12, and a duty read back from a solved row differs from the one asked
-for in its last digits.</p>
+<dt class="sig sig-object py" id="tmhp.defrost.COIL_TEMPERATURES">
+<span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">COIL_TEMPERATURES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('evaporating',</span> <span class="pre">'correlation')</span></span><a class="headerlink" href="#tmhp.defrost.COIL_TEMPERATURES" title="Link to this definition">¶</a></dt>
+<dd><p>Coil temperatures the correction can be evaluated at (<code class="docutils literal notranslate"><span class="pre">DefrostModel.coil_temperature</span></code>):
+the evaporating temperature of the operating point, or the EnergyPlus correlation.</p>
 </dd></dl>
 
 <dl class="py data">
@@ -4152,15 +4119,6 @@ for in its last digits.</p>
 <dd class="field-odd"><p>Outdoor relative humidity used when none is given [-]</p>
 </dd>
 </dl>
-</dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="tmhp.defrost.T_RATING_HEATING_C">
-<span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">T_RATING_HEATING_C</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">7.0</span></span><a class="headerlink" href="#tmhp.defrost.T_RATING_HEATING_C" title="Link to this definition">¶</a></dt>
-<dd><p>Outdoor dry bulb at which a nameplate heating capacity is declared [degC]:
-the standard rating condition of EN 14511 (A7) and ISO 5151 (H1, 7 degC dry
-bulb / 6 degC wet bulb). The load ratio of <code class="docutils literal notranslate"><span class="pre">load_weighted</span></code> refers the
-nameplate to it (<a class="reference internal" href="#tmhp.defrost.DefrostModel.reference_capacity" title="tmhp.defrost.DefrostModel.reference_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">DefrostModel.reference_capacity()</span></code></a>).</p>
 </dd></dl>
 
 <dl class="py data">
@@ -4179,6 +4137,19 @@ nameplate to it (<a class="reference internal" href="#tmhp.defrost.DefrostModel.
 <dt class="sig sig-object py" id="tmhp.defrost.FROST_POWER_FACTOR_KEY">
 <span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">FROST_POWER_FACTOR_KEY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'frost_power_factor</span> <span class="pre">[-]'</span></span><a class="headerlink" href="#tmhp.defrost.FROST_POWER_FACTOR_KEY" title="Link to this definition">¶</a></dt>
 <dd><p>Input power multiplier of the frosted coil, defrost time included [-].</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.defrost.FROST_COIL_TEMPERATURE_KEY">
+<span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">FROST_COIL_TEMPERATURE_KEY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'T_frost_coil</span> <span class="pre">[°C]'</span></span><a class="headerlink" href="#tmhp.defrost.FROST_COIL_TEMPERATURE_KEY" title="Link to this definition">¶</a></dt>
+<dd><p>the
+evaporating temperature of the row (<code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">[°C]</span></code>) by default; NaN
+on a row the correction was not evaluated for (off, failed, cooling, no frost model).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Outdoor coil temperature the frost correction was evaluated at [degC]</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py data">
@@ -4201,7 +4172,7 @@ nameplate to it (<a class="reference internal" href="#tmhp.defrost.DefrostModel.
 
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.defrost.DefrostModel">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">DefrostModel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_out_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">RH_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.84</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">transition_K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">load_weighted</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost_point_band_K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#DefrostModel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.DefrostModel" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">DefrostModel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_out_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">RH_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.84</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">transition_K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost_point_band_K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">coil_temperature</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'evaporating'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">load_weighted</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;removed&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#DefrostModel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.DefrostModel" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>EnergyPlus / DOE-2.1E frost adjustment with on-demand reverse-cycle defrost.</p>
 <dl class="field-list simple">
@@ -4209,26 +4180,32 @@ nameplate to it (<a class="reference internal" href="#tmhp.defrost.DefrostModel.
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>T_out_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Outdoor dry-bulb temperature above which the coil does not frost [degC].</p></li>
 <li><p><strong>RH_out</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Outdoor relative humidity (0-1) used when a call does not give one.</p></li>
-<li><p><strong>transition_K</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Width of the band below <code class="docutils literal notranslate"><span class="pre">T_out_max</span></code> over which the correction grows
+<li><p><strong>transition_K</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Width of a ramp below <code class="docutils literal notranslate"><span class="pre">T_out_max</span></code> over which the correction grows
 linearly from nothing to its full size [K]; in full at and below
-<code class="docutils literal notranslate"><span class="pre">T_out_max</span> <span class="pre">-</span> <span class="pre">transition_K</span></code>. <code class="docutils literal notranslate"><span class="pre">0</span></code> is the EnergyPlus switch at
-<code class="docutils literal notranslate"><span class="pre">T_out_max</span></code>.</p></li>
-<li><p><strong>load_weighted</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>) – Estimate the coil temperature at the load ratio of the request
-instead of at the rated load, and scale the deposition and the fixed
-frosted losses with the frost drive that is left
-(<code class="docutils literal notranslate"><span class="pre">frost_state_at_duty</span></code>; “The load on the coil” in the module
-docstring). The ratio is the frost-free duty over the capacity the
-correlation’s unit has at that outdoor temperature
-(<code class="docutils literal notranslate"><span class="pre">reference_capacity</span></code>); at a ratio of one the result is the
-rated-load correction unchanged. On by default; <code class="docutils literal notranslate"><span class="pre">False</span></code> is the
-rated-load correction at every load.</p></li>
-<li><p><strong>frost_point_band_K</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>) – Width of the band of frost points above the coil temperature over
-which the fixed frosted-coil losses (<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">0.875</span></code>, <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">0.954</span></code>)
-grow from nothing to their full size [K]. Air whose frost point is at
-or below the coil of the correlation is not corrected at all. The
-band ends at 0 degC, so any finite width is valid. <code class="docutils literal notranslate"><span class="pre">0</span></code> switches
-the fixed losses at the frost point; <code class="docutils literal notranslate"><span class="pre">None</span></code> is EnergyPlus: the
-fixed losses apply whatever the air can deposit.</p></li>
+<code class="docutils literal notranslate"><span class="pre">T_out_max</span> <span class="pre">-</span> <span class="pre">transition_K</span></code>. <code class="docutils literal notranslate"><span class="pre">0</span></code>, the default, is the EnergyPlus
+switch at <code class="docutils literal notranslate"><span class="pre">T_out_max</span></code> (<a class="reference internal" href="#tmhp.defrost.FROST_TRANSITION_K" title="tmhp.defrost.FROST_TRANSITION_K"><code class="xref py py-data docutils literal notranslate"><span class="pre">FROST_TRANSITION_K</span></code></a>, 3 K, is the
+ramp of earlier releases).</p></li>
+<li><p><strong>frost_point_band_K</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>) – Width of a band of frost points above the coil temperature over which
+the fixed frosted-coil losses (<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">0.875</span></code>, <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">0.954</span></code>) grow
+from nothing to their full size [K]; air whose frost point is at or
+below the coil is then not corrected at all, nor is a coil at or
+above 0 degC. The band ends at 0 degC, so any finite width is valid.
+<code class="docutils literal notranslate"><span class="pre">0</span></code> switches the fixed losses at the frost point. <code class="docutils literal notranslate"><span class="pre">None</span></code>, the
+default, is EnergyPlus: the fixed losses apply whatever the air can
+deposit (<a class="reference internal" href="#tmhp.defrost.FROST_POINT_BAND_K" title="tmhp.defrost.FROST_POINT_BAND_K"><code class="xref py py-data docutils literal notranslate"><span class="pre">FROST_POINT_BAND_K</span></code></a>, 3 K, is the band of earlier
+releases).</p></li>
+<li><p><strong>coil_temperature</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'evaporating'</span></code>, <code class="docutils literal notranslate"><span class="pre">'correlation'</span></code>]</span>) – The coil temperature the correction is evaluated at.
+<code class="docutils literal notranslate"><span class="pre">&quot;evaporating&quot;</span></code>, the default, is the evaporating (saturation)
+temperature of the operating point the model solves: the models
+evaluate the correction for every candidate of their operating-point
+search at that candidate’s evaporating temperature
+(<a class="reference internal" href="#tmhp.defrost.DefrostModel.frost_state" title="tmhp.defrost.DefrostModel.frost_state"><code class="xref py py-meth docutils literal notranslate"><span class="pre">frost_state()</span></code></a> then needs <code class="docutils literal notranslate"><span class="pre">T_coil_C</span></code>). <code class="docutils literal notranslate"><span class="pre">&quot;correlation&quot;</span></code> is
+the EnergyPlus correlation <code class="docutils literal notranslate"><span class="pre">0.82</span> <span class="pre">T_out</span> <span class="pre">-</span> <span class="pre">8.589</span></code> of a unit running
+flat out, whatever the operating point.</p></li>
+<li><p><strong>(</strong><strong>#280</strong><strong>)</strong> (<em>The argument load_weighted</em><em> of </em><em>earlier releases is gone</em>)</p></li>
+<li><p><strong>it</strong> (<em>evaporating temperature already carries the load on the coil. Passing</em>)</p></li>
+<li><p><strong>TypeError.</strong> (<em>raises</em>)</p></li>
+<li><p><strong>load_weighted</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">InitVar</span></code></span>)</p></li>
 </ul>
 </dd>
 </dl>
@@ -4244,17 +4221,22 @@ fixed losses apply whatever the air can deposit.</p></li>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="tmhp.defrost.DefrostModel.transition_K">
-<span class="sig-name descname"><span class="pre">transition_K</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3.0</span></span><a class="headerlink" href="#tmhp.defrost.DefrostModel.transition_K" title="Link to this definition">¶</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.defrost.DefrostModel.load_weighted">
-<span class="sig-name descname"><span class="pre">load_weighted</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">True</span></span><a class="headerlink" href="#tmhp.defrost.DefrostModel.load_weighted" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">transition_K</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.0</span></span><a class="headerlink" href="#tmhp.defrost.DefrostModel.transition_K" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="tmhp.defrost.DefrostModel.frost_point_band_K">
-<span class="sig-name descname"><span class="pre">frost_point_band_K</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3.0</span></span><a class="headerlink" href="#tmhp.defrost.DefrostModel.frost_point_band_K" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">frost_point_band_K</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.defrost.DefrostModel.frost_point_band_K" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.defrost.DefrostModel.coil_temperature">
+<span class="sig-name descname"><span class="pre">coil_temperature</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'evaporating'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'correlation'</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'evaporating'</span></span><a class="headerlink" href="#tmhp.defrost.DefrostModel.coil_temperature" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.defrost.DefrostModel.load_weighted">
+<span class="sig-name descname"><span class="pre">load_weighted</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dataclasses.InitVar</span><span class="p"><span class="pre">[</span></span><span class="pre">object</span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;removed&gt;</span></span><a class="headerlink" href="#tmhp.defrost.DefrostModel.load_weighted" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
@@ -4262,8 +4244,8 @@ fixed losses apply whatever the air can deposit.</p></li>
 <span class="sig-name descname"><span class="pre">frost_share</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_out_C</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#DefrostModel.frost_share"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.DefrostModel.frost_share" title="Link to this definition">¶</a></dt>
 <dd><p>Share of the runtime the coil frosts at outdoor dry bulb <code class="docutils literal notranslate"><span class="pre">T_out_C</span></code> [-].</p>
 <p>0 above <code class="docutils literal notranslate"><span class="pre">T_out_max</span></code>, 1 at and below <code class="docutils literal notranslate"><span class="pre">T_out_max</span> <span class="pre">-</span> <span class="pre">transition_K</span></code>,
-linear in between. With <code class="docutils literal notranslate"><span class="pre">transition_K</span> <span class="pre">=</span> <span class="pre">0</span></code> it is 1 at and below
-<code class="docutils literal notranslate"><span class="pre">T_out_max</span></code> (the EnergyPlus switch).</p>
+linear in between. With <code class="docutils literal notranslate"><span class="pre">transition_K</span> <span class="pre">=</span> <span class="pre">0</span></code> (the default) it is 1 at
+and below <code class="docutils literal notranslate"><span class="pre">T_out_max</span></code> (the EnergyPlus switch).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>T_out_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p>
@@ -4275,20 +4257,45 @@ linear in between. With <code class="docutils literal notranslate"><span class="
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="tmhp.defrost.DefrostModel.coil_temperature_C">
+<span class="sig-name descname"><span class="pre">coil_temperature_C</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_out_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_evap_C</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#DefrostModel.coil_temperature_C"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.DefrostModel.coil_temperature_C" title="Link to this definition">¶</a></dt>
+<dd><p>Coil temperature [degC] the correction takes for an operating point evaporating at <code class="docutils literal notranslate"><span class="pre">T_evap_C</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">T_evap_C</span></code> itself with <code class="docutils literal notranslate"><span class="pre">coil_temperature=&quot;evaporating&quot;</span></code>; the
+EnergyPlus correlation <code class="docutils literal notranslate"><span class="pre">0.82</span> <span class="pre">T_out</span> <span class="pre">-</span> <span class="pre">8.589</span></code> with <code class="docutils literal notranslate"><span class="pre">&quot;correlation&quot;</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>T_out_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>T_evap_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="tmhp.defrost.DefrostModel.frost_state">
-<span class="sig-name descname"><span class="pre">frost_state</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_out_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">RH_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_coil_C</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P_Pa</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">101325.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">load_ratio</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#DefrostModel.frost_state"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.DefrostModel.frost_state" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">frost_state</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_out_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">RH_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_coil_C</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P_Pa</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">101325.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">w_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#DefrostModel.frost_state"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.DefrostModel.frost_state" title="Link to this definition">¶</a></dt>
 <dd><p>Frost correction at outdoor dry bulb <code class="docutils literal notranslate"><span class="pre">T_out_C</span></code> and relative humidity <code class="docutils literal notranslate"><span class="pre">RH_out</span></code> (0-1).</p>
-<p><code class="docutils literal notranslate"><span class="pre">T_coil_C</span></code> replaces the coil-temperature correlation
-<code class="docutils literal notranslate"><span class="pre">0.82</span> <span class="pre">T_out</span> <span class="pre">-</span> <span class="pre">8.589</span></code>. No frost above <code class="docutils literal notranslate"><span class="pre">T_out_max</span></code>; below it the
-correction grows to its full size across <code class="docutils literal notranslate"><span class="pre">transition_K</span></code>
-(<a class="reference internal" href="#tmhp.defrost.DefrostModel.frost_share" title="tmhp.defrost.DefrostModel.frost_share"><code class="xref py py-meth docutils literal notranslate"><span class="pre">frost_share()</span></code></a>). No frost on a coil at or above 0 degC either,
-nor (with <code class="docutils literal notranslate"><span class="pre">frost_point_band_K</span></code>) on one at or above the frost point
-of the air; the fixed losses grow to their full size across that band
-(<code class="xref py py-meth docutils literal notranslate"><span class="pre">_frost_onset()</span></code>).
-<code class="docutils literal notranslate"><span class="pre">load_ratio</span></code> (0-1, with <code class="docutils literal notranslate"><span class="pre">load_weighted</span></code>) scales the difference
-between the air and the coil of that correlation, and with it the
-frost drive of the rated-load state (<code class="xref py py-meth docutils literal notranslate"><span class="pre">_frost_drive_ratio()</span></code>);
-<code class="docutils literal notranslate"><span class="pre">None</span></code>, and a ratio of one or more, are the rated load.</p>
+<p><code class="docutils literal notranslate"><span class="pre">T_coil_C</span></code> is the coil temperature [degC]. With
+<code class="docutils literal notranslate"><span class="pre">coil_temperature=&quot;evaporating&quot;</span></code> it is required (the evaporating
+temperature of the operating point; <a class="reference internal" href="#tmhp.defrost.DefrostModel.coil_temperature_C" title="tmhp.defrost.DefrostModel.coil_temperature_C"><code class="xref py py-meth docutils literal notranslate"><span class="pre">coil_temperature_C()</span></code></a>); with
+<code class="docutils literal notranslate"><span class="pre">&quot;correlation&quot;</span></code> it defaults to <code class="docutils literal notranslate"><span class="pre">0.82</span> <span class="pre">T_out</span> <span class="pre">-</span> <span class="pre">8.589</span></code> and a value
+given replaces it. No frost above <code class="docutils literal notranslate"><span class="pre">T_out_max</span></code>; below it the
+correction applies to the share <a class="reference internal" href="#tmhp.defrost.DefrostModel.frost_share" title="tmhp.defrost.DefrostModel.frost_share"><code class="xref py py-meth docutils literal notranslate"><span class="pre">frost_share()</span></code></a> of the runtime.
+Without a frost-point band (the default) the correction is the
+EnergyPlus one at every coil temperature the evaporating mode is
+given, 0 degC and above included: <span class="math notranslate nohighlight">\(\Delta\omega\)</span> then sits on
+its floor of 1e-6 and only the fixed losses remain, so the correction
+is continuous in the coil temperature. With <code class="docutils literal notranslate"><span class="pre">frost_point_band_K</span></code>,
+and with the correlation, a coil at or above 0 degC is not corrected;
+with the band neither is one at or above the frost point of the air,
+and the fixed losses grow to their full size across the band
+(<code class="xref py py-meth docutils literal notranslate"><span class="pre">_frost_onset()</span></code>). <code class="docutils literal notranslate"><span class="pre">w_out</span></code> is the humidity ratio of the
+outdoor air [kg/kg] where the caller already has it (otherwise it is
+computed from <code class="docutils literal notranslate"><span class="pre">RH_out</span></code>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -4296,89 +4303,11 @@ frost drive of the rated-load state (<code class="xref py py-meth docutils liter
 <li><p><strong>RH_out</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>T_coil_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>P_Pa</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>load_ratio</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>w_out</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.defrost.FrostState" title="tmhp.defrost.FrostState"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrostState</span></code></a></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="tmhp.defrost.DefrostModel.frost_state_at_duty">
-<span class="sig-name descname"><span class="pre">frost_state_at_duty</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_out_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">RH_out</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_rated</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">P_Pa</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">101325.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#DefrostModel.frost_state_at_duty"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.DefrostModel.frost_state_at_duty" title="Link to this definition">¶</a></dt>
-<dd><p>Frost correction for a request of <code class="docutils literal notranslate"><span class="pre">Q_request</span></code> [W] on a unit rated <code class="docutils literal notranslate"><span class="pre">Q_rated</span></code> [W].</p>
-<p>Without <code class="docutils literal notranslate"><span class="pre">load_weighted</span></code> this is <a class="reference internal" href="#tmhp.defrost.DefrostModel.frost_state" title="tmhp.defrost.DefrostModel.frost_state"><code class="xref py py-meth docutils literal notranslate"><span class="pre">frost_state()</span></code></a>. With it the
-coil temperature is estimated at the load ratio of the frost-free duty
-the request needs (<a class="reference internal" href="#tmhp.defrost.DefrostModel.load_ratio" title="tmhp.defrost.DefrostModel.load_ratio"><code class="xref py py-meth docutils literal notranslate"><span class="pre">load_ratio()</span></code></a>: that duty over what the
-correlation’s unit delivers at this outdoor temperature, at most 1).
-The duty depends on the correction, so the ratio <code class="docutils literal notranslate"><span class="pre">r</span></code> is the root of
-<code class="docutils literal notranslate"><span class="pre">r</span> <span class="pre">=</span> <span class="pre">load_ratio(gross_duty(frost_state(r)))</span></code>, which lies between the
-request’s own ratio and 1: more load means a colder coil, more frost
-and a larger duty still. A request whose own load leaves the coil
-without frost is answered there; one the rated-load state cannot
-deliver is answered with the rated-load state.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>T_out_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>RH_out</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>Q_request</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>Q_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>P_Pa</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-</ul>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.defrost.FrostState" title="tmhp.defrost.FrostState"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrostState</span></code></a></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="tmhp.defrost.DefrostModel.reference_capacity">
-<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">reference_capacity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Q_rated</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_out_C</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#DefrostModel.reference_capacity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.DefrostModel.reference_capacity" title="Link to this definition">¶</a></dt>
-<dd><p>Capacity at which the coil-temperature correlation holds at <code class="docutils literal notranslate"><span class="pre">T_out_C</span></code> [W].</p>
-<p>The correlation <code class="docutils literal notranslate"><span class="pre">T_coil</span> <span class="pre">=</span> <span class="pre">0.82</span> <span class="pre">T_out</span> <span class="pre">-</span> <span class="pre">8.589</span></code> puts the coil
-<code class="docutils literal notranslate"><span class="pre">0.18</span> <span class="pre">T_out</span> <span class="pre">+</span> <span class="pre">8.589</span></code> below the air: 10.1 K at 8.3 degC, 7.1 K at
--8.3 degC, 5.9 K at -15 degC. That difference is what drives the heat
-into the coil, so its fall with the outdoor temperature is the fall
-of the capacity of the unit the correlation describes – one that runs
-flat out and delivers less as it gets colder. Relative to the
-nameplate, declared at <a class="reference internal" href="#tmhp.defrost.T_RATING_HEATING_C" title="tmhp.defrost.T_RATING_HEATING_C"><code class="xref py py-data docutils literal notranslate"><span class="pre">T_RATING_HEATING_C</span></code></a>, that capacity is
-<code class="docutils literal notranslate"><span class="pre">Q_rated</span> <span class="pre">(0.18</span> <span class="pre">T_out</span> <span class="pre">+</span> <span class="pre">8.589)</span> <span class="pre">/</span> <span class="pre">(0.18</span> <span class="pre">*</span> <span class="pre">7</span> <span class="pre">+</span> <span class="pre">8.589)</span></code>. A load ratio
-taken against the nameplate itself would read a unit that delivers
-0.6 of its nameplate at -15 degC because that is all it has as a
-part-loaded one, and count the decline twice.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>Q_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>T_out_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-</ul>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="tmhp.defrost.DefrostModel.load_ratio">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">load_ratio</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">duty</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_rated</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_out_C</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#DefrostModel.load_ratio"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.DefrostModel.load_ratio" title="Link to this definition">¶</a></dt>
-<dd><p>Load ratio of a frost-free <code class="docutils literal notranslate"><span class="pre">duty</span></code> [W] at <code class="docutils literal notranslate"><span class="pre">T_out_C</span></code>: over <a class="reference internal" href="#tmhp.defrost.DefrostModel.reference_capacity" title="tmhp.defrost.DefrostModel.reference_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">reference_capacity()</span></code></a>, at most 1.</p>
-<p>A unit that delivers the reference capacity or more has the coil of
-the correlation (ratio 1: the rated-load state, EnergyPlus unchanged).</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>duty</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>Q_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>T_out_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-</ul>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -4421,15 +4350,16 @@ the correlation (ratio 1: the rated-load state, EnergyPlus unchanged).</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.defrost.DefrostModel.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_out_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">RH_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.84</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">transition_K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">load_weighted</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost_point_band_K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tmhp.defrost.DefrostModel.__init__" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_out_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">RH_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.84</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">transition_K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost_point_band_K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">coil_temperature</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'evaporating'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">load_weighted</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;removed&gt;</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tmhp.defrost.DefrostModel.__init__" title="Link to this definition">¶</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>T_out_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>RH_out</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>transition_K</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>load_weighted</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
 <li><p><strong>frost_point_band_K</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>coil_temperature</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'evaporating'</span></code>, <code class="docutils literal notranslate"><span class="pre">'correlation'</span></code>]</span>)</p></li>
+<li><p><strong>load_weighted</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">InitVar</span></code></span>)</p></li>
 </ul>
 </dd>
 </dl>
@@ -4439,9 +4369,9 @@ the correlation (ratio 1: the rated-load state, EnergyPlus unchanged).</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.defrost.FrostState">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">FrostState</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">active</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">defrost_fraction</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">capacity_multiplier</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">power_multiplier</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_coil_C</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">humidity_ratio_difference</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">RH_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost_share</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost_drive_ratio</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">load_ratio</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost_onset</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#FrostState"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.FrostState" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">FrostState</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">active</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">defrost_fraction</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">capacity_multiplier</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">power_multiplier</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_coil_C</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">humidity_ratio_difference</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">RH_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost_share</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost_onset</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#FrostState"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.FrostState" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
-<p>Frost correction at one outdoor condition.</p>
+<p>Frost correction at one outdoor condition and coil temperature.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -4453,8 +4383,6 @@ the correlation (ratio 1: the rated-load state, EnergyPlus unchanged).</p>
 <li><p><strong>humidity_ratio_difference</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>RH_out</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>frost_share</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>frost_drive_ratio</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>load_ratio</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>frost_onset</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 </ul>
 </dd>
@@ -4504,9 +4432,10 @@ the correlation (ratio 1: the rated-load state, EnergyPlus unchanged).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="tmhp.defrost.FrostState.frost_share">
 <span class="sig-name descname"><span class="pre">frost_share</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1.0</span></span><a class="headerlink" href="#tmhp.defrost.FrostState.frost_share" title="Link to this definition">¶</a></dt>
-<dd><p>0 above <code class="docutils literal notranslate"><span class="pre">T_out_max</span></code>, rising to
-1 across the transition below it. The three figures above are the mean of
-frosting for this share and frost-free operation for the rest.</p>
+<dd><p>0 above <code class="docutils literal notranslate"><span class="pre">T_out_max</span></code>, 1 at and
+below it (with a <code class="docutils literal notranslate"><span class="pre">transition_K</span></code> ramp, rising to 1 across it). The three
+figures above are the mean of frosting for this share and frost-free
+operation for the rest.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Share of the runtime the coil frosts [-]</p>
@@ -4515,35 +4444,17 @@ frosting for this share and frost-free operation for the rest.</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.defrost.FrostState.frost_drive_ratio">
-<span class="sig-name descname"><span class="pre">frost_drive_ratio</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1.0</span></span><a class="headerlink" href="#tmhp.defrost.FrostState.frost_drive_ratio" title="Link to this definition">¶</a></dt>
-<dd><p>Frost drive of the coil at this load over that of the rated-load coil [-]
-(<code class="docutils literal notranslate"><span class="pre">phi</span></code>): the share of the rated-load deposition and of the fixed frosted
-losses (1 - 0.875, 1 - 0.954) that applies. 1 at the rated load.</p>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.defrost.FrostState.load_ratio">
-<span class="sig-name descname"><span class="pre">load_ratio</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1.0</span></span><a class="headerlink" href="#tmhp.defrost.FrostState.load_ratio" title="Link to this definition">¶</a></dt>
-<dd><p>the rated-load correlation).</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Load ratio the coil temperature was estimated at [-] (1</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
 <dt class="sig sig-object py" id="tmhp.defrost.FrostState.frost_onset">
 <span class="sig-name descname"><span class="pre">frost_onset</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1.0</span></span><a class="headerlink" href="#tmhp.defrost.FrostState.frost_onset" title="Link to this definition">¶</a></dt>
 <dd><p>Share of the fixed frosted losses the frost point of the air leaves [-]
-(<code class="docutils literal notranslate"><span class="pre">s</span></code>): 0 with a frost point at or below the rated-load coil, 1 with one
-<code class="docutils literal notranslate"><span class="pre">frost_point_band_K</span></code> or more above it (and without the band).</p>
+(<code class="docutils literal notranslate"><span class="pre">s</span></code>, with <code class="docutils literal notranslate"><span class="pre">frost_point_band_K</span></code>): 0 with a frost point at or below
+the coil, 1 with one <code class="docutils literal notranslate"><span class="pre">frost_point_band_K</span></code> or more above it, and 1
+without the band.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.defrost.FrostState.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">active</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">defrost_fraction</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">capacity_multiplier</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">power_multiplier</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_coil_C</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">humidity_ratio_difference</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">RH_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost_share</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost_drive_ratio</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">load_ratio</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost_onset</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tmhp.defrost.FrostState.__init__" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">active</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">defrost_fraction</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">capacity_multiplier</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">power_multiplier</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_coil_C</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">humidity_ratio_difference</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">RH_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost_share</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost_onset</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tmhp.defrost.FrostState.__init__" title="Link to this definition">¶</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -4555,8 +4466,6 @@ losses (1 - 0.875, 1 - 0.954) that applies. 1 at the rated load.</p>
 <li><p><strong>humidity_ratio_difference</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>RH_out</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>frost_share</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>frost_drive_ratio</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>load_ratio</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>frost_onset</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 </ul>
 </dd>
@@ -4565,9 +4474,163 @@ losses (1 - 0.875, 1 - 0.954) that applies. 1 at the rated load.</p>
 
 </dd></dl>
 
+<dl class="py class">
+<dt class="sig sig-object py" id="tmhp.defrost.FrostCondition">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">FrostCondition</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_out_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">RH_out</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_rated</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">w_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#FrostCondition"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.FrostCondition" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>The outdoor air of one operating-point search, and the frost state of each of its candidates.</p>
+<p>An operating-point search of a heating model (the outdoor approach of
+the air-to-water boiler, the approach pair of the air-to-air unit) asks
+for the frost state of every candidate it evaluates: the candidate’s
+evaporating temperature is the coil temperature of the correction
+(<a class="reference internal" href="#tmhp.defrost.DefrostModel.coil_temperature_C" title="tmhp.defrost.DefrostModel.coil_temperature_C"><code class="xref py py-meth docutils literal notranslate"><span class="pre">DefrostModel.coil_temperature_C()</span></code></a>), and the frost-free cycle of
+the candidate is solved at the duty whose mean over frosting and defrost
+is the request (<a class="reference internal" href="#tmhp.defrost.FrostCondition.gross_duty" title="tmhp.defrost.FrostCondition.gross_duty"><code class="xref py py-meth docutils literal notranslate"><span class="pre">gross_duty()</span></code></a>). Nothing about the frost is fixed
+before the cycle is solved.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>model</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.defrost.DefrostModel" title="tmhp.defrost.DefrostModel"><code class="xref py py-class docutils literal notranslate"><span class="pre">DefrostModel</span></code></a></span>) – The frost model.</p></li>
+<li><p><strong>T_out_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Outdoor dry bulb [degC].</p></li>
+<li><p><strong>RH_out</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Outdoor relative humidity (0-1).</p></li>
+<li><p><strong>Q_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Nameplate heating capacity [W] (the reverse-cycle defrost load is
+proportional to it).</p></li>
+<li><p><strong>w_out</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>) – Humidity ratio of the outdoor air [kg/kg] where the caller has it
+(the wet outdoor coil’s); otherwise computed once from <code class="docutils literal notranslate"><span class="pre">RH_out</span></code>.</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="tmhp.defrost.FrostCondition.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_out_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">RH_out</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_rated</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">w_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#FrostCondition.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.FrostCondition.__init__" title="Link to this definition">¶</a></dt>
+<dd><dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>model</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.defrost.DefrostModel" title="tmhp.defrost.DefrostModel"><code class="xref py py-class docutils literal notranslate"><span class="pre">DefrostModel</span></code></a></span>)</p></li>
+<li><p><strong>T_out_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>RH_out</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>Q_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>w_out</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="tmhp.defrost.FrostCondition.frosts">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">frosts</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#tmhp.defrost.FrostCondition.frosts" title="Link to this definition">¶</a></dt>
+<dd><p>Whether the coil can frost at this outdoor temperature at all (below <code class="docutils literal notranslate"><span class="pre">T_out_max</span></code>).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tmhp.defrost.FrostCondition.no_frost">
+<span class="sig-name descname"><span class="pre">no_frost</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_coil_C</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#FrostCondition.no_frost"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.FrostCondition.no_frost" title="Link to this definition">¶</a></dt>
+<dd><p>The state of a row the correction leaves alone, with this condition’s humidity.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>T_coil_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.defrost.FrostState" title="tmhp.defrost.FrostState"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrostState</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tmhp.defrost.FrostCondition.state">
+<span class="sig-name descname"><span class="pre">state</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_evap_C</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#FrostCondition.state"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.FrostCondition.state" title="Link to this definition">¶</a></dt>
+<dd><p>Frost state of a candidate evaporating at <code class="docutils literal notranslate"><span class="pre">T_evap_C</span></code> [degC].</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>T_evap_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.defrost.FrostState" title="tmhp.defrost.FrostState"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrostState</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tmhp.defrost.FrostCondition.kinks">
+<span class="sig-name descname"><span class="pre">kinks</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#FrostCondition.kinks"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.FrostCondition.kinks" title="Link to this definition">¶</a></dt>
+<dd><p>Coil temperatures [degC] at which the correction has a kink in the coil temperature.</p>
+<p>The correction is continuous in the coil temperature, but not smooth
+everywhere: its slope changes at the triple point of water, 0.01 degC
+(CoolProp’s saturation over ice below, over water above, with a step of
+about 4e-7 kg/kg in the saturation humidity ratio and 3e-6 in the
+multipliers), at the frost point of the air (where the humidity
+difference reaches its floor) and, with a frost-point band, where the
+band’s onset reaches its full size. An operating-point search
+evaluates its candidates there too, as a minimum can sit on a kink.
+Empty with the correlation, whose coil temperature does not follow
+the candidate, and above <code class="docutils literal notranslate"><span class="pre">T_out_max</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tmhp.defrost.FrostCondition.defrost_load">
+<span class="sig-name descname"><span class="pre">defrost_load</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frost</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#FrostCondition.defrost_load"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.FrostCondition.defrost_load" title="Link to this definition">¶</a></dt>
+<dd><p>Mean heat the reverse-cycle defrost of <code class="docutils literal notranslate"><span class="pre">frost</span></code> takes from the room [W] (continuous operation).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>frost</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.defrost.FrostState" title="tmhp.defrost.FrostState"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrostState</span></code></a></span>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tmhp.defrost.FrostCondition.gross_duty">
+<span class="sig-name descname"><span class="pre">gross_duty</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frost</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_request</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#FrostCondition.gross_duty"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.FrostCondition.gross_duty" title="Link to this definition">¶</a></dt>
+<dd><p>Frost-free duty [W] of a candidate in state <code class="docutils literal notranslate"><span class="pre">frost</span></code> whose mean is <code class="docutils literal notranslate"><span class="pre">Q_request</span></code> (<code class="docutils literal notranslate"><span class="pre">|Q_request|</span></code> without frost).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>frost</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.defrost.FrostState" title="tmhp.defrost.FrostState"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrostState</span></code></a></span>)</p></li>
+<li><p><strong>Q_request</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tmhp.defrost.FrostCondition.mean">
+<span class="sig-name descname"><span class="pre">mean</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frost</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">heat</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_cmp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_tot</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#FrostCondition.mean"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.FrostCondition.mean" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">(delivered</span> <span class="pre">heat,</span> <span class="pre">total</span> <span class="pre">input)</span></code> [W] of a running frost-free row under <code class="docutils literal notranslate"><span class="pre">frost</span></code>.</p>
+<p>The mean over frosting and defrost, as <a class="reference internal" href="#tmhp.defrost.apply_defrost" title="tmhp.defrost.apply_defrost"><code class="xref py py-func docutils literal notranslate"><span class="pre">apply_defrost()</span></code></a> makes it
+with no power that follows the delivered heat: the heat times the
+capacity multiplier less the defrost load, and the input with the
+compressor’s share times <code class="docutils literal notranslate"><span class="pre">power</span> <span class="pre">multiplier</span> <span class="pre">+</span> <span class="pre">t_frac</span></code> and the rest
+(the outdoor fan) times the power multiplier.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>frost</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.defrost.FrostState" title="tmhp.defrost.FrostState"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrostState</span></code></a></span>)</p></li>
+<li><p><strong>heat</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>E_cmp</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>E_tot</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
 <dl class="py data">
 <dt class="sig sig-object py" id="tmhp.defrost.NO_FROST">
-<span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">NO_FROST</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">FrostState(active=False,</span> <span class="pre">defrost_fraction=0.0,</span> <span class="pre">capacity_multiplier=1.0,</span> <span class="pre">power_multiplier=1.0,</span> <span class="pre">T_coil_C=nan,</span> <span class="pre">humidity_ratio_difference=nan,</span> <span class="pre">RH_out=nan,</span> <span class="pre">frost_share=0.0,</span> <span class="pre">frost_drive_ratio=1.0,</span> <span class="pre">load_ratio=1.0,</span> <span class="pre">frost_onset=0.0)</span></span><a class="headerlink" href="#tmhp.defrost.NO_FROST" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">NO_FROST</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">FrostState(active=False,</span> <span class="pre">defrost_fraction=0.0,</span> <span class="pre">capacity_multiplier=1.0,</span> <span class="pre">power_multiplier=1.0,</span> <span class="pre">T_coil_C=nan,</span> <span class="pre">humidity_ratio_difference=nan,</span> <span class="pre">RH_out=nan,</span> <span class="pre">frost_share=0.0,</span> <span class="pre">frost_onset=0.0)</span></span><a class="headerlink" href="#tmhp.defrost.NO_FROST" title="Link to this definition">¶</a></dt>
 <dd><p>nothing is corrected.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
@@ -4592,8 +4655,11 @@ losses (1 - 0.875, 1 - 0.954) that applies. 1 at the rated load.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.defrost.frost_free_keys">
-<span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">frost_free_keys</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">FrostState(active=False,</span> <span class="pre">defrost_fraction=0.0,</span> <span class="pre">capacity_multiplier=1.0,</span> <span class="pre">power_multiplier=1.0,</span> <span class="pre">T_coil_C=nan,</span> <span class="pre">humidity_ratio_difference=nan,</span> <span class="pre">RH_out=nan,</span> <span class="pre">frost_share=0.0,</span> <span class="pre">frost_drive_ratio=1.0,</span> <span class="pre">load_ratio=1.0,</span> <span class="pre">frost_onset=0.0)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#frost_free_keys"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.frost_free_keys" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">frost_free_keys</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">FrostState(active=False,</span> <span class="pre">defrost_fraction=0.0,</span> <span class="pre">capacity_multiplier=1.0,</span> <span class="pre">power_multiplier=1.0,</span> <span class="pre">T_coil_C=nan,</span> <span class="pre">humidity_ratio_difference=nan,</span> <span class="pre">RH_out=nan,</span> <span class="pre">frost_share=0.0,</span> <span class="pre">frost_onset=0.0)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#frost_free_keys"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.frost_free_keys" title="Link to this definition">¶</a></dt>
 <dd><p>Write the frost keys of a row that was not corrected (in place).</p>
+<p><code class="docutils literal notranslate"><span class="pre">frost</span></code> is the state the correction found for the row (its coil
+temperature and humidity are reported), or <a class="reference internal" href="#tmhp.defrost.NO_FROST" title="tmhp.defrost.NO_FROST"><code class="xref py py-data docutils literal notranslate"><span class="pre">NO_FROST</span></code></a> where none was
+evaluated.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -4637,33 +4703,35 @@ powers lost. Adds the frost keys. COP columns are left to the caller.</p>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="tmhp.defrost.steady_defrost">
-<span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">steady_defrost</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">duty_arg</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outdoor_arg</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'T0'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">humidity_arg</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'RH_out'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#steady_defrost"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.steady_defrost" title="Link to this definition">¶</a></dt>
-<dd><p>Decorate a boiler’s <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> with the frost correction.</p>
-<p>The decorated method is the frost-free solve (with its part-load report
-and its duty reduction). A request with a frosting outdoor coil is handed
-to the model’s <code class="docutils literal notranslate"><span class="pre">_steady_over_frost(frost,</span> <span class="pre">solve,</span> <span class="pre">request,</span> <span class="pre">T_out)</span></code>, where
-<code class="docutils literal notranslate"><span class="pre">solve(duty)</span></code> is that frost-free solve at another duty; every other row
-is solved as before and gets the frost keys of a row that was not
-corrected (<code class="docutils literal notranslate"><span class="pre">_write_frost_free</span></code>). The model supplies
-<code class="docutils literal notranslate"><span class="pre">_frost_state(request,</span> <span class="pre">T_out,</span> <span class="pre">RH_out)</span></code>, which is
-<a class="reference internal" href="#tmhp.defrost.NO_FROST" title="tmhp.defrost.NO_FROST"><code class="xref py py-data docutils literal notranslate"><span class="pre">NO_FROST</span></code></a> when its frost model is off, and
-<code class="docutils literal notranslate"><span class="pre">_frost_state_of_running(result,</span> <span class="pre">frost,</span> <span class="pre">T_out)</span></code>, the frost state of the
-machine a frost-free row actually runs (the same state unless a
-load-weighted model finds the running machine more loaded than the
-request). It sits outermost: the
-trial solves of the duty reduction and the cycling mean must see
-frost-free rows.</p>
+<dt class="sig sig-object py" id="tmhp.defrost.frosted_cycling">
+<span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">frosted_cycling</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cycling</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_min_frost_free</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_defrost</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#frosted_cycling"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.frosted_cycling" title="Link to this definition">¶</a></dt>
+<dd><p>Cycling state of a unit on its speed floor whose coil frosts.</p>
+<p>The unit runs the frost-free floor duty <code class="docutils literal notranslate"><span class="pre">Q_min_frost_free</span></code> [W] for the
+capacity ratio <code class="docutils literal notranslate"><span class="pre">CR</span></code> of the time it is asked for, and it defrosts only
+while it runs: the heat its defrosts take is <code class="docutils literal notranslate"><span class="pre">Q_defrost</span></code> [W] (the
+continuous-operation figure) times the runtime fraction. <code class="docutils literal notranslate"><span class="pre">CR</span></code> is the
+root of</p>
+<blockquote>
+<div><p>capacity multiplier * CR * Q_min_frost_free - Q_defrost * runtime(CR) = request,</p>
+</div></blockquote>
+<p>a scalar balance; for a unit delivering to water the runtime fraction is
+<code class="docutils literal notranslate"><span class="pre">CR</span></code> and the root is the request over the mean the running floor
+machine delivers. The returned state is that of <code class="docutils literal notranslate"><span class="pre">CR</span></code>
+(<a class="reference internal" href="#tmhp.cycling.CyclingDegradation.state" title="tmhp.cycling.CyclingDegradation.state"><code class="xref py py-meth docutils literal notranslate"><span class="pre">state()</span></code></a> of <code class="docutils literal notranslate"><span class="pre">CR</span> <span class="pre">*</span> <span class="pre">Q_min</span></code>):
+applied to the frost-free floor row, which is then averaged over frost
+with that runtime fraction, the delivered mean is the request.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>duty_arg</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
-<li><p><strong>outdoor_arg</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
-<li><p><strong>humidity_arg</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
+<li><p><strong>cycling</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.cycling.CyclingDegradation" title="tmhp.cycling.CyclingDegradation"><code class="xref py py-class docutils literal notranslate"><span class="pre">CyclingDegradation</span></code></a></span>)</p></li>
+<li><p><strong>request</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>Q_min_frost_free</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>frost</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.defrost.FrostState" title="tmhp.defrost.FrostState"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrostState</span></code></a></span>)</p></li>
+<li><p><strong>Q_defrost</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_F</span></code>, bound= <code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[<code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>])], <code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_F</span></code>, bound= <code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[<code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>])]</span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.cycling.CyclingState" title="tmhp.cycling.CyclingState"><code class="xref py py-class docutils literal notranslate"><span class="pre">CyclingState</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>

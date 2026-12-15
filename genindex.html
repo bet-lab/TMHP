@@ -156,6 +156,8 @@ data-aria-dark="Switch to auto color mode">
 </li>
         <li><a href="api/support/simulation.html#tmhp.defrost.DefrostModel.__init__">(tmhp.defrost.DefrostModel method)</a>
 </li>
+        <li><a href="api/support/simulation.html#tmhp.defrost.FrostCondition.__init__">(tmhp.defrost.FrostCondition method)</a>
+</li>
         <li><a href="api/support/simulation.html#tmhp.defrost.FrostState.__init__">(tmhp.defrost.FrostState method)</a>
 </li>
         <li><a href="api/support/heat-transfer.html#tmhp.g_function.GFunction.__init__">(tmhp.g_function.GFunction method)</a>
@@ -607,12 +609,12 @@ data-aria-dark="Switch to auto color mode">
         <li><a href="models/wshpb.html#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.charge_limit_reference_C">(tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler attribute)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.check_efficiencies">check_efficiencies() (in module tmhp.compressor_efficiency)</a>
 </li>
       <li><a href="api/support/heat-transfer.html#tmhp.borefield.BoreNetwork.check_field">check_field() (tmhp.borefield.BoreNetwork method)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/support/heat-transfer.html#tmhp.borehole.BoreholePipe.check_fits">check_fits() (tmhp.borehole.BoreholePipe method)</a>
 </li>
       <li><a href="api/support/refrigerant-thermo.html#tmhp.compressor_envelope.check_pr_envelope">check_pr_envelope() (in module tmhp.compressor_envelope)</a>
@@ -646,6 +648,12 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="api/support/refrigerant-thermo.html#tmhp.compressor_calibration.CompressorCalibration.coefficient_version">coefficient_version (tmhp.compressor_calibration.CompressorCalibration attribute)</a>
 </li>
       <li><a href="models/gshpb.html#tmhp.ground_source_heat_pump_boiler.COIL_PEAK_KEY">COIL_PEAK_KEY (in module tmhp.ground_source_heat_pump_boiler)</a>
+</li>
+      <li><a href="api/support/simulation.html#tmhp.defrost.DefrostModel.coil_temperature">coil_temperature (tmhp.defrost.DefrostModel attribute)</a>
+</li>
+      <li><a href="api/support/simulation.html#tmhp.defrost.DefrostModel.coil_temperature_C">coil_temperature_C() (tmhp.defrost.DefrostModel method)</a>
+</li>
+      <li><a href="api/support/simulation.html#tmhp.defrost.COIL_TEMPERATURES">COIL_TEMPERATURES (in module tmhp.defrost)</a>
 </li>
       <li><a href="api/support/simulation.html#tmhp.standard_conditions.COLUMNS">COLUMNS (in module tmhp.standard_conditions)</a>
 </li>
@@ -816,7 +824,11 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="api/support/simulation.html#tmhp.defrost.DEFROST_FRACTION_KEY">DEFROST_FRACTION_KEY (in module tmhp.defrost)</a>
 </li>
       <li><a href="api/support/simulation.html#tmhp.defrost.DefrostModel.defrost_load">defrost_load() (tmhp.defrost.DefrostModel static method)</a>
+
+      <ul>
+        <li><a href="api/support/simulation.html#tmhp.defrost.FrostCondition.defrost_load">(tmhp.defrost.FrostCondition method)</a>
 </li>
+      </ul></li>
       <li><a href="api/support/simulation.html#tmhp.defrost.DEFROST_LOAD_KEY">DEFROST_LOAD_KEY (in module tmhp.defrost)</a>
 </li>
       <li><a href="api/support/simulation.html#tmhp.defrost.DEFROST_POWER_KEY">DEFROST_POWER_KEY (in module tmhp.defrost)</a>
@@ -865,10 +877,10 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="api/support/refrigerant-thermo.html#tmhp.compressor_envelope.DISCHARGE_TEMP_MAX_DEFAULT_C">DISCHARGE_TEMP_MAX_DEFAULT_C (in module tmhp.compressor_envelope)</a>
 </li>
-      <li><a href="api/support/refrigerant-thermo.html#tmhp.compressor_envelope.DISCHARGE_TOL_K">DISCHARGE_TOL_K (in module tmhp.compressor_envelope)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/support/refrigerant-thermo.html#tmhp.compressor_envelope.DISCHARGE_TOL_K">DISCHARGE_TOL_K (in module tmhp.compressor_envelope)</a>
+</li>
       <li><a href="api/support/refrigerant-thermo.html#tmhp.compressor_envelope.discharge_violation">discharge_violation() (in module tmhp.compressor_envelope)</a>
 </li>
       <li><a href="api/support/integrations.html#tmhp.integrations.fmu.TmhpAshpbSlave.do_step">do_step() (tmhp.integrations.fmu.TmhpAshpbSlave method)</a>
@@ -1199,10 +1211,10 @@ data-aria-dark="Switch to auto color mode">
       </ul></li>
       <li><a href="api/support/heat-transfer.html#tmhp.borehole_capacity.DynamicGFunction.fluid">fluid() (tmhp.borehole_capacity.DynamicGFunction method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/support/heat-transfer.html#tmhp.borehole_capacity.CapacityStepResponse.fluid_deviation">fluid_deviation (tmhp.borehole_capacity.CapacityStepResponse property)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/support/heat-transfer.html#tmhp.borehole_capacity.CapacityStepResponse.fluid_no_capacity">fluid_no_capacity (tmhp.borehole_capacity.CapacityStepResponse attribute)</a>
 </li>
       <li><a href="api/support/heat-transfer.html#tmhp.ground_coupling.AggregateGFunctionCoupler.fluid_referenced">fluid_referenced (tmhp.ground_coupling.AggregateGFunctionCoupler property)</a>
@@ -1239,7 +1251,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="api/support/simulation.html#tmhp.defrost.FROST_CAPACITY_FACTOR_KEY">FROST_CAPACITY_FACTOR_KEY (in module tmhp.defrost)</a>
 </li>
-      <li><a href="api/support/simulation.html#tmhp.defrost.FrostState.frost_drive_ratio">frost_drive_ratio (tmhp.defrost.FrostState attribute)</a>
+      <li><a href="api/support/simulation.html#tmhp.defrost.FROST_COIL_TEMPERATURE_KEY">FROST_COIL_TEMPERATURE_KEY (in module tmhp.defrost)</a>
 </li>
       <li><a href="api/support/simulation.html#tmhp.defrost.frost_free_keys">frost_free_keys() (in module tmhp.defrost)</a>
 </li>
@@ -1259,9 +1271,13 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="api/support/simulation.html#tmhp.defrost.DefrostModel.frost_state">frost_state() (tmhp.defrost.DefrostModel method)</a>
 </li>
-      <li><a href="api/support/simulation.html#tmhp.defrost.DefrostModel.frost_state_at_duty">frost_state_at_duty() (tmhp.defrost.DefrostModel method)</a>
-</li>
       <li><a href="api/support/simulation.html#tmhp.defrost.FROST_TRANSITION_K">FROST_TRANSITION_K (in module tmhp.defrost)</a>
+</li>
+      <li><a href="api/support/simulation.html#tmhp.defrost.FrostCondition">FrostCondition (class in tmhp.defrost)</a>
+</li>
+      <li><a href="api/support/simulation.html#tmhp.defrost.frosted_cycling">frosted_cycling() (in module tmhp.defrost)</a>
+</li>
+      <li><a href="api/support/simulation.html#tmhp.defrost.FrostCondition.frosts">frosts (tmhp.defrost.FrostCondition property)</a>
 </li>
       <li><a href="api/support/simulation.html#tmhp.defrost.FrostState">FrostState (class in tmhp.defrost)</a>
 </li>
@@ -1302,13 +1318,17 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="api/support/heat-transfer.html#tmhp.g_function.GFunction">GFunction (class in tmhp.g_function)</a>
 </li>
       <li><a href="api/support/simulation.html#tmhp.defrost.DefrostModel.gross_duty">gross_duty() (tmhp.defrost.DefrostModel static method)</a>
+
+      <ul>
+        <li><a href="api/support/simulation.html#tmhp.defrost.FrostCondition.gross_duty">(tmhp.defrost.FrostCondition method)</a>
 </li>
+      </ul></li>
       <li><a href="api/support/heat-transfer.html#tmhp.borehole_capacity.CapacityStepResponse.ground_cylinder">ground_cylinder (tmhp.borehole_capacity.CapacityStepResponse attribute)</a>
-</li>
-      <li><a href="api/support/heat-transfer.html#tmhp.borehole_capacity.EquivalentCylinderBorehole.ground_diffusivity">ground_diffusivity (tmhp.borehole_capacity.EquivalentCylinderBorehole property)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/support/heat-transfer.html#tmhp.borehole_capacity.EquivalentCylinderBorehole.ground_diffusivity">ground_diffusivity (tmhp.borehole_capacity.EquivalentCylinderBorehole property)</a>
+</li>
       <li><a href="api/support/heat-transfer.html#tmhp.borehole_capacity.CapacityStepResponse.ground_line">ground_line (tmhp.borehole_capacity.CapacityStepResponse attribute)</a>
 </li>
       <li><a href="api/support/heat-transfer.html#tmhp.ground_defaults.GROUND_LOOP_DESIGN_DT_K">GROUND_LOOP_DESIGN_DT_K (in module tmhp.ground_defaults)</a>
@@ -1469,10 +1489,10 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="api/support/subsystems.html#tmhp.subsystems.SolarThermalCollector.k_ins_stc">k_ins_stc (tmhp.subsystems.SolarThermalCollector attribute)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale.k_ov">k_ov (tmhp.compressor_efficiency.CompressorMapScale attribute)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/support/heat-transfer.html#tmhp.borehole.BoreholePipe.k_p">k_p (tmhp.borehole.BoreholePipe attribute)</a>
 
       <ul>
@@ -1498,6 +1518,8 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale.k_v">k_v (tmhp.compressor_efficiency.CompressorMapScale attribute)</a>
 </li>
       <li><a href="api/support/heat-transfer.html#tmhp.borehole.BoreholePipe.kind">kind (tmhp.borehole.BoreholePipe attribute)</a>
+</li>
+      <li><a href="api/support/simulation.html#tmhp.defrost.FrostCondition.kinks">kinks() (tmhp.defrost.FrostCondition method)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -1535,12 +1557,12 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="api/support/refrigerant-thermo.html#tmhp.compressor_envelope.limit_tank_setpoints_to_envelope">limit_tank_setpoints_to_envelope() (in module tmhp.compressor_envelope)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/support/simulation.html#tmhp.operating_limits.LIMITS">LIMITS (in module tmhp.operating_limits)</a>
 </li>
       <li><a href="api/support/heat-transfer.html#tmhp.borehole_capacity.line_source_wall">line_source_wall() (in module tmhp.borehole_capacity)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/support/simulation.html#tmhp.enex_functions.linear_function">linear_function() (in module tmhp.enex_functions)</a>
 </li>
       <li><a href="api/support/refrigerant-thermo.html#tmhp.reference_state.RatingCondition.load">load (tmhp.reference_state.RatingCondition attribute)</a>
@@ -1548,12 +1570,6 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="api/support/demand-weather.html#tmhp.weather.load_kma_solar_csv">load_kma_solar_csv() (in module tmhp.weather)</a>
 </li>
       <li><a href="api/support/demand-weather.html#tmhp.weather.load_kma_T0_sol_hourly_csv">load_kma_T0_sol_hourly_csv() (in module tmhp.weather)</a>
-</li>
-      <li><a href="api/support/simulation.html#tmhp.defrost.FrostState.load_ratio">load_ratio (tmhp.defrost.FrostState attribute)</a>
-</li>
-      <li><a href="api/support/simulation.html#tmhp.defrost.DefrostModel.load_ratio">load_ratio() (tmhp.defrost.DefrostModel class method)</a>
-</li>
-      <li><a href="api/support/simulation.html#tmhp.defrost.LOAD_RATIO_ATOL">LOAD_RATIO_ATOL (in module tmhp.defrost)</a>
 </li>
       <li><a href="api/support/simulation.html#tmhp.standard_conditions.StandardCondition.load_side_C">load_side_C (tmhp.standard_conditions.StandardCondition attribute)</a>
 </li>
@@ -1631,6 +1647,8 @@ data-aria-dark="Switch to auto color mode">
         <li><a href="api/support/refrigerant-thermo.html#tmhp.compressor_calibration.StageRecord.max_corr">(tmhp.compressor_calibration.StageRecord attribute)</a>
 </li>
       </ul></li>
+      <li><a href="api/support/simulation.html#tmhp.defrost.FrostCondition.mean">mean() (tmhp.defrost.FrostCondition method)</a>
+</li>
       <li><a href="api/support/heat-transfer.html#tmhp.borefield.BoreField.mean_depth">mean_depth (tmhp.borefield.BoreField property)</a>
 </li>
       <li><a href="api/support/simulation.html#tmhp.operating_limits.Limit.meaning">meaning (tmhp.operating_limits.Limit attribute)</a>
@@ -1829,6 +1847,8 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="models/ashp.html#tmhp.air_source_heat_pump.NARROW_FAN_FLOW_RATIO">NARROW_FAN_FLOW_RATIO (in module tmhp.air_source_heat_pump)</a>
 </li>
       <li><a href="api/support/simulation.html#tmhp.defrost.NO_FROST">NO_FROST (in module tmhp.defrost)</a>
+</li>
+      <li><a href="api/support/simulation.html#tmhp.defrost.FrostCondition.no_frost">no_frost() (tmhp.defrost.FrostCondition method)</a>
 </li>
       <li><a href="models/gshpb.html#tmhp.ground_source_heat_pump_boiler.NODAL_DRAW_TOL_K">NODAL_DRAW_TOL_K (in module tmhp.ground_source_heat_pump_boiler)</a>
 </li>
@@ -2196,8 +2216,6 @@ data-aria-dark="Switch to auto color mode">
         <li><a href="api/support/refrigerant-thermo.html#tmhp.reference_state.ReferenceStateMixin.ref">(tmhp.reference_state.ReferenceStateMixin attribute)</a>
 </li>
       </ul></li>
-      <li><a href="api/support/simulation.html#tmhp.defrost.DefrostModel.reference_capacity">reference_capacity() (tmhp.defrost.DefrostModel static method)</a>
-</li>
       <li><a href="api/support/refrigerant-thermo.html#tmhp.reference_state.REFERENCE_CAPACITY_INCONSISTENT">REFERENCE_CAPACITY_INCONSISTENT (in module tmhp.reference_state)</a>
 </li>
       <li><a href="api/support/refrigerant-thermo.html#tmhp.reference_state.ReferenceState">ReferenceState (class in tmhp.reference_state)</a>
@@ -2238,10 +2256,10 @@ data-aria-dark="Switch to auto color mode">
         <li><a href="api/support/subsystems.html#tmhp.subsystems.EnergyStorageSystem.reset">(tmhp.subsystems.EnergyStorageSystem method)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/support/heat-transfer.html#tmhp.ground_coupling.reset_ground_coupler">reset_ground_coupler() (in module tmhp.ground_coupling)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/support/simulation.html#tmhp.operating_limits.reset_notices">reset_notices() (in module tmhp.operating_limits)</a>
 </li>
       <li><a href="api/support/refrigerant-thermo.html#tmhp.compressor_envelope.resolve_condensing_limit_control">resolve_condensing_limit_control() (in module tmhp.compressor_envelope)</a>
@@ -2465,7 +2483,11 @@ data-aria-dark="Switch to auto color mode">
 </li>
       </ul></li>
       <li><a href="api/support/simulation.html#tmhp.cycling.CyclingDegradation.state">state() (tmhp.cycling.CyclingDegradation method)</a>
+
+      <ul>
+        <li><a href="api/support/simulation.html#tmhp.defrost.FrostCondition.state">(tmhp.defrost.FrostCondition method)</a>
 </li>
+      </ul></li>
       <li><a href="api/support/refrigerant-thermo.html#tmhp.compressor_calibration.FactorEstimate.status">status (tmhp.compressor_calibration.FactorEstimate attribute)</a>
 </li>
       <li><a href="models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.stc">stc (tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler attribute)</a>
@@ -2475,8 +2497,6 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="api/support/subsystems.html#tmhp.subsystems.SolarThermalCollector.stc_tilt">stc_tilt (tmhp.subsystems.SolarThermalCollector attribute)</a>
 </li>
       <li><a href="api/support/simulation.html#tmhp.cycling.steady_cycling">steady_cycling() (in module tmhp.cycling)</a>
-</li>
-      <li><a href="api/support/simulation.html#tmhp.defrost.steady_defrost">steady_defrost() (in module tmhp.defrost)</a>
 </li>
       <li><a href="api/support/refrigerant-thermo.html#tmhp.compressor_envelope.steady_envelope">steady_envelope() (in module tmhp.compressor_envelope)</a>
 </li>
@@ -2647,8 +2667,6 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="api/support/simulation.html#tmhp.defrost.DefrostModel.T_out_max">T_out_max (tmhp.defrost.DefrostModel attribute)</a>
 </li>
       <li><a href="api/support/simulation.html#tmhp.defrost.T_OUT_MAX_DEFROST_C">T_OUT_MAX_DEFROST_C (in module tmhp.defrost)</a>
-</li>
-      <li><a href="api/support/simulation.html#tmhp.defrost.T_RATING_HEATING_C">T_RATING_HEATING_C (in module tmhp.defrost)</a>
 </li>
       <li><a href="api/support/subsystems.html#tmhp.subsystems.PhotovoltaicSystem.T_ref_pv_K">T_ref_pv_K (tmhp.subsystems.PhotovoltaicSystem attribute)</a>
 </li>

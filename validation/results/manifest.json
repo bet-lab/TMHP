@@ -1,14 +1,14 @@
 {
  "coefficient_version": "ossorio-r290-2026-11-30",
- "src_tmhp_tree": "2d7318edf7d155977e3fced7ed7b82ae6a14abd1",
+ "src_tmhp_tree": "a7a7c0074f0da2b566ac439a5435437ebcb824ff",
  "validation_parity_tree": "4effcde6070b179679f0bf03f615b14c8a4607ea",
  "dirty_digest": null,
  "python": "3.11.15",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "git_head": "09a240f61bd522de8581a6fe4f60707bab851f83",
+ "git_head": "f8b8283c9669b9091b1121bc620df28561fdfc06",
  "git_heads": [
-  "09a240f61bd522de8581a6fe4f60707bab851f83"
+  "f8b8283c9669b9091b1121bc620df28561fdfc06"
  ],
  "dirty": false,
  "dirty_scope": [
@@ -18,8 +18,8 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "run_started": "2026-12-06T07:13:42+00:00",
- "run_finished": "2026-12-06T07:13:59+00:00",
+ "run_started": "2026-12-06T11:14:44+00:00",
+ "run_finished": "2026-12-06T11:15:02+00:00",
  "provenance": "provenance/<slug>.json, one per unit",
  "space_conditioning_cop_basis": "final_indoor_air_sensible",
  "units": 17,
@@ -105,7 +105,7 @@
    "capacity_ratio_min": 0.9999999999999996,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 6,
-   "capacity_ceiling_headroom_mean": 1.2263473958476327,
+   "capacity_ceiling_headroom_mean": 1.2263473960374214,
    "points_capacity_lower_bound": 9,
    "points_capacity_no_estimate": 0
   },
@@ -115,7 +115,7 @@
    "capacity_ratio_min": 0.9999999999999986,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 9,
-   "capacity_ceiling_headroom_mean": 1.2765913597369771,
+   "capacity_ceiling_headroom_mean": 1.2765913597328462,
    "points_capacity_lower_bound": 6,
    "points_capacity_no_estimate": 0
   },
@@ -125,7 +125,7 @@
    "capacity_ratio_min": 0.9999999999999997,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 7,
-   "capacity_ceiling_headroom_mean": 1.239222305253605,
+   "capacity_ceiling_headroom_mean": 1.2392223050156896,
    "points_capacity_lower_bound": 8,
    "points_capacity_no_estimate": 0
   },
@@ -165,7 +165,7 @@
    "capacity_ratio_min": 0.9999999999999795,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 2,
-   "capacity_ceiling_headroom_mean": 1.3306758966593955,
+   "capacity_ceiling_headroom_mean": 1.3306758966506527,
    "points_capacity_lower_bound": 13,
    "points_capacity_no_estimate": 0
   },
@@ -193,13 +193,13 @@
   },
   "samsung_ehs_mono_ht_r32_14kw": {
    "points_capacity_short": 5,
-   "capacity_ratio_mean": 0.9390763388280468,
-   "capacity_ratio_min": 0.7235515919068555,
+   "capacity_ratio_mean": 0.93907633876279,
+   "capacity_ratio_min": 0.7235515925572559,
    "capacity_binding_counts": {
     "condensing_temperature": 5
    },
    "points_capacity_ceiling": 7,
-   "capacity_ceiling_headroom_mean": 1.0233514339125862,
+   "capacity_ceiling_headroom_mean": 1.0233514337666474,
    "points_capacity_lower_bound": 7,
    "points_capacity_no_estimate": 1
   }
@@ -218,14 +218,14 @@
    },
    "ASHPB": {
     "points_capacity_short": 8,
-    "capacity_ratio_mean": 0.9930448737905707,
-    "capacity_ratio_min": 0.7235515919068555,
+    "capacity_ratio_mean": 0.993044873784173,
+    "capacity_ratio_min": 0.7235515925572559,
     "capacity_binding_counts": {
      "compressor": 3,
      "condensing_temperature": 5
     },
     "points_capacity_ceiling": 64,
-    "capacity_ceiling_headroom_mean": 1.233679229894041,
+    "capacity_ceiling_headroom_mean": 1.2336792298689958,
     "points_capacity_lower_bound": 88,
     "points_capacity_no_estimate": 1
    }

@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Per-step state, energy / exergy helpers, and the stdout summary tables emitted at the end of a dynamic run. Per-step dynamic context: Shared dynamic simulation context and control helpers. Provides..." />
 
-    <meta property="article:modified_time" content="2026-12-15T03:29:26+00:00" />
+    <meta property="article:modified_time" content="2026-12-15T09:44:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -221,6 +221,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li><a class="reference internal" href="#module-tmhp.defrost">Frost and defrost of an outdoor coil</a><ul>
+<li><a class="reference internal" href="#the-wet-outdoor-coil-and-the-correction">The wet outdoor coil and the correction</a></li>
 <li><a class="reference internal" href="#the-load-on-the-coil">The load on the coil</a></li>
 <li><a class="reference internal" href="#id1">How a result row is averaged</a></li>
 <li><a class="reference internal" href="#tmhp.defrost.T_OUT_MAX_DEFROST_C"><code class="docutils literal notranslate"><span class="pre">T_OUT_MAX_DEFROST_C</span></code></a></li>
@@ -273,6 +274,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.defrost.steady_defrost"><code class="docutils literal notranslate"><span class="pre">steady_defrost()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.saturation_humidity_ratio"><code class="docutils literal notranslate"><span class="pre">saturation_humidity_ratio()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.humidity_ratio"><code class="docutils literal notranslate"><span class="pre">humidity_ratio()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.defrost.outdoor_humidity"><code class="docutils literal notranslate"><span class="pre">outdoor_humidity()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.frost_point"><code class="docutils literal notranslate"><span class="pre">frost_point()</span></code></a></li>
 </ul>
 </li>
@@ -2642,15 +2644,17 @@ at the inlet temperature <code class="docutils literal notranslate"><span class=
 (<a class="reference internal" href="heat-transfer.html#tmhp.air_properties.air_density" title="tmhp.air_properties.air_density"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.air_properties.air_density()</span></code></a>), and <code class="docutils literal notranslate"><span class="pre">None</span></code> (default) keeps
 standard air, <code class="docutils literal notranslate"><span class="pre">constants.rho_a</span></code> (15 °C). UA follows the volume flow in
 either case.</p>
-<p><strong>Wet cooling coil</strong> (<code class="docutils literal notranslate"><span class="pre">w_a_in</span></code> given). With the humidity ratio of the
-entering air <code class="docutils literal notranslate"><span class="pre">w_a_in</span></code> [kg water / kg dry air] the coil also condenses
-water where its surface is below the air’s dew point (apparatus dew
-point / bypass factor model, the family EnergyPlus uses for DX cooling
-coils). The surface is taken at the refrigerant saturation temperature
-<code class="docutils literal notranslate"><span class="pre">T_e</span></code> – as the dry coil already does through the overall <code class="docutils literal notranslate"><span class="pre">UA</span></code> – and
-the air leaves on the straight line from its inlet state to saturated air
-at <code class="docutils literal notranslate"><span class="pre">T_e</span></code>, a fraction <code class="docutils literal notranslate"><span class="pre">eps</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">-</span> <span class="pre">exp(-UA</span> <span class="pre">/</span> <span class="pre">C)</span></code> of the way (Lewis number
-1: heat and water vapour are transferred with the same effectiveness):</p>
+<p><strong>Wet coil</strong> (<code class="docutils literal notranslate"><span class="pre">w_a_in</span></code> given). With the humidity ratio of the
+entering air <code class="docutils literal notranslate"><span class="pre">w_a_in</span></code> [kg water / kg dry air] a coil that cools the
+air – the indoor coil in cooling, the outdoor coil (evaporator) in
+heating – also takes water out of it where its surface is below the
+air’s dew point (apparatus dew point / bypass factor model, the family
+EnergyPlus uses for DX cooling coils). The surface is taken at the
+refrigerant saturation temperature <code class="docutils literal notranslate"><span class="pre">T_e</span></code> – as the dry coil already
+does through the overall <code class="docutils literal notranslate"><span class="pre">UA</span></code> – and the air leaves on the straight
+line from its inlet state to saturated air at <code class="docutils literal notranslate"><span class="pre">T_e</span></code>, a fraction
+<code class="docutils literal notranslate"><span class="pre">eps</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">-</span> <span class="pre">exp(-UA</span> <span class="pre">/</span> <span class="pre">C)</span></code> of the way (Lewis number 1: heat and water
+vapour are transferred with the same effectiveness):</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[Q_s = C\,\varepsilon\,(T_{in} - T_e), \qquad
@@ -2662,12 +2666,21 @@ difference enlarged by <code class="xref py py-func docutils literal notranslate
 surface is at or above the dew point that term is zero and every number
 is the dry coil’s. Assumptions: the same <code class="docutils literal notranslate"><span class="pre">UA</span></code> wet and dry (no
 wet-surface enhancement, no fin-efficiency change), <code class="docutils literal notranslate"><span class="pre">C</span></code> the heat
-capacity rate of dry air, <code class="docutils literal notranslate"><span class="pre">h_fg</span></code> the latent heat of water at <code class="docutils literal notranslate"><span class="pre">T_e</span></code>
-(<code class="xref py py-func docutils literal notranslate"><span class="pre">water_latent_heat()</span></code>), and the condensate leaves at <code class="docutils literal notranslate"><span class="pre">T_e</span></code>; the
-sensible cooling of the vapour that condenses is left out (about 1 % of
-the latent heat). A surface below 0 °C is not frosted: condensation
-continues with <code class="docutils literal notranslate"><span class="pre">w_sat</span></code> over ice. <code class="docutils literal notranslate"><span class="pre">w_a_in</span></code> is ignored for a coil that
-heats the air (<code class="docutils literal notranslate"><span class="pre">T_ref_sat_K</span></code> above <code class="docutils literal notranslate"><span class="pre">T_a_in_C</span></code>).</p>
+capacity rate of dry air, <code class="docutils literal notranslate"><span class="pre">h_fg</span></code> the latent heat of the water the
+surface takes out at <code class="docutils literal notranslate"><span class="pre">T_e</span></code> (<code class="xref py py-func docutils literal notranslate"><span class="pre">surface_latent_heat()</span></code>), and the
+condensate leaves at <code class="docutils literal notranslate"><span class="pre">T_e</span></code>; the sensible cooling of the vapour that
+condenses is left out (about 1 % of the latent heat). A surface below
+the triple point of water (0.01 °C) collects the water as frost: <code class="docutils literal notranslate"><span class="pre">w_sat</span></code>
+is saturation over ice and <code class="docutils literal notranslate"><span class="pre">h_fg</span></code> the latent heat of sublimation,
+vaporisation plus fusion (2 834 kJ/kg instead of 2 501 kJ/kg). The frost
+layer itself is not modelled: it does not change <code class="docutils literal notranslate"><span class="pre">UA</span></code> or the airflow
+here (an air-source model’s defrost correction, <a class="reference internal" href="#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>,
+carries that). The surface at <code class="docutils literal notranslate"><span class="pre">T_e</span></code> is colder than the fin surface of
+a real coil – the refrigerant-side and fin resistances put the mean fin
+temperature between <code class="docutils literal notranslate"><span class="pre">T_e</span></code> and the air – so the coil takes somewhat
+more water out of the air than a coil resolved by its fin surface
+would. <code class="docutils literal notranslate"><span class="pre">w_a_in</span></code> is ignored for a coil that heats the air
+(<code class="docutils literal notranslate"><span class="pre">T_ref_sat_K</span></code> above <code class="docutils literal notranslate"><span class="pre">T_a_in_C</span></code>).</p>
 <p>The leaving air is never wetter than saturated. Where the straight line
 passes above the saturation curve – entering air close to saturation, or
 a surface far below the dew point – the leaving state is moved onto the
@@ -2705,8 +2718,9 @@ than on the line, and more of the heat is latent.</p>
 <p>With <code class="docutils literal notranslate"><span class="pre">w_a_in</span></code> given, <code class="docutils literal notranslate"><span class="pre">Q_air</span></code> is the total heat (sensible plus
 latent) and the dictionary also has <code class="docutils literal notranslate"><span class="pre">Q_sensible</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_latent</span></code>
 [W], <code class="docutils literal notranslate"><span class="pre">w_a_mid</span></code> (humidity ratio of the air leaving the coil
-[kg/kg]), <code class="docutils literal notranslate"><span class="pre">m_dot_condensate</span></code> [kg/s] and <code class="docutils literal notranslate"><span class="pre">dT_latent</span></code> [K]
-(<code class="xref py py-func docutils literal notranslate"><span class="pre">wet_coil_latent_difference()</span></code>).</p>
+[kg/kg]), <code class="docutils literal notranslate"><span class="pre">m_dot_condensate</span></code> [kg/s] (the water the coil takes out
+of the air, as condensate or, below the triple point, as frost) and
+<code class="docutils literal notranslate"><span class="pre">dT_latent</span></code> [K] (<code class="xref py py-func docutils literal notranslate"><span class="pre">wet_coil_latent_difference()</span></code>).</p>
 <p>All numeric values are <code class="docutils literal notranslate"><span class="pre">np.nan</span></code> when <code class="docutils literal notranslate"><span class="pre">is_active=False</span></code>.</p>
 </p>
 </dd>
@@ -3982,6 +3996,31 @@ that estimate, and the solved saturation temperature is a different quantity
 (colder than the fin surface, and dependent on load). A caller that wants its
 own coil temperature passes <code class="docutils literal notranslate"><span class="pre">T_coil_C</span></code>; the physical condition that the coil
 be below 0 degC is checked either way.</p>
+<section id="the-wet-outdoor-coil-and-the-correction">
+<h3>The wet outdoor coil and the correction<a class="headerlink" href="#the-wet-outdoor-coil-and-the-correction" title="Link to this heading">¶</a></h3>
+<p>The air-source models solve their outdoor coil (the evaporator in heating) as
+a wet coil (<code class="docutils literal notranslate"><span class="pre">outdoor_wet_coil=True</span></code>, the default; issue #279): where the
+evaporating temperature is below the dew or frost point of the outdoor air,
+the coil takes water out of it, the refrigerant takes up its latent heat –
+the sublimation heat below the triple point of water – and the cycle is
+solved with it (<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.heat_exchanger.calc_HX_perf_for_target_heat()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">w_a_in</span></code>). The humidity is the one this correction uses
+(<a class="reference internal" href="#tmhp.defrost.outdoor_humidity" title="tmhp.defrost.outdoor_humidity"><code class="xref py py-func docutils literal notranslate"><span class="pre">outdoor_humidity()</span></code></a>). That latent heat is the frost-free steady state
+of the coil, the state this correction starts from; it is not counted twice.
+The capacity and power multipliers describe the frost layer – its
+resistance and blockage between two defrosts and the defrost itself – not
+the latent heat of the water it is made of: a catalogue check (#279, ten
+air-to-water units of two manufacturers, 84 rows at A7, A2 and A-7, the
+humidity of each from its EN 14511 wet bulb) found the wet coil raising the
+COP by the same 6 % at A7, which does not frost, as at A2, which does, and
+every frosting point still below its catalogue value with the wet coil
+(COP bias at A2 -12.0 % dry, -6.7 % wet; -2.3 % wet with the #280
+approximation). Counting the latent heat twice would have put the frosting
+points above the catalogue and made the A2/A7 ratio worse (-14.3 % against
+-9.3 %); neither is seen. The check is limited to two manufacturers. The
+correction’s own coil temperature (<code class="docutils literal notranslate"><span class="pre">T_coil</span></code>, below) stays the correlation
+it was fitted with, not the evaporating temperature of the cycle.</p>
+</section>
 <section id="the-load-on-the-coil">
 <h3>The load on the coil<a class="headerlink" href="#the-load-on-the-coil" title="Link to this heading">¶</a></h3>
 <p>The EnergyPlus correction is a function of the outdoor temperature and
@@ -4656,6 +4695,27 @@ frost-free rows.</p>
 <li><p><strong>T_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>RH</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>P_Pa</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.defrost.outdoor_humidity">
+<span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">outdoor_humidity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">RH_out</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#outdoor_humidity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.outdoor_humidity" title="Link to this definition">¶</a></dt>
+<dd><p>Outdoor relative humidity (0-1) an air-source model solves with.</p>
+<p><code class="docutils literal notranslate"><span class="pre">RH_out</span></code> when given (checked to be a fraction); otherwise the humidity
+the frost correction uses – the frost model’s <code class="docutils literal notranslate"><span class="pre">RH_out</span></code> – or, with the
+correction off, <a class="reference internal" href="#tmhp.defrost.RH_OUT_DEFAULT" title="tmhp.defrost.RH_OUT_DEFAULT"><code class="xref py py-data docutils literal notranslate"><span class="pre">RH_OUT_DEFAULT</span></code></a>. The wet outdoor coil and the frost
+correction of one row so see the same air.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>RH_out</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>model</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.defrost.DefrostModel" title="tmhp.defrost.DefrostModel"><code class="xref py py-class docutils literal notranslate"><span class="pre">DefrostModel</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>

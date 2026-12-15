@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Developer naming rules: rated means a manufacturer/design reference operating point, not a maximum operating limit. ref denotes a fixed normalization point in flow scaling APIs. Physical/control li..." />
 
-    <meta property="article:modified_time" content="2026-12-01T08:24:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-15T09:44:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -684,7 +684,9 @@ its frequency and keeps charging at the largest duty the limit leaves, which
 is what <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> returns against a hotter tank; ending the charge at
 the nameplate cut-out understates the temperature such a unit reaches on the
 heat pump alone (R32, 15 kW: 58.0 against about 63 °C). With <code class="docutils literal notranslate"><span class="pre">&quot;reduce_duty&quot;</span></code>
-a dynamic run follows the unit along the limit.</p>
+a dynamic run follows the unit along the limit. The air-source figures below
+are those of the dry outdoor coil (<code class="docutils literal notranslate"><span class="pre">outdoor_wet_coil=False</span></code>; see
+<a class="reference internal" href="../models/ashpb.html"><span class="doc">Air-source heat pump boiler (ASHPB)</span></a> for the wet one).</p>
 <p><em>The limit as a duty.</em> The cycle condenses at the tank temperature plus
 <code class="docutils literal notranslate"><span class="pre">Q</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code>, so on the limit the compressor delivers
 <code class="docutils literal notranslate"><span class="pre">Q_lim(T)</span> <span class="pre">=</span> <span class="pre">K_tank_hx</span> <span class="pre">(T_reach</span> <span class="pre">−</span> <span class="pre">T)</span></code>, with <code class="docutils literal notranslate"><span class="pre">T_reach</span></code> the bubble point of
@@ -1279,13 +1281,13 @@ control acts more widely: the same boiler delivers its full 15 kW at A−7 and
 A−10 against a 55 °C tank and at A−15 against a 50 °C tank, with suction
 qualities of 0.96, 0.94 and 0.93. A penalty would therefore act on points
 that run at full duty (an inference; not measured).</p>
-<p id="discharge-control-against-catalogues">Discharge control acts on 22 of 153 air-to-water catalogue points. It
-reduces superheat alone on 5 points, including 2 with R410A. The 17 wet-suction
-points all use R32, with suction quality from 0.933 to 0.995. One wet-suction
+<p id="discharge-control-against-catalogues">Discharge control acts on 19 of 153 air-to-water catalogue points. It
+reduces superheat alone on 3 points, including 2 with R410A. The 16 wet-suction
+points all use R32, with suction quality from 0.937 to 0.999. One wet-suction
 point falls short of its published duty and is excluded from the COP score.
-The other 16 average +0.4 % COP bias against the catalogue. The 5 points with
-reduced superheat average −5.7 %, and the 124 scored points without control
-average −6.6 %. These groups cover different operating conditions and units,
+The other 15 average +2.9 % COP bias against the catalogue. The 3 points with
+reduced superheat average −5.6 %, and the 127 scored points without control
+average −0.2 %. These groups cover different operating conditions and units,
 so their biases describe agreement with the catalogues at those points.
 See <a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a> (<em>Capacity</em>) for the errors by control state.</p>
 <p>Real units can limit discharge temperature by reducing suction superheat,
@@ -1474,7 +1476,7 @@ discharge limit (<a class="reference internal" href="../validation/index.html"><
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 01, 2026
+  Last updated Dec 15, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

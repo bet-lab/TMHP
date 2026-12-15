@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="analyze_steady returns a flat dict and analyze_dynamic a pandas.DataFrame whose columns are the same keys, one row per time step. This page lists every key the five released families return with th..." />
 
-    <meta property="article:modified_time" content="2026-12-01T08:24:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-15T09:44:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -248,8 +248,8 @@ dynamic only; <code class="docutils literal notranslate"><span class="pre">all</
 </span><span data-line="5"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;failure_reason&quot;</span><span class="p">]</span>      <span class="c1"># &quot;none&quot;: the unit runs</span>
 </span><span data-line="6"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;capacity_clamped&quot;</span><span class="p">]</span>    <span class="c1"># &quot;max&quot;: it delivers less than the 9 kW asked for</span>
 </span><span data-line="7"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;capacity_binding&quot;</span><span class="p">]</span>    <span class="c1"># &quot;compressor&quot;: the speed ceiling stops it</span>
-</span><span data-line="8"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;Q_ref_iu [W]&quot;</span><span class="p">]</span>        <span class="c1"># heat delivered, about 4.4 kW</span>
-</span><span data-line="9"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;Q_unmet [W]&quot;</span><span class="p">]</span>         <span class="c1"># the rest of the request, about 4.6 kW</span>
+</span><span data-line="8"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;Q_ref_iu [W]&quot;</span><span class="p">]</span>        <span class="c1"># heat delivered, about 4.5 kW</span>
+</span><span data-line="9"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;Q_unmet [W]&quot;</span><span class="p">]</span>         <span class="c1"># the rest of the request, about 4.5 kW</span>
 </span></pre></div>
 </div>
 </section>
@@ -468,6 +468,14 @@ temperature of the row and can be negative; only their differences are heat rate
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Q_ou_a</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHPB</p></td>
 <td><p>Heat the outdoor air gives up across the coil (air-side counterpart of <code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Q_ou_sensible</span> <span class="pre">[W]</span></code></p></td>
+<td><p>ASHP, ASHPB</p></td>
+<td><p>Sensible heat across the outdoor coil, air side, before the outdoor fan: air heat capacity rate times <code class="docutils literal notranslate"><span class="pre">|T_ou_a_in</span> <span class="pre">−</span> <span class="pre">T_ou_a_mid|</span></code>, ≥ 0. In heating the outdoor air’s sensible heat; in cooling (ASHP) the heat the condenser rejects, all of the coil heat. 0 on an off row.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Q_ou_latent</span> <span class="pre">[W]</span></code></p></td>
+<td><p>ASHP, ASHPB</p></td>
+<td><p>Latent heat of the water vapour the outdoor coil takes out of the outdoor air in heating: <code class="docutils literal notranslate"><span class="pre">m_dot_ou_condensate</span> <span class="pre">[kg/s]</span></code> times the latent heat at the evaporating temperature (sublimation below the triple point of water, 0.01 °C). 0 for a dry coil (the coil above the outdoor air’s dew point, <code class="docutils literal notranslate"><span class="pre">outdoor_wet_coil=False</span></code>) and in cooling. <code class="docutils literal notranslate"><span class="pre">Q_ou_sensible</span> <span class="pre">+</span> <span class="pre">Q_ou_latent</span></code> equals <code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span> <span class="pre">[W]</span></code> within the coil solver’s tolerance (1e-5 of the duty).</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Q_a_iu_in</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP</p></td>
@@ -749,83 +757,95 @@ temperature of the row and can be negative; only their differences are heat rate
 <td><p>ASHP</p></td>
 <td><p>Water the indoor coil condenses out of the room air: the air’s dry mass flow times <code class="docutils literal notranslate"><span class="pre">w_iu_a_in</span> <span class="pre">−</span> <span class="pre">w_iu_a_out</span></code> (a mean on a cycling row). 0 for a dry coil.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">T_ou_a_in</span> <span class="pre">[°C]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">w_ou_a_in</span> <span class="pre">[kg/kg]</span></code></p></td>
+<td><p>ASHP, ASHPB</p></td>
+<td><p>Humidity ratio of the outdoor air entering the outdoor coil [kg water per kg dry air]: <code class="docutils literal notranslate"><span class="pre">T0</span></code> and the outdoor relative humidity (<code class="docutils literal notranslate"><span class="pre">RH_out</span></code>, else the frost model’s, else 0.84), one standard atmosphere. NaN where the outdoor coil is not an evaporator (ASHP cooling, an ASHP row not asked to heat).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">w_ou_a_out</span> <span class="pre">[kg/kg]</span></code></p></td>
+<td><p>ASHP, ASHPB</p></td>
+<td><p>Humidity ratio of the air leaving the outdoor coil, and the unit: at most saturated at <code class="docutils literal notranslate"><span class="pre">T_ou_a_mid</span></code>. Equal to <code class="docutils literal notranslate"><span class="pre">w_ou_a_in</span></code> where the coil is dry or the unit off; NaN where <code class="docutils literal notranslate"><span class="pre">w_ou_a_in</span></code> is.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">m_dot_ou_condensate</span> <span class="pre">[kg/s]</span></code></p></td>
+<td><p>ASHP, ASHPB</p></td>
+<td><p>Water the outdoor coil takes out of the outdoor air in heating, as condensate above 0.01 °C and as frost below: the air’s dry mass flow times <code class="docutils literal notranslate"><span class="pre">w_ou_a_in</span> <span class="pre">−</span> <span class="pre">w_ou_a_out</span></code> (a mean on a cycling row or over a frost cycle). 0 for a dry coil. The frost layer itself, and the defrost that melts it, are the frost model’s (<a class="reference internal" href="../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">T_ou_a_in</span> <span class="pre">[°C]</span></code></p></td>
 <td><p>ASHP, ASHPB</p></td>
 <td><p>Air entering the outdoor coil (equals <code class="docutils literal notranslate"><span class="pre">T0</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">T_ou_a_mid</span> <span class="pre">[°C]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">T_ou_a_mid</span> <span class="pre">[°C]</span></code></p></td>
 <td><p>ASHP, ASHPB</p></td>
 <td><p>Air leaving the outdoor coil, before the fan.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">T_ou_a_out</span> <span class="pre">[°C]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">T_ou_a_out</span> <span class="pre">[°C]</span></code></p></td>
 <td><p>ASHP, ASHPB</p></td>
 <td><p>Air leaving the outdoor unit, fan heat included.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">T_iu_a_in</span> <span class="pre">[°C]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">T_iu_a_in</span> <span class="pre">[°C]</span></code></p></td>
 <td><p>ASHP, GSHP</p></td>
 <td><p>Air entering the indoor coil (equals <code class="docutils literal notranslate"><span class="pre">T_a_room</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">T_iu_a_mid</span> <span class="pre">[°C]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">T_iu_a_mid</span> <span class="pre">[°C]</span></code></p></td>
 <td><p>ASHP, GSHP</p></td>
 <td><p>Air leaving the indoor coil, before the fan.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">T_iu_a_out</span> <span class="pre">[°C]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">T_iu_a_out</span> <span class="pre">[°C]</span></code></p></td>
 <td><p>ASHP, GSHP</p></td>
 <td><p>Supply air, fan heat included.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dV_ou_a</span> <span class="pre">[m3/s]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dV_ou_a</span> <span class="pre">[m3/s]</span></code></p></td>
 <td><p>ASHP, ASHPB</p></td>
 <td><p>Outdoor airflow, a volume at the coil inlet temperature (a mean on a cycling row).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dV_iu_a</span> <span class="pre">[m3/s]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dV_iu_a</span> <span class="pre">[m3/s]</span></code></p></td>
 <td><p>ASHP, GSHP</p></td>
 <td><p>Indoor airflow, a volume at the coil inlet temperature (a mean on a cycling row).</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">v_ou_a</span> <span class="pre">[m/s]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">v_ou_a</span> <span class="pre">[m/s]</span></code></p></td>
 <td><p>ASHP, ASHPB</p></td>
 <td><p>Face velocity at the outdoor coil.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">v_iu_a</span> <span class="pre">[m/s]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">v_iu_a</span> <span class="pre">[m/s]</span></code></p></td>
 <td><p>ASHP, GSHP</p></td>
 <td><p>Face velocity at the indoor coil.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">UA_ou</span> <span class="pre">[W/K]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">UA_ou</span> <span class="pre">[W/K]</span></code></p></td>
 <td><p>ASHPB (s)</p></td>
 <td><p>Outdoor-coil conductance at this airflow.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">NTU_ou</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">NTU_ou</span> <span class="pre">[-]</span></code></p></td>
 <td><p>ASHPB (s)</p></td>
 <td><p>Outdoor-coil number of transfer units at this airflow.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">epsilon_ou</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">epsilon_ou</span> <span class="pre">[-]</span></code></p></td>
 <td><p>ASHPB (s)</p></td>
 <td><p>Outdoor-coil effectiveness.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span> <span class="pre">[W/K]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span> <span class="pre">[W/K]</span></code></p></td>
 <td><p>GSHP</p></td>
 <td><p>Rated indoor-coil conductance of the machine (echo of the model value).</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">indoor_approach</span> <span class="pre">[K]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">indoor_approach</span> <span class="pre">[K]</span></code></p></td>
 <td><p>GSHP</p></td>
 <td><p>Temperature difference between room air and refrigerant saturation the indoor coil ran at.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Q_iu_HX_available</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Q_iu_HX_available</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP</p></td>
 <td><p>Heat the indoor coil transfers at the solved approach (running machine).</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Q_iu_ref_required</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Q_iu_ref_required</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP</p></td>
 <td><p>Refrigerant duty the indoor coil has to carry (running machine). A requirement of the solved cycle, not the caller’s request (that is <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">iu_hx_capacity_margin</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">iu_hx_capacity_margin</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP</p></td>
 <td><p>Available minus required indoor-coil heat at the solved airflow; 0 when balanced.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">iu_hx_min_flow_margin</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">iu_hx_min_flow_margin</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP</p></td>
 <td><p>The same margin at the smallest indoor airflow.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">iu_hx_max_flow_margin</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">iu_hx_max_flow_margin</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP</p></td>
 <td><p>The same margin at the largest indoor airflow.</p></td>
 </tr>
@@ -1716,7 +1736,7 @@ carries a key this page does not name.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 01, 2026
+  Last updated Dec 15, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

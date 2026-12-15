@@ -793,13 +793,22 @@ the recommended lever to pull when you hit each one.
     :icon: x-circle
     :color: danger
 
-    ``_calc_state`` found no cycle -- CoolProp could not evaluate a
-    state (``ValueError``) -- or returned a non-dict, at the
+    ``_calc_state`` found no cycle -- the cycle evaluation failed
+    numerically -- or returned a non-dict, at the
     requested ``T_tank_w`` / ``T0`` / ``Q_ref_tank`` — or, for the
     boilers, returned a state that is not an operating point (see
     ``failure_detail`` above). The model falls back to off-mode
-    placeholders (``E_cmp = 0``, ``Q_ref_tank = 0``). In the GSHPB and
-    WSHPB cycle search any other exception (``KeyError``, ``TypeError``,
+    placeholders (``E_cmp = 0``, ``Q_ref_tank = 0``).
+
+    In the GSHPB and WSHPB cycle search a numerical failure is
+    ``ValueError`` (CoolProp, SciPy), ``RuntimeError`` (a SciPy root
+    finder out of iterations) or ``ArithmeticError``
+    (``FloatingPointError`` under ``np.errstate``, ``OverflowError``,
+    ``ZeroDivisionError``). The WSHPB counts any of them in one cycle
+    evaluation as an approach without a cycle; the GSHPB counts a
+    ``ValueError`` the same way and ends the search with
+    ``optimizer_failed`` on the other two. Either way the step gets a ``failure_reason``. Any
+    other exception (``KeyError``, ``TypeError``, ``AttributeError``,
     ...) is a code error: it propagates and is not reported as a
     ``failure_reason``.
 

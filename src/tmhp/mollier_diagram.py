@@ -179,9 +179,10 @@ def _get_saturation_curves(refrigerant: str):
     Returns ``(temps [°C], h_liq, h_vap [kJ/kg], p_sat [kPa], s_liq, s_vap
     [kJ/(kg·K)])`` on 10,000 temperatures from 1 K above CoolProp's ``Tmin`` to
     0.5 K below the critical point, closed at the critical point where
-    CoolProp evaluates it. A critical point CoolProp cannot evaluate
-    (``ValueError``) leaves the dome open; an unknown refrigerant raises
-    CoolProp's ``ValueError``; any other exception propagates (#283).
+    CoolProp evaluates it. A critical point that fails numerically
+    (``ValueError``, ``RuntimeError`` or ``ArithmeticError``) leaves the dome open; an
+    unknown refrigerant raises CoolProp's ``ValueError``; any other
+    exception propagates (#283).
     """
     T_min = CP.PropsSI("Tmin", refrigerant)
     T_crit = CP.PropsSI("Tcrit", refrigerant)
@@ -202,7 +203,7 @@ def _get_saturation_curves(refrigerant: str):
         p_sat.append(p_crit)
         s_liq.append(s_crit)
         s_vap.append(s_crit)
-    except ValueError:
+    except (ValueError, RuntimeError, ArithmeticError):
         pass
     return temps, h_liq, h_vap, p_sat, s_liq, s_vap
 

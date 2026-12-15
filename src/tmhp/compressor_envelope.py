@@ -2211,9 +2211,10 @@ def _condensing_limit_binds(model: Any, result: Mapping[str, Any], solve_again: 
     repeats the solve; it runs silently.
 
     A repeat solve that fails numerically (``ValueError`` from CoolProp or a
-    root finder, ``RuntimeError`` from a root finder out of iterations,
-    ``ArithmeticError``) answers ``False``; any other exception is a code
-    error and propagates (#283). ``model.T_cond_max`` is restored either way.
+    root finder, ``RuntimeError`` from a root finder out of iterations, an
+    ``ArithmeticError`` such as ``FloatingPointError`` under ``np.errstate``)
+    answers ``False``; any other exception is a code error and propagates
+    (#283). ``model.T_cond_max`` is restored either way.
     """
     if not (
         getattr(model, "_condensing_rejected", False)

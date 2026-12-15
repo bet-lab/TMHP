@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import warnings
 
+import numpy as np
 import pytest
 
 import tmhp.ground_source_heat_pump_boiler as gshpb_module
@@ -127,3 +128,42 @@ def test_a_point_without_an_operating_point_keeps_its_reason(family, case):
     assert outcome.x != outcome.x  # NaN
     row = _quiet(model.analyze_steady, T_tank_w=T_tank, T_source=T_source, Q_ref_tank=Q, T0=T0)
     assert row["failure_reason"] == reason and not row["hp_is_on"] and row["E_cmp [W]"] == 0.0
+
+
+#: The reason bb4ebe30 gave a request whose compressor-speed solve fails
+#: numerically at every approach. The ground-source cycle lets the failure out
+#: of ``_calc_state`` and the search reports it; the water-source cycle counts
+#: each such approach as one without a cycle.
+SPEED_SOLVE_FAILURE_REASON = {"GSHPB": "optimizer_failed", "WSHPB": "cycle_invalid"}
+
+
+@pytest.mark.parametrize("family", list(FAMILIES))
+@pytest.mark.parametrize(
+    "exc",
+    [
+        RuntimeError("brentq: failed to converge after 1 iterations"),
+        FloatingPointError("invalid value encountered"),
+        OverflowError("math range error"),
+    ],
+    ids=lambda exc: type(exc).__name__,
+)
+def test_a_numerical_failure_of_the_speed_solve_keeps_its_reason(monkeypatch, family, exc):
+    """A root finder out of iterations or a floating-point error stays a failure reason, not an exception."""
+    model = _model(family)
+    monkeypatch.setattr(FAMILIES[family][1], "solve_compressor_speed", _raise(exc))
+    row = _quiet(model.analyze_steady, T_tank_w=T_TANK, T_source=T_SOURCE, Q_ref_tank=Q_TANK, T0=T0)
+    assert row["failure_reason"] == SPEED_SOLVE_FAILURE_REASON[family]
+    assert not row["hp_is_on"] and row["Q_ref_tank [W]"] == 0.0
+
+
+def test_a_floating_point_error_at_one_water_source_candidate_rejects_only_that_candidate():
+    """With floating-point errors raised, SciPy's bounded speed search fails at some candidates.
+
+    Each is a rejected approach, as at bb4ebe30, and the search still delivers
+    the reduced duty it delivered then.
+    """
+    model = _quiet(WaterSourceHeatPumpBoiler, hp_capacity=8e3, rps_max=360.0)
+    with np.errstate(invalid="raise"):
+        row = _quiet(model.analyze_steady, T_tank_w=T_TANK, T_source=T_SOURCE, Q_ref_tank=Q_TANK, T0=T0)
+    assert row["failure_reason"] == "none" and row["hp_is_on"]
+    assert row["Q_ref_tank [W]"] == pytest.approx(2563.92, abs=0.01)

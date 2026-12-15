@@ -354,8 +354,9 @@ def _exergy_row(result: dict, ref: str) -> dict:
     Raises :class:`_NotARow` where the frame would not behave as written
     (a number held as anything but a float, a string where a frame holds a
     number); a missing key raises ``KeyError`` where the frame does. A dead
-    state CoolProp cannot evaluate (``ValueError``) gives NaN refrigerant
-    exergy, as in ``calc_refrigerant_exergy``.
+    state that fails numerically (CoolProp's ``ValueError``, or a
+    ``RuntimeError`` or ``ArithmeticError``) gives NaN refrigerant exergy,
+    as in ``calc_refrigerant_exergy``; any other exception propagates (#283).
     """
     row = {key: _boxed(value) for key, value in result.items()}
     if "T0 [°C]" not in row or "h_ref_cmp_in [J/kg]" not in row:
@@ -393,7 +394,7 @@ def _exergy_row(result: dict, ref: str) -> dict:
         if T0_K == T0_K:
             try:
                 h0, s0 = (np.float64(v) for v in _props("HS", "T", float(T0_K), "P", 101325, ref))
-            except ValueError:
+            except (ValueError, RuntimeError, ArithmeticError):
                 h0 = s0 = np.float64(np.nan)
         m_dot = num("m_dot_ref [kg/s]") if "m_dot_ref [kg/s]" in row else np.float64(np.nan)
         for name in ("cmp_in", "cmp_out", "exp_in", "exp_out"):

@@ -1397,12 +1397,17 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         ``pr_above_max``), none balances the ground HX
         (``hx_not_converged``), the solved cycle is not an operating point
         (``cycle_invalid`` with ``detail``) or lies outside the compressor
-        envelope (the envelope's reason), and ``optimizer_failed`` for a
-        search that did not settle -- the root finder stopped (``ValueError``,
-        ``RuntimeError``), a state could not be evaluated (``ValueError``,
-        ``ArithmeticError``) or the operating speed did not converge. Any
-        other exception is a code error and propagates (#283). Effects: sets
-        ``_opt_evals`` and, through :meth:`_calc_state`, ``_last_pr_event``.
+        envelope (the envelope's reason), or the search did not settle
+        (``optimizer_failed``). A numerical failure -- ``ValueError``
+        (CoolProp, SciPy), ``RuntimeError`` (a SciPy root finder out of
+        iterations) or ``ArithmeticError`` (``FloatingPointError`` under
+        ``np.errstate``, ``OverflowError``, ``ZeroDivisionError``) -- is
+        such a failed outcome: a ``ValueError`` while bracketing the
+        approach is ``hx_not_converged`` or the no-cycle reason, every other
+        one ``optimizer_failed``. Any other exception (``KeyError``,
+        ``TypeError``, ``AttributeError``, ...) is a code error and
+        propagates (#283). Effects: sets ``_opt_evals`` and, through
+        :meth:`_calc_state`, ``_last_pr_event``.
         """
         from scipy.optimize import brentq
 
@@ -1442,7 +1447,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             # against the ground HX: the HX cannot carry the duty.
             # Otherwise no approach gave a cycle at all.
             return failed("hx_not_converged" if evaluable else self._infeasible_cycle_reason())
-        except ArithmeticError:
+        except (RuntimeError, ArithmeticError):
+            # An inner root finder (the compressor speed) out of iterations,
+            # or the arithmetic of a state: the search did not settle.
             return failed("optimizer_failed")
         try:
             # Closed far below the energy-balance check that follows (0.01 W at
@@ -1456,35 +1463,36 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             final = self._calc_state(
                 opt_x, T_tank_w, Q_tank_load, T0, flow_state=flow_state, source_temperature_K=source_temperature_K
             )
+            if final is None:
+                return failed(self._infeasible_cycle_reason())
+            if not final.get("converged_rps", False):
+                # The reference operating speed did not converge.
+                return failed("optimizer_failed")
+            # Use the existing ground-HX feasibility tolerance, including for
+            # the default constant-flow path.
+            residual = float(final["source_hx_residual [W]"])
+            required = float(final["Q_ref_ground [W]"])
+            if not (math.isfinite(residual) and math.isfinite(required) and required > 0):
+                # The ground heat exchanger has no finite energy balance.
+                return failed("hx_not_converged")
+            if abs(residual) > max(0.01, 1e-5 * required):
+                # The ground heat exchanger did not close the energy balance.
+                return failed("hx_not_converged")
+            detail = unphysical_cycle_detail(final, self.hp_capacity)
+            if detail is not None:
+                # The solved cycle is not an operating point.
+                return failed("cycle_invalid", detail)
+            envelope = envelope_violation(final, self)
+            if envelope is not None:
+                # The solved cycle is outside the compressor envelope.
+                return failed(envelope)
+            return CycleSolveOutcome(True, float(opt_x), "none")
         except (ValueError, RuntimeError, ArithmeticError):
             # The cycle existed but the search did not settle: brentq ran out
             # of iterations (RuntimeError) or met an approach without a cycle
-            # (ValueError), or CoolProp / the arithmetic of the state failed.
+            # (ValueError), or CoolProp / the arithmetic of the state or of
+            # its checks failed.
             return failed("optimizer_failed")
-        if final is None:
-            return failed(self._infeasible_cycle_reason())
-        if not final.get("converged_rps", False):
-            # The reference operating speed did not converge.
-            return failed("optimizer_failed")
-        # Use the existing ground-HX feasibility tolerance, including for
-        # the default constant-flow path.
-        residual = float(final["source_hx_residual [W]"])
-        required = float(final["Q_ref_ground [W]"])
-        if not (math.isfinite(residual) and math.isfinite(required) and required > 0):
-            # The ground heat exchanger has no finite energy balance.
-            return failed("hx_not_converged")
-        if abs(residual) > max(0.01, 1e-5 * required):
-            # The ground heat exchanger did not close the energy balance.
-            return failed("hx_not_converged")
-        detail = unphysical_cycle_detail(final, self.hp_capacity)
-        if detail is not None:
-            # The solved cycle is not an operating point.
-            return failed("cycle_invalid", detail)
-        envelope = envelope_violation(final, self)
-        if envelope is not None:
-            # The solved cycle is outside the compressor envelope.
-            return failed(envelope)
-        return CycleSolveOutcome(True, float(opt_x), "none")
 
     def _failed_cycle_result(
         self, T_tank_w: float, T0: float, flow_state: dict, reason: str, detail: str | None = None
@@ -3195,9 +3203,10 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
             Every reason other than ``"none"`` comes with an off-mode state:
             ``hp_is_on=False``, ``Q_ref_tank [W] = E_cmp [W] = 0`` and NaN
-            COP. No unsolved point is returned with cycle numbers. A code
-            error in the cycle search (an exception other than the numerical
-            failures CoolProp and SciPy raise) propagates instead (#283).
+            COP. No unsolved point is returned with cycle numbers. Only a
+            numerical failure (``ValueError``, ``RuntimeError`` or ``ArithmeticError``) becomes
+            a reason; any other exception in the cycle search (a code error)
+            propagates (#283).
 
         Warns
         -----
@@ -3296,8 +3305,8 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 )
                 try:
                     result = self._failed_cycle_result(T_tank_w, T0, flow_state, failure_reason, detail)
-                except (ValueError, ArithmeticError):
-                    # The off-mode state could not be evaluated (CoolProp raises
+                except (ValueError, RuntimeError, ArithmeticError):
+                    # The off-mode state failed numerically (CoolProp raises
                     # ValueError); a code error propagates (#283).
                     result = {
                         "hp_is_on": False,

@@ -55,8 +55,8 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, cast
 
 from . import calc_util as cu
-from ._run_reset import GroundSourceHeatPumpBoilerRun
 from ._stc_scenarios import STCScenario
+from .ground_source_heat_pump_boiler import GroundSourceHeatPumpBoiler
 from .subsystems import SolarThermalCollector, stc_result_columns
 
 if TYPE_CHECKING:
@@ -77,7 +77,7 @@ def default_solar_router(*, T_tank_w: float, T_tank_lower: float, **_: Any) -> s
     return "tank" if T_tank_w < T_tank_lower else "ground"
 
 
-class GSHPB_STC_routed(STCScenario, GroundSourceHeatPumpBoilerRun):
+class GSHPB_STC_routed(STCScenario, GroundSourceHeatPumpBoiler):
     """GSHPB + SolarThermalCollector with a per-timestep ground/tank router."""
 
     def __init__(

@@ -2727,6 +2727,31 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             "analyze_dynamic(), or carry the borehole pulse vector in state."
         )
 
+    def _reset_run_state(self) -> None:
+        """Hook: restore the per-run state the model carries from one step to the next.
+
+        Called once at the very start of every :meth:`analyze_dynamic`, before
+        its arguments are validated, so what it restores is restored even when
+        the run is then rejected.  ``analyze_dynamic`` is the only way to run a
+        ground-source model (:meth:`step` is refused), so this is the single
+        place a run's start is defined for the scenario classes.
+
+        The base class restores the Kelvin borehole outlet temperature
+        ``T_bhe_f_out_K`` to the undisturbed ground temperature (#96 T13).
+        A step's cycle reads it as the source temperature when the ground
+        coupler cannot preview the wall temperature (no
+        ``preview_wall_temperature_rise``: the first step then starts from this
+        value), and so does :meth:`_calc_state` called without a source
+        temperature; with a coupler that previews it, a step hands its cycle
+        the source temperature of its own extraction.  The other borehole
+        temperatures, the ground coupler's pulse history and the tank are
+        restored by ``analyze_dynamic`` after validation.  A subclass extends
+        the hook, calling ``super()`` first, to restore what it carries between
+        steps (a battery's state of charge, the collector controller flags); it
+        must not read the model's earlier results.
+        """
+        self.T_bhe_f_out_K = self.Ts_K
+
     @dynamic_notice
     def analyze_dynamic(
         self,
@@ -2742,6 +2767,52 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         result_save_csv_path=None,
         T_sur_schedule=None,
     ) -> pd.DataFrame:
+        """Run a time-stepping dynamic simulation, one table row per step.
+
+        The model's state at the start of a run is its start-of-run state, not
+        what an earlier run left: the hook :meth:`_reset_run_state` runs first,
+        then the borehole temperatures, the ground coupler's pulse history and
+        the tank are restored.  Running the same model twice with the same
+        arguments therefore gives the same table, with one exception: without
+        ``T_sur_schedule`` the surroundings temperature is the model's
+        ``T_sur_K``, which each step of a run overwrites, so a run without
+        ``T_sur_schedule`` that follows a run with one uses the surroundings
+        temperature of that run's last step.
+
+        Parameters
+        ----------
+        simulation_period_sec, dt_s : float
+            Run length and step [s].
+        T_tank_w_init_C : float
+            Initial tank temperature [°C].
+        dhw_usage_schedule : array-like
+            DHW volumetric flow per step [m³/s]; one value per step.
+        T0_schedule : array-like
+            Outdoor temperature per step [°C]; one value per step.
+        I_DN_schedule, I_dH_schedule, T_sup_w_schedule, T_sur_schedule : array-like | None
+            Optional per-step irradiance [W/m²], mains temperature [°C] and
+            surroundings temperature [°C]; the defaults are zero irradiance
+            and the model's own mains and surroundings temperatures.
+        tank_level_init : float
+            Initial tank water fraction [-]; at least ``TANK_LEVEL_MIN`` when
+            the tank level varies.
+        result_save_csv_path : str | None
+            If given, the table is also written there as CSV.
+
+        Returns
+        -------
+        pandas.DataFrame
+            One row per step.
+
+        Raises
+        ------
+        ValueError
+            Invalid arguments (``validate_dynamic``), a schedule whose length
+            is not the number of steps, or a variable-level tank started
+            below ``TANK_LEVEL_MIN``.  The run-state hook has already run when
+            this is raised.
+        """
+        self._reset_run_state()
         validate_dynamic(locals())
 
         time = np.arange(0, simulation_period_sec, dt_s)
@@ -2786,9 +2857,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self.T_bhe_f_in = self.Ts
         self.T_bhe_f_in_K = self.Ts_K
         self.T_bhe_f_out = self.Ts
-        # The first step's evaporator reads the Kelvin value: reset it too, or a
-        # second run starts from the first run's last source temperature (#96 T13).
-        self.T_bhe_f_out_K = self.Ts_K
+        # ``T_bhe_f_out_K`` was restored by ``_reset_run_state`` at the top.
         self.Q_bhe = 0.0
 
         # Initialise the ground coupler's pulse-history state for this run.

@@ -117,12 +117,18 @@ def test_apparatus_dew_point_inverts_the_coil_line():
     assert coil == pytest.approx(11.06, abs=0.01)
     assert study.coil_line_shr(27.0, w_in, coil) == pytest.approx(0.74, abs=1e-8)
     # A lower ratio needs a colder coil, down to the lowest ratio a straight coil line has at this
-    # room state (0.61, at a coil of -3 °C); below that, and for a ratio of 1, there is no such coil.
+    # room state (0.585, at a coil of -2.9 °C); below that, and for a ratio of 1, there is no such coil.
     assert study.apparatus_dew_point(27.0, rh, 0.65) == pytest.approx(6.58, abs=0.01)
-    assert study.coil_line_shr(27.0, w_in, -2.75) == pytest.approx(0.6147, abs=1e-4)
-    assert study.coil_line_shr(27.0, w_in, -10.0) > 0.6147 < study.coil_line_shr(27.0, w_in, 3.0)
-    assert math.isnan(study.apparatus_dew_point(27.0, rh, 0.60))
+    assert study.coil_line_shr(27.0, w_in, -2.75) == pytest.approx(0.5846, abs=1e-4)
+    assert study.coil_line_shr(27.0, w_in, -10.0) > 0.5846 < study.coil_line_shr(27.0, w_in, -0.5)
+    assert study.apparatus_dew_point(27.0, rh, 0.585) == pytest.approx(-1.80, abs=0.01)
+    assert math.isnan(study.apparatus_dew_point(27.0, rh, 0.58))
     assert math.isnan(study.apparatus_dew_point(27.0, rh, 1.0))
+    # Below the triple point the water leaves as frost, with the latent heat of sublimation: the ratio
+    # steps down from 0.618 to 0.588 there, and a ratio inside the step has no coil temperature.
+    assert study.coil_line_shr(27.0, w_in, 0.02) == pytest.approx(0.6177, abs=1e-4)
+    assert study.coil_line_shr(27.0, w_in, 0.0) == pytest.approx(0.5877, abs=1e-4)
+    assert math.isnan(study.apparatus_dew_point(27.0, rh, 0.60))
 
 
 def test_every_cooling_row_has_its_indoor_wet_bulb():

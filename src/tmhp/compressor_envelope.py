@@ -247,6 +247,7 @@ from typing import Any, Literal, TypeVar, cast
 from scipy.optimize import brentq
 
 from . import calc_util as cu
+from ._capacity_binding import BINDING_CONDENSING
 from .compressor_efficiency import IDENTITY_SCALE, CompressorMapScale
 from .compressor_speed import CAPACITY_CLAMPED_MAX
 from .dynamic_context import DUTY_MATCH_RTOL, T_WATER_BOIL_C
@@ -334,8 +335,8 @@ CONDENSING_TEMP_ABOVE_MAX = "condensing_temp_above_max"
 ENVELOPE_REJECTIONS = frozenset({DISCHARGE_TEMP_ABOVE_MAX, CONDENSING_TEMP_ABOVE_MAX})
 #: ``capacity_binding``: the duty was reduced to stay within ``T_dis_max``.
 BINDING_DISCHARGE = "discharge_temperature"
-#: ``capacity_binding``: the duty was reduced to stay within ``T_cond_max``.
-BINDING_CONDENSING = "condensing_temperature"
+# ``BINDING_CONDENSING`` (``"condensing_temperature"``: the duty was reduced to stay within ``T_cond_max``)
+# is defined in ``_capacity_binding``, below ``dynamic_context``, which reads it; it is public here.
 #: ``capacity_binding``: the duty was reduced to stay within ``PR_cycle_max``.
 BINDING_PRESSURE_RATIO = "pressure_ratio"
 #: ``capacity_binding``: the duty was reduced to what the source heat exchanger

@@ -316,9 +316,9 @@ def test_air_to_air_request_no_larger_duty_cures_keeps_its_reason(room_unit):
     calls = []
     original = room_unit._optimize_operation
 
-    def refused_for_another_limit(Q_r_iu, T0, T_a_room):
+    def refused_for_another_limit(Q_r_iu, T0, T_a_room, **kwargs):
         calls.append(abs(Q_r_iu))
-        result = original(Q_r_iu=Q_r_iu, T0=T0, T_a_room=T_a_room)
+        result = original(Q_r_iu=Q_r_iu, T0=T0, T_a_room=T_a_room, **kwargs)
         if len(calls) > 1 and getattr(result, "least_lift_reason", None) == DISCHARGE_TEMP_ABOVE_MAX:
             result["least_lift_reason"] = "pr_above_max"
         return result
@@ -338,9 +338,9 @@ def test_air_to_air_dynamic_run_searches_the_floor_once_per_condition(room_unit)
     searches = []
     original = room_unit._optimize_operation
 
-    def counted(Q_r_iu, T0, T_a_room):
+    def counted(Q_r_iu, T0, T_a_room, **kwargs):
         searches.append(abs(Q_r_iu))
-        return original(Q_r_iu=Q_r_iu, T0=T0, T_a_room=T_a_room)
+        return original(Q_r_iu=Q_r_iu, T0=T0, T_a_room=T_a_room, **kwargs)
 
     room_unit._optimize_operation = counted
     try:

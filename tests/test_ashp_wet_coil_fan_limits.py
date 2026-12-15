@@ -231,7 +231,9 @@ def test_dry_lower_end_quoted_on_the_model_page(default):
     assert refused["failure_reason"] == "cycle_invalid" and refused["Q_ref_iu [W]"] == 0.0
     wet = default.analyze_steady(1150.0, 0.0, 27.0, RH_room=0.2, verbose=False)
     assert wet["failure_reason"] == "none" and wet["capacity_clamped"] == "min"
-    assert wet["Q_min [W]"] == pytest.approx(1240.6, rel=5e-3)
+    # 1240.6 with the latent heat of condensation on a coil below 0.01 degC (-1.1 degC here), which
+    # takes frost out with the heat of sublimation now (#279).
+    assert wet["Q_min [W]"] == pytest.approx(1256.3, rel=5e-3)
 
 
 # ---------------------------------------------------------------------------
@@ -299,7 +301,12 @@ def test_ceiling_of_a_stiff_outdoor_fan_is_above_every_duty_that_runs_on_request
     assert ceiling["binding"] == "compressor" and ceiling["Q_max [W]"] >= 22500.0
     above = stiff.analyze_steady(30000.0, **room, verbose=False)
     assert above["failure_reason"] == "none" and above["capacity_clamped"] == "max"
-    assert above["Q_ref_iu [W]"] == pytest.approx(ceiling["Q_max [W]"], rel=1e-9)
+    # The ceiling to the 0.1 % it is searched to. The row's own search of the ceiling lands 0.04 %
+    # above the one of max_capacity (23,225 against 23,216 W; 23,225 W with rel_tol=1e-5) since the
+    # coil takes frost out below 0.01 degC with the heat of sublimation (#279); before, both were
+    # 23,209 W.
+    assert above["Q_ref_iu [W]"] == pytest.approx(ceiling["Q_max [W]"], rel=1e-3)
+    assert above["Q_ref_iu [W]"] >= 22500.0
 
 
 def test_wet_ceiling_search_looks_between_two_rungs_that_give_no_side(default):

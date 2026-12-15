@@ -58,7 +58,7 @@ named in ``capacity_binding``.
         ``"pr_above_max"`` or ``"discharge_temp_above_max"``), the duty is
         reduced (``capacity_binding``), or the point runs and reports the
         single-stage COP: the injection machines of the validation set run
-        3 to 19 % below their catalogues at A−7/W55 and A−7/W65
+        1 to 17 % below their catalogues at A−7/W55 and A−7/W65
         (:ref:`high-lift-deficit`)
       - :doc:`/developer/reference-operating-limits`
     * - Operation beyond the compressor envelope
@@ -112,7 +112,9 @@ The refrigerant cycle
         same for every refrigerant and every compressor. The electrical input
         is that of the inverter input; there is no separate drive model.
         Applied without calibration the defaults run low against the
-        catalogues (COP bias −5.9 % air-to-water, −12.1 % air-to-air).
+        air-to-air catalogues (COP bias −10.2 %) and match the air-to-water
+        ones on average (+0.0 %: low where the coil frosts, high in warm,
+        humid air).
         A model can only scale these maps (``compressor_scale``), not replace
         them. Outside the data the maps are followed as they are, not held
       - ``efficiency_extrapolated == True`` outside the data (30–110 rev/s
@@ -131,9 +133,9 @@ The refrigerant cycle
     * - Wet suction without an efficiency penalty
       - When the discharge control lets the suction go wet, the efficiency
         maps, fitted to dry-suction data, are used unchanged
-      - The 16 scored air-to-water points with wet suction average +0.4 %
-        COP bias against the catalogues. The 124 scored points without
-        discharge control average −6.6 %. The duty at the edge of the limit
+      - The 15 scored air-to-water points with wet suction average +2.9 %
+        COP bias against the catalogues. The 127 scored points without
+        discharge control average −0.2 %. The duty at the edge of the limit
         is an upper estimate when liquid reduces compressor efficiency
         (:ref:`discharge control against the catalogues <discharge-control-against-catalogues>`)
     * - No pressure drop
@@ -217,7 +219,7 @@ Air side
         points of :ref:`ashp-fan-control` the default 4 kW air-to-air unit
         runs its indoor fan at its largest flow (in heating at 2 kW, to the
         tolerance of the search); with the indoor flow held at half of that,
-        the COP is 12 to 16 % lower at half load and 24 to 34 % lower at
+        the COP is 12 to 16 % lower at half load and 25 to 34 % lower at
         nameplate load, which the unit then falls 1 to 3 % short of
       - Not flagged. ``dV_iu_a [m3/s]`` and ``dV_ou_a [m3/s]`` are the flows
         the search chose. Equal limits hold a fan at one flow:
@@ -341,8 +343,8 @@ The acceptance gate of the sixth round of work
 validation.gate.evaluate`` prints where it stands) is the catalogue COP within
 10 % at A−7/W55 on the three Panasonic WH-UQ units, which publish their
 displacement, airflow and compressor (a rotary without injection, the
-machine the single-stage cycle represents). With the present defaults two of
-the three points are within it and the third is just outside it:
+machine the single-stage cycle represents). With the present defaults all
+three points are within it:
 
 .. list-table::
     :header-rows: 1
@@ -355,23 +357,27 @@ the three points are within it and the third is just outside it:
       - At the solved point
     * - WH-UQ09HE8 (R410A, 9 kW)
       - 2.02
-      - 1.817
-      - −10.0 %
-      - pressure ratio 7.3, 68 rev/s, overall efficiency 0.571
+      - 1.858
+      - −8.0 %
+      - pressure ratio 7.0, 66 rev/s, overall efficiency 0.577
     * - WH-UQ12HE8 (R410A, 12 kW)
       - 1.92
-      - 1.817
-      - −5.4 %
-      - pressure ratio 7.5, 92 rev/s, overall efficiency 0.569
+      - 1.867
+      - −2.8 %
+      - pressure ratio 7.2, 88 rev/s, overall efficiency 0.579
     * - WH-UQ16HE8 (R410A, 16 kW)
       - 1.86
-      - 1.763
-      - −5.2 %
-      - pressure ratio 8.0, 84 rev/s, overall efficiency 0.560
+      - 1.821
+      - −2.1 %
+      - pressure ratio 7.5, 80 rev/s, overall efficiency 0.571
 
 All three deliver the published duty below the 120 rev/s ceiling, so each
-COP is compared (:doc:`/validation/index`). WH-UQ09HE8 lies just past the
-tolerance, so the gate is not met as it is written.
+COP is compared (:doc:`/validation/index`). WH-UQ09HE8 is the closest to
+the tolerance, and the gate is met as it is written. With the dry outdoor coil
+before the wet coil of :ref:`ashpb-wet-outdoor-coil` it was −10.0 %, just
+outside it: at A−7 the default outdoor humidity (relative humidity 0.84)
+deposits frost on the coil, and the latent heat it gives up raises the
+evaporating temperature.
 
 All three points are solved inside the data of the maps (pressure ratio,
 speed and evaporating temperature; ``efficiency_extrapolated`` is false at
@@ -380,22 +386,22 @@ of −30 °C. In the previous release, with the semi-empirical
 models, two of the three were within the gate (−2.9 and +1.6 %) and
 WH-UQ12HE8 fell short of the duty at the ceiling. Of the machines without
 injection, the six rotaries of the parity set, the 18 points evaluated at
-−7 °C run −3.7 % on average (:doc:`/validation/index`).
+−7 °C run −0.8 % on average (:doc:`/validation/index`).
 
 **Vapour injection, which the model does not have.** The Panasonic T-CAP M
 units (WH-WXG09/12/16, R290) are sold with an injection scroll; a
 single-stage cycle (`Refused: outside the models`_) cannot hold their
 efficiency or their discharge temperature at these pressure ratios. Their
-A−7/W55 and A−7/W65 points (−18.6 and −14.8 % at 9 kW, −11.0 and −8.8 % at
-12 kW, −4.0 and −3.5 % at 16 kW) are therefore reported beside the gate, not
+A−7/W55 and A−7/W65 points (−16.7 and −13.3 % at 9 kW, −8.6 and −7.1 % at
+12 kW, −0.9 and −1.2 % at 16 kW) are therefore reported beside the gate, not
 part of it. They stay in the parity results of :doc:`/validation/index`,
 where the four injection machines (with the Samsung flash-injection unit) run
-−8.5 % on average and the six without injection −4.4 %.
+−2.5 % on average and the six without injection +1.5 %.
 
 For a result: at outdoor temperatures below about 2 °C and leaving water at
-55 °C or more, the three single-stage machines of the gate run 5 to 10 %
+55 °C or more, the three single-stage machines of the gate run 2 to 8 %
 below their catalogues, and a machine with injection is under-predicted, by
-3 to 19 % at these points.
+1 to 17 % at these points.
 
 A short checklist for any result
 ================================

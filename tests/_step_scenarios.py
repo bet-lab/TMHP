@@ -59,6 +59,10 @@ def make_model() -> AirSourceHeatPumpBoiler:
         # both schedules run below 5 degC, where the default now averages the
         # running cycle over frost and defrost (tests/test_ashpb_defrost.py).
         defrost=False,
+        # The dry outdoor coil, as recorded in the goldens (before #279): the
+        # coil takes no water out of the outdoor air. The goldens carry the
+        # columns of the wet coil (#279) as the dry coil reports them.
+        outdoor_wet_coil=False,
         # The heat exchangers of the recorded machine (before the approach-
         # temperature defaults, #115-#118): a tank exchanger without circulating
         # water at 5 K approach (hp_capacity / 5) and the outdoor coil at 0.7 of it.

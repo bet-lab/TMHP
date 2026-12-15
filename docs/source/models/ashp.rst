@@ -68,30 +68,30 @@ of the input at the largest flow, inside the tolerance of the search:
      - Heating 4 kW
    * - Least power (the model)
      - 5.28
-     - 5.38
+     - 5.59
      - 3.99
-     - 4.45
+     - 4.72
    * - Indoor fan held at 70 % of its largest flow
      - 5.00
-     - 5.16
+     - 5.36
      - 3.35
-     - 3.95
+     - 4.18
    * - Indoor fan held at 50 %
      - 4.44
-     - 4.73
+     - 4.90
      - 2.65
-     - 3.37
+     - 3.54
    * - Both fans held at their largest flow
      - 5.00
-     - 5.00
+     - 5.07
      - 3.99
-     - 4.43
+     - 4.65
 
 With the indoor flow at half, the COP is 16 % and 12 % lower at half load and
-34 % and 24 % lower at nameplate load: the coil needs a larger temperature
+34 % and 25 % lower at nameplate load: the coil needs a larger temperature
 difference to carry the duty, and the compressor pays for it. Holding both
-fans at full flow costs 5 % and 7 % at half load — the outdoor fan draws
-more than the compressor saves — and at most 0.4 % at nameplate load. At half
+fans at full flow costs 5 % and 9 % at half load — the outdoor fan draws
+more than the compressor saves — and at most 1.6 % at nameplate load. At half
 the indoor flow the unit no longer carries its nameplate either: its coil
 takes 3.90 kW in cooling and gives 3.98 kW in heating (refrigerant side),
 and the figures in that row are at those duties. A fan is held at one flow
@@ -400,13 +400,20 @@ What the model assumes:
   the nameplate duty only above 95 %.
 - **Condensate leaves at the coil temperature**, and :math:`h_{fg}` is the
   latent heat of water at :math:`T_e` (CoolProp, IAPWS-95: 2 477 kJ/kg at
-  10 °C; the triple-point value below 0.01 °C). The sensible cooling of the
-  vapour that condenses is left out (about 1 % of the latent heat).
+  10 °C). Below the triple point (0.01 °C) the vapour deposits as frost and
+  :math:`h_{fg}` is the latent heat of sublimation, the heat of vaporisation
+  at the triple point plus the heat of fusion, 333.55 kJ/kg: 2 834 kJ/kg
+  (:func:`tmhp.heat_exchanger.surface_latent_heat`; it changes by less than
+  0.2 % down to −40 °C). The sensible cooling of the vapour that condenses is
+  left out (about 1 % of the latent heat).
 - **Dry-air heat capacity and density** for :math:`C`, as everywhere in the
   air-side models (`Air density`_); :math:`w_{in}` and :math:`w_{sat}` are
   CoolProp humid-air values at 101 325 Pa.
-- **No frost on the indoor coil.** A coil below 0 °C keeps condensing, with
-  :math:`w_{sat}` over ice.
+- **No frost layer on the indoor coil.** A coil below 0.01 °C takes water out
+  as frost (:math:`w_{sat}` over ice, the heat of sublimation), and the frost
+  is not followed further: it does not grow, insulate or block the coil. Of
+  the cooling rows of the validation, only eight held-out low-ambient Fujitsu
+  rows (−10 to 0 °C outdoor) evaporate below 0.01 °C with the default coil.
 
 .. list-table:: Default 4 kW unit, 35 °C outdoor, 27 °C room, 4 kW coil heat
     :header-rows: 1
@@ -610,7 +617,7 @@ much from the same request solved alone.)
   refuse on the pressure-ratio floor is answered there with the unit off and
   ``failure_reason == "cycle_invalid"`` (default unit, 27 °C room, 0 °C
   outdoor: 1 200 W, 30 % of the nameplate, runs and 1 150 W is refused),
-  where the 1 150 W request with a room humidity of 20 % cycles at 1.24 kW.
+  where the 1 150 W request with a room humidity of 20 % cycles at 1.26 kW.
   A dry request equal to the dry ceiling is likewise answered as before: by
   the dry searches, which run the unit up to 0.012 % under it at 42 of 60
   conditions of the default units (none is answered with the unit off).
@@ -644,8 +651,96 @@ What it leaves out, beyond the assumptions above:
   dead state lowers its air's exergy.)
 - **Rating and defaults.** The reference state, the default inputs and
   :meth:`~tmhp.AirSourceHeatPump.operating_range` are those of the dry coil.
-- Heating humidification and condensate on the outdoor coil above the frost
-  range are not modelled.
+- Heating humidification is not modelled. The outdoor coil in heating is a
+  wet coil of its own (:ref:`ashp-wet-outdoor-coil`).
+
+.. _ashp-wet-outdoor-coil:
+
+Wet outdoor coil (heating)
+==========================
+
+In heating the outdoor coil is the evaporator, below the outdoor air and, at
+most outdoor states, below its dew point or frost point. By default
+(``outdoor_wet_coil=True``) it is solved as the wet indoor coil above is, with
+the outdoor air at ``T0`` and its humidity: the heat it takes up,
+``Q_ref_ou [W]``, is ``Q_ou_sensible [W] + Q_ou_latent [W]``; the water it
+takes out is ``m_dot_ou_condensate [kg/s]``; the air leaves at
+``w_ou_a_out [kg/kg]``, no wetter than saturated. The airflow the fans' search
+picks, the approach temperatures and the heating ceiling of
+:meth:`~tmhp.AirSourceHeatPump.max_capacity` are solved with the wet coil's
+driving difference. ``outdoor_wet_coil=False`` is the dry coil of earlier
+releases, result for result. Cooling is not affected: the outdoor coil is the
+condenser there (``w_ou_a_in [kg/kg]`` is NaN, ``Q_ou_sensible [W]`` is the
+heat it rejects).
+
+The humidity is that of the frost correction (*Frost and defrost*, below):
+``RH_out`` of the call or ``RH_out_schedule`` of the run, else the default of
+the :class:`tmhp.DefrostModel`, else 84 % (also with ``defrost=None``).
+
+The default 4 kW unit heating a 20 °C room at 4 kW, 84 % outdoor humidity,
+frost and defrost included:
+
+.. list-table::
+    :header-rows: 1
+    :widths: 22 13 13 13 13 13 13
+
+    * - Outdoor
+      - 7 °C dry
+      - 7 °C wet
+      - 2 °C dry
+      - 2 °C wet
+      - −7 °C dry
+      - −7 °C wet
+    * - :math:`T_e` [°C]
+      - −0.61
+      - 1.14
+      - −6.23
+      - −4.13
+      - −14.18
+      - −12.94
+    * - ``Q_ou_latent [W]``
+      - 0
+      - 1,056
+      - 0
+      - 975
+      - 0
+      - 575
+    * - Water taken out [kg/h]
+      - 0
+      - 1.52
+      - 0
+      - 1.24
+      - 0
+      - 0.73
+    * - ``cop_sys [-]``
+      - 4.45
+      - 4.72
+      - 2.93
+      - 3.11
+      - 2.59
+      - 2.68
+    * - Ceiling, ``max_capacity`` [kW]
+      - 7.55
+      - 7.55
+      - 5.81
+      - 5.94
+      - 5.12
+      - 5.33
+
+Below the triple point of water (0.01 °C) the water deposits as frost and the
+latent heat is that of sublimation (2 834 kJ/kg,
+:func:`tmhp.heat_exchanger.surface_latent_heat`). The coil equation takes the
+frost out of the air and stops there: the frost layer, its growth and the
+defrost are the frost correction's, which multiplies the frost-free cycle of
+the wet coil as it multiplied that of the dry one. The two do not count the
+same thing twice (:mod:`tmhp.defrost`, the catalogue check of #279). As on the
+indoor coil the surface is at the evaporating temperature; a real fin surface
+is warmer, takes water out only from more humid air and takes out less, so
+the latent heat here is an upper bound for the same ``UA``. ``UA``, the
+reference state and the default inputs are those of the dry coil, and the
+outdoor-air exergy flows are those of a dry air stream: on a wet row
+``Xc_ou_hx [W]`` includes the latent heat the refrigerant takes up and
+overstates the coil's destruction.
 
 Part load: cycling and unmet load
 =================================
@@ -942,7 +1037,7 @@ difference shrinks (10.1 K at 8.3 °C, 5.9 K at −15 °C). A unit that delivers
 0.6 of its nameplate at −15 °C because that is its capacity there is at
 :math:`r = 1`, not part-loaded. The default 4 kW unit against a 20 °C room:
 
-.. list-table:: System COP under frost, by load (84 % relative humidity)
+.. list-table:: System COP under frost, by load (84 % relative humidity), wet outdoor coil
    :header-rows: 1
    :widths: 28 18 18 18 18
 
@@ -952,25 +1047,25 @@ difference shrinks (10.1 K at 8.3 °C, 5.9 K at −15 °C). A unit that delivers
      - −7 °C
      - −15 °C
    * - 3 kW (:math:`r = 1` at each)
-     - 3.33
-     - 3.23
-     - 2.92
-     - 2.53
-   * - 2 kW
-     - 4.17
-     - 3.96
+     - 3.50
      - 3.39
-     - 2.79
+     - 2.99
+     - 2.56
+   * - 2 kW
+     - 4.33
+     - 4.10
+     - 3.47
+     - 2.82
    * - 2 kW, ``load_weighted=False``
-     - 3.74
-     - 3.62
-     - 3.23
-     - 2.78
+     - 3.90
+     - 3.76
+     - 3.30
+     - 2.81
    * - 1 kW (cycling at the minimum speed at 2 and 0 °C)
-     - 4.93
-     - 4.75
-     - 4.00
-     - 3.24
+     - 4.99
+     - 4.80
+     - 4.04
+     - 3.26
 
 ``DefrostModel(load_weighted=False)`` is the rated-load correction at every load. A unit that
 cycles below its minimum capacity is loaded by what the running machine
@@ -996,8 +1091,8 @@ width of the transition below it and the default humidity.
 
 Five things differ from EnergyPlus: the load term above, and four more. The transition above replaces a switch:
 in EnergyPlus the correction is in full at 5.0 °C and absent at 5.1 °C, where
-its cost is at its largest, so the COP of the default unit steps from 3.04 to
-4.30 between 5.0 and 5.5 °C at nameplate capacity. The 5 °C limit is a setting of the defrost
+its cost is at its largest, so the COP of the default unit steps from 3.25 to
+4.56 between 5.0 and 5.5 °C at nameplate capacity. The 5 °C limit is a setting of the defrost
 controller, not the temperature at which a coil frosts over, and a coil near
 freezing frosts on part of its surface and for part of the time.
 ``DefrostModel(transition_K=0)`` restores the switch. Air too dry to frost
@@ -1234,28 +1329,28 @@ first reading and 7 % under the second.
      - 6 K
    * - Denver, CO (5B, cool and dry)
      - 5,509 (117)
-     - 4.02 / 4.07
+     - 4.09 / 4.13
      - +1.4 % / +2.0 %
      - +0.2 % / +0.3 %
      - −0.7 % / −1.0 %
    * - Helena, MT (6B, cold and dry)
      - 6,624 (459)
-     - 3.80 / 3.86
+     - 3.86 / 3.91
      - +0.5 % / +1.0 %
      - +0.1 % / +0.5 %
      - −0.9 % / −1.2 %
    * - Fairbanks, AK (8, subarctic)
      - 7,441 (2,926)
-     - 2.79 / 2.89
-     - +1.4 % / +4.2 %
+     - 2.82 / 2.91
+     - +1.5 % / +4.2 %
      - +0.6 % / +2.0 %
-     - −2.2 % / −2.1 %
+     - −2.2 % / −2.0 %
 
 Within a site and a reading, a band of 0 or 6 K moves a season's electricity
 by −2.2 to +2.0 % against the default, and dropping the band (the fixed losses
 in any air below 5 °C, with this model's load term and transition) by 0.5 to
-4.2 %. The reading of the weather file's humidity moves it by as much: 1.2 %
-(Denver), 1.4 % (Helena) and 3.6 % (Fairbanks) at the default band.
+4.2 %. The reading of the weather file's humidity moves it by as much: 0.9 %
+(Denver), 1.1 % (Helena) and 3.2 % (Fairbanks) at the default band.
 
 What the literature says about it. No measurement of capacity or COP against
 the excess of the frost point over a known coil temperature was found, so 3 K

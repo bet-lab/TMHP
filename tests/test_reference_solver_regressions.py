@@ -208,6 +208,8 @@ def _capacity_probe(mode, *, binding="cycle", other=80.0, ceiling_error=False, c
         }
 
     hp.max_capacity = max_capacity
+    # The solve asks for the ceiling of its own outdoor air through the checked-argument form (#279).
+    hp._max_capacity = lambda *args, **kwargs: max_capacity()
     hp._calc_state = calc_state
     request = 200.0 if mode == "cooling" else -200.0
     return hp.analyze_steady(Q_r_iu=request, T0=2, T_a_room=21, postprocess=False, verbose=False)

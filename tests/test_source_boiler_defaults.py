@@ -33,6 +33,10 @@ from tmhp._source_boiler import (
 )
 from tmhp.constants import c_w
 
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
+
 FAMILIES = {"GSHPB": GroundSourceHeatPumpBoiler, "WSHPB": WaterSourceHeatPumpBoiler}
 RATING_SOURCE_C = {"GSHPB": 0.0, "WSHPB": 10.0}
 SOURCE_UA = {"GSHPB": "UA_ground", "WSHPB": "UA_water"}

@@ -106,8 +106,13 @@ def test_ashp_outdoor_defaults_reproduce_the_law_through_the_coil_equation(capac
 
 @pytest.mark.parametrize("capacity", CAPACITIES)
 def test_ashp_rating_points_run_at_the_law_approach(capacity: float) -> None:
-    """ISO 5151 T1 (35/27 cooling) and H1 (7/20 heating): the outdoor coil at the law's leaving approach."""
-    model = build(AirSourceHeatPump, hp_capacity=capacity)
+    """ISO 5151 T1 (35/27 cooling) and H1 (7/20 heating): the outdoor coil at the law's leaving approach.
+
+    The law is a dry coil's (sensible heat, the leaving approach of the air), and so is the default
+    conductance: the wet outdoor coil of #279 carries part of the heating duty as latent heat at a
+    narrower approach.
+    """
+    model = build(AirSourceHeatPump, hp_capacity=capacity, outdoor_wet_coil=False)
     for mode, Q, T0, T_room, stratum, UA in (
         ("cooling", capacity, 35.0, 27.0, OU_COND, model.UA_ou_rated),
         ("heating", -capacity, 7.0, 20.0, OU_EVAP, model.UA_ou_evap_rated),
@@ -195,8 +200,12 @@ def test_ashpb_defaults_reproduce_the_law_through_the_coil_equation(capacity: fl
 
 @pytest.mark.parametrize("capacity", CAPACITIES)
 def test_ashpb_a7_w35_runs_at_the_law_approach(capacity: float) -> None:
-    """EN 14511 A7/W35: water entering at 30 degC at the rated flow leaves at 35 degC."""
-    model = build(AirSourceHeatPumpBoiler, hp_capacity=capacity)
+    """EN 14511 A7/W35: water entering at 30 degC at the rated flow leaves at 35 degC.
+
+    The outdoor coil is the dry one (#279), as the law and the default conductance are
+    (:func:`test_ashp_rating_points_run_at_the_law_approach`).
+    """
+    model = build(AirSourceHeatPumpBoiler, hp_capacity=capacity, outdoor_wet_coil=False)
     row = model.analyze_steady(T_tank_w=30.0, T0=7.0, Q_ref_tank=capacity, return_dict=True)
     assert row["failure_reason"] == "none" and row["Q_ref_tank [W]"] == pytest.approx(capacity)
     C_w = model.m_dot_w_rated * c_w

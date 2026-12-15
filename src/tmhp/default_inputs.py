@@ -40,6 +40,7 @@ from functools import cache
 from importlib import resources
 from typing import Any
 
+from ._hx_conductance import calc_UA_from_inlet_difference, calc_UA_from_leaving_approach
 from .compressor_speed import RatedPoint, refrigerant_aware_displacement
 
 __all__ = [
@@ -288,9 +289,6 @@ def estimate_hx_UA(stratum: str, *, duty: float, heat_capacity_rate: float) -> D
     """
     if not (0 < duty < float("inf") and 0 < heat_capacity_rate < float("inf")):
         raise ValueError("duty and heat_capacity_rate must be positive and finite")
-    # heat_exchanger imports reference_state, which imports this module.
-    from .heat_exchanger import calc_UA_from_inlet_difference, calc_UA_from_leaving_approach
-
     artifact, entry = _hx_stratum(stratum)
     law, band = entry["law"], entry["band_p10_p50_p90"]
     if law["kind"] == "leaving_approach":

@@ -24,6 +24,10 @@ import pytest
 from tmhp import AirSourceHeatPumpBoiler
 from tmhp.constants import c_w
 
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
+
 # 9 kW R32 air-to-water, the machine used throughout the v2026-09-24
 # validation report. Where its speed floor falls depends on the displacement
 # default, so the tests locate it instead of hard-coding a part-load ratio.

@@ -63,17 +63,26 @@ def _running(model: AirSourceHeatPumpBoiler, **point: float) -> dict:
 
 @pytest.fixture(scope="module")
 def floor_scan(model) -> list[dict]:
-    """Operating points on the speed floor over the outdoor approach, every 0.5 K."""
+    """Operating points on the speed floor over the outdoor approach, every 0.25 K.
+
+    With the outdoor air's humidity, as ``analyze_steady`` solves them (the wet outdoor coil, #279).
+    """
     rows = []
-    for k in range(2, 41):
+    w_ou_a_in = model._outdoor_humidity_ratio(_POINT["T0"], None)
+    for k in range(4, 81):
         perf = model._calc_state(
-            0.5 * k, _POINT["T_tank_w"], _POINT["Q_ref_tank"], _POINT["T0"], flow_state=_FLOW_STATE
+            0.25 * k,
+            _POINT["T_tank_w"],
+            _POINT["Q_ref_tank"],
+            _POINT["T0"],
+            flow_state=_FLOW_STATE,
+            w_ou_a_in=w_ou_a_in,
         )
         if perf is None or not perf.get("converged", False) or unphysical_cycle_detail(perf, model.hp_capacity):
             continue
         assert perf["capacity_clamped"] == "min"
         rows.append(perf)
-    assert len(rows) >= 15  # the band is about 10 K wide here
+    assert len(rows) >= 12  # the band is about 4 K wide here with the wet outdoor coil (10 K dry)
     return rows
 
 
@@ -97,7 +106,9 @@ def test_a_request_the_most_efficient_floor_approach_delivers_runs_there(model, 
     assert result["failure_reason"] == "none" and result["capacity_clamped"] is None
     assert result["cop_sys [-]"] == pytest.approx(best["cop_sys [-]"], rel=1e-3)
     assert _approach(result) < 9.0
-    assert result["dV_ou_a [m3/s]"] > 0.5 * model.dV_fan_a_rated
+    # The fed coil of that point (half the rated airflow with the wet outdoor coil, #279), not the starved end.
+    assert result["dV_ou_a [m3/s]"] == pytest.approx(best["dV_ou_a [m3/s]"], rel=0.1)
+    assert result["dV_ou_a [m3/s]"] > 2.0 * min(row["dV_ou_a [m3/s]"] for row in floor_scan)
 
 
 def test_the_request_is_off_and_names_the_floor_machines_duty(model):

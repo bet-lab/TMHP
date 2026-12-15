@@ -246,6 +246,7 @@ from typing import Any, Literal, TypeVar, cast
 from scipy.optimize import brentq
 
 from . import calc_util as cu
+from ._capacity_binding import BINDING_CONDENSING as _BINDING_CONDENSING
 from .compressor_efficiency import IDENTITY_SCALE, CompressorMapScale
 from .compressor_speed import CAPACITY_CLAMPED_MAX
 from .dynamic_context import DUTY_MATCH_RTOL, T_WATER_BOIL_C
@@ -333,7 +334,8 @@ ENVELOPE_REJECTIONS = frozenset({DISCHARGE_TEMP_ABOVE_MAX, CONDENSING_TEMP_ABOVE
 #: ``capacity_binding``: the duty was reduced to stay within ``T_dis_max``.
 BINDING_DISCHARGE = "discharge_temperature"
 #: ``capacity_binding``: the duty was reduced to stay within ``T_cond_max``.
-BINDING_CONDENSING = "condensing_temperature"
+#: Defined in ``_capacity_binding``, below ``dynamic_context``, which reads it (#284).
+BINDING_CONDENSING = _BINDING_CONDENSING
 #: ``capacity_binding``: the duty was reduced to stay within ``PR_cycle_max``.
 BINDING_PRESSURE_RATIO = "pressure_ratio"
 #: ``capacity_binding``: the duty was reduced to what the source heat exchanger
@@ -805,13 +807,18 @@ def smallest_continuous_duty(
     return delivered if math.isfinite(delivered) and delivered > 0.0 else None
 
 
-def smallest_duty_on_condensing_limit(model: Any, floor_at: Callable[[float], float | None]) -> float | None:
+def smallest_duty_on_condensing_limit(
+    model: Any, floor_at: Callable[[float], float | None], line: tuple[float, float] | None = None
+) -> float | None:
     """Smallest continuous duty of a boiler where that duty condenses on the limit [W].
 
     ``floor_at(T)`` is the smallest continuous duty at tank temperature ``T``
     [degC] (:func:`smallest_continuous_duty` at the source of interest). The
     tank temperature at which it condenses on the limit is
-    ``T_reach - floor / K_tank_hx`` (:func:`condensing_tank_reach`); the floor
+    ``T_reach - floor / K_tank_hx`` (:func:`condensing_tank_reach`), or
+    ``T_zero - floor / K`` on another duty line ``line = (T_zero, K)`` (a
+    frosting coil's: the duties are then the mean over frosting and defrost,
+    :meth:`tmhp.AirSourceHeatPumpBoiler._duty_line`); the floor
     depends on that temperature only through the condensing pressure, weakly,
     so a fixed-point iteration from the nameplate cut-out closes in two or
     three evaluations (to :data:`_FLOOR_CLOSE_K`). A trial the limit refuses
@@ -836,6 +843,8 @@ def smallest_duty_on_condensing_limit(model: Any, floor_at: Callable[[float], fl
     if T_reach is None:
         return None
     K, capacity = float(model.K_tank_hx), float(model.hp_capacity)
+    if line is not None:
+        T_reach, K = float(line[0]), float(line[1])
     T = min(T_reach - capacity / K, T_WATER_BOIL_C)
     floor = floor_at(T)
     if floor is None or not floor < capacity:
@@ -2143,6 +2152,12 @@ def _condensing_limit_binds(model: Any, result: Mapping[str, Any], solve_again: 
     condensing limit, the same request is solved once more without that limit:
     a ceiling that then rises (or disappears) was set by it. ``solve_again``
     repeats the solve; it runs silently.
+
+    A repeat solve that fails numerically (``ValueError`` from CoolProp or a
+    root finder, ``RuntimeError`` from a root finder out of iterations, an
+    ``ArithmeticError`` such as ``FloatingPointError`` under ``np.errstate``)
+    answers ``False``; any other exception is a code error and propagates
+    (#283). ``model.T_cond_max`` is restored either way.
     """
     if not (
         getattr(model, "_condensing_rejected", False)
@@ -2158,7 +2173,7 @@ def _condensing_limit_binds(model: Any, result: Mapping[str, Any], solve_again: 
         with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
             warnings.simplefilter("ignore")
             free = solve_again()
-    except Exception:
+    except (ValueError, RuntimeError, ArithmeticError):
         return False
     finally:
         model.T_cond_max = limit

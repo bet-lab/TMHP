@@ -86,7 +86,7 @@ delivers exactly ``hp_capacity`` there, whatever the refrigerant.
        print(f"{name:6s} {row['failure_reason']:5s} COP {row['cop_sys [-]']:.2f}")
 
 Each call returns a running point (``failure_reason == "none"``) with a system
-COP of 4.33, 5.59, 3.00, 3.14 and 3.20 respectively. The keys of the result
+COP of 4.60, 5.59, 3.15, 3.14 and 3.20 respectively. The keys of the result
 are listed in :doc:`/concepts/result-keys`. A time series needs the same
 quantities as schedules; see :doc:`first-dynamic-simulation`.
 
@@ -272,11 +272,13 @@ Each can be switched off to see the bare cycle.
         delivers more)
       - ``rps_min`` (:doc:`/models/ashp`, :doc:`/models/gshpb`)
     * - Frost and defrost
-      - ASHP heating and ASHPB below 5 °C outdoor carry the EnergyPlus
-        frost adjustment at 84 % relative humidity
+      - ASHP heating and ASHPB at and below 5 °C outdoor carry the
+        EnergyPlus frost adjustment at 84 % relative humidity, evaluated at
+        the evaporating temperature of the operating point
       - ``defrost=None``; ``RH_out`` per call, ``RH_out_schedule`` in a
-        dynamic run; ``DefrostModel(load_weighted=False)`` for the same
-        correction at every load (:doc:`/models/ashp`, :doc:`/models/ashpb`)
+        dynamic run; ``DefrostModel(coil_temperature="correlation")`` for
+        EnergyPlus' own coil temperature (:doc:`/models/ashp`,
+        :doc:`/models/ashpb`)
     * - Dynamic borehole
       - GSHP and GSHPB resolve the heat capacity of fluid, pipe and grout
         and the fluid transit

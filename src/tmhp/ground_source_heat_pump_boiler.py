@@ -1377,6 +1377,23 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         instead of swallowing it, so callers can report the step.
         ``source_temperature_K`` is the fluid temperature entering the heat
         pump (default: the model's current ``T_bhe_f_out_K``).
+
+        A request the cycle cannot meet is a failed outcome, never an
+        exception: no approach gives a cycle (``cycle_invalid`` or
+        ``pr_above_max``), none balances the ground HX
+        (``hx_not_converged``), the solved cycle is not an operating point
+        (``cycle_invalid`` with ``detail``) or lies outside the compressor
+        envelope (the envelope's reason), or the search did not settle
+        (``optimizer_failed``). A numerical failure -- ``ValueError``
+        (CoolProp, SciPy), ``RuntimeError`` (a SciPy root finder out of
+        iterations) or ``ArithmeticError`` (``FloatingPointError`` under
+        ``np.errstate``, ``OverflowError``, ``ZeroDivisionError``) -- is
+        such a failed outcome: a ``ValueError`` while bracketing the
+        approach is ``hx_not_converged`` or the no-cycle reason, every other
+        one ``optimizer_failed``. Any other exception (``KeyError``,
+        ``TypeError``, ``AttributeError``, ...) is a code error and
+        propagates (#283). Effects: sets ``_opt_evals`` and, through
+        :meth:`_calc_state`, ``_last_pr_event``.
         """
         from scipy.optimize import brentq
 
@@ -1404,20 +1421,23 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             evaluable = True
             return err
 
-        # Default for anything not classified below (e.g. brentq running out
-        # of iterations): the cycle existed but the search did not settle.
-        reason = "optimizer_failed"
-        detail: str | None = None
+        def failed(reason: str, detail: str | None = None) -> CycleSolveOutcome:
+            """The failed outcome: no approach (NaN), ``reason`` and ``detail``."""
+            return CycleSolveOutcome(False, float("nan"), reason, detail)
+
         try:
-            try:
-                bracket = approach_bracket(_objective)
-            except ValueError:
-                # Some approach gave a cycle, yet no approach in the searched
-                # band (tmhp._source_boiler.approach_bracket) balances it
-                # against the ground HX: the HX cannot carry the duty.
-                # Otherwise no approach gave a cycle at all.
-                reason = "hx_not_converged" if evaluable else self._infeasible_cycle_reason()
-                raise
+            bracket = approach_bracket(_objective)
+        except ValueError:
+            # Some approach gave a cycle, yet no approach in the searched
+            # band (tmhp._source_boiler.approach_bracket) balances it
+            # against the ground HX: the HX cannot carry the duty.
+            # Otherwise no approach gave a cycle at all.
+            return failed("hx_not_converged" if evaluable else self._infeasible_cycle_reason())
+        except (RuntimeError, ArithmeticError):
+            # An inner root finder (the compressor speed) out of iterations,
+            # or the arithmetic of a state: the search did not settle.
+            return failed("optimizer_failed")
+        try:
             # Closed far below the energy-balance check that follows (0.01 W at
             # small duties): with the capacity-scaled source conductance an
             # approach known to 1e-4 K leaves about 0.1 W open.
@@ -1430,31 +1450,35 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 opt_x, T_tank_w, Q_tank_load, T0, flow_state=flow_state, source_temperature_K=source_temperature_K
             )
             if final is None:
-                reason = self._infeasible_cycle_reason()
-                raise ValueError("No cycle at the solved approach")
+                return failed(self._infeasible_cycle_reason())
             if not final.get("converged_rps", False):
-                raise ValueError("Reference operating speed did not converge")
+                # The reference operating speed did not converge.
+                return failed("optimizer_failed")
             # Use the existing ground-HX feasibility tolerance, including for
             # the default constant-flow path.
             residual = float(final["source_hx_residual [W]"])
             required = float(final["Q_ref_ground [W]"])
             if not (math.isfinite(residual) and math.isfinite(required) and required > 0):
-                reason = "hx_not_converged"
-                raise ValueError("Ground heat exchanger has no finite energy balance")
+                # The ground heat exchanger has no finite energy balance.
+                return failed("hx_not_converged")
             if abs(residual) > max(0.01, 1e-5 * required):
-                reason = "hx_not_converged"
-                raise ValueError("Ground heat exchanger did not close the energy balance")
+                # The ground heat exchanger did not close the energy balance.
+                return failed("hx_not_converged")
             detail = unphysical_cycle_detail(final, self.hp_capacity)
             if detail is not None:
-                reason = "cycle_invalid"
-                raise ValueError(f"Solved cycle is not an operating point ({detail})")
+                # The solved cycle is not an operating point.
+                return failed("cycle_invalid", detail)
             envelope = envelope_violation(final, self)
             if envelope is not None:
-                reason = envelope
-                raise ValueError("Solved cycle is outside the compressor envelope")
+                # The solved cycle is outside the compressor envelope.
+                return failed(envelope)
             return CycleSolveOutcome(True, float(opt_x), "none")
-        except Exception:
-            return CycleSolveOutcome(False, float("nan"), reason, detail)
+        except (ValueError, RuntimeError, ArithmeticError):
+            # The cycle existed but the search did not settle: brentq ran out
+            # of iterations (RuntimeError) or met an approach without a cycle
+            # (ValueError), or CoolProp / the arithmetic of the state or of
+            # its checks failed.
+            return failed("optimizer_failed")
 
     def _failed_cycle_result(
         self, T_tank_w: float, T0: float, flow_state: dict, reason: str, detail: str | None = None
@@ -2713,6 +2737,31 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             "analyze_dynamic(), or carry the borehole pulse vector in state."
         )
 
+    def _reset_run_state(self) -> None:
+        """Hook: restore the per-run state the model carries from one step to the next.
+
+        Called once at the very start of every :meth:`analyze_dynamic`, before
+        its arguments are validated, so what it restores is restored even when
+        the run is then rejected.  ``analyze_dynamic`` is the only way to run a
+        ground-source model (:meth:`step` is refused), so this is the single
+        place a run's start is defined for the scenario classes.
+
+        The base class restores the Kelvin borehole outlet temperature
+        ``T_bhe_f_out_K`` to the undisturbed ground temperature (#96 T13).
+        A step's cycle reads it as the source temperature when the ground
+        coupler cannot preview the wall temperature (no
+        ``preview_wall_temperature_rise``: the first step then starts from this
+        value), and so does :meth:`_calc_state` called without a source
+        temperature; with a coupler that previews it, a step hands its cycle
+        the source temperature of its own extraction.  The other borehole
+        temperatures, the ground coupler's pulse history and the tank are
+        restored by ``analyze_dynamic`` after validation.  A subclass extends
+        the hook, calling ``super()`` first, to restore what it carries between
+        steps (a battery's state of charge, the collector controller flags); it
+        must not read the model's earlier results.
+        """
+        self.T_bhe_f_out_K = self.Ts_K
+
     @dynamic_notice
     def analyze_dynamic(
         self,
@@ -2728,6 +2777,52 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         result_save_csv_path=None,
         T_sur_schedule=None,
     ) -> pd.DataFrame:
+        """Run a time-stepping dynamic simulation, one table row per step.
+
+        The model's state at the start of a run is its start-of-run state, not
+        what an earlier run left: the hook :meth:`_reset_run_state` runs first,
+        then the borehole temperatures, the ground coupler's pulse history and
+        the tank are restored.  Running the same model twice with the same
+        arguments therefore gives the same table, with one exception: without
+        ``T_sur_schedule`` the surroundings temperature is the model's
+        ``T_sur_K``, which each step of a run overwrites, so a run without
+        ``T_sur_schedule`` that follows a run with one uses the surroundings
+        temperature of that run's last step.
+
+        Parameters
+        ----------
+        simulation_period_sec, dt_s : float
+            Run length and step [s].
+        T_tank_w_init_C : float
+            Initial tank temperature [°C].
+        dhw_usage_schedule : array-like
+            DHW volumetric flow per step [m³/s]; one value per step.
+        T0_schedule : array-like
+            Outdoor temperature per step [°C]; one value per step.
+        I_DN_schedule, I_dH_schedule, T_sup_w_schedule, T_sur_schedule : array-like | None
+            Optional per-step irradiance [W/m²], mains temperature [°C] and
+            surroundings temperature [°C]; the defaults are zero irradiance
+            and the model's own mains and surroundings temperatures.
+        tank_level_init : float
+            Initial tank water fraction [-]; at least ``TANK_LEVEL_MIN`` when
+            the tank level varies.
+        result_save_csv_path : str | None
+            If given, the table is also written there as CSV.
+
+        Returns
+        -------
+        pandas.DataFrame
+            One row per step.
+
+        Raises
+        ------
+        ValueError
+            Invalid arguments (``validate_dynamic``), a schedule whose length
+            is not the number of steps, or a variable-level tank started
+            below ``TANK_LEVEL_MIN``.  The run-state hook has already run when
+            this is raised.
+        """
+        self._reset_run_state()
         validate_dynamic(locals())
 
         time = np.arange(0, simulation_period_sec, dt_s)
@@ -2772,9 +2867,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self.T_bhe_f_in = self.Ts
         self.T_bhe_f_in_K = self.Ts_K
         self.T_bhe_f_out = self.Ts
-        # The first step's evaporator reads the Kelvin value: reset it too, or a
-        # second run starts from the first run's last source temperature (#96 T13).
-        self.T_bhe_f_out_K = self.Ts_K
+        # ``T_bhe_f_out_K`` was restored by ``_reset_run_state`` at the top.
         self.Q_bhe = 0.0
 
         # Initialise the ground coupler's pulse-history state for this run.
@@ -3144,7 +3237,10 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
             Every reason other than ``"none"`` comes with an off-mode state:
             ``hp_is_on=False``, ``Q_ref_tank [W] = E_cmp [W] = 0`` and NaN
-            COP. No unsolved point is returned with cycle numbers.
+            COP. No unsolved point is returned with cycle numbers. Only a
+            numerical failure (``ValueError``, ``RuntimeError`` or ``ArithmeticError``) becomes
+            a reason; any other exception in the cycle search (a code error)
+            propagates (#283).
 
         Warns
         -----
@@ -3243,7 +3339,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 )
                 try:
                     result = self._failed_cycle_result(T_tank_w, T0, flow_state, failure_reason, detail)
-                except Exception:
+                except (ValueError, RuntimeError, ArithmeticError):
+                    # The off-mode state failed numerically (CoolProp raises
+                    # ValueError); a code error propagates (#283).
                     result = {
                         "hp_is_on": False,
                         "converged": False,

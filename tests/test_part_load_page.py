@@ -35,6 +35,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PAGE = REPO_ROOT / "docs" / "source" / "validation" / "part-load.rst"
 DATA = REPO_ROOT / "validation" / "data" / "part_load_figure"
@@ -213,11 +217,36 @@ def test_panel_a_tables_quote_the_sweep(page: str, sweep: pd.DataFrame) -> None:
     ) in text, HINT
 
 
+def _shape(sweep: pd.DataFrame, t_outdoor: float, lwt: float) -> dict:
+    """Where a curve peaks, from the top speed down to the floor point: the share of the maximum and the speed
+    there, how far the peak is above the floor's COP, and the steps down of more than 1e-4 on the way to it."""
+    rows = sweep[(sweep.t_outdoor_C == t_outdoor) & (sweep.lwt_C == lwt)]
+    running = rows[~rows.at_floor].sort_values("delivered_fraction_of_max", ascending=False)
+    floor = rows[rows.at_floor].sort_values("delivered_fraction_of_max", ascending=False).iloc[0]
+    path = pd.concat([running, floor.to_frame().T], ignore_index=True)
+    cop = path.cop.to_numpy(float)
+    steps = cop[1:] / cop[:-1] - 1.0
+    peak = int(cop.argmax())
+    return {
+        "peak_is_floor": peak == len(cop) - 1,
+        "peak_pct": float(path.delivered_fraction_of_max.iloc[peak]) * 100.0,
+        "peak_rps": float(path.rps.iloc[peak]),
+        "above_floor_pct": (cop[peak] / cop[-1] - 1.0) * 100.0,
+        "dips": [
+            (float(path.delivered_fraction_of_max.iloc[i + 1]) * 100.0, s)
+            for i, s in enumerate(steps[:peak])
+            if s < -1e-4
+        ],
+        "falls_after_peak": bool((steps[peak:] < 0).all()),
+    }
+
+
 def test_panel_a_shape_prose_quotes_the_sweep(page: str, sweep: pd.DataFrame) -> None:
     """'Each curve peaks near the bottom of its range, not at it: ... rises at every step ... down to the most
     efficient operating point near the speed floor ..., falls over the last stretch below it' (#278: the turned-down
     coil runs), and the split of the change at the nameplate duty."""
     w35, w45, cold = (_curve(sweep, t, lwt) for t, lwt in CONDITIONS)
+    s35, s45, s_cold = (_shape(sweep, t, lwt) for t, lwt in CONDITIONS)
     text = _flat(page)
     for curve in (w35, w45, cold):
         cops = np.append(curve["running"], curve["floor"])  # top speed first, the floor row last
@@ -255,6 +284,24 @@ def test_panel_a_shape_prose_quotes_the_sweep(page: str, sweep: pd.DataFrame) ->
     assert _flat(expected) in text, f"{expected!r}. {HINT}."
 
 
+def test_the_turn_over_at_7_45_is_the_wet_coil(page: str, figure, monkeypatch: pytest.MonkeyPatch) -> None:
+    """'With a dry coil (outdoor_wet_coil=False) the same curve rises at every step to the floor, from COP 2.84 to
+    3.67; the wet coil adds 8.8 % at the top speed and 2.0 % at the floor.'"""
+    wet = _curve(pd.read_csv(DATA / "sweep.csv", float_precision="round_trip"), 7.0, 45.0)
+    monkeypatch.setattr(figure, "MODEL_SETTINGS", {**figure.MODEL_SETTINGS, "outdoor_wet_coil": False})
+    dry_rows = pd.DataFrame(figure.sweep_fixed_temperatures(conditions=((7.0, 45.0),)))
+    assert (dry_rows.failure_reason == "none").all()
+    dry = _shape(dry_rows, 7.0, 45.0)
+    assert dry["peak_is_floor"] and not dry["dips"]
+    dry_curve = _curve(dry_rows, 7.0, 45.0)
+    assert (
+        f"the same curve rises at every step to the floor, from COP {dry_curve['top']:.2f} to {dry_curve['floor']:.2f}; "
+        f"the wet coil adds {(wet['top'] / dry_curve['top'] - 1) * 100:.1f} % at the top speed and "
+        f"{(wet['floor'] / dry_curve['floor'] - 1) * 100:.1f} % at the floor"
+    ) in _flat(page), HINT
+    assert "What turns the +7/45 °C curve over at" in _flat(page)
+
+
 def test_panel_a_nameplate_axis_sentence(page: str, sweep: pd.DataFrame) -> None:
     """The nameplate-axis numbers the page used to give, recomputed from the nameplate and floor rows."""
     w35, w45, cold = (_curve(sweep, t, lwt) for t, lwt in CONDITIONS)
@@ -262,7 +309,7 @@ def test_panel_a_nameplate_axis_sentence(page: str, sweep: pd.DataFrame) -> None
     expected = (
         f"the model {_change(w35['gain_pct'])} between the 9 kW duty and the speed floor "
         f"(which delivers {w35['q_min'] / 1000:.2f} kW, {w35['floor_of_nameplate_pct']:.0f} % of the nameplate) at "
-        f"7 °C air / 35 °C water, and {_bare(w45['gain_pct'])} at 7/45 °C. At -7/45 °C it {_change(cold['gain_pct'])} "
+        f"7 °C air / 35 °C water, and {_change(w45['gain_pct'])} at 7/45 °C. At -7/45 °C it {_change(cold['gain_pct'])} "
         f"(COP {cold['at_nameplate']:.2f} at the nameplate duty, {cold['at_75']:.2f} at 75 % of it, "
         f"{cold['floor']:.2f} at the floor, which delivers {cold['q_min'] / 1000:.2f} kW, "
         f"{cold['floor_of_nameplate_pct']:.0f} % of the nameplate)"
@@ -271,7 +318,7 @@ def test_panel_a_nameplate_axis_sentence(page: str, sweep: pd.DataFrame) -> None
 
 
 def test_panel_a_extrapolation_paragraph(page: str, sweep: pd.DataFrame) -> None:
-    """'on these three curves the flag is clear from 30–32 % to 92 % of the maximum; both ends of every curve ...'."""
+    """'on these three curves the flag is clear from 28–30 % to 92 % of the maximum; both ends of every curve ...'."""
     from tmhp.compressor_efficiency import DOMAIN
 
     curves = [_curve(sweep, t, lwt) for t, lwt in CONDITIONS]
@@ -327,8 +374,8 @@ def test_entering_water_paragraph_quotes_its_sweep(page: str, sweep: pd.DataFram
 
 
 def test_panel_a_decomposition_quotes_the_study(page: str) -> None:
-    """'with the shipped maps the same model gains 11.3 % ...; the air-to-air model, at pressure ratios of 2.4 to
-    2.8 at full load, keeps +28 to +35 %'. (Until #274 the study also froze the three efficiencies at their
+    """'with the shipped maps the same model gains 7.4 % ...; the air-to-air model, at pressure ratios of 2.4 to
+    2.6 at full load, keeps +22 to +35 %'. (Until #274 the study also froze the three efficiencies at their
     full-load values; a model takes no efficiencies of its own since then.)"""
     decomposition = pd.read_csv(REPO_ROOT / "validation" / "data" / "fixed_boundary_plr" / "decomposition.csv")
 
@@ -358,7 +405,7 @@ def test_panel_a_decomposition_quotes_the_study(page: str) -> None:
 
 
 def test_floor_note_quotes_the_fan_and_air_side_of_the_sweeps(page: str) -> None:
-    """'the outdoor fan now stays above 58 % of rated flow ... within 5.26 K; the air-to-air sweep stays above 46 %
+    """'the outdoor fan now stays above 50 % of rated flow ... within 3.92 K; the air-to-air sweep stays above 41 %
     and 6.6 K', from the committed fixed-boundary sweeps (9 kW R32 at 7 degC air, water entering at 42.5 degC)."""
     data = REPO_ROOT / "validation" / "data" / "fixed_boundary_plr"
     water = pd.read_csv(data / "ashpb_sweep.csv")
@@ -429,8 +476,9 @@ def test_trajectory_claims_hold(page: str, trajectory: pd.DataFrame, band: pd.Da
     """Where in the certified band each point of the R32 9 kW trajectory sits, as the page states it.
 
     'rises monotonically A -> D and sits inside the certified band at all four points', and the sentence
-    under the table. With the semi-empirical model of before #217 C was just under the 10th percentile;
-    if a point moves to another band position or leaves the band, this fails.
+    under the table. With the semi-empirical model of before #217 C was just under the 10th percentile, and
+    with the dry outdoor coil of before #279 B, C and D sat between the 10th and the 25th; if a point moves to
+    another band position or leaves the band, this fails.
     """
     cop = trajectory.cop
     assert list(cop.index) == ["A", "B", "C", "D"]
@@ -439,17 +487,21 @@ def test_trajectory_claims_hold(page: str, trajectory: pd.DataFrame, band: pd.Da
         assert band.at[point, "cop_p10"] <= cop[point] <= band.at[point, "cop_p90"], point
     text = _flat(page)
     assert "rises monotonically A → D and sits inside the certified band at all four points" in text
-    assert band.at["A", "cop_p25"] < cop["A"] < band.at["A", "cop_median"]
-    for point in "BCD":
-        assert band.at[point, "cop_p10"] < cop[point] < band.at[point, "cop_p25"], point
-    assert "between the 25th percentile and the median at A and between the 10th and the 25th at B, C and D" in text
+    for point in "ACD":
+        assert band.at[point, "cop_p25"] < cop[point] < band.at[point, "cop_median"], point
+    # Since the frost correction at the evaporating temperature (#280) B sits just above the 10th percentile.
+    assert band.at["B", "cop_p10"] <= cop["B"] < band.at["B", "cop_p10"] + 0.01 < band.at["B", "cop_p25"]
+    assert (
+        "The model sits between the 25th percentile and the median at A, C and D, and just above the 10th "
+        "percentile at B"
+    ) in text
     # C and D deliver more than the point asks for; A and B modulate to it.
     assert not trajectory.loc[["A", "B"], "clamped"].any()
     assert trajectory.loc[["C", "D"], "clamped"].all()
 
 
 def test_trajectory_check_counts_quote_the_study(page: str) -> None:
-    """'the present defaults pass that shape check in 30 and the level check ... in 30', as the committed verdict has it."""
+    """'the present defaults pass that shape check in 30 and the level check ... in 19', as the committed verdict has it."""
     verdict = pd.read_csv(REPO_ROOT / "validation" / "data" / "en14825_trend_verdict.csv")
     defaults = verdict[verdict.variant == "defaults"]
     text = _flat(page)
@@ -462,6 +514,13 @@ def test_trajectory_check_counts_quote_the_study(page: str) -> None:
     ) in text
     # The shape check of the page is the study's D/A criterion, and the level check every point inside.
     assert (defaults.C2_level == (defaults.points_inside == 4)).all()
+    # "in each of the other eleven, point B is below its 10th percentile" (#280).
+    missed = defaults[~defaults.C2_level]
+    assert len(missed) == 11 and (missed.points_inside == 3).all() and (missed.pct_B < 10.0).all()
+    assert ((missed[["pct_A", "pct_C", "pct_D"]] >= 10.0) & (missed[["pct_A", "pct_C", "pct_D"]] <= 90.0)).all(
+        axis=None
+    )
+    assert "in each of the other eleven, point B is below its 10th percentile" in text
 
 
 # ---------------------------------------------------------------------------
@@ -590,7 +649,9 @@ def test_max_capacity_paragraph_describes_the_model(page: str, figure, sweep: pd
     assert figure.maximum_capacity(model, 7.0, 35.0) == pytest.approx(w35["q_max"], rel=1e-9)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", OperatingLimitWarning)
-        for request in (2.0 * figure.NOMINAL_W, 3.0 * figure.NOMINAL_W):
+        # 19.5 kW at 7/35 °C with the wet outdoor coil (#279): twice the nameplate is below it, 2.5 times above.
+        assert w35["q_max"] < 2.5 * figure.NOMINAL_W
+        for request in (2.5 * figure.NOMINAL_W, 3.0 * figure.NOMINAL_W):
             result, _ = figure.solve_at_leaving_water(model, 7.0, 35.0, request, figure.WATER_FLOW_KG_S)
             assert result["capacity_clamped"] == "max" and result["capacity_binding"] == "compressor"
             assert result["cmp_rpm [rpm]"] / 60.0 == pytest.approx(model.rps_max)
@@ -623,8 +684,9 @@ def test_max_capacity_paragraph_describes_the_model(page: str, figure, sweep: pd
 def test_panel_b_frost_paragraph_is_what_the_model_returns(
     page: str, figure, trajectory: pd.DataFrame, band: pd.DataFrame, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The trajectory without the frost adjustment and with it in full at every load, the frost-free duty at B,
-    the load ratios at A and B and the share of the full correction each keeps."""
+    """The trajectory without the frost adjustment and with it at the correlation's coil temperature, the
+    frost-free duty and the evaporating temperature at B, and the share of the correlation's correction each
+    point keeps."""
     from tmhp.defrost import DefrostModel
 
     def run(defrost) -> pd.DataFrame:
@@ -633,36 +695,38 @@ def test_panel_b_frost_paragraph_is_what_the_model_returns(
         assert (rows.failure_reason == "none").all()
         return rows
 
-    without, in_full = run(False).cop, run(DefrostModel(load_weighted=False)).cop
+    without, correlation = run(False).cop, run(DefrostModel(coil_temperature="correlation")).cop
     shipped = trajectory.cop
     text = _flat(page)
-    assert band.at["A", "cop_median"] < without["A"] < band.at["A", "cop_p90"]
+    # With the wet outdoor coil (#279) the frost-free A is above the band; with the dry coil it was just under p90.
+    assert without["A"] > band.at["A", "cop_p90"]
     assert (
-        f"Without the frost and defrost adjustment the same trajectory reads {without['A']:.2f} at A, just under "
+        f"Without the frost and defrost adjustment the same trajectory reads {without['A']:.2f} at A, above "
         f"the 90th percentile ({band.at['A', 'cop_p90']:.2f}), and {without['B']:.2f} at B"
     ) in text
-    assert in_full["B"] < band.at["B", "cop_p10"]
-    assert f"it reads {in_full['A']:.2f} at A and {in_full['B']:.2f} at B, below the 10th percentile at B" in text
+    assert correlation["B"] < band.at["B", "cop_p10"]
+    assert (
+        f"it reads {correlation['A']:.2f} at A and {correlation['B']:.2f} at B, below the 10th percentile at B" in text
+    )
     # Frost acts on A and B only (C and D are above the 5 degC limit of the adjustment).
     assert (without[["C", "D"]] - shipped[["C", "D"]]).abs().max() < 1e-9
     monkeypatch.setattr(figure, "MODEL_SETTINGS", {**figure.MODEL_SETTINGS, "defrost": True})
     model = figure._model()
-    ratio = {}
-    for label, t_outdoor, lwt, load_ratio in figure.EN14825_LOW[:2]:
-        result, _ = figure.solve_at_leaving_water(
-            model, t_outdoor, lwt, figure.DESIGN_LOAD_W * load_ratio, figure.WATER_FLOW_KG_S
-        )
-        frost_free = result["Q_ref_tank_frost_free [W]"]
-        ratio[label] = (frost_free, DefrostModel.load_ratio(frost_free, model.hp_capacity, t_outdoor))
+    label, t_outdoor, lwt, load_ratio = figure.EN14825_LOW[1]
+    assert label == "B"
+    result, _ = figure.solve_at_leaving_water(
+        model, t_outdoor, lwt, figure.DESIGN_LOAD_W * load_ratio, figure.WATER_FLOW_KG_S
+    )
+    frost_free = result["Q_ref_tank_frost_free [W]"]
+    assert result["T_frost_coil [°C]"] == result["T_ref_evap_sat [°C]"]
     assert (
-        f"the unit at B delivers {ratio['B'][0] / 1000:.2f} kW frost-free, {ratio['B'][1]:.2f} of what the "
-        "adjustment's coil-temperature correlation is written for"
+        f"the unit at B delivers {frost_free / 1000:.2f} kW frost-free and evaporates at "
+        f"{result['T_ref_evap_sat [°C]']:.2f} °C, where the correlation puts its coil at "
+        f"{0.82 * t_outdoor - 8.589:.2f} °C"
     ) in text
-    assert f"at A the unit is at {ratio['A'][1]:.2f} of that load" in text
-    assert f"machine that delivers {ratio['B'][0] / 1000:.2f} kW frost-free" in text
-    kept = {p: (without[p] - shipped[p]) / (without[p] - in_full[p]) for p in "AB"}
-    assert kept["A"] > 0.9 and 0.25 < kept["B"] < 0.3, kept
-    assert "keeps nearly the whole correction, at B a little over a quarter of it" in text
+    assert f"machine that delivers {frost_free / 1000:.2f} kW frost-free" in text
+    kept = {p: (without[p] - shipped[p]) / (without[p] - correlation[p]) for p in "AB"}
+    assert f"at A the unit keeps {kept['A']:.2f} of the correlation's correction, at B {kept['B']:.2f} of it" in text
 
 
 # ---------------------------------------------------------------------------
@@ -787,13 +851,15 @@ def test_air_to_air_prose_quotes_the_sweep(page: str, ashp: pd.DataFrame, sweep:
     )
     assert expected in text, f"{expected!r}. {HINT}."
     assert min(v["inside_min_pct"] for (d, _), v in c.items() if d == "cooling") > 44.0
-    # "The maximum is the top speed's, 120 rev/s, except in heating at +7 °C: ... at 115 rev/s".
+    # "The maximum is the top speed's, 120 rev/s, except in heating at +2 and +7 °C: ... at 119 and 104 rev/s".
     below_top = {key: v for key, v in c.items() if v["top_binding"] != "compressor"}
-    assert list(below_top) == [("heating", 7.0)], below_top
-    h7 = below_top["heating", 7.0]
+    assert list(below_top) == [("heating", 2.0), ("heating", 7.0)], below_top
+    h2, h7 = below_top["heating", 2.0], below_top["heating", 7.0]
+    assert h2["top_binding"] == h7["top_binding"]
     assert (
-        "The maximum is the top speed's, 120 rev/s, except in heating at +7 °C: there a coil reaches its largest "
-        f'airflow first and the ceiling is at {h7["top_rps"]:.0f} rev/s (``capacity_binding == "{h7["top_binding"]}"``)'
+        "The maximum is the top speed's, 120 rev/s, except in heating at +2 and +7 °C: there a coil reaches its "
+        f"largest airflow first and the ceiling is at {h2['top_rps']:.0f} and {h7['top_rps']:.0f} rev/s "
+        f'(``capacity_binding == "{h7["top_binding"]}"``)'
     ) in text
     air = ashp.q_air_delivered_W / ashp.q_delivered_W - 1.0
     bound = math.ceil(air.abs().max() * 1000.0) / 10.0  # rounded up: "at most"

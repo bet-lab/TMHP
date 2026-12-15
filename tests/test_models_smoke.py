@@ -22,6 +22,10 @@ from tmhp import (
 )
 from tmhp.compressor_envelope import default_rps_max
 
+from ._expected_warnings import DEPRECATED_UA_CYCLE_ROLE, ENVELOPE_BELOW_SET_POINT, SET_POINT_AT_CRITICAL_POINT
+
+pytestmark = pytest.mark.filterwarnings(DEPRECATED_UA_CYCLE_ROLE, ENVELOPE_BELOW_SET_POINT, SET_POINT_AT_CRITICAL_POINT)
+
 
 def _assert_solved(result: dict, duty_key: str, requested_W: float) -> None:
     """A representative point must actually be solved: converged, no failure code, the request met.

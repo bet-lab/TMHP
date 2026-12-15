@@ -23,6 +23,10 @@ from tmhp import AirSourceHeatPump as _AirSourceHeatPump
 from tmhp import AirSourceHeatPumpBoiler as _AirSourceHeatPumpBoiler
 from tmhp.compressor_efficiency import IDENTITY_SCALE
 
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
+
 
 # The machines the historical refit was examined with: 60 rev/s (space
 # conditioning) and 40 rev/s (boilers) and the refrigerant-aware displacement

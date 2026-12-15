@@ -2,17 +2,21 @@
 Mollier diagram visualization functions.
 """
 
+from __future__ import annotations
+
 from functools import lru_cache
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import CoolProp.CoolProp as CP
-import dartwork_mpl as dm
-import matplotlib as mpl
-import matplotlib.axes as maxes
-import matplotlib.figure as mfigure
 import numpy as np
 
 from . import calc_util as cu
+
+if TYPE_CHECKING:
+    import matplotlib.axes as maxes
+    import matplotlib.figure as mfigure
+
+# matplotlib and dartwork_mpl are imported inside the functions that draw, so that ``import tmhp`` does not load them.
 
 # Saturation-line colours (Tailwind teal 500 / fuchsia 500). Blue and red read as cold and hot refrigerant, so a
 # state on the vapour line such as cmp,in (cold suction gas) looked like the hot side of the cycle.
@@ -22,6 +26,8 @@ SAT_VAPOR_COLOR = "tw.fuchsia500"
 
 def _dotted_lw() -> float:
     """Line width of the dotted guide lines (cycle segments, bound lines): the axes spine width."""
+    import matplotlib as mpl
+
     return float(mpl.rcParams["axes.linewidth"])
 
 
@@ -39,7 +45,12 @@ def _draw_cycle_lines_and_annotations(
     tol_y_atol: float | None = None,
     point_labels: dict[str, str] | None = None,
 ) -> None:
-    """Draw heat pump cycle lines, scatter markers, and aligned text annotations."""
+    """Draw heat pump cycle lines, scatter markers, and aligned text annotations on ``ax``.
+
+    Requires matplotlib and dartwork_mpl (imported here, on first call). Mutates ``ax``; returns None.
+    """
+    import dartwork_mpl as dm
+
     cycle_markerfacecolor = color_on if is_on else color_off
     cycle_markeredgecolor = color_on if is_on else color_off
 
@@ -163,7 +174,7 @@ def _draw_cycle_lines_and_annotations(
         text_str = str(point_labels.get(key, key))
 
         if fig is not None:
-            cfig = cast(mfigure.Figure, fig)
+            cfig = cast("mfigure.Figure", fig)
             offset = dm.make_offset(dx, dy, cfig)
             ax.text(x_val, y_val, text_str, transform=ax.transData + offset, ha=ha, va=va, fontsize=dm.fs(-2))
         else:
@@ -174,6 +185,16 @@ def _draw_cycle_lines_and_annotations(
 
 @lru_cache(maxsize=8)
 def _get_saturation_curves(refrigerant: str):
+    """Saturation dome of ``refrigerant`` for the diagrams, cached per refrigerant.
+
+    Returns ``(temps [°C], h_liq, h_vap [kJ/kg], p_sat [kPa], s_liq, s_vap
+    [kJ/(kg·K)])`` on 10,000 temperatures from 1 K above CoolProp's ``Tmin`` to
+    0.5 K below the critical point, closed at the critical point where
+    CoolProp evaluates it. A critical point that fails numerically
+    (``ValueError``, ``RuntimeError`` or ``ArithmeticError``) leaves the dome open; an
+    unknown refrigerant raises CoolProp's ``ValueError``; any other
+    exception propagates (#283).
+    """
     T_min = CP.PropsSI("Tmin", refrigerant)
     T_crit = CP.PropsSI("Tcrit", refrigerant)
     temps_K = np.linspace(T_min + 1, T_crit - 0.5, 10000)
@@ -193,7 +214,7 @@ def _get_saturation_curves(refrigerant: str):
         p_sat.append(p_crit)
         s_liq.append(s_crit)
         s_vap.append(s_crit)
-    except Exception:
+    except (ValueError, RuntimeError, ArithmeticError):
         pass
     return temps, h_liq, h_vap, p_sat, s_liq, s_vap
 
@@ -235,7 +256,12 @@ def plot_th_diagram(
     ref_cycle_label: str = "Ref. cycle",
     point_labels: dict[str, str] | None = None,
 ) -> None:
-    """Plot T-h diagram on given axis."""
+    """Plot T-h diagram on given axis.
+
+    Requires matplotlib and dartwork_mpl (imported here, on first call). Mutates ``ax``; returns None.
+    """
+    import dartwork_mpl as dm
+
     color1, color2, color3, color4, line_color = SAT_LIQUID_COLOR, SAT_VAPOR_COLOR, "black", "oc.gray6", "oc.gray5"
     limits = REF_LIMITS.get(refrigerant, {"th": {"xmin": 200.0, "xmax": 750.0, "ymin": -40.0, "ymax": 160.0}})["th"]
 
@@ -299,7 +325,7 @@ def plot_th_diagram(
             dy = float(T_cond_bound.get("dy", 2.0))
             va = T_cond_bound.get("va", "bottom")
             ax.axhline(y=val, color="oc.red5", linestyle=":", linewidth=_dotted_lw())
-            offset = dm.make_offset(4, float(dy), cast(mfigure.Figure, ax.figure)) if ax.figure else None
+            offset = dm.make_offset(4, float(dy), cast("mfigure.Figure", ax.figure)) if ax.figure else None
             transform = trans + offset if offset else trans
             ax.text(
                 0.0,
@@ -320,7 +346,7 @@ def plot_th_diagram(
             dy = float(T_evap_bound.get("dy", -2.0))
             va = T_evap_bound.get("va", "top")
             ax.axhline(y=val, color="oc.orange5", linestyle=":", linewidth=_dotted_lw())
-            offset = dm.make_offset(4, float(dy), cast(mfigure.Figure, ax.figure)) if ax.figure else None
+            offset = dm.make_offset(4, float(dy), cast("mfigure.Figure", ax.figure)) if ax.figure else None
             transform = trans + offset if offset else trans
             ax.text(
                 0.0,
@@ -382,7 +408,12 @@ def plot_ph_diagram(
     ref_cycle_label: str = "Ref. cycle",
     point_labels: dict[str, str] | None = None,
 ) -> None:
-    """Plot P-h diagram on given axis."""
+    """Plot P-h diagram on given axis.
+
+    Requires matplotlib and dartwork_mpl (imported here, on first call). Mutates ``ax``; returns None.
+    """
+    import dartwork_mpl as dm
+
     color1, color2, color3, color4, line_color = SAT_LIQUID_COLOR, SAT_VAPOR_COLOR, "black", "oc.gray6", "oc.gray4"
     limits = REF_LIMITS.get(refrigerant, {"ph": {"xmin": 200.0, "xmax": 750.0, "ymin": 100.0, "ymax": 10000.0}})["ph"]
 
@@ -476,7 +507,12 @@ def plot_ts_diagram(
     ref_cycle_label: str = "Ref. cycle",
     point_labels: dict[str, str] | None = None,
 ) -> None:
-    """Plot T-s diagram on given axis with super heating/cooling considered."""
+    """Plot T-s diagram on given axis with super heating/cooling considered.
+
+    Requires matplotlib and dartwork_mpl (imported here, on first call). Mutates ``ax``; returns None.
+    """
+    import dartwork_mpl as dm
+
     color1, color2, color3, color4, line_color = SAT_LIQUID_COLOR, SAT_VAPOR_COLOR, "black", "oc.gray6", "oc.gray5"
     limits = REF_LIMITS.get(refrigerant, {"ts": {"xmin": 1.0, "xmax": 3.0, "ymin": -40.0, "ymax": 160.0}})["ts"]
 
@@ -534,7 +570,7 @@ def plot_ts_diagram(
             dy = float(T_cond_bound.get("dy", 2.0))
             va = T_cond_bound.get("va", "bottom")
             ax.axhline(y=val, color="oc.red5", linestyle=":", linewidth=_dotted_lw())
-            offset = dm.make_offset(4, float(dy), cast(mfigure.Figure, ax.figure)) if ax.figure else None
+            offset = dm.make_offset(4, float(dy), cast("mfigure.Figure", ax.figure)) if ax.figure else None
             transform = trans + offset if offset else trans
             ax.text(
                 0.0,
@@ -555,7 +591,7 @@ def plot_ts_diagram(
             dy = float(T_evap_bound.get("dy", -2.0))
             va = T_evap_bound.get("va", "top")
             ax.axhline(y=val, color="oc.orange5", linestyle=":", linewidth=_dotted_lw())
-            offset = dm.make_offset(4, float(dy), cast(mfigure.Figure, ax.figure)) if ax.figure else None
+            offset = dm.make_offset(4, float(dy), cast("mfigure.Figure", ax.figure)) if ax.figure else None
             transform = trans + offset if offset else trans
             ax.text(
                 0.0,

@@ -117,12 +117,18 @@ def test_apparatus_dew_point_inverts_the_coil_line():
     assert coil == pytest.approx(11.06, abs=0.01)
     assert study.coil_line_shr(27.0, w_in, coil) == pytest.approx(0.74, abs=1e-8)
     # A lower ratio needs a colder coil, down to the lowest ratio a straight coil line has at this
-    # room state (0.61, at a coil of -3 °C); below that, and for a ratio of 1, there is no such coil.
+    # room state (0.585, at a coil of -2.9 °C); below that, and for a ratio of 1, there is no such coil.
     assert study.apparatus_dew_point(27.0, rh, 0.65) == pytest.approx(6.58, abs=0.01)
-    assert study.coil_line_shr(27.0, w_in, -2.75) == pytest.approx(0.6147, abs=1e-4)
-    assert study.coil_line_shr(27.0, w_in, -10.0) > 0.6147 < study.coil_line_shr(27.0, w_in, 3.0)
-    assert math.isnan(study.apparatus_dew_point(27.0, rh, 0.60))
+    assert study.coil_line_shr(27.0, w_in, -2.75) == pytest.approx(0.5846, abs=1e-4)
+    assert study.coil_line_shr(27.0, w_in, -10.0) > 0.5846 < study.coil_line_shr(27.0, w_in, -0.5)
+    assert study.apparatus_dew_point(27.0, rh, 0.585) == pytest.approx(-1.80, abs=0.01)
+    assert math.isnan(study.apparatus_dew_point(27.0, rh, 0.58))
     assert math.isnan(study.apparatus_dew_point(27.0, rh, 1.0))
+    # Below the triple point the water leaves as frost, with the latent heat of sublimation: the ratio
+    # steps down from 0.618 to 0.588 there, and a ratio inside the step has no coil temperature.
+    assert study.coil_line_shr(27.0, w_in, 0.02) == pytest.approx(0.6177, abs=1e-4)
+    assert study.coil_line_shr(27.0, w_in, 0.0) == pytest.approx(0.5877, abs=1e-4)
+    assert math.isnan(study.apparatus_dew_point(27.0, rh, 0.60))
 
 
 def test_every_cooling_row_has_its_indoor_wet_bulb():
@@ -604,6 +610,18 @@ def test_docs_prose_quotes_the_study(committed, held):
     assert fewer + equal + numbers["rows_wet_draws_more_than_dry"] == len(both)
     held_numbers = study.headline(held)
     held_low = held[held.shr_catalog < 0.75]
+    # A row without a coil temperature lies below the coil line's lowest ratio or inside its step at 0.01 degC.
+    from tmhp.defrost import humidity_ratio
+
+    unreached = held[held.T_adp_catalog_C.isna() & (held.shr_catalog < 1.0)]
+    colder = [x / 50.0 for x in range(-1500, 0)]  # -30 to -0.02 degC: the branch below the step
+    lowest = [
+        min(study.coil_line_shr(r.t_sink_C, humidity_ratio(r.t_sink_C, r.rh_room), t) for t in colder)
+        for r in unreached.itertuples()
+    ]
+    below_minimum = int((unreached.shr_catalog.to_numpy() < lowest).sum())
+    inside_step = len(unreached) - below_minimum
+    assert below_minimum and inside_step
     gain = bands.cop_bias_pct_wet - bands.cop_bias_pct_dry
     low_band = bands.loc["0.95 and above"]
     assert -17.5 < low_band.cop_bias_pct_dry < low_band.cop_bias_pct_wet < -15.0  # "15 to 17 % low with either coil"
@@ -657,7 +675,8 @@ def test_docs_prose_quotes_the_study(committed, held):
         f"the {len(held)} rows",
         f"(*r* = {held_numbers['shr_correlation']:.2f}, mean absolute difference "
         f"{held_numbers['shr_abs_error_mean']:.3f}), and {held_numbers['rows_published_ratio_below_coil_line_minimum']} "
-        f"rows publish a ratio lower than a straight coil line can give",
+        f"rows publish a ratio a straight coil line cannot give at their room state: {below_minimum} lie below its "
+        f"lowest ratio and {inside_step} inside the step it takes at the triple point",
         f"(mean absolute error {held_numbers['cop_MAPE_pct_dry']:.1f} % dry, {held_numbers['cop_MAPE_pct_wet']:.1f} % wet)",
     ):
         assert sentence in flat, f"index.rst lacks {sentence!r}"

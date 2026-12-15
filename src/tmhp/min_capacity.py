@@ -180,17 +180,22 @@ def steady_min_capacity(
     the compressor at its speed floor above the request
     (:func:`below_min_capacity`) is replaced by the method's own off row --
     the same call with a zero duty -- marked with
-    :func:`mark_below_min_capacity`. With ``report`` every row is then
+    :func:`mark_below_min_capacity`; a model that reports on that row what the
+    request was asked under (the outdoor air of a frost model) defines
+    ``_restate_below_min_capacity(row, arguments)``, which gets the row and
+    the bound arguments of the call. With ``report`` every row is then
     handed to the model's ``_report_part_load(result, request)``; a model
     that reports outside a decorator between them passes ``report=False``
     and decorates further out with :func:`steady_part_load`. The decorator
     sits outside the envelope's duty search
     (:func:`tmhp.compressor_envelope.steady_envelope`), whose trial solves
-    must see the running rows, inside the source-freezing limit
+    must see the running rows, and inside the source-freezing limit
     (:func:`tmhp.source_fluid.source_freeze_limited`), which checks only an
-    operating point of the request, and inside the frost mean
-    (:func:`tmhp.defrost.steady_defrost`), whose frost-free solves it
-    answers.
+    operating point of the request. With a frosting outdoor coil the row it
+    sees is already the mean over frosting and defrost of the candidate the
+    search ended on (the frost is searched with the operating point,
+    :class:`tmhp.defrost.FrostCondition`), so the request and the floor
+    delivery are compared on the same basis.
     """
 
     def decorate(function: _F) -> _F:
@@ -215,6 +220,9 @@ def steady_min_capacity(
                 off = function(*trial.args, **trial.kwargs)
                 if isinstance(off, dict):
                     result = mark_below_min_capacity(off, q_min, result.get("capacity_binding"))
+                    restate = getattr(self, "_restate_below_min_capacity", None)
+                    if restate is not None:
+                        restate(result, bound.arguments)
             if report:
                 self._report_part_load(result, request)
             if want_dict:

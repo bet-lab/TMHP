@@ -27,6 +27,10 @@ from tmhp.weather import (
     start_day_of_year,
 )
 
+from ._expected_warnings import BEAM_BELOW_HORIZON
+
+pytestmark = pytest.mark.filterwarnings(BEAM_BELOW_HORIZON)
+
 SEOUL = pvlib.location.Location(37.57, 126.98, "Asia/Seoul")
 
 

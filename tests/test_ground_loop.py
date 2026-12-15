@@ -13,6 +13,10 @@ from tmhp.ground_loop import (
     calc_total_borehole_length,
 )
 
+from ._expected_warnings import DEPRECATED_GROUND_FLOW_RATIOS
+
+pytestmark = pytest.mark.filterwarnings(DEPRECATED_GROUND_FLOW_RATIOS)
+
 
 def test_parallel_field_units():
     assert calc_borehole_count(2, 2) == 4

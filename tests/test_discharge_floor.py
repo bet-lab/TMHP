@@ -55,7 +55,12 @@ from tmhp.compressor_envelope import (
 )
 from tmhp.min_capacity import BELOW_MIN_CAPACITY, MIN_CAPACITY_KEY
 
-pytestmark = pytest.mark.earlier_defaults  # scenarios pinned on the earlier default machine: tests/conftest.py
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+
+pytestmark = [
+    pytest.mark.earlier_defaults,
+    pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT),
+]  # scenarios pinned on the earlier default machine: tests/conftest.py
 
 #: A unit controller's discharge limit: the compressor stops at 99 degC, and
 #: the control lowers the suction superheat but does not wet the suction.

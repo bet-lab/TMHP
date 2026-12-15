@@ -18,6 +18,10 @@ from tmhp.compressor_speed import (
     solve_compressor_speed,
 )
 
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
+
 RPS_MIN = 15.0
 RPS_MAX = 150.0
 

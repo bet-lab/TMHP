@@ -188,10 +188,14 @@ def apparatus_dew_point(t_db_C: float, rh: float, shr: float) -> float:
     The ratio is 1 down to the dew point and falls from there as the coil
     gets colder -- but not without end: the latent part is bounded by the
     water the air holds, the sensible part is not, so the ratio has a minimum
-    (0.61 at a coil of -3 degC for room air at 27 degC dry bulb / 19 degC wet
-    bulb) and rises again below it. The temperature returned is the one
-    between the dew point and that minimum; a ratio of 1 or more, or one
-    below the minimum, has none.
+    (0.585 at a coil of -2.9 degC for room air at 27 degC dry bulb / 19 degC
+    wet bulb) and rises again below it. It is not continuous: below the
+    triple point (0.01 degC) the coil takes the water out as frost, with the
+    latent heat of sublimation (:func:`tmhp.heat_exchanger.surface_latent_heat`),
+    so the ratio steps down there (from 0.618 to 0.588 for the same room air).
+    The temperature returned is the one between the dew point and that
+    minimum; a ratio of 1 or more, one below the minimum, or one inside the
+    step has none.
     """
     from CoolProp.HumidAirProp import HAPropsSI
     from scipy.optimize import brentq
@@ -207,7 +211,9 @@ def apparatus_dew_point(t_db_C: float, rh: float, shr: float) -> float:
         cold = warm - 0.25
         ratio_cold = coil_line_shr(t_db_C, w_in, cold)
         if ratio_cold <= shr:
-            return float(brentq(lambda t: coil_line_shr(t_db_C, w_in, t) - shr, cold, warm, xtol=1e-9))
+            coil = float(brentq(lambda t: coil_line_shr(t_db_C, w_in, t) - shr, cold, warm, xtol=1e-9))
+            # Inside the step at the triple point the bracket closes on the step, not on a root.
+            return coil if abs(coil_line_shr(t_db_C, w_in, coil) - shr) < 1e-6 else math.nan
         if ratio_cold > ratio_warm:
             break  # past the minimum: no coil temperature has a ratio this low
         warm, ratio_warm = cold, ratio_cold

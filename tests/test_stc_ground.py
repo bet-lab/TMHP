@@ -17,7 +17,10 @@ pytest.importorskip("pygfunction")
 from tmhp import GroundSourceHeatPumpBoiler, GSHPB_STC_ground  # noqa: E402
 from tmhp.subsystems import SolarThermalCollector  # noqa: E402
 
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
 from ._ground_oracle import step_mean_superposition  # noqa: E402
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
 
 _tN = 24
 _BHE_COLS = ["T_bhe [°C]", "T_bhe_f [°C]", "T_bhe_f_in [°C]", "T_bhe_f_out [°C]"]

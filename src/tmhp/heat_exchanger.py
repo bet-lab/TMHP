@@ -9,6 +9,8 @@ import numpy as np
 from scipy.optimize import root_scalar
 
 from . import calc_util as cu
+from ._hx_conductance import calc_UA_from_inlet_difference as calc_UA_from_inlet_difference
+from ._hx_conductance import calc_UA_from_leaving_approach as calc_UA_from_leaving_approach
 from .air_properties import air_density
 from .constants import P0_PA, c_a, c_w, rho_a, rho_w
 from .defrost import saturation_humidity_ratio
@@ -131,29 +133,6 @@ def calc_phase_change_hx_capacity(UA: float, m_dot: float, cp: float, T_fluid_in
     return calc_phase_change_hx_effectiveness(UA, m_dot, cp) * m_dot * cp * abs(T_fluid_in - T_ref_sat)
 
 
-def calc_UA_from_leaving_approach(Q_hx: float, C: float, dT_out: float) -> float:
-    """UA [W/K] of a phase-change exchanger from its leaving-end approach.
-
-    ``dT_out`` [K] is the difference between the refrigerant saturation
-    temperature and the fluid *leaving* the exchanger at duty ``Q_hx`` [W] and
-    fluid heat capacity rate ``C`` [W/K]. With an isothermal refrigerant the
-    fluid changes by ``Q_hx / C``, the inlet difference is
-    ``dT_out + Q_hx / C`` and
-
-    .. math::
-
-        UA = C \\ln\\!\\left(1 + \\frac{Q_{hx}}{C\\,\\Delta T_{out}}\\right)
-
-    A solution exists for every positive duty, flow and approach, and the
-    conductance stays finite when the flow is small: the effectiveness
-    ``1 - exp(-UA / C)`` this implies is ``1 / (1 + C dT_out / Q_hx)``, below
-    one by construction.
-    """
-    if not all(math.isfinite(v) and v > 0 for v in (Q_hx, C, dT_out)):
-        raise ValueError("Duty, heat capacity rate and leaving approach must be positive and finite")
-    return C * math.log1p(Q_hx / (C * dT_out))
-
-
 def calc_tank_hx_conductance(UA: float, m_dot_w: float) -> float:
     """Heat a boiler's tank heat exchanger carries per kelvin of condensing temperature above the tank [W/K].
 
@@ -181,26 +160,6 @@ def tank_hx_rating_side(T_out_C: float, UA: float, m_dot_w: float, Q_rated: floa
     if m_dot_w > 0:
         return HXSide("water", T_out_C - Q_rated / (m_dot_w * c_w), UA, m_dot_w / rho_w)
     return HXSide("tank", T_out_C, UA)
-
-
-def calc_UA_from_inlet_difference(Q_hx: float, C: float, ITD: float) -> float:
-    """UA [W/K] of a phase-change exchanger from its inlet temperature difference.
-
-    ``ITD`` [K] is the difference between the refrigerant saturation
-    temperature and the fluid *entering* the exchanger. The effectiveness is
-    ``Q_hx / (C * ITD)`` and ``UA = -C ln(1 - effectiveness)``. There is no
-    solution when the fluid would have to change by the whole inlet difference
-    or more (``Q_hx >= C * ITD``); that raises ``ValueError``.
-    """
-    if not all(math.isfinite(v) and v > 0 for v in (Q_hx, C, ITD)):
-        raise ValueError("Duty, heat capacity rate and inlet temperature difference must be positive and finite")
-    effectiveness = Q_hx / (C * ITD)
-    if effectiveness >= 1.0:
-        raise ValueError(
-            f"No conductance gives {Q_hx:.0f} W at an inlet difference of {ITD:.2f} K with a heat capacity rate "
-            f"of {C:.0f} W/K: the fluid would change by {Q_hx / C:.2f} K"
-        )
-    return -C * math.log1p(-effectiveness)
 
 
 def resolve_fan_flow_limits(
@@ -336,17 +295,43 @@ def water_latent_heat(T_K: float) -> float:
     return props_si("H", "T", T, "Q", 1, "Water") - props_si("H", "T", T, "Q", 0, "Water")
 
 
+#: Latent heat of fusion of water at the triple point [J/kg] (IAPWS: 333.55 kJ/kg, ice Ih to liquid).
+WATER_FUSION_HEAT = 333.55e3
+
+
+def surface_latent_heat(T_K: float) -> float:
+    """Latent heat of the water a wet coil surface at ``T_K`` takes out of the air [J/kg].
+
+    At or above the triple point of water (273.16 K) the vapour condenses to
+    liquid: the latent heat of vaporisation at ``T_K``
+    (:func:`water_latent_heat`). Below it the vapour deposits as frost: the
+    latent heat of sublimation, taken as vaporisation at the triple point plus
+    fusion (:data:`WATER_FUSION_HEAT`), 2 834.4 kJ/kg -- 13 % more. Below the
+    triple point the value is held at that of the triple point: the
+    sublimation heat of ice changes by less than 0.2 % down to -40 °C
+    (Feistel and Wagner 2007). The step at the triple
+    point is physical (liquid on one side, ice on the other), and it is
+    where :func:`tmhp.defrost.saturation_humidity_ratio` changes from
+    saturation over water to saturation over ice (at 0 °C).
+    """
+    if float(T_K) < T_TRIPLE_WATER_K:
+        return water_latent_heat(T_TRIPLE_WATER_K) + WATER_FUSION_HEAT
+    return water_latent_heat(T_K)
+
+
 def wet_coil_latent_difference(w_a_in: float, T_ref_sat_K: float, P: float = P0_PA) -> float:
-    """Latent part of a wet cooling coil's driving difference, as a temperature [K].
+    """Latent part of a wet coil's driving difference, as a temperature [K].
 
     ``(h_fg / c_a) * max(0, w_a_in - w_sat(T_ref_sat))``: the humidity ratio
     of the entering air ``w_a_in`` [kg water / kg dry air] above that of
     saturated air at the coil surface, taken at the refrigerant saturation
-    temperature ``T_ref_sat_K`` [K], times the latent heat of water at that
-    temperature (:func:`water_latent_heat`) over the specific heat of dry air
-    (``constants.c_a``). Zero when the surface is at or above the dew point
-    of the entering air: the coil is dry. ``w_sat`` is CoolProp's humid-air
-    saturation at pressure ``P`` [Pa] (:func:`tmhp.defrost.saturation_humidity_ratio`,
+    temperature ``T_ref_sat_K`` [K], times the latent heat of the water the
+    surface takes out at that temperature (:func:`surface_latent_heat`:
+    condensation at or above the triple point of water, sublimation -- frost --
+    below it) over the specific heat of dry air (``constants.c_a``). Zero
+    when the surface is at or above the dew (frost) point of the entering
+    air: the coil is dry. ``w_sat`` is CoolProp's humid-air saturation at
+    pressure ``P`` [Pa] (:func:`tmhp.defrost.saturation_humidity_ratio`,
     over ice below 0 °C).
 
     A coil whose surface is at ``T_ref_sat`` and whose air side has a Lewis
@@ -360,7 +345,7 @@ def wet_coil_latent_difference(w_a_in: float, T_ref_sat_K: float, P: float = P0_
     excess = w_a_in - saturation_humidity_ratio(cu.K2C(T_ref_sat_K), P)
     if excess <= 0.0:
         return 0.0
-    return water_latent_heat(T_ref_sat_K) / c_a * excess
+    return surface_latent_heat(T_ref_sat_K) / c_a * excess
 
 
 def saturated_leaving_state(T_C: float, w: float, h_fg: float, T_max_C: float, P: float = P0_PA) -> tuple[float, float]:
@@ -372,7 +357,9 @@ def saturated_leaving_state(T_C: float, w: float, h_fg: float, T_max_C: float, P
     the line passes above it: the state ``(T_C, w)`` on the line would hold
     more vapour than air at that temperature can. Such a state is moved onto
     the saturation curve at the same enthalpy ``c_a T + h_fg w`` -- the excess
-    vapour condenses and its latent heat warms the air. EnergyPlus's DX
+    vapour condenses (or, with ``h_fg`` the sublimation heat of a surface
+    below the triple point, deposits as frost: :func:`surface_latent_heat`)
+    and its latent heat warms the air. EnergyPlus's DX
     cooling coil, the apparatus-dew-point / bypass-factor coil of its
     Engineering Reference, corrects a supersaturated outlet the same way: its
     ``CalcDoe2DXCoil`` routine moves the outlet temperature at constant
@@ -392,6 +379,43 @@ def saturated_leaving_state(T_C: float, w: float, h_fg: float, T_max_C: float, P
         return T_C, w  # entering air itself beyond saturation: left as computed
     T_sat = float(root_scalar(excess, bracket=(T_C, T_max_C), method="brentq", xtol=1e-12).root)
     return T_sat, saturation_humidity_ratio(T_sat, P)
+
+
+def outdoor_coil_moisture_keys(w_ou_a_in: float | None, coil: dict | None = None) -> dict[str, float]:
+    """Result keys of an air-source model's outdoor coil: its sensible and latent heat, the water it takes out.
+
+    ``Q_ou_sensible [W]`` and ``Q_ou_latent [W]`` (their sum is the coil's
+    total heat, what the refrigerant exchanges with the air),
+    ``m_dot_ou_condensate [kg/s]`` (water the coil takes out of the air, as
+    condensate or, below the triple point, as frost), and the humidity
+    ratio of the outdoor air entering it, ``w_ou_a_in [kg/kg]`` [kg water /
+    kg dry air], and leaving it, ``w_ou_a_out [kg/kg]`` (the fan after the
+    coil adds only sensible heat). ``coil`` is the solved coil
+    (:func:`calc_HX_perf_for_target_heat`);
+    ``None`` for a coil that does not run (nothing crosses it, the air
+    leaves as it entered). A dry coil (``outdoor_wet_coil=False``, a
+    surface above the air's dew point, a coil that heats the air) has no
+    latent heat, and its leaving air has the entering humidity ratio.
+    ``w_ou_a_in`` ``None`` (no outdoor humidity applies) makes both
+    humidity ratios NaN; a coil result without its heat makes the sensible
+    heat NaN.
+    """
+    w_in = math.nan if w_ou_a_in is None else float(w_ou_a_in)
+    if coil is None:
+        return {
+            "Q_ou_sensible [W]": 0.0,
+            "Q_ou_latent [W]": 0.0,
+            "m_dot_ou_condensate [kg/s]": 0.0,
+            "w_ou_a_in [kg/kg]": w_in,
+            "w_ou_a_out [kg/kg]": w_in,
+        }
+    return {
+        "Q_ou_sensible [W]": float(coil.get("Q_sensible", coil.get("Q_air", math.nan))),
+        "Q_ou_latent [W]": float(coil.get("Q_latent", 0.0)),
+        "m_dot_ou_condensate [kg/s]": float(coil.get("m_dot_condensate", 0.0)),
+        "w_ou_a_in [kg/kg]": w_in,
+        "w_ou_a_out [kg/kg]": float(coil.get("w_a_mid", w_in)),
+    }
 
 
 def calc_UA_from_dV_fan(
@@ -534,15 +558,17 @@ def calc_HX_perf_for_target_heat(
     standard air, ``constants.rho_a`` (15 °C). UA follows the volume flow in
     either case.
 
-    **Wet cooling coil** (``w_a_in`` given). With the humidity ratio of the
-    entering air ``w_a_in`` [kg water / kg dry air] the coil also condenses
-    water where its surface is below the air's dew point (apparatus dew
-    point / bypass factor model, the family EnergyPlus uses for DX cooling
-    coils). The surface is taken at the refrigerant saturation temperature
-    ``T_e`` -- as the dry coil already does through the overall ``UA`` -- and
-    the air leaves on the straight line from its inlet state to saturated air
-    at ``T_e``, a fraction ``eps = 1 - exp(-UA / C)`` of the way (Lewis number
-    1: heat and water vapour are transferred with the same effectiveness):
+    **Wet coil** (``w_a_in`` given). With the humidity ratio of the
+    entering air ``w_a_in`` [kg water / kg dry air] a coil that cools the
+    air -- the indoor coil in cooling, the outdoor coil (evaporator) in
+    heating -- also takes water out of it where its surface is below the
+    air's dew point (apparatus dew point / bypass factor model, the family
+    EnergyPlus uses for DX cooling coils). The surface is taken at the
+    refrigerant saturation temperature ``T_e`` -- as the dry coil already
+    does through the overall ``UA`` -- and the air leaves on the straight
+    line from its inlet state to saturated air at ``T_e``, a fraction
+    ``eps = 1 - exp(-UA / C)`` of the way (Lewis number 1: heat and water
+    vapour are transferred with the same effectiveness):
 
     .. math::
 
@@ -555,12 +581,21 @@ def calc_HX_perf_for_target_heat(
     surface is at or above the dew point that term is zero and every number
     is the dry coil's. Assumptions: the same ``UA`` wet and dry (no
     wet-surface enhancement, no fin-efficiency change), ``C`` the heat
-    capacity rate of dry air, ``h_fg`` the latent heat of water at ``T_e``
-    (:func:`water_latent_heat`), and the condensate leaves at ``T_e``; the
-    sensible cooling of the vapour that condenses is left out (about 1 % of
-    the latent heat). A surface below 0 °C is not frosted: condensation
-    continues with ``w_sat`` over ice. ``w_a_in`` is ignored for a coil that
-    heats the air (``T_ref_sat_K`` above ``T_a_in_C``).
+    capacity rate of dry air, ``h_fg`` the latent heat of the water the
+    surface takes out at ``T_e`` (:func:`surface_latent_heat`), and the
+    condensate leaves at ``T_e``; the sensible cooling of the vapour that
+    condenses is left out (about 1 % of the latent heat). A surface below
+    the triple point of water (0.01 °C) collects the water as frost: ``w_sat``
+    is saturation over ice and ``h_fg`` the latent heat of sublimation,
+    vaporisation plus fusion (2 834 kJ/kg instead of 2 501 kJ/kg). The frost
+    layer itself is not modelled: it does not change ``UA`` or the airflow
+    here (an air-source model's defrost correction, :mod:`tmhp.defrost`,
+    carries that). The surface at ``T_e`` is colder than the fin surface of
+    a real coil -- the refrigerant-side and fin resistances put the mean fin
+    temperature between ``T_e`` and the air -- so the coil takes somewhat
+    more water out of the air than a coil resolved by its fin surface
+    would. ``w_a_in`` is ignored for a coil that heats the air
+    (``T_ref_sat_K`` above ``T_a_in_C``).
 
     The leaving air is never wetter than saturated. Where the straight line
     passes above the saturation curve -- entering air close to saturation, or
@@ -613,8 +648,9 @@ def calc_HX_perf_for_target_heat(
         With ``w_a_in`` given, ``Q_air`` is the total heat (sensible plus
         latent) and the dictionary also has ``Q_sensible`` and ``Q_latent``
         [W], ``w_a_mid`` (humidity ratio of the air leaving the coil
-        [kg/kg]), ``m_dot_condensate`` [kg/s] and ``dT_latent`` [K]
-        (:func:`wet_coil_latent_difference`).
+        [kg/kg]), ``m_dot_condensate`` [kg/s] (the water the coil takes out
+        of the air, as condensate or, below the triple point, as frost) and
+        ``dT_latent`` [K] (:func:`wet_coil_latent_difference`).
 
         All numeric values are ``np.nan`` when ``is_active=False``.
     """
@@ -745,7 +781,7 @@ def calc_HX_perf_for_target_heat(
         m_dot_condensate = Q_latent = 0.0
         w_a_mid = w_a_in
         if dT_latent > 0.0:
-            h_fg = water_latent_heat(T_ref_sat_K)
+            h_fg = surface_latent_heat(T_ref_sat_K)
             w_a_mid = w_a_in - float(eps_sol) * (dT_latent * c_a / h_fg)
             # A line that passes above the saturation curve ends on the curve,
             # at the same enthalpy: the same total heat, more of it latent.

@@ -65,13 +65,16 @@ from .compressor_speed import (
 )
 from .default_inputs import kept_hx_UA
 from .defrost import (
-    LOAD_RATIO_ATOL,
+    DEFROST_FRACTION_KEY,
+    FROST_COIL_TEMPERATURE_KEY,
     NO_FROST,
     DefrostModel,
+    FrostCondition,
     FrostState,
     apply_defrost,
     frost_free_keys,
     humidity_ratio,
+    outdoor_humidity,
     resolve_defrost,
 )
 from .enex_functions import (
@@ -79,7 +82,13 @@ from .enex_functions import (
     calc_fan_power_from_dV_fan,
     calc_HX_perf_for_target_heat,
 )
-from .heat_exchanger import AirCoilSide, resolve_fan_flow_limits, resolve_fan_rated_power, wet_coil_latent_difference
+from .heat_exchanger import (
+    AirCoilSide,
+    outdoor_coil_moisture_keys,
+    resolve_fan_flow_limits,
+    resolve_fan_rated_power,
+    wet_coil_latent_difference,
+)
 from .hx_fan import SINGLE_ZONE_VAV_COEFFICIENTS, is_generic_fan_curve
 from .min_capacity import (
     MIN_CAPACITY_KEY,
@@ -181,9 +190,12 @@ class _NarrowFanSearch:
         T0: float,
         T_a_room: float,
         accept: Callable[[dict | None], bool] | None = None,
+        w_ou_a_in: float | None = None,
     ) -> None:
         self.model = model
         self.Q_r_iu, self.T0, self.T_a_room = Q_r_iu, T0, T_a_room
+        #: Humidity ratio of the outdoor air [kg/kg] (``None``: the dry outdoor coil).
+        self.w_ou_a_in = w_ou_a_in
         self.accept = accept
         #: ``((dT_ref_evap, dT_ref_cond), state)`` of the accepted candidate.
         self.accepted: tuple[tuple[float, float], dict] | None = None
@@ -210,7 +222,12 @@ class _NarrowFanSearch:
             model = self.model
             de, dc = self.approaches(*key)
             perf = model._calc_state(
-                dT_ref_evap=de, dT_ref_cond=dc, Q_r_iu=self.Q_r_iu, T0=self.T0, T_a_room=self.T_a_room
+                dT_ref_evap=de,
+                dT_ref_cond=dc,
+                Q_r_iu=self.Q_r_iu,
+                T0=self.T0,
+                T_a_room=self.T_a_room,
+                w_ou_a_in=self.w_ou_a_in,
             )
             value = OBJ_INFEASIBLE
             if perf is not None and perf.get("converged", False):
@@ -355,7 +372,10 @@ def _exergy_row(result: dict, ref: str) -> dict:
     divisor gives ``inf``/``nan`` as in a frame, not ``ZeroDivisionError``.
     Raises :class:`_NotARow` where the frame would not behave as written
     (a number held as anything but a float, a string where a frame holds a
-    number); a missing key raises ``KeyError`` where the frame does.
+    number); a missing key raises ``KeyError`` where the frame does. A dead
+    state that fails numerically (CoolProp's ``ValueError``, or a
+    ``RuntimeError`` or ``ArithmeticError``) gives NaN refrigerant exergy,
+    as in ``calc_refrigerant_exergy``; any other exception propagates (#283).
     """
     row = {key: _boxed(value) for key, value in result.items()}
     if "T0 [°C]" not in row or "h_ref_cmp_in [J/kg]" not in row:
@@ -393,7 +413,7 @@ def _exergy_row(result: dict, ref: str) -> dict:
         if T0_K == T0_K:
             try:
                 h0, s0 = (np.float64(v) for v in _props("HS", "T", float(T0_K), "P", 101325, ref))
-            except Exception:
+            except (ValueError, RuntimeError, ArithmeticError):
                 h0 = s0 = np.float64(np.nan)
         m_dot = num("m_dot_ref [kg/s]") if "m_dot_ref [kg/s]" in row else np.float64(np.nan)
         for name in ("cmp_in", "cmp_out", "exp_in", "exp_out"):
@@ -594,6 +614,15 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     the dew point, in heating and without ``RH_room`` the coil is the dry one.
     The rated state and the default inputs are those of the dry coil.
 
+    In heating the outdoor coil is a wet coil of its own
+    (``outdoor_wet_coil=True``, the default): below the outdoor air's dew or
+    frost point it takes water out of it, at the outdoor humidity of the frost
+    correction (``RH_out``, else the frost model's default, else 0.84), and
+    ``Q_ref_ou [W]`` is ``Q_ou_sensible [W]`` plus ``Q_ou_latent [W]``
+    (sublimation below 0.01 degC; ``m_dot_ou_condensate [kg/s]``,
+    ``w_ou_a_in`` / ``w_ou_a_out [kg/kg]``). ``outdoor_wet_coil=False`` is the
+    dry coil.
+
     A request is the heat of the indoor coil unless ``request_basis`` says
     otherwise. With ``request_basis="sensible"`` (``analyze_steady``,
     ``analyze_dynamic``) it is the net sensible heat the room air gives up or
@@ -618,6 +647,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         "Q_iu_latent [W]",
         "m_dot_iu_condensate [kg/s]",
         "Q_room_sensible [W]",
+        "Q_ou_sensible [W]",
+        "Q_ou_latent [W]",
+        "m_dot_ou_condensate [kg/s]",
     )
     #: Delivered heat and electrical input of the frost-free cycle a row was solved at [W].
     _FROST_FREE_HEAT_KEY = "Q_ref_iu_frost_free [W]"
@@ -735,6 +767,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # Indoor-unit class whose catalogue airflow stands in for an omitted
         # dV_iu_fan_a_rated: "wall_mounted" or "floor_standing".
         indoor_unit_type: str = "wall_mounted",
+        # Outdoor coil as a wet coil in heating: it takes water out of the
+        # outdoor air below its dew / frost point (False: the dry coil).
+        outdoor_wet_coil: bool = True,
     ):
         validate_ctor("ASHP", locals())
         import warnings
@@ -999,6 +1034,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
         # --- 5c. Frost on the outdoor coil and its defrost (heating) ---
         self.defrost = resolve_defrost(defrost)
+        if not isinstance(outdoor_wet_coil, bool):
+            raise ValueError(f"outdoor_wet_coil must be True or False, got {outdoor_wet_coil!r}")
+        #: Whether the outdoor coil takes water out of the outdoor air in heating (the wet coil, #279).
+        self.outdoor_wet_coil: bool = outdoor_wet_coil
 
         # --- 6. Compressor reference state (rated speed, rated mass flow) ---
         self._initialize_reference_state(
@@ -1017,6 +1056,20 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     def _UA_ou_rated_for(self, mode: str) -> float:
         """Rated outdoor-coil conductance in ``mode`` [W/K]: a condenser in cooling, an evaporator in heating."""
         return self.UA_ou_evap_rated if mode == "heating" else self.UA_ou_rated
+
+    # =============================================================
+    # Outdoor humidity (wet outdoor coil in heating)
+    # =============================================================
+
+    def _outdoor_humidity_ratio(self, T0: float, RH_out: float | None) -> float:
+        """Humidity ratio of the outdoor air at ``T0`` [°C] [kg water / kg dry air].
+
+        At the relative humidity ``RH_out`` (0-1) and one standard atmosphere
+        (:func:`tmhp.defrost.humidity_ratio`); ``None`` is the humidity the
+        frost correction uses (:func:`tmhp.defrost.outdoor_humidity`: the
+        frost model's ``RH_out``, 0.84 without one).
+        """
+        return humidity_ratio(T0, outdoor_humidity(RH_out, self.defrost))
 
     # =============================================================
     # Room humidity (wet indoor coil in cooling)
@@ -1100,18 +1153,26 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         """
         return self._w_room is not None and self._w_room > 0.0
 
-    def _wet_coil_drive(self, approach: float, T_a_room: float) -> float:
+    def _wet_coil_drive(self, approach: float, T_a_room: float, w: float | None = None) -> float:
         """Driving temperature difference of the wet indoor coil at ``approach`` [K].
 
         The approach (room air minus evaporating temperature) plus the latent
         part at that evaporating temperature
         (:func:`~tmhp.heat_exchanger.wet_coil_latent_difference`); the
         approach itself where the coil is above the room's dew point.
-        """
-        assert self._w_room is not None
-        return approach + wet_coil_latent_difference(self._w_room, cu.C2K(T_a_room) - approach)
 
-    def _wet_coil_approach(self, approach: float, duty: float, capacity: float, T_a_room: float) -> float:
+        ``w`` [kg/kg] is the humidity ratio of the air entering the coil,
+        the room's when not given. The wet outdoor coil in heating passes the
+        outdoor air's, with ``T_a_room`` the outdoor temperature and
+        ``approach`` the outdoor air less the evaporating temperature.
+        """
+        w = self._w_room if w is None else w
+        assert w is not None
+        return approach + wet_coil_latent_difference(w, cu.C2K(T_a_room) - approach)
+
+    def _wet_coil_approach(
+        self, approach: float, duty: float, capacity: float, T_a_room: float, w: float | None = None
+    ) -> float:
         """Approach at which the wet indoor coil carries ``duty`` where it carries ``capacity`` at ``approach`` [K].
 
         A dry coil's capacity at a fixed airflow is proportional to its
@@ -1131,27 +1192,32 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         the answer is that bound, and only a root between them is solved.
         With no water vapour in the room air (``RH_room = 0``) the coil is
         dry at every approach and the dry expression is returned as it is.
+
+        ``w`` is the humidity ratio of the entering air, as in
+        :meth:`_wet_coil_drive` (the wet outdoor coil in heating passes the
+        outdoor air's, with ``T_a_room`` the outdoor temperature).
         """
-        assert self._w_room is not None
+        w = self._w_room if w is None else w
+        assert w is not None
         scaled = approach * duty / capacity
-        if not self._w_room > 0.0:
+        if not w > 0.0:
             return scaled
         lo, hi = self.dT_approach_bounds
-        present = self._wet_coil_drive(approach, T_a_room)
+        present = self._wet_coil_drive(approach, T_a_room, w)
         goal = present * duty / capacity
         if not (math.isfinite(goal) and goal > 0.0):
             return scaled
         if present == approach:
             inside = min(max(scaled, lo), hi)
-            if self._wet_coil_drive(inside, T_a_room) == inside:
+            if self._wet_coil_drive(inside, T_a_room, w) == inside:
                 return scaled  # dry before and after
-        if goal <= self._wet_coil_drive(lo, T_a_room):
+        if goal <= self._wet_coil_drive(lo, T_a_room, w):
             return lo
-        if goal >= self._wet_coil_drive(hi, T_a_room):
+        if goal >= self._wet_coil_drive(hi, T_a_room, w):
             return hi
         return float(
             brentq(
-                lambda x: self._wet_coil_drive(x, T_a_room) - goal,
+                lambda x: self._wet_coil_drive(x, T_a_room, w) - goal,
                 lo,
                 hi,
                 xtol=1e-13,
@@ -1163,8 +1229,6 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     # Refrigerant cycle physics
     # =============================================================
 
-    @discharge_controlled(reject=True)
-    @reject_invalid_efficiency
     def _calc_state(
         self,
         dT_ref_evap: float,
@@ -1172,8 +1236,45 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         Q_r_iu: float,
         T0: float,
         T_a_room: float,
+        *,
+        w_ou_a_in: float | None = None,
     ) -> dict | None:
-        """Evaluate refrigerant cycle at a given operating point.
+        """Evaluate the operating point at an approach pair: the cycle, as the mean over frost where the coil frosts.
+
+        Outside a frosting heating solve (:meth:`_frosting`) this is the
+        cycle of :meth:`_calc_cycle_state`. Inside one, a heating candidate
+        frosts at its own evaporating temperature ``T0 - dT_ref_evap``: the
+        frost-free cycle is solved at the duty whose mean over frosting and
+        defrost is ``Q_r_iu`` (:meth:`FrostCondition.gross_duty
+        <tmhp.defrost.FrostCondition.gross_duty>`), and a running state is
+        returned as that mean (:meth:`_frosted_row`). Every search of the
+        model evaluates its candidates here, so each ranks, bounds and
+        returns them with their own frost; nothing about the frost is fixed
+        before the cycle is solved.
+        """
+        condition = self._frost_condition_active
+        if condition is None or not Q_r_iu < 0 or float(T0) != condition.T_out_C:
+            return self._calc_cycle_state(dT_ref_evap, dT_ref_cond, Q_r_iu, T0, T_a_room, w_ou_a_in=w_ou_a_in)
+        frost = condition.state(cu.K2C(cu.C2K(T0) - dT_ref_evap))
+        duty = -condition.gross_duty(frost, Q_r_iu)
+        perf = self._calc_cycle_state(dT_ref_evap, dT_ref_cond, duty, T0, T_a_room, w_ou_a_in=w_ou_a_in)
+        if perf is not None:
+            self._frosted_row(perf, condition, frost, Q_r_iu)
+        return perf
+
+    @discharge_controlled(reject=True)
+    @reject_invalid_efficiency
+    def _calc_cycle_state(
+        self,
+        dT_ref_evap: float,
+        dT_ref_cond: float,
+        Q_r_iu: float,
+        T0: float,
+        T_a_room: float,
+        *,
+        w_ou_a_in: float | None = None,
+    ) -> dict | None:
+        """Evaluate refrigerant cycle at a given operating point (frost-free).
 
         Parameters
         ----------
@@ -1189,6 +1290,14 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             Dead-state / outdoor-air temperature [°C].
         T_a_room : float
             Room air temperature [°C].
+        w_ou_a_in : float | None
+            Humidity ratio of the outdoor air [kg water / kg dry air] of a
+            heating point (:meth:`_outdoor_humidity_ratio`). With
+            ``outdoor_wet_coil`` the outdoor coil (the evaporator) takes water
+            out of it where the evaporating temperature is below its dew or
+            frost point (:func:`~tmhp.heat_exchanger.calc_HX_perf_for_target_heat`,
+            ``w_a_in``). ``None``: the dry coil, and NaN outdoor humidity
+            keys (cooling, off, a caller that evaluates a cycle by itself).
 
         Returns
         -------
@@ -1260,6 +1369,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                     "m_dot_iu_condensate [kg/s]": 0.0,
                     "Q_room_sensible [W]": 0.0,
                     **self._room_humidity_keys(None),
+                    **outdoor_coil_moisture_keys(w_ou_a_in),
                 }
             )
             return result
@@ -1435,6 +1545,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 is_active=True,
                 exponent=self.n_ou,
                 rho_air="inlet",
+                # Outdoor humidity ratio: the coil takes water out of the air
+                # where the evaporating temperature is below its dew or frost
+                # point. None (no humidity, or the switch off): the dry coil.
+                w_a_in=w_ou_a_in if self.outdoor_wet_coil else None,
             )
 
         dV_ou_a: float = ou_hx["dV_fan"]
@@ -1606,6 +1720,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 "m_dot_iu_condensate [kg/s]": float(iu_hx.get("m_dot_condensate", 0.0)),
                 "Q_room_sensible [W]": (Q_iu_sensible - E_iu_fan if mode == "cooling" else Q_iu_sensible + E_iu_fan),
                 **self._room_humidity_keys(iu_hx.get("w_a_mid") if mode == "cooling" else None),
+                # Outdoor coil split; in cooling the coil heats the air (no latent heat).
+                **outdoor_coil_moisture_keys(w_ou_a_in, ou_hx),
             }
         )
         return result
@@ -1631,6 +1747,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         Q_r_iu: float,
         T0: float,
         T_a_room: float,
+        *,
+        w_ou_a_in: float | None = None,
     ):
         """Find the operating point the unit would run at (2-D bounded search).
 
@@ -1653,6 +1771,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             Dead-state temperature [°C].
         T_a_room : float
             Room air temperature [°C].
+        w_ou_a_in : float | None
+            Humidity ratio of the outdoor air of a heating point [kg/kg],
+            passed to every cycle evaluated (:meth:`_calc_state`).
 
         Returns
         -------
@@ -1667,6 +1788,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 Q_r_iu=Q_r_iu,
                 T0=T0,
                 T_a_room=T_a_room,
+                w_ou_a_in=w_ou_a_in,
             )
             if perf is None or not perf.get("converged", False):
                 return OBJ_INFEASIBLE
@@ -1727,7 +1849,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # solved from the coil capacity margins (:class:`_NarrowFanSearch`).
         # Nothing is left for the phases below to find or to refine.
         if self._has_constant_speed_fan():
-            search = _NarrowFanSearch(self, Q_r_iu, T0, T_a_room)
+            search = _NarrowFanSearch(self, Q_r_iu, T0, T_a_room, w_ou_a_in=w_ou_a_in)
             search.run()
             value, x, _ = search.best()
             lo_b, hi_b = self.dT_approach_bounds
@@ -1751,7 +1873,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 # fan with one airflow closes within, and reads as this
                 # verdict at every duty.
                 with contextlib.suppress(Exception):
-                    reason = self._largest_airflow_point(Q_r_iu, T0, T_a_room)[2]
+                    reason = self._largest_airflow_point(Q_r_iu, T0, T_a_room, w_ou_a_in=w_ou_a_in)[2]
                     if reason == self._MIN_AIRFLOW:
                         result["least_lift_reason"] = reason
             return result
@@ -1767,7 +1889,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         seed_reason: str | None = None
         with contextlib.suppress(Exception):
             seed, seed_state, seed_reason = self._largest_airflow_point(
-                Q_r_iu, T0, T_a_room, rtol=self._LEAST_LIFT_SEED_RTOL
+                Q_r_iu, T0, T_a_room, rtol=self._LEAST_LIFT_SEED_RTOL, w_ou_a_in=w_ou_a_in
             )
             flat_out = seed_state is not None and seed_state.get("capacity_clamped") == CAPACITY_CLAMPED_MAX
             if seed is not None and seed_state is not None and flat_out:
@@ -1806,7 +1928,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # than the spacing of the lattices below, so it is solved rather than
         # sampled; the point found seeds Phase 2.
         if best_val >= OBJ_INFEASIBLE and self._has_narrow_fan():
-            search = _NarrowFanSearch(self, Q_r_iu, T0, T_a_room)
+            search = _NarrowFanSearch(self, Q_r_iu, T0, T_a_room, w_ou_a_in=w_ou_a_in)
             search.run()
             value, x, _ = search.best()
             if value < OBJ_INFEASIBLE and x is not None:
@@ -1929,6 +2051,11 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         "RH_room [-]": math.nan,
         "w_iu_a_in [kg/kg]": math.nan,
         "w_iu_a_out [kg/kg]": math.nan,
+        "Q_ou_sensible [W]": math.nan,
+        "Q_ou_latent [W]": math.nan,
+        "m_dot_ou_condensate [kg/s]": math.nan,
+        "w_ou_a_in [kg/kg]": math.nan,
+        "w_ou_a_out [kg/kg]": math.nan,
     }
 
     def _complete_row(self, result: dict) -> dict:
@@ -1944,7 +2071,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         fill_missing(result, self._ROW_DEFAULTS)
         return report_condenser_dew_point(result, self.ref)
 
-    def _report_part_load(self, result: dict, Q_r_iu: float, T0: float, T_a_room: float) -> None:
+    def _report_part_load(
+        self, result: dict, Q_r_iu: float, T0: float, T_a_room: float, *, w_ou_a_in: float | None = None
+    ) -> None:
         """Write the part-load keys of a solved row; a request without an operating point is off (in place).
 
         Every row gets ``Q_request [W]`` (signed, as asked), ``Q_unmet [W]``
@@ -1956,9 +2085,13 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         ``T_a_room``), marked as the row of a request below what the
         compressor delivers at its minimum speed (:mod:`tmhp.min_capacity`):
         the whole request is unmet, and ``Q_min [W]`` is the heat the row
-        delivered, the least of the floor candidates the search tried. Every
-        other row has NaN there. One at its ceiling gains ``Q_max [W]`` and
-        ``capacity_binding`` when the search did not already set them.
+        delivered, the least of the floor candidates the search tried (with a
+        frosting coil the mean over frosting and defrost of that candidate,
+        :meth:`_frosted_row`: the request's basis). Every other row has NaN
+        there. One at its ceiling gains ``Q_max [W]`` and ``capacity_binding``
+        when the search did not already set them. ``w_ou_a_in`` is the
+        humidity ratio of the outdoor air of a heating point, which the off
+        row reports.
         """
         request = abs(float(Q_r_iu))
         q_min = below_min_capacity(result, Q_r_iu, "Q_ref_iu [W]")
@@ -1966,7 +2099,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             binding = result.get("capacity_binding")
             off = None
             with contextlib.suppress(Exception):
-                off = self._calc_state(dT_ref_evap=5.0, dT_ref_cond=5.0, Q_r_iu=0.0, T0=T0, T_a_room=T_a_room)
+                off = self._calc_state(
+                    dT_ref_evap=5.0, dT_ref_cond=5.0, Q_r_iu=0.0, T0=T0, T_a_room=T_a_room, w_ou_a_in=w_ou_a_in
+                )
             if off is not None:
                 result.clear()
                 result.update(off)
@@ -2023,6 +2158,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         """
         if perf is None:
             return None
+        # The coils carry the frost-free cycle of a state averaged over frost.
+        perf = self._frost_free_cycle(perf)
         if "_iu_diag" in perf:
             # A coil did not close: the coil solver reports the margins.
             values = tuple(
@@ -2082,70 +2219,61 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     # Frost on the outdoor coil and its defrost
     # =============================================================
 
-    def _frost_state(self, Q_r_iu: float, T0: float, RH_out: float | None) -> FrostState:
-        """Frost correction for this request (:data:`~tmhp.defrost.NO_FROST` outside heating).
+    #: The outdoor air of the frosting heating solve in progress (:meth:`_frosting`); ``None`` outside one.
+    _frost_condition_active: FrostCondition | None = None
+    #: Private key of a frost-averaged state: ``(frost-free state, frost state, T0)``.
+    #: Read by the searches (the coils carry the frost-free duty), and removed
+    #: from the finished row (:meth:`_solve_steady`).
+    _FROST_SOLVE_KEY = "_frost_solve"
 
-        With a load-weighted frost model the coil is estimated at the load
-        ratio of the request (:meth:`~tmhp.defrost.DefrostModel.frost_state_at_duty`).
-        Without load weighting it is ``frost_state(T0, RH_out)``.
+    @contextlib.contextmanager
+    def _frosting(
+        self, Q_r_iu: float, T0: float, RH_out: float | None, w_ou_a_in: float | None
+    ) -> Iterator[FrostCondition | None]:
+        """Evaluate heating candidates at outdoor ``T0`` with the frost correction while the block runs.
+
+        Yields the outdoor air of the frost correction (``None`` outside
+        heating and with the frost model off). Below the frost model's outdoor
+        limit every heating cycle :meth:`_calc_state` evaluates at ``T0`` is
+        then the mean over frosting and defrost of its own frost. The
+        humidity is resolved as the wet outdoor coil's
+        (:func:`~tmhp.defrost.outdoor_humidity`; ``w_ou_a_in`` is its humidity
+        ratio where the caller has it).
         """
-        if self.defrost is None or not Q_r_iu < 0:
-            return NO_FROST
-        return self.defrost.frost_state_at_duty(T0, RH_out, abs(Q_r_iu), self.hp_capacity)
+        condition = None
+        if self.defrost is not None and Q_r_iu < 0:
+            condition = FrostCondition(
+                self.defrost, T0, outdoor_humidity(RH_out, self.defrost), self.hp_capacity, w_ou_a_in
+            )
+        outer = self._frost_condition_active
+        self._frost_condition_active = condition if condition is not None and condition.frosts else None
+        try:
+            yield condition
+        finally:
+            self._frost_condition_active = outer
 
-    def _frost_state_at_load(self, duty: float, T0: float, RH_out: float | None) -> FrostState:
-        """Frost correction of the unit running the frost-free heating ``duty`` [W].
+    def _frost_free_cycle(self, perf: dict) -> dict:
+        """The frost-free cycle of a state (the state itself unless it is a mean over frost)."""
+        solve = perf.get(self._FROST_SOLVE_KEY)
+        return perf if solve is None else solve[0]
 
-        The coil is loaded by what the machine absorbs: with a load-weighted
-        frost model the state is that of the load ratio of ``duty``
-        (:meth:`~tmhp.defrost.DefrostModel.load_ratio`), the rated-load state
-        where the unit delivers what the coil-temperature correlation's unit
-        does or more. Without load weighting it is ``frost_state(T0, RH_out)``.
+    def _frosted_row(self, perf: dict, condition: FrostCondition, frost: FrostState, Q_r_iu: float) -> None:
+        """Turn a frost-free heating state into the mean over the frost of its candidate (in place).
+
+        A running state whose coil frosts is averaged (:meth:`_average_over_frost`)
+        and keeps its frost-free cycle under :attr:`_FROST_SOLVE_KEY`; a
+        running state whose coil does not frost gets the keys of a row the
+        correction left alone, with its coil temperature. A state that does
+        not run is left as it is.
         """
-        if self.defrost is None:
-            return NO_FROST
-        ratio = self.defrost.load_ratio(duty, self.hp_capacity, T0)
-        return self.defrost.frost_state(T0, RH_out, load_ratio=ratio)
-
-    def _frost_state_at_ceiling(self, result: dict, frost: FrostState, request: float, T0: float) -> FrostState:
-        """Frost state of a request whose frost-free solve was held at a capacity ceiling.
-
-        ``frost`` is the state of the request: its load ratio is that of the
-        duty the request needs. A row with ``capacity_clamped == "max"`` runs
-        at another duty -- the compressor at its speed ceiling, or the
-        largest duty an envelope limit or a coil admits -- and the coil is loaded by
-        that duty, whatever was asked: the state is that of the ceiling duty
-        (``frost_state`` at its load ratio), so that the frost of a row above
-        the ceiling does not depend on the request.
-
-        The same state (the same object) is returned where nothing changes: a
-        frost model without load weighting, a row that is not held at a
-        ceiling, and a ceiling at the load the state was taken at
-        (:data:`~tmhp.defrost.LOAD_RATIO_ATOL`). It is also kept where the
-        ceiling's state would deliver the request or more. That cannot
-        happen while the mean a duty delivers rises with the duty, as it
-        does with the default frost model: the request's state was found
-        because a larger duty than the ceiling's is needed. It can where the
-        fixed losses come in over a small range of load (a frost-point band
-        of zero, or none, in air that barely frosts the rated-load coil):
-        the mean then falls again past that range, and a row must not
-        report more than was asked. Such a request keeps its own state.
-        """
-        model = self.defrost
-        running = bool(result.get("hp_is_on", False)) and result.get("failure_reason", "none") == "none"
-        if model is None or not model.load_weighted or not running or not frost.active:
-            return frost
-        if result.get("capacity_clamped") != CAPACITY_CLAMPED_MAX:
-            return frost
-        q_ceiling = abs(float(result.get("Q_ref_iu [W]", math.nan)))
-        if not (math.isfinite(q_ceiling) and q_ceiling > 0.0):
-            return frost
-        ratio = model.load_ratio(q_ceiling, self.hp_capacity, T0)
-        if abs(ratio - frost.load_ratio) <= LOAD_RATIO_ATOL:
-            return frost
-        at_ceiling = model.frost_state(T0, frost.RH_out, load_ratio=ratio)
-        delivered = at_ceiling.capacity_multiplier * q_ceiling - model.defrost_load(at_ceiling, T0, self.hp_capacity)
-        return at_ceiling if delivered < abs(request) else frost
+        if not (bool(perf.get("hp_is_on", False)) and perf.get("converged", False)):
+            return
+        if not frost.active:
+            self._write_frost_free(perf, frost)
+            return
+        frost_free = dict(perf)
+        self._average_over_frost(perf, frost, condition.T_out_C)
+        perf[self._FROST_SOLVE_KEY] = (frost_free, frost, condition.T_out_C)
 
     def _write_frost_free(self, result: dict, frost: FrostState) -> None:
         """Frost keys of a row the correction left alone (in place)."""
@@ -2181,103 +2309,6 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         if math.isfinite(float(result.get("cop_sys [-]", np.nan))) and result["E_tot [W]"] > 0:
             result["cop_sys [-]"] = abs(result["Q_a_iu_out [W]"] - result["Q_a_iu_in [W]"]) / result["E_tot [W]"]
         return delivered
-
-    def _frosted_min_capacity(self, result: dict, frost: FrostState, T0: float) -> float:
-        """``Q_min [W]`` of a frost-free off row on the request's basis: the mean it delivers under frost.
-
-        A diagnostic only (:mod:`tmhp.min_capacity`). ``Q_min [W]`` of
-        ``result`` (frost-free) times the capacity multiplier of the frost at
-        its own load (a load-weighted frost model; ``frost`` otherwise), less
-        the heat its defrosts take. The frost-free value where no frost
-        applies. Nothing is solved.
-        """
-        model = self.defrost
-        q_min = abs(float(result.get(MIN_CAPACITY_KEY, math.nan)))
-        if model is None or not math.isfinite(q_min):
-            return q_min
-        state = frost
-        if model.load_weighted and q_min > 0.0:
-            ratio = model.load_ratio(q_min, self.hp_capacity, T0)
-            if ratio > frost.load_ratio:
-                state = model.frost_state(T0, frost.RH_out, load_ratio=ratio)
-        if not state.active:
-            return q_min
-        return max(state.capacity_multiplier * q_min - model.defrost_load(state, T0, self.hp_capacity), 0.0)
-
-    def _analyze_steady_frosted(
-        self,
-        frost: FrostState,
-        Q_r_iu: float,
-        T0: float,
-        T_a_room: float,
-        *,
-        postprocess: bool,
-        verbose: bool,
-    ) -> dict:
-        """Heating with a frosting outdoor coil: the mean over frosting and defrost.
-
-        The frost-free cycle is solved at the duty whose mean is the request,
-        ``(|Q_r_iu| + Q_defrost) / capacity multiplier``, with everything that
-        applies to a frost-free solve (speed limits, the capacity ceiling),
-        and the row is then averaged (:func:`~tmhp.defrost.apply_defrost`).
-        The frost is that of the duty the request needs, or, at a capacity
-        ceiling that is not that duty, of the ceiling duty
-        (:meth:`_frost_state_at_ceiling`). Where that duty has no operating
-        point the row is off, as the frost-free solve answers it -- below
-        what the compressor delivers at its minimum speed, the off row of
-        :mod:`tmhp.min_capacity`, whose ``Q_min [W]`` is then put on the
-        request's basis (:meth:`_frosted_min_capacity`).
-        """
-        model = self.defrost
-        assert model is not None
-        request = abs(float(Q_r_iu))
-        q_defrost = model.defrost_load(frost, T0, self.hp_capacity)
-        gross = model.gross_duty(frost, Q_r_iu, q_defrost)
-
-        def frost_free(duty: float) -> dict:
-            self.defrost = None
-            try:
-                solved = self.analyze_steady(
-                    Q_r_iu=-duty, T0=T0, T_a_room=T_a_room, return_dict=True, postprocess=False, verbose=verbose
-                )
-            finally:
-                self.defrost = model
-            assert isinstance(solved, dict)
-            return solved
-
-        result = frost_free(gross)
-        # At a capacity ceiling it runs at less than that duty: the frost is
-        # that of the ceiling duty, whatever was asked, and the row -- the
-        # ceiling's operating point -- stands (`_frost_state_at_ceiling`).
-        frost = self._frost_state_at_ceiling(result, frost, request, T0)
-        q_defrost = model.defrost_load(frost, T0, self.hp_capacity)
-        running = bool(result.get("hp_is_on", False)) and result.get("failure_reason", "none") == "none"
-
-        delivered = 0.0
-        if running and frost.active:
-            delivered = self._average_over_frost(result, frost, T0)
-            if result.get("capacity_clamped") == CAPACITY_CLAMPED_MAX and "Q_max [W]" in result:
-                result["Q_max [W]"] = delivered
-        else:
-            # Not running, or held at a ceiling duty that leaves the coil
-            # without frost: the frost-free row, as a request below it gets.
-            self._write_frost_free(result, frost)
-            if running:
-                delivered = abs(float(result["Q_ref_iu [W]"]))
-            elif is_below_min_capacity(result):
-                # The diagnostic on the request's basis: the mean the least
-                # floor delivery would make under its frost.
-                result[MIN_CAPACITY_KEY] = self._frosted_min_capacity(result, frost, T0)
-        # The request and its shortfall are the caller's, not the frost-free solve's.
-        if "Q_request [W]" in result:
-            result["Q_request [W]"] = float(Q_r_iu)
-        if "Q_unmet [W]" in result:
-            unmet = max(request - delivered, 0.0)
-            result["Q_unmet [W]"] = unmet if unmet > 1e-9 * request else 0.0
-
-        if postprocess:
-            result = self._exergy_of_row(result)
-        return result
 
     # =============================================================
     # Capacity envelope
@@ -2320,8 +2351,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     #: temperature is held above the outdoor air, and a wet indoor coil's
     #: latent heat grows as the evaporating temperature is lowered to make
     #: room for it, so no approach pair may carry a small duty continuously.
-    #: Larger duties run: the request is refused from below
-    #: (:meth:`_smallest_continuous_operating_point`). The dry search reports
+    #: Larger duties may run: the request is refused from below, and the unit
+    #: is off for it (:mod:`tmhp.min_capacity`). The dry search reports
     #: the same state as ``"cycle_invalid"``, as before.
     _MIN_AIRFLOW = "min_airflow"
     #: Why a duty has no operating point where the ordinary search of it
@@ -2362,7 +2393,12 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     _CEILING_REL_TOL = 1e-3
 
     def _largest_airflow_approaches(
-        self, x_iu: float, x_ou: float, perf: dict, wet: tuple[float, float] | None = None
+        self,
+        x_iu: float,
+        x_ou: float,
+        perf: dict,
+        wet: tuple[float, float] | None = None,
+        wet_ou: tuple[float, float] | None = None,
     ) -> tuple[float, float] | None:
         """Approaches at which each coil would carry this state's duty at its largest airflow [K].
 
@@ -2389,7 +2425,17 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         the 0.8 % a step of the efficiency models before #223). Without
         ``wet`` (the dry coil, heating) the approach asked for is scaled, as
         before: the dry search is left as it is (issue #168).
+
+        ``wet_ou`` is ``(T0, w_ou_a_in)`` -- outdoor temperature [°C] and
+        humidity ratio [kg/kg] -- of a heating point with the wet outdoor
+        coil (#279). The outdoor coil, the evaporator, then carries latent
+        heat too, and its approach is solved from its driving difference as
+        the wet indoor coil's is (:meth:`_wet_coil_approach` with the outdoor
+        air); where its surface is above the air's dew point that is the dry
+        scaling. A state averaged over frost is scaled with its frost-free
+        cycle, whose duty the coils carry.
         """
+        perf = self._frost_free_cycle(perf)
         if "_iu_diag" in perf:
             pairs = []
             for diag in (perf["_iu_diag"], perf["_ou_diag"]):
@@ -2440,6 +2486,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 return None
             if indoor and wet is not None:
                 closing = self._wet_coil_approach(x, duty, capacity, wet[0])
+            elif not indoor and wet_ou is not None:
+                closing = self._wet_coil_approach(x, duty, capacity, wet_ou[0], wet_ou[1])
             else:
                 if wet is not None and duty > capacity:
                     # The condenser of a wet cooling point, short of its duty:
@@ -2461,6 +2509,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         T_a_room: float,
         start: tuple[float, float] | None = None,
         rtol: float | None = None,
+        *,
+        w_ou_a_in: float | None = None,
     ) -> tuple[tuple[float, float] | None, dict | None, str | None]:
         """The operating point with both coils at their largest airflow: the least lift for a duty.
 
@@ -2498,11 +2548,20 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         carry its duty inside the approach bounds, :attr:`_MIN_AIRFLOW` (a
         cooling point solved with a room humidity only) when a coil carries
         more than its duty at its smallest airflow, or ``"cycle_invalid"``.
+
+        ``w_ou_a_in`` is the humidity ratio of the outdoor air of a heating
+        point [kg/kg] (:meth:`_calc_state`); with the wet outdoor coil the
+        outdoor approach is scaled through its driving difference
+        (:meth:`_largest_airflow_approaches`, ``wet_ou``).
         """
         lo, hi = self.dT_approach_bounds
         heating = Q_r_iu < 0
         # A cooling point solved with a room humidity: the indoor coil may be wet.
         wet = (T_a_room, T0) if self._coil_may_be_wet and not heating else None
+        # A heating point with the wet outdoor coil and humid outdoor air.
+        wet_ou = (
+            (T0, w_ou_a_in) if heating and self.outdoor_wet_coil and w_ou_a_in is not None and w_ou_a_in > 0.0 else None
+        )
         rtol = self._LEAST_LIFT_RTOL if rtol is None else rtol
         # Far enough inside to be clear of what the convergence left open.
         step_inside = max(self._LEAST_LIFT_INSIDE, 100.0 * rtol)
@@ -2512,7 +2571,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
         def evaluate(x: tuple[float, float]) -> dict | None:
             de, dc = approaches(x)
-            return self._calc_state(dT_ref_evap=de, dT_ref_cond=dc, Q_r_iu=Q_r_iu, T0=T0, T_a_room=T_a_room)
+            return self._calc_state(
+                dT_ref_evap=de, dT_ref_cond=dc, Q_r_iu=Q_r_iu, T0=T0, T_a_room=T_a_room, w_ou_a_in=w_ou_a_in
+            )
 
         def missing() -> str:
             event = self._last_pr_event
@@ -2557,7 +2618,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         flat_out = False
         for _ in range(self._LEAST_LIFT_MAX_ITER):
             flat_out = flat_out or perf.get("capacity_clamped") == CAPACITY_CLAMPED_MAX
-            target = self._largest_airflow_approaches(x[0], x[1], perf, wet)
+            target = self._largest_airflow_approaches(x[0], x[1], perf, wet, wet_ou)
             if target is None:
                 return None, None, "cycle_invalid"
             if at_fixed_point(x, target):
@@ -2579,7 +2640,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             if not flat_out:
                 return None, None, "cycle_invalid"
             for _ in range(self._LEAST_LIFT_MAX_ITER):
-                target = self._largest_airflow_approaches(x[0], x[1], perf, wet)
+                target = self._largest_airflow_approaches(x[0], x[1], perf, wet, wet_ou)
                 if target is None:
                     return None, None, "cycle_invalid"
                 if at_fixed_point(x, target):
@@ -2642,8 +2703,36 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         limit = C_air * (1.0 - math.exp(-UA / C_air)) * drive
         return limit / (1.0 + 2.0 * self._LEAST_LIFT_INSIDE)
 
+    def _mean_of_coil_limit(self, sign: float, T0: float, T_a_room: float, w_ou_a_in: float | None) -> float:
+        """The request at which the indoor coil reaches its limit (:meth:`_indoor_coil_limit`) [W].
+
+        The limit is that of the coil's duty. Under frost a heating request is
+        the mean over frosting and defrost, so the request at the limit is
+        the mean the limit delivers with the frost of its own operating
+        point: the least-lift point of the limit (:meth:`_largest_airflow_point`,
+        frost-free), at whose evaporating temperature the frost is taken. A
+        candidate at those approaches asked for that mean is solved at the
+        limit itself (:meth:`_calc_state`), so the ceiling the coil sets is
+        exact under frost too. The limit itself where nothing frosts.
+        """
+        limit = self._indoor_coil_limit(T_a_room)
+        condition = self._frost_condition_active
+        if not (sign < 0 and condition is not None and float(T0) == condition.T_out_C):
+            return limit
+        self._frost_condition_active = None
+        try:
+            _, perf, _ = self._largest_airflow_point(-limit, T0, T_a_room, w_ou_a_in=w_ou_a_in)
+        finally:
+            self._frost_condition_active = condition
+        if perf is None:
+            return limit
+        frost = condition.state(float(perf["T_ref_evap_sat [°C]"]))
+        if not frost.active:
+            return limit
+        return frost.capacity_multiplier * limit - condition.defrost_load(frost)
+
     def _largest_deliverable_duty(
-        self, sign: float, q_top: float, T0: float, T_a_room: float, rel_tol: float
+        self, sign: float, q_top: float, T0: float, T_a_room: float, rel_tol: float, *, w_ou_a_in: float | None = None
     ) -> tuple[tuple[float, float] | None, dict | None, str | None]:
         """Largest duty not above ``q_top`` whose least-lift point is an operating point.
 
@@ -2676,7 +2765,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         """
 
         def trial(q: float, start: tuple[float, float] | None = None):
-            x, perf, reason = self._largest_airflow_point(sign * q, T0, T_a_room, start=start)
+            x, perf, reason = self._largest_airflow_point(sign * q, T0, T_a_room, start=start, w_ou_a_in=w_ou_a_in)
             if perf is not None and perf.get("capacity_clamped") == CAPACITY_CLAMPED_MAX:
                 return x, None, "compressor"
             return x, perf, reason
@@ -2692,7 +2781,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 # a fan with a narrow flow range may not be able to leave:
                 # the duty is solved the ordinary way, once.
                 if q not in searched:
-                    found = self._searched_point(sign * q, T0, T_a_room)
+                    found = self._searched_point(sign * q, T0, T_a_room, w_ou_a_in=w_ou_a_in)
                     if found is not None and found[1] is not None and found[2] == self._SEARCH_FLAT_OUT:
                         delivered[q] = abs(float(found[1]["Q_ref_iu [W]"]))
                         found = (found[0], None, found[2])
@@ -2707,7 +2796,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 # from below (nothing runs then, as far as the samples go).
                 # The point the low-load search of this condition ends on,
                 # if it has one, is a duty that runs.
-                above = self._largest_duty_above_low_load_point(q_top, T0, T_a_room, rel_tol, trial)
+                above = self._largest_duty_above_low_load_point(
+                    q_top, T0, T_a_room, rel_tol, trial, w_ou_a_in=w_ou_a_in
+                )
                 if above is not None:
                     return above
             return found
@@ -2737,7 +2828,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 q_hi, reason_hi = mid, reason
         return x_lo, perf_lo, reason_hi
 
-    def _low_load_point(self, T0: float, T_a_room: float) -> tuple[tuple[float, float], dict] | None:
+    def _low_load_point(
+        self, T0: float, T_a_room: float, *, w_ou_a_in: float | None = None
+    ) -> tuple[tuple[float, float], dict] | None:
         """The continuous operating point the smallest request of the low-load ladder leads to (wet cooling).
 
         A point of the condition, not of a request: the smallest rung of
@@ -2764,15 +2857,17 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         point: tuple[tuple[float, float], dict] | None = None
         q0 = self._FLOOR_LADDER[0] * self.hp_capacity
         with contextlib.suppress(Exception):
-            opt = self._optimize_operation(Q_r_iu=q0, T0=T0, T_a_room=T_a_room)
+            opt = self._optimize_operation(Q_r_iu=q0, T0=T0, T_a_room=T_a_room, w_ou_a_in=w_ou_a_in)
             if bool(getattr(opt, "success", False)) and float(opt.fun) < OBJ_CAPACITY_LIMITED:
                 x = (float(opt.x[0]), float(opt.x[1]))
-                state = self._calc_state(dT_ref_evap=x[0], dT_ref_cond=x[1], Q_r_iu=q0, T0=T0, T_a_room=T_a_room)
+                state = self._calc_state(
+                    dT_ref_evap=x[0], dT_ref_cond=x[1], Q_r_iu=q0, T0=T0, T_a_room=T_a_room, w_ou_a_in=w_ou_a_in
+                )
                 running = state is not None and state.get("converged", False)
                 if running and state is not None and state.get("capacity_clamped") != CAPACITY_CLAMPED_MAX:
                     point = (x, state)
             elif getattr(opt, "least_lift_reason", None) == self._MIN_AIRFLOW:
-                point = self._climb_to_continuous_duty(q0, T0, T_a_room)[0]
+                point = self._climb_to_continuous_duty(q0, T0, T_a_room, w_ou_a_in=w_ou_a_in)[0]
         if memo is not None:
             memo[key] = None if point is None else (point[0], dict(point[1]))
         return point
@@ -2784,6 +2879,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         T_a_room: float,
         rel_tol: float,
         least_lift: Callable[[float], tuple[Any, Any, Any]],
+        *,
+        w_ou_a_in: float | None = None,
     ) -> tuple[tuple[float, float], dict, str | None] | None:
         """The ceiling of a wet cooling condition, searched upwards from its low-load point.
 
@@ -2808,7 +2905,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         that names nothing. ``None`` when the condition has no low-load
         point, or one above ``q_top``.
         """
-        point = self._low_load_point(T0, T_a_room)
+        point = self._low_load_point(T0, T_a_room, w_ou_a_in=w_ou_a_in)
         if point is None:
             return None
         x_lo, perf_lo = point
@@ -2818,7 +2915,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         q_hi, reason_hi = q_top, None
         while q_hi - q_lo > rel_tol * q_hi:
             mid = 0.5 * (q_lo + q_hi)
-            found = self._searched_point(mid, T0, T_a_room)
+            found = self._searched_point(mid, T0, T_a_room, w_ou_a_in=w_ou_a_in)
             if found is not None and found[1] is not None and found[2] is None:
                 q_lo, x_lo, perf_lo = mid, found[0], found[1]
             else:
@@ -2828,7 +2925,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         return x_lo, perf_lo, reason_hi
 
     def _flat_out_point_on_the_floor(
-        self, x: tuple[float, float], state: dict, T0: float, T_a_room: float
+        self, x: tuple[float, float], state: dict, T0: float, T_a_room: float, *, w_ou_a_in: float | None = None
     ) -> tuple[tuple[float, float], dict]:
         """The flat-out state of a wet cooling condition with a fan held at one flow, on the pressure-ratio floor.
 
@@ -2863,40 +2960,48 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         if not (on_the_floor and self._has_constant_speed_fan()):
             return x, state
         request = self._FLAT_OUT_FACTOR * self.hp_capacity
-        found = self._searched_point(request, T0, T_a_room)
+        found = self._searched_point(request, T0, T_a_room, w_ou_a_in=w_ou_a_in)
         if found is None or found[1] is None or found[2] != self._SEARCH_FLAT_OUT:
             return x, state
         larger = abs(float(found[1]["Q_ref_iu [W]"]))
         if not larger > abs(float(state["Q_ref_iu [W]"])):
             return x, state
-        if self._delivering_state(found[0], larger, T0, T_a_room) is None:
+        if self._delivering_state(found[0], larger, T0, T_a_room, w_ou_a_in=w_ou_a_in) is None:
             return x, state
         return found[0], found[1]
 
-    def _delivering_state(self, x: tuple[float, float], Q_r_iu: float, T0: float, T_a_room: float) -> dict | None:
+    def _delivering_state(
+        self, x: tuple[float, float], Q_r_iu: float, T0: float, T_a_room: float, *, w_ou_a_in: float | None = None
+    ) -> dict | None:
         """The state at approaches ``x`` when ``Q_r_iu`` is asked of it, if it delivers exactly that.
 
         A point another search hands over is used only when
         :meth:`_calc_state` reproduces it: both coils close, the delivered
         heat is the duty and the cycle's work is the difference of the two
         coils' heat, each within 1e-9 of the duty. ``None`` otherwise.
+        Under frost the delivered heat is the mean, and the work balance is
+        that of the frost-free cycle.
         """
         duty = abs(float(Q_r_iu))
-        state = self._calc_state(dT_ref_evap=x[0], dT_ref_cond=x[1], Q_r_iu=Q_r_iu, T0=T0, T_a_room=T_a_room)
+        state = self._calc_state(
+            dT_ref_evap=x[0], dT_ref_cond=x[1], Q_r_iu=Q_r_iu, T0=T0, T_a_room=T_a_room, w_ou_a_in=w_ou_a_in
+        )
         if state is None or not state.get("converged", False):
             return None
-        delivered = float(state["Q_ref_iu [W]"])
-        other = float(state["Q_ref_ou [W]"])
+        cycle = self._frost_free_cycle(state)
+        delivered = float(cycle["Q_ref_iu [W]"])
+        other = float(cycle["Q_ref_ou [W]"])
         # the gas's enthalpy rise: the compressor input less its shell loss
-        work = float(state["E_cmp [W]"]) - float(state["Q_cmp_loss [W]"])
+        work = float(cycle["E_cmp [W]"]) - float(cycle["Q_cmp_loss [W]"])
         cycle_work = (other - delivered) if Q_r_iu > 0 else (delivered - other)
-        residuals = (abs(delivered - duty), abs(cycle_work - work))
+        scale = max(delivered, duty)
+        residuals = (abs(float(state["Q_ref_iu [W]"]) - duty), abs(cycle_work - work) * duty / scale)
         if not all(math.isfinite(value) and value <= 1e-9 * duty for value in residuals):
             return None
         return state
 
     def _searched_point(
-        self, Q_r_iu: float, T0: float, T_a_room: float
+        self, Q_r_iu: float, T0: float, T_a_room: float, *, w_ou_a_in: float | None = None
     ) -> tuple[tuple[float, float], dict | None, str | None] | None:
         """A duty whose least-lift point the fans' smallest airflows refuse, solved the ordinary way.
 
@@ -2925,11 +3030,13 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         the least-lift verdict then stands.
         """
         with contextlib.suppress(Exception):
-            opt = self._optimize_operation(Q_r_iu=Q_r_iu, T0=T0, T_a_room=T_a_room)
+            opt = self._optimize_operation(Q_r_iu=Q_r_iu, T0=T0, T_a_room=T_a_room, w_ou_a_in=w_ou_a_in)
             if not (bool(getattr(opt, "success", False)) and float(opt.fun) < OBJ_INFEASIBLE):
                 return None
             x = (float(opt.x[0]), float(opt.x[1]))
-            state = self._calc_state(dT_ref_evap=x[0], dT_ref_cond=x[1], Q_r_iu=Q_r_iu, T0=T0, T_a_room=T_a_room)
+            state = self._calc_state(
+                dT_ref_evap=x[0], dT_ref_cond=x[1], Q_r_iu=Q_r_iu, T0=T0, T_a_room=T_a_room, w_ou_a_in=w_ou_a_in
+            )
             if state is None or not state.get("converged", False):
                 return None
             if state.get("capacity_clamped") == CAPACITY_CLAMPED_MAX:
@@ -3247,12 +3354,11 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             what :meth:`analyze_steady` delivers there (where a coil sets
             the ceiling it goes on to pick the point of least input at that
             duty, a little below the input reported here), with the frost of
-            the coil at the ceiling duty: a ceiling below what the
-            coil-temperature correlation's unit delivers at ``T0`` (an
-            envelope limit, a small speed range) is a part-loaded coil, with
-            less frost than the rated-load correction or none -- and
-            ``Q_max_frost_free [W]`` is the frost-free ceiling they come from
-            (``defrost_fraction [-]`` > 0). Otherwise the two are equal.
+            the ceiling machine at its own evaporating temperature,
+            ``T_frost_coil [°C]`` (equal to ``T_ref_evap_sat [°C]``, which
+            is reported too) -- and ``Q_max_frost_free [W]`` is the
+            frost-free ceiling they come from (``defrost_fraction [-]`` > 0).
+            Otherwise the two are equal.
 
             ``Q_max [W]`` is the refrigerant-side coil heat, as
             ``Q_ref_iu [W]`` is: with ``RH_room`` in cooling it is sensible
@@ -3314,10 +3420,43 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             raise ValueError(f"rel_tol must be a positive number, got {rel_tol!r}")
         if T_a_room is None:
             T_a_room = self.T_a_room
+        # The outdoor air of a heating ceiling: the wet outdoor coil's humidity.
+        w_ou_a_in = self._outdoor_humidity_ratio(T0, RH_out) if mode == "heating" else None
+        # A heating ceiling with a frosting coil is the mean over frosting and
+        # defrost of the frost of its own operating point (:meth:`_calc_state`).
+        with self._frosting(-1.0 if mode == "heating" else 0.0, T0, RH_out, w_ou_a_in):
+            return self._max_capacity(T0, T_a_room, mode, rel_tol, RH_out, RH_room, w_ou_a_in)
+
+    def _ceiling_frost_coil(self, perf: dict, mode: str, T0: float) -> float:
+        """``T_frost_coil [°C]`` of a ceiling: the coil temperature its frost correction is evaluated at.
+
+        As on an ``analyze_steady`` row: in heating with the frost model the
+        coil temperature of the ceiling's operating point (its evaporating
+        temperature by default), above the outdoor limit too; NaN in cooling
+        and without the frost model.
+        """
+        if mode != "heating" or self.defrost is None:
+            return math.nan
+        coil = float(perf.get(FROST_COIL_TEMPERATURE_KEY, math.nan))
+        if math.isnan(coil):
+            coil = self.defrost.coil_temperature_C(T0, float(perf.get("T_ref_evap_sat [°C]", math.nan)))
+        return coil
+
+    def _max_capacity(
+        self,
+        T0: float,
+        T_a_room: float,
+        mode: str,
+        rel_tol: float,
+        RH_out: float | None,
+        RH_room: float | None,
+        w_ou_a_in: float | None,
+    ) -> dict:
+        """:meth:`max_capacity` for checked arguments and the outdoor humidity ratio of a heating ceiling [kg/kg]."""
         # Read, and checked, for the cooling ceiling only.
         RH_room = _check_room_humidity(RH_room) if RH_room is not None and mode == "cooling" else None
         with self._solving_with_room_humidity(RH_room, T_a_room, cooling=mode == "cooling"):
-            return self._solve_max_capacity(T0, T_a_room, mode, rel_tol, RH_out)
+            return self._solve_max_capacity(T0, T_a_room, mode, rel_tol, RH_out, w_ou_a_in=w_ou_a_in)
 
     def _solve_max_capacity(
         self,
@@ -3328,12 +3467,15 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         RH_out: float | None,
         *,
         flat_out_only: bool = False,
+        w_ou_a_in: float | None = None,
     ) -> dict:
         """:meth:`max_capacity` for checked arguments, with the room humidity of the point already set.
 
         ``flat_out_only`` answers with the flat-out ceiling or with none
         (``binding == "infeasible"``): the search on the duty that follows
-        where the unit cannot run flat out is left out.
+        where the unit cannot run flat out is left out. ``w_ou_a_in`` is the
+        humidity ratio of the outdoor air of a heating ceiling [kg/kg]
+        (:meth:`_calc_state`).
         """
         empty = {
             "Q_max [W]": 0.0,
@@ -3347,6 +3489,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             "T_a_room [°C]": T_a_room,
             "Q_max_frost_free [W]": 0.0,
             "defrost_fraction [-]": 0.0,
+            FROST_COIL_TEMPERATURE_KEY: math.nan,
+            "T_ref_evap_sat [°C]": math.nan,
             "SHR_iu [-]": float("nan"),
             "Q_room_sensible_at_Q_max [W]": 0.0,
         }
@@ -3360,7 +3504,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         key = self._wet_point_key("ceiling", T0, T_a_room, float(rel_tol))
         if memo is not None and key in memo:
             return dict(memo[key])
-        ceiling = self._search_max_capacity(T0, T_a_room, mode, rel_tol, RH_out, empty, flat_out_only)
+        ceiling = self._search_max_capacity(
+            T0, T_a_room, mode, rel_tol, RH_out, empty, flat_out_only, w_ou_a_in=w_ou_a_in
+        )
         if memo is not None:
             memo[key] = dict(ceiling)
         return ceiling
@@ -3374,15 +3520,19 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         RH_out: float | None,
         empty: dict,
         flat_out_only: bool = False,
+        *,
+        w_ou_a_in: float | None = None,
     ) -> dict:
         """The search of :meth:`_solve_max_capacity`; ``empty`` is its answer where no duty runs."""
         sign = 1.0 if mode == "cooling" else -1.0
         binding = "compressor"
-        lo_x, lo_perf, _ = self._largest_airflow_point(sign * self._FLAT_OUT_FACTOR * self.hp_capacity, T0, T_a_room)
+        lo_x, lo_perf, _ = self._largest_airflow_point(
+            sign * self._FLAT_OUT_FACTOR * self.hp_capacity, T0, T_a_room, w_ou_a_in=w_ou_a_in
+        )
         if lo_x is not None and lo_perf is not None and self._coil_may_be_wet and sign > 0:
             # Flat out with a wet coil: on the pressure-ratio floor a fan held
             # at one flow delivers more than at the least-lift point.
-            lo_x, lo_perf = self._flat_out_point_on_the_floor(lo_x, lo_perf, T0, T_a_room)
+            lo_x, lo_perf = self._flat_out_point_on_the_floor(lo_x, lo_perf, T0, T_a_room, w_ou_a_in=w_ou_a_in)
         if (lo_x is None or lo_perf is None) and flat_out_only:
             return empty
         if lo_x is None or lo_perf is None:
@@ -3390,7 +3540,12 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             # operating point, so the ceiling is that limit (known exactly) or
             # the largest duty below it the envelope admits.
             lo_x, lo_perf, reason = self._largest_deliverable_duty(
-                sign, self._indoor_coil_limit(T_a_room), T0, T_a_room, rel_tol
+                sign,
+                self._mean_of_coil_limit(sign, T0, T_a_room, w_ou_a_in),
+                T0,
+                T_a_room,
+                rel_tol,
+                w_ou_a_in=w_ou_a_in,
             )
             # The limit itself runs: the indoor coil at its largest airflow
             # and the widest approach is what stops the unit.
@@ -3398,6 +3553,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         if lo_x is None or lo_perf is None:
             return empty
         lo_q = abs(float(lo_perf["Q_ref_iu [W]"]))
+        # In heating with a frosting coil the state is the mean over frosting
+        # and defrost of its own frost (:meth:`_calc_state`): the ceiling
+        # ``analyze_steady`` delivers. Its frost-free cycle is reported too.
+        frost_free = self._frost_free_cycle(lo_perf)
 
         ceiling = {
             "Q_max [W]": lo_q,
@@ -3409,28 +3568,20 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             "mode": mode,
             "T0 [°C]": T0,
             "T_a_room [°C]": T_a_room,
-            "Q_max_frost_free [W]": lo_q,
-            "defrost_fraction [-]": 0.0,
+            "Q_max_frost_free [W]": abs(float(frost_free["Q_ref_iu [W]"])),
+            "defrost_fraction [-]": float(lo_perf.get(DEFROST_FRACTION_KEY, 0.0)),
+            FROST_COIL_TEMPERATURE_KEY: self._ceiling_frost_coil(lo_perf, mode, T0),
+            "T_ref_evap_sat [°C]": float(lo_perf.get("T_ref_evap_sat [°C]", math.nan)),
             "SHR_iu [-]": float(lo_perf.get("SHR_iu [-]", float("nan"))),
             # The same ceiling as the room's net sensible heat: the coil's
             # sensible heat there with the indoor fan's heat counted.
             "Q_room_sensible_at_Q_max [W]": float(lo_perf.get("Q_room_sensible [W]", float("nan"))),
         }
-        # The frost of the ceiling duty: the coil is loaded by what the unit
-        # absorbs flat out, the rated-load state where that is what the
-        # coil-temperature correlation's unit delivers or more.
-        frost = self._frost_state_at_load(lo_q, T0, RH_out) if mode == "heating" else NO_FROST
-        if frost.active:
-            # The ceiling analyze_steady delivers: the mean over frosting and defrost.
-            mean = dict(lo_perf)
-            ceiling["Q_max [W]"] = self._average_over_frost(mean, frost, T0)
-            ceiling["E_tot [W]"] = float(mean["E_tot [W]"])
-            ceiling["cop_sys [-]"] = float(mean["cop_sys [-]"])
-            ceiling["defrost_fraction [-]"] = frost.defrost_fraction
-            ceiling["Q_room_sensible_at_Q_max [W]"] = float(mean["Q_room_sensible [W]"])
         return ceiling
 
-    def _least_power_at_ceiling(self, result: dict, Q_r_iu: float, T0: float, T_a_room: float) -> dict:
+    def _least_power_at_ceiling(
+        self, result: dict, Q_r_iu: float, T0: float, T_a_room: float, *, w_ou_a_in: float | None = None
+    ) -> dict:
         """Least-power operating point at the ceiling duty, when a coil sets the ceiling.
 
         The ceiling comes from the least-lift point, where both fans run at
@@ -3450,10 +3601,12 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             return result
         duty = math.copysign(delivered, Q_r_iu)
         with contextlib.suppress(Exception):
-            opt = self._optimize_operation(Q_r_iu=duty, T0=T0, T_a_room=T_a_room)
+            opt = self._optimize_operation(Q_r_iu=duty, T0=T0, T_a_room=T_a_room, w_ou_a_in=w_ou_a_in)
             if not (bool(getattr(opt, "success", False)) and float(opt.fun) < OBJ_CAPACITY_LIMITED):
                 return result
-            state = self._calc_state(dT_ref_evap=opt.x[0], dT_ref_cond=opt.x[1], Q_r_iu=duty, T0=T0, T_a_room=T_a_room)
+            state = self._calc_state(
+                dT_ref_evap=opt.x[0], dT_ref_cond=opt.x[1], Q_r_iu=duty, T0=T0, T_a_room=T_a_room, w_ou_a_in=w_ou_a_in
+            )
             if state is None or not state.get("converged", False) or state.get("capacity_clamped") is not None:
                 return result
             heat, input_power = abs(float(state["Q_ref_iu [W]"])), float(state["E_tot [W]"])
@@ -3481,7 +3634,13 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     )
 
     def _capacity_limited_operating_point(
-        self, Q_r_iu: float, T0: float, T_a_room: float, *, ceiling: dict | None = None
+        self,
+        Q_r_iu: float,
+        T0: float,
+        T_a_room: float,
+        *,
+        ceiling: dict | None = None,
+        w_ou_a_in: float | None = None,
     ) -> dict | None:
         """The state a unit runs at when the request itself has no operating point.
 
@@ -3532,17 +3691,18 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         if ceiling is not None:
             pass
         elif self._RH_room is None:
-            ceiling = self.max_capacity(T0=T0, T_a_room=T_a_room, mode=mode)
+            # The ceiling of the same outdoor air: its humidity goes with it.
+            # (`_CEILING_REL_TOL` is the default `rel_tol` of `max_capacity`.)
+            ceiling = self._max_capacity(T0, T_a_room, mode, self._CEILING_REL_TOL, None, None, w_ou_a_in)
         else:
             # The ceiling of the same room: its humidity goes with it.
-            ceiling = self.max_capacity(
-                T0=T0, T_a_room=T_a_room, mode=mode, rel_tol=self._CEILING_REL_TOL, RH_room=self._RH_room
-            )
+            ceiling = self._max_capacity(T0, T_a_room, mode, self._CEILING_REL_TOL, None, self._RH_room, w_ou_a_in)
         # Anything else ("infeasible", a caller's own label) is not a ceiling.
         if ceiling.get("binding") not in self._CEILING_BINDINGS:
             return None
-        # The frost-free ceiling: this state is a cycle state, averaged later.
-        q_ceiling = float(ceiling.get("Q_max_frost_free [W]", ceiling["Q_max [W]"]))
+        # The ceiling delivered: under frost the mean over frosting and
+        # defrost, as the state solved at it is (:meth:`_calc_state`).
+        q_ceiling = float(ceiling["Q_max [W]"])
         if not math.isfinite(q_ceiling) or not q_ceiling > 0:
             return None
         # The request is the ceiling's: above it, or -- a wet cooling request
@@ -3553,7 +3713,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             binding = ceiling["binding"]
         else:
             x_below, below, reason = self._largest_deliverable_duty(
-                math.copysign(1.0, Q_r_iu), request, T0, T_a_room, self._REDUCTION_REL_TOL
+                math.copysign(1.0, Q_r_iu), request, T0, T_a_room, self._REDUCTION_REL_TOL, w_ou_a_in=w_ou_a_in
             )
             if x_below is None or below is None or reason is None:
                 return None
@@ -3563,7 +3723,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             q_ceiling = abs(float(below["Q_ref_iu [W]"]))
             if not 0 < q_ceiling < request:
                 return None
-        state = self._delivering_state(x, math.copysign(q_ceiling, Q_r_iu), T0, T_a_room)
+        state = self._delivering_state(x, math.copysign(q_ceiling, Q_r_iu), T0, T_a_room, w_ou_a_in=w_ou_a_in)
         if state is None:
             return None
         state.update(
@@ -3641,7 +3801,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         return state
 
     def _climb_to_continuous_duty(
-        self, Q_r_iu: float, T0: float, T_a_room: float
+        self, Q_r_iu: float, T0: float, T_a_room: float, *, w_ou_a_in: float | None = None
     ) -> tuple[tuple[tuple[float, float], dict] | None, bool]:
         """A duty above ``Q_r_iu`` that runs in continuous operation, climbed to from it.
 
@@ -3689,7 +3849,14 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 if x is None:
                     return None, None, reason
                 return (
-                    self._calc_state(dT_ref_evap=x[0], dT_ref_cond=x[1], Q_r_iu=sign * q, T0=T0, T_a_room=T_a_room),
+                    self._calc_state(
+                        dT_ref_evap=x[0],
+                        dT_ref_cond=x[1],
+                        Q_r_iu=sign * q,
+                        T0=T0,
+                        T_a_room=T_a_room,
+                        w_ou_a_in=w_ou_a_in,
+                    ),
                     x,
                     None,
                 )
@@ -3699,11 +3866,16 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             return state, x, reason
 
         def searched(q: float) -> tuple[dict | None, tuple[float, float] | None, str | None]:
-            opt = self._optimize_operation(Q_r_iu=sign * q, T0=T0, T_a_room=T_a_room)
+            opt = self._optimize_operation(Q_r_iu=sign * q, T0=T0, T_a_room=T_a_room, w_ou_a_in=w_ou_a_in)
             if not (bool(getattr(opt, "success", False)) and float(opt.fun) < OBJ_CAPACITY_LIMITED):
                 return None, None, getattr(opt, "least_lift_reason", None)
             state = self._calc_state(
-                dT_ref_evap=opt.x[0], dT_ref_cond=opt.x[1], Q_r_iu=sign * q, T0=T0, T_a_room=T_a_room
+                dT_ref_evap=opt.x[0],
+                dT_ref_cond=opt.x[1],
+                Q_r_iu=sign * q,
+                T0=T0,
+                T_a_room=T_a_room,
+                w_ou_a_in=w_ou_a_in,
             )
             if state is None or not state.get("converged", False) or state.get("capacity_clamped") is not None:
                 return None, None, None
@@ -3884,9 +4056,12 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``"pressure_ratio"`` or ``"cycle"``; see
             :meth:`max_capacity`).
 
-            Heating below the frost model's outdoor limit (5 degC; the
-            correction grows to its full size at 2 degC) is
-            the mean over frosting and defrost (:mod:`tmhp.defrost`):
+            Heating at and below the frost model's outdoor limit (5 degC)
+            is the mean over frosting and defrost (:mod:`tmhp.defrost`),
+            evaluated for every candidate of the operating-point search at
+            its own evaporating temperature and reported at the row's, as
+            ``T_frost_coil [°C]`` (NaN on a row that does not run, in
+            cooling and without the frost model):
             ``defrost_fraction [-]`` is the share of the runtime spent
             defrosting, ``frost_capacity_factor [-]`` and
             ``frost_power_factor [-]`` the multipliers of the frosted coil,
@@ -4101,7 +4276,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     #: apart; 30/27 degC at 80 %, 3 kW: 4e-5). A dry row of a unit with a fan
     #: held at one flow scatters too, by about 1e-5 (both fans of a 4 kW unit
     #: held, 46/27 degC, 2 kW: a step of 0.018 W between duties 0.0003 W
-    #: apart). No duty need have a net sensible heat closer to the request
+    #: apart), and so does a frosting heating row, whose frost follows the
+    #: evaporating temperature of the operating point (#280): by 4.7e-6
+    #: of itself (default 4 kW unit, 0 degC at 85 %, 3 kW, 41 duties
+    #: 0.005 % apart; 1.7e-7 frost-free). No duty need have a net sensible heat closer to the request
     #: than that scatter, so a search that has not arrived by then is not
     #: held to 1e-6.
     _ROOM_SENSIBLE_LOOSE_RTOL = 1e-4
@@ -4466,14 +4644,46 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     def _solve_steady(
         self, Q_r_iu: float, T0: float, T_a_room: float, *, postprocess: bool, verbose: bool, RH_out: float | None
     ) -> dict:
-        """:meth:`analyze_steady` for checked arguments, with the room humidity of the point already set."""
-        self._refused_from_below = False
-        # Heating with a frosting outdoor coil is the mean over frosting and
-        # defrost: solved frost-free at a larger duty, then averaged.
-        frost = self._frost_state(Q_r_iu, T0, RH_out)
-        if frost.active:
-            return self._analyze_steady_frosted(frost, Q_r_iu, T0, T_a_room, postprocess=postprocess, verbose=verbose)
+        """:meth:`analyze_steady` for checked arguments, with the room humidity of the point already set.
 
+        Heating with a frosting outdoor coil is solved inside
+        :meth:`_frosting`: every candidate of every search is the mean over
+        frosting and defrost of its own frost (:meth:`_calc_state`), so the
+        row is the mean the unit delivers, its frost that of the operating
+        point it runs at.
+        """
+        self._refused_from_below = False
+        # The outdoor air of a heating point: the wet outdoor coil's humidity
+        # (None in cooling and off: the outdoor coil takes no water there).
+        w_ou_a_in = self._outdoor_humidity_ratio(T0, RH_out) if Q_r_iu < 0 else None
+        with self._frosting(Q_r_iu, T0, RH_out, w_ou_a_in) as condition:
+            result = self._solve_steady_point(Q_r_iu, T0, T_a_room, verbose=verbose, w_ou_a_in=w_ou_a_in)
+        if result:
+            result.pop(self._FROST_SOLVE_KEY, None)
+            if DEFROST_FRACTION_KEY not in result:
+                # Not corrected: the off state, a failure, cooling, or air too
+                # warm to frost (with the coil temperature of the point).
+                running = bool(result.get("hp_is_on", False)) and result.get("failure_reason", "none") == "none"
+                if condition is None:
+                    frost = NO_FROST
+                elif running:
+                    frost = condition.no_frost(
+                        condition.model.coil_temperature_C(T0, float(result.get("T_ref_evap_sat [°C]", math.nan)))
+                    )
+                else:
+                    frost = condition.no_frost()
+                self._write_frost_free(result, frost)
+            self._complete_row(result)
+
+        if postprocess and result:
+            result = self._exergy_of_row(result)
+
+        return result
+
+    def _solve_steady_point(
+        self, Q_r_iu: float, T0: float, T_a_room: float, *, verbose: bool, w_ou_a_in: float | None
+    ) -> dict:
+        """The operating point of :meth:`_solve_steady`, with its part-load report (frost keys and completion are the caller's)."""
         if Q_r_iu == 0:
             result: dict | None = self._calc_state(
                 dT_ref_evap=5.0,
@@ -4489,6 +4699,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 Q_r_iu=Q_r_iu,
                 T0=T0,
                 T_a_room=T_a_room,
+                w_ou_a_in=w_ou_a_in,
             )
             result = None
             with contextlib.suppress(Exception):
@@ -4498,6 +4709,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                     Q_r_iu=Q_r_iu,
                     T0=T0,
                     T_a_room=T_a_room,
+                    w_ou_a_in=w_ou_a_in,
                 )
 
             # Pressure-ratio envelope event of the final operating point.
@@ -4555,7 +4767,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 # Match the existing numerical off-state fallback if the
                 # envelope search itself encounters an invalid cycle.
                 with contextlib.suppress(Exception):
-                    ceiling_state = self._capacity_limited_operating_point(Q_r_iu, T0, T_a_room)
+                    ceiling_state = self._capacity_limited_operating_point(Q_r_iu, T0, T_a_room, w_ou_a_in=w_ou_a_in)
                     if ceiling_state is not None:
                         result = ceiling_state
                         failure_reason = "none"
@@ -4590,6 +4802,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                     Q_r_iu=0.0,
                     T0=T0,
                     T_a_room=T_a_room,
+                    w_ou_a_in=w_ou_a_in,
                 )
                 if result is not None:
                     result["converged"] = False
@@ -4604,7 +4817,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                     result.get("capacity_clamped") == CAPACITY_CLAMPED_MAX
                     and result.get("capacity_binding", BINDING_CYCLE) == BINDING_CYCLE
                 ):
-                    result = self._least_power_at_ceiling(result, Q_r_iu, T0, T_a_room)
+                    result = self._least_power_at_ceiling(result, Q_r_iu, T0, T_a_room, w_ou_a_in=w_ou_a_in)
                 result["converged"] = True
                 result["failure_reason"] = "none"
 
@@ -4612,19 +4825,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             result = {}
 
         if result:
-            self._report_part_load(result, Q_r_iu, T0, T_a_room)
-            if Q_r_iu < 0 and is_below_min_capacity(result):
-                # The diagnostic on the request's basis: the least floor
-                # delivery's mean under the frost of its own load.
-                result[MIN_CAPACITY_KEY] = self._frosted_min_capacity(result, frost, T0)
-
-        if result:
-            self._write_frost_free(result, frost)
-            self._complete_row(result)
-
-        if postprocess and result:
-            result = self._exergy_of_row(result)
-
+            self._report_part_load(result, Q_r_iu, T0, T_a_room, w_ou_a_in=w_ou_a_in)
         return result
 
     # =============================================================

@@ -486,7 +486,9 @@ its frequency and keeps charging at the largest duty the limit leaves, which
 is what ``analyze_steady`` returns against a hotter tank; ending the charge at
 the nameplate cut-out understates the temperature such a unit reaches on the
 heat pump alone (R32, 15 kW: 58.0 against about 63 °C). With ``"reduce_duty"``
-a dynamic run follows the unit along the limit.
+a dynamic run follows the unit along the limit. The air-source figures below
+are those of the dry outdoor coil (``outdoor_wet_coil=False``; see
+:doc:`/models/ashpb` for the wet one).
 
 *The limit as a duty.* The cycle condenses at the tank temperature plus
 ``Q / K_tank_hx``, so on the limit the compressor delivers
@@ -1059,13 +1061,13 @@ that run at full duty (an inference; not measured).
 
 .. _discharge-control-against-catalogues:
 
-Discharge control acts on 22 of 153 air-to-water catalogue points. It
-reduces superheat alone on 5 points, including 2 with R410A. The 17 wet-suction
-points all use R32, with suction quality from 0.933 to 0.995. One wet-suction
+Discharge control acts on 18 of 153 air-to-water catalogue points. It
+reduces superheat alone on 2 points, including 1 with R410A. The 16 wet-suction
+points all use R32, with suction quality from 0.937 to 1.000. One wet-suction
 point falls short of its published duty and is excluded from the COP score.
-The other 16 average +0.4 % COP bias against the catalogue. The 5 points with
-reduced superheat average −5.7 %, and the 124 scored points without control
-average −6.6 %. These groups cover different operating conditions and units,
+The other 15 average +3.4 % COP bias against the catalogue. The 2 points with
+reduced superheat average −6.0 %, and the 128 scored points without control
+average +1.0 %. These groups cover different operating conditions and units,
 so their biases describe agreement with the catalogues at those points.
 See :doc:`/validation/index` (*Capacity*) for the errors by control state.
 

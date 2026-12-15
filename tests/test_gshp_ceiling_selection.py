@@ -36,8 +36,12 @@ from tmhp._opt_utils import OBJ_CAPACITY_LIMITED, OBJ_INFEASIBLE
 from tmhp.ground_source_heat_pump import _IndoorSearch
 
 from ._compressor_double import CompressorDouble, build
+from ._expected_warnings import STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
 
-pytestmark = pytest.mark.earlier_defaults  # scenarios pinned on the earlier default machine: tests/conftest.py
+pytestmark = [
+    pytest.mark.earlier_defaults,
+    pytest.mark.filterwarnings(STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED),
+]  # scenarios pinned on the earlier default machine: tests/conftest.py
 
 POINT = dict(T0=0.0, T_a_room=18.0, T_bhe_wall=-2.0)
 #: Relative heat within which two flat-out candidates deliver the same ceiling.

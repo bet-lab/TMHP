@@ -23,6 +23,17 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from ._expected_warnings import (
+    ENVELOPE_BELOW_SET_POINT,
+    SET_POINT_AT_CRITICAL_POINT,
+    STEADY_COMPRESSOR_OFF,
+    STEADY_DUTY_CLAMPED,
+)
+
+pytestmark = pytest.mark.filterwarnings(
+    ENVELOPE_BELOW_SET_POINT, SET_POINT_AT_CRITICAL_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
+)
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RESULTS = REPO_ROOT / "validation" / "results"
 SUMMARY = RESULTS / "summary.csv"
@@ -210,12 +221,14 @@ def test_readme_quotes_the_stated_biases(points: pd.DataFrame) -> None:
     plus_two = _stats(ashpb[ashpb.t_source_C == 2.0])[1]
     minus_seven = _stats(ashpb[ashpb.t_source_C == -7.0])[1]
     below = _stats(ashpb[ashpb.t_source_C < -7.0])[1]
-    assert f"it runs low at +7 °C outdoor and above ({_signed(frost_free)} %)" in text
+    # Since the wet outdoor coil (#279) the frost-free rows run high: the harness gives no outdoor humidity, and
+    # the default relative humidity of 0.84 puts a large latent load on the coil in warm air.
+    assert f"it runs high at +7 °C outdoor and above ({_signed(frost_free)} %;" in text
     assert (
-        f"lower where the adjustment applies ({round(plus_two):+d} % at +2 °C, "
+        f"low where the adjustment applies ({round(plus_two):+d} % at +2 °C, "
         f"{round(minus_seven):+d} % at -7 °C, {round(below):+d} % below;"
     ) in text
-    assert max(plus_two, minus_seven, below) < frost_free < 0.0
+    assert max(plus_two, minus_seven, below) < 0.0 < frost_free
     for injected, words in ((False, "six rotaries without injection"), (True, "four injection scrolls")):
         rows = ashpb[_injected(ashpb) == injected]
         mape, bias, evaluated, attempted = _stats(rows)
@@ -258,8 +271,7 @@ def test_index_prose_figures_match_the_harness(points: pd.DataFrame) -> None:
     assert f"R-410A air-to-water units sit at {min(r410a):.1f} to {max(r410a):.1f} % MAPE" in text
     spread = [m for m, *_ in per_unit.values()]
     assert f"within the {min(spread):.1f} to {max(spread):.1f} % spread" in text
-    # "within": the R-410A units are not above the set's spread, so the offset is not a refrigerant effect. On the
-    # maps of ossorio-r290-2026-11-30 the lowest MAPE of the set is an R-410A unit's (WH-UQ16HE8).
+    # "within": the R-410A units are not above the set's spread, so the offset is not a refrigerant effect.
     assert min(spread) <= min(r410a) and max(r410a) < max(spread), (r410a, spread)
 
 
@@ -769,7 +781,7 @@ def test_defaults_airflow_table_matches_the_constructors() -> None:
 def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.DataFrame) -> None:
     """The gate table and the reported injection points are the committed results, row for row.
 
-    Every gate point is scored now; one is just outside the tolerance. The solved points are re-solved to
+    Every gate point is scored now, and all three are inside the tolerance. The solved points are re-solved to
     check that each delivers the duty below the ceiling and lies inside the data of the maps.
     """
     from validation.gate.evaluate import catalogue_point, load_gate
@@ -810,9 +822,9 @@ def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.
             f"{100 * difference:+.1f} %".replace("-", "−"),
             f"pressure ratio {row.pr_cmp:.1f}, {row.rps:.0f} rev/s, overall efficiency {row.eta_ov:.3f}",
         ], (catalog.name, cells)
-    assert len(within) == 2 and outside == ["WH-UQ09HE8"]
-    assert "two of the three points are within it and the third is just outside it" in flat
-    assert "WH-UQ09HE8 lies just past the tolerance" in flat
+    assert len(within) == 3 and outside == []
+    assert "With the present defaults all three points are within it" in flat
+    assert "WH-UQ09HE8 is the closest to the tolerance, and the gate is met as it is written" in flat
     assert "All three deliver the published duty below the 120 rev/s ceiling" in flat
     assert "``efficiency_extrapolated`` is false at each" in flat
     top_pr, top_t = max(MAP_DOMAIN["hull_PR_Te"])
@@ -822,21 +834,29 @@ def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.
 
     injection = gate["reported"]["vapour_injection"]["catalogue_points"]
     by_unit: dict[str, list[str]] = {}
-    shortfalls = []
+    shortfalls: dict[str, list[float]] = {}
     for entry in injection:
         catalog, _, row = stored(entry)
-        by_unit.setdefault(f"{catalog.nominal_capacity_kW:g} kW", []).append(
-            f"{100 * (row.cop_pred / row.cop_target - 1):+.1f}".replace("-", "−")
-        )
-        shortfalls.append(-100 * (row.cop_pred / row.cop_target - 1))
+        size = f"{catalog.nominal_capacity_kW:g} kW"
+        by_unit.setdefault(size, []).append(f"{100 * (row.cop_pred / row.cop_target - 1):+.1f}".replace("-", "−"))
+        shortfalls.setdefault(size, []).append(-100 * (row.cop_pred / row.cop_target - 1))
     for size, (w55, w65) in by_unit.items():
         assert f"{w55} and {w65} % at {size}" in flat, (size, w55, w65)
-    assert min(shortfalls) > 0
-    assert f"under-predicted, by {min(shortfalls):.0f} to {max(shortfalls):.0f} % at these points" in flat
+    # Since the frost correction at the evaporating temperature (#280) the 16 kW machine is no longer
+    # under-predicted: "the 9 and 12 kW units below and the 16 kW one within 1 %".
+    assert min(shortfalls["9 kW"] + shortfalls["12 kW"]) > 0
+    assert max(abs(s) for s in shortfalls["16 kW"]) < 1.0
+    deepest = max(max(s) for s in shortfalls.values())
+    assert deepest == max(shortfalls["9 kW"])
+    assert (
+        f"a machine with injection runs from {deepest:.0f} % below its catalogue (9 kW) to within 1 % of it "
+        "(16 kW) at these points"
+    ) in flat
     refused = re.sub(r"\s+", " ", text[: text.index("Simplified: computed, but approximately")])
-    assert f"run {min(shortfalls):.0f} to {max(shortfalls):.0f} % below their catalogues at A−7/W55 and A−7/W65" in (
-        refused
-    )
+    assert (
+        f"run up to {deepest:.0f} % below their catalogues at A−7/W55 and A−7/W65, the 9 and 12 kW units below "
+        "and the 16 kW one within 1 %"
+    ) in refused
 
     ashpb = points[_ashpb(points)]
     single = ashpb[~_injected(ashpb)]
@@ -1204,7 +1224,7 @@ def test_defaults_limits_quote_the_archive_and_the_library(summary: pd.DataFrame
     flat = re.sub(r"\s+", " ", _defaults_section("Limits"))
     for heading in (
         "**One R290 scroll for every machine.**",
-        "**Uncalibrated, the defaults run low.**",
+        "**Uncalibrated, the defaults run low against the air-to-air catalogues.**",
         "**Over-compression at a low pressure ratio.**",
         f"**Outside {DOMAIN.rps_range[0]:g}–{DOMAIN.rps_range[1]:g} rev/s the maps are extrapolated.**",
         "**The volumetric map passes one**",
@@ -1353,11 +1373,31 @@ def test_defaults_trend_verdict_prose_matches_the_study() -> None:
     ) in flat
     assert "which have no speed dependence at all, passed it in all thirty runs as well" in flat
 
-    # Level: every run passes, and how many runs the other descriptions pass.
+    # Level: since the frost correction at the evaporating temperature (#280) nineteen runs pass, and every miss
+    # is point B below the certified p10.
     flags = outside("defaults")
     inside = (flags == 0).all(axis=1)
-    assert int(inside.sum()) == int(shipped.C2_level.sum()) == 30
-    assert "All thirty runs have all four points inside the certified p10–p90" in flat
+    assert int(inside.sum()) == int(shipped.C2_level.sum()) == 19
+    assert "**The level passes in nineteen of the thirty runs.** Nineteen runs have all four points inside" in flat
+    missed = ~inside
+    assert ((flags.drop(columns="B") == 0).all(axis=None)) and (flags.B <= 0).all()
+    assert (missed == (flags.B < 0)).all()
+    low_missed, medium_missed = by_application(missed)
+    assert (low_missed, medium_missed) == (8, 3)
+    assert (
+        "In the other eleven, eight of the low-temperature application and three of the medium-temperature one, "
+        "point B is below the 10th percentile; no other point of any run is outside the band"
+    ) in flat
+    by_refrigerant = missed.groupby(level=["refrigerant", "application"]).sum()
+    assert by_refrigerant[("R410A", "low")] == by_refrigerant[("R410A", "medium")] == 3
+    assert by_refrigerant[("R290", "low")] == by_refrigerant[("R290", "medium")] == 0
+    assert (by_refrigerant[("R32", "low")], by_refrigerant[("R32", "medium")]) == (5, 0)
+    runs = missed.groupby(level=["refrigerant", "application"]).size()
+    assert runs[("R32", "low")] == runs[("R32", "medium")] == 9  # "five of the nine"
+    assert (
+        "The R410A runs miss in both applications, all six of them, and the R290 runs in neither; the R32 runs "
+        "miss in five of the nine low-temperature runs and in none of the medium-temperature ones"
+    ) in flat
 
     def percentiles(frame: pd.DataFrame, application: str) -> str:
         row = frame[
@@ -1392,7 +1432,8 @@ def test_defaults_trend_verdict_prose_matches_the_study() -> None:
     assert "at C and D at 15, the speed floor" in flat
 
     # The history of the count: the present value is the committed verdict's.
-    assert f"and {int(inside.sum())} now, with the maps of one R290 scroll" in flat
+    assert "and 30 with the maps of one R290 scroll; only the compressor model changed in that step" in flat
+    assert f"{int(inside.sum())} now, with the frost correction evaluated at the evaporating temperature" in flat
 
 
 def test_defaults_figures_measured_on_a_model_are_what_the_library_returns() -> None:
@@ -1499,41 +1540,45 @@ def _defaults_count(mask: pd.Series) -> tuple[int, int]:
 
 
 def test_defaults_frost_paragraph_is_what_the_models_return() -> None:
-    """The trajectory without the frost adjustment and with it in full at every load, on the study's thirty cases."""
+    """The trajectory without the frost adjustment and with it at the correlation's coil, on the study's thirty cases."""
     from tmhp.defrost import DefrostModel
 
     committed = pd.read_csv(TREND_POINTS).query("variant == 'defaults'")
     shipped = committed.pivot_table(index=_TREND_KEY, columns="point", values="cop")
     without = _defaults_trend_cops(defrost=False)
-    in_full = _defaults_trend_cops(defrost=DefrostModel(load_weighted=False))
+    correlation = _defaults_trend_cops(defrost=DefrostModel(coil_temperature="correlation"))
     flat = re.sub(r"\s+", " ", _defaults_section("Does the map survive both tests?"))
 
     # Frost acts on the two cold points only.
-    for other in (without, in_full):
+    for other in (without, correlation):
         assert (other[["C", "D"]] - shipped.loc[other.index, ["C", "D"]]).abs().to_numpy().max() < 1e-6
     flags = _defaults_outside_band(without)
     above_a = _defaults_count(flags.A > 0)
     passing = int((flags == 0).all(axis=1).sum())
-    assert above_a[1] == 0 and passing + above_a[0] == 30
+    # A run that fails fails at point A (one medium-temperature run also at B), never below the p10.
+    assert passing + above_a[0] + above_a[1] == 30 and not (flags < 0).to_numpy().any()
     assert (
-        f"{_NUMBER_WORDS[above_a[0]]} of the 15 low-temperature runs are above the 90th percentile at point A" in flat
+        f"{_NUMBER_WORDS[above_a[0]]} of the 15 low-temperature runs and {_NUMBER_WORDS[above_a[1]]} of the 15 "
+        "medium-temperature runs are above the 90th percentile at point A" in flat
     )
     assert f"the other {passing} runs pass" in flat
     medians = (without.D / without.A).groupby(level="application").median()
     assert f"without it the two medians are {medians['low']:.2f} and {medians['medium']:.2f}" in flat
-    flags = _defaults_outside_band(in_full)
+    flags = _defaults_outside_band(correlation)
     assert not (flags == 0).all(axis=1).any()
     assert int((flags.B < 0).sum()) == 30
-    assert "point B below the 10th percentile in all 30 runs, no run passing" in flat
-    # How much of the full correction the shipped, load-weighted adjustment keeps at each cold point.
-    case = ("low", 9.0, "R32", 0.667)
+    assert "point B is below the 10th percentile in all 30 runs, no run passing" in flat
+    # How much of the correlation's correction the shipped adjustment, at the evaporating temperature, keeps.
     kept = {
-        point: (without.loc[case, point] - shipped.loc[case, point])
-        / (without.loc[case, point] - in_full.loc[case, point])
+        point: (without[point] - shipped.loc[without.index, point]) / (without[point] - correlation[point])
         for point in "AB"
     }
-    assert kept["A"] > 0.9 and 0.2 < kept["B"] < 0.3
-    assert "point A keeps over nine tenths of the correction and point B a quarter of it" in flat
+    assert (
+        f"point A keeps {kept['A'].min():.2f} to {kept['A'].max():.2f} of the correlation's correction and "
+        f"point B {kept['B'].min():.2f} to {kept['B'].max():.2f} of it"
+    ) in flat
+    below_b = int((_defaults_outside_band(shipped.loc[without.index]).B < 0).sum())
+    assert f"point B is below the 10th percentile in {below_b} of the 30 runs" in flat
 
 
 def test_implied_conductance_table_matches_the_decomposition() -> None:

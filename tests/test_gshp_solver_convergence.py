@@ -15,6 +15,10 @@ from tests._fluids import ANTIFREEZE_WITH_WATER_PROPERTIES
 from tmhp import GroundSourceHeatPump, OperatingLimitWarning
 from tmhp.ground_loop import calc_bhe_fluid_temperatures
 
+from ._expected_warnings import STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
+
+pytestmark = pytest.mark.filterwarnings(STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED)
+
 
 @pytest.fixture(scope="module")
 def hp():

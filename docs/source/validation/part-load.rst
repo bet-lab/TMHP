@@ -88,8 +88,9 @@ Two different curves
     :alt: Left, system COP against the heat delivered as a share of the
         maximum at the same temperatures, for three conditions, from the
         compressor's top speed (left) to its speed floor (right). Each curve
-        rises at every step towards the floor, a diamond on each marks where
-        the 9 kW nameplate duty falls, and the stretches outside the
+        rises towards the floor (the two +7 °C curves peak above it), a
+        diamond on each marks where the 9 kW nameplate duty falls, and the
+        stretches outside the
         compressor-map data are dashed. Right, the EN 14825 test-point
         trajectory against the certified Keymark band.
     :align: center
@@ -138,8 +139,8 @@ shipped compressor maps the 9 kW R32 air-to-water model covers these ranges:
 
 Frost and defrost are on, as shipped, so the heat is the mean over the frost
 and defrost cycle (:ref:`ashpb-frost`). The maximum is the heat of the top speed;
-asking for more returns the same point. At −7 °C the maximum is 11.22 kW against
-17.36 kW at +7 °C and the same water temperature, so there the nameplate is
+asking for more returns the same point. At −7 °C the maximum is 11.61 kW against
+19.46 kW at +7 °C and the same water temperature, so there the nameplate is
 closer to the top of the range.
 
 .. list-table::
@@ -188,7 +189,7 @@ At −7/45 °C it gains 7.5 % (COP 2.18 at the nameplate duty, 2.28 at 75 % of i
 The dashed stretches are where the default compressor maps are evaluated
 outside their data (``efficiency_extrapolated``; :doc:`defaults`). The measured
 R290 scroll behind the maps runs from 30 to 110 rev/s, and on these three curves
-the flag is clear from 32 % to 92 % of the maximum; both ends of every curve,
+the flag is clear from 28–30 % to 92 % of the maximum; both ends of every curve,
 the top speed and the last stretch above the speed floor, are the maps followed
 past their data. Read the two ends accordingly: the rise towards the floor, and the
 fall over the last stretch, in particular are extrapolations.
@@ -308,8 +309,8 @@ Panel (b) — the certification trajectory
 
 This is the curve that has to match. The modelled trajectory rises
 monotonically A → D and sits inside the certified band at all four points.
-Points A and B carry the frost and defrost adjustment at the load the coil
-carries there (:ref:`ashpb-frost`).
+Points A and B carry the frost and defrost adjustment at the evaporating
+temperature of their operating points (:ref:`ashpb-frost`).
 
 .. list-table::
     :header-rows: 1
@@ -325,13 +326,13 @@ carries there (:ref:`ashpb-frost`).
       - −7 °C / 34 °C
       - 5.28 kW
       - 5.28 kW
-      - 2.87
+      - 2.99
       - 2.99 (2.61–3.35)
     * - B
       - +2 °C / 30 °C
       - 3.24 kW
       - 3.24 kW
-      - 4.31
+      - 4.13
       - 4.53 (4.13–5.01)
     * - C
       - +7 °C / 27 °C
@@ -346,8 +347,10 @@ carries there (:ref:`ashpb-frost`).
       - 7.07
       - 7.88 (6.40–8.97)
 
-The model sits between the 25th percentile and the median at A and between
-the 10th and the 25th at B, C and D.
+The model sits between the 25th percentile and the median at A, C and D, and
+just above the 10th percentile at B. With the frost adjustment at the coil
+temperature of the correlation, before #280, B sat between the 25th
+percentile and the median as well.
 
 .. admonition:: What the study's 30 cases say
     :class: note
@@ -365,16 +368,16 @@ the 10th and the 25th at B, C and D.
     compared with the unit at its lowest step, as on this page. Neither check, nor the certified population,
     was used to fit the compressor maps or to choose their form (#218).
 
-Without the frost and defrost adjustment the same trajectory reads 3.33 at A,
-just under the 90th percentile (3.35), and 4.57 at B. With the EnergyPlus
-adjustment applied in full at every load — a function of outdoor temperature
-and humidity alone — it reads 2.84 at A and 3.65 at B, below the 10th
-percentile at B: the unit at B delivers 3.46 kW frost-free, 0.42 of what the
-adjustment's coil-temperature correlation is written for, and would be
-corrected as if it ran flat out. The adjustment follows the load on the coil
-(:ref:`frost at part load <ashp-frost-load>`): at A the unit is at 0.94 of that
-load and keeps nearly the whole correction, at B a little over a quarter of
-it. No coefficient is adjusted to move any of this; the load term has none.
+Without the frost and defrost adjustment the same trajectory reads 3.41 at A,
+above the 90th percentile (3.35), and 4.71 at B. With the EnergyPlus
+adjustment at its own coil temperature (``coil_temperature="correlation"``:
+the coil of a unit running flat out, whatever the load) it reads 2.92 at A
+and 3.79 at B, below the 10th percentile at B: the unit at B delivers
+3.83 kW frost-free and evaporates at −1.84 °C, where the correlation puts its
+coil at −6.95 °C. The adjustment is evaluated at the evaporating temperature
+of the operating point (:ref:`the coil temperature <ashp-frost-coil>`): at A
+the unit keeps 0.86 of the correlation's correction, at B 0.63 of it. No
+coefficient is adjusted to move any of this.
 
 .. admonition:: One result nobody put in by hand
     :class: note
@@ -528,7 +531,7 @@ roughly a factor of 1.44 over the −7 to +12 °C range, so plotting both on one
 axis produces a figure that means nothing. Panel (a) and panel (b) above use
 different denominators for exactly this reason, and are labelled accordingly.
 Panel (a)'s denominator is the maximum capacity at the same temperatures, which
-is not the nameplate either: the nameplate is 52 %, 52 % and 80 % of it at the
+is not the nameplate either: the nameplate is 46 %, 46 % and 78 % of it at the
 three conditions of panel (a), so "full load" on a nameplate axis is not the top
 of the machine's range.
 

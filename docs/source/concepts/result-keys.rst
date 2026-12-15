@@ -60,8 +60,8 @@ dynamic only; ``all`` is all five families in both. The families are ASHP
    row["failure_reason"]      # "none": the unit runs
    row["capacity_clamped"]    # "max": it delivers less than the 9 kW asked for
    row["capacity_binding"]    # "compressor": the speed ceiling stops it
-   row["Q_ref_iu [W]"]        # heat delivered, about 4.4 kW
-   row["Q_unmet [W]"]         # the rest of the request, about 4.6 kW
+   row["Q_ref_iu [W]"]        # heat delivered, about 4.5 kW
+   row["Q_unmet [W]"]         # the rest of the request, about 4.5 kW
 
 Status and flags
 ================
@@ -211,6 +211,12 @@ temperature of the row and can be negative; only their differences are heat rate
     * - ``Q_ou_a [W]``
       - ASHPB
       - Heat the outdoor air gives up across the coil (air-side counterpart of ``Q_ref_ou``).
+    * - ``Q_ou_sensible [W]``
+      - ASHP, ASHPB
+      - Sensible heat across the outdoor coil, air side, before the outdoor fan: air heat capacity rate times ``|T_ou_a_in − T_ou_a_mid|``, ≥ 0. In heating the outdoor air's sensible heat; in cooling (ASHP) the heat the condenser rejects, all of the coil heat. 0 on an off row.
+    * - ``Q_ou_latent [W]``
+      - ASHP, ASHPB
+      - Latent heat of the water vapour the outdoor coil takes out of the outdoor air in heating: ``m_dot_ou_condensate [kg/s]`` times the latent heat at the evaporating temperature (sublimation below the triple point of water, 0.01 °C). 0 for a dry coil (the coil above the outdoor air's dew point, ``outdoor_wet_coil=False``) and in cooling. ``Q_ou_sensible + Q_ou_latent`` equals ``Q_ref_ou [W]`` within the coil solver's tolerance (1e-5 of the duty).
     * - ``Q_a_iu_in [W]``
       - ASHP, GSHP
       - Enthalpy flow of the air entering the indoor unit, from ``T0``.
@@ -333,6 +339,9 @@ Present on every ASHP and ASHPB row; neutral (0 or 1) in cooling, above the fros
     * - ``RH_out [-]``
       - ASHP, ASHPB
       - Outdoor relative humidity the frost correction used (fraction); NaN where no correction applies.
+    * - ``T_frost_coil [°C]``
+      - ASHP, ASHPB
+      - Outdoor-coil temperature the frost correction was evaluated at: the row's own ``T_ref_evap_sat [°C]`` by default (``DefrostModel(coil_temperature="evaporating")``), ``0.82 T0 − 8.589`` with ``coil_temperature="correlation"``. NaN where no correction was evaluated (off, failed, cooling, ``defrost=False``).
 
 Compressor and cycle
 ====================
@@ -410,6 +419,15 @@ Air side
     * - ``m_dot_iu_condensate [kg/s]``
       - ASHP
       - Water the indoor coil condenses out of the room air: the air's dry mass flow times ``w_iu_a_in − w_iu_a_out``. 0 for a dry coil.
+    * - ``w_ou_a_in [kg/kg]``
+      - ASHP, ASHPB
+      - Humidity ratio of the outdoor air entering the outdoor coil [kg water per kg dry air]: ``T0`` and the outdoor relative humidity (``RH_out``, else the frost model's, else 0.84), one standard atmosphere. NaN where the outdoor coil is not an evaporator (ASHP cooling, an ASHP row not asked to heat).
+    * - ``w_ou_a_out [kg/kg]``
+      - ASHP, ASHPB
+      - Humidity ratio of the air leaving the outdoor coil, and the unit: at most saturated at ``T_ou_a_mid``. Equal to ``w_ou_a_in`` where the coil is dry or the unit off; NaN where ``w_ou_a_in`` is.
+    * - ``m_dot_ou_condensate [kg/s]``
+      - ASHP, ASHPB
+      - Water the outdoor coil takes out of the outdoor air in heating, as condensate above 0.01 °C and as frost below: the air's dry mass flow times ``w_ou_a_in − w_ou_a_out`` (a mean over a frost cycle). 0 for a dry coil. The frost layer itself, and the defrost that melts it, are the frost model's (:mod:`tmhp.defrost`).
     * - ``T_ou_a_in [°C]``
       - ASHP, ASHPB
       - Air entering the outdoor coil (equals ``T0``).

@@ -54,7 +54,11 @@ def _fluid_state(refrigerant: str) -> Any:
 
     ``None`` for anything but a single (pure or pseudo-pure) fluid of the
     default Helmholtz backend -- a mixture string, a ``.mix`` file, another
-    backend -- which then goes through ``CP.PropsSI`` as before.
+    backend -- which then goes through ``CP.PropsSI`` as before. A name
+    CoolProp does not know (``ValueError``; also ``RuntimeError`` or
+    ``ArithmeticError``) is ``None`` as well, so the error surfaces from
+    ``CP.PropsSI`` at the first property call; any other exception
+    propagates (#283). The result is cached per thread.
     """
     cache: dict[str, Any] = _STATES.__dict__.setdefault("states", {})
     try:
@@ -69,7 +73,7 @@ def _fluid_state(refrigerant: str) -> Any:
                 candidate = CP.AbstractState("HEOS", fluid)
                 if len(candidate.fluid_names()) == 1:
                     state = candidate
-        except Exception:
+        except (ValueError, RuntimeError, ArithmeticError):
             state = None
     cache[refrigerant] = state
     return state
@@ -494,6 +498,16 @@ def find_ref_loop_optimal_operation(
     -------
     dict[str, Any] | None
         Optimal performance dictionary, or None if optimization fails.
+
+    Raises
+    ------
+    Exception
+        Any exception from ``simulator_func``, a constraint or SciPy that
+        is not a ``ValueError``, ``RuntimeError`` or ``ArithmeticError``
+        (``KeyError``, ``TypeError``, ``AttributeError``, ...). Those three
+        are taken as numerical failures and give ``None`` -- whether
+        CoolProp, SciPy or the callables raised them, so a callable that
+        raises one of them for a code error is not told apart (#283).
     """
     from scipy.optimize import minimize
 
@@ -532,7 +546,7 @@ def find_ref_loop_optimal_operation(
         )
         if res.success:
             return simulator_func(res.x)  # type: ignore[no-any-return]
-    except Exception:
+    except (ValueError, RuntimeError, ArithmeticError):
         pass
 
     return None

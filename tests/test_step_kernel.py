@@ -37,6 +37,9 @@ import pytest
 from tmhp import AirSourceHeatPumpBoiler, GroundSourceHeatPumpBoiler
 
 from . import _step_scenarios as S
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
 
 
 def _load_golden(name: str, dt: int) -> pd.DataFrame:

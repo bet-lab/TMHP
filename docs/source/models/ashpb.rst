@@ -102,6 +102,11 @@ its high-pressure protection. An inverter unit slows its compressor there and
 keeps charging, which is what ``analyze_steady`` reports against a hotter tank.
 ``condensing_limit_control`` chooses between the two:
 
+(The figures of this section are those of the dry outdoor coil,
+``outdoor_wet_coil=False``. With the default wet coil
+(:ref:`ashpb-wet-outdoor-coil`) at 84 % outdoor humidity the stretch ends up to
+0.2 K lower: 63.63 / 62.62 / 61.09 °C at −7 / 15 / 35 °C outdoor.)
+
 .. list-table::
    :header-rows: 1
    :widths: 22 78
@@ -357,14 +362,25 @@ Below 5 °C outdoor the coil frosts and the unit stops heating from time to
 time to melt it; a catalogue figure at A2 or A−7 is the mean over both. The
 boiler applies the adjustment :doc:`ashp` applies (:mod:`tmhp.defrost`: the
 EnergyPlus DX heating-coil model with on-demand reverse-cycle defrost, its
-constants unchanged, growing from nothing at 5 °C to its full size at 2 °C),
-on by default, in ``analyze_steady`` and in the cycle of every dynamic step:
+constants unchanged, switched on at and below 5 °C), on by default, in
+``analyze_steady`` and in the cycle of every dynamic step. The coil
+temperature of the correction is the evaporating temperature of the
+operating point (#280; :ref:`the coil temperature <ashp-frost-coil>`):
 
-- The request is met by the mean, so the frost-free cycle is solved at the
-  larger duty ``(Q_ref_tank + Q_defrost) / frost_capacity_factor`` and the row
-  is then averaged. ``Q_ref_tank [W]`` is the mean heat that reaches the tank:
-  the request, unless that larger duty runs into the compressor's speed
-  ceiling or the operating envelope (``capacity_clamped == "max"``).
+- The operating-point search evaluates the correction for every outdoor
+  approach it tries, at that candidate's ``T_ref_evap_sat``. A request is met
+  by the mean, so each candidate's frost-free cycle is solved at the larger
+  duty ``(Q_ref_tank + Q_defrost) / frost_capacity_factor`` of its own frost,
+  and the candidates are ranked by the mean: the input over frosting and
+  defrost per unit of the heat that reaches the tank. A warmer coil frosts
+  less and costs more outdoor-fan power; the search weighs the two. Nothing
+  about the frost is fixed before the cycle is solved, and there is no loop
+  between the two. ``T_frost_coil [°C]`` is the coil temperature the row was
+  corrected at, its own ``T_ref_evap_sat [°C]``.
+- ``Q_ref_tank [W]`` is the mean heat that reaches the tank: the request,
+  unless the larger duty runs into the compressor's speed ceiling or the
+  operating envelope (``capacity_clamped == "max"``); the ceiling is then
+  that of the ceiling machine's own frost.
 - ``E_cmp [W]`` is the frost-free compressor power times
   ``frost_power_factor + defrost_fraction`` (heating, then defrosting — the
   compressor is taken to draw the same power while it defrosts);
@@ -379,8 +395,13 @@ on by default, in ``analyze_steady`` and in the cycle of every dynamic step:
   frost-free duty has no operating point is the off row; its ``Q_min [W]`` is
   the mean the least floor delivery makes under frost (a diagnostic).
 - In a dynamic step the thermostat asks for ``hp_capacity`` and the running
-  cycle is that mean; ``E_defrost [W]`` and ``Q_defrost [W]`` are step
-  averages like the other rates.
+  cycle is that mean, searched the same way; ``E_defrost [W]`` and
+  ``Q_defrost [W]`` are step averages like the other rates. The stretch a
+  ``condensing_limit_control="reduce_duty"`` step charges on the condensing
+  limit is a straight line in the tank temperature only with one frost
+  state, so the line takes the frost of the cycle where it begins (the
+  nameplate duty on the condensing limit); the stretch's own cycles are
+  solved with their own frost.
 
 .. code-block:: python
 
@@ -390,38 +411,21 @@ on by default, in ``analyze_steady`` and in the cycle of every dynamic step:
    AirSourceHeatPumpBoiler()                                   # frost and defrost, 84 % RH
    AirSourceHeatPumpBoiler(defrost=False)                      # the frost-free steady state
    AirSourceHeatPumpBoiler(defrost=DefrostModel(RH_out=0.70))  # another default humidity
-   AirSourceHeatPumpBoiler(defrost=DefrostModel(frost_point_band_K=None))  # EnergyPlus in dry air too
+   AirSourceHeatPumpBoiler(defrost=DefrostModel(coil_temperature="correlation"))  # EnergyPlus' coil
+   AirSourceHeatPumpBoiler(defrost=DefrostModel(frost_point_band_K=3.0))  # no fixed losses in dry air
 
    # Humidity per call, per step, or as a schedule (fraction, 0-1):
    # model.analyze_steady(T_tank_w=45.0, T0=0.0, Q_ref_tank=8000.0, RH_out=0.9)
    # model.analyze_dynamic(..., RH_out_schedule=rh)      # one value per step
    # model.step(state, {..., "RH_out": 0.9}, dt_s)
 
-**Dry air.** Air whose frost point is at or below the coil of the correlation
-leaves no frost and is not corrected; the fixed losses grow to their full
-size as the frost point rises 3 K above it (:ref:`dry air <ashp-frost-dry>`).
-At −5 °C and 50 % relative humidity the default 15 kW unit delivering 10 kW
-to a 40 °C tank draws 3,391 W, the frost-free figure, where the EnergyPlus
-multipliers (``frost_point_band_K=None``) give 3,734 W; at 60 % it draws
-3,556 W against 3,781 W, and at the rating humidity, 84 %, 4,017 W either
-way.
+The default 15 kW unit delivering 8 kW to a 45 °C tank at 84 % relative
+humidity (``defrost=False`` is the frost-free cycle; all with the wet outdoor
+coil, :ref:`ashpb-wet-outdoor-coil`):
 
-**Part load.** The correction is that of the load the coil carries
-(:ref:`frost at part load <ashp-frost-load>`): the coil sits ``r (0.18 T_out + 8.589)`` below the
-air, with ``r`` the frost-free duty over the capacity the correlation's unit
-has at that outdoor temperature (``hp_capacity`` at 7 °C, 0.6 of it at
-−15 °C), at most 1. At ``r = 1`` it is the rated-load correction unchanged;
-below, the deposition and the fixed losses shrink with the frost drive that is
-left, to nothing once the coil is at the air's frost point.
-``DefrostModel(load_weighted=False)`` applies the full correction at every
-load.
-
-The default 15 kW unit delivering 8 kW to a 45 °C tank, system COP
-(``defrost=False`` is what every version before returned):
-
-.. list-table::
+.. list-table:: The default 15 kW unit delivering 8 kW to a 45 °C tank
     :header-rows: 1
-    :widths: 28 12 12 12 12 12 12
+    :widths: 30 12 12 12 12 12 12
 
     * - Outdoor air
       - 7 °C
@@ -430,69 +434,87 @@ The default 15 kW unit delivering 8 kW to a 45 °C tank, system COP
       - 0 °C
       - −7 °C
       - −15 °C
-    * - Frost-free
-      - 3.51
-      - 3.29
-      - 3.15
-      - 3.01
-      - 2.59
-      - 2.21
-    * - With frost and defrost
-      - 3.51
-      - 3.22
-      - 2.75
-      - 2.63
-      - 2.30
-      - 1.97
-    * - Load ratio ``r``
-      - —
-      - 0.58
-      - 0.69
-      - 0.72
-      - 0.84
-      - 1.00
+    * - System COP, frost-free
+      - 3.64
+      - 3.40
+      - 3.25
+      - 3.10
+      - 2.64
+      - 2.23
+    * - System COP, with frost and defrost
+      - 3.64
+      - 2.96
+      - 2.84
+      - 2.71
+      - 2.35
+      - 2.01
+    * - System COP, ``coil_temperature="correlation"``
+      - 3.64
+      - 2.72
+      - 2.64
+      - 2.55
+      - 2.28
+      - 1.99
     * - ``defrost_fraction [-]``
       - 0
-      - 0.012
-      - 0.065
-      - 0.061
+      - 0.037
       - 0.036
-      - 0.018
-    * - ``load_weighted=False``
-      - 3.51
-      - 3.07
-      - 2.54
-      - 2.47
-      - 2.24
-      - 1.97
+      - 0.034
+      - 0.022
+      - 0.011
+    * - ``T_ref_evap_sat [°C]``, frost-free
+      - 2.39
+      - −0.52
+      - −2.40
+      - −4.29
+      - −11.24
+      - −19.07
+    * - ``T_ref_evap_sat [°C]``, with frost (``T_frost_coil``)
+      - 2.39
+      - −0.35
+      - −2.26
+      - −4.19
+      - −11.25
+      - −19.18
+    * - Coil of the correlation [°C]
+      - —
+      - −5.31
+      - −6.95
+      - −8.59
+      - −14.33
+      - −20.89
 
-At 4 kW the same unit hardly frosts (``r`` 0.3: 3.17 at 2 °C against 3.21
-frost-free). Frost also lowers what the unit can deliver: at A2 against a
-35 °C tank the default unit reaches its speed ceiling at a frost-free 25.4 kW,
-a mean of 20.0 kW -- what a 25 kW request receives. The frost of a request the
-unit cannot meet is that of the duty it runs at its ceiling, not of the
-request (the ceiling the envelope search reports varies by a few per cent
-with the request, where the search starts; the correction is that of the
-duty each row reports). In a dynamic
-run the thermostat asks for ``hp_capacity``, so a running step is at
-``r = 1`` -- unless the envelope holds its cycle below the capacity of the
-correlation's unit (a hot tank in very cold air: at −20 °C the pressure-ratio
-ceiling leaves about 6.3 kW frost-free against a 65 °C tank, where that unit
-delivers 7.6 kW), where ``r`` is that of the duty it runs. The stretch a ``condensing_limit_control="reduce_duty"`` step charges on
-the condensing limit keeps ``r = 1`` all along (the duty of that stretch is a
-straight line in the tank temperature only with one frost state): exact where
-the stretch begins, and it can overstate the frost once the duty falls below
-the capacity of the correlation's unit.
+With frost the unit runs a frost-free duty of about 9.5 kW to deliver the
+mean 8 kW, yet evaporates no colder than the frost-free 8 kW cycle near
+freezing: the search buys a lighter frost with more outdoor air. The
+correlation's coil is 3 to 5 K colder than the evaporating temperature
+between 0 and 4 °C and collects much more frost there; at −15 °C the two are
+within 2 K. At 4 kW the unit frosts less (2.92 at 2 °C, evaporating at
+−1.14 °C, against 3.26 frost-free): the fixed losses of the frosted coil
+(12.5 % of the capacity, 4.6 % of the power) apply at every load, and only
+the deposition follows the coil. Frost also lowers what the unit can deliver:
+at A2 against a 35 °C tank the default unit reaches its speed ceiling at a
+frost-free 27.8 kW, a mean of 21.6 kW -- what a 25 kW request receives.
+
+**Dry air.** The default keeps EnergyPlus' rule: the fixed losses apply in
+any air below 5 °C, also air whose frost point is below the evaporating
+temperature (:ref:`dry air <ashp-frost-dry>`). At −5 °C and 50 % relative
+humidity the default 15 kW unit delivering 10 kW to a 40 °C tank draws
+3,734 W, where the frost-free cycle draws 3,391 W; with a frost-point band
+(``DefrostModel(frost_point_band_K=3.0)``, the default before #280) the air,
+whose frost point is below the coil, is not corrected and the unit draws the
+frost-free figure. At 60 % it draws 3,737 W against 3,391 W with the band,
+and at the rating humidity, 84 %, 3,787 W either way.
 
 .. note::
 
-   The multipliers come from air-to-air DX coils and depend on the outdoor
-   temperature, the humidity and the load ratio, not on the coil the model
-   solves; the condenser approach, the discharge temperature and the envelope
-   checks are those of the frost-free cycle at the larger duty, not of a coil
-   with frost on it. The load term takes the air flow as independent of the
-   load, and it inherits the EnergyPlus fixed loss in air too dry to frost
-   (:doc:`ashp`, *Frost and defrost*). See :doc:`/concepts/scope-and-limits`.
+   The multipliers come from air-to-air DX coils and were fitted with
+   EnergyPlus' coil-temperature correlation; evaluated at the evaporating
+   temperature they are an extrapolation, not refitted (:doc:`ashp`,
+   *Frost and defrost*). The condenser approach, the discharge temperature
+   and the envelope checks are those of the frost-free cycle at the larger
+   duty, not of a coil with frost on it. See
+   :doc:`/concepts/scope-and-limits`.
 
 Default compressor efficiencies
 ===============================
@@ -521,9 +543,9 @@ described in :doc:`/validation/defaults` and in the coefficient archive
    11) reaches outside it, and outside it the maps are followed as they are
    -- nothing is held -- with ``efficiency_extrapolated`` set on steady
    results. That is the case at every speed below 30 rev/s and above
-   110 rev/s. Applied without calibration, the defaults run low against the
-   catalogues of :doc:`/validation/index` (COP bias −5.9 % for the
-   air-to-water units). With R32 the default 15 kW unit runs at pressure
+   110 rev/s. Applied without calibration, the defaults come close to the
+   air-to-water catalogues of :doc:`/validation/index` on average (COP bias
+   +1.2 %: low where the coil frosts, high in warm, humid air). With R32 the default 15 kW unit runs at pressure
    ratios 8.3 and 10.9 at A−7/W65 and A−15/W65 and has an uncontrolled
    discharge of 172 and 196 °C there; the
    discharge-temperature control holds ``T_dis_max`` (150 °C) by lowering
@@ -648,6 +670,99 @@ within a row. Against the 15 °C standard air of earlier releases the COP at
 nameplate capacity is 0.2 % higher at A7/W35 and 0.2 to 0.7 % higher at −7 °C;
 from 25 to 45 °C outdoors it is typically 0.2 to 0.5 % lower. See :ref:`ashp-air-density` for what is left on
 the volume flow and what is left out.
+
+.. _ashpb-wet-outdoor-coil:
+
+Wet outdoor coil
+----------------
+
+The outdoor coil runs below the outdoor air, and at most outdoor states below
+its dew point (or frost point): it takes water out of the air as well as heat.
+By default (``outdoor_wet_coil=True``) the coil is the wet coil of
+:doc:`ashp` (:ref:`ashp-wet-coil`), the apparatus-dew-point / bypass-factor
+coil at Lewis number 1: its driving difference is the dry-bulb difference
+``T0 − T_e`` plus ``(h_fg / c_a) · max(0, w_in − w_sat(T_e))``, the duty
+``Q_ref_ou [W]`` is ``Q_ou_sensible [W] + Q_ou_latent [W]``, and the air leaves
+no wetter than saturated. The latent heat lets the coil carry its duty at a
+warmer evaporating temperature and a smaller airflow. ``outdoor_wet_coil=False``
+is the dry coil of earlier releases, result for result; the new keys then
+report the humidity with no water taken out.
+
+.. code-block:: python
+
+   model = AirSourceHeatPumpBoiler()                         # wet outdoor coil
+   dry = AirSourceHeatPumpBoiler(outdoor_wet_coil=False)     # the dry coil
+   row = model.analyze_steady(T_tank_w=45.0, T0=2.0, Q_ref_tank=6000.0, RH_out=0.84)
+   row["Q_ou_latent [W]"], row["m_dot_ou_condensate [kg/s]"], row["w_ou_a_out [kg/kg]"]
+
+The outdoor humidity is the frost model's: ``RH_out`` of the call (or of the
+step: ``RH_out_schedule``, the ``"RH_out"`` input of ``step``), else the
+default of the :class:`tmhp.DefrostModel` (``DefrostModel(RH_out=...)``), else
+84 % (``tmhp.defrost.RH_OUT_DEFAULT``, the EN 14511 rating humidity; also with
+``defrost=False``). Below 0 °C it is relative to saturation over ice. The
+coil and the frost correction see the same air.
+
+The default 15 kW unit, 6 kW to a 45 °C tank at 2 °C and 84 %, with frost and
+defrost (each coil frosts at its own evaporating temperature, so the
+multipliers differ: capacity 0.843 dry and 0.852 wet, power 0.919 and 0.928):
+
+.. list-table::
+    :header-rows: 1
+    :widths: 40 30 30
+
+    * -
+      - dry coil
+      - wet coil (default)
+    * - ``T_ref_evap_sat [°C]``
+      - −2.32
+      - −1.74
+    * - ``dV_ou_a [m3/s]``
+      - 1.174
+      - 1.020
+    * - ``E_ou_fan [W]``
+      - 109.9
+      - 71.4
+    * - ``E_tot [W]``
+      - 2,173
+      - 2,083
+    * - ``cop_sys [-]``
+      - 2.761
+      - 2.881
+    * - ``Q_ou_sensible`` / ``Q_ou_latent [W]``
+      - 4,456 / 0
+      - 3,443 / 1,033
+    * - ``w_ou_a_in`` → ``w_ou_a_out [g/kg]``
+      - 3.68 → 3.68
+      - 3.68 → 3.40
+
+What the coil assumes, beyond the indoor wet coil's assumptions:
+
+- **Frost is taken out, not carried.** Below the triple point of water
+  (0.01 °C) the vapour deposits as frost and :math:`h_{fg}` is the latent heat
+  of sublimation, the heat of vaporisation at the triple point plus the heat
+  of fusion, 333.55 kJ/kg: 2 834 kJ/kg
+  (:func:`tmhp.heat_exchanger.surface_latent_heat`). The frost layer itself --
+  its growth, its resistance, the defrost that melts it -- is not in the coil
+  equation; that is the frost correction's (above), which multiplies the
+  frost-free cycle of the wet coil as it multiplied that of the dry one, at
+  that cycle's evaporating temperature.
+  ``m_dot_ou_condensate [kg/s]`` is the water the frost-free coil takes out,
+  scaled like every rate.
+- **The surface is at the evaporating temperature.** A real fin surface is
+  warmer by the fin, tube and refrigerant-side resistance (and, frosted, by the
+  frost), so it starts to take water out at somewhat more humid air and takes
+  out less. The latent heat here is an upper bound of that of the same
+  ``UA``.
+- **No double counting with the frost correction.** The EnergyPlus multipliers
+  describe what frost growth and defrost cost a coil relative to its own
+  frost-free performance; the wet coil changes that frost-free performance.
+  The check against ten catalogue units is in :mod:`tmhp.defrost` (#279).
+- **Rating and defaults.** The reference state and the default ``UA_ou_rated``
+  are those of the dry coil; ``UA`` is the same wet and dry.
+- **Exergy.** The outdoor-air exergy flows are those of a dry air stream; the
+  refrigerant side of the coil carries the latent heat and the air side only
+  the temperature change, so ``Xc_ou_hx [W]`` of a wet row overstates the
+  coil's destruction.
 
 Sink-side mechanics
 ===================

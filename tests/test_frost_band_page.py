@@ -16,6 +16,7 @@ The helpers that read figures off a page are ``tests/_docs_figures.py``.
 
 from __future__ import annotations
 
+import re
 import warnings
 from pathlib import Path
 
@@ -151,9 +152,9 @@ def test_page_tables_of_the_multipliers(page: str, multipliers: pd.DataFrame, ti
 def test_page_sentences_on_the_multipliers(page: str, multipliers: pd.DataFrame) -> None:
     RH_room, T_room, humid, T_low, T_high, RH_low, RH_high, largest, T_largest, RH_largest = _sentence(
         page,
-        "In air as humid as a test room ({} % and more) down to {} °C a band of 0 K and the default 3 K give the "
+        "In air as humid as a test room ({} % and more) down to {} °C a band of 0 K and 3 K give the "
         "same figures and 6 K differs by at most {} in the COP multiplier; on the whole grid, {} to {} °C and "
-        "{} to {} %, the largest difference from the default is {} (0 K at {} °C and {} %)",
+        "{} to {} %, the largest difference from 3 K is {} (0 K at {} °C and {} %)",
     )
     cop = multipliers.pivot_table(index=["T_out_C", "RH"], columns="band", values="cop_multiplier")
     T_out, RH = cop.index.get_level_values("T_out_C"), cop.index.get_level_values("RH")
@@ -171,7 +172,7 @@ def test_page_sentences_on_the_multipliers(page: str, multipliers: pd.DataFrame)
 
 
 def test_page_table_and_sentences_of_the_season(page: str, season: pd.DataFrame) -> None:
-    rows = _table(page, "Electricity of a heating season against the default band of 3 K")
+    rows = _table(page, "Electricity of a heating season against a band of 3 K")
     assert list(rows)[1:] == list(SITE_ROWS)
     assert rows["Site (ASHRAE 169 zone)"] == [
         "Heating hours (below −10 °C)",
@@ -200,19 +201,23 @@ def test_page_table_and_sentences_of_the_season(page: str, season: pd.DataFrame)
         both = [at[reading, "3"].electricity_kWh for reading in study.HUMIDITY_READINGS]
         spans["reading"].append(100.0 * (1.0 - both[1] / both[0]))
 
-    low, high = _sentence(page, "a band of 0 or 6 K moves a season's electricity by {} to +{} % against the default")
+    low, high = _sentence(page, "a band of 0 or 6 K moves a season's electricity by {} to +{} % against 3 K")
     _quotes(low, min(spans["band"]), "ashp.rst, least effect of the band")
     _quotes(high, max(spans["band"]), "ashp.rst, largest effect of the band")
     least, most = _sentence(
         page,
-        "and dropping the band (the fixed losses in any air below 5 °C, with this model's load term and "
-        "transition) by {} to {} %",
+        "and dropping the band (the fixed losses in any air below 5 °C, as shipped) by {} to {} %",
     )
     _quotes(least, min(spans["none"]), "ashp.rst, least effect of dropping the band")
     _quotes(most, max(spans["none"]), "ashp.rst, largest effect of dropping the band")
-    readings = _sentence(
-        page, "moves it by as much: {} % (Denver), {} % (Helena) and {} % (Fairbanks) at the default band"
+    # "as shipped ... the most pessimistic of the four settings at every site and reading" (#280).
+    assert DefrostModel().frost_point_band_K is None
+    for _, part in season.groupby(["site", "humidity"]):
+        assert part.set_index("band").electricity_kWh.idxmax() == "none"
+    assert "the shipped default is the most pessimistic of the four settings at every site and reading" in re.sub(
+        r"\s+", " ", page
     )
+    readings = _sentence(page, "moves it by as much: {} % (Denver), {} % (Helena) and {} % (Fairbanks) with 3 K")
     for figure, value, site in zip(readings, spans["reading"], SITE_ROWS.values(), strict=True):
         _quotes(figure, value, f"ashp.rst, effect of the humidity reading at {site}")
 
@@ -248,5 +253,6 @@ def test_page_statements_about_humidity_over_ice_and_the_onset(page: str) -> Non
         < coil
         < frost_point(0.0, humidity_ratio(0.0, humidity + 0.005))
     )
-    assert DefrostModel().frost_state(0.0, humidity + 0.005).active
-    assert not DefrostModel().frost_state(0.0, humidity - 0.005).active
+    banded = DefrostModel(coil_temperature="correlation", frost_point_band_K=3.0)
+    assert banded.frost_state(0.0, humidity + 0.005).active
+    assert not banded.frost_state(0.0, humidity - 0.005).active

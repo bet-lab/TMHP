@@ -178,10 +178,8 @@ def _run(
 
     result = solve(duty.sign * load_w)
     if (at_floor or lowest_step) and floor_duty(result, duty.sign * load_w) is not None:
-        if lowest_step:
-            result = at_lowest_step(solve, duty.sign * load_w, model.rps_min)
-        else:
-            result = solve_at_floor(solve, duty.sign * load_w)
+        pick = at_lowest_step if lowest_step else solve_at_floor
+        result = pick(solve, duty.sign * load_w)
         if result.get("failure_reason", "none") == "none":
             result["capacity_clamped"] = "min"
     if result.get("failure_reason", "none") != "none":

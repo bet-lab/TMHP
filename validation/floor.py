@@ -62,28 +62,19 @@ def at_floor(solve: Callable[[float], _R], request: float, row: Callable[[_R], M
     return out
 
 
-#: Relative step of the scan along the compressor's minimum speed (:func:`at_lowest_step`).
+#: Relative step of the scan up from the bottom of the range (:func:`at_lowest_step`).
 LOWEST_STEP_SCAN = 0.02
 #: Duties the scan tries at most above the bottom of the range.
 LOWEST_STEP_TRIES = 40
-#: Relative margin within which a row's compressor speed counts as its minimum speed: an operating
-#: point between the least floor delivery and the most efficient one runs a few 1e-3 above it.
-LOWEST_STEP_SPEED_RTOL = 1e-2
 
 
 def _runs(row: Mapping[str, Any]) -> bool:
     return bool(row.get("hp_is_on", False)) and row.get("failure_reason", "none") == "none"
 
 
-def _at_min_speed(row: Mapping[str, Any], rps_min: float) -> bool:
-    speed = float(row.get("cmp_rpm [rpm]", math.nan)) / 60.0
-    return math.isfinite(speed) and speed <= rps_min * (1.0 + LOWEST_STEP_SPEED_RTOL)
-
-
 def at_lowest_step(
     solve: Callable[[float], _R],
     request: float,
-    rps_min: float,
     row: Callable[[_R], Mapping[str, Any]] = lambda r: r,  # type: ignore[assignment,return-value]
 ) -> _R:
     """``solve(request)``, or, where the request has no operating point, the unit at its lowest step.
@@ -91,16 +82,16 @@ def at_lowest_step(
     For a comparison with EN 14825 declared data. A part-load point below the
     unit's range is declared at the capacity of its lowest step and the COP
     there; the cycling degradation enters the seasonal bin calculation, not
-    the declared COP. The model's lowest step is its compressor at the
-    minimum speed ``rps_min``. The operating points it has there deliver
-    different duties -- from the least the search finds the speed floor to
-    deliver (``Q_min [W]``, a coil turned down to its smallest airflow) up to
-    where the speed rises -- and the unit's controller is taken to run the
-    most efficient of them, the convention of the declared data, not a
-    property of the library (which runs a request wherever an operating point
-    delivers it). The duties from the bottom of the range up are scanned in
-    steps of :data:`LOWEST_STEP_SCAN` while the compressor stays at its
-    minimum speed, and the row of the largest ``cop_sys [-]`` is returned.
+    the declared COP. The model has no lowest step of its own: from the least
+    duty the search finds the speed floor to deliver (``Q_min [W]``, a coil
+    turned down to its smallest airflow) the COP rises with the duty while
+    the coil opens up, to the most efficient operating point at the bottom of
+    the range, and then falls as the speed rises. That first peak is taken
+    for the lowest step -- the convention of this comparison with declared
+    data, not a property of the library, which runs a request wherever an
+    operating point delivers it. The duties from the bottom of the range up
+    are scanned in steps of :data:`LOWEST_STEP_SCAN` until ``cop_sys [-]``
+    falls, and the row of the largest is returned.
     """
     first = solve(request)
     duty = floor_duty(row(first), request)
@@ -119,9 +110,10 @@ def at_lowest_step(
         duty *= 1.0 + LOWEST_STEP_SCAN
         trial = solve(math.copysign(abs(duty), float(request)))
         found = row(trial)
-        if not (_runs(found) and _at_min_speed(found, rps_min)):
+        if not _runs(found):
             break
         cop = float(found.get("cop_sys [-]", math.nan))
-        if math.isfinite(cop) and cop > best_cop:
-            best, best_cop = trial, cop
+        if not (math.isfinite(cop) and cop >= best_cop):
+            break
+        best, best_cop = trial, cop
     return best

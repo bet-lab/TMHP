@@ -96,7 +96,7 @@ from tmhp.constants import c_w  # noqa: E402
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 from validation.analysis.en14825_trend import en14825_water_flow, solve_at_leaving_water  # noqa: E402
-from validation.floor import FLOOR_TRIES, at_floor  # noqa: E402
+from validation.floor import FLOOR_TRIES, at_lowest_step  # noqa: E402
 
 KEYMARK_SUMMARY = REPO_ROOT / "validation" / "data" / "keymark_en14825_summary.csv"
 DATA_DIR = REPO_ROOT / "validation" / "data" / "part_load_figure"
@@ -325,11 +325,12 @@ def sweep_entering_water(fractions: tuple[float, ...] | None = None) -> list[dic
 def trajectory_en14825() -> list[dict]:
     """Panel (b): the four EN 14825 test points.
 
-    A point below the smallest continuous duty is the unit off in
-    ``analyze_steady``; the standard declares such a point at the capacity the
-    unit runs at there (its lowest step), so it is solved at that duty instead
-    (``Q_min [W]`` of the off row) and marked ``clamped``: it delivers more than
-    the point asks for.
+    A point without an operating point is the unit off in ``analyze_steady``;
+    the standard declares such a point at the capacity the unit runs at there
+    (its lowest step), so it is compared with the unit at its lowest step
+    (:func:`validation.floor.at_lowest_step`: the most efficient operating
+    point at the bottom of the range) and marked ``clamped``: it delivers more
+    than the point asks for.
     """
     model = _model()
     rows = []
@@ -338,7 +339,7 @@ def trajectory_en14825() -> list[dict]:
         result, t_entering = solve_at_leaving_water(model, t_outdoor, lwt, request, WATER_FLOW_KG_S)
         below = result.get("failure_reason") == "compressor_min_speed"
         if below:
-            result, t_entering = at_floor(
+            result, t_entering = at_lowest_step(
                 lambda q, t=t_outdoor, w=lwt: solve_at_leaving_water(model, t, w, q, WATER_FLOW_KG_S),
                 request,
                 row=lambda out: out[0],

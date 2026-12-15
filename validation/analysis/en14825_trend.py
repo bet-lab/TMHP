@@ -271,7 +271,6 @@ def trajectory(
         result, t_entering = at_lowest_step(
             lambda q, t=t_outdoor, w=lwt: solve_at_leaving_water(model, t, w, q, m_dot_w),
             request,
-            model.rps_min,
             row=lambda o: o[0],
         )
         ok = result.get("failure_reason", "none") == "none"

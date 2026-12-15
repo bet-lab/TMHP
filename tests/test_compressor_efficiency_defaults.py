@@ -85,7 +85,7 @@ def test_low_load_operation_meets_the_request_and_keeps_the_coil_fed() -> None:
 
     for fraction in (0.5, 0.4, 0.35, 0.25, 0.2):
         request = 9000.0 * fraction
-        result = at_lowest_step(solve, request, model.rps_min)
+        result = at_lowest_step(solve, request)
         assert isinstance(result, dict)
         assert result.get("failure_reason", "none") == "none", (fraction, result.get("failure_reason"))
         assert result["Q_ref_tank [W]"] >= min(request, result["Q_ref_tank [W]"]) * (1 - 0.02)
@@ -126,7 +126,7 @@ def test_air_to_air_low_load_keeps_the_coil_fed_too() -> None:
         return model.analyze_steady(Q_r_iu=q, T0=7.0, T_a_room=20.0, return_dict=True, verbose=False)
 
     for fraction in (0.4, 0.3, 0.2):
-        result = at_lowest_step(solve, -3500.0 * fraction, model.rps_min)
+        result = at_lowest_step(solve, -3500.0 * fraction)
         assert isinstance(result, dict)
         assert result.get("failure_reason", "none") == "none", (fraction, result.get("failure_reason"))
         assert abs(result["Q_ref_iu [W]"]) >= 3500.0 * fraction * (1 - 0.02)
@@ -148,7 +148,6 @@ def test_en14825_trajectory_cop_rises_monotonically() -> None:
         result = at_lowest_step(
             lambda q, t=t_outdoor, w=lwt: model.analyze_steady(T_tank_w=w - 2.5, T0=t, Q_ref_tank=q, return_dict=True),
             max(design_load * load_ratio, 0.0),
-            model.rps_min,
         )
         assert isinstance(result, dict)
         assert result.get("failure_reason", "none") == "none", (label, result.get("failure_reason"))
@@ -227,7 +226,6 @@ def test_en14825_gradient_matches_the_certified_population() -> None:
         result = at_lowest_step(
             lambda q, t=t_outdoor, w=lwt: model.analyze_steady(T_tank_w=w - 2.5, T0=t, Q_ref_tank=q, return_dict=True),
             design_load * load_ratio,
-            model.rps_min,
         )
         assert isinstance(result, dict)
         assert result.get("failure_reason", "none") == "none", label

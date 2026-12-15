@@ -12,6 +12,10 @@ from tmhp import AirSourceHeatPump, AirSourceHeatPumpBoiler, GroundSourceHeatPum
 from tmhp.compressor_efficiency import DOMAIN
 from tmhp.default_inputs import DEFAULT_DISPLACEMENT_BASIS, estimate_displacement, estimate_max_airflow
 
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
+
 CATALOGUE_DISPLACEMENT = [AirSourceHeatPump, GroundSourceHeatPump, AirSourceHeatPumpBoiler]
 
 

@@ -34,6 +34,10 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PAGE = REPO_ROOT / "docs" / "source" / "validation" / "part-load.rst"
 DATA = REPO_ROOT / "validation" / "data" / "part_load_figure"

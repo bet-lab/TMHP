@@ -8,6 +8,10 @@ import pytest
 from validation.parity import run
 from validation.parity.spec import Catalog, OperatingPoint
 
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED)
+
 
 @pytest.fixture
 def capacity_model(monkeypatch):

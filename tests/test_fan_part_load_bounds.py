@@ -15,6 +15,10 @@ from tmhp.hx_fan import (
     calc_fan_power_from_dV_fan,
 )
 
+from ._expected_warnings import STEADY_COMPRESSOR_OFF
+
+pytestmark = pytest.mark.filterwarnings(STEADY_COMPRESSOR_OFF)
+
 
 def test_single_zone_power_floor_does_not_impose_an_airflow_floor():
     params = {"fan_ref_flow_rate": 0.5, "fan_ref_power": 50, "fan_min_flow_rate": 0.075, "fan_max_flow_rate": 0.5}

@@ -21,6 +21,10 @@ from validation.parity.spec import load_all
 
 from tmhp.constants import c_w
 
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED)
+
 #: The gate, as the owner set it on 2026-11-15: A-7/W55 of the three Panasonic
 #: WH-UQ units (R410A), machines the single-stage cycle can represent. Spelled
 #: out here so that editing the data file alone cannot widen or narrow the gate.

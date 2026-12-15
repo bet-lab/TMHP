@@ -30,7 +30,17 @@ WATER_AS_RECORDED = SourceFluid("water", 0.0, rho_w, c_w, mu_w, k_w)
 from tmhp.ground_coupling import AggregateGFunctionCoupler, GroundCoupler  # noqa: E402
 
 from ._compressor_double import CompressorDouble, build  # noqa: E402
+from ._expected_warnings import (  # noqa: E402
+    DHW_DEMAND_UNMET,
+    DYNAMIC_COMPRESSOR_OFF,
+    ENVELOPE_BELOW_SET_POINT,
+    SET_POINT_AT_CRITICAL_POINT,
+)
 from ._ground_oracle import step_mean_superposition  # noqa: E402
+
+pytestmark = pytest.mark.filterwarnings(
+    DHW_DEMAND_UNMET, DYNAMIC_COMPRESSOR_OFF, ENVELOPE_BELOW_SET_POINT, SET_POINT_AT_CRITICAL_POINT
+)
 
 
 def _gshpb() -> GroundSourceHeatPumpBoiler:

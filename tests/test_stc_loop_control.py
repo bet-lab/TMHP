@@ -36,6 +36,10 @@ from tmhp.dynamic_context import (
 )
 from tmhp.subsystems import SolarThermalCollector
 
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
+
 DT = 600
 T_SUP = 12.0
 ALL = [

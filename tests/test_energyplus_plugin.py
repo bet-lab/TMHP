@@ -22,6 +22,10 @@ import pytest
 
 from tmhp import AirSourceHeatPumpBoiler
 
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED)
+
 # Keys the plugin reads back from analyze_steady (must stay unit-suffixed).
 _REQUIRED_KEYS = ("E_cmp [W]", "Q_ref_tank [W]", "cop_ref [-]", "cop_sys [-]")
 CP_WATER = 4181.0  # J/(kg·K)

@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from scripts.data.gen_timeseries_data import build_timeseries
+
+from tests._expected_warnings import ENVELOPE_BELOW_SET_POINT
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
 
 
 def test_144_points_for_24h_at_10min():

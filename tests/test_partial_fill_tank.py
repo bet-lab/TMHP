@@ -44,7 +44,10 @@ from tmhp.dynamic_context import (
     tank_mass_energy_residual,
 )
 
+from ._expected_warnings import DHW_DEMAND_UNMET
 from .invariants._checks import tank_energy_residual
+
+pytestmark = pytest.mark.filterwarnings(DHW_DEMAND_UNMET)
 
 T_SUP = 15.0
 OFF = [(0.0, 0.0)]  # heat pump never scheduled

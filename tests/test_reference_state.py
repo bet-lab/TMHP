@@ -20,6 +20,10 @@ from tmhp.gshpb_stc_ground import GSHPB_STC_ground
 from tmhp.reference_state import REFERENCE_CAPACITY_INCONSISTENT, ReferenceStateError
 from tmhp.subsystems import SolarThermalCollector
 
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
+
 GROUND = {"R_b": 0.2, "t_max_s": 3600}
 EFFICIENCIES = ("eta_v", "eta_ov", "f_loss")
 FAMILIES = {

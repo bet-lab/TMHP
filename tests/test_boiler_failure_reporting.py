@@ -42,6 +42,21 @@ from tmhp.constants import c_w, rho_w
 from tmhp.dynamic_context import unphysical_cycle_detail
 
 from ._compressor_double import CompressorDouble
+from ._expected_warnings import (
+    DYNAMIC_COMPRESSOR_OFF,
+    ENVELOPE_BELOW_SET_POINT,
+    SET_POINT_AT_CRITICAL_POINT,
+    STEADY_COMPRESSOR_OFF,
+    STEADY_DUTY_CLAMPED,
+)
+
+pytestmark = pytest.mark.filterwarnings(
+    DYNAMIC_COMPRESSOR_OFF,
+    ENVELOPE_BELOW_SET_POINT,
+    SET_POINT_AT_CRITICAL_POINT,
+    STEADY_COMPRESSOR_OFF,
+    STEADY_DUTY_CLAMPED,
+)
 
 
 def _steady(model, **kwargs) -> dict:

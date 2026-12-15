@@ -23,6 +23,10 @@ import pytest
 
 from tmhp import AirSourceHeatPump, GroundSourceHeatPump
 
+from ._expected_warnings import STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
+
+pytestmark = pytest.mark.filterwarnings(STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED)
+
 STEPS, DT = 3, 3600
 
 

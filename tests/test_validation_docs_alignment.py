@@ -23,6 +23,17 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from ._expected_warnings import (
+    ENVELOPE_BELOW_SET_POINT,
+    SET_POINT_AT_CRITICAL_POINT,
+    STEADY_COMPRESSOR_OFF,
+    STEADY_DUTY_CLAMPED,
+)
+
+pytestmark = pytest.mark.filterwarnings(
+    ENVELOPE_BELOW_SET_POINT, SET_POINT_AT_CRITICAL_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
+)
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RESULTS = REPO_ROOT / "validation" / "results"
 SUMMARY = RESULTS / "summary.csv"

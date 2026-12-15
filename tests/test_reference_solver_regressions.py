@@ -21,6 +21,9 @@ from tmhp.reference_state import (
 )
 
 from ._compressor_double import CompressorDouble, build
+from ._expected_warnings import SET_POINT_AT_CRITICAL_POINT
+
+pytestmark = pytest.mark.filterwarnings(SET_POINT_AT_CRITICAL_POINT)
 
 
 def test_disconnected_valid_energy_balances_do_not_share_a_bracket():

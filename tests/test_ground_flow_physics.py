@@ -21,6 +21,10 @@ from tmhp.pump import (
     darcy_friction_factor,
 )
 
+from ._expected_warnings import DEPRECATED_DP_COMMON
+
+pytestmark = pytest.mark.filterwarnings(DEPRECATED_DP_COMMON)
+
 
 def test_pipe_laminar_analytic_and_parallel_topology():
     # Hagen-Poiseuille: dp = 128 mu L V / (pi D^4).

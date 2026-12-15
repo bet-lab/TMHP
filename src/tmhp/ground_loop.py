@@ -128,8 +128,9 @@ def configure_ground_flow(
     hold the constant setpoint, a negative ``pump_power``, a pipe diameter that
     disagrees with ``geometry``, ``variable_UA`` without ``m_dot_ref_rated``,
     ``variable_Rb`` with a supplied ``R_b``, or (from the helpers it calls) an
-    invalid field size, pump efficiency or pump map; emits ``DeprecationWarning`` when only ``volume_flow_rated`` is given. It
-    has no other effect.
+    invalid field size, pump efficiency or pump map. Emits
+    ``DeprecationWarning`` when only ``volume_flow_rated`` is given. It has no
+    other effect.
     """
     from .borehole import precompute_borehole_resistance_from_flow
     from .constants import c_w, rho_w

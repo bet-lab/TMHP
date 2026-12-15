@@ -130,7 +130,7 @@ and the air-to-water set 8.3 % and −5.0 % (136 of 153 points evaluated).
 delivers more than 1 % less than the published duty** (``capacity_short``);
 their COP belongs to a smaller operating point and is not compared with the
 catalogue's full-load COP. Three run at the 120 rev/s speed ceiling and
-deliver 94 to 96 % of the duty: WH-WXG16 at −15 °C outdoor, at 45, 55 and
+deliver 95 to 98 % of the duty: WH-WXG16 at −15 °C outdoor, at 45, 55 and
 65 °C leaving water. All three meet the published duty with the frost and
 defrost adjustment switched off (:ref:`ashpb-frost`): the mean over frosting
 and defrost needs a larger frost-free duty than the ceiling allows. The other
@@ -153,26 +153,26 @@ where it acts.
       - Evaluated
       - What it is
     * - Air-to-water, 10 units
-      - 7.9 %
-      - −5.8 %
+      - 7.1 %
+      - +0.0 %
       - 145 / 153
-      - Low at every outdoor temperature, most at +2 °C; frost and defrost
-        adjusted at and below +2 °C
+      - Low at and below +2 °C, most at +2 °C, where frost and defrost are
+        adjusted; high at +7 °C and above, most at +16 and +25 °C
     * - Air-to-water, no injection, 6 units
-      - 7.3 %
-      - −4.4 %
+      - 7.4 %
+      - +1.5 %
       - 93 / 93
       - Rotary compressors without injection: the machines the single-stage
         cycle represents
     * - Air-to-water, injection, 4 units
-      - 9.1 %
-      - −8.5 %
+      - 6.6 %
+      - −2.5 %
       - 52 / 60
       - Scroll compressors with vapour or flash injection, which the
         single-stage cycle does not represent; reported, not corrected
     * - Air-to-air, Daikin, 5 units
-      - 12.6 %
-      - −12.1 %
+      - 10.8 %
+      - −10.2 %
       - 360 / 360
       - EN 14511; low in cooling and in heating
     * - Daikin cooling
@@ -181,21 +181,21 @@ where it acts.
       - 180 / 180
       - Low at every outdoor temperature, least at 40 °C
     * - Daikin heating
-      - 12.4 %
-      - −11.4 %
+      - 8.8 %
+      - −7.6 %
       - 180 / 180
       - Low at every outdoor temperature but −15 °C, frosting or not
     * - Daikin heating at or below −7 °C
-      - 7.9 %
-      - −5.1 %
+      - 7.2 %
+      - −3.6 %
       - 60 / 60
       - Low at −10 °C, optimistic at −15 °C
     * - Air-to-air, Fujitsu, 2 units
-      - 20.8 %
-      - **+13.4 %**
+      - 24.8 %
+      - **+17.8 %**
       - 244 / 244
       - Held: AHRI 210/240, COP boundary not stated; +4.4 % in cooling,
-        +26.2 % in heating
+        +36.9 % in heating
 
 The air-to-water headline by unit, with the compressor each catalogue
 publishes (``compressor_type``, ``injection``; :doc:`adding-a-catalogue`).
@@ -216,78 +216,78 @@ Every unit runs on the same maps:
       - R32
       - rotary
       - none
-      - 10.8 %
-      - −10.8 %
+      - 7.8 %
+      - −6.1 %
       - 15 / 15
     * - WH-MXC12J9E8
       - R32
       - rotary
       - none
-      - 7.0 %
-      - −4.6 %
+      - 5.9 %
+      - +0.6 %
       - 15 / 15
     * - WH-MXC16J9E8
       - R32
       - rotary
       - none
-      - 6.5 %
-      - +5.2 %
+      - 11.2 %
+      - +11.2 %
       - 15 / 15
     * - WH-UQ09HE8
       - R410A
       - rotary
       - none
-      - 8.8 %
-      - −8.8 %
+      - 4.8 %
+      - −3.8 %
       - 15 / 15
     * - WH-UQ12HE8
       - R410A
       - rotary
       - none
-      - 5.5 %
-      - −5.5 %
+      - 5.3 %
+      - +0.1 %
       - 15 / 15
     * - WH-UQ16HE8
       - R410A
       - rotary
       - none
-      - 5.3 %
-      - −2.0 %
+      - 9.0 %
+      - +5.9 %
       - 18 / 18
     * - WH-WXG09ME8
       - R290
       - scroll
       - vapor
-      - 11.6 %
-      - −10.7 %
+      - 10.5 %
+      - −6.4 %
       - 15 / 15
     * - WH-WXG12ME8
       - R290
       - scroll
       - vapor
-      - 7.9 %
-      - −7.9 %
+      - 5.5 %
+      - −3.2 %
       - 15 / 15
     * - WH-WXG16ME8
       - R290
       - scroll
       - vapor
-      - 5.3 %
-      - −3.4 %
+      - 5.6 %
+      - +3.1 %
       - 12 / 15
     * - Samsung EHS Mono HT Quiet R32 14 kW
       - R32
       - scroll
       - flash
-      - 11.9 %
-      - −11.9 %
+      - 3.8 %
+      - −2.6 %
       - 10 / 15
 
 No validation machine has a scroll without injection, the compressor the
 maps describe: the four scrolls of the set have vapour or flash injection,
 which the single-stage cycle does not represent, and the six others are
 rotaries. The held Fujitsu units publish a rotary compressor; their bias went
-from +33.6 % in the previous release to +13.4 % (all 244). The Daikin units
+from +33.6 % in the previous release to +17.8 % (all 244). The Daikin units
 publish a swing compressor.
 
 The biases are stated here, not corrected. **Air-to-air cooling runs low at
@@ -302,17 +302,27 @@ the rating point the three smallest Daikin units, with the highest nameplate
 EER, sit 12 to 16 % low (①). **Air-to-air heating runs low at every outdoor
 temperature but the coldest**, the frost-free ones included: with the frost
 and defrost adjustment (the EnergyPlus DX heating-coil model, its constants
-unchanged; :doc:`/models/ashp`) the bias is −19.5 % at 0 °C, −17.0 % at
-−5 °C, −11.6 % at −10 °C and +1.4 % at −15 °C outdoor, against −10.4 % and
-−11.6 % at 6 and 10 °C, where the coil does not frost. Without the adjustment
-the same rows run +5.3 %, +2.5 %, +4.6 % and +15.9 %. **Air-to-water carries
+unchanged; :doc:`/models/ashp`) the bias is −15.4 % at 0 °C, −14.1 % at
+−5 °C, −9.8 % at −10 °C and +2.6 % at −15 °C outdoor, against −4.5 % and
+−4.6 % at 6 and 10 °C, where the coil does not frost. Without the adjustment
+the same rows run +10.2 %, +5.7 %, +6.5 % and +17.1 %. **Air-to-water carries
 the same adjustment and runs lowest where it applies** (:ref:`ashpb-frost`):
-the bias is −3.7 % over the 63 points at +7 °C outdoor and above, where the
-coil does not frost, −12.0 % at +2 °C, −5.6 % at −7 °C and −4.2 % below
-−7 °C. Without the adjustment the same rows run +13.8 % at +2 °C, +12.6 % at
-−7 °C and +9.6 % below. Split by injection, the machines without it run
-−2.3 % frost-free, −11.7 % at +2 °C, −3.7 % at −7 °C and −2.2 % below, the
-injection machines −6.1 %, −12.6 %, −9.5 % and −8.6 %. The adjustment follows
+the bias is +5.6 % over the 63 points at +7 °C outdoor and above, where the
+coil does not frost, −6.7 % at +2 °C, −2.9 % at −7 °C and −2.9 % below
+−7 °C. Without the adjustment the same rows run +19.3 % at +2 °C, +15.5 % at
+−7 °C and +10.9 % below. Split by injection, the machines without it run
++7.3 % frost-free, −6.2 % at +2 °C, −0.8 % at −7 °C and −1.0 % below, the
+injection machines +3.0 %, −7.6 %, −7.0 % and −7.2 %. **The warm rows run
+high.** The frost-free figure is +2.1 % at +7 °C but +9.5 % over the 27
+points at +25 °C and +19.4 % over the three at +16 °C. Both outdoor coils
+are wet (:ref:`ashpb-wet-outdoor-coil`, :ref:`ashp-wet-outdoor-coil`), and the
+harness gives no outdoor humidity, so every row is run at the default relative
+humidity of 0.84. At +25 °C that air holds three times the water it holds at
++7 °C, and the latent heat it gives up on the coil raises the evaporating
+temperature and the COP; the catalogues do not state the humidity of these
+rows. The wet coil is what moved the headline: with the dry outdoor coil the
+air-to-water bias was −5.8 % and the Daikin heating bias −11.4 %.
+The adjustment follows
 the load on the coil (:ref:`frost at part load <ashp-frost-load>`), but these
 catalogues do not test that: every air-to-water point at or below +2 °C, and
 all but four of the air-to-air ones (at −15 °C, +0.2 to +1.2 % in COP), is
@@ -335,8 +345,8 @@ being published rather than after.
     for the five Daikin units); that is the second cause below.
 
     **① Residual hardware efficiency (about 20 points at the heating rating
-    point).** At the nominal heating rating point Daikin lands between −11 and
-    −6 % and Fujitsu at +11 to +12 %; at the cooling rating point Daikin spans
+    point).** At the nominal heating rating point Daikin lands between −5 and
+    0 % and Fujitsu at +19 to +20 %; at the cooling rating point Daikin spans
     −16 to −1 %, falling with nameplate EER, and Fujitsu +14 to +21 %. That part is real and it is
     the defaults' responsibility: the two product lines are built to different
     efficiency targets and a rule written per kilowatt cannot tell which one
@@ -361,7 +371,7 @@ being published rather than after.
     **③ Maximum-capacity tables, heating half.** Fujitsu's heating grid is
     published at maximum capacity, with the compressor pinned at full speed
     where its efficiency is worst. The harness asks for that same duty and the
-    model meets it well below its speed ceiling (median 71 and 74 rev/s of
+    model meets it well below its speed ceiling (median 67 and 68 rev/s of
     120). Different operating point; the comparison flatters the model.
 
     Only ① is a property of the defaults. ② is a stated model boundary and ③ is
@@ -479,12 +489,12 @@ library's *default* displacement rather than of a specification input.
 pair-application range is entirely R-32. Without the Fujitsu R-410A units that
 panel would say nothing about whether the physics carries across working
 fluids. It is worth being explicit that the offset above is *not* a refrigerant
-effect: the three R-410A air-to-water units sit at 5.3 to 8.8 % MAPE, within
-the 5.3 to 11.9 % spread of the air-to-water set.
+effect: the three R-410A air-to-water units sit at 4.8 to 9.0 % MAPE, within
+the 3.8 to 11.2 % spread of the air-to-water set.
 
 **The one air-to-water outlier turns out to be the same story.** The 16 kW R32
-unit runs +5.2 % optimistic where the set runs −5.8 % (its 9 and 12 kW
-siblings −10.8 and −4.6 %). Neither of its published inputs explains it:
+unit runs +11.2 % optimistic where the set runs +0.0 % (its 9 and 12 kW
+siblings −6.1 and +0.6 %). Neither of its published inputs explains it:
 substituting its 12 kW sibling's rated air flow moves the bias by 2.1 points,
 and replacing its published displacement with the library default by
 1.5 points (all 15 points evaluated in each run).
@@ -764,11 +774,11 @@ if the probe returns a lower duty than the ordinary solve within the same
 tolerance, the probe records the duty from the ordinary solve. A larger drop
 or a failed probe leaves the estimate missing.
 
-Among scored air-to-water points, COP MAPE and bias were 7.9 % and −6.6 %
-without discharge control (124 points), 8.2 % and −5.7 % with reduced
-superheat (5 points), and 8.2 % and +0.4 % with wet suction (16 points).
-All 360 scored air-to-air points ran without discharge control (12.6 % MAPE
-and −12.1 % bias).
+Among scored air-to-water points, COP MAPE and bias were 7.0 % and −0.2 %
+without discharge control (127 points), 5.6 % and −5.6 % with reduced
+superheat (3 points), and 8.0 % and +2.9 % with wet suction (15 points).
+All 360 scored air-to-air points ran without discharge control (10.8 % MAPE
+and −10.2 % bias).
 Scored adopted points with a missing control flag, or with control active
 and missing suction quality, are counted in the ``unknown`` stratum.
 
@@ -917,12 +927,16 @@ zero: here it moves the model away from the catalogue (mean absolute error
 16.2 % dry, 20.2 % wet). The published ratio is not reproduced: it lies
 between 0.58 and 0.74 on 138 of the 144 rows and hardly follows the room
 state, where the model's does (*r* = 0.31, mean absolute difference 0.133),
-and 21 rows publish a ratio lower than a straight coil line can give at their
-room state.
+and 18 rows publish a ratio a straight coil line cannot give at their room
+state: 10 lie below its lowest ratio and 8 inside the step it takes at the
+triple point, below which the water leaves as frost with the latent heat of
+sublimation.
 
-The wet coil is an option of the model, not the basis of this page: every
-other figure here, and the parity results (the per-unit files and
-``summary.csv`` under ``validation/results/``), are the dry coil's. The
+The wet indoor coil is an option of the model, not the basis of this page:
+every other figure here, and the parity results (the per-unit files and
+``summary.csv`` under ``validation/results/``), are the dry indoor coil's.
+(The outdoor coil in heating is wet by default since #279, and the parity
+results carry it.) The
 wet-coil study keeps its own results in
 ``validation/results/wet_coil_shr_once/``.
 

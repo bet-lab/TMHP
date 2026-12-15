@@ -221,12 +221,14 @@ def test_readme_quotes_the_stated_biases(points: pd.DataFrame) -> None:
     plus_two = _stats(ashpb[ashpb.t_source_C == 2.0])[1]
     minus_seven = _stats(ashpb[ashpb.t_source_C == -7.0])[1]
     below = _stats(ashpb[ashpb.t_source_C < -7.0])[1]
-    assert f"it runs low at +7 °C outdoor and above ({_signed(frost_free)} %)" in text
+    # Since the wet outdoor coil (#279) the frost-free rows run high: the harness gives no outdoor humidity, and
+    # the default relative humidity of 0.84 puts a large latent load on the coil in warm air.
+    assert f"it runs high at +7 °C outdoor and above ({_signed(frost_free)} %;" in text
     assert (
-        f"lower where the adjustment applies ({round(plus_two):+d} % at +2 °C, "
+        f"low where the adjustment applies ({round(plus_two):+d} % at +2 °C, "
         f"{round(minus_seven):+d} % at -7 °C, {round(below):+d} % below;"
     ) in text
-    assert max(plus_two, minus_seven, below) < frost_free < 0.0
+    assert max(plus_two, minus_seven, below) < 0.0 < frost_free
     for injected, words in ((False, "six rotaries without injection"), (True, "four injection scrolls")):
         rows = ashpb[_injected(ashpb) == injected]
         mape, bias, evaluated, attempted = _stats(rows)
@@ -269,8 +271,7 @@ def test_index_prose_figures_match_the_harness(points: pd.DataFrame) -> None:
     assert f"R-410A air-to-water units sit at {min(r410a):.1f} to {max(r410a):.1f} % MAPE" in text
     spread = [m for m, *_ in per_unit.values()]
     assert f"within the {min(spread):.1f} to {max(spread):.1f} % spread" in text
-    # "within": the R-410A units are not above the set's spread, so the offset is not a refrigerant effect. On the
-    # maps of ossorio-r290-2026-11-30 the lowest MAPE of the set is an R-410A unit's (WH-UQ16HE8).
+    # "within": the R-410A units are not above the set's spread, so the offset is not a refrigerant effect.
     assert min(spread) <= min(r410a) and max(r410a) < max(spread), (r410a, spread)
 
 
@@ -780,7 +781,7 @@ def test_defaults_airflow_table_matches_the_constructors() -> None:
 def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.DataFrame) -> None:
     """The gate table and the reported injection points are the committed results, row for row.
 
-    Every gate point is scored now; one is just outside the tolerance. The solved points are re-solved to
+    Every gate point is scored now, and all three are inside the tolerance. The solved points are re-solved to
     check that each delivers the duty below the ceiling and lies inside the data of the maps.
     """
     from validation.gate.evaluate import catalogue_point, load_gate
@@ -821,9 +822,9 @@ def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.
             f"{100 * difference:+.1f} %".replace("-", "−"),
             f"pressure ratio {row.pr_cmp:.1f}, {row.rps:.0f} rev/s, overall efficiency {row.eta_ov:.3f}",
         ], (catalog.name, cells)
-    assert len(within) == 2 and outside == ["WH-UQ09HE8"]
-    assert "two of the three points are within it and the third is just outside it" in flat
-    assert "WH-UQ09HE8 lies just past the tolerance" in flat
+    assert len(within) == 3 and outside == []
+    assert "With the present defaults all three points are within it" in flat
+    assert "WH-UQ09HE8 is the closest to the tolerance, and the gate is met as it is written" in flat
     assert "All three deliver the published duty below the 120 rev/s ceiling" in flat
     assert "``efficiency_extrapolated`` is false at each" in flat
     top_pr, top_t = max(MAP_DOMAIN["hull_PR_Te"])
@@ -1215,7 +1216,7 @@ def test_defaults_limits_quote_the_archive_and_the_library(summary: pd.DataFrame
     flat = re.sub(r"\s+", " ", _defaults_section("Limits"))
     for heading in (
         "**One R290 scroll for every machine.**",
-        "**Uncalibrated, the defaults run low.**",
+        "**Uncalibrated, the defaults run low against the air-to-air catalogues.**",
         "**Over-compression at a low pressure ratio.**",
         f"**Outside {DOMAIN.rps_range[0]:g}–{DOMAIN.rps_range[1]:g} rev/s the maps are extrapolated.**",
         "**The volumetric map passes one**",
@@ -1510,9 +1511,11 @@ def test_defaults_frost_paragraph_is_what_the_models_return() -> None:
     flags = _defaults_outside_band(without)
     above_a = _defaults_count(flags.A > 0)
     passing = int((flags == 0).all(axis=1).sum())
-    assert above_a[1] == 0 and passing + above_a[0] == 30
+    # A run that fails fails at point A (one medium-temperature run also at B), never below the p10.
+    assert passing + above_a[0] + above_a[1] == 30 and not (flags < 0).to_numpy().any()
     assert (
-        f"{_NUMBER_WORDS[above_a[0]]} of the 15 low-temperature runs are above the 90th percentile at point A" in flat
+        f"{_NUMBER_WORDS[above_a[0]]} of the 15 low-temperature runs and {_NUMBER_WORDS[above_a[1]]} of the 15 "
+        "medium-temperature runs are above the 90th percentile at point A" in flat
     )
     assert f"the other {passing} runs pass" in flat
     medians = (without.D / without.A).groupby(level="application").median()

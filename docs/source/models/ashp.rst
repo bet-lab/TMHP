@@ -1329,28 +1329,28 @@ first reading and 7 % under the second.
      - 6 K
    * - Denver, CO (5B, cool and dry)
      - 5,509 (117)
-     - 4.02 / 4.07
+     - 4.09 / 4.13
      - +1.4 % / +2.0 %
      - +0.2 % / +0.3 %
      - −0.7 % / −1.0 %
    * - Helena, MT (6B, cold and dry)
      - 6,624 (459)
-     - 3.80 / 3.86
+     - 3.86 / 3.91
      - +0.5 % / +1.0 %
      - +0.1 % / +0.5 %
      - −0.9 % / −1.2 %
    * - Fairbanks, AK (8, subarctic)
      - 7,441 (2,926)
-     - 2.79 / 2.89
-     - +1.4 % / +4.2 %
+     - 2.82 / 2.91
+     - +1.5 % / +4.2 %
      - +0.6 % / +2.0 %
-     - −2.2 % / −2.1 %
+     - −2.2 % / −2.0 %
 
 Within a site and a reading, a band of 0 or 6 K moves a season's electricity
 by −2.2 to +2.0 % against the default, and dropping the band (the fixed losses
 in any air below 5 °C, with this model's load term and transition) by 0.5 to
-4.2 %. The reading of the weather file's humidity moves it by as much: 1.2 %
-(Denver), 1.4 % (Helena) and 3.6 % (Fairbanks) at the default band.
+4.2 %. The reading of the weather file's humidity moves it by as much: 0.9 %
+(Denver), 1.1 % (Helena) and 3.2 % (Fairbanks) at the default band.
 
 What the literature says about it. No measurement of capacity or COP against
 the excess of the frost point over a known coil temperature was found, so 3 K

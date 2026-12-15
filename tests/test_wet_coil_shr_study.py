@@ -610,6 +610,18 @@ def test_docs_prose_quotes_the_study(committed, held):
     assert fewer + equal + numbers["rows_wet_draws_more_than_dry"] == len(both)
     held_numbers = study.headline(held)
     held_low = held[held.shr_catalog < 0.75]
+    # A row without a coil temperature lies below the coil line's lowest ratio or inside its step at 0.01 degC.
+    from tmhp.defrost import humidity_ratio
+
+    unreached = held[held.T_adp_catalog_C.isna() & (held.shr_catalog < 1.0)]
+    colder = [x / 50.0 for x in range(-1500, 0)]  # -30 to -0.02 degC: the branch below the step
+    lowest = [
+        min(study.coil_line_shr(r.t_sink_C, humidity_ratio(r.t_sink_C, r.rh_room), t) for t in colder)
+        for r in unreached.itertuples()
+    ]
+    below_minimum = int((unreached.shr_catalog.to_numpy() < lowest).sum())
+    inside_step = len(unreached) - below_minimum
+    assert below_minimum and inside_step
     gain = bands.cop_bias_pct_wet - bands.cop_bias_pct_dry
     low_band = bands.loc["0.95 and above"]
     assert -17.5 < low_band.cop_bias_pct_dry < low_band.cop_bias_pct_wet < -15.0  # "15 to 17 % low with either coil"
@@ -663,7 +675,8 @@ def test_docs_prose_quotes_the_study(committed, held):
         f"the {len(held)} rows",
         f"(*r* = {held_numbers['shr_correlation']:.2f}, mean absolute difference "
         f"{held_numbers['shr_abs_error_mean']:.3f}), and {held_numbers['rows_published_ratio_below_coil_line_minimum']} "
-        f"rows publish a ratio lower than a straight coil line can give",
+        f"rows publish a ratio a straight coil line cannot give at their room state: {below_minimum} lie below its "
+        f"lowest ratio and {inside_step} inside the step it takes at the triple point",
         f"(mean absolute error {held_numbers['cop_MAPE_pct_dry']:.1f} % dry, {held_numbers['cop_MAPE_pct_wet']:.1f} % wet)",
     ):
         assert sentence in flat, f"index.rst lacks {sentence!r}"

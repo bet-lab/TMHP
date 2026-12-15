@@ -14,6 +14,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Protocol
 
+from ._capacity_binding import BINDING_CONDENSING
 from .constants import c_w, rho_w
 
 if TYPE_CHECKING:
@@ -1763,9 +1764,6 @@ def _resolve_duty_limited(
     its own rates: the row's heat on the limit is the smaller of what its
     cycle delivers and what its events took.
     """
-    # The name a cycle gives the limit this duty line is (imported here: that module imports this one).
-    from .compressor_envelope import BINDING_CONDENSING as this_limit
-
     floor = min_duty()
     if floor is None or not (math.isfinite(floor) and 0.0 <= floor < Q_request):
         return None
@@ -1792,7 +1790,9 @@ def _resolve_duty_limited(
         three cycles that qualify the stretch.
         """
         binding = cycle.get("capacity_binding")
-        return abs(delivered_tank_heat(cycle) - q) <= DUTY_MATCH_RTOL * q and (not binding or binding == this_limit)
+        return abs(delivered_tank_heat(cycle) - q) <= DUTY_MATCH_RTOL * q and (
+            not binding or binding == BINDING_CONDENSING
+        )
 
     provisional = simulate_thermostat_step(Q_on=Q_request, **on_limit)
     if provisional.T_on_mean_C is None:

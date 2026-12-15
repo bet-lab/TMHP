@@ -2209,6 +2209,11 @@ def _condensing_limit_binds(model: Any, result: Mapping[str, Any], solve_again: 
     condensing limit, the same request is solved once more without that limit:
     a ceiling that then rises (or disappears) was set by it. ``solve_again``
     repeats the solve; it runs silently.
+
+    A repeat solve that fails numerically (``ValueError`` from CoolProp or a
+    root finder, ``RuntimeError`` from a root finder out of iterations,
+    ``ArithmeticError``) answers ``False``; any other exception is a code
+    error and propagates (#283). ``model.T_cond_max`` is restored either way.
     """
     if not (
         getattr(model, "_condensing_rejected", False)
@@ -2224,7 +2229,7 @@ def _condensing_limit_binds(model: Any, result: Mapping[str, Any], solve_again: 
         with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
             warnings.simplefilter("ignore")
             free = solve_again()
-    except Exception:
+    except (ValueError, RuntimeError, ArithmeticError):
         return False
     finally:
         model.T_cond_max = limit

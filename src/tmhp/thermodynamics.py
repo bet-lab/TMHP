@@ -164,6 +164,8 @@ def calc_refrigerant_exergy(
     - Exergy equation: x = (h − h0) − T0·(s − s0)  [J/kg]
     - Exergy flow: X = ṁ · x  [W]
     - Rows with NaN enthalpy/entropy propagate NaN naturally.
+    - A dead state CoolProp cannot evaluate (``ValueError``) gives NaN
+      exergy for the rows at that T0; any other exception propagates (#283).
     """
     import numpy as np
     import pandas as pd
@@ -185,7 +187,7 @@ def calc_refrigerant_exergy(
             # One flash on the state kept between calls (the values of
             # ``CP.PropsSI``, without building an equation of state per call).
             h0_map[t0], s0_map[t0] = _props("HS", "T", float(t0), "P", P0, ref)
-        except Exception:
+        except ValueError:
             h0_map[t0] = np.nan
             s0_map[t0] = np.nan
 

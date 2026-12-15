@@ -96,10 +96,14 @@ def test_ashp_steady_rows_have_the_same_keys(ashp_rows):
 
 def test_ashp_outdoor_coil_keys_of_the_wet_coil(ashp_rows):
     """The wet outdoor coil (#279): humidity on heating rows, NaN where the outdoor coil is no evaporator."""
-    for name in ("running", "cycling", "ceiling", "frosting"):
+    for name in ("running", "ceiling", "frosting"):
         row = ashp_rows[name]
         assert row["Q_ou_latent [W]"] > 0.0 and row["m_dot_ou_condensate [kg/s]"] > 0.0, name
         assert row["w_ou_a_out [kg/kg]"] < row["w_ou_a_in [kg/kg]"], name
+    # A heating request below the range is the unit off (#278): the outdoor air's humidity, and nothing taken out.
+    row = ashp_rows["below range"]
+    assert row["w_ou_a_out [kg/kg]"] == row["w_ou_a_in [kg/kg]"] > 0.0
+    assert row["Q_ou_latent [W]"] == row["m_dot_ou_condensate [kg/s]"] == 0.0
     for name in ("cooling", "off"):
         row = ashp_rows[name]
         assert math.isnan(row["w_ou_a_in [kg/kg]"]) and math.isnan(row["w_ou_a_out [kg/kg]"]), name

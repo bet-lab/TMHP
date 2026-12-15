@@ -2727,6 +2727,21 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             "analyze_dynamic(), or carry the borehole pulse vector in state."
         )
 
+    def _reset_run_state(self) -> None:
+        """Hook: restore the per-run state a scenario subclass keeps on the model.
+
+        Called once at the very start of every :meth:`analyze_dynamic`, before
+        its arguments are validated, so a run that is rejected has still left
+        the model in its start-of-run state.  ``analyze_dynamic`` is the only
+        way to run a ground-source model (:meth:`step` is refused), so this is
+        the single place a run's start is defined for the scenario classes.
+        The base class has no per-run state of its own to restore here:
+        ``analyze_dynamic`` resets the borehole and coupler state itself.
+        A subclass extends it, calling ``super()`` first, to restore what it
+        carries between steps (a battery's state of charge, the collector
+        controller flags); it must not read the model's earlier results.
+        """
+
     @dynamic_notice
     def analyze_dynamic(
         self,
@@ -2742,6 +2757,48 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         result_save_csv_path=None,
         T_sur_schedule=None,
     ) -> pd.DataFrame:
+        """Run a time-stepping dynamic simulation, one table row per step.
+
+        The model's state at the start of a run is its start-of-run state, not
+        what an earlier run left: the scenario hook :meth:`_reset_run_state`
+        runs first, then the borehole temperatures, the ground coupler's pulse
+        history and the tank are restored.  Running the same model twice with
+        the same arguments therefore gives the same table.
+
+        Parameters
+        ----------
+        simulation_period_sec, dt_s : float
+            Run length and step [s].
+        T_tank_w_init_C : float
+            Initial tank temperature [°C].
+        dhw_usage_schedule : array-like
+            DHW volumetric flow per step [m³/s]; one value per step.
+        T0_schedule : array-like
+            Outdoor temperature per step [°C]; one value per step.
+        I_DN_schedule, I_dH_schedule, T_sup_w_schedule, T_sur_schedule : array-like | None
+            Optional per-step irradiance [W/m²], mains temperature [°C] and
+            surroundings temperature [°C]; the defaults are zero irradiance
+            and the model's own mains and surroundings temperatures.
+        tank_level_init : float
+            Initial tank water fraction [-]; at least ``TANK_LEVEL_MIN`` when
+            the tank level varies.
+        result_save_csv_path : str | None
+            If given, the table is also written there as CSV.
+
+        Returns
+        -------
+        pandas.DataFrame
+            One row per step.
+
+        Raises
+        ------
+        ValueError
+            Invalid arguments (``validate_dynamic``), a schedule whose length
+            is not the number of steps, or a variable-level tank started
+            below ``TANK_LEVEL_MIN``.  The run-state hook has already run when
+            this is raised.
+        """
+        self._reset_run_state()
         validate_dynamic(locals())
 
         time = np.arange(0, simulation_period_sec, dt_s)

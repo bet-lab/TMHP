@@ -38,12 +38,12 @@ from __future__ import annotations
 from typing import Any
 
 from . import calc_util as cu
-from ._run_reset import GroundSourceHeatPumpBoilerRun
 from ._stc_scenarios import STCScenario
+from .ground_source_heat_pump_boiler import GroundSourceHeatPumpBoiler
 from .subsystems import SolarThermalCollector, stc_result_columns
 
 
-class GSHPB_STC_ground(STCScenario, GroundSourceHeatPumpBoilerRun):
+class GSHPB_STC_ground(STCScenario, GroundSourceHeatPumpBoiler):
     """GSHPB + SolarThermalCollector in *ground-loop* (borehole) placement.
 
     ``E_tot [W]`` is the whole electric draw: compressor + source-loop pump +

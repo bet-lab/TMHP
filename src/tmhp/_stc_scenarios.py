@@ -171,8 +171,9 @@ class STCScenario:
         """Start a run with an empty controller state.
 
         Called by hosts that keep the subsystem state for a run themselves
-        (``GroundSourceHeatPumpBoilerRun.analyze_dynamic``); a ``step()``-driven
-        host hands the state in through its ``DynamicState`` instead.
+        (``GroundSourceHeatPumpBoiler.analyze_dynamic``, which runs the hook
+        first); a ``step()``-driven air-source host hands the state in through
+        its ``DynamicState`` instead and has no such hook.
         """
         parent = getattr(super(), "_reset_run_state", None)
         if parent is not None:

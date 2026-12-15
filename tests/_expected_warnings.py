@@ -15,9 +15,7 @@ from __future__ import annotations
 _LIMIT = "tmhp.operating_limits.OperatingLimitWarning"
 
 #: ``<Model>: T_tank_w_upper_bound=65 °C is above the tank temperature the compressor envelope of R32 allows ...``
-ENVELOPE_BELOW_SET_POINT = (
-    f"ignore:.*T_tank_w_upper_bound=.* is above the tank temperature the compressor envelope:{_LIMIT}"
-)
+ENVELOPE_BELOW_SET_POINT = f"ignore:.*T_tank_w_upper_bound=.* is above the tank temperature the compressor envelope of .* allows at the nameplate duty:{_LIMIT}"
 #: ``<Model>: reaching T_tank_w_upper_bound=65 °C at hp_capacity needs a condensing temperature ... critical temperature``
 SET_POINT_AT_CRITICAL_POINT = (
     f"ignore:.*reaching T_tank_w_upper_bound=.* needs a condensing temperature.*critical temperature:{_LIMIT}"
@@ -27,9 +25,13 @@ STEADY_COMPRESSOR_OFF = f"ignore:.*analyze_steady.*the compressor does not run a
 #: ``<Model>.analyze_steady(...): the heat pump delivers 3840 W of the 6400 W requested ...``
 STEADY_DUTY_CLAMPED = f"ignore:.*analyze_steady.*the heat pump delivers .* W of .*requested:{_LIMIT}"
 #: ``<Model>.analyze_dynamic: the compressor was called but did not run on 3 of 4 steps ...``
-DYNAMIC_COMPRESSOR_OFF = f"ignore:.*analyze_dynamic.*the compressor was called but did not run on:{_LIMIT}"
+DYNAMIC_COMPRESSOR_OFF = (
+    rf"ignore:\w+\.analyze_dynamic\x3a the compressor was called but did not run on [^;]*\. (Tank|Unmet):{_LIMIT}"
+)
 #: ``<Model>.analyze_dynamic: it ran below the requested duty on 2 of 48 steps ...``
-DYNAMIC_BELOW_DUTY = f"ignore:.*analyze_dynamic.*it ran below the requested duty on:{_LIMIT}"
+DYNAMIC_BELOW_DUTY = (
+    rf"ignore:\w+\.analyze_dynamic\x3a it ran below the requested duty on [^;]*\. (Tank|Unmet):{_LIMIT}"
+)
 #: ``<Model>: hot-water demand was not fully met on 1 of 4 draw steps ...``
 DHW_DEMAND_UNMET = "ignore:.*hot-water demand was not fully met on:tmhp.dhw.DHWUnmetWarning"
 #: ``UA_cond/UA_evap (including *_design) are deprecated cycle-role inputs ...``

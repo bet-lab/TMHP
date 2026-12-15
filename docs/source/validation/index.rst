@@ -495,9 +495,9 @@ the 3.8 to 11.2 % spread of the air-to-water set.
 **The one air-to-water outlier turns out to be the same story.** The 16 kW R32
 unit runs +11.2 % optimistic where the set runs +0.0 % (its 9 and 12 kW
 siblings −6.1 and +0.6 %). Neither of its published inputs explains it:
-substituting its 12 kW sibling's rated air flow moves the bias by 2.1 points,
+substituting its 12 kW sibling's rated air flow moves the bias by 1.3 points,
 and replacing its published displacement with the library default by
-1.5 points (all 15 points evaluated in each run).
+1.7 points (all 15 points evaluated in each run).
 What explains it is the catalogue itself. At every one of the fifteen
 conditions, the 16 kW machine's *published* COP is 8 to 22 % below the 9 kW
 machine's from the same product line:

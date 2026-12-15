@@ -4,13 +4,15 @@ A ground-source boiler model is run through ``analyze_dynamic`` only: its
 borehole response is history-dependent, so the point-state ``step()`` kernel
 the air-source boilers offer is refused.  The per-run state a scenario carries
 between steps (battery state of charge, collector controller flags, the solar
-heat handed to the ground, the source-fluid temperature the first cycle reads)
-is therefore restored on that one path.  These tests pin both facts:
+heat handed to the ground) and the model's source-fluid temperature are
+therefore restored on that one path, before its arguments are validated.
+These tests pin both facts:
 
 * every ground-source scenario class refuses ``step()``, so there is no second
   entry point that could start a run from the previous run's state;
 * state left behind by an earlier run (here: scribbled by hand, the worst case)
-  does not change the next run.
+  does not change the next run, and a run refused for its arguments has still
+  restored the source-fluid temperature.
 """
 
 from __future__ import annotations
@@ -103,3 +105,51 @@ def test_state_left_behind_by_an_earlier_run_does_not_change_the_next(name):
     model = build(name)
     scribble(model)
     assert_same_frame(reference, run(model))
+
+
+@pytest.mark.parametrize("name", ["GSHPB", *SCENARIO_NAMES])
+def test_a_rejected_run_has_still_restored_the_source_temperature(name):
+    """The hook runs before validation: a run refused for its arguments leaves ``T_bhe_f_out_K`` at the ground."""
+    model = build(name)
+    model.T_bhe_f_out_K = 330.0
+    with pytest.raises(ValueError):
+        model.analyze_dynamic(2 * DT, DT, T_tank_w_init_C=55.0, dhw_usage_schedule=np.zeros(2), T0_schedule="cold")
+    assert model.T_bhe_f_out_K == model.Ts_K
+
+
+def noon_collector(name: str):
+    """A collector scenario whose run starts at noon on 21 June, heat pump off, one 600 s step."""
+    cls = getattr(tmhp, name)
+    stc = SolarThermalCollector(A_stc=4.0, start_time="2026-06-21 12:00", preheat_start_hour=0.0, preheat_end_hour=24.0)
+    ground = GROUND | dict(dt_s=600.0, t_max_s=12 * 3600.0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return cls(stc=stc, hp_on_schedule=[(0.0, 0.0)], **ground)
+
+
+def noon_step(model) -> pd.DataFrame:
+    """One 600 s step: tank at 55 °C, 28 °C outdoors, 525 W/m2 direct-normal and 110 W/m2 diffuse."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return model.analyze_dynamic(
+            600.0,
+            600.0,
+            T_tank_w_init_C=55.0,
+            dhw_usage_schedule=np.zeros(1),
+            T0_schedule=np.full(1, 28.0),
+            I_DN_schedule=np.full(1, 525.0),
+            I_dH_schedule=np.full(1, 110.0),
+            T_sup_w_schedule=np.full(1, 12.0),
+            T_sur_schedule=np.full(1, 20.0),
+        )
+
+
+@pytest.mark.parametrize("name", ["GSHPB_STC_tank", "GSHPB_STC_ground", "GSHPB_STC_routed"])
+def test_a_collector_locked_out_by_an_earlier_run_starts_the_next_unlocked(name):
+    """Below the lock-out release a lock-out holds only if the previous step had one: a new run must not inherit it."""
+    reference = noon_step(noon_collector(name))
+    assert reference["stc_active [-]"].iloc[0], "the collector must pump in this step for the test to bite"
+    assert not reference["stc_stagnation_lockout [-]"].iloc[0]
+    model = noon_collector(name)
+    model._subsystem_state_in = {"stc": {"pump_on": False, "limit_hold": False, "lockout": True}}
+    assert_same_frame(reference, noon_step(model))

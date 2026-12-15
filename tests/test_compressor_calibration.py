@@ -101,7 +101,7 @@ def test_level_of_eta_ov_is_recovered_and_the_rest_reported_unidentified() -> No
 def test_discharge_temperature_identifies_the_heat_loss_share() -> None:
     truth = CompressorMapScale(k_ov=0.85, k_f=1.5)
     cal = calibrate_compressor(make_model, catalogue(truth, T_dis=True), columns=COLUMNS, stages=stages("L0", "L1"))
-    assert cal.adopted_stage == "L1"
+    assert cal.adopted_stage == "L1", cal.stages
     assert cal.scale.k_ov == pytest.approx(0.85, rel=1e-3)
     assert cal.scale.k_f == pytest.approx(1.5, rel=1e-3)
     assert cal.factors["k_f"].status == "adopted"

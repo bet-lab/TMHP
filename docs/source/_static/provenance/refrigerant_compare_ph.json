@@ -15,7 +15,7 @@
   "docs/source/_static/refrigerant_compare_ph.svg"
  ],
  "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "e7b540b8fa82b81e945ed5c6d3fc34de5e5fabe6",
+ "git_head": "26a805690b968ae75d191614efeea79cd7d5d963",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -25,36 +25,36 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "2122d4814772ae09e81a40f83fbe01bcb9cdb45b",
- "validation_parity_tree": "1018184edb56360bb48c2b06daf283ae5a7c5b65",
+ "src_tmhp_tree": "2800e5a0296168bf8c4de6a87aee690a42040c37",
+ "validation_parity_tree": "ebb3ecd0c3d1ef5ab26a905003f4cfb42cffe551",
  "python": "3.11.15",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2026-11-29T23:30:12+00:00",
+ "run_at": "2026-12-15T09:01:22+00:00",
  "data": {
   "R32": {
-   "cop_sys [-]": 2.783952847876191,
-   "E_cmp [W]": 2784.3595190805986,
-   "Q_ref_tank [W]": 7999.999999999998,
-   "T_ref_evap_sat [°C]": 1.9662184294816143,
+   "cop_sys [-]": 2.866379601663563,
+   "E_cmp [W]": 2732.728968749822,
+   "Q_ref_tank [W]": 7999.999999999999,
+   "T_ref_evap_sat [°C]": 2.760955256360205,
    "T_ref_cond_sat_v [°C]": 58.73809112941137,
-   "T_ref_cmp_out [°C]": 123.92408361982848
+   "T_ref_cmp_out [°C]": 121.38325493096772
   },
   "R290": {
-   "cop_sys [-]": 2.871244367028776,
-   "E_cmp [W]": 2703.0586066280193,
-   "Q_ref_tank [W]": 8000.0,
-   "T_ref_evap_sat [°C]": 1.8167195138724423,
+   "cop_sys [-]": 2.954340855266631,
+   "E_cmp [W]": 2653.4559781524435,
+   "Q_ref_tank [W]": 7999.999999999999,
+   "T_ref_evap_sat [°C]": 2.6679238715627775,
    "T_ref_cond_sat_v [°C]": 58.73809112941137,
-   "T_ref_cmp_out [°C]": 78.97647333978341
+   "T_ref_cmp_out [°C]": 77.71102450671981
   },
   "R134a": {
-   "cop_sys [-]": 2.844190468806657,
-   "E_cmp [W]": 2721.654342480159,
-   "Q_ref_tank [W]": 8000.000000000001,
-   "T_ref_evap_sat [°C]": 1.9330633232865466,
+   "cop_sys [-]": 2.932727881574776,
+   "E_cmp [W]": 2668.4174437806464,
+   "Q_ref_tank [W]": 7999.999999999998,
+   "T_ref_evap_sat [°C]": 2.740365390150771,
    "T_ref_cond_sat_v [°C]": 58.73809112941137,
-   "T_ref_cmp_out [°C]": 80.39384361316604
+   "T_ref_cmp_out [°C]": 79.0096318384837
   }
  }
 }

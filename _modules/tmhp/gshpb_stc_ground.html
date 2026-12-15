@@ -212,14 +212,14 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="38"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 </span><span data-line="39">
 </span><span data-line="40"><span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">calc_util</span> <span class="k">as</span> <span class="n">cu</span>
-</span><span data-line="41"><span class="kn">from</span><span class="w"> </span><span class="nn">._run_reset</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoilerRun</span>
-</span><span data-line="42"><span class="kn">from</span><span class="w"> </span><span class="nn">._stc_scenarios</span><span class="w"> </span><span class="kn">import</span> <span class="n">STCScenario</span>
+</span><span data-line="41"><span class="kn">from</span><span class="w"> </span><span class="nn">._stc_scenarios</span><span class="w"> </span><span class="kn">import</span> <span class="n">STCScenario</span>
+</span><span data-line="42"><span class="kn">from</span><span class="w"> </span><span class="nn">.ground_source_heat_pump_boiler</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoiler</span>
 </span><span data-line="43"><span class="kn">from</span><span class="w"> </span><span class="nn">.subsystems</span><span class="w"> </span><span class="kn">import</span> <span class="n">SolarThermalCollector</span><span class="p">,</span> <span class="n">stc_result_columns</span>
 </span><span data-line="44">
 </span><span data-line="45">
 <div class="viewcode-block" id="GSHPB_STC_ground">
 <a class="viewcode-back" href="../../models/gshpb.html#tmhp.GSHPB_STC_ground">[docs]</a>
-</span><span data-line="46"><span class="k">class</span><span class="w"> </span><span class="nc">GSHPB_STC_ground</span><span class="p">(</span><span class="n">STCScenario</span><span class="p">,</span> <span class="n">GroundSourceHeatPumpBoilerRun</span><span class="p">):</span>
+</span><span data-line="46"><span class="k">class</span><span class="w"> </span><span class="nc">GSHPB_STC_ground</span><span class="p">(</span><span class="n">STCScenario</span><span class="p">,</span> <span class="n">GroundSourceHeatPumpBoiler</span><span class="p">):</span>
 </span><span data-line="47"><span class="w">    </span><span class="sd">&quot;&quot;&quot;GSHPB + SolarThermalCollector in *ground-loop* (borehole) placement.</span>
 </span><span data-line="48">
 </span><span data-line="49"><span class="sd">    ``E_tot [W]`` is the whole electric draw: compressor + source-loop pump +</span>

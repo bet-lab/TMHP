@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Per-step state, energy / exergy helpers, and the stdout summary tables emitted at the end of a dynamic run. Per-step dynamic context: Shared dynamic simulation context and control helpers. Provides..." />
 
-    <meta property="article:modified_time" content="2026-12-01T08:24:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-15T03:29:26+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -3237,6 +3237,9 @@ entropy <code class="docutils literal notranslate"><span class="pre">s_ref_*</sp
 <li><p>Exergy equation: x = (h − h0) − T0·(s − s0)  [J/kg]</p></li>
 <li><p>Exergy flow: X = ṁ · x  [W]</p></li>
 <li><p>Rows with NaN enthalpy/entropy propagate NaN naturally.</p></li>
+<li><p>A dead state that fails numerically (CoolProp’s <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>, or a
+<code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> or <code class="docutils literal notranslate"><span class="pre">ArithmeticError</span></code>) gives NaN exergy for the rows
+at that T0; any other exception propagates (#283).</p></li>
 </ul>
 </dd></dl>
 
@@ -5410,7 +5413,7 @@ was called but did not run, or ran below the request.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 01, 2026
+  Last updated Dec 15, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

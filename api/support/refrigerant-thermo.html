@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="CoolProp-backed state-point helpers, cycle-level analysis (compression ratio, COP), compressor operating-envelope guards, COP correlations, and the compressor maps with their scale factors and cata..." />
 
-    <meta property="article:modified_time" content="2026-12-01T23:24:32+00:00" />
+    <meta property="article:modified_time" content="2026-12-15T03:29:26+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -655,6 +655,14 @@ that should be 0.</p></li>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>] | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span></p>
 </dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>Exception</strong> – Any exception from <code class="docutils literal notranslate"><span class="pre">simulator_func</span></code>, a constraint or SciPy that
+    is not a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>, <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> or <code class="docutils literal notranslate"><span class="pre">ArithmeticError</span></code>
+    (<code class="docutils literal notranslate"><span class="pre">KeyError</span></code>, <code class="docutils literal notranslate"><span class="pre">TypeError</span></code>, <code class="docutils literal notranslate"><span class="pre">AttributeError</span></code>, …). Those three
+    are taken as numerical failures and give <code class="docutils literal notranslate"><span class="pre">None</span></code> – whether
+    CoolProp, SciPy or the callables raised them, so a callable that
+    raises one of them for a code error is not told apart (#283).</p>
+</dd>
 </dl>
 </dd></dl>
 
@@ -764,6 +772,9 @@ entropy <code class="docutils literal notranslate"><span class="pre">s_ref_*</sp
 <li><p>Exergy equation: x = (h − h0) − T0·(s − s0)  [J/kg]</p></li>
 <li><p>Exergy flow: X = ṁ · x  [W]</p></li>
 <li><p>Rows with NaN enthalpy/entropy propagate NaN naturally.</p></li>
+<li><p>A dead state that fails numerically (CoolProp’s <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>, or a
+<code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> or <code class="docutils literal notranslate"><span class="pre">ArithmeticError</span></code>) gives NaN exergy for the rows
+at that T0; any other exception propagates (#283).</p></li>
 </ul>
 </dd></dl>
 
@@ -3413,7 +3424,8 @@ the condensing limit at this source, so there is no stretch to charge on.</p>
 <dl class="py data">
 <dt class="sig sig-object py" id="tmhp.compressor_envelope.BINDING_CONDENSING">
 <span class="sig-prename descclassname"><span class="pre">tmhp.compressor_envelope.</span></span><span class="sig-name descname"><span class="pre">BINDING_CONDENSING</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'condensing_temperature'</span></span><a class="headerlink" href="#tmhp.compressor_envelope.BINDING_CONDENSING" title="Link to this definition">¶</a></dt>
-<dd><p>the duty was reduced to stay within <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>.</p>
+<dd><p>the duty was reduced to stay within <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>.
+Defined in <code class="docutils literal notranslate"><span class="pre">_capacity_binding</span></code>, below <code class="docutils literal notranslate"><span class="pre">dynamic_context</span></code>, which reads it (#284).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code></p>
@@ -4460,7 +4472,7 @@ process-wide cache, so identical constructions solve once.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 01, 2026
+  Last updated Dec 15, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

@@ -208,8 +208,8 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="34">
 </span><span data-line="35"><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 </span><span data-line="36">
-</span><span data-line="37"><span class="kn">from</span><span class="w"> </span><span class="nn">._run_reset</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoilerRun</span>
-</span><span data-line="38"><span class="kn">from</span><span class="w"> </span><span class="nn">._validation</span><span class="w"> </span><span class="kn">import</span> <span class="n">validate_ctor</span>
+</span><span data-line="37"><span class="kn">from</span><span class="w"> </span><span class="nn">._validation</span><span class="w"> </span><span class="kn">import</span> <span class="n">validate_ctor</span>
+</span><span data-line="38"><span class="kn">from</span><span class="w"> </span><span class="nn">.ground_source_heat_pump_boiler</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoiler</span>
 </span><span data-line="39"><span class="kn">from</span><span class="w"> </span><span class="nn">.subsystems</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
 </span><span data-line="40">    <span class="n">EnergyStorageSystem</span><span class="p">,</span>
 </span><span data-line="41">    <span class="n">PhotovoltaicSystem</span><span class="p">,</span>
@@ -221,7 +221,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="47">
 <div class="viewcode-block" id="GSHPB_PV_ESS">
 <a class="viewcode-back" href="../../models/gshpb.html#tmhp.GSHPB_PV_ESS">[docs]</a>
-</span><span data-line="48"><span class="k">class</span><span class="w"> </span><span class="nc">GSHPB_PV_ESS</span><span class="p">(</span><span class="n">GroundSourceHeatPumpBoilerRun</span><span class="p">):</span>
+</span><span data-line="48"><span class="k">class</span><span class="w"> </span><span class="nc">GSHPB_PV_ESS</span><span class="p">(</span><span class="n">GroundSourceHeatPumpBoiler</span><span class="p">):</span>
 </span><span data-line="49"><span class="w">    </span><span class="sd">&quot;&quot;&quot;GSHPB scenario where the heat pump is supplied by PV + ESS + Grid.</span>
 </span><span data-line="50">
 </span><span data-line="51"><span class="sd">    The PV/ESS routing is resolved **synchronously** inside</span>

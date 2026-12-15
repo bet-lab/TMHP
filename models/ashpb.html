@@ -34,7 +34,7 @@
 refrigerant loop, hot-water tank, and mixing valve." />
 <meta name="description" content="The ASHPB family pairs the shared refrigerant cycle with an outdoor-coil source side and a DHW tank sink side. This is the validated reference example used by the Getting Started flow. Overview: so..." />
 
-    <meta property="article:modified_time" content="2026-12-01T23:24:32+00:00" />
+    <meta property="article:modified_time" content="2026-12-15T03:29:26+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -2118,7 +2118,10 @@ a search that did not settle – returns the same off-mode state:
 limit a smaller duty cures is not a failure when such a duty
 runs (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">=</span> <span class="pre">&quot;max&quot;</span></code> above); <code class="docutils literal notranslate"><span class="pre">&quot;cycle_invalid&quot;</span></code>
 with no cycle at all (a condensing temperature at or above the
-critical point) is not reduced.</p>
+critical point) is not reduced. When the off-mode state itself
+fails numerically (<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>, <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> or <code class="docutils literal notranslate"><span class="pre">ArithmeticError</span></code>), the row is the
+zero-power placeholder with the reason; any other exception
+while building it (a code error) propagates (#283).</p>
 </p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -2492,7 +2495,7 @@ parity plot, per-unit results and the held catalogues.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 01, 2026
+  Last updated Dec 15, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

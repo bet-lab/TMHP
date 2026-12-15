@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="The GSHPB family pairs the shared refrigerant cycle with a ground-loop source side (vertical borehole field) and a DHW tank sink. Overview: solves the closed refrigerant cycle against a borehole he..." />
 
-    <meta property="article:modified_time" content="2026-12-01T08:24:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-15T03:29:26+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -1127,7 +1127,7 @@ compressor and auxiliaries.</p>
 <dl class="py class">
 <dt class="sig sig-object py">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.</span></span><span class="sig-name descname"><span class="pre">GSHPB_STC_preheat</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">stc</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/gshpb_stc_preheat.html#GSHPB_STC_preheat"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
-<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">STCPreheat</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoilerRun</span></code></p>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">STCPreheat</span></code>, <a class="reference internal" href="#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a></p>
 <p><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code> + <a class="reference internal" href="../api/support/subsystems.html#tmhp.subsystems.SolarThermalCollector" title="tmhp.subsystems.SolarThermalCollector"><code class="xref py py-class docutils literal notranslate"><span class="pre">SolarThermalCollector</span></code></a> in <em>mains preheat</em> placement.</p>
 <p>The behaviour and energy columns are those of
 <code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp._stc_scenarios.STCPreheat</span></code>: the collector runs at the tank’s
@@ -1153,7 +1153,7 @@ mains pressure drives the flow).</p></li>
 <dl class="py class">
 <dt class="sig sig-object py">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.</span></span><span class="sig-name descname"><span class="pre">GSHPB_STC_tank</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">stc</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/gshpb_stc_tank.html#GSHPB_STC_tank"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
-<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">STCTankLoop</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoilerRun</span></code></p>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">STCTankLoop</span></code>, <a class="reference internal" href="#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a></p>
 <p><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code> + <a class="reference internal" href="../api/support/subsystems.html#tmhp.subsystems.SolarThermalCollector" title="tmhp.subsystems.SolarThermalCollector"><code class="xref py py-class docutils literal notranslate"><span class="pre">SolarThermalCollector</span></code></a> in <em>tank-loop</em> placement.</p>
 <p>The behaviour and energy columns are those of
 <code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp._stc_scenarios.STCTankLoop</span></code>: per step
@@ -1192,7 +1192,7 @@ the clock window was closed is not started until it has cooled.</p>
 <dl class="py class">
 <dt class="sig sig-object py">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.</span></span><span class="sig-name descname"><span class="pre">GSHPB_STC_ground</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">stc</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/gshpb_stc_ground.html#GSHPB_STC_ground"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
-<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">STCScenario</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoilerRun</span></code></p>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">STCScenario</span></code>, <a class="reference internal" href="#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a></p>
 <p>GSHPB + SolarThermalCollector in <em>ground-loop</em> (borehole) placement.</p>
 <p><code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> is the whole electric draw: compressor + source-loop pump +
 the collector-loop pump <code class="docutils literal notranslate"><span class="pre">E_stc_pump</span> <span class="pre">[W]</span></code> (which runs whenever the
@@ -1241,7 +1241,7 @@ has cooled.</p>
 <dl class="py class">
 <dt class="sig sig-object py">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.</span></span><span class="sig-name descname"><span class="pre">GSHPB_STC_routed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">stc</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">solar_router</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/gshpb_stc_routed.html#GSHPB_STC_routed"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
-<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">STCScenario</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoilerRun</span></code></p>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">STCScenario</span></code>, <a class="reference internal" href="#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a></p>
 <p>GSHPB + SolarThermalCollector with a per-timestep ground/tank router.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1279,7 +1279,7 @@ has cooled.</p>
 <dl class="py class">
 <dt class="sig sig-object py">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.</span></span><span class="sig-name descname"><span class="pre">GSHPB_PV_ESS</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">pv</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ess</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_inv</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.95</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_inv_K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">313.15</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/gshpb_pv_ess.html#GSHPB_PV_ESS"><span class="viewcode-link"><span class="pre">[source]</span></span></a></dt>
-<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoilerRun</span></code></p>
+<dd><p>Bases: <a class="reference internal" href="#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a></p>
 <p>GSHPB scenario where the heat pump is supplied by PV + ESS + Grid.</p>
 <p>The PV/ESS routing is resolved <strong>synchronously</strong> inside
 <code class="docutils literal notranslate"><span class="pre">_augment_results</span></code> after the HP electrical load is known.
@@ -1957,17 +1957,52 @@ that carries the borehole pulse vector inside its state.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.analyze_dynamic">
 <span class="sig-name descname"><span class="pre">analyze_dynamic</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">simulation_period_sec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt_s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_tank_w_init_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dhw_usage_schedule</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T0_schedule</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">I_DN_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">I_dH_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_sup_w_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tank_level_init</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">result_save_csv_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_sur_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/ground_source_heat_pump_boiler.html#GroundSourceHeatPumpBoiler.analyze_dynamic"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.analyze_dynamic" title="Link to this definition">¶</a></dt>
-<dd><dl class="field-list simple">
+<dd><p>Run a time-stepping dynamic simulation, one table row per step.</p>
+<p>The model’s state at the start of a run is its start-of-run state, not
+what an earlier run left: the hook <code class="xref py py-meth docutils literal notranslate"><span class="pre">_reset_run_state()</span></code> runs first,
+then the borehole temperatures, the ground coupler’s pulse history and
+the tank are restored.  Running the same model twice with the same
+arguments therefore gives the same table, with one exception: without
+<code class="docutils literal notranslate"><span class="pre">T_sur_schedule</span></code> the surroundings temperature is the model’s
+<code class="docutils literal notranslate"><span class="pre">T_sur_K</span></code>, which each step of a run overwrites, so a run without
+<code class="docutils literal notranslate"><span class="pre">T_sur_schedule</span></code> that follows a run with one uses the surroundings
+temperature of that run’s last step.</p>
+<dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>simulation_period_sec</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>dt_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>T_tank_w_init_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>tank_level_init</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>simulation_period_sec</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Run length and step [s].</p></li>
+<li><p><strong>dt_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Run length and step [s].</p></li>
+<li><p><strong>T_tank_w_init_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Initial tank temperature [°C].</p></li>
+<li><p><strong>dhw_usage_schedule</strong> (<em>array-like</em>) – DHW volumetric flow per step [m³/s]; one value per step.</p></li>
+<li><p><strong>T0_schedule</strong> (<em>array-like</em>) – Outdoor temperature per step [°C]; one value per step.</p></li>
+<li><p><strong>I_DN_schedule</strong> (<em>array-like</em><em> | </em><em>None</em>) – Optional per-step irradiance [W/m²], mains temperature [°C] and
+surroundings temperature [°C]; the defaults are zero irradiance
+and the model’s own mains and surroundings temperatures.</p></li>
+<li><p><strong>I_dH_schedule</strong> (<em>array-like</em><em> | </em><em>None</em>) – Optional per-step irradiance [W/m²], mains temperature [°C] and
+surroundings temperature [°C]; the defaults are zero irradiance
+and the model’s own mains and surroundings temperatures.</p></li>
+<li><p><strong>T_sup_w_schedule</strong> (<em>array-like</em><em> | </em><em>None</em>) – Optional per-step irradiance [W/m²], mains temperature [°C] and
+surroundings temperature [°C]; the defaults are zero irradiance
+and the model’s own mains and surroundings temperatures.</p></li>
+<li><p><strong>T_sur_schedule</strong> (<em>array-like</em><em> | </em><em>None</em>) – Optional per-step irradiance [W/m²], mains temperature [°C] and
+surroundings temperature [°C]; the defaults are zero irradiance
+and the model’s own mains and surroundings temperatures.</p></li>
+<li><p><strong>tank_level_init</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Initial tank water fraction [-]; at least <code class="docutils literal notranslate"><span class="pre">TANK_LEVEL_MIN</span></code> when
+the tank level varies.</p></li>
+<li><p><strong>result_save_csv_path</strong> (<em>str</em><em> | </em><em>None</em>) – If given, the table is also written there as CSV.</p></li>
 </ul>
 </dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></span></p>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One row per step.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></span></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – Invalid arguments (<code class="docutils literal notranslate"><span class="pre">validate_dynamic</span></code>), a schedule whose length
+    is not the number of steps, or a variable-level tank started
+    below <code class="docutils literal notranslate"><span class="pre">TANK_LEVEL_MIN</span></code>.  The run-state hook has already run when
+    this is raised.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -2054,7 +2089,10 @@ The loop pump is averaged like the compressor, and
 </ul>
 <p>Every reason other than <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code> comes with an off-mode state:
 <code class="docutils literal notranslate"><span class="pre">hp_is_on=False</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span> <span class="pre">=</span> <span class="pre">E_cmp</span> <span class="pre">[W]</span> <span class="pre">=</span> <span class="pre">0</span></code> and NaN
-COP. No unsolved point is returned with cycle numbers.</p>
+COP. No unsolved point is returned with cycle numbers. Only a
+numerical failure (<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>, <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> or <code class="docutils literal notranslate"><span class="pre">ArithmeticError</span></code>) becomes
+a reason; any other exception in the cycle search (a code error)
+propagates (#283).</p>
 </p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -2138,7 +2176,7 @@ with the ASHPB version).</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.gshpb_stc_preheat.GSHPB_STC_preheat">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.gshpb_stc_preheat.</span></span><span class="sig-name descname"><span class="pre">GSHPB_STC_preheat</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">stc</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/gshpb_stc_preheat.html#GSHPB_STC_preheat"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.gshpb_stc_preheat.GSHPB_STC_preheat" title="Link to this definition">¶</a></dt>
-<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">STCPreheat</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoilerRun</span></code></p>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">STCPreheat</span></code>, <a class="reference internal" href="#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a></p>
 <p><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code> + <a class="reference internal" href="../api/support/subsystems.html#tmhp.subsystems.SolarThermalCollector" title="tmhp.subsystems.SolarThermalCollector"><code class="xref py py-class docutils literal notranslate"><span class="pre">SolarThermalCollector</span></code></a> in <em>mains preheat</em> placement.</p>
 <p>The behaviour and energy columns are those of
 <code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp._stc_scenarios.STCPreheat</span></code>: the collector runs at the tank’s
@@ -2176,7 +2214,7 @@ loop is run by a differential controller with a storage high limit
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.gshpb_stc_tank.GSHPB_STC_tank">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.gshpb_stc_tank.</span></span><span class="sig-name descname"><span class="pre">GSHPB_STC_tank</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">stc</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/gshpb_stc_tank.html#GSHPB_STC_tank"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.gshpb_stc_tank.GSHPB_STC_tank" title="Link to this definition">¶</a></dt>
-<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">STCTankLoop</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoilerRun</span></code></p>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">STCTankLoop</span></code>, <a class="reference internal" href="#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a></p>
 <p><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code> + <a class="reference internal" href="../api/support/subsystems.html#tmhp.subsystems.SolarThermalCollector" title="tmhp.subsystems.SolarThermalCollector"><code class="xref py py-class docutils literal notranslate"><span class="pre">SolarThermalCollector</span></code></a> in <em>tank-loop</em> placement.</p>
 <p>The behaviour and energy columns are those of
 <code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp._stc_scenarios.STCTankLoop</span></code>: per step
@@ -2230,7 +2268,7 @@ GSHPB exactly.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.gshpb_stc_ground.GSHPB_STC_ground">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.gshpb_stc_ground.</span></span><span class="sig-name descname"><span class="pre">GSHPB_STC_ground</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">stc</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/gshpb_stc_ground.html#GSHPB_STC_ground"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.gshpb_stc_ground.GSHPB_STC_ground" title="Link to this definition">¶</a></dt>
-<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">STCScenario</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoilerRun</span></code></p>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">STCScenario</span></code>, <a class="reference internal" href="#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a></p>
 <p>GSHPB + SolarThermalCollector in <em>ground-loop</em> (borehole) placement.</p>
 <p><code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> is the whole electric draw: compressor + source-loop pump +
 the collector-loop pump <code class="docutils literal notranslate"><span class="pre">E_stc_pump</span> <span class="pre">[W]</span></code> (which runs whenever the
@@ -2341,7 +2379,7 @@ ignored so a custom router can use it without changing this signature.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.gshpb_stc_routed.GSHPB_STC_routed">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.gshpb_stc_routed.</span></span><span class="sig-name descname"><span class="pre">GSHPB_STC_routed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">stc</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">solar_router</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/gshpb_stc_routed.html#GSHPB_STC_routed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.gshpb_stc_routed.GSHPB_STC_routed" title="Link to this definition">¶</a></dt>
-<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">STCScenario</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoilerRun</span></code></p>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">STCScenario</span></code>, <a class="reference internal" href="#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a></p>
 <p>GSHPB + SolarThermalCollector with a per-timestep ground/tank router.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -2398,7 +2436,7 @@ boundaries used by hybrid (PV + ESS + HP) systems.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.gshpb_pv_ess.GSHPB_PV_ESS">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.gshpb_pv_ess.</span></span><span class="sig-name descname"><span class="pre">GSHPB_PV_ESS</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">pv</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ess</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_inv</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.95</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_inv_K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">313.15</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/gshpb_pv_ess.html#GSHPB_PV_ESS"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.gshpb_pv_ess.GSHPB_PV_ESS" title="Link to this definition">¶</a></dt>
-<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoilerRun</span></code></p>
+<dd><p>Bases: <a class="reference internal" href="#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a></p>
 <p>GSHPB scenario where the heat pump is supplied by PV + ESS + Grid.</p>
 <p>The PV/ESS routing is resolved <strong>synchronously</strong> inside
 <code class="docutils literal notranslate"><span class="pre">_augment_results</span></code> after the HP electrical load is known.
@@ -2441,7 +2479,7 @@ control, source boundaries, and feasibility diagnostics.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 01, 2026
+  Last updated Dec 15, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

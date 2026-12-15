@@ -1135,85 +1135,91 @@ shape factors are free; ``k_v`` and ``k_f`` are unidentified on every unit.
       - MAPE
       - Bias
       - CV ln-RMSE
+145 7.93 5.0 -5.83 -0.6 0.101 0.066 0.097 0.065
+145 7.12 5.97 0.04 -0.09 0.089 0.074 0.085 0.072
     * - WH-MXC09J3E8
       - 15/15
       - L0
-      - ``k_ov`` 0.587
-      - 10.83 → 5.33
-      - -10.83 → +0.25
-      - 0.134 → 0.074
+      - ``k_ov`` 0.771
+      - 7.77 → 6.79
+      - -6.09 → +0.12
+      - 0.099 → 0.084
     * - WH-MXC12J9E8
       - 15/15
       - default
       - --
-      - 6.97 → 6.97
-      - -4.61 → -4.61
-      - 0.091 → 0.091
+      - 5.94 → 5.94
+      - +0.64 → +0.64
+      - 0.072 → 0.072
     * - WH-MXC16J9E8
       - 15/15
-      - L0
-      - ``k_ov`` 1.202
-      - 6.53 → 4.99
-      - +5.17 → +0.28
-      - 0.078 → 0.065
+      - M1
+      - ``k_ov`` 1.236, ``delta_N`` +16.9 rev/s
+      - 11.20 → 4.62
+      - +11.20 → +1.12
+      - 0.120 → 0.054
     * - WH-UQ09HE8
       - 15/15
       - L0
-      - ``k_ov`` 0.655
-      - 8.84 → 4.71
-      - -8.84 → +0.13
-      - 0.110 → 0.066
+      - ``k_ov`` 0.854
+      - 4.85 → 4.13
+      - -3.83 → +0.04
+      - 0.065 → 0.057
     * - WH-UQ12HE8
       - 15/15
-      - L0
-      - ``k_ov`` 0.772
-      - 5.53 → 3.61
-      - -5.53 → +0.03
-      - 0.073 → 0.050
-    * - WH-UQ16HE8
-      - 18/18
       - default
       - --
       - 5.26 → 5.26
-      - -1.97 → -1.97
-      - 0.064 → 0.064
+      - +0.12 → +0.12
+      - 0.060 → 0.060
+    * - WH-UQ16HE8
+      - 18/18
+      - L0
+      - ``k_ov`` 1.252
+      - 9.03 → 7.84
+      - +5.95 → -0.38
+      - 0.106 → 0.090
     * - WH-WXG09ME8
       - 15/15
       - L0
-      - ``k_ov`` 0.594
-      - 11.58 → 6.57
-      - -10.71 → +0.21
-      - 0.138 → 0.082
+      - ``k_ov`` 0.768
+      - 10.46 → 9.05
+      - -6.41 → -0.03
+      - 0.121 → 0.106
     * - WH-WXG12ME8
       - 15/15
-      - L0
-      - ``k_ov`` 0.685
-      - 7.91 → 3.44
-      - -7.91 → +0.04
-      - 0.091 → 0.040
+      - default
+      - --
+      - 5.47 → 5.47
+      - -3.19 → -3.19
+      - 0.065 → 0.065
     * - WH-WXG16ME8
       - 12/15
-      - M1
-      - ``k_ov`` 0.776, ``delta_N`` +31.2 rev/s
-      - 5.27 → 3.76
-      - -3.43 → +0.14
-      - 0.064 → 0.046
+      - default
+      - --
+      - 5.59 → 5.59
+      - +3.14 → +3.14
+      - 0.075 → 0.075
     * - Samsung EHS Mono HT Quiet R32 14 kW
       - 10/15
-      - L0
-      - ``k_ov`` 0.540
-      - 11.93 → 5.03
-      - -11.93 → +0.25
-      - 0.146 → 0.066
+      - default
+      - --
+      - 3.82 → 3.82
+      - -2.58 → -2.58
+      - 0.051 → 0.051
 
-Pooled over the 145 fitted rows, MAPE falls from 7.93 to 5.00 % and the bias
-from −5.83 to −0.60 %; the cross-validated ln-RMSE from 0.101 to 0.066. The
-MAPE and bias are of the fit to all rows of a unit; the cross-validated value
-is the one that judges a stage. Eight units adopt the level ``k_ov`` alone;
-WH-WXG16ME8 adopts a shift of the peak speed as well; WH-MXC12J9E8 and
-WH-UQ16HE8 keep the default maps (cross-validated gain below 10 %). Shift
-stages are mostly refused because ``delta_N`` runs to its bound or gains
-little: a heating table of 15 rows at a few duties locates the level of
+Pooled over the 145 fitted rows, MAPE falls from 7.12 to 5.97 % and the bias
+goes from +0.04 to −0.09 %; the cross-validated ln-RMSE from 0.089 to 0.074.
+The MAPE and bias are of the fit to all rows of a unit; the cross-validated
+value is the one that judges a stage. Four units adopt the level ``k_ov``
+alone (WH-MXC09J3E8, WH-UQ09HE8, WH-UQ16HE8, WH-WXG09ME8); WH-MXC16J9E8 adopts
+a shift of the peak speed as well; WH-MXC12J9E8, WH-UQ12HE8, WH-WXG12ME8,
+WH-WXG16ME8 and the Samsung unit keep the default maps (cross-validated gain
+below 10 %, or no factor identified). With the dry outdoor coil before #279
+eight units adopted ``k_ov`` and two kept the default maps: the wet coil moved
+the defaults' bias towards zero on most units, which leaves less for a level
+factor to gain. Shift stages are mostly refused because ``delta_N`` runs to
+its bound or gains little: a heating table of 15 rows at a few duties locates the level of
 ``eta_ov`` well and its shape hardly. The air-to-air catalogues are not
 calibrated here (their adapter is #193). The rows a unit's default model does
 not solve (a published duty above its ceiling) are left out, as in the parity

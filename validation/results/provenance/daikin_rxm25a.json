@@ -1,7 +1,7 @@
 {
  "slug": "daikin_rxm25a",
  "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "983fd61f021a7f3057694233eb805af666837803",
+ "git_head": "679ba026125ffa7c191c8a97f0bc31180d0336a8",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -11,11 +11,11 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "b554c283a6fbb7021940da92e3e627b160a7ca3e",
- "validation_parity_tree": "ebb3ecd0c3d1ef5ab26a905003f4cfb42cffe551",
+ "src_tmhp_tree": "6103095ebf7851588bdae78670baaa4907c448e7",
+ "validation_parity_tree": "4effcde6070b179679f0bf03f615b14c8a4607ea",
  "python": "3.11.15",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
  "catalog_blob": "e43f8a376f94aa4f8c6accfe80df08335f74dc5e",
- "run_at": "2026-12-15T10:17:47+00:00"
+ "run_at": "2026-12-15T15:00:12+00:00"
 }

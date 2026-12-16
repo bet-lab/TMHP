@@ -5,7 +5,7 @@ code on every run (``scripts/regen-validation.sh``,
 ``tests/test_validation_results_current.py``). Everything else under
 ``validation/data/``, ``validation/results/<study>/`` and the figures under
 ``docs/`` was produced by running a script once, and goes stale silently when
-a model default moves (cycling below the minimum capacity, frost and defrost,
+a model default moves (the unit off below the minimum capacity, frost and defrost,
 the condensing-temperature cap, ...).
 
 :func:`write` puts a small JSON record next to such an output: which script

@@ -30,9 +30,9 @@ T_TANK_W = 60.0
 T0 = 12.0
 Q_COND = 8_000
 
-#: The cycle at this point, nothing averaged over it: no on-off averaging
-#: below the minimum capacity, no frost or defrost (neither is a cycle state).
-CYCLE_SETTINGS: dict = {"Cd_cycling": None, "defrost": False}
+#: The cycle at this point, nothing averaged over it: no frost or defrost
+#: (not a cycle state).
+CYCLE_SETTINGS: dict = {"defrost": False}
 
 
 def _envelope_ts(refrigerant: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

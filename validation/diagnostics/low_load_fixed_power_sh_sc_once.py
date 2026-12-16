@@ -32,10 +32,10 @@ Boundary conditions follow ``validation/compressor_maps/final_simulate.py``:
 3.5 kW R32, heating 7/20 degC (main) and cooling 35/27 degC, plus heating
 -7/20 degC as a high-lift secondary case. Requested duty 1.00 -> 0.12 of
 nameplate. Rows past the compressor speed floor are kept and flagged
-(``capacity_clamped == "min"``); they are drawn hollow and excluded from every
-verdict. Every model is the running cycle (:data:`CYCLE_SETTINGS`): the speed
-floor is not ranked by the mean input over an on-off period
-(``Cd_cycling=None``) and the -7 degC case carries no frost (``defrost=False``).
+(``capacity_clamped == "min"``: the unit off below its smallest continuous
+duty, :mod:`tmhp.min_capacity`); they are drawn hollow and excluded from every
+verdict. Every model is the running cycle (:data:`CYCLE_SETTINGS`): the -7 degC
+case carries no frost (``defrost=False``).
 
 Run::
 
@@ -151,7 +151,7 @@ def _mode_b_bounds(sh: float, sc: float) -> list[tuple[float, float]]:
 _MODELS: dict = {}
 
 #: Constructor arguments of every model: the running cycle, no frost.
-CYCLE_SETTINGS: dict = {"Cd_cycling": None, "defrost": False}
+CYCLE_SETTINGS: dict = {"defrost": False}
 
 
 def _model(sh: float, sc: float, mode: str) -> AirSourceHeatPump:

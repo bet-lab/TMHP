@@ -110,7 +110,7 @@ def test_ashp_table_of_the_system_cop_by_load(ashp_page: str, ashp: AirSourceHea
         "2 kW": (ashp, 2000.0, "cop_sys [-]"),
         '2 kW, ``coil_temperature="correlation"``': (correlation, 2000.0, "cop_sys [-]"),
         "1 kW": (ashp, 1000.0, "cop_sys [-]"),
-        "0.5 kW (cycling at the minimum speed)": (ashp, 500.0, "cop_sys [-]"),
+        "0.5 kW": (ashp, 500.0, "cop_sys [-]"),
         "``T_frost_coil [°C]`` at 3 kW": (ashp, 3000.0, "T_frost_coil [°C]"),
         "``T_frost_coil [°C]`` at 1 kW": (ashp, 1000.0, "T_frost_coil [°C]"),
     }
@@ -118,11 +118,21 @@ def test_ashp_table_of_the_system_cop_by_load(ashp_page: str, ashp: AirSourceHea
     assert ashp.hp_capacity == 4000.0  # "The default 4 kW unit against a 20 °C room"
     for label, (model, request, key) in cases.items():
         for cell, T0 in zip(rows[label], outdoor, strict=True):
+            if label == "0.5 kW":
+                continue  # off, checked after the loop
             row = _ashp_row(model, request, T0)
             _quotes(cell, row[key], f"ashp.rst, COP by load, {label} at {T0} °C")
             if model is ashp:
                 assert row["T_frost_coil [°C]"] == row["T_ref_evap_sat [°C]"]
-            assert (row["capacity_clamped"] == "min") is label.startswith("0.5 kW"), (label, T0)
+            assert row["capacity_clamped"] is None, (label, T0)
+    # 0.5 kW has no operating point (#278): the unit is off, and the page quotes the least floor delivery.
+    assert rows["0.5 kW"] == ["off"] * 4
+    quoted = _sentence(ashp_page, "is {}, {}, {} and {} kW. A unit held at its capacity ceiling")
+    for cell, T0 in zip(quoted, outdoor, strict=True):
+        row = ashp.analyze_steady(Q_r_iu=-500.0, T0=T0, T_a_room=20.0, return_dict=True)
+        assert row["failure_reason"] == "compressor_min_speed" and row["capacity_clamped"] == "min"
+        assert row["Q_ref_iu [W]"] == 0.0 and row["Q_unmet [W]"] == 500.0
+        _quotes(cell, row["Q_min [W]"] / 1000.0, f"ashp.rst, least floor delivery under frost at {T0} °C")
 
 
 def test_ashp_ceiling_under_frost(ashp_page: str, ashp: AirSourceHeatPump) -> None:

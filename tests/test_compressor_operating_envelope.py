@@ -34,6 +34,7 @@ from tmhp.compressor_envelope import (
     default_rps_max,
     default_x_suction_min,
     discharge_temp_exceeded,
+    raise_duty_within_envelope,
     resolve_discharge_temp_max,
     resolve_x_suction_min,
 )
@@ -355,8 +356,10 @@ def test_low_speed_high_pressure_ratio_corner_is_outside_the_envelope():
     limit and the superheat stage of the control only (``x_suction_min=1``):
     wet suction would hold the corner at x 0.99, and the superheat is already
     nil there. With the control used up the corner is above ``T_dis_max``. The
-    unit does not run there: the request is met by on/off cycling at the
-    smallest duty inside the envelope, well above the speed floor.
+    request has no operating point and is the unit off for that limit; no
+    larger duty is run in its place (tmhp.min_capacity, #278). A larger duty,
+    well above the speed floor, runs inside the envelope (the smallest one is
+    what the boilers' tank control searches for).
     """
     case = dict(T_tank_w=75.0, T_source=-5.0, Q_ref_tank=1000.0, T0=10.0)
     hp = _quiet(tmhp.GroundSourceHeatPumpBoiler, ref="R134a", hp_capacity=8000.0, T_dis_max=108.0, x_suction_min=1.0)
@@ -364,11 +367,20 @@ def test_low_speed_high_pressure_ratio_corner_is_outside_the_envelope():
     assert refused["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX
     assert not refused["hp_is_on"]
     r = _quiet(hp.analyze_steady, **case)
-    assert r["failure_reason"] == "none" and r["capacity_clamped"] == "min"
-    assert r["Q_ref_tank [W]"] == pytest.approx(1000.0) and r["Q_min [W]"] > 1000.0
-    assert r["runtime_fraction [-]"] < 1.0
-    assert r["cmp_rpm [rpm]"] / 60.0 > hp.rps_min + 1.0
-    assert r["T_ref_cmp_out [°C]"] <= hp.T_dis_max + 0.01
+    assert r["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX and r["capacity_clamped"] is None
+    assert r["Q_ref_tank [W]"] == 0.0 and math.isnan(r["Q_min [W]"])
+    smallest = _quiet(
+        raise_duty_within_envelope,
+        hp,
+        refused,
+        lambda q: _quiet(hp.analyze_steady, **{**case, "Q_ref_tank": q}),
+        1000.0,
+    )
+    assert smallest["failure_reason"] == "none" and smallest["Q_ref_tank [W]"] > 1000.0
+    floor = _quiet(hp.analyze_steady, **{**case, "Q_ref_tank": 1.01 * smallest["Q_ref_tank [W]"]})
+    assert floor["failure_reason"] == "none"
+    assert floor["cmp_rpm [rpm]"] / 60.0 > hp.rps_min + 1.0
+    assert floor["T_ref_cmp_out [°C]"] <= hp.T_dis_max + 0.01
 
 
 # ---------------------------------------------------------------------------

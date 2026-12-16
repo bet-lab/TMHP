@@ -28,10 +28,9 @@ different size, and a different equipment architecture.
     duty (a capacity ceiling) is not scored either, with the reason
     ``capacity_short``: its COP belongs to a different operating point. The
     same holds at the other end: a published duty below the smallest one the
-    model runs continuously is reported as the mean of on/off cycling
-    (``capacity_clamped == "min"``), which is not what a catalogue row is, and
-    is left out with the reason ``cycling_mean``. No point of the present
-    catalogues is in that case.
+    model runs continuously is the unit off (``failure_reason ==
+    "compressor_min_speed"``), and is left out with that reason. No point of
+    the present catalogues is in that case.
 
 .. toctree::
     :hidden:

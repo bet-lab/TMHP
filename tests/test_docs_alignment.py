@@ -139,9 +139,9 @@ def test_result_key_dictionary_names_the_keys_callers_branch_on() -> None:
         "runtime_fraction [-]",
         "Q_request [W]",
         "Q_unmet [W]",
+        "Q_min [W]",
         "Q_dhw_request [W]",
         "Q_dhw_unmet [W]",
-        "E_cycling_loss [W]",
         "failure_detail",
     ):
         assert key in documented, key

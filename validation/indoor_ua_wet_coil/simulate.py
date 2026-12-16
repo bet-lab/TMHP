@@ -694,7 +694,7 @@ def _model(catalog, mode: str, shipped, ua: float, as_shipped_compressor: bool):
 
 def _scored(point, result: dict) -> tuple[str, bool, float]:
     """(failure, usable, COP) of one result, scored as ``validation.parity.run.run_catalog`` scores it."""
-    from validation.parity.run import CAPACITY_SHORT, CAPACITY_SHORT_TOL, CYCLING_MEAN, _cycling_mean, _result_number
+    from validation.parity.run import CAPACITY_SHORT, CAPACITY_SHORT_TOL, _result_number
 
     failure = result.get("failure_reason", "none")
     # The parity harness's own test of a duty short of the published one (``run_catalog``).
@@ -702,8 +702,6 @@ def _scored(point, result: dict) -> tuple[str, bool, float]:
     requested = point.q_kW * 1000.0
     if failure == "none" and math.isfinite(delivered) and delivered < requested * (1.0 - CAPACITY_SHORT_TOL):
         failure = CAPACITY_SHORT
-    elif failure == "none" and _cycling_mean(result):
-        failure = CYCLING_MEAN
     cop = float(result.get("cop_sys [-]", math.nan))
     usable = failure == "none" and math.isfinite(cop) and cop > 0.0
     return failure, usable, cop if usable else math.nan

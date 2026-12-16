@@ -105,7 +105,8 @@ def _check_coil(row, T0: float) -> bool:
     return row["Q_ou_latent [W]"] > 0.0
 
 
-GRID = [(T0, RH, Q) for T0 in (-7.0, 2.0, 7.0) for RH in (0.6, 0.95) for Q in (3000.0, 9000.0)]
+# 4.5 kW: above the least the speed floor delivers at every point (4.0 kW at 7 °C, 95 %; #278).
+GRID = [(T0, RH, Q) for T0 in (-7.0, 2.0, 7.0) for RH in (0.6, 0.95) for Q in (4500.0, 9000.0)]
 
 
 def test_boiler_rows_close_both_balances_and_leave_no_supersaturated_air(boilers):

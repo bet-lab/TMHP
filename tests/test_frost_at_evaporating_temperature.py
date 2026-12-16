@@ -29,13 +29,11 @@ import pytest
 
 from tmhp import AirSourceHeatPump, AirSourceHeatPumpBoiler
 from tmhp.air_source_heat_pump_boiler import _OBJ_OUTSIDE_ENVELOPE, _OutdoorSearch
-from tmhp.cycling import CyclingDegradation
 from tmhp.defrost import (
     FROST_COIL_TEMPERATURE_KEY,
     DefrostModel,
     FrostCondition,
     frost_point,
-    frosted_cycling,
     humidity_ratio,
 )
 
@@ -124,17 +122,6 @@ def test_the_correlation_is_one_state_for_every_candidate():
     assert condition.state(-8.0).T_coil_C == pytest.approx(0.82 * -5.0 - 8.589, rel=1e-12)
 
 
-@pytest.mark.parametrize("sink,coefficient", [("water", 0.9), ("air", 0.25)])
-def test_a_cycling_frosted_unit_delivers_the_request_as_the_mean(sink, coefficient):
-    cycling = CyclingDegradation(coefficient=coefficient, sink=sink)
-    frost = DEFAULT.frost_state(2.0, 0.84, T_coil_C=-4.0)
-    q_min, q_defrost, request = 3000.0, 25.0, 900.0
-    state = frosted_cycling(cycling, request, q_min, frost, q_defrost)
-    assert 0.0 < state.capacity_ratio < 1.0
-    delivered = frost.capacity_multiplier * state.capacity_ratio * q_min - q_defrost * state.runtime_fraction
-    assert delivered == pytest.approx(request, rel=1e-10)
-
-
 # ---------------------------------------------------------------------------
 # every row reports the coil temperature it was corrected at
 # ---------------------------------------------------------------------------
@@ -144,7 +131,7 @@ def test_a_cycling_frosted_unit_delivers_the_request_as_the_mean(sink, coefficie
     "point",
     [
         {"T_tank_w": 45.0, "T0": 2.0, "Q_ref_tank": 6000.0},  # the 6 kW point of #280
-        {"T_tank_w": 35.0, "T0": 2.0, "Q_ref_tank": 1500.0},  # cycling on the speed floor
+        {"T_tank_w": 35.0, "T0": 2.0, "Q_ref_tank": 2900.0},  # on the speed floor, the outdoor fan turned down
         {"T_tank_w": 35.0, "T0": 0.0, "Q_ref_tank": 15000.0},  # held at the speed ceiling
         {"T_tank_w": 55.0, "T0": -15.0, "Q_ref_tank": 15000.0},  # reduced onto the envelope
         {"T_tank_w": 45.0, "T0": 4.9, "Q_ref_tank": 8000.0, "RH_out": 0.6},  # coil above 0 degC
@@ -165,6 +152,11 @@ def test_boiler_steady_rows_are_corrected_at_their_evaporating_temperature(boile
 
 def test_a_row_that_does_not_run_has_no_coil_temperature(boiler, hp):
     assert math.isnan(boiler.analyze_steady(T_tank_w=45.0, T0=0.0, Q_ref_tank=0.0)[FROST_COIL_TEMPERATURE_KEY])
+    # A request without an operating point is off (#278): no coil was corrected.
+    below = boiler.analyze_steady(T_tank_w=35.0, T0=2.0, Q_ref_tank=1500.0)
+    assert below["failure_reason"] == "compressor_min_speed" and math.isnan(below[FROST_COIL_TEMPERATURE_KEY])
+    below = hp.analyze_steady(Q_r_iu=-300.0, T0=2.0, T_a_room=20.0)
+    assert below["failure_reason"] == "compressor_min_speed" and math.isnan(below[FROST_COIL_TEMPERATURE_KEY])
     assert math.isnan(
         AirSourceHeatPumpBoiler(defrost=False).analyze_steady(45.0, 0.0, 6000.0)[FROST_COIL_TEMPERATURE_KEY]
     )
@@ -193,8 +185,8 @@ def test_boiler_dynamic_rows_are_corrected_at_their_evaporating_temperature(cont
 
 @pytest.mark.parametrize(
     "Q_r_iu,T0",
-    [(-3000.0, 2.0), (-300.0, 2.0), (-9000.0, -7.0), (-3000.0, -15.0), (-3000.0, 7.0)],
-    ids=["continuous", "cycling", "ceiling", "cold", "warm"],
+    [(-3000.0, 2.0), (-900.0, 2.0), (-9000.0, -7.0), (-3000.0, -15.0), (-3000.0, 7.0)],
+    ids=["continuous", "speed_floor", "ceiling", "cold", "warm"],
 )
 def test_air_to_air_heating_rows_are_corrected_at_their_evaporating_temperature(hp, Q_r_iu, T0):
     row = hp.analyze_steady(Q_r_iu=Q_r_iu, T0=T0, T_a_room=20.0)

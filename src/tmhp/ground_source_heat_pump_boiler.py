@@ -3504,11 +3504,10 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     ) -> pd.DataFrame:
         """Solve standard rating conditions and tabulate whether the heat pump runs at each.
 
-        A check to call before a simulation; it is not made at construction
-        because it solves the cycle at every condition. One row per
-        condition: whether the compressor runs, delivers the request or a
-        reduced duty, or cycles on and off, its ``failure_reason``,
-        ``cop_sys [-]``, and the limit in words. No
+        Call this before a simulation to solve the cycle at each condition.
+        Each row shows whether the compressor runs and meets the request,
+        delivers a reduced duty or stays off. It includes ``failure_reason``,
+        ``cop_sys [-]`` and a description of the limit. No
         :class:`~tmhp.OperatingLimitWarning` is issued and the model is not
         changed.
 

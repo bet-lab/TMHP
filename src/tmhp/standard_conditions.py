@@ -2,10 +2,10 @@
 
 Every system model has a method ``operating_range()`` that solves a short list
 of standard test conditions with ``analyze_steady`` and returns one table row
-per condition: whether the compressor runs there, whether it delivers the
-requested duty or a reduced one, whether it cycles on and off, the
-``failure_reason`` of a point it cannot run, its ``cop_sys [-]``, and the
-limit in words. It answers questions like "does the default R32 ASHPB run at
+per condition. Each row shows whether the compressor meets the request,
+delivers a reduced duty or stays off. It includes ``failure_reason``,
+``cop_sys [-]`` and a description of the limit.
+It answers questions like "does the default R32 ASHPB run at
 A-7/W55?" before a simulation is set up::
 
     import tmhp

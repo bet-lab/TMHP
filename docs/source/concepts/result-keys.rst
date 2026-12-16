@@ -1206,9 +1206,12 @@ Checking a result in code
    below_range = df["failure_reason"] == "compressor_min_speed"   # off: the speed floor delivers more
    electricity_kWh = (df["E_tot [W]"] * dt_s).sum() / 3.6e6
 
-These columns are in every frame of every family. A row that delivered
-less than asked has ``capacity_clamped == "max"``, in a steady result and in a
-dynamic frame of every family.
+These columns are in every frame of every family. Check ``hp_is_on``
+alongside ``capacity_clamped``. A running unit delivering a reduced duty
+reports ``"max"``. When the compressor at its minimum speed would deliver
+more than requested, the unit stays off and reports ``"min"`` with
+``failure_reason == "compressor_min_speed"``. Other failures can also
+leave demand unmet. See :doc:`failure-reason-semantics` for the reasons.
 
 A new key added to a model has to be added here as well:
 ``tests/test_docs_alignment.py`` runs each family and fails when a result

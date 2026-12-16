@@ -24,19 +24,23 @@ Parity
    <div id="per-unit-results">
      <div id="validation-table-mount" class="tmhp-validation" role="region" aria-label="Validation explorer" hidden>
        <div class="vt-heading">
-         <strong>Validation explorer</strong>
-         <button type="button" id="vt-reset">Reset</button>
+         <label for="vt-unit">Catalogue / unit</label>
+         <select id="vt-unit"></select>
        </div>
-       <div class="vt-filters">
-         <label for="vt-family">Family<select id="vt-family"></select></label>
-         <label for="vt-status">Status<select id="vt-status"></select></label>
-         <label for="vt-manufacturer">Manufacturer<select id="vt-manufacturer"></select></label>
-         <label for="vt-refrigerant">Refrigerant<select id="vt-refrigerant"></select></label>
-         <label for="vt-capacity">Rated capacity<select id="vt-capacity"></select></label>
-         <label for="vt-mode">Mode<select id="vt-mode"></select></label>
-         <label for="vt-source">Source air<select id="vt-source"></select></label>
-         <label for="vt-search">Search<input type="search" id="vt-search" placeholder="Unit or condition"></label>
-       </div>
+       <details class="vt-options">
+         <summary id="vt-summary">Filters and search</summary>
+         <div class="vt-filters">
+           <label for="vt-family">Family<select id="vt-family"></select></label>
+           <label for="vt-status">Status<select id="vt-status"></select></label>
+           <label for="vt-manufacturer">Manufacturer<select id="vt-manufacturer"></select></label>
+           <label for="vt-refrigerant">Refrigerant<select id="vt-refrigerant"></select></label>
+           <label for="vt-capacity">Rated capacity<select id="vt-capacity"></select></label>
+           <label for="vt-mode">Mode<select id="vt-mode"></select></label>
+           <label for="vt-source">Source air<select id="vt-source"></select></label>
+           <label for="vt-search">Search<input type="search" id="vt-search" placeholder="Unit or condition"></label>
+         </div>
+         <button type="button" id="vt-reset">Reset filters</button>
+       </details>
        <div id="vt-count" role="status"></div>
        <div id="vt-plots" data-current="parity">
          <div class="vt-switch" role="group" aria-label="Chart">
@@ -46,13 +50,13 @@ Parity
          <div class="vt-key">
            <span class="vt-water">Air-to-water</span>
            <span class="vt-air">Air-to-air</span>
-           <span class="vt-held">Held</span>
+           <span class="vt-held">Held (unscored)</span>
          </div>
          <div class="vt-charts">
            <svg id="vt-parity" role="img" aria-label="Predicted versus catalogue COP"></svg>
            <svg id="vt-residual" role="img" aria-label="COP error in percent versus source air temperature"></svg>
          </div>
-         <div class="vt-caption">Shading marks ±10% of catalogue COP. Select a point or a unit below to inspect both plots.</div>
+         <div class="vt-caption">Shading marks ±10% of catalogue COP. Select a point in a plot or a row in the table to inspect it.</div>
        </div>
        <div id="vt-detail" aria-live="polite"></div>
        <div id="vt-list">

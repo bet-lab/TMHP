@@ -24,7 +24,8 @@
 
   /** Keep held units and unevaluated points distinct, including when a catalogue grows. */
   function readCase(row) {
-    if (!family[row.model_class] || !["adopted", "hold"].includes(row.status) ||
+    if (!row.slug || !row.unit || !row.manufacturer ||
+        !family[row.model_class] || !["adopted", "hold"].includes(row.status) ||
         ![row.t_source_c, row.t_sink_c, row.nominal_kw, row.q_cat_kw, row.cop_cat].every(Number.isFinite) ||
         typeof row.usable !== "boolean" ||
         (row.usable && ![row.cop_mod, row.delta_pct].every(Number.isFinite))) {
@@ -38,19 +39,34 @@
     return { ...row, cohort, name, search };
   }
 
-  /** Use exact values for filtering so, for example, 46.1 °C never becomes 46 °C. */
-  function options(rows) {
+  /** Start with one adopted water unit unless the URL names a catalogue or explicitly requests all. */
+  function unitOptions(rows) {
+    const select = get("unit");
+    const units = new Map(rows.map(r => [r.slug, r.unit.startsWith(r.manufacturer + " ")
+      ? r.unit : r.manufacturer + " " + r.unit]));
+    select.add(new Option("All units", "all"));
+    for (const [slug, title] of [...units].sort((a, b) => a[1].localeCompare(b[1], "en"))) {
+      select.add(new Option(title, slug));
+    }
+    const requested = new URLSearchParams(location.search).get("unit");
+    const first = rows.find(r => r.model_class === "ASHPB" && r.cohort === "adopted") ||
+      rows.find(r => r.cohort === "adopted") || rows.find(r => r.usable) || rows[0];
+    select.value = requested === "all" || units.has(requested) ? requested : first.slug;
+  }
+
+  /** Offer only values in this catalogue, keeping exact temperatures such as 46.1 °C. */
+  function filterOptions(rows) {
     for (const [id, field] of Object.entries(filters)) {
       const select = get(id);
       const values = [...new Set(rows.map(r => r[field]))].sort((a, b) =>
         typeof a === "number" ? a - b : a.localeCompare(b));
-      select.add(new Option("All", "all"));
+      select.closest("label").hidden = values.length < 2;
+      select.replaceChildren(new Option("All", "all"));
       for (const value of values) {
         const unit = id === "capacity" ? " kW" : id === "source" ? " °C" : "";
         select.add(new Option(family[value] || status[value] || label(String(value)) + unit, value));
       }
     }
-    for (const [field, title] of Object.entries(sortFields)) get("sort").add(new Option(title, field));
   }
 
   /** Draw equal-domain parity or signed residuals. Only comparable COP pairs have coordinates. */
@@ -132,10 +148,12 @@
 
   /** Keep only one page of buttons in the tab order, with the active point visible in both plots. */
   function explorer(rows) {
-    let visible, page, cursors;
+    let scoped, visible, page, cursors;
     let direction = 1;
     const body = get("results");
-    options(rows);
+    const unit = get("unit");
+    unitOptions(rows);
+    for (const [field, title] of Object.entries(sortFields)) get("sort").add(new Option(title, field));
 
     /** Redraw a page without replacing a focused button unnecessarily on selection. */
     function showPage() {
@@ -193,20 +211,27 @@
 
     /** Update cohort counts, paired plots and results as one filtered data set. */
     function refresh() {
-      const terms = get("search").value.trim().toLowerCase().replaceAll("−", "-").split(/\s+/);
-      const current = Object.entries(filters).map(([id, field]) => [field, get(id).value]);
-      visible = rows.filter(row => current.every(([field, value]) => value === "all" || String(row[field]) === value) &&
+      const terms = get("search").value.toLowerCase().replaceAll("−", "-").match(/\S+/g) || [];
+      const current = Object.entries(filters).map(([id, field]) => [field, get(id).value])
+        .filter(([, value]) => value !== "all");
+      const active = current.length + Number(terms.length > 0);
+      get("summary").textContent = "Filters and search" + (active ? " (" + active + " active)" : "");
+      visible = scoped.filter(row => current.every(([field, value]) => String(row[field]) === value) &&
         terms.every(term => row.search.includes(term)));
       const plotted = visible.filter(r => r.usable);
-      const summary = [visible.length + (visible.length === 1 ? " point" : " points"),
-        count(visible, "adopted") + " adopted", count(visible, "hold") + " held"];
+      const summary = [visible.length + (visible.length === 1 ? " point" : " points")];
+      const adopted = count(visible, "adopted"), held = count(visible, "hold");
+      if (adopted) summary.push(adopted + " adopted");
+      if (held) summary.push(held + " held");
       const short = count(visible, "capacity_short");
       if (short) summary.push(short + " short");
       const other = visible.length - plotted.length - short;
       if (other) summary.push(other + " other unevaluated");
       get("count").textContent = visible.length
         ? summary.join(" · ")
-        : "No operating points match. Change the filters or reset.";
+        : "No operating points match. Open Filters and search to change or reset the filters.";
+      const series = new Set(plotted.map(group));
+      for (const key of root.querySelectorAll(".vt-key span")) key.hidden = !series.has(key.className);
       get("plots").hidden = !plotted.length;
       get("list").hidden = get("detail").hidden = !visible.length;
       cursors = plotted.length ? [draw(get("parity"), plotted, false, choose), draw(get("residual"), plotted, true, choose)] : [];
@@ -224,16 +249,23 @@
       sort();
     }
 
+    /** Clear incompatible filters on catalogue changes and reset without widening the chosen scope. */
+    function resetFilters() {
+      scoped = unit.value === "all" ? rows : rows.filter(r => r.slug === unit.value);
+      filterOptions(scoped);
+      get("search").value = "";
+      refresh();
+    }
+
+    unit.addEventListener("change", () => {
+      resetFilters();
+      const link = new URL(location.href);
+      link.searchParams.set("unit", unit.value);
+      history.replaceState(history.state, "", link);
+    });
     for (const id of Object.keys(filters)) get(id).addEventListener("change", refresh);
     get("search").addEventListener("input", refresh);
-    get("reset").addEventListener("click", () => {
-      for (const id of Object.keys(filters)) get(id).value = "all";
-      get("search").value = "";
-      direction = 1;
-      get("sort").value = "unit";
-      root.querySelector('[data-plot="parity"]').click();
-      refresh();
-    });
+    get("reset").addEventListener("click", resetFilters);
     get("sort").addEventListener("change", sort);
     get("order").addEventListener("click", () => { direction *= -1; sort(); });
     get("prev").addEventListener("click", () => choose(visible[(page - 1) * pageSize]));
@@ -244,7 +276,7 @@
         root.querySelectorAll("[data-plot]").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
       });
     }
-    refresh();
+    resetFilters();
     root.hidden = false;
     root.closest("section")?.classList.add("vt-ready");
   }

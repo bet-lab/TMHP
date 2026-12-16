@@ -28,8 +28,18 @@ html.dark .tmhp-validation {
     flex-wrap: wrap;
     gap: 6px 10px;
 }
-.tmhp-validation .vt-heading, .tmhp-validation .vt-nav { justify-content: space-between; }
-.tmhp-validation .vt-heading strong { font-size: 17px; }
+.tmhp-validation .vt-nav { justify-content: space-between; }
+.tmhp-validation .vt-heading label { font-size: 16px; font-weight: 600; color: var(--sy-c-text); }
+.tmhp-validation #vt-unit { flex: 1 1 290px; width: 100%; font-size: 15px; font-weight: 600; }
+.tmhp-validation .vt-options { margin: 6px 0; }
+.tmhp-validation .vt-options summary {
+    width: fit-content;
+    padding-block: 8px;
+    color: var(--vt-iris);
+    cursor: pointer;
+}
+.tmhp-validation .vt-options summary:hover { text-decoration: underline; }
+.tmhp-validation #vt-reset { margin-bottom: 8px; }
 .tmhp-validation :is(button,select,input) {
     min-width: 0;
     min-height: 38px;
@@ -50,7 +60,7 @@ html.dark .tmhp-validation {
     display: grid;
     grid-template-columns: repeat(4,minmax(0,1fr));
     gap: 8px 12px;
-    margin-block: 8px 16px;
+    margin-block: 4px 10px;
 }
 .tmhp-validation label, .tmhp-validation .vt-caption, .tmhp-validation .vt-key,
 .tmhp-validation #vt-page { font-size: 13px; color: var(--gray-11); }
@@ -153,6 +163,13 @@ html.dark .tmhp-validation {
     .tmhp-validation #vt-page { flex-basis: 100%; }
     .tmhp-validation table :is(th,td) { padding: 6px 4px; }
     .tmhp-validation table :is(th,td):is(:nth-child(3),:nth-child(4)) { display: none; }
+}
+@container (max-width: 330px) {
+    .tmhp-validation #vt-unit {
+        font-size: clamp(12px, 4.75cqi, 15px);
+        letter-spacing: -.04em;
+        padding-inline: 2px;
+    }
 }
 @media print {
     .tmhp-validation, #vt-error { display: none; }

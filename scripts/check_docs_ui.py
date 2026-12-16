@@ -101,7 +101,7 @@ def cycle(page: Page, root: Path) -> None:
 
 
 def explore(page: Page) -> None:
-    """Check communication steps, retained time across profiles and validation score boundaries."""
+    """Check communication steps and retained time across profiles."""
     from playwright.sync_api import expect
 
     keys = BASE + "concepts/result-keys.html?via=docs"
@@ -128,16 +128,70 @@ def explore(page: Page) -> None:
     expect(energy).not_to_have_text(before)
     expect(page.locator("#day-time")).to_have_text("00:00")
 
-    page.goto(BASE + "validation/")
+
+def validation(page: Page, root: Path) -> None:
+    """Keep both plots, the table and the selected point inside the chosen catalogue."""
+    from playwright.sync_api import expect
+
+    rows = json.loads((root / "_static/data/validation-points.json").read_text(encoding="utf-8"))
+    slugs = {row["slug"] for row in rows}
+    default = next(
+        row["slug"] for row in rows if row["model_class"] == "ASHPB" and row["status"] == "adopted" and row["usable"]
+    )
+    initial = [row for row in rows if row["slug"] == default]
+    held = sum(row["status"] == "hold" and row["usable"] for row in rows)
+    short = sum(row["failure_reason"] == "capacity_short" for row in rows)
+    url = BASE + "validation/?via=docs"
+    page.goto(url + "#parity")
+    unit = page.get_by_role("combobox", name="Catalogue / unit")
+    plots = page.locator("#vt-plots")
+    detail = page.locator("#vt-detail")
+    filters = page.locator("#vt-summary")
+    expect(page.locator("#vt-count")).to_have_text(re.compile(rf"^{len(initial)} points?\b.*"))
+    expect(unit).to_have_value(default)
+    expect(unit.locator("option")).to_have_count(len(slugs) + 1)
+    for chart in ("parity", "residual"):
+        expect(page.locator(f"#vt-{chart} circle.vt-water")).to_have_count(sum(row["usable"] for row in initial))
+    expect(page.locator(f"#vt-results tr[data-case^='{default}-']")).to_have_count(min(6, len(initial)))
+
+    unit.select_option("panasonic_wh_mxc09j3e8")
+    page.locator("#vt-next").click()
+    expect(page.locator("#vt-page")).to_have_text("7–12 of 15")
+
+    unit.select_option("all")
+    expect(page).to_have_url(url + "&unit=all#parity")
+    expect(page.locator("#vt-page")).to_have_text(f"1–6 of {len(rows)}")
+    expect(plots.locator("#vt-parity circle:not(.vt-cursor)")).to_have_count(sum(row["usable"] for row in rows))
+    filters.click()
     status = page.locator("#vt-status")
     status.select_option("hold")
-    expect(page.locator("#vt-detail")).to_contain_text("Excluded from scores")
-    expect(page.locator("#vt-count")).to_contain_text(re.compile(r"[1-9]\d* held"))
-    expect(page.locator("#vt-plots")).to_be_visible()
+    expect(detail).to_contain_text("Excluded from scores")
+    expect(page.locator("#vt-count")).to_contain_text(f"{held} held")
+    expect(plots).to_be_visible()
     status.select_option("capacity_short")
-    expect(page.locator("#vt-detail")).to_contain_text("No comparable COP")
-    expect(page.locator("#vt-count")).to_contain_text(re.compile(r"[1-9]\d* short"))
-    expect(page.locator("#vt-plots")).to_be_hidden()
+    expect(detail).to_contain_text("No comparable COP")
+    expect(page.locator("#vt-count")).to_contain_text(f"{short} short")
+    expect(plots).to_be_hidden()
+
+    unit.select_option("fujitsu_asuh09lpas")
+    expect(page).to_have_url(url + "&unit=fujitsu_asuh09lpas#parity")
+    expect(status).to_have_value("all")
+    expect(plots.locator("#vt-residual circle.vt-held")).to_have_count(122)
+    expect(detail).to_contain_text("ASUH09LPAS")
+    page.locator("#vt-search").fill("Daikin")
+    expect(filters).to_contain_text("1 active")
+    expect(plots).to_be_hidden()
+    expect(detail).to_be_hidden()
+    expect(page.locator("#vt-results tr")).to_have_count(0)
+    page.locator("#vt-reset").click()
+    expect(filters).not_to_contain_text("active")
+    expect(unit).to_have_value("fujitsu_asuh09lpas")
+    expect(page.locator("#vt-page")).to_have_text("1–6 of 122")
+    page.reload()
+    expect(unit).to_have_value("fujitsu_asuh09lpas")
+    expect(detail).to_contain_text("Excluded from scores")
+    page.goto(url + "&unit=unknown#parity")
+    expect(unit).to_have_value(default)
 
 
 def check(browser: Browser, root: Path, width: int) -> None:
@@ -177,6 +231,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         models(page)
         cycle(page, root)
         explore(page)
+        validation(page, root)
         assert not errors, "\n".join(errors)
     print(f"Docs UI passed at {width}px")
 

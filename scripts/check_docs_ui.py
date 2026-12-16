@@ -237,6 +237,98 @@ def validation(page: Page, root: Path) -> None:
     expect(unit).to_have_value(default)
 
 
+def catalogue_filters(page: Page) -> None:
+    """Unit choices follow type and specifications, independent of point filters and anchor navigation."""
+    from playwright.sync_api import expect
+
+    url = BASE + "validation/?via=docs"
+    page.goto(url + "#per-unit-results")
+    unit = page.get_by_role("combobox", name="Catalogue / unit")
+    air = page.get_by_role("radio", name="Air-to-air 7")
+    water = page.get_by_role("radio", name="Air-to-water 10")
+    all_types = page.get_by_role("radio", name="All 17")
+    matches = page.locator("#vt-matches")
+    points = page.locator("#vt-parity circle:not(.vt-cursor)")
+    expect(all_types).to_be_checked()
+    all_types.press("ArrowRight")
+    expect(air).to_be_checked()
+    expect(matches).to_have_text("7 units")
+    expect(unit.locator("option")).to_have_count(8)
+    expect(unit).to_have_value("daikin_rxm20a")
+    expect(points).to_have_count(72)
+    unit.select_option("daikin_rxm35a")
+    page.locator("#vt-unit-summary").click()
+    manufacturer = page.locator("#vt-manufacturer")
+    manufacturer.select_option("Daikin")
+    expect(unit).to_have_value("daikin_rxm35a")
+    expect(matches).to_have_text("5 units")
+    expect(unit.locator("option")).to_have_count(6)
+    unit.select_option("all")
+    expect(points).to_have_count(360)
+    expect(page.locator("#vt-page")).to_have_text("1–6 of 360")
+    page.locator("#vt-summary").click()
+    mode = page.locator("#vt-mode")
+    mode.select_option("heating")
+    expect(page.locator("#vt-count")).not_to_contain_text("360 points")
+    page.locator("#vt-reset").click()
+    expect(points).to_have_count(360)
+    expect(manufacturer).to_have_value("Daikin")
+    expect(air).to_be_checked()
+
+    # The old manufacturer is incompatible. Changing type must still give an adopted unit.
+    water.check()
+    expect(manufacturer).to_have_value("all")
+    expect(matches).to_have_text("10 units")
+    expect(unit).to_have_value("panasonic_wh_mxc09j3e8")
+    expect(points).to_have_count(15)
+    page.locator("#vt-refrigerant").select_option("R290")
+    expect(matches).to_have_text("3 units")
+    page.locator("#vt-capacity").select_option("16")
+    expect(matches).to_have_text("1 unit")
+    expect(unit).to_have_value("panasonic_wh_wxg16me8")
+    expect(points).to_have_count(12)
+    expect(page.locator("#vt-count")).to_contain_text("3 short")
+    expect(page.locator("#vt-unit-summary")).to_contain_text("R290")
+    expect(page.locator("#vt-unit-summary")).to_contain_text("16 kW")
+    square_parity(page)
+    preset = page.url
+    for part in ("via=docs", "family=ASHPB", "refrigerant=R290", "capacity=16", "#per-unit-results"):
+        assert part in preset, preset
+
+    page.locator("#parity h2 a.headerlink").evaluate("link => link.click()")
+    page.locator("#vt-clear").click()
+    expect(unit).to_have_value("panasonic_wh_wxg16me8")
+    expect(matches).to_have_text("17 units")
+    page.go_back()
+    expect(page).to_have_url(preset)
+    expect(matches).to_have_text("1 unit")
+    page.go_forward()
+    expect(matches).to_have_text("17 units")
+    page.goto(preset)
+    page.reload()
+    expect(water).to_be_checked()
+    expect(matches).to_have_text("1 unit")
+    expect(points).to_have_count(12)
+    expect(page.locator("#vt-capacity")).to_have_value("16")
+
+    # Same-scope anchor traversal preserves the active operating-point filter.
+    page.goto(url + "&family=ASHP&manufacturer=Fujitsu&unit=all#parity")
+    expect(matches).to_have_text("2 units")
+    expect(points).to_have_count(244)
+    page.locator("#vt-summary").click()
+    mode.select_option("cooling")
+    cooling = points.count()
+    assert 0 < cooling < 244
+    page.evaluate("location.hash = 'per-unit-results'")
+    page.go_back()
+    expect(mode).to_have_value("cooling")
+    expect(points).to_have_count(cooling)
+    page.goto(url + "&family=bad&manufacturer=missing&capacity=99&unit=missing")
+    expect(all_types).to_be_checked()
+    expect(matches).to_have_text("17 units")
+    expect(points).to_have_count(15)
+
+
 def check(browser: Browser, root: Path, width: int) -> None:
     """Isolate each viewport, failing on uncaught script errors and missing local assets."""
     mobile = width < 600
@@ -275,6 +367,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         cycle(page, root)
         explore(page)
         validation(page, root)
+        catalogue_filters(page)
         assert not errors, "\n".join(errors)
     print(f"Docs UI passed at {width}px")
 

@@ -22,23 +22,34 @@ Parity
 
    <div id="per-unit-results">
      <div id="validation-table-mount" class="tmhp-validation" role="region" aria-label="Validation explorer" hidden>
-       <div class="vt-heading">
-         <label for="vt-unit">Catalogue / unit</label>
-         <select id="vt-unit"></select>
+       <div id="vt-family" role="radiogroup" aria-label="Heat pump type">
+         <label><input type="radio" name="vt-family" value="all" checked>All <span></span></label>
+         <label><input type="radio" name="vt-family" value="ASHP">Air-to-air <span></span></label>
+         <label><input type="radio" name="vt-family" value="ASHPB">Air-to-water <span></span></label>
        </div>
        <details class="vt-options">
-         <summary id="vt-summary">Filters and search</summary>
+         <summary id="vt-unit-summary">Unit filters</summary>
          <div class="vt-filters">
-           <label for="vt-family">Family<select id="vt-family"></select></label>
-           <label for="vt-status">Status<select id="vt-status"></select></label>
            <label for="vt-manufacturer">Manufacturer<select id="vt-manufacturer"></select></label>
            <label for="vt-refrigerant">Refrigerant<select id="vt-refrigerant"></select></label>
            <label for="vt-capacity">Rated capacity<select id="vt-capacity"></select></label>
+           <button type="button" id="vt-clear">Clear unit filters</button>
+         </div>
+       </details>
+       <div class="vt-heading">
+         <label for="vt-unit">Catalogue / unit</label>
+         <select id="vt-unit" aria-describedby="vt-matches"></select>
+         <span id="vt-matches" role="status"></span>
+       </div>
+       <details class="vt-options">
+         <summary id="vt-summary">Point filters and search</summary>
+         <div class="vt-filters">
+           <label for="vt-status">Status<select id="vt-status"></select></label>
            <label for="vt-mode">Mode<select id="vt-mode"></select></label>
            <label for="vt-source">Source air<select id="vt-source"></select></label>
            <label for="vt-search">Search<input type="search" id="vt-search" placeholder="Unit or condition"></label>
          </div>
-         <button type="button" id="vt-reset">Reset filters</button>
+         <button type="button" id="vt-reset">Reset point filters</button>
        </details>
        <div id="vt-count" role="status"></div>
        <div class="vt-comparison">

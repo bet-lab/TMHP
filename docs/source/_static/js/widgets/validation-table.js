@@ -8,10 +8,8 @@
   const pageSize = 6;
   const family = { ASHPB: "Air-to-water", ASHP: "Air-to-air" };
   const status = { adopted: "Adopted", hold: "Held", capacity_short: "Capacity short" };
-  const filters = {
-    family: "model_class", status: "cohort", manufacturer: "manufacturer", refrigerant: "refrigerant",
-    capacity: "nominal_kw", mode: "mode", source: "t_source_c",
-  };
+  const unitFilters = { manufacturer: "manufacturer", refrigerant: "refrigerant", capacity: "nominal_kw" };
+  const pointFilters = { status: "cohort", mode: "mode", source: "t_source_c" };
   const sortFields = {
     unit: "Unit", t_source_c: "Source air", t_sink_c: "Sink", nominal_kw: "Rated kW",
     q_cat_kw: "Duty", cop_cat: "Catalogue COP", cop_mod: "Model COP", delta_pct: "Error",
@@ -39,33 +37,33 @@
     return { ...row, cohort, name, search };
   }
 
-  /** Populate the catalogue list and default to one adopted air-to-water unit. */
-  function unitOptions(rows) {
-    const select = get("unit");
-    const units = new Map(rows.map(r => [r.slug, r.unit.startsWith(r.manufacturer + " ")
-      ? r.unit : r.manufacturer + " " + r.unit]));
-    select.add(new Option("All units", "all"));
-    for (const [slug, title] of [...units].sort((a, b) => a[1].localeCompare(b[1], "en"))) {
-      select.add(new Option(title, slug));
+  /** Offer exact values from this scope and discard selections that no longer exist. */
+  function filterOptions(id, field, rows, selected) {
+    const select = get(id);
+    const values = [...new Set(rows.map(r => r[field]))].sort((a, b) =>
+      typeof a === "number" ? a - b : a.localeCompare(b));
+    const suffix = id === "capacity" ? " kW" : id === "source" ? " °C" : "";
+    select.replaceChildren(new Option("All", "all"));
+    for (const value of values) {
+      select.add(new Option(status[value] || label(String(value)) + suffix, value));
     }
-    const first = rows.find(r => r.model_class === "ASHPB" && r.cohort === "adopted") ||
-      rows.find(r => r.cohort === "adopted") || rows.find(r => r.usable) || rows[0];
-    return first.slug;
+    if (values.some(value => String(value) === selected)) select.value = selected;
+    if (id in pointFilters) select.closest("label").hidden = values.length < 2;
   }
 
-  /** Offer only values in this catalogue, keeping exact temperatures such as 46.1 °C. */
-  function filterOptions(rows) {
-    for (const [id, field] of Object.entries(filters)) {
-      const select = get(id);
-      const values = [...new Set(rows.map(r => r[field]))].sort((a, b) =>
-        typeof a === "number" ? a - b : a.localeCompare(b));
-      select.closest("label").hidden = values.length < 2;
-      select.replaceChildren(new Option("All", "all"));
-      for (const value of values) {
-        const unit = id === "capacity" ? " kW" : id === "source" ? " °C" : "";
-        select.add(new Option(family[value] || status[value] || label(String(value)) + unit, value));
-      }
+  /** Keep a matching unit or default to an adopted water unit, then another adopted or usable unit. */
+  function unitOptions(units, requested) {
+    const select = get("unit");
+    const titles = units.map(r => [r.slug, r.unit.startsWith(r.manufacturer + " ")
+      ? r.unit : r.manufacturer + " " + r.unit]);
+    select.replaceChildren(new Option("All matching units", "all"));
+    for (const [slug, title] of titles.sort((a, b) => a[1].localeCompare(b[1], "en"))) {
+      select.add(new Option(title, slug));
     }
+    const first = units.find(r => r.model_class === "ASHPB" && r.cohort === "adopted") ||
+      units.find(r => r.cohort === "adopted") || units.find(r => r.usable) || units[0];
+    select.value = requested === "all" || units.some(r => r.slug === requested) ? requested : first.slug;
+    get("matches").textContent = units.length + (units.length === 1 ? " unit" : " units");
   }
 
   /** Plot comparable pairs on equal scales and return a setter for the selected point. */
@@ -141,11 +139,22 @@
 
   /** Keep only one page of buttons in the tab order, marking the active point on the plot. */
   function explorer(rows) {
-    let activeUnit, scoped, visible, page, markPoint;
+    let scoped, visible, page, markPoint;
     let direction = 1;
     const body = get("results");
     const unit = get("unit");
-    const defaultUnit = unitOptions(rows);
+    // One representative per catalogue, preferring a point with a comparable COP.
+    const bySlug = new Map();
+    for (const row of rows) {
+      if (!bySlug.get(row.slug)?.usable) bySlug.set(row.slug, row);
+    }
+    const units = [...bySlug.values()];
+    const types = [...get("family").querySelectorAll("input")];
+    for (const radio of types) {
+      const total = units.filter(r => radio.value === "all" || r.model_class === radio.value).length;
+      radio.nextElementSibling.textContent = total;
+      radio.disabled = !total;
+    }
     for (const [field, title] of Object.entries(sortFields)) get("sort").add(new Option(title, field));
 
     /** Redraw a page without replacing a focused button unnecessarily on selection. */
@@ -205,10 +214,10 @@
     /** Update cohort counts, parity and results as one filtered data set. */
     function refresh() {
       const terms = get("search").value.toLowerCase().replaceAll("−", "-").match(/\S+/g) || [];
-      const current = Object.entries(filters).map(([id, field]) => [field, get(id).value])
+      const current = Object.entries(pointFilters).map(([id, field]) => [field, get(id).value])
         .filter(([, value]) => value !== "all");
       const active = current.length + Number(terms.length > 0);
-      get("summary").textContent = "Filters and search" + (active ? " (" + active + " active)" : "");
+      get("summary").textContent = "Point filters and search" + (active ? " (" + active + " active)" : "");
       visible = scoped.filter(row => current.every(([field, value]) => String(row[field]) === value) &&
         terms.every(term => row.search.includes(term)));
       const plotted = visible.filter(r => r.usable);
@@ -222,7 +231,7 @@
       if (other) summary.push(other + " other unevaluated");
       get("count").textContent = visible.length
         ? summary.join(" · ")
-        : "No operating points match. Open Filters and search to change or reset the filters.";
+        : "No operating points match. Open Point filters and search to change or reset the filters.";
       const series = new Set(plotted.map(group));
       for (const key of root.querySelectorAll(".vt-key span")) key.hidden = !series.has(key.className);
       get("plots").hidden = get("guide").hidden = !plotted.length;
@@ -235,38 +244,78 @@
       sort();
     }
 
-    /** Clear incompatible filters on catalogue changes and reset without widening the chosen scope. */
+    /** Reset only the operating conditions for the current catalogue selection. */
     function resetFilters() {
-      activeUnit = unit.value;
-      scoped = activeUnit === "all" ? rows : rows.filter(r => r.slug === activeUnit);
-      filterOptions(scoped);
+      for (const [id, field] of Object.entries(pointFilters)) filterOptions(id, field, scoped);
       get("search").value = "";
       refresh();
     }
 
-    /** Restore the catalogue on history traversal without clearing filters on same-unit anchor jumps. */
-    function restoreUnit() {
-      unit.value = new URLSearchParams(location.search).get("unit") || defaultUnit;
-      if (!unit.value) unit.value = defaultUnit;
-      if (activeUnit !== unit.value) resetFilters();
+    /** Apply filters in display order. A type change takes priority over incompatible specifications. */
+    function selectUnits(requested) {
+      const type = types.find(r => !r.disabled && r.value === requested.family) || types[0];
+      type.checked = true;
+      let matches = units.filter(r => type.value === "all" || r.model_class === type.value);
+      const summary = ["Unit filters"];
+      for (const [id, field] of Object.entries(unitFilters)) {
+        filterOptions(id, field, matches, requested[id]);
+        const select = get(id);
+        if (select.value === "all") continue;
+        matches = matches.filter(r => String(r[field]) === select.value);
+        summary.push(select.selectedOptions[0].text.replace(" kW", "\u00a0kW"));
+      }
+      get("unit-summary").textContent = summary.join(" · ");
+      unitOptions(matches, requested.unit);
+      const slugs = new Set(matches.map(r => r.slug));
+      const next = rows.filter(r => unit.value === "all" ? slugs.has(r.slug) : r.slug === unit.value);
+      // Anchor navigation and edits that only change the list keep the current point and conditions.
+      if (scoped && next.length === scoped.length && next.every((row, i) => row === scoped[i])) return;
+      scoped = next;
+      resetFilters();
     }
 
-    // Browsers can restore form values after dispatching popstate.
-    window.addEventListener("popstate", () => setTimeout(restoreUnit, 0));
-    unit.addEventListener("change", () => {
-      resetFilters();
+    /** Read all selection controls so changes and URL presets follow the same path. */
+    function selection() {
+      const selected = { unit: unit.value, family: types.find(r => r.checked).value };
+      for (const id of Object.keys(unitFilters)) selected[id] = get(id).value;
+      return selected;
+    }
+
+    /** Rebuild the choices and replace only this fragment's selection in browser history. */
+    function changeSelection(requested) {
+      selectUnits(requested);
       const link = new URL(location.href);
-      link.searchParams.set("unit", unit.value);
+      for (const [id, value] of Object.entries(selection())) {
+        if (id !== "unit" && value === "all") link.searchParams.delete(id);
+        else link.searchParams.set(id, value);
+      }
       history.replaceState(history.state, "", link);
-    });
-    for (const id of Object.keys(filters)) get(id).addEventListener("change", refresh);
+    }
+
+    /** Restore both the candidate list and the unit after the browser restores form controls. */
+    function restoreSelection() {
+      selectUnits(Object.fromEntries(new URLSearchParams(location.search)));
+    }
+
+    window.addEventListener("popstate", () => setTimeout(restoreSelection, 0));
+    unit.addEventListener("change", () => changeSelection(selection()));
+    for (const id of ["family", ...Object.keys(unitFilters)]) {
+      get(id).addEventListener("change", () => {
+        const requested = selection();
+        // Comparing all units is opt-in for each new set of candidates.
+        if (requested.unit === "all") delete requested.unit;
+        changeSelection(requested);
+      });
+    }
+    get("clear").addEventListener("click", () => changeSelection(unit.value === "all" ? {} : { unit: unit.value }));
+    for (const id of Object.keys(pointFilters)) get(id).addEventListener("change", refresh);
     get("search").addEventListener("input", refresh);
     get("reset").addEventListener("click", resetFilters);
     get("sort").addEventListener("change", sort);
     get("order").addEventListener("click", () => { direction *= -1; sort(); });
     get("prev").addEventListener("click", () => choose(visible[(page - 1) * pageSize]));
     get("next").addEventListener("click", () => choose(visible[(page + 1) * pageSize]));
-    restoreUnit();
+    restoreSelection();
     root.hidden = false;
     root.closest("section")?.classList.add("vt-ready");
   }

@@ -4,6 +4,8 @@
 import os
 import sys
 
+from sphinx.application import Sphinx
+
 # Add the src directory to sys.path so autodoc can find the TMHP package.
 src_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "src"))
 sys.path.insert(0, src_path)
@@ -199,3 +201,29 @@ notfound_urls_prefix = "/TMHP/"
 # was last touched?) and adds nothing the reader can act on.
 git_untracked_check_dependencies = False
 git_exclude_patterns = ["api/generated/*", "index.rst"]
+
+# -- Validation explorer ------------------------------------------------------
+
+_VALIDATION_CSS = "css/validation-explorer.css"
+_VALIDATION_JS = ("js/lib/d3.v7.custom.min.js", "js/widgets/validation-table.js")
+
+
+def _track_validation_assets(app: Sphinx, docname: str, _source: list[str]) -> None:
+    """Rebuild the validation page when only a widget asset changes in an incremental build."""
+    if docname == "validation/index":
+        for path in (_VALIDATION_CSS, *_VALIDATION_JS):
+            app.env.note_dependency(f"_static/{path}")
+
+
+def _add_validation_assets(app: Sphinx, pagename: str, _template: str, _context: dict, _doctree: object) -> None:
+    """Let Sphinx version the page's assets and defer the widget until after D3."""
+    if pagename == "validation/index":
+        app.add_css_file(_VALIDATION_CSS, priority=810)
+        for path in _VALIDATION_JS:
+            app.add_js_file(path, loading_method="defer")
+
+
+def setup(app: Sphinx) -> None:
+    """Scope explorer assets and rebuild dependencies to the validation page."""
+    app.connect("source-read", _track_validation_assets)
+    app.connect("html-page-context", _add_validation_assets)

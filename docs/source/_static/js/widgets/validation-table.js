@@ -68,40 +68,34 @@
     }
   }
 
-  /** Draw equal-domain parity or signed residuals. Only comparable COP pairs have coordinates. */
-  function draw(svg, rows, residual, choose) {
+  /** Plot comparable pairs on equal scales and return a setter for the selected point. */
+  function draw(svg, rows, choose) {
     const d3 = window.d3;
-    const chart = d3.select(svg).attr("viewBox", "0 0 300 228");
+    const size = 320, inset = 44, edge = size - 14;
+    const chart = d3.select(svg).attr("viewBox", `0 0 ${size} ${size}`);
     chart.selectAll("*").remove();
-    const left = 40, right = 286, top = 25, bottom = 188;
+    if (!rows.length) {
+      chart.on("click", null);
+      return null;
+    }
+
+    const left = inset, right = edge, top = size - edge, bottom = size - inset;
     const maxCOP = Math.ceil(Math.max(...rows.map(r => Math.max(r.cop_cat, r.cop_mod)), 2));
-    const extentX = residual ? d3.extent(rows, r => r.t_source_c) : [0, maxCOP];
-    const extentY = residual
-      ? [Math.min(-12, ...rows.map(r => r.delta_pct)), Math.max(12, ...rows.map(r => r.delta_pct))]
-      : [0, maxCOP];
-    if (extentX[0] === extentX[1]) {
-      extentX[0] -= 2;
-      extentX[1] += 2;
-    }
-    const x = d3.scaleLinear().domain(extentX).nice(5).range([left, right]);
-    const y = d3.scaleLinear().domain(extentY).nice(5).range([bottom, top]);
-    const position = r => [x(residual ? r.t_source_c : r.cop_cat), y(residual ? r.delta_pct : r.cop_mod)];
-    const band = chart.append("path").attr("class", "vt-band");
-    const line = chart.append("path").attr("class", "vt-reference");
-    if (residual) {
-      band.attr("d", "M" + left + " " + y(10) + "H" + right + "V" + y(-10) + "H" + left + "Z");
-      line.attr("d", "M" + left + " " + y(0) + "H" + right);
-    } else {
-      const max = x.domain()[1];
-      band.attr("d", "M" + left + " " + bottom + "L" + x(max / 1.1) + " " + top +
-        "H" + right + "V" + y(max * 0.9) + "Z");
-      line.attr("d", "M" + left + " " + bottom + "L" + right + " " + top);
-    }
-    chart.append("g").attr("transform", "translate(0," + bottom + ")").call(d3.axisBottom(x).ticks(5).tickSize(4));
-    chart.append("g").attr("transform", "translate(" + left + ",0)").call(d3.axisLeft(y).ticks(5).tickSize(4));
-    chart.append("text").attr("x", left).attr("y", 14).text(residual ? "COP error (%)" : "Model COP");
-    chart.append("text").attr("x", (left + right) / 2).attr("y", 224)
-      .attr("text-anchor", "middle").text(residual ? "Source air (°C)" : "Catalogue COP");
+    const x = d3.scaleLinear().domain([0, maxCOP]).nice(5).range([left, right]);
+    const y = x.copy().range([bottom, top]);
+    const position = r => [x(r.cop_cat), y(r.cop_mod)];
+    // The upper edge reaches the top of the plotting area before the right edge.
+    const max = x.domain()[1];
+    chart.append("path").attr("class", "vt-band")
+      .attr("d", `M${left} ${bottom}L${x(max / 1.1)} ${top}H${right}V${y(max * 0.9)}Z`);
+    chart.append("path").attr("class", "vt-reference")
+      .attr("d", `M${left} ${bottom}L${right} ${top}`);
+    chart.append("g").attr("transform", `translate(0,${bottom})`).call(d3.axisBottom(x).ticks(5).tickSize(4));
+    chart.append("g").attr("transform", `translate(${left},0)`).call(d3.axisLeft(y).ticks(5).tickSize(4));
+    chart.append("text").attr("transform", "rotate(-90)").attr("x", -(top + bottom) / 2).attr("y", 12)
+      .attr("text-anchor", "middle").text("Model COP");
+    chart.append("text").attr("x", (left + right) / 2).attr("y", size - 6)
+      .attr("text-anchor", "middle").text("Catalogue COP");
     const points = rows.map(r => ({ row: r, xy: position(r) }));
     chart.selectAll("circle").data(points).join("circle")
       .attr("class", p => group(p.row)).attr("r", 2.65)
@@ -145,9 +139,9 @@
     get("detail").replaceChildren(title, spec, duty, score);
   }
 
-  /** Keep only one page of buttons in the tab order, with the active point visible in both plots. */
+  /** Keep only one page of buttons in the tab order, marking the active point on the plot. */
   function explorer(rows) {
-    let activeUnit, scoped, visible, page, cursors;
+    let activeUnit, scoped, visible, page, markPoint;
     let direction = 1;
     const body = get("results");
     const unit = get("unit");
@@ -191,7 +185,7 @@
       Array.from(body.rows).forEach((tr, i) => {
         tr.querySelector("button").setAttribute("aria-pressed", String(i === index % pageSize));
       });
-      cursors.forEach(update => update(row));
+      markPoint?.(row);
       inspect(row);
     }
 
@@ -208,7 +202,7 @@
       if (visible.length) choose(visible[0]);
     }
 
-    /** Update cohort counts, paired plots and results as one filtered data set. */
+    /** Update cohort counts, parity and results as one filtered data set. */
     function refresh() {
       const terms = get("search").value.toLowerCase().replaceAll("−", "-").match(/\S+/g) || [];
       const current = Object.entries(filters).map(([id, field]) => [field, get(id).value])
@@ -231,16 +225,9 @@
         : "No operating points match. Open Filters and search to change or reset the filters.";
       const series = new Set(plotted.map(group));
       for (const key of root.querySelectorAll(".vt-key span")) key.hidden = !series.has(key.className);
-      get("plots").hidden = !plotted.length;
+      get("plots").hidden = get("guide").hidden = !plotted.length;
       get("list").hidden = get("detail").hidden = !visible.length;
-      cursors = plotted.length ? [draw(get("parity"), plotted, false, choose), draw(get("residual"), plotted, true, choose)] : [];
-      if (!plotted.length) {
-        for (const id of ["parity", "residual"]) {
-          const svg = get(id);
-          window.d3.select(svg).on("click", null);
-          svg.replaceChildren();
-        }
-      }
+      markPoint = draw(get("parity"), plotted, choose);
       if (!visible.length) {
         body.replaceChildren();
         get("detail").replaceChildren();
@@ -279,12 +266,6 @@
     get("order").addEventListener("click", () => { direction *= -1; sort(); });
     get("prev").addEventListener("click", () => choose(visible[(page - 1) * pageSize]));
     get("next").addEventListener("click", () => choose(visible[(page + 1) * pageSize]));
-    for (const button of root.querySelectorAll("[data-plot]")) {
-      button.addEventListener("click", () => {
-        get("plots").dataset.current = button.dataset.plot;
-        root.querySelectorAll("[data-plot]").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
-      });
-    }
     restoreUnit();
     root.hidden = false;
     root.closest("section")?.classList.add("vt-ready");

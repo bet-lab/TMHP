@@ -20,7 +20,6 @@ Parity
 
 .. raw:: html
 
-   <link rel="stylesheet" href="../_static/css/validation-explorer.css">
    <div id="per-unit-results">
      <div id="validation-table-mount" class="tmhp-validation" role="region" aria-label="Validation explorer" hidden>
        <div class="vt-heading">
@@ -42,23 +41,22 @@ Parity
          <button type="button" id="vt-reset">Reset filters</button>
        </details>
        <div id="vt-count" role="status"></div>
-       <div id="vt-plots" data-current="parity">
-         <div class="vt-switch" role="group" aria-label="Chart">
-           <button type="button" data-plot="parity" aria-pressed="true">Parity</button>
-           <button type="button" data-plot="residual" aria-pressed="false">Residuals</button>
-         </div>
-         <div class="vt-key">
-           <span class="vt-water">Air-to-water</span>
-           <span class="vt-air">Air-to-air</span>
-           <span class="vt-held">Held (unscored)</span>
-         </div>
-         <div class="vt-charts">
+       <div class="vt-comparison">
+         <div id="vt-plots">
            <svg id="vt-parity" role="img" aria-label="Predicted versus catalogue COP"></svg>
-           <svg id="vt-residual" role="img" aria-label="COP error in percent versus source air temperature"></svg>
          </div>
-         <div class="vt-caption">Shading marks ±10% of catalogue COP. Select a point in a plot or a row in the table to inspect it.</div>
+         <div class="vt-inspection">
+           <div id="vt-guide">
+             <div class="vt-key">
+               <span class="vt-water">Air-to-water</span>
+               <span class="vt-air">Air-to-air</span>
+               <span class="vt-held">Held (unscored)</span>
+             </div>
+             <div class="vt-caption">The dashed line marks equal COP. Shading shows ±10% of catalogue COP. Select a point or table row to inspect it.</div>
+           </div>
+           <div id="vt-detail" aria-live="polite"></div>
+         </div>
        </div>
-       <div id="vt-detail" aria-live="polite"></div>
        <div id="vt-list">
          <div class="vt-paging">
            <label for="vt-sort">Sort by</label>
@@ -84,8 +82,6 @@ Parity
      </div>
      <div id="vt-error" role="status" hidden></div>
    </div>
-   <script src="../_static/js/lib/d3.v7.custom.min.js" defer></script>
-   <script src="../_static/js/widgets/validation-table.js" defer></script>
 
 .. figure:: ../_static/validation_parity.svg
     :figclass: validation-static

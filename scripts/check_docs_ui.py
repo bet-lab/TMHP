@@ -129,8 +129,29 @@ def explore(page: Page) -> None:
     expect(page.locator("#day-time")).to_have_text("00:00")
 
 
+def square_parity(page: Page) -> None:
+    """Equal COP increments must span equal screen distances, even after resizing or filtering."""
+    from playwright.sync_api import expect
+
+    plot = page.locator("#vt-parity")
+    expect(plot).to_be_visible()
+    # Measure SVG geometry without the stroke widths and line caps in Playwright's bounding box.
+    bounds = "node => node.getBoundingClientRect().toJSON()"
+    box = plot.evaluate(bounds)
+    assert abs(box["width"] - box["height"]) < 1, box
+    axes = plot.locator(".domain").all()
+    assert len(axes) == 2
+    horizontal, vertical = (axis.evaluate(bounds) for axis in axes)
+    assert abs(horizontal["width"] - vertical["height"]) < 1, (horizontal, vertical)
+    ticks = [axis.locator("..").locator(".tick text").all_text_contents() for axis in axes]
+    assert ticks[0] == ticks[1] and len(ticks[0]) >= 2, ticks
+    diagonal = plot.locator(".vt-reference").evaluate(bounds)
+    assert abs(diagonal["width"] - diagonal["height"]) < 1, diagonal
+    assert abs(diagonal["width"] - horizontal["width"]) < 1
+
+
 def validation(page: Page, root: Path) -> None:
-    """Keep both plots, the table and the selected point inside the chosen catalogue."""
+    """Keep the square parity plot, table and selected point inside the chosen catalogue."""
     from playwright.sync_api import expect
 
     rows = json.loads((root / "_static/data/validation-points.json").read_text(encoding="utf-8"))
@@ -150,11 +171,22 @@ def validation(page: Page, root: Path) -> None:
     expect(page.locator("#vt-count")).to_have_text(re.compile(rf"^{len(initial)} points?\b.*"))
     expect(unit).to_have_value(default)
     expect(unit.locator("option")).to_have_count(len(slugs) + 1)
-    for chart in ("parity", "residual"):
-        expect(page.locator(f"#vt-{chart} circle.vt-water")).to_have_count(sum(row["usable"] for row in initial))
+    square_parity(page)
+    expect(plots.locator("svg")).to_have_count(1)
+    expect(page.locator("#vt-residual, [data-plot]")).to_have_count(0)
+    expect(plots.locator("circle.vt-water")).to_have_count(sum(row["usable"] for row in initial))
     expect(page.locator(f"#vt-results tr[data-case^='{default}-']")).to_have_count(min(6, len(initial)))
+    for asset, attribute in (("validation-explorer.css", "href"), ("validation-table.js", "src")):
+        expect(page.locator(f'[{attribute}*="{asset}"]')).to_have_attribute(attribute, re.compile(r"\?v=\w+$"))
 
     unit.select_option("panasonic_wh_mxc09j3e8")
+    # Point 4 is well separated from its neighbours, including at phone width.
+    plots.locator("circle.vt-water").nth(3).click()
+    expect(detail).to_contain_text("Point 4 · Adopted")
+    expect(page.locator("#vt-results button").nth(3)).to_have_attribute("aria-pressed", "true")
+    page.locator("#vt-results button").first.press("Enter")
+    expect(detail).to_contain_text("Point 1 · Adopted")
+    expect(detail).to_contain_text("% error")
     page.locator("#vt-next").click()
     expect(page.locator("#vt-page")).to_have_text("7–12 of 15")
 
@@ -165,18 +197,20 @@ def validation(page: Page, root: Path) -> None:
     page.go_back()
     expect(unit).to_have_value("panasonic_wh_mxc09j3e8")
     expect(page.locator("#vt-page")).to_have_text("1–6 of 15")
-    for chart in ("parity", "residual"):
-        expect(page.locator(f"#vt-{chart} circle:not(.vt-cursor)")).to_have_count(15)
+    expect(plots.locator("circle:not(.vt-cursor)")).to_have_count(15)
+    square_parity(page)
     page.go_forward()
     expect(unit).to_have_value("all")
     expect(page.locator("#vt-page")).to_have_text(f"1–6 of {len(rows)}")
-    expect(plots.locator("#vt-parity circle:not(.vt-cursor)")).to_have_count(sum(row["usable"] for row in rows))
+    expect(plots.locator("circle:not(.vt-cursor)")).to_have_count(sum(row["usable"] for row in rows))
+    square_parity(page)
     filters.click()
     status = page.locator("#vt-status")
     status.select_option("hold")
     expect(detail).to_contain_text("Excluded from scores")
     expect(page.locator("#vt-count")).to_contain_text(f"{held} held")
-    expect(plots).to_be_visible()
+    expect(plots.locator("circle.vt-held")).to_have_count(held)
+    square_parity(page)
     status.select_option("capacity_short")
     expect(detail).to_contain_text("No comparable COP")
     expect(page.locator("#vt-count")).to_contain_text(f"{short} short")
@@ -185,7 +219,7 @@ def validation(page: Page, root: Path) -> None:
     unit.select_option("fujitsu_asuh09lpas")
     expect(page).to_have_url(url + "&unit=fujitsu_asuh09lpas#parity")
     expect(status).to_have_value("all")
-    expect(plots.locator("#vt-residual circle.vt-held")).to_have_count(122)
+    expect(plots.locator("circle.vt-held")).to_have_count(122)
     expect(detail).to_contain_text("ASUH09LPAS")
     page.locator("#vt-search").fill("Daikin")
     expect(filters).to_contain_text("1 active")

@@ -6,9 +6,16 @@ Air-source heat pump boiler (ASHPB)
 
    <span class="glossary" data-term="ashpb">ASHPB</span>
 
-The ``ASHPB`` family pairs the shared refrigerant cycle with an
-outdoor-coil source side and a DHW tank sink side. This is the
-validated reference example used by the Getting Started flow.
+Use an air-source boiler to heat a domestic hot-water tank. This is the
+model used in the :doc:`quick start </getting-started/quickstart>`.
+
+.. container:: model-navigation
+
+   `Overview`_
+   `Base usage`_
+   `Physics <Source-side mechanics_>`__
+   `API reference`_
+   :doc:`Result keys </concepts/result-keys>`
 
 Overview
 ========
@@ -52,9 +59,10 @@ Base usage
        Q_ref_tank=8_000, # target condenser duty [W]
    )
 
-   # Time-stepping dynamic run — see Getting Started for full schedule
-   # construction.
-   # df = ashpb.analyze_dynamic(...)
+   print(result["cop_sys [-]"])
+
+For the R32 thermostat warning, see the :doc:`quick start </getting-started/quickstart>`.
+To simulate a changing demand, follow the :doc:`24-hour example </getting-started/first-dynamic-simulation>`.
 
 In a dynamic run the compressor cycles between ``T_tank_w_lower_bound``
 and ``T_tank_w_upper_bound`` (60 / 65 °C). The thermostat is followed
@@ -1169,6 +1177,8 @@ from ``ess.SOC_init`` again, so the same model run twice gives the same result.
     :no-index:
     :members:
     :show-inheritance:
+
+.. _ashpb-api:
 
 API reference
 =============

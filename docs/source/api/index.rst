@@ -2,17 +2,24 @@
 API Reference
 =============
 
-Reference for the TMHP package's support modules — the
-lower-level building blocks the system models compose internally.
-For the system-level models you instantiate directly (ASHPB, GSHPB,
-WSHPB, ASHP, GSHP), see :doc:`../models/index`.
+Open a model's class reference for constructor parameters, return
+types and simulation methods. To start with an example,
+:doc:`choose a model </models/index>`.
+
+.. container:: next-steps
+
+   **Hot water** · :ref:`Air (ASHPB) <ashpb-api>` · :ref:`Ground (GSHPB) <gshpb-api>` · :ref:`Water (WSHPB) <wshpb-api>`
+
+   **Space conditioning** · :ref:`Air (ASHP) <ashp-api>` · :ref:`Ground (GSHP) <gshp-api>`
+
+   **Outputs** · :doc:`Result keys </concepts/result-keys>` · :doc:`Failure reasons </concepts/failure-reason-semantics>`
 
 Support modules
 ===============
 
 Lower-level building blocks used by the system models.
 
-.. grid:: 2
+.. grid:: 1 1 2 2
     :gutter: 3
 
     .. grid-item-card:: Refrigerant & thermodynamics

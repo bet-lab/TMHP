@@ -1,0 +1,135 @@
+/* Grid labels and the shared time axis remain aligned on narrow pages. */
+.tmhp-day {
+    --day-primary: #4841bb;
+    --day-blue: #00669e;
+    --day-warm: #b04f26;
+    --day-violet: #6b3fae;
+    --day-muted: var(--gray-11, #505968);
+    --day-label: clamp(114px, 20%, 150px);
+    --day-trace: var(--day-primary);
+    margin: 1rem 0;
+    padding: clamp(12px, 2vw, 20px);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.45;
+    color: var(--sy-c-text);
+    border: 1px solid var(--gray-6);
+    border-radius: 8px;
+    container-type: inline-size;
+}
+html.dark .tmhp-day {
+    --day-primary: #bcb6ff;
+    --day-blue: #83caff;
+    --day-warm: #ffbb87;
+    --day-violet: #ceacfa;
+}
+.tmhp-day *, .tmhp-day { box-sizing: border-box; }
+.tmhp-day [hidden], .tmhp-day[hidden], .day-ready .day-static { display: none; }
+.tmhp-day .day-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+}
+.tmhp-day label, .tmhp-day strong { font-weight: 600; }
+.tmhp-day select, .tmhp-day button {
+    min-height: 40px;
+    border-radius: 5px;
+    padding: 0 10px;
+    font: inherit;
+    color: var(--sy-c-text);
+    background: var(--sy-c-background);
+    border: 1px solid var(--gray-6);
+    cursor: pointer;
+}
+.tmhp-day button {
+    margin-inline-start: auto;
+    color: var(--day-primary);
+    background: var(--iris-3);
+    border-color: var(--iris-6);
+    font-weight: 600;
+}
+.tmhp-day button:hover, .tmhp-day select:hover { border-color: var(--day-primary); }
+.tmhp-day :focus-visible { outline: 2px solid var(--day-primary); outline-offset: 2px; }
+.tmhp-day .day-note { font-size: 13px; color: var(--day-muted); margin-top: 8px; }
+.tmhp-day .day-row {
+    display: grid;
+    align-items: center;
+    grid-template-columns: var(--day-label) minmax(0,1fr);
+    font-size: 13px;
+}
+.tmhp-day .day-row strong { display: block; font-size: 15px; color: var(--day-trace); }
+.tmhp-day .day-scrubber { margin: 8px 0 4px; }
+.tmhp-day #day-time { font-size: 19px; }
+.tmhp-day input[type=range] {
+    display: block;
+    width: 100%;
+    margin: 0;
+    height: 34px;
+    accent-color: var(--day-primary);
+    cursor: ew-resize;
+}
+.tmhp-day .day-scale {
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    color: var(--day-muted);
+}
+.tmhp-day .day-plot { touch-action: pan-y; user-select: none; }
+.tmhp-day .day-line {
+    position: relative;
+    height: 55px;
+    cursor: crosshair;
+    background: repeating-linear-gradient(to right, var(--gray-4) 0 1px, transparent 1px 25%);
+    border-bottom: 1px solid var(--gray-4);
+}
+.tmhp-day .day-line svg { display: block; width: 100%; height: 100%; }
+.tmhp-day .day-line path {
+    stroke: var(--day-trace);
+    stroke-width: 1.65;
+    vector-effect: non-scaling-stroke;
+    fill: none;
+}
+.tmhp-day .day-line .day-bounds { stroke: var(--rx-gray-11); stroke-width: 1; stroke-dasharray: 3 3; }
+.tmhp-day .day-line .day-running { stroke: var(--day-primary); }
+.tmhp-day .day-line .day-cycle { stroke-width: 3.5; stroke-linecap: round; stroke: var(--day-violet); }
+.tmhp-day .day-line::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 var(--minute);
+    width: 1px;
+    background-color: var(--sy-c-text);
+}
+.tmhp-day .day-dot {
+    position: absolute;
+    left: var(--minute);
+    transform: translate(-50%, -50%);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--day-trace);
+    box-shadow: 0 0 0 1px var(--sy-c-background);
+    z-index: 1;
+}
+.tmhp-day .day-current, .tmhp-day .day-totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
+    padding: 10px 0;
+    font-size: 13px;
+}
+.tmhp-day .day-current { border-bottom: 1px solid var(--gray-6); }
+.tmhp-day .day-current strong { color: var(--day-primary); }
+.tmhp-day .day-totals { padding-bottom: 2px; }
+@container (max-width: 480px) {
+    .tmhp-day .day-controls { gap: 8px; }
+    .tmhp-day .day-controls label { width: 100%; }
+    .tmhp-day select { flex: 1 1 auto; min-width: 0; font-size: 13px; }
+    .tmhp-day button { padding: 0 8px; font-size: 13px; }
+    .tmhp-day .day-line { height: 52px; }
+    .tmhp-day .day-row strong { font-size: 14px; }
+}
+@media print {
+    .tmhp-day, #day-error { display: none; }
+    .day-ready .day-static { display: block; }
+}

@@ -1,153 +1,263 @@
-/**
- * ④ Filterable, sortable validation table.
- *
- * Reads /_static/data/validation-points.json, which the parity harness
- * writes for every unit in validation/catalogs/. Columns: unit, mode,
- * source / sink, Q, COP_target / COP_predicted, and the signed percent
- * error on COP. (The model is solved *for* the catalogue duty, so the
- * semantically meaningful comparison is COP, not capacity.)
- *
- * Points the model could not evaluate are kept and shown with their
- * failure reason rather than dropped — a validation table that silently
- * omits its hard cases is not telling you the truth.
- *
- * On successful hydration the static dropdown is hidden via the
- * `hidden-by-js` class so the JS-on view shows the widget alone. The
- * hide is deferred until after the fetch resolves; if the JSON load
- * fails the static dropdown remains visible as the fallback.
- */
-(function () {
+/** Explore catalogue cases from the parity harness without combining their scores. */
+(() => {
   "use strict";
-  const mount = document.getElementById("validation-table-mount");
-  if (!mount) return;
-  if (!window.tmhpPlot) {
-    console.warn("validation-table: tmhpPlot helpers missing — load _plot-common.js first");
-    return;
-  }
-  const { loadJson, staticDir } = window.tmhpPlot;
+  const root = document.getElementById("validation-table-mount");
+  if (!root) return;
+  const url = new URL("../../data/validation-points.json", document.currentScript.src);
+  const get = id => root.querySelector("#vt-" + id);
+  const pageSize = 6;
+  const family = { ASHPB: "Air-to-water", ASHP: "Air-to-air" };
+  const status = { adopted: "Adopted", hold: "Held", capacity_short: "Capacity short" };
+  const filters = {
+    family: "model_class", status: "cohort", manufacturer: "manufacturer", refrigerant: "refrigerant",
+    capacity: "nominal_kw", mode: "mode", source: "t_source_c",
+  };
+  const sortFields = {
+    unit: "Unit", t_source_c: "Source air", t_sink_c: "Sink", nominal_kw: "Rated kW",
+    q_cat_kw: "Duty", cop_cat: "Catalogue COP", cop_mod: "Model COP", delta_pct: "Error",
+  };
+  const fmt = x => x == null ? "—" : x.toFixed(2);
+  const signed = x => x == null ? "—" : (x > 0 ? "+" : "") + x.toFixed(1);
+  const label = x => x.replaceAll("_", " ").replace(/^./, c => c.toUpperCase());
+  const count = (rows, key) => rows.filter(r => r.cohort === key).length;
+  const group = r => r.status === "hold" ? "vt-held" : r.model_class === "ASHPB" ? "vt-water" : "vt-air";
 
-  mount.classList.add("validation-table");
-  mount.innerHTML = `
-    <div class="vt-chrome">
-      <input class="vt-filter" placeholder="Filter (try 'RXM35', 'heating' or '45')…">
-      <div class="vt-chips"></div>
-    </div>
-    <table class="vt-table">
-      <thead><tr>
-        <th data-sort="unit">Unit</th>
-        <th data-sort="refrigerant">Ref.</th>
-        <th data-sort="nominal_kw">Rated [kW]</th>
-        <th data-sort="mode">Mode</th>
-        <th data-sort="t_source_c">T_src [°C]</th>
-        <th data-sort="t_sink_c">T_sink [°C]</th>
-        <th data-sort="q_cat_kw">Q [kW]</th>
-        <th data-sort="cop_cat">COP_cat</th>
-        <th data-sort="cop_mod">COP_pred</th>
-        <th data-sort="delta_pct">Δ [%]</th>
-      </tr></thead>
-      <tbody></tbody>
-    </table>
-  `;
-  const filterEl = mount.querySelector(".vt-filter");
-  const chipsEl = mount.querySelector(".vt-chips");
-  const tbody = mount.querySelector("tbody");
-  let rows = [];
-  let sortKey = "unit";
-  let sortAsc = true;
-  let chipFilter = null;
-
-  function deltaPct(r) {
-    if (!r.usable || r.cop_mod == null || !r.cop_cat) return NaN;
-    return ((r.cop_mod - r.cop_cat) / r.cop_cat) * 100;
+  /** Keep held units and unevaluated points distinct, including when a catalogue grows. */
+  function readCase(row) {
+    if (!family[row.model_class] || !["adopted", "hold"].includes(row.status) ||
+        ![row.t_source_c, row.t_sink_c, row.nominal_kw, row.q_cat_kw, row.cop_cat].every(Number.isFinite) ||
+        typeof row.usable !== "boolean" ||
+        (row.usable && ![row.cop_mod, row.delta_pct].every(Number.isFinite))) {
+      throw new Error("Incomplete catalogue point");
+    }
+    const cohort = row.usable ? row.status : row.failure_reason;
+    const name = status[cohort] || label(cohort);
+    const search = [row.unit, row.manufacturer, row.refrigerant, row.mode, row.nominal_kw, row.rating_standard,
+      family[row.model_class], row.t_source_c, row.t_sink_c, row.q_cat_kw, row.failure_reason,
+      row.capacity_binding, name].join(" ").toLowerCase();
+    return { ...row, cohort, name, search };
   }
 
-  function num(v, digits) {
-    return v == null || Number.isNaN(v) ? "—" : v.toFixed(digits);
+  /** Use exact values for filtering so, for example, 46.1 °C never becomes 46 °C. */
+  function options(rows) {
+    for (const [id, field] of Object.entries(filters)) {
+      const select = get(id);
+      const values = [...new Set(rows.map(r => r[field]))].sort((a, b) =>
+        typeof a === "number" ? a - b : a.localeCompare(b));
+      select.add(new Option("All", "all"));
+      for (const value of values) {
+        const unit = id === "capacity" ? " kW" : id === "source" ? " °C" : "";
+        select.add(new Option(family[value] || status[value] || label(String(value)) + unit, value));
+      }
+    }
+    for (const [field, title] of Object.entries(sortFields)) get("sort").add(new Option(title, field));
   }
 
-  function render() {
-    const q = filterEl.value.trim().toLowerCase();
-    const visible = rows.filter(r => {
-      const blob = `${r.unit} ${r.manufacturer} ${r.refrigerant} ${r.mode} ${r.nominal_kw} ${r.t_source_c} ${r.t_sink_c} ${r.q_cat_kw} ${r.cop_cat} ${r.cop_mod} ${r.failure_reason}`.toLowerCase();
-      const hitText = !q || blob.includes(q);
-      const hitChip = !chipFilter || r.refrigerant === chipFilter;
-      return hitText && hitChip;
+  /** Draw equal-domain parity or signed residuals. Only comparable COP pairs have coordinates. */
+  function draw(svg, rows, residual, choose) {
+    const d3 = window.d3;
+    const chart = d3.select(svg).attr("viewBox", "0 0 300 228");
+    chart.selectAll("*").remove();
+    const left = 40, right = 286, top = 25, bottom = 188;
+    const maxCOP = Math.ceil(Math.max(...rows.map(r => Math.max(r.cop_cat, r.cop_mod)), 2));
+    const extentX = residual ? d3.extent(rows, r => r.t_source_c) : [0, maxCOP];
+    const extentY = residual
+      ? [Math.min(-12, ...rows.map(r => r.delta_pct)), Math.max(12, ...rows.map(r => r.delta_pct))]
+      : [0, maxCOP];
+    if (extentX[0] === extentX[1]) {
+      extentX[0] -= 2;
+      extentX[1] += 2;
+    }
+    const x = d3.scaleLinear().domain(extentX).nice(5).range([left, right]);
+    const y = d3.scaleLinear().domain(extentY).nice(5).range([bottom, top]);
+    const position = r => [x(residual ? r.t_source_c : r.cop_cat), y(residual ? r.delta_pct : r.cop_mod)];
+    const band = chart.append("path").attr("class", "vt-band");
+    const line = chart.append("path").attr("class", "vt-reference");
+    if (residual) {
+      band.attr("d", "M" + left + " " + y(10) + "H" + right + "V" + y(-10) + "H" + left + "Z");
+      line.attr("d", "M" + left + " " + y(0) + "H" + right);
+    } else {
+      const max = x.domain()[1];
+      band.attr("d", "M" + left + " " + bottom + "L" + x(max / 1.1) + " " + top +
+        "H" + right + "V" + y(max * 0.9) + "Z");
+      line.attr("d", "M" + left + " " + bottom + "L" + right + " " + top);
+    }
+    chart.append("g").attr("transform", "translate(0," + bottom + ")").call(d3.axisBottom(x).ticks(5).tickSize(4));
+    chart.append("g").attr("transform", "translate(" + left + ",0)").call(d3.axisLeft(y).ticks(5).tickSize(4));
+    chart.append("text").attr("x", left).attr("y", 14).text(residual ? "COP error (%)" : "Model COP");
+    chart.append("text").attr("x", (left + right) / 2).attr("y", 224)
+      .attr("text-anchor", "middle").text(residual ? "Source air (°C)" : "Catalogue COP");
+    const points = rows.map(r => ({ row: r, xy: position(r) }));
+    chart.selectAll("circle").data(points).join("circle")
+      .attr("class", p => group(p.row)).attr("r", 2.65)
+      .attr("cx", p => p.xy[0]).attr("cy", p => p.xy[1]);
+    const marker = chart.append("circle").attr("class", "vt-cursor").attr("r", 5);
+    chart.on("click", event => {
+      const [px, py] = d3.pointer(event, svg);
+      let nearest = null, distance = 14;
+      for (const { row, xy } of points) {
+        const d = Math.hypot(px - xy[0], py - xy[1]);
+        if (d < distance) { distance = d; nearest = row; }
+      }
+      if (nearest) choose(nearest);
     });
-
-    visible.sort((a, b) => {
-      let av = sortKey === "delta_pct" ? deltaPct(a) : a[sortKey];
-      let bv = sortKey === "delta_pct" ? deltaPct(b) : b[sortKey];
-      // Unevaluated points sort to the end whichever way the column goes,
-      // so they never displace real results from the top of the table.
-      const aNaN = av == null || (typeof av === "number" && Number.isNaN(av));
-      const bNaN = bv == null || (typeof bv === "number" && Number.isNaN(bv));
-      if (aNaN && bNaN) return 0;
-      if (aNaN) return 1;
-      if (bNaN) return -1;
-      if (av < bv) return sortAsc ? -1 : 1;
-      if (av > bv) return sortAsc ? 1 : -1;
-      return 0;
-    });
-
-    tbody.innerHTML = visible.map(r => {
-      const d = deltaPct(r);
-      const ok = Number.isFinite(d);
-      const cls = !ok ? "warn" : Math.abs(d) < 5 ? "ok" : "warn";
-      const delta = ok ? `${d >= 0 ? "+" : ""}${d.toFixed(1)}` : r.failure_reason;
-      return `<tr data-case="${r.slug}-${r.case_id}" class="vt-row${ok ? "" : " vt-unevaluated"}">
-        <td>${r.unit}</td>
-        <td>${r.refrigerant}</td>
-        <td>${num(r.nominal_kw, 1)}</td>
-        <td>${r.mode}</td>
-        <td>${num(r.t_source_c, 0)}</td>
-        <td>${num(r.t_sink_c, 0)}</td>
-        <td>${num(r.q_cat_kw, 2)}</td>
-        <td>${num(r.cop_cat, 2)}</td>
-        <td>${num(r.cop_mod, 2)}</td>
-        <td class="${cls}">${delta}</td>
-      </tr>`;
-    }).join("");
+    return row => {
+      marker.attr("visibility", row.usable ? "visible" : "hidden");
+      if (row.usable) {
+        const [cx, cy] = position(row);
+        marker.attr("cx", cx).attr("cy", cy);
+      }
+    };
   }
 
-  (async () => {
-    try {
-      rows = await loadJson(`${staticDir()}/data/validation-points.json`);
-    } catch (err) {
-      console.error("validation-table: failed to load JSON", err);
-      return;  // Leave the static dropdown visible as the fallback.
+  /** Report the actual duty separately when the model could not meet the catalogue rating. */
+  function inspect(row) {
+    const title = document.createElement("strong");
+    title.textContent = row.unit + " · Point " + row.case_id + " · " + row.name;
+    const spec = document.createElement("div");
+    spec.textContent = [row.manufacturer, family[row.model_class], row.refrigerant, row.nominal_kw + " kW",
+      row.rating_standard === "unknown" ? "Standard unspecified" : row.rating_standard].join(" · ");
+    const duty = document.createElement("div");
+    duty.textContent = label(row.mode) + " at " + row.t_source_c + " °C air / " + row.t_sink_c +
+      " °C sink · " + fmt(row.q_pred_kw) + " of " + fmt(row.q_cat_kw) + " kW delivered";
+    const score = document.createElement("div");
+    if (row.usable) {
+      score.textContent = "COP " + fmt(row.cop_cat) + " catalogue · " + fmt(row.cop_mod) + " model · " +
+        signed(row.delta_pct) + "% error" + (row.status === "hold" ? " · Excluded from scores" : "");
+    } else {
+      score.textContent = [row.failure_reason, row.capacity_binding, "No comparable COP"].filter(Boolean).join(" · ");
+    }
+    get("detail").replaceChildren(title, spec, duty, score);
+  }
+
+  /** Keep only one page of buttons in the tab order, with the active point visible in both plots. */
+  function explorer(rows) {
+    let visible, page, cursors;
+    let direction = 1;
+    const body = get("results");
+    options(rows);
+
+    /** Redraw a page without replacing a focused button unnecessarily on selection. */
+    function showPage() {
+      const start = page * pageSize;
+      body.replaceChildren();
+      for (const row of visible.slice(start, start + pageSize)) {
+        const tr = body.insertRow();
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = row.unit;
+        button.setAttribute("aria-label", row.unit + ", point " + row.case_id + ", " + row.name +
+          ", " + row.t_source_c + " °C air, " + row.t_sink_c + " °C sink");
+        button.addEventListener("click", () => choose(row));
+        const extra = document.createElement("span");
+        extra.textContent = [row.refrigerant, row.mode, row.name].join(" · ");
+        tr.insertCell().append(button, extra);
+        for (const val of [row.t_source_c + " / " + row.t_sink_c, fmt(row.cop_cat), fmt(row.cop_mod), signed(row.delta_pct)]) {
+          tr.insertCell().textContent = val;
+        }
+        tr.dataset.case = row.slug + "-" + row.case_id;
+        tr.addEventListener("click", event => { if (event.target !== button) choose(row); });
+      }
+      get("page").textContent = (start + 1) + "–" + Math.min(start + pageSize, visible.length) + " of " + visible.length;
+      get("prev").disabled = !page;
+      get("next").disabled = start + pageSize >= visible.length;
     }
 
-    // JSON loaded successfully — only now hide the static dropdown.
-    const staticTable = document.querySelector(".validation-table-static");
-    if (staticTable) {
-      const dropdown = staticTable.closest("details.sd-dropdown");
-      (dropdown || staticTable).classList.add("hidden-by-js");
-    }
-
-    const refs = [...new Set(rows.map(r => r.refrigerant))];
-    chipsEl.innerHTML = refs.map(r =>
-      `<button class="vt-chip" data-ref="${r}">${r}</button>`).join("");
-    chipsEl.addEventListener("click", e => {
-      const b = e.target.closest(".vt-chip");
-      if (!b) return;
-      const r = b.dataset.ref;
-      chipFilter = chipFilter === r ? null : r;
-      chipsEl.querySelectorAll(".vt-chip").forEach(c =>
-        c.classList.toggle("active", c.dataset.ref === chipFilter));
-      render();
-    });
-
-    filterEl.addEventListener("input", render);
-
-    mount.querySelectorAll("th[data-sort]").forEach(th => {
-      th.addEventListener("click", () => {
-        const k = th.dataset.sort;
-        if (sortKey === k) sortAsc = !sortAsc;
-        else { sortKey = k; sortAsc = true; }
-        render();
+    /** Synchronise a chart or table selection by the original case object. */
+    function choose(row) {
+      const index = visible.indexOf(row);
+      const target = Math.floor(index / pageSize);
+      if (page !== target) {
+        page = target;
+        showPage();
+      }
+      Array.from(body.rows).forEach((tr, i) => {
+        tr.querySelector("button").setAttribute("aria-pressed", String(i === index % pageSize));
       });
-    });
+      cursors.forEach(update => update(row));
+      inspect(row);
+    }
 
-    render();
-  })();
+    /** Sort real numbers first in either direction so missing predictions stay last. */
+    function sort() {
+      const field = get("sort").value;
+      get("order").textContent = direction === 1 ? "Ascending" : "Descending";
+      visible.sort((a, b) => {
+        const x = a[field], y = b[field];
+        if (x == null || y == null) return Number(x == null) - Number(y == null);
+        return direction * (typeof x === "number" ? x - y : x.localeCompare(y, "en", { numeric: true }));
+      });
+      page = null;
+      if (visible.length) choose(visible[0]);
+    }
+
+    /** Update cohort counts, paired plots and results as one filtered data set. */
+    function refresh() {
+      const terms = get("search").value.trim().toLowerCase().replaceAll("−", "-").split(/\s+/);
+      const current = Object.entries(filters).map(([id, field]) => [field, get(id).value]);
+      visible = rows.filter(row => current.every(([field, value]) => value === "all" || String(row[field]) === value) &&
+        terms.every(term => row.search.includes(term)));
+      const plotted = visible.filter(r => r.usable);
+      const summary = [visible.length + (visible.length === 1 ? " point" : " points"),
+        count(visible, "adopted") + " adopted", count(visible, "hold") + " held"];
+      const short = count(visible, "capacity_short");
+      if (short) summary.push(short + " short");
+      const other = visible.length - plotted.length - short;
+      if (other) summary.push(other + " other unevaluated");
+      get("count").textContent = visible.length
+        ? summary.join(" · ")
+        : "No operating points match. Change the filters or reset.";
+      get("plots").hidden = !plotted.length;
+      get("list").hidden = get("detail").hidden = !visible.length;
+      cursors = plotted.length ? [draw(get("parity"), plotted, false, choose), draw(get("residual"), plotted, true, choose)] : [];
+      if (!plotted.length) {
+        for (const id of ["parity", "residual"]) {
+          const svg = get(id);
+          window.d3.select(svg).on("click", null);
+          svg.replaceChildren();
+        }
+      }
+      if (!visible.length) {
+        body.replaceChildren();
+        get("detail").replaceChildren();
+      }
+      sort();
+    }
+
+    for (const id of Object.keys(filters)) get(id).addEventListener("change", refresh);
+    get("search").addEventListener("input", refresh);
+    get("reset").addEventListener("click", () => {
+      for (const id of Object.keys(filters)) get(id).value = "all";
+      get("search").value = "";
+      direction = 1;
+      get("sort").value = "unit";
+      root.querySelector('[data-plot="parity"]').click();
+      refresh();
+    });
+    get("sort").addEventListener("change", sort);
+    get("order").addEventListener("click", () => { direction *= -1; sort(); });
+    get("prev").addEventListener("click", () => choose(visible[(page - 1) * pageSize]));
+    get("next").addEventListener("click", () => choose(visible[(page + 1) * pageSize]));
+    for (const button of root.querySelectorAll("[data-plot]")) {
+      button.addEventListener("click", () => {
+        get("plots").dataset.current = button.dataset.plot;
+        root.querySelectorAll("[data-plot]").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+      });
+    }
+    refresh();
+    root.hidden = false;
+    root.closest("section")?.classList.add("vt-ready");
+  }
+
+  fetch(url).then(response => {
+    if (!response.ok) throw new Error("Validation data unavailable");
+    return response.json();
+  }).then(data => {
+    if (!Array.isArray(data) || !data.length || !window.d3) throw new Error("Missing validation inputs");
+    explorer(data.map(readCase));
+  }).catch(() => {
+    const error = document.getElementById("vt-error");
+    error.hidden = false;
+    error.textContent = "The interactive results could not load. The parity figure and group results are available below.";
+  });
 })();

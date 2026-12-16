@@ -2,12 +2,25 @@
 ``failure_reason`` semantics
 ============================
 
-Every ``analyze_steady`` result carries a ``failure_reason`` key. It
-is a diagnostic *report* — independent of whether the result dict
-contains usable cycle numbers — that lets callers branch on *why* a
-step looks the way it does without having to inspect the cycle
-internals. This page is the reference for what each value means and
-when to branch on it.
+Read ``failure_reason`` together with ``hp_is_on``, ``converged`` and
+``capacity_clamped``. A unit can run below the requested duty or remain
+off without reporting a failure.
+
+.. raw:: html
+
+   <div class="reference-lookup reason-lookup" hidden>
+     <label>Value of failure_reason
+       <select id="reason-name"></select>
+     </label>
+     <div class="reason-result" aria-live="polite"></div>
+   </div>
+
+.. container:: reference-links
+
+   `The values`_
+   `How to branch on it`_
+   :ref:`Operating limits <operating-range>`
+   :doc:`Result keys <result-keys>`
 
 Invalid input versus an unsolvable point
 ========================================
@@ -34,39 +47,36 @@ Common to all families
 ----------------------
 
 .. list-table::
+    :class: reason-index
     :header-rows: 1
     :widths: 25 35 40
 
     * - Value
       - Means
-      - Result dict carries cycle numbers?
+      - Result
     * - ``none``
-      - Cycle closed and the SciPy optimiser converged.
-      - Yes — trust ``E_cmp``, ``Q_ref_*``, ``cop_*``.
+      - No failure. The unit may be running, cycling or intentionally off.
+      - A running unit reports cycle values. An off row has zero output and NaN COP.
     * - ``hx_not_converged``
       - HX residual exceeded tolerance, but the cycle itself
         produced a state.
-      - Depends on the family. ASHPB, GSHPB, WSHPB, ASHP and every
-        ``analyze_dynamic`` row: no — off-mode (``hp_is_on = False``,
-        ``E_cmp = 0``, ``Q_ref_tank = 0``, NaN COP). GSHP
-        ``analyze_steady``: yes — the unconverged cycle state, to be
-        treated as approximate. ``converged == False`` throughout. On the
-        boilers this reason is reported only when no smaller duty runs
-        either (see *A request above a limit* below).
+      - GSHP ``analyze_steady`` can return an approximate cycle state.
+        Other families and all dynamic steps return an off row with
+        zero heat and power, and NaN COP. All report ``converged == False``.
+        Boilers report this reason only if no smaller duty runs either.
     * - ``optimizer_failed``
       - SciPy couldn't satisfy its own success criteria, even
         though the cycle returned a state.
-      - Depends on the family. ASHPB, GSHPB, WSHPB, ASHP and every
-        ``analyze_dynamic`` row: no — off-mode. GSHP
-        ``analyze_steady``: yes — numbers exist, but the
-        evaporating-temperature choice is not provably optimal.
+      - GSHP ``analyze_steady`` can return a cycle state with an
+        uncertain optimum for the evaporating temperature. Other families
+        and all dynamic steps return an off row.
     * - ``cycle_invalid``
       - The cycle itself was infeasible at the requested
         operating point, or the solved cycle is not an operating
         point (``failure_detail`` says which check rejected it). The
         model falls back to off-mode (``E_cmp = 0``,
         ``Q_ref_tank = 0``).
-      - No — only off-mode placeholders.
+      - Off row with zero heat and power, and NaN COP.
     * - ``pr_above_max``
       - The compressor pressure ratio exceeded ``PR_cycle_max``
         (default 11 for every family, the single-stage scroll limit). The
@@ -75,8 +85,7 @@ Common to all families
         last pressure-ratio check was a ceiling violation. A boiler
         request above the ceiling that a smaller duty meets is not a
         failure (see *A request above a limit* below).
-      - No — only off-mode placeholders (``E_cmp = 0``,
-        ``Q_ref_tank = 0``).
+      - Off row with zero heat and power, and NaN COP.
     * - ``discharge_temp_above_max``
       - The compressor discharge temperature exceeds ``T_dis_max``
         (default 150 °C for R32, 135 °C for every other refrigerant;
@@ -98,8 +107,7 @@ Common to all families
         it is met by on/off cycling at the smallest duty the envelope admits
         (``capacity_clamped == "min"``; ASHP and the boilers'
         ``analyze_steady``).
-      - No — only off-mode placeholders (``E_cmp = 0``,
-        ``Q_ref_tank = 0``).
+      - Off row with zero heat and power, and NaN COP.
     * - ``condensing_temp_above_max``
       - The condensing pressure exceeds the dew pressure at ``T_cond_max``,
         the top of the compressor envelope (default by refrigerant: R410A,
@@ -115,19 +123,19 @@ Common to all families
         or ground is itself at the limit — and for a boiler request whose
         condensing temperature would be above the critical point (formerly
         ``cycle_invalid``) when a tenth of it is still above the limit.
-      - No — only off-mode placeholders (``E_cmp = 0``,
-        ``Q_ref_tank = 0``).
+      - Off row with zero heat and power, and NaN COP.
 
 Liquid-source families (GSHP, GSHPB, WSHPB)
 -------------------------------------------
 
 .. list-table::
+    :class: reason-index
     :header-rows: 1
     :widths: 25 35 40
 
     * - Value
       - Means
-      - Result dict carries cycle numbers?
+      - Result
     * - ``source_fluid_freezing``
       - The source-loop liquid would run below its
         operating limit -- its freezing point plus 3 K: -8.0 °C for the
@@ -144,25 +152,26 @@ Liquid-source families (GSHP, GSHPB, WSHPB)
         shorter runs see a warmer borehole); the reduced row is then an
         on/off mean. Fill the loop with an antifreeze mixture, or a stronger one
         (``source_fluid="MEG-30%"``; see :ref:`source-fluid`).
-      - No — only off-mode placeholders.
+      - Off row with zero heat and power, and NaN COP.
 
 ASHPB only
 ----------
 
 .. list-table::
+    :class: reason-index
     :header-rows: 1
     :widths: 25 35 40
 
     * - Value
       - Means
-      - Result dict carries cycle numbers?
+      - Result
     * - ``t_cond_below_t_in``
       - The condensing temperature was at or below the tank/loop inlet
         water temperature, so heat cannot flow to the water at that
         operating point. Takes precedence over ``pr_above_max`` and
         ``cycle_invalid`` when it is the reason the cycle returned no
         state.
-      - No — only off-mode placeholders.
+      - Off row with zero heat and power, and NaN COP.
 
 Ground-coupled solve path (GSHP and GSHPB with an active ground loop)
 ---------------------------------------------------------------------
@@ -175,6 +184,7 @@ returned as a *failed requested point*: ``converged == False``,
 also appear).
 
 .. list-table::
+    :class: reason-index
     :header-rows: 1
     :widths: 30 70
 
@@ -286,8 +296,7 @@ state no machine runs at.
 ``failure_detail``
 ------------------
 
-Two kinds of failure carry one more key, ``failure_detail``, that says which
-check failed.
+When available, ``failure_detail`` names the check that rejected the point.
 
 A boiler (ASHPB, GSHPB, WSHPB) ``analyze_steady`` result whose cycle the
 solver accepted but which is not an operating point is reported as
@@ -339,9 +348,11 @@ and smallest airflow; these values say why that band is empty.
         excess at the smallest flow at others, with no approach in between
         at which the fan can carry the duty.
 
-The key is present only on those results, and only on ``analyze_steady``
-dicts; it is not a dynamic-frame column (an ``analyze_dynamic`` row that could
-not be solved carries ``failure_reason`` alone).
+Boilers include this key in steady results only. GSHP includes it in
+both steady and dynamic results. For ``source_fluid_freezing`` on GSHP,
+GSHPB or WSHPB it distinguishes ``source_inlet_below_limit`` from
+``source_outlet_below_limit``. When no additional detail applies, the
+value is ``None``.
 
 ``pr_below_min`` is *not* a ``failure_reason`` value. A pressure ratio
 below ``PR_cycle_min`` is held on the floor and the cycle is still
@@ -470,6 +481,7 @@ The warnings take their wording from this table
 named by ``capacity_binding`` (the quoted values marked *binding*).
 
 .. list-table::
+    :class: limit-index
     :header-rows: 1
     :widths: 26 34 40
 

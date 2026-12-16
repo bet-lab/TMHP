@@ -2,59 +2,67 @@
 Quick start
 ===========
 
-This page walks through a single steady-state evaluation of the
-``AirSourceHeatPumpBoiler`` model — the cheapest call you can make
-against the library, and the fastest way to confirm your install
-works. Once this runs, move on to the time-stepping flow in
-:doc:`first-dynamic-simulation`.
+Use an air-source heat pump boiler to find the electricity needed to
+deliver 8 kW of heat to a 55 °C tank when the outdoor air is 5 °C.
 
-The example uses ASHPB because it is the validated reference case and
-its inputs are easy to inspect: tank temperature, outdoor air
-temperature, and condenser duty. The same refrigerant argument, COP
-fields, and diagnostic semantics carry over to the other cycle-resolved
-source/sink model families. The load inputs and heat-duty output names
-are model-specific: boilers use tank charge, while ASHP/GSHP use the
-indoor-unit load ``Q_r_iu``.
+.. container:: setup-command
 
-A single steady-state operating point
-=====================================
+   **Install TMHP** with :doc:`uv and Python 3.11–3.14 <installation>`.
+   Skip this step if you already have the repository and its dependencies.
 
-``analyze_steady`` evaluates the refrigerant cycle at one fixed
-operating point — tank water at 55 °C, outdoor air at 5 °C, target
-condenser duty 8 kW — without solving the tank energy balance.
+   .. code-block:: bash
 
-.. code-block:: python
+      git clone https://github.com/bet-lab/TMHP.git
+      cd TMHP
+      uv sync --locked
 
-   from tmhp import AirSourceHeatPumpBoiler
+.. _a-single-steady-state-operating-point:
 
-   ashpb = AirSourceHeatPumpBoiler(ref="R32")
-   result = ashpb.analyze_steady(
-       T_tank_w=55.0,
-       T0=5.0,
-       Q_ref_tank=8_000.0,
-   )
+Run the example
+===============
 
-   print(f"COP (refrigerant) : {result['cop_ref [-]']:.2f}")
-   print(f"COP (system)      : {result['cop_sys [-]']:.2f}")
-   print(f"Heating capacity  : {result['Q_ref_tank [W]'] / 1e3:.2f} kW")
-   print(f"Compressor power  : {result['E_cmp [W]'] / 1e3:.2f} kW")
-   print(f"Evap. sat. temp.  : {result['T_ref_evap_sat [°C]']:.1f} °C")
-   print(f"Cond. sat. temp.  : {result['T_ref_cond_sat_v [°C]']:.1f} °C")
+Save this as ``first.py`` in the TMHP directory and run ``uv run first.py``.
+Temperatures are in °C and heat rates in watts.
 
-``analyze_steady`` returns a flat ``dict`` whose keys carry their
-units in brackets (for example ``E_cmp [W]``). Pass
-``return_dict=False`` to get a single-row ``pandas.DataFrame`` with
-the same columns instead.
+.. include:: first-point.inc
+
+**Expected output**
+
+.. code-block:: text
+
+   System COP 2.41
+   Heat to tank 8.00 kW
+
+The system coefficient of performance (COP) divides heat delivered to
+the tank by total electrical input. Here the compressor and outdoor fan
+draw **3.32 kW** together. The heat pump also draws heat from the air.
+
+Why you see a warning
+=====================
+
+``OperatingLimitWarning`` appears when you create the R32 model. At rated
+duty, the compressor's 65 °C condensing limit leaves about 58 °C for the
+tank after a 7 K temperature difference across the heat exchanger. TMHP
+shifts the default thermostat range from 60–65 °C to about **53–58 °C**.
+
+``analyze_steady`` holds the water at the specified 55 °C. At this point
+the compressor runs and meets the full request. When you try other
+conditions, check ``result["failure_reason"]`` and
+``result["capacity_clamped"]`` before comparing efficiencies.
+See :doc:`/concepts/result-keys` for the units and meaning of each output.
+
+By default the result is a dictionary. Pass ``return_dict=False`` to
+``analyze_steady`` for a single-row ``pandas.DataFrame`` with the same keys
+as column names.
 
 Swapping the refrigerant
 ========================
 
-The refrigerant is just a constructor argument; no recalibration is
-required. Any CoolProp pure or pseudo-pure refrigerant whose cycle stays
-subcritical works, and the compressor's rated speed is re-solved for it at
-the model's rating condition (:doc:`/models/reference-state`). R744 and
+Change the refrigerant in the constructor. TMHP recalculates the rated
+compressor speed for the new fluid. Any CoolProp pure or pseudo-pure refrigerant whose cycle stays
+subcritical works at a suitable :doc:`rating condition </models/reference-state>`. R744 and
 user-defined ``HEOS::`` mixtures are not supported
-(:doc:`/concepts/refrigerant-and-coolprop`):
+(:doc:`/concepts/refrigerant-and-coolprop`).
 
 .. code-block:: python
 
@@ -69,10 +77,8 @@ Next steps
 
 .. container:: next-steps
 
-   :doc:`Run a 24-hour dynamic simulation <first-dynamic-simulation>` — step ``analyze_dynamic`` through outdoor and demand schedules over a full day.
+   :doc:`Run a 24-hour simulation <first-dynamic-simulation>` to follow the tank temperature through a day of hot-water use.
 
-   :doc:`See what each family needs from you <minimal-input>` — capacity, refrigerant and source/sink type; every other default follows.
+   :doc:`Choose a model </models/index>` for a different source or demand and check its :doc:`required inputs <minimal-input>`.
 
-   :doc:`Look up a result key <../concepts/result-keys>` — meaning, unit and sign of every key a result carries.
-
-   :doc:`Browse the full API <../api/index>` — every model class, subsystem, and helper module documented in one place.
+   :doc:`Browse the API </api/index>` for class signatures, subsystems and helpers.

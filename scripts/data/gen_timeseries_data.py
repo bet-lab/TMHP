@@ -1,83 +1,137 @@
-"""Run a representative 24-hour ASHPB dynamic simulation and emit JSON
-for the interactive timeseries widget. The profile is a residential DHW
-day: sinusoidal ambient, with morning (07:00) and evening (19:00) draws.
-"""
+"""Run the tutorial and high-demand days for the 24-hour explorer and static plot."""
 
-from __future__ import annotations
+from dataclasses import dataclass
 
-import math
+import numpy as np
+import pandas as pd
 
 from scripts.data._common import write_json
 from tmhp import AirSourceHeatPumpBoiler
+from tmhp.dhw import summarize_dhw_service
 
-STEP_MIN = 10
-N_STEPS = (24 * 60) // STEP_MIN  # 144
-
-AMBIENT_MEAN_C = 10.0
-AMBIENT_AMP_C = 6.0
-AMBIENT_PEAK_HOUR = 14.0
-
-DHW_DRAWS = [(7.0, 60.0), (19.0, 80.0)]
+SIM_HOURS = 24
+DT_S = 60
+HOURS = np.arange(SIM_HOURS * 3600 // DT_S) * DT_S / 3600
 
 
-def ambient_at(hour: float) -> float:
-    phase = 2 * math.pi * (hour - (AMBIENT_PEAK_HOUR - 6.0)) / 24.0
-    return AMBIENT_MEAN_C + AMBIENT_AMP_C * math.sin(phase)
+@dataclass(frozen=True)
+class Day:
+    """Inputs to one 24 h ASHPB run, sampled at the start of each minute."""
+
+    initial_c: float
+    draw_m3s: np.ndarray
+    outdoor_c: np.ndarray
 
 
-def dhw_demand_kw_at(hour: float) -> float:
-    """Crude pulse model: each draw spans ~10 min at 8 kW peak."""
-    for h_peak, _vol in DHW_DRAWS:
-        if abs(hour - h_peak) < 1 / 6:
-            return 8.0
-    return 0.0
+def tutorial_day() -> Day:
+    """Reproduce the 40 L morning and 60 L evening draws in the copyable example."""
+
+    def draw(center_h: float, sigma_h: float, volume_m3: float) -> np.ndarray:
+        """Normalise the discrete Gaussian to the requested volume in m³."""
+        weight = np.exp(-0.5 * ((HOURS - center_h) / sigma_h) ** 2)
+        return np.asarray(weight / weight.sum() * (volume_m3 / DT_S))
+
+    return Day(
+        initial_c=55.0,
+        draw_m3s=draw(7, 0.6, 0.040) + draw(19, 0.8, 0.060),
+        outdoor_c=5 - 8 * np.cos(2 * np.pi * (HOURS - 5) / 24),
+    )
 
 
-def build_timeseries() -> dict:
-    ashpb = AirSourceHeatPumpBoiler(ref="R32")
-    series = []
-    T_tank = 50.0
-    for k in range(N_STEPS):
-        t_min = k * STEP_MIN
-        hour = t_min / 60.0
-        t_amb = ambient_at(hour)
-        q_demand_kw = dhw_demand_kw_at(hour)
+def _heavy_day() -> Day:
+    """Keep the original stress case with peaks of 12 and 8 L/min at 07:00 and 20:00."""
+    morning = 12 * np.exp(-0.5 * ((HOURS - 7) / 0.35) ** 2)
+    evening = 8 * np.exp(-0.5 * ((HOURS - 20) / 0.55) ** 2)
+    return Day(
+        initial_c=50.0,
+        draw_m3s=(morning + evening) / 60_000,
+        outdoor_c=7 + 6 * np.sin((HOURS - 9) * np.pi / 12),
+    )
 
-        q_call_kw = max(8.0 if T_tank < 53.0 else 0.0, q_demand_kw)
-        cop, p_cmp_kw, q_cond_kw = float("nan"), 0.0, 0.0
-        if q_call_kw > 0:
-            res = ashpb.analyze_steady(
-                T_tank_w=T_tank,
-                T0=t_amb,
-                Q_ref_tank=q_call_kw * 1000.0,
-            )
-            cop = res["cop_sys [-]"]
-            p_cmp_kw = res["E_cmp [W]"] / 1000.0
-            q_cond_kw = res["Q_ref_tank [W]"] / 1000.0
 
-        net_kw = q_cond_kw - q_demand_kw
-        T_tank += net_kw * STEP_MIN * 60.0 / 837.0
+def simulate(day: Day) -> tuple[AirSourceHeatPumpBoiler, pd.DataFrame]:
+    """Solve the documented boiler with its default controls, returning the effective bounds and result."""
+    boiler = AirSourceHeatPumpBoiler(ref="R32")
+    result = boiler.analyze_dynamic(
+        simulation_period_sec=SIM_HOURS * 3600,
+        dt_s=DT_S,
+        T_tank_w_init_C=day.initial_c,
+        dhw_usage_schedule=day.draw_m3s,
+        T0_schedule=day.outdoor_c,
+    )
+    return boiler, result
 
-        series.append(
-            {
-                "t_min": t_min,
-                "t_amb_c": round(t_amb, 2),
-                "q_heat_kw": round(q_cond_kw, 3),
-                "q_demand_kw": round(q_demand_kw, 3),
-                "p_cmp_kw": round(p_cmp_kw, 3),
-                "cop": None if math.isnan(cop) else round(cop, 3),
-                "t_tank_c": round(T_tank, 2),
-            }
-        )
 
+def running_cop(df: pd.DataFrame) -> pd.Series:
+    """Ratio of cumulative heat to all electricity at equal steps, missing until power is first drawn."""
+    electricity = df["E_tot [W]"].cumsum()
+    return df["Q_ref_tank [W]"].cumsum() / electricity.where(electricity > 0)
+
+
+def daily_totals(df: pd.DataFrame) -> dict:
+    """Sum step-average powers into kWh and report the last tank temperature and cumulative COP."""
+    to_kwh = DT_S / 3.6e6
     return {
-        "step_min": STEP_MIN,
-        "refrigerant": "R32",
+        "Q_ref_tank_kWh": float(df["Q_ref_tank [W]"].sum() * to_kwh),
+        "E_cmp_kWh": float(df["E_cmp [W]"].sum() * to_kwh),
+        "E_tot_kWh": float(df["E_tot [W]"].sum() * to_kwh),
+        "T_tank_w_end_C": float(df["T_tank_w [°C]"].iloc[-1]),
+        "hp_on_steps": int(df["hp_is_on"].sum()),
+        "cop_sys_day": float(running_cop(df).iloc[-1]),
+    }
+
+
+def _export_day(day: Day) -> dict:
+    """Convert each result row to display units, retaining missing COPs as JSON nulls."""
+    boiler, df = simulate(day)
+    limits = df.attrs["operating_limits"]
+    service = summarize_dhw_service(df, DT_S)
+    rows = pd.DataFrame(
+        {
+            "t_min": (df["time [s]"] / 60).astype(int),
+            "draw_lpm": day.draw_m3s * 60_000,
+            "t_amb_c": day.outdoor_c,
+            "t_tank_c": df["T_tank_w [°C]"],
+            "q_demand_kw": df["Q_dhw_request [W]"] / 1_000,
+            "q_unmet_kw": df["Q_dhw_unmet [W]"] / 1_000,
+            "run": df["runtime_fraction [-]"],
+            "q_heat_kw": df["Q_ref_tank [W]"] / 1_000,
+            "p_cmp_kw": df["E_cmp [W]"] / 1_000,
+            "p_total_kw": df["E_tot [W]"] / 1_000,
+            "cop": df["cop_sys [-]"],
+            "cop_running": running_cop(df),
+            "limit": df["capacity_binding"].where(df["capacity_clamped"] == "max"),
+            "failure": df["failure_reason"].where(df["failure_reason"] != "none"),
+        }
+    ).round(6)
+    series = rows.astype(object).where(rows.notna(), None).to_dict(orient="records")
+    for row in series:
+        for event in ("limit", "failure"):
+            if row[event] is None:
+                del row[event]
+    return {
+        "step_min": DT_S // 60,
+        "refrigerant": boiler.ref,
+        "initial_c": day.initial_c,
+        "lower_c": boiler.T_tank_w_lower_bound,
+        "upper_c": boiler.T_tank_w_upper_bound,
+        "volume_l": round(float(day.draw_m3s.sum()) * DT_S * 1_000, 6),
+        "starts": int(df["hp_starts [-]"].sum()),
+        "limited_steps": limits["limited_steps [-]"],
+        "off_steps": limits["off_steps [-]"],
+        "unmet_kwh": service["Q_dhw_unmet [kWh]"],
+        "totals": daily_totals(df),
         "series": series,
     }
 
 
+def build_timeseries() -> dict:
+    """Keep the tutorial series at the top level and add a second, independently solved day."""
+    return {**_export_day(tutorial_day()), "heavy": _export_day(_heavy_day())}
+
+
 def main() -> None:
+    """Replace the explorer data only after both simulations have completed."""
     write_json("timeseries-24h.json", build_timeseries())
 
 

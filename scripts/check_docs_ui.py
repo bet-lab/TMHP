@@ -1,0 +1,156 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["playwright>=1.50,<2"]
+# ///
+"""Exercise a local Sphinx build as GitHub Pages under /TMHP/, without a server.
+
+Install the browser once with `uv run --no-project --with playwright playwright install chromium --only-shell`.
+After building either data profile, run `uv run scripts/check_docs_ui.py [docs/build/html]`.
+"""
+
+import argparse
+import json
+import re
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+from playwright.sync_api import Browser, Page, Route, expect, sync_playwright
+
+BASE = "https://docs.test/TMHP/"
+
+
+def search(page: Page, start: str) -> None:
+    """Keyboard search must preserve the project prefix from both root and nested pages."""
+    page.goto(BASE + start)
+    page.keyboard.press("Control+k")
+    query = page.get_by_role("combobox", name="Find a page")
+    expect(query).to_be_focused()
+    query.fill("Quick start")
+    expect(page.get_by_role("option", selected=True)).to_contain_text("getting-started/quickstart")
+    query.press("Enter")
+    expect(page).to_have_url(BASE + "getting-started/quickstart.html")
+
+
+def models(page: Page) -> None:
+    """Selecting a source changes the example, and closing the enlarged figure restores focus."""
+    page.goto(BASE + "models/")
+    page.locator(".model-picker label").get_by_text("Ground", exact=True).click()
+    expect(page.locator(".model-example:visible pre")).to_contain_text("GroundSourceHeatPumpBoiler")
+    expand = page.get_by_role("button", name="Expand figure").first
+    expand.press("Enter")
+    dialog = page.get_by_role("dialog", name="Expanded figure")
+    expect(dialog.get_by_role("button", name="Close")).to_be_focused()
+    image = dialog.locator("img")
+    initial = image.evaluate("img => img.clientWidth")
+    dialog.get_by_role("button", name="Zoom in").click()
+    assert image.evaluate("img => img.clientWidth") > initial
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    expect(expand).to_be_focused()
+
+
+def cycle(page: Page, root: Path) -> None:
+    """The two grids share the unavailable 65 °C R410A case but have different previous ticks."""
+    grid = json.loads((root / "_static/widgets/cycle/index.json").read_text(encoding="utf-8"))
+    page.goto(BASE + "tutorials/visualize-the-cycle.html")
+    charts = page.locator("#cwStage svg")
+    expect(charts).to_have_count(1)
+    page.locator("#cwCompare").select_option("R290")
+    expect(charts).to_have_count(2)
+    page.locator('#cwDiagram [data-type="ts"]').click()
+    page.locator('#cwRoot button[data-component="valve"]').click()
+    expect(charts.first).to_have_accessible_name(re.compile("Entropy.*Expansion valve"))
+    expect(page.locator("#cwPoint")).to_have_value("4")
+    expect(page.locator("#cwReadout")).to_contain_text("R290")
+    page.locator("#cwReset").click()
+    page.locator("#cwRef").select_option("R410A")
+    sink = page.locator("#cw-T_sink")
+    sink.press("End")
+    expect(page.locator("#cwStatus")).to_contain_text("unavailable")
+    expect(charts).to_have_count(0)
+    sink.press("ArrowLeft")
+    expect(sink).to_have_attribute("aria-valuetext", f"{grid['params']['T_sink'][-2]:g} °C")
+    expect(charts).to_have_count(1)
+    expect(page.locator("#cwStatus")).to_be_empty()
+
+
+def explore(page: Page) -> None:
+    """Check communication steps, retained time across profiles and validation score boundaries."""
+    page.goto(BASE + "integrations/fmu.html")
+    sequence = page.locator('[data-diagram="fmu-seq"]')
+    sequence.locator('[data-act="step"]').press("Enter")
+    expect(sequence.locator('[aria-current="step"]')).to_have_count(1)
+    sequence.locator('[data-act="reset"]').click()
+    expect(sequence.locator('[aria-current="step"]')).to_have_count(0)
+
+    page.goto(BASE + "tutorials/realistic-dynamic-simulation.html")
+    page.locator("#day-minute").press("Home")
+    expect(page.locator("#day-time")).to_have_text("00:00")
+    energy = page.locator("#day-energy")
+    before = energy.inner_text()
+    page.locator("#day-profile").select_option("heavy")
+    expect(energy).not_to_have_text(before)
+    expect(page.locator("#day-time")).to_have_text("00:00")
+
+    page.goto(BASE + "validation/")
+    status = page.locator("#vt-status")
+    status.select_option("hold")
+    expect(page.locator("#vt-detail")).to_contain_text("Excluded from scores")
+    expect(page.locator("#vt-count")).to_contain_text(re.compile(r"[1-9]\d* held"))
+    expect(page.locator("#vt-plots")).to_be_visible()
+    status.select_option("capacity_short")
+    expect(page.locator("#vt-detail")).to_contain_text("No comparable COP")
+    expect(page.locator("#vt-count")).to_contain_text(re.compile(r"[1-9]\d* short"))
+    expect(page.locator("#vt-plots")).to_be_hidden()
+
+
+def check(browser: Browser, root: Path, width: int) -> None:
+    """Isolate each viewport, failing on uncaught script errors and missing local assets."""
+    mobile = width < 600
+    errors: list[str] = []
+
+    def serve(route: Route) -> None:
+        """Block off-site requests and let Playwright infer the MIME type from the local file."""
+        url = route.request.url
+        if urlsplit(url).netloc != urlsplit(BASE).netloc:
+            route.abort()
+            return
+        relative = unquote(urlsplit(url).path.removeprefix(urlsplit(BASE).path))
+        if not relative or relative.endswith("/"):
+            relative += "index.html"
+        file = (root / relative).resolve()
+        if not url.startswith(BASE) or not file.is_relative_to(root) or not file.is_file():
+            errors.append(f"Missing asset {url}")
+            route.fulfill(status=404)
+            return
+        route.fulfill(path=file)
+
+    with browser.new_context(
+        viewport={"width": width, "height": 844 if mobile else 900},
+        has_touch=mobile,
+        color_scheme="dark" if mobile else "light",
+        reduced_motion="reduce",
+        service_workers="block",
+    ) as context:
+        context.route("**/*", serve)
+        page = context.new_page()
+        page.set_default_timeout(8000)
+        page.on("pageerror", lambda error: errors.append(f"{page.url} {error}"))
+        search(page, "")
+        search(page, "concepts/why-physics-based.html")
+        models(page)
+        cycle(page, root)
+        explore(page)
+        assert not errors, "\n".join(errors)
+    print(f"Docs UI passed at {width}px")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("html", nargs="?", type=Path, default=Path("docs/build/html"))
+    root = parser.parse_args().html.resolve()
+    if not (root / "index.html").is_file():
+        parser.error(f"No Sphinx build found in {root}")
+    with sync_playwright() as playwright, playwright.chromium.launch() as browser:
+        for width in (1440, 390):
+            check(browser, root, width)

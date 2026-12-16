@@ -79,9 +79,10 @@ Python-only model into a reusable co-simulation component. That enables:
 - keeping thermal physics, plant control, building loads, and
   post-processing in the tools that already model each part best.
 
-A concrete example: wire an EnergyPlus envelope FMU, the TMHP heat-pump FMU,
-and a supervisory controller together under one FMI master, and each domain
-stays in the tool that models it best.
+Select a block to follow one interval. The FMI master schedules the
+exchange and maps the weather and hot-water draw to the boiler FMU.
+The host can use the returned power and tank temperature in a larger
+building study.
 
 .. raw:: html
 

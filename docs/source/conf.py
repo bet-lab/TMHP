@@ -81,6 +81,7 @@ html_js_files = [
     ("js/core/reading-progress.js", _DEFER),
     ("js/core/scroll-spy.js", _DEFER),
     ("js/core/global.js", _DEFER),
+    ("js/core/reference.js", _DEFER),
     ("js/widgets/integration-diagrams.js", _DEFER),
 ]
 html_baseurl = "https://bet-lab.github.io/TMHP/"
@@ -99,7 +100,7 @@ html_theme_options = {
     # sections are visible without the reader hunting for them.
     "globaltoc_expand_depth": 1,
     "nav_links": [
-        {"title": "Start", "url": "getting-started/index"},
+        {"title": "Start", "url": "getting-started/quickstart"},
         {"title": "Concepts", "url": "concepts/index"},
         {"title": "Models", "url": "models/index"},
         {"title": "Tutorials", "url": "tutorials/index"},
@@ -188,7 +189,7 @@ sitemap_url_scheme = "{link}"
 
 # Render relative to the docs root rather than the failing page's directory so
 # the sidebar / nav links resolve correctly on the served 404.
-notfound_urls_prefix = "/tmhp/"
+notfound_urls_prefix = "/TMHP/"
 
 # -- Last updated by git ------------------------------------------------------
 

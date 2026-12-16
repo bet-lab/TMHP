@@ -6,16 +6,23 @@ Air-source heat pump (ASHP — space conditioning)
 
    <span class="glossary" data-term="ashp">ASHP</span>
 
-|ashp| conditions a building zone (heating + cooling) rather than
-charging a DHW tank. The refrigerant cycle and outdoor-coil source
-side are shared with the air-source boiler family; what differs is
-the demand side — a zone energy balance instead of a tank.
+|ashp| heats or cools a room using outdoor air. Specify a negative load
+for heating and a positive load for cooling.
+
+.. container:: model-navigation
+
+   `Overview`_
+   `Base usage`_
+   `Physics <Source-side mechanics_>`__
+   `API reference`_
+   :doc:`Result keys </concepts/result-keys>`
 
 Overview
 ========
 
-The class is :class:`tmhp.AirSourceHeatPump`. Use it when the heat
-pump's job is space conditioning rather than DHW production.
+``AirSourceHeatPump`` solves a refrigerant cycle between an outdoor coil
+and an indoor coil. Use ``Q_r_iu`` for the requested heat rate in watts.
+Both air temperatures are in °C.
 
 Base usage
 ==========
@@ -26,8 +33,10 @@ Base usage
 
    ashp = AirSourceHeatPump(ref="R32")
 
-   # See API reference below for the full constructor and
-   # analyze_steady / analyze_dynamic signatures.
+   result = ashp.analyze_steady(
+       Q_r_iu=-3_000, T0=7, T_a_room=20
+   )
+   print(result["cop_sys [-]"])
 
 Source-side mechanics
 =====================
@@ -1562,6 +1571,8 @@ for cooling towers and cooling coils. *ASHRAE Transactions*, 95(2), 164-174.
 
 Threlkeld, J. L. (1970). *Thermal Environmental Engineering* (2nd ed.).
 Prentice-Hall.
+
+.. _ashp-api:
 
 API reference
 =============

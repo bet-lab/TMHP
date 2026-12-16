@@ -2,36 +2,10 @@
 Validation
 ==========
 
-A physics-based model is only useful if its first-principles answers land close
-to the real machines it is meant to describe. This page is that check.
-
-The harder question is whether it keeps landing close when the machine changes.
-A model tuned to one unit will match that unit; what tells you something is
-whether the same defaults, unchanged, follow a different refrigerant, a
-different size, and a different equipment architecture.
-
-.. admonition:: How to read these numbers
-    :class: important
-
-    **Nothing here is fitted to anything here.** Every unit is run with the
-    library defaults exactly as shipped. The only per-unit inputs are values the
-    manufacturer publishes about the machine itself — nameplate capacity,
-    refrigerant, and, where the manufacturer publishes them at all, compressor
-    displacement and rated air flow. Those have the same status as the
-    nameplate: specification, not tuning. Where the evidence for a default came
-    from is a separate page, :doc:`defaults`.
-
-    **Points the model could not evaluate are reported, not dropped.** The
-    counts below distinguish points attempted from points evaluated, and the
-    interactive table shows each unevaluated point with its reason. A point at
-    which the model runs but delivers more than 1 % less than the published
-    duty (a capacity ceiling) is not scored either, with the reason
-    ``capacity_short``: its COP belongs to a different operating point. The
-    same holds at the other end: a published duty below the smallest one the
-    model runs continuously is reported as the mean of on/off cycling
-    (``capacity_clamped == "min"``), which is not what a catalogue row is, and
-    is left out with the reason ``cycling_mean``. No point of the present
-    catalogues is in that case.
+Compare the shipped models with 757 catalogue operating points.
+The adopted units contribute 505 usable points. Another 244 come
+from two held catalogues with a different rating standard. Eight
+points fall short of the published capacity and have no comparable COP.
 
 .. toctree::
     :hidden:
@@ -44,7 +18,73 @@ different size, and a different equipment architecture.
 Parity
 ======
 
+.. raw:: html
+
+   <link rel="stylesheet" href="../_static/css/validation-explorer.css">
+   <div id="per-unit-results">
+     <div id="validation-table-mount" class="tmhp-validation" role="region" aria-label="Validation explorer" hidden>
+       <div class="vt-heading">
+         <strong>Validation explorer</strong>
+         <button type="button" id="vt-reset">Reset</button>
+       </div>
+       <div class="vt-filters">
+         <label for="vt-family">Family<select id="vt-family"></select></label>
+         <label for="vt-status">Status<select id="vt-status"></select></label>
+         <label for="vt-manufacturer">Manufacturer<select id="vt-manufacturer"></select></label>
+         <label for="vt-refrigerant">Refrigerant<select id="vt-refrigerant"></select></label>
+         <label for="vt-capacity">Rated capacity<select id="vt-capacity"></select></label>
+         <label for="vt-mode">Mode<select id="vt-mode"></select></label>
+         <label for="vt-source">Source air<select id="vt-source"></select></label>
+         <label for="vt-search">Search<input type="search" id="vt-search" placeholder="Unit or condition"></label>
+       </div>
+       <div id="vt-count" role="status"></div>
+       <div id="vt-plots" data-current="parity">
+         <div class="vt-switch" role="group" aria-label="Chart">
+           <button type="button" data-plot="parity" aria-pressed="true">Parity</button>
+           <button type="button" data-plot="residual" aria-pressed="false">Residuals</button>
+         </div>
+         <div class="vt-key">
+           <span class="vt-water">Air-to-water</span>
+           <span class="vt-air">Air-to-air</span>
+           <span class="vt-held">Held</span>
+         </div>
+         <div class="vt-charts">
+           <svg id="vt-parity" role="img" aria-label="Predicted versus catalogue COP"></svg>
+           <svg id="vt-residual" role="img" aria-label="COP error in percent versus source air temperature"></svg>
+         </div>
+         <div class="vt-caption">Shading marks ±10% of catalogue COP. Select a point or a unit below to inspect both plots.</div>
+       </div>
+       <div id="vt-detail" aria-live="polite"></div>
+       <div id="vt-list">
+         <div class="vt-paging">
+           <label for="vt-sort">Sort by</label>
+           <select id="vt-sort"></select>
+           <button type="button" id="vt-order">Ascending</button>
+           <span id="vt-page"></span>
+         </div>
+         <table aria-label="Operating points">
+           <thead>
+             <tr>
+               <th scope="col">Unit</th><th scope="col">Air / sink<br>°C</th>
+               <th scope="col">COP<br>catalogue</th><th scope="col">COP<br>model</th>
+               <th scope="col">Error<br>%</th>
+             </tr>
+           </thead>
+           <tbody id="vt-results"></tbody>
+         </table>
+         <div class="vt-nav">
+           <button type="button" id="vt-prev">Previous</button>
+           <button type="button" id="vt-next">Next</button>
+         </div>
+       </div>
+     </div>
+     <div id="vt-error" role="status" hidden></div>
+   </div>
+   <script src="../_static/js/lib/d3.v7.custom.min.js" defer></script>
+   <script src="../_static/js/widgets/validation-table.js" defer></script>
+
 .. figure:: ../_static/validation_parity.svg
+    :figclass: validation-static
     :alt: Predicted against published COP for every catalogue point, split into
         air-to-water and air-to-air panels, coloured by refrigerant and sized
         by nominal capacity, with ±10 % and ±20 % bands. Units on hold are
@@ -83,18 +123,28 @@ Parity
       - 15 to 65 °C leaving water / indoor dry bulb
 
 
-Per-unit results
-================
+.. admonition:: How to read these numbers
+    :class: important
 
-.. raw:: html
+    **Nothing here is fitted to anything here.** Every unit is run with the
+    library defaults exactly as shipped. The only per-unit inputs are values the
+    manufacturer publishes about the machine itself — nameplate capacity,
+    refrigerant, and, where the manufacturer publishes them at all, compressor
+    displacement and rated air flow. Those have the same status as the
+    nameplate: specification, not tuning. Where the evidence for a default came
+    from is a separate page, :doc:`defaults`.
 
-   <div id="validation-table-mount"></div>
-   <script src="../_static/js/plots/_plot-common.js"></script>
-   <script src="../_static/js/widgets/validation-table.js"></script>
-
-Sort by any column, filter by unit, refrigerant or mode. The numbers come from
-``validation/results/``, which the parity harness writes.
-
+    **Points the model could not evaluate are reported, not dropped.** The
+    counts below distinguish points attempted from points evaluated, and the
+    interactive table shows each unevaluated point with its reason. A point at
+    which the model runs but delivers more than 1 % less than the published
+    duty (a capacity ceiling) is not scored either, with the reason
+    ``capacity_short``: its COP belongs to a different operating point. The
+    same holds at the other end: a published duty below the smallest one the
+    model runs continuously is reported as the mean of on/off cycling
+    (``capacity_clamped == "min"``), which is not what a catalogue row is, and
+    is left out with the reason ``cycling_mean``. No point of the present
+    catalogues is in that case.
 
 Reading the residuals
 =====================

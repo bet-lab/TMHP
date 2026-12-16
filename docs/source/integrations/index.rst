@@ -30,11 +30,9 @@ through the ASHPB dynamic ``step()`` seam.
 
    <div class="tmhp-diagram" data-diagram="hero"></div>
 
-Read the diagram left to right as an adapter view of ASHPB. Each external
-driver hands TMHP a small set of boundary variables, those variables cross
-a public seam, and the shared core solves one refrigerant cycle behind that
-seam before returning heat, power, COP, tank temperature, and diagnostics.
-The seam is the important part:
+Choose a path to see which tool supplies the inputs, which TMHP
+method runs and what the host receives. The two external adapters
+differ in who advances the tank state.
 
 - The **EnergyPlus** path enters through :meth:`~tmhp.AirSourceHeatPumpBoiler.analyze_steady`.
   EnergyPlus already owns the plant loop, the storage tank, the timestep, and

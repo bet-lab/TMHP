@@ -1,16 +1,23 @@
 {
  "script": "scripts/visualization/dynamic_24h_timeseries.py",
  "command": "python scripts/visualization/dynamic_24h_timeseries.py",
- "question": "a 24 h run of the documented ASHPB call with two DHW draws",
+ "question": "ASHPB tank recovery and cumulative system COP during the tutorial's 100 L day",
  "model_settings": {
   "ref": "R32",
-  "settings": "library defaults (the documented call)"
+  "settings": "ASHPB defaults, including frost and defrost",
+  "dt_s": 60,
+  "T_tank_w_init_C": 55.0,
+  "T_tank_w_lower_bound": 52.99107913235307,
+  "T_tank_w_upper_bound": 57.99107913235307,
+  "T_cond_max": 65.0,
+  "draws": "40 L at 07:00 and 60 L at 19:00 (Gaussian widths 0.6 and 0.8 h)",
+  "outdoor": "cosine, -3 °C at 05:00 and 13 °C at 17:00"
  },
  "outputs": [
   "docs/source/_static/dynamic_24h_timeseries.svg"
  ],
  "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "8e83e19a10058dff82253f3b3e3dcdcc29e0dcd6",
+ "git_head": "3cde0a727caad66273c6739eedd209f4c8cb07d7",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -22,15 +29,16 @@
  ],
  "src_tmhp_tree": "b554c283a6fbb7021940da92e3e627b160a7ca3e",
  "validation_parity_tree": "ebb3ecd0c3d1ef5ab26a905003f4cfb42cffe551",
- "python": "3.11.15",
+ "python": "3.12.13",
  "coolprop": "7.2.0",
- "platform": "Linux-x86_64",
- "run_at": "2026-12-15T10:27:07+00:00",
+ "platform": "Darwin-arm64",
+ "run_at": "2026-12-16T04:40:06+00:00",
  "data": {
-  "Q_ref_tank_kWh": 39.44079970585789,
-  "E_cmp_kWh": 15.028896816693068,
-  "E_tot_kWh": 15.381295975057991,
-  "T_tank_w_end_C": 54.99723541456888,
-  "hp_on_steps": 169
+  "Q_ref_tank_kWh": 3.650169618283718,
+  "E_cmp_kWh": 1.4999343957380151,
+  "E_tot_kWh": 1.5319404819309266,
+  "T_tank_w_end_C": 53.73531783608723,
+  "hp_on_steps": 19,
+  "cop_sys_day": 2.3827098123831028
  }
 }

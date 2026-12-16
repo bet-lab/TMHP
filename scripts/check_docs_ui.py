@@ -244,9 +244,9 @@ def catalogue_filters(page: Page) -> None:
     url = BASE + "validation/?via=docs"
     page.goto(url + "#per-unit-results")
     unit = page.get_by_role("combobox", name="Catalogue / unit")
-    air = page.get_by_role("radio", name="Air-to-air 7")
-    water = page.get_by_role("radio", name="Air-to-water 10")
-    all_types = page.get_by_role("radio", name="All 17")
+    air = page.get_by_role("radio", name="Air-to-air", exact=True)
+    water = page.get_by_role("radio", name="Air-to-water", exact=True)
+    all_types = page.get_by_role("radio", name="All", exact=True)
     matches = page.locator("#vt-matches")
     points = page.locator("#vt-parity circle:not(.vt-cursor)")
     expect(all_types).to_be_checked()

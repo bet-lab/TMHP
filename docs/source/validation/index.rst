@@ -23,9 +23,9 @@ Parity
    <div id="per-unit-results">
      <div id="validation-table-mount" class="tmhp-validation" role="region" aria-label="Validation explorer" hidden>
        <div id="vt-family" role="radiogroup" aria-label="Heat pump type">
-         <label><input type="radio" name="vt-family" value="all" checked>All <span></span></label>
-         <label><input type="radio" name="vt-family" value="ASHP">Air-to-air <span></span></label>
-         <label><input type="radio" name="vt-family" value="ASHPB">Air-to-water <span></span></label>
+         <label><input type="radio" name="vt-family" value="all" checked>All</label>
+         <label><input type="radio" name="vt-family" value="ASHP">Air-to-air</label>
+         <label><input type="radio" name="vt-family" value="ASHPB">Air-to-water</label>
        </div>
        <details class="vt-options">
          <summary id="vt-unit-summary">Unit filters</summary>

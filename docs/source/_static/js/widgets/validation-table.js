@@ -151,9 +151,7 @@
     const units = [...bySlug.values()];
     const types = [...get("family").querySelectorAll("input")];
     for (const radio of types) {
-      const total = units.filter(r => radio.value === "all" || r.model_class === radio.value).length;
-      radio.nextElementSibling.textContent = total;
-      radio.disabled = !total;
+      radio.disabled = !units.some(r => radio.value === "all" || r.model_class === radio.value);
     }
     for (const [field, title] of Object.entries(sortFields)) get("sort").add(new Option(title, field));
 

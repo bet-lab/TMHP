@@ -39,7 +39,7 @@
     return { ...row, cohort, name, search };
   }
 
-  /** Start with one adopted water unit unless the URL names a catalogue or explicitly requests all. */
+  /** Populate the catalogue list and default to one adopted air-to-water unit. */
   function unitOptions(rows) {
     const select = get("unit");
     const units = new Map(rows.map(r => [r.slug, r.unit.startsWith(r.manufacturer + " ")
@@ -48,10 +48,9 @@
     for (const [slug, title] of [...units].sort((a, b) => a[1].localeCompare(b[1], "en"))) {
       select.add(new Option(title, slug));
     }
-    const requested = new URLSearchParams(location.search).get("unit");
     const first = rows.find(r => r.model_class === "ASHPB" && r.cohort === "adopted") ||
       rows.find(r => r.cohort === "adopted") || rows.find(r => r.usable) || rows[0];
-    select.value = requested === "all" || units.has(requested) ? requested : first.slug;
+    return first.slug;
   }
 
   /** Offer only values in this catalogue, keeping exact temperatures such as 46.1 °C. */
@@ -148,11 +147,11 @@
 
   /** Keep only one page of buttons in the tab order, with the active point visible in both plots. */
   function explorer(rows) {
-    let scoped, visible, page, cursors;
+    let activeUnit, scoped, visible, page, cursors;
     let direction = 1;
     const body = get("results");
     const unit = get("unit");
-    unitOptions(rows);
+    const defaultUnit = unitOptions(rows);
     for (const [field, title] of Object.entries(sortFields)) get("sort").add(new Option(title, field));
 
     /** Redraw a page without replacing a focused button unnecessarily on selection. */
@@ -251,12 +250,22 @@
 
     /** Clear incompatible filters on catalogue changes and reset without widening the chosen scope. */
     function resetFilters() {
-      scoped = unit.value === "all" ? rows : rows.filter(r => r.slug === unit.value);
+      activeUnit = unit.value;
+      scoped = activeUnit === "all" ? rows : rows.filter(r => r.slug === activeUnit);
       filterOptions(scoped);
       get("search").value = "";
       refresh();
     }
 
+    /** Restore the catalogue on history traversal without clearing filters on same-unit anchor jumps. */
+    function restoreUnit() {
+      unit.value = new URLSearchParams(location.search).get("unit") || defaultUnit;
+      if (!unit.value) unit.value = defaultUnit;
+      if (activeUnit !== unit.value) resetFilters();
+    }
+
+    // Browsers can restore form values after dispatching popstate.
+    window.addEventListener("popstate", () => setTimeout(restoreUnit, 0));
     unit.addEventListener("change", () => {
       resetFilters();
       const link = new URL(location.href);
@@ -276,7 +285,7 @@
         root.querySelectorAll("[data-plot]").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
       });
     }
-    resetFilters();
+    restoreUnit();
     root.hidden = false;
     root.closest("section")?.classList.add("vt-ready");
   }

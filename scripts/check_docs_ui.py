@@ -142,7 +142,7 @@ def validation(page: Page, root: Path) -> None:
     held = sum(row["status"] == "hold" and row["usable"] for row in rows)
     short = sum(row["failure_reason"] == "capacity_short" for row in rows)
     url = BASE + "validation/?via=docs"
-    page.goto(url + "#parity")
+    page.goto(url)
     unit = page.get_by_role("combobox", name="Catalogue / unit")
     plots = page.locator("#vt-plots")
     detail = page.locator("#vt-detail")
@@ -158,8 +158,17 @@ def validation(page: Page, root: Path) -> None:
     page.locator("#vt-next").click()
     expect(page.locator("#vt-page")).to_have_text("7–12 of 15")
 
+    # Changing the unit replaces just the current fragment's history entry.
+    page.locator("#parity h2 a.headerlink").evaluate("link => link.click()")
     unit.select_option("all")
     expect(page).to_have_url(url + "&unit=all#parity")
+    page.go_back()
+    expect(unit).to_have_value("panasonic_wh_mxc09j3e8")
+    expect(page.locator("#vt-page")).to_have_text("1–6 of 15")
+    for chart in ("parity", "residual"):
+        expect(page.locator(f"#vt-{chart} circle:not(.vt-cursor)")).to_have_count(15)
+    page.go_forward()
+    expect(unit).to_have_value("all")
     expect(page.locator("#vt-page")).to_have_text(f"1–6 of {len(rows)}")
     expect(plots.locator("#vt-parity circle:not(.vt-cursor)")).to_have_count(sum(row["usable"] for row in rows))
     filters.click()

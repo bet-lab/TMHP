@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Per-step state, energy / exergy helpers, and the stdout summary tables emitted at the end of a dynamic run. Per-step dynamic context: Shared dynamic simulation context and control helpers. Provides..." />
 
-    <meta property="article:modified_time" content="2026-12-15T12:24:30+00:00" />
+    <meta property="article:modified_time" content="2026-12-16T05:22:52+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -183,41 +183,18 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.enex_functions.get_uv_params_from_turbidity"><code class="docutils literal notranslate"><span class="pre">get_uv_params_from_turbidity()</span></code></a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#module-tmhp.cycling">On/off cycling below the minimum capacity</a><ul>
-<li><a class="reference internal" href="#what-the-two-forms-describe">What the two forms describe</a></li>
-<li><a class="reference internal" href="#how-a-result-row-is-averaged">How a result row is averaged</a></li>
-<li><a class="reference internal" href="#tmhp.cycling.CD_AIR_DEFAULT"><code class="docutils literal notranslate"><span class="pre">CD_AIR_DEFAULT</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.CC_WATER_DEFAULT"><code class="docutils literal notranslate"><span class="pre">CC_WATER_DEFAULT</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.CAPACITY_RATIO_KEY"><code class="docutils literal notranslate"><span class="pre">CAPACITY_RATIO_KEY</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.PART_LOAD_FACTOR_KEY"><code class="docutils literal notranslate"><span class="pre">PART_LOAD_FACTOR_KEY</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.RUNTIME_FRACTION_KEY"><code class="docutils literal notranslate"><span class="pre">RUNTIME_FRACTION_KEY</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.MIN_CAPACITY_KEY"><code class="docutils literal notranslate"><span class="pre">MIN_CAPACITY_KEY</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.CYCLING_LOSS_KEY"><code class="docutils literal notranslate"><span class="pre">CYCLING_LOSS_KEY</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.CyclingDegradation"><code class="docutils literal notranslate"><span class="pre">CyclingDegradation</span></code></a><ul>
-<li><a class="reference internal" href="#tmhp.cycling.CyclingDegradation.coefficient"><code class="docutils literal notranslate">coefficient</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.CyclingDegradation.sink"><code class="docutils literal notranslate">sink</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.CyclingDegradation.part_load_factor"><code class="docutils literal notranslate">part_load_factor()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.CyclingDegradation.power_fraction"><code class="docutils literal notranslate">power_fraction()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.CyclingDegradation.runtime_fraction"><code class="docutils literal notranslate">runtime_fraction()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.CyclingDegradation.state"><code class="docutils literal notranslate">state()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.CyclingDegradation.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#tmhp.cycling.CyclingState"><code class="docutils literal notranslate"><span class="pre">CyclingState</span></code></a><ul>
-<li><a class="reference internal" href="#tmhp.cycling.CyclingState.capacity_ratio"><code class="docutils literal notranslate">capacity_ratio</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.CyclingState.part_load_factor"><code class="docutils literal notranslate">part_load_factor</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.CyclingState.runtime_fraction"><code class="docutils literal notranslate">runtime_fraction</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.CyclingState.cycling"><code class="docutils literal notranslate">cycling</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.CyclingState.power_fraction"><code class="docutils literal notranslate">power_fraction</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.CyclingState.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#tmhp.cycling.resolve_cycling"><code class="docutils literal notranslate"><span class="pre">resolve_cycling()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.apply_cycling"><code class="docutils literal notranslate"><span class="pre">apply_cycling()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.continuous_keys"><code class="docutils literal notranslate"><span class="pre">continuous_keys()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.report_cycling"><code class="docutils literal notranslate"><span class="pre">report_cycling()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.report_boiler_cycling"><code class="docutils literal notranslate"><span class="pre">report_boiler_cycling()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.cycling.steady_cycling"><code class="docutils literal notranslate"><span class="pre">steady_cycling()</span></code></a></li>
+<li><a class="reference internal" href="#module-tmhp.min_capacity">A request without an operating point</a><ul>
+<li><a class="reference internal" href="#the-row-of-such-a-request">The row of such a request</a></li>
+<li><a class="reference internal" href="#dynamic-runs">Dynamic runs</a></li>
+<li><a class="reference internal" href="#tmhp.min_capacity.BELOW_MIN_CAPACITY"><code class="docutils literal notranslate"><span class="pre">BELOW_MIN_CAPACITY</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.min_capacity.MIN_CAPACITY_KEY"><code class="docutils literal notranslate"><span class="pre">MIN_CAPACITY_KEY</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.min_capacity.MIN_CAPACITY_RTOL"><code class="docutils literal notranslate"><span class="pre">MIN_CAPACITY_RTOL</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.min_capacity.below_min_capacity"><code class="docutils literal notranslate"><span class="pre">below_min_capacity()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.min_capacity.is_below_min_capacity"><code class="docutils literal notranslate"><span class="pre">is_below_min_capacity()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.min_capacity.mark_below_min_capacity"><code class="docutils literal notranslate"><span class="pre">mark_below_min_capacity()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.min_capacity.steady_min_capacity"><code class="docutils literal notranslate"><span class="pre">steady_min_capacity()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.min_capacity.steady_part_load"><code class="docutils literal notranslate"><span class="pre">steady_part_load()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.min_capacity.zero_rates"><code class="docutils literal notranslate"><span class="pre">zero_rates()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#module-tmhp.defrost">Frost and defrost of an outdoor coil</a><ul>
@@ -225,7 +202,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#searched-with-the-operating-point">Searched with the operating point</a></li>
 <li><a class="reference internal" href="#options">Options</a></li>
 <li><a class="reference internal" href="#the-wet-outdoor-coil-and-the-correction">The wet outdoor coil and the correction</a></li>
-<li><a class="reference internal" href="#id1">How a result row is averaged</a></li>
+<li><a class="reference internal" href="#how-a-result-row-is-averaged">How a result row is averaged</a></li>
 <li><a class="reference internal" href="#tmhp.defrost.T_OUT_MAX_DEFROST_C"><code class="docutils literal notranslate"><span class="pre">T_OUT_MAX_DEFROST_C</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.FROST_TRANSITION_K"><code class="docutils literal notranslate"><span class="pre">FROST_TRANSITION_K</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.FROST_POINT_BAND_K"><code class="docutils literal notranslate"><span class="pre">FROST_POINT_BAND_K</span></code></a></li>
@@ -281,7 +258,6 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.defrost.resolve_defrost"><code class="docutils literal notranslate"><span class="pre">resolve_defrost()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.frost_free_keys"><code class="docutils literal notranslate"><span class="pre">frost_free_keys()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.apply_defrost"><code class="docutils literal notranslate"><span class="pre">apply_defrost()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.defrost.frosted_cycling"><code class="docutils literal notranslate"><span class="pre">frosted_cycling()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.saturation_humidity_ratio"><code class="docutils literal notranslate"><span class="pre">saturation_humidity_ratio()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.humidity_ratio"><code class="docutils literal notranslate"><span class="pre">humidity_ratio()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.defrost.outdoor_humidity"><code class="docutils literal notranslate"><span class="pre">outdoor_humidity()</span></code></a></li>
@@ -3209,7 +3185,7 @@ assuming RH = 50%.</p></li>
 borehole <em>to</em> the heat pump (<code class="docutils literal notranslate"><span class="pre">T_w,in</span></code> in EnergyPlus notation).</p></li>
 <li><p><strong>dV_a_ratio</strong> (<em>float</em>) – Air flow ratio while the compressor runs, <code class="docutils literal notranslate"><span class="pre">V_a</span> <span class="pre">/</span> <span class="pre">V_a,rated</span></code> [-]
 (fitted range 0.75–1.25). It is <strong>not</strong> a part-load ratio: the curve
-describes full-load operation and a part load is met by cycling.</p></li>
+describes full-load operation.</p></li>
 <li><p><strong>mode</strong> (<em>str</em>) – “cooling” or “heating”</p></li>
 </ul>
 </dd>
@@ -3458,336 +3434,136 @@ Absorbance, UV Intensity, and Exposure Time</em>.</p>
 </dd></dl>
 
 </section>
-<section id="module-tmhp.cycling">
-<span id="on-off-cycling-below-the-minimum-capacity"></span><h2>On/off cycling below the minimum capacity<a class="headerlink" href="#module-tmhp.cycling" title="Link to this heading">¶</a></h2>
-<p>On/off cycling below the minimum continuous capacity.</p>
+<section id="module-tmhp.min_capacity">
+<span id="a-request-without-an-operating-point"></span><h2>A request without an operating point<a class="headerlink" href="#module-tmhp.min_capacity" title="Link to this heading">¶</a></h2>
+<p>A request without an operating point: the unit does not run.</p>
+<p>There is no minimum output set beforehand. Each request is searched for an
+operating point that delivers it exactly: the compressor at or above its
+minimum speed, the fans inside their airflow range and the approach
+temperatures inside their bounds, the cycle inside the compressor envelope.
+Where there is none the unit does not run for the request, and the row is the
+family’s off state with the reason in <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>.</p>
 <p>A variable-speed compressor modulates down to its minimum speed and no
-further. A request below what the unit delivers there is met by switching the
-compressor on and off, and every start costs something: the refrigerant has to
-be redistributed and the coils brought back to their working temperatures
-before the capacity is there, while the compressor already draws power. EN
-14825 states that loss as a degradation of the continuous-operation COP at the
-minimum capacity, as a function of the capacity ratio</p>
-<div class="math-wrapper docutils container">
-<div class="math notranslate nohighlight">
-\[CR = \frac{\text{requested heat}}{\text{capacity at the minimum step}}
-\qquad (0 &lt; CR \le 1).\]</div>
-</div>
-<p>Two forms are in the standard, and both are here:</p>
-<ul>
-<li><p>units delivering to <strong>air</strong> (air-to-air, water-to-air; cooling and heating)
-– the degradation coefficient <code class="docutils literal notranslate"><span class="pre">Cd</span></code>, default 0.25:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">COP_cyc</span> <span class="o">=</span> <span class="n">COP_min</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">Cd</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">CR</span><span class="p">))</span>
-</span></pre></div>
-</div>
-</li>
-<li><p>units delivering to <strong>water</strong> (air-to-water, water/brine-to-water) – the
-degradation coefficient <code class="docutils literal notranslate"><span class="pre">Cc</span></code>, default 0.9:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">COP_cyc</span> <span class="o">=</span> <span class="n">COP_min</span> <span class="o">*</span> <span class="n">CR</span> <span class="o">/</span> <span class="p">(</span><span class="n">Cc</span> <span class="o">*</span> <span class="n">CR</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">Cc</span><span class="p">))</span>
-</span></pre></div>
-</div>
-</li>
-</ul>
-<p>The ratio <code class="docutils literal notranslate"><span class="pre">COP_cyc</span> <span class="pre">/</span> <span class="pre">COP_min</span></code> is the <em>part-load factor</em> <code class="docutils literal notranslate"><span class="pre">PLF</span></code>. The unit
-delivers <code class="docutils literal notranslate"><span class="pre">CR</span></code> of the minimum capacity while drawing <code class="docutils literal notranslate"><span class="pre">CR</span> <span class="pre">/</span> <span class="pre">PLF</span></code> of the
-power it draws there (the <em>power fraction</em>).</p>
-<section id="what-the-two-forms-describe">
-<h3>What the two forms describe<a class="headerlink" href="#what-the-two-forms-describe" title="Link to this heading">¶</a></h3>
+further. Candidates that sit there and deliver more heat than the request
+(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp._opt_utils.over_delivers()</span></code>) are not operating points of the
+request. The searches rank them after every candidate that delivers the
+request, and among themselves by the heat they deliver, so a search moves
+towards where the floor delivers least – next to it lie the operating
+points of a small request, at the approaches that make the compressor work
+harder for the same heat (a coil turned down to its smallest airflow). A
+search that still ends on such a candidate found no operating point.</p>
+<section id="the-row-of-such-a-request">
+<h3>The row of such a request<a class="headerlink" href="#the-row-of-such-a-request" title="Link to this heading">¶</a></h3>
 <ul class="simple">
-<li><p><strong>Air.</strong> The loss is in the start: the compressor runs longer than the heat
-it delivers accounts for. The <em>runtime fraction</em> – the share of the time
-the compressor runs – is <code class="docutils literal notranslate"><span class="pre">CR</span> <span class="pre">/</span> <span class="pre">PLF</span></code>, the same number as the power
-fraction.</p></li>
-<li><p><strong>Water.</strong> The standard takes the start-up loss of a hydronic unit as
-negligible; what it charges is the power the unit keeps drawing while the
-compressor is off (controls, crankcase heater, circulation). <code class="docutils literal notranslate"><span class="pre">Cc</span></code> is one
-minus that off-state power over the power drawn while running, so the mean
-input is <code class="docutils literal notranslate"><span class="pre">P_min</span> <span class="pre">*</span> <span class="pre">(CR</span> <span class="pre">+</span> <span class="pre">(1</span> <span class="pre">-</span> <span class="pre">Cc)</span> <span class="pre">*</span> <span class="pre">(1</span> <span class="pre">-</span> <span class="pre">CR))</span></code>, which is <code class="docutils literal notranslate"><span class="pre">P_min</span> <span class="pre">*</span> <span class="pre">CR</span> <span class="pre">/</span>
-<span class="pre">PLF</span></code>. The compressor runs for <code class="docutils literal notranslate"><span class="pre">CR</span></code> of the time: the runtime fraction is
-<code class="docutils literal notranslate"><span class="pre">CR</span></code>, the power fraction is larger by the off-state draw. The default 0.9
-is an off-state draw of a tenth of the running input; a unit with a measured
-standby power <code class="docutils literal notranslate"><span class="pre">P_off</span></code> has <code class="docutils literal notranslate"><span class="pre">Cc</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">-</span> <span class="pre">P_off</span> <span class="pre">/</span> <span class="pre">P_min</span></code>. A request of exactly
-zero is the unit switched off, not on standby: no power.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code> is false; every heat, flow and electrical rate is zero, as on
+the off row of a zero request; the whole request is unmet (<code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>
+of the space-conditioning models equals the request’s magnitude; a
+boiler’s <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code> is the request and <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code> is zero).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code> (<a class="reference internal" href="#tmhp.min_capacity.BELOW_MIN_CAPACITY" title="tmhp.min_capacity.BELOW_MIN_CAPACITY"><code class="xref py py-data docutils literal notranslate"><span class="pre">BELOW_MIN_CAPACITY</span></code></a>)
+says why the unit is off, <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code> that the request
+lay below what the compressor delivers at its minimum speed, and
+<code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> what held the bottom there (<code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code>: the
+minimum speed).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> (<a class="reference internal" href="#tmhp.min_capacity.MIN_CAPACITY_KEY" title="tmhp.min_capacity.MIN_CAPACITY_KEY"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIN_CAPACITY_KEY</span></code></a>) is the heat of the candidate the
+search ended on: the least the compressor was found to deliver at its
+minimum speed at that condition. A diagnostic of the search, not a
+threshold: the decision is the search’s, request by request. Every other
+row has NaN there.</p></li>
+<li><p>Ratio columns – the COPs and the exergy efficiencies – are NaN, as on
+every off row: there is no heat and no power, and 0/0 has no value. Zero
+would claim a unit that drew power and delivered nothing. A COP over a run
+is the ratio of the summed heat to the summed power, which an off step
+leaves alone either way. Exergy <em>flows</em> of the off row are zero.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">converged</span></code> is false, as on every off row with a <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>.</p></li>
 </ul>
-<p>The coefficients are the defaults the standard prescribes when a unit has not
-been tested for them; a tested value replaces them without any other change.</p>
+<p>A request refused for another reason – the discharge temperature at low
+speed, a coil that cannot carry so little at its fan’s smallest airflow – is
+off with that reason, as at any other load. No larger duty is run in place of
+a request.</p>
 </section>
-<section id="how-a-result-row-is-averaged">
-<h3>How a result row is averaged<a class="headerlink" href="#how-a-result-row-is-averaged" title="Link to this heading">¶</a></h3>
-<p><a class="reference internal" href="#tmhp.cycling.apply_cycling" title="tmhp.cycling.apply_cycling"><code class="xref py py-func docutils literal notranslate"><span class="pre">apply_cycling()</span></code></a> turns the continuous minimum-speed operating point into
-the mean over the cycling period:</p>
-<ul class="simple">
-<li><p>heat and flow rates are multiplied by <code class="docutils literal notranslate"><span class="pre">CR</span></code> – the delivered heat equals
-the request, and the refrigerant cycle and both secondary streams stay in
-balance with it. Power that only moves the delivered heat (an indoor fan)
-belongs here: it runs while heat is delivered, and its heat is part of the
-delivery;</p></li>
-<li><p>the electrical powers of the refrigeration machine (compressor, outdoor fan,
-source-side pump) are multiplied by the power fraction <code class="docutils literal notranslate"><span class="pre">CR</span> <span class="pre">/</span> <span class="pre">PLF</span></code>;</p></li>
-<li><p>temperatures, pressures, speed and efficiencies keep the values of the
-running machine.</p></li>
-</ul>
-<p>The electrical energy the machine draws beyond <code class="docutils literal notranslate"><span class="pre">CR</span></code> times its continuous
-power is the cycling loss; it is reported, and it is the only place where the
-mean row is not the running row scaled by one number. It is not part of any
-heat flow of the row: the refrigerant duties of the mean row are the running
-duties times <code class="docutils literal notranslate"><span class="pre">CR</span></code>, on the source side as on the delivery side.</p>
-<p><a class="reference internal" href="#tmhp.cycling.report_cycling" title="tmhp.cycling.report_cycling"><code class="xref py py-func docutils literal notranslate"><span class="pre">report_cycling()</span></code></a> is the same step for a solved row of any family (it
-decides whether the row cycles). The boilers use it for <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>
-only (<a class="reference internal" href="#tmhp.cycling.report_boiler_cycling" title="tmhp.cycling.report_boiler_cycling"><code class="xref py py-func docutils literal notranslate"><span class="pre">report_boiler_cycling()</span></code></a>, <a class="reference internal" href="#tmhp.cycling.steady_cycling" title="tmhp.cycling.steady_cycling"><code class="xref py py-func docutils literal notranslate"><span class="pre">steady_cycling()</span></code></a>): in a dynamic run
-their tank thermostat already switches the compressor, which then runs at its
-nominal duty for part of a step, so nothing is left to average there.</p>
+<section id="dynamic-runs">
+<h3>Dynamic runs<a class="headerlink" href="#dynamic-runs" title="Link to this heading">¶</a></h3>
+<p>A step without an operating point is an off step: the unit adds no heat to
+the room, the ground or the tank in it, and the state carried to the next
+step (borehole history, tank temperature) follows from that, as after any
+other off step. A boiler’s tank thermostat still switches the compressor on
+and off inside a step (<code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code> of its dynamic rows); that
+control is not changed here.</p>
 </section>
 <dl class="py data">
-<dt class="sig sig-object py" id="tmhp.cycling.CD_AIR_DEFAULT">
-<span class="sig-prename descclassname"><span class="pre">tmhp.cycling.</span></span><span class="sig-name descname"><span class="pre">CD_AIR_DEFAULT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.25</span></span><a class="headerlink" href="#tmhp.cycling.CD_AIR_DEFAULT" title="Link to this definition">¶</a></dt>
-<dd><p>EN 14825 default degradation coefficient of a unit delivering to air [-].</p>
+<dt class="sig sig-object py" id="tmhp.min_capacity.BELOW_MIN_CAPACITY">
+<span class="sig-prename descclassname"><span class="pre">tmhp.min_capacity.</span></span><span class="sig-name descname"><span class="pre">BELOW_MIN_CAPACITY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'compressor_min_speed'</span></span><a class="headerlink" href="#tmhp.min_capacity.BELOW_MIN_CAPACITY" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> of a row whose request is below the smallest continuous duty.</p>
 </dd></dl>
 
 <dl class="py data">
-<dt class="sig sig-object py" id="tmhp.cycling.CC_WATER_DEFAULT">
-<span class="sig-prename descclassname"><span class="pre">tmhp.cycling.</span></span><span class="sig-name descname"><span class="pre">CC_WATER_DEFAULT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.9</span></span><a class="headerlink" href="#tmhp.cycling.CC_WATER_DEFAULT" title="Link to this definition">¶</a></dt>
-<dd><p>EN 14825 default degradation coefficient of a unit delivering to water [-].</p>
+<dt class="sig sig-object py" id="tmhp.min_capacity.MIN_CAPACITY_KEY">
+<span class="sig-prename descclassname"><span class="pre">tmhp.min_capacity.</span></span><span class="sig-name descname"><span class="pre">MIN_CAPACITY_KEY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'Q_min</span> <span class="pre">[W]'</span></span><a class="headerlink" href="#tmhp.min_capacity.MIN_CAPACITY_KEY" title="Link to this definition">¶</a></dt>
+<dd><p>Least heat the search found the compressor to deliver at its minimum speed [W]
+(magnitude; a diagnostic on the off row of <a class="reference internal" href="#tmhp.min_capacity.BELOW_MIN_CAPACITY" title="tmhp.min_capacity.BELOW_MIN_CAPACITY"><code class="xref py py-data docutils literal notranslate"><span class="pre">BELOW_MIN_CAPACITY</span></code></a>, NaN on every other row).</p>
 </dd></dl>
 
 <dl class="py data">
-<dt class="sig sig-object py" id="tmhp.cycling.CAPACITY_RATIO_KEY">
-<span class="sig-prename descclassname"><span class="pre">tmhp.cycling.</span></span><span class="sig-name descname"><span class="pre">CAPACITY_RATIO_KEY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'capacity_ratio</span> <span class="pre">[-]'</span></span><a class="headerlink" href="#tmhp.cycling.CAPACITY_RATIO_KEY" title="Link to this definition">¶</a></dt>
-<dd><p>Requested heat over the capacity at the minimum compressor speed [-].</p>
-</dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="tmhp.cycling.PART_LOAD_FACTOR_KEY">
-<span class="sig-prename descclassname"><span class="pre">tmhp.cycling.</span></span><span class="sig-name descname"><span class="pre">PART_LOAD_FACTOR_KEY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'part_load_factor</span> <span class="pre">[-]'</span></span><a class="headerlink" href="#tmhp.cycling.PART_LOAD_FACTOR_KEY" title="Link to this definition">¶</a></dt>
-<dd><p>Mean COP over the continuous COP at the minimum compressor speed [-].</p>
-</dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="tmhp.cycling.RUNTIME_FRACTION_KEY">
-<span class="sig-prename descclassname"><span class="pre">tmhp.cycling.</span></span><span class="sig-name descname"><span class="pre">RUNTIME_FRACTION_KEY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'runtime_fraction</span> <span class="pre">[-]'</span></span><a class="headerlink" href="#tmhp.cycling.RUNTIME_FRACTION_KEY" title="Link to this definition">¶</a></dt>
-<dd><p>Fraction of the time the compressor runs [-] (the boilers’ step key too).</p>
-</dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="tmhp.cycling.MIN_CAPACITY_KEY">
-<span class="sig-prename descclassname"><span class="pre">tmhp.cycling.</span></span><span class="sig-name descname"><span class="pre">MIN_CAPACITY_KEY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'Q_min</span> <span class="pre">[W]'</span></span><a class="headerlink" href="#tmhp.cycling.MIN_CAPACITY_KEY" title="Link to this definition">¶</a></dt>
-<dd><p>Heat delivered in continuous operation at the minimum compressor speed [W].</p>
-</dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="tmhp.cycling.CYCLING_LOSS_KEY">
-<span class="sig-prename descclassname"><span class="pre">tmhp.cycling.</span></span><span class="sig-name descname"><span class="pre">CYCLING_LOSS_KEY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'E_cycling_loss</span> <span class="pre">[W]'</span></span><a class="headerlink" href="#tmhp.cycling.CYCLING_LOSS_KEY" title="Link to this definition">¶</a></dt>
-<dd><p>Mean electrical power drawn beyond the continuous power times <code class="docutils literal notranslate"><span class="pre">CR</span></code> [W].</p>
-</dd></dl>
-
-<dl class="py class">
-<dt class="sig sig-object py" id="tmhp.cycling.CyclingDegradation">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.cycling.</span></span><span class="sig-name descname"><span class="pre">CyclingDegradation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">coefficient</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.25</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sink</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'air'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/cycling.html#CyclingDegradation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.cycling.CyclingDegradation" title="Link to this definition">¶</a></dt>
-<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
-<p>EN 14825 degradation of the COP while the compressor cycles on and off.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>coefficient</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – <code class="docutils literal notranslate"><span class="pre">Cd</span></code> for <code class="docutils literal notranslate"><span class="pre">sink=&quot;air&quot;</span></code> (0 &lt;= Cd &lt; 1; 0 is loss-free cycling) or
-<code class="docutils literal notranslate"><span class="pre">Cc</span></code> for <code class="docutils literal notranslate"><span class="pre">sink=&quot;water&quot;</span></code> (0 &lt; Cc &lt;= 1; 1 is loss-free cycling).</p></li>
-<li><p><strong>sink</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'air'</span></code>, <code class="docutils literal notranslate"><span class="pre">'water'</span></code>]</span>) – Which of the two EN 14825 forms applies: the medium the unit delivers
-its heat (or cooling) to.</p></li>
-</ul>
-</dd>
-</dl>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.cycling.CyclingDegradation.coefficient">
-<span class="sig-name descname"><span class="pre">coefficient</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.25</span></span><a class="headerlink" href="#tmhp.cycling.CyclingDegradation.coefficient" title="Link to this definition">¶</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.cycling.CyclingDegradation.sink">
-<span class="sig-name descname"><span class="pre">sink</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'air'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'water'</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'air'</span></span><a class="headerlink" href="#tmhp.cycling.CyclingDegradation.sink" title="Link to this definition">¶</a></dt>
-<dd></dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="tmhp.cycling.CyclingDegradation.part_load_factor">
-<span class="sig-name descname"><span class="pre">part_load_factor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">capacity_ratio</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/cycling.html#CyclingDegradation.part_load_factor"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.cycling.CyclingDegradation.part_load_factor" title="Link to this definition">¶</a></dt>
-<dd><p><code class="docutils literal notranslate"><span class="pre">COP_cyc</span> <span class="pre">/</span> <span class="pre">COP_min</span></code> at a capacity ratio (1.0 at or above <code class="docutils literal notranslate"><span class="pre">CR</span> <span class="pre">=</span> <span class="pre">1</span></code>).</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>capacity_ratio</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="tmhp.cycling.CyclingDegradation.power_fraction">
-<span class="sig-name descname"><span class="pre">power_fraction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">capacity_ratio</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/cycling.html#CyclingDegradation.power_fraction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.cycling.CyclingDegradation.power_fraction" title="Link to this definition">¶</a></dt>
-<dd><p>Mean electrical input over the input at the minimum speed, <code class="docutils literal notranslate"><span class="pre">CR</span> <span class="pre">/</span> <span class="pre">PLF</span></code> (0 at <code class="docutils literal notranslate"><span class="pre">CR</span> <span class="pre">=</span> <span class="pre">0</span></code>).</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>capacity_ratio</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="tmhp.cycling.CyclingDegradation.runtime_fraction">
-<span class="sig-name descname"><span class="pre">runtime_fraction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">capacity_ratio</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/cycling.html#CyclingDegradation.runtime_fraction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.cycling.CyclingDegradation.runtime_fraction" title="Link to this definition">¶</a></dt>
-<dd><p>Fraction of the time the compressor runs (0 at <code class="docutils literal notranslate"><span class="pre">CR</span> <span class="pre">=</span> <span class="pre">0</span></code>).</p>
-<p><code class="docutils literal notranslate"><span class="pre">CR</span> <span class="pre">/</span> <span class="pre">PLF</span></code> for <code class="docutils literal notranslate"><span class="pre">sink=&quot;air&quot;</span></code>, where the loss is run time that
-delivers no heat; <code class="docutils literal notranslate"><span class="pre">CR</span></code> for <code class="docutils literal notranslate"><span class="pre">sink=&quot;water&quot;</span></code>, where the loss is the
-power drawn while the compressor is off (see the module docstring).</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>capacity_ratio</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="tmhp.cycling.CyclingDegradation.state">
-<span class="sig-name descname"><span class="pre">state</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Q_request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_min</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/cycling.html#CyclingDegradation.state"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.cycling.CyclingDegradation.state" title="Link to this definition">¶</a></dt>
-<dd><p>Cycling state for a request below the minimum continuous capacity.</p>
-<p><code class="docutils literal notranslate"><span class="pre">Q_request</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_min</span></code> are magnitudes [W]. A request at or above
-<code class="docutils literal notranslate"><span class="pre">Q_min</span></code> is continuous operation: <code class="docutils literal notranslate"><span class="pre">CR</span> <span class="pre">=</span> <span class="pre">PLF</span> <span class="pre">=</span> <span class="pre">runtime</span> <span class="pre">fraction</span> <span class="pre">=</span> <span class="pre">1</span></code>.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>Q_request</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>Q_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-</ul>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.cycling.CyclingState" title="tmhp.cycling.CyclingState"><code class="xref py py-class docutils literal notranslate"><span class="pre">CyclingState</span></code></a></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="tmhp.cycling.CyclingDegradation.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">coefficient</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.25</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sink</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'air'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tmhp.cycling.CyclingDegradation.__init__" title="Link to this definition">¶</a></dt>
-<dd><dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>coefficient</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>sink</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'air'</span></code>, <code class="docutils literal notranslate"><span class="pre">'water'</span></code>]</span>)</p></li>
-</ul>
-</dd>
-</dl>
-</dd></dl>
-
-</dd></dl>
-
-<dl class="py class">
-<dt class="sig sig-object py" id="tmhp.cycling.CyclingState">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.cycling.</span></span><span class="sig-name descname"><span class="pre">CyclingState</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">capacity_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">part_load_factor</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">runtime_fraction</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/cycling.html#CyclingState"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.cycling.CyclingState" title="Link to this definition">¶</a></dt>
-<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
-<p>Where a cycling unit sits between off and continuous minimum-speed operation.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>capacity_ratio</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>part_load_factor</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>runtime_fraction</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-</ul>
-</dd>
-</dl>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.cycling.CyclingState.capacity_ratio">
-<span class="sig-name descname"><span class="pre">capacity_ratio</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.cycling.CyclingState.capacity_ratio" title="Link to this definition">¶</a></dt>
-<dd><p>Requested heat over the capacity at the minimum compressor speed [-].</p>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.cycling.CyclingState.part_load_factor">
-<span class="sig-name descname"><span class="pre">part_load_factor</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.cycling.CyclingState.part_load_factor" title="Link to this definition">¶</a></dt>
-<dd><p>Mean COP over the continuous COP at the minimum compressor speed [-].</p>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.cycling.CyclingState.runtime_fraction">
-<span class="sig-name descname"><span class="pre">runtime_fraction</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.cycling.CyclingState.runtime_fraction" title="Link to this definition">¶</a></dt>
-<dd><p>Fraction of the time the compressor runs [-].</p>
-</dd></dl>
-
-<dl class="py property">
-<dt class="sig sig-object py" id="tmhp.cycling.CyclingState.cycling">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">cycling</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#tmhp.cycling.CyclingState.cycling" title="Link to this definition">¶</a></dt>
-<dd></dd></dl>
-
-<dl class="py property">
-<dt class="sig sig-object py" id="tmhp.cycling.CyclingState.power_fraction">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">power_fraction</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.cycling.CyclingState.power_fraction" title="Link to this definition">¶</a></dt>
-<dd><p>Mean electrical input of the machine over its continuous input, <code class="docutils literal notranslate"><span class="pre">CR</span> <span class="pre">/</span> <span class="pre">PLF</span></code>.</p>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="tmhp.cycling.CyclingState.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">capacity_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">part_load_factor</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">runtime_fraction</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tmhp.cycling.CyclingState.__init__" title="Link to this definition">¶</a></dt>
-<dd><dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>capacity_ratio</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>part_load_factor</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>runtime_fraction</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-</ul>
-</dd>
-</dl>
-</dd></dl>
-
+<dt class="sig sig-object py" id="tmhp.min_capacity.MIN_CAPACITY_RTOL">
+<span class="sig-prename descclassname"><span class="pre">tmhp.min_capacity.</span></span><span class="sig-name descname"><span class="pre">MIN_CAPACITY_RTOL</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.0001</span></span><a class="headerlink" href="#tmhp.min_capacity.MIN_CAPACITY_RTOL" title="Link to this definition">¶</a></dt>
+<dd><p>Relative margin by which a running row on the speed floor may deliver more
+than its request and still be the request met
+(<code class="xref py py-data docutils literal notranslate"><span class="pre">tmhp._opt_utils.FLOOR_MATCH_RTOL</span></code>, the searches’ own).</p>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="tmhp.cycling.resolve_cycling">
-<span class="sig-prename descclassname"><span class="pre">tmhp.cycling.</span></span><span class="sig-name descname"><span class="pre">resolve_cycling</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sink</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/cycling.html#resolve_cycling"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.cycling.resolve_cycling" title="Link to this definition">¶</a></dt>
-<dd><p>Constructor argument -&gt; degradation model.</p>
-<p><code class="docutils literal notranslate"><span class="pre">None</span></code> switches cycling off (the unit is reported running continuously
-at its minimum speed, delivering more than the request); a number is the
-coefficient of the form that belongs to <code class="docutils literal notranslate"><span class="pre">sink</span></code>; a
-<a class="reference internal" href="#tmhp.cycling.CyclingDegradation" title="tmhp.cycling.CyclingDegradation"><code class="xref py py-class docutils literal notranslate"><span class="pre">CyclingDegradation</span></code></a> is used as given.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>value</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.cycling.CyclingDegradation" title="tmhp.cycling.CyclingDegradation"><code class="xref py py-class docutils literal notranslate"><span class="pre">CyclingDegradation</span></code></a> | <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>sink</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'air'</span></code>, <code class="docutils literal notranslate"><span class="pre">'water'</span></code>]</span>)</p></li>
-</ul>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.cycling.CyclingDegradation" title="tmhp.cycling.CyclingDegradation"><code class="xref py py-class docutils literal notranslate"><span class="pre">CyclingDegradation</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="tmhp.cycling.apply_cycling">
-<span class="sig-prename descclassname"><span class="pre">tmhp.cycling.</span></span><span class="sig-name descname"><span class="pre">apply_cycling</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">state</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">delivered_key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rate_keys</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">power_keys</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delivery_power_keys</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">total_power_key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'E_tot</span> <span class="pre">[W]'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/cycling.html#apply_cycling"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.cycling.apply_cycling" title="Link to this definition">¶</a></dt>
-<dd><p>Average a continuous minimum-speed row over the cycling period (in place).</p>
-<p><code class="docutils literal notranslate"><span class="pre">rate_keys</span></code> – heat and flow rates, <code class="docutils literal notranslate"><span class="pre">delivered_key</span></code> among them – and
-<code class="docutils literal notranslate"><span class="pre">delivery_power_keys</span></code> – power that runs only while heat is delivered,
-such as an indoor fan – are multiplied by the capacity ratio;
-<code class="docutils literal notranslate"><span class="pre">power_keys</span></code> – the refrigeration machine – by the power fraction
-<code class="docutils literal notranslate"><span class="pre">CR</span> <span class="pre">/</span> <span class="pre">PLF</span></code> (the runtime fraction of a unit delivering to air).
-<code class="docutils literal notranslate"><span class="pre">total_power_key</span></code> is reduced by what the powers in both groups lost.
-Adds the cycling keys: <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> is the magnitude of the continuous
-delivery the row came in with, <code class="docutils literal notranslate"><span class="pre">E_cycling_loss</span> <span class="pre">[W]</span></code> what <code class="docutils literal notranslate"><span class="pre">power_keys</span></code>
-draw beyond the capacity ratio times their continuous value. COP columns
-are left to the caller, which knows how they are defined.</p>
+<dt class="sig sig-object py" id="tmhp.min_capacity.below_min_capacity">
+<span class="sig-prename descclassname"><span class="pre">tmhp.min_capacity.</span></span><span class="sig-name descname"><span class="pre">below_min_capacity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delivered_key</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/min_capacity.html#below_min_capacity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.min_capacity.below_min_capacity" title="Link to this definition">¶</a></dt>
+<dd><p>The heat [W] of a solved row the search ended on above its request, else <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<p>The row runs with the compressor on its speed floor
+(<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code>) and delivers more than a request above
+zero, by more than <a class="reference internal" href="#tmhp.min_capacity.MIN_CAPACITY_RTOL" title="tmhp.min_capacity.MIN_CAPACITY_RTOL"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIN_CAPACITY_RTOL</span></code></a> of its delivery: the search
+found no operating point of the request. <code class="docutils literal notranslate"><span class="pre">request</span></code> and the delivered
+heat are compared as magnitudes. A floor row within that margin meets its
+request: it is continuous operation, and its <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span></code> is set
+to <code class="docutils literal notranslate"><span class="pre">None</span></code> here (in place).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>result</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></span>)</p></li>
-<li><p><strong>state</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.cycling.CyclingState" title="tmhp.cycling.CyclingState"><code class="xref py py-class docutils literal notranslate"><span class="pre">CyclingState</span></code></a></span>)</p></li>
+<li><p><strong>request</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>delivered_key</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
-<li><p><strong>rate_keys</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>]</span>)</p></li>
-<li><p><strong>power_keys</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>]</span>)</p></li>
-<li><p><strong>delivery_power_keys</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>]</span>)</p></li>
-<li><p><strong>total_power_key</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.min_capacity.is_below_min_capacity">
+<span class="sig-prename descclassname"><span class="pre">tmhp.min_capacity.</span></span><span class="sig-name descname"><span class="pre">is_below_min_capacity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/min_capacity.html#is_below_min_capacity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.min_capacity.is_below_min_capacity" title="Link to this definition">¶</a></dt>
+<dd><p>Whether <code class="docutils literal notranslate"><span class="pre">result</span></code> is the off row of a request below what the compressor delivers at its minimum speed.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>result</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>]</span>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.min_capacity.mark_below_min_capacity">
+<span class="sig-prename descclassname"><span class="pre">tmhp.min_capacity.</span></span><span class="sig-name descname"><span class="pre">mark_below_min_capacity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">off_row</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">q_min</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">binding</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/min_capacity.html#mark_below_min_capacity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.min_capacity.mark_below_min_capacity" title="Link to this definition">¶</a></dt>
+<dd><p>Make the family’s off row <code class="docutils literal notranslate"><span class="pre">off_row</span></code> the row of a request the floor delivers <code class="docutils literal notranslate"><span class="pre">q_min</span></code> above (in place).</p>
+<p><code class="docutils literal notranslate"><span class="pre">q_min</span></code> is the heat of the floor candidate the search ended on
+(<a class="reference internal" href="#tmhp.min_capacity.MIN_CAPACITY_KEY" title="tmhp.min_capacity.MIN_CAPACITY_KEY"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIN_CAPACITY_KEY</span></code></a>). <code class="docutils literal notranslate"><span class="pre">binding</span></code> is what held the bottom of the
+range (the <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> of the solved row; <code class="docutils literal notranslate"><span class="pre">None</span></code> is the speed
+floor, <code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>off_row</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></span>)</p></li>
+<li><p><strong>q_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>binding</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -3797,98 +3573,75 @@ are left to the caller, which knows how they are defined.</p>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="tmhp.cycling.continuous_keys">
-<span class="sig-prename descclassname"><span class="pre">tmhp.cycling.</span></span><span class="sig-name descname"><span class="pre">continuous_keys</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">state</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">CyclingState(capacity_ratio=1.0,</span> <span class="pre">part_load_factor=1.0,</span> <span class="pre">runtime_fraction=1.0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/cycling.html#continuous_keys"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.cycling.continuous_keys" title="Link to this definition">¶</a></dt>
-<dd><p>Write the cycling keys of a row that was not averaged (in place).</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>result</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></span>)</p></li>
-<li><p><strong>state</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.cycling.CyclingState" title="tmhp.cycling.CyclingState"><code class="xref py py-class docutils literal notranslate"><span class="pre">CyclingState</span></code></a></span>)</p></li>
-<li><p><strong>Q_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-</ul>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="tmhp.cycling.report_cycling">
-<span class="sig-prename descclassname"><span class="pre">tmhp.cycling.</span></span><span class="sig-name descname"><span class="pre">report_cycling</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cycling</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">request</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">delivered_key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rate_keys</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">power_keys</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delivery_power_keys</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">total_power_key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'E_tot</span> <span class="pre">[W]'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/cycling.html#report_cycling"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.cycling.report_cycling" title="Link to this definition">¶</a></dt>
-<dd><p>Write the cycling keys of a solved row; average it if the unit cycles (in place).</p>
-<p>The row cycles when it is a running operating point on the compressor’s
-speed floor, or at the smallest duty the envelope admits
-(<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code>), that delivers more than the
-<code class="docutils literal notranslate"><span class="pre">request</span></code> and a degradation model is given: it is then averaged with
-<a class="reference internal" href="#tmhp.cycling.apply_cycling" title="tmhp.cycling.apply_cycling"><code class="xref py py-func docutils literal notranslate"><span class="pre">apply_cycling()</span></code></a>. Every other row – continuous operation, the off
-state, a failed solve, cycling switched off (<code class="docutils literal notranslate"><span class="pre">cycling=None</span></code>) – is left
-as it is and gets the keys of <a class="reference internal" href="#tmhp.cycling.continuous_keys" title="tmhp.cycling.continuous_keys"><code class="xref py py-func docutils literal notranslate"><span class="pre">continuous_keys()</span></code></a> (<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> is
-the continuous delivery of a row on the speed floor, NaN elsewhere).
-Returns whether the row was averaged; COP columns and sums the caller
-derives from the averaged terms are left to the caller.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>result</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></span>)</p></li>
-<li><p><strong>cycling</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.cycling.CyclingDegradation" title="tmhp.cycling.CyclingDegradation"><code class="xref py py-class docutils literal notranslate"><span class="pre">CyclingDegradation</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>request</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>delivered_key</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
-<li><p><strong>rate_keys</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>]</span>)</p></li>
-<li><p><strong>power_keys</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>]</span>)</p></li>
-<li><p><strong>delivery_power_keys</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>]</span>)</p></li>
-<li><p><strong>total_power_key</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
-</ul>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="tmhp.cycling.report_boiler_cycling">
-<span class="sig-prename descclassname"><span class="pre">tmhp.cycling.</span></span><span class="sig-name descname"><span class="pre">report_boiler_cycling</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cycling</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">request</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">rate_keys</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">power_keys</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_heat_key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/cycling.html#report_boiler_cycling"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.cycling.report_boiler_cycling" title="Link to this definition">¶</a></dt>
-<dd><p><a class="reference internal" href="#tmhp.cycling.report_cycling" title="tmhp.cycling.report_cycling"><code class="xref py py-func docutils literal notranslate"><span class="pre">report_cycling()</span></code></a> for a boiler’s steady row (heat to the tank, <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code>).</p>
-<p>An averaged row also gets back what a boiler row derives from the averaged
-terms: both COPs (the heat to the tank over the compressor input and over
-the total input), <code class="docutils literal notranslate"><span class="pre">PLR_delivered</span> <span class="pre">[-]</span></code> (with <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>), the source
-loop’s net heat <code class="docutils literal notranslate"><span class="pre">Q_bhe</span> <span class="pre">[W]</span></code> (<code class="docutils literal notranslate"><span class="pre">source_heat_key</span></code> less the pump power)
-and <code class="docutils literal notranslate"><span class="pre">E_cmp_plus_pmp</span> <span class="pre">[W]</span></code>, each where the row has it.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>result</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></span>)</p></li>
-<li><p><strong>cycling</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.cycling.CyclingDegradation" title="tmhp.cycling.CyclingDegradation"><code class="xref py py-class docutils literal notranslate"><span class="pre">CyclingDegradation</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>request</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>rate_keys</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>]</span>)</p></li>
-<li><p><strong>power_keys</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>]</span>)</p></li>
-<li><p><strong>source_heat_key</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>hp_capacity</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-</ul>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="tmhp.cycling.steady_cycling">
-<span class="sig-prename descclassname"><span class="pre">tmhp.cycling.</span></span><span class="sig-name descname"><span class="pre">steady_cycling</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">duty_arg</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/cycling.html#steady_cycling"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.cycling.steady_cycling" title="Link to this definition">¶</a></dt>
-<dd><p>Decorate a boiler’s <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> with the part-load report.</p>
-<p>The decorated method is solved as before; its result row is then handed
-to the model’s <code class="docutils literal notranslate"><span class="pre">_report_part_load(result,</span> <span class="pre">request)</span></code> with the caller’s
-<code class="docutils literal notranslate"><span class="pre">duty_arg</span></code>. It sits outside the envelope’s duty reduction
+<dt class="sig sig-object py" id="tmhp.min_capacity.steady_min_capacity">
+<span class="sig-prename descclassname"><span class="pre">tmhp.min_capacity.</span></span><span class="sig-name descname"><span class="pre">steady_min_capacity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">duty_arg</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delivered_key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'Q_ref_tank</span> <span class="pre">[W]'</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">report</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/min_capacity.html#steady_min_capacity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.min_capacity.steady_min_capacity" title="Link to this definition">¶</a></dt>
+<dd><p>Decorate a boiler’s <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> with the bottom of its range.</p>
+<p>The decorated method is solved as before. A row the search ended on with
+the compressor at its speed floor above the request
+(<a class="reference internal" href="#tmhp.min_capacity.below_min_capacity" title="tmhp.min_capacity.below_min_capacity"><code class="xref py py-func docutils literal notranslate"><span class="pre">below_min_capacity()</span></code></a>) is replaced by the method’s own off row –
+the same call with a zero duty – marked with
+<a class="reference internal" href="#tmhp.min_capacity.mark_below_min_capacity" title="tmhp.min_capacity.mark_below_min_capacity"><code class="xref py py-func docutils literal notranslate"><span class="pre">mark_below_min_capacity()</span></code></a>; a model that reports on that row what the
+request was asked under (the outdoor air of a frost model) defines
+<code class="docutils literal notranslate"><span class="pre">_restate_below_min_capacity(row,</span> <span class="pre">arguments)</span></code>, which gets the row and
+the bound arguments of the call. With <code class="docutils literal notranslate"><span class="pre">report</span></code> every row is then
+handed to the model’s <code class="docutils literal notranslate"><span class="pre">_report_part_load(result,</span> <span class="pre">request)</span></code>; a model
+that reports outside a decorator between them passes <code class="docutils literal notranslate"><span class="pre">report=False</span></code>
+and decorates further out with <a class="reference internal" href="#tmhp.min_capacity.steady_part_load" title="tmhp.min_capacity.steady_part_load"><code class="xref py py-func docutils literal notranslate"><span class="pre">steady_part_load()</span></code></a>. The decorator
+sits outside the envelope’s duty search
 (<a class="reference internal" href="refrigerant-thermo.html#tmhp.compressor_envelope.steady_envelope" title="tmhp.compressor_envelope.steady_envelope"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.compressor_envelope.steady_envelope()</span></code></a>), whose trial solves
-must see the continuous rows.</p>
+must see the running rows, and inside the source-freezing limit
+(<a class="reference internal" href="heat-transfer.html#tmhp.source_fluid.source_freeze_limited" title="tmhp.source_fluid.source_freeze_limited"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.source_fluid.source_freeze_limited()</span></code></a>), which checks only an
+operating point of the request. With a frosting outdoor coil the row it
+sees is already the mean over frosting and defrost of the candidate the
+search ended on (the frost is searched with the operating point,
+<a class="reference internal" href="#tmhp.defrost.FrostCondition" title="tmhp.defrost.FrostCondition"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.defrost.FrostCondition</span></code></a>), so the request and the floor
+delivery are compared on the same basis.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>duty_arg</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
+<li><p><strong>delivered_key</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
+<li><p><strong>report</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_F</span></code>, bound= <code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[<code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>])], <code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_F</span></code>, bound= <code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[<code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>])]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.min_capacity.steady_part_load">
+<span class="sig-prename descclassname"><span class="pre">tmhp.min_capacity.</span></span><span class="sig-name descname"><span class="pre">steady_part_load</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">duty_arg</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/min_capacity.html#steady_part_load"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.min_capacity.steady_part_load" title="Link to this definition">¶</a></dt>
+<dd><p>Decorate a boiler’s <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> with its part-load report.</p>
+<p>Every row the decorated method returns is handed to the model’s
+<code class="docutils literal notranslate"><span class="pre">_report_part_load(result,</span> <span class="pre">request)</span></code>. For a model whose
+<a class="reference internal" href="#tmhp.min_capacity.steady_min_capacity" title="tmhp.min_capacity.steady_min_capacity"><code class="xref py py-func docutils literal notranslate"><span class="pre">steady_min_capacity()</span></code></a> sits inside another decorator that reduces
+or refuses the duty (<code class="docutils literal notranslate"><span class="pre">report=False</span></code> there): the report then sees the
+row that decorator returns.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>duty_arg</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_F</span></code>, bound= <code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[<code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>])], <code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_F</span></code>, bound= <code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[<code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>])]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.min_capacity.zero_rates">
+<span class="sig-prename descclassname"><span class="pre">tmhp.min_capacity.</span></span><span class="sig-name descname"><span class="pre">zero_rates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/min_capacity.html#zero_rates"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.min_capacity.zero_rates" title="Link to this definition">¶</a></dt>
+<dd><p>Turn a row into an off row in place where the family’s own off row cannot be built.</p>
+<p>A fallback only: every finite heat, power and flow rate becomes 0, every
+COP and exergy efficiency NaN, and <code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code> false. Temperatures and
+the other state keys are left as they are.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>result</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></span>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -3961,10 +3714,11 @@ candidates are ranked by the mean – the electrical input of that mean per
 unit of the heat it delivers. A warmer coil collects less frost and costs
 more fan power or a larger coil approach; the search weighs one against the
 other. There is no fixed point to iterate: each candidate’s frost follows
-from its own evaporating temperature. A unit cycling on its speed floor
-frosts at the evaporating temperature of the running floor machine
-(<a class="reference internal" href="#tmhp.defrost.frosted_cycling" title="tmhp.defrost.frosted_cycling"><code class="xref py py-func docutils literal notranslate"><span class="pre">frosted_cycling()</span></code></a>), and a unit held at its ceiling at that of the
-ceiling machine.</p>
+from its own evaporating temperature. A unit held at its ceiling frosts at
+the evaporating temperature of the ceiling machine. A request whose
+candidates all deliver more than it on the speed floor – the mean over
+frost included – has no operating point and the unit is off
+(<a class="reference internal" href="#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>); its frost is not corrected.</p>
 <p>The correction is continuous in <code class="docutils literal notranslate"><span class="pre">T_e</span></code>, so the objective of a search has no
 step: through the frost point of the air, where <span class="math notranslate nohighlight">\(\Delta\omega\)</span>
 reaches its floor and only the fixed losses (<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">0.875</span></code>,
@@ -4059,8 +3813,8 @@ approximation). Counting the latent heat twice would have put the frosting
 points above the catalogue and made the A2/A7 ratio worse (-14.3 % against
 -9.3 %); neither is seen. The check is limited to two manufacturers.</p>
 </section>
-<section id="id1">
-<h3>How a result row is averaged<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h3>
+<section id="how-a-result-row-is-averaged">
+<h3>How a result row is averaged<a class="headerlink" href="#how-a-result-row-is-averaged" title="Link to this heading">¶</a></h3>
 <p><a class="reference internal" href="#tmhp.defrost.apply_defrost" title="tmhp.defrost.apply_defrost"><code class="xref py py-func docutils literal notranslate"><span class="pre">apply_defrost()</span></code></a> turns the frost-free row of the chosen candidate into
 the mean over frosting and defrost:</p>
 <ul class="simple">
@@ -4703,40 +4457,6 @@ powers lost. Adds the frost keys. COP columns are left to the caller.</p>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="tmhp.defrost.frosted_cycling">
-<span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">frosted_cycling</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cycling</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_min_frost_free</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_defrost</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#frosted_cycling"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.frosted_cycling" title="Link to this definition">¶</a></dt>
-<dd><p>Cycling state of a unit on its speed floor whose coil frosts.</p>
-<p>The unit runs the frost-free floor duty <code class="docutils literal notranslate"><span class="pre">Q_min_frost_free</span></code> [W] for the
-capacity ratio <code class="docutils literal notranslate"><span class="pre">CR</span></code> of the time it is asked for, and it defrosts only
-while it runs: the heat its defrosts take is <code class="docutils literal notranslate"><span class="pre">Q_defrost</span></code> [W] (the
-continuous-operation figure) times the runtime fraction. <code class="docutils literal notranslate"><span class="pre">CR</span></code> is the
-root of</p>
-<blockquote>
-<div><p>capacity multiplier * CR * Q_min_frost_free - Q_defrost * runtime(CR) = request,</p>
-</div></blockquote>
-<p>a scalar balance; for a unit delivering to water the runtime fraction is
-<code class="docutils literal notranslate"><span class="pre">CR</span></code> and the root is the request over the mean the running floor
-machine delivers. The returned state is that of <code class="docutils literal notranslate"><span class="pre">CR</span></code>
-(<a class="reference internal" href="#tmhp.cycling.CyclingDegradation.state" title="tmhp.cycling.CyclingDegradation.state"><code class="xref py py-meth docutils literal notranslate"><span class="pre">state()</span></code></a> of <code class="docutils literal notranslate"><span class="pre">CR</span> <span class="pre">*</span> <span class="pre">Q_min</span></code>):
-applied to the frost-free floor row, which is then averaged over frost
-with that runtime fraction, the delivered mean is the request.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>cycling</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.cycling.CyclingDegradation" title="tmhp.cycling.CyclingDegradation"><code class="xref py py-class docutils literal notranslate"><span class="pre">CyclingDegradation</span></code></a></span>)</p></li>
-<li><p><strong>request</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>Q_min_frost_free</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>frost</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.defrost.FrostState" title="tmhp.defrost.FrostState"><code class="xref py py-class docutils literal notranslate"><span class="pre">FrostState</span></code></a></span>)</p></li>
-<li><p><strong>Q_defrost</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-</ul>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.cycling.CyclingState" title="tmhp.cycling.CyclingState"><code class="xref py py-class docutils literal notranslate"><span class="pre">CyclingState</span></code></a></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
 <dt class="sig sig-object py" id="tmhp.defrost.saturation_humidity_ratio">
 <span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">saturation_humidity_ratio</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P_Pa</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">101325.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#saturation_humidity_ratio"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.saturation_humidity_ratio" title="Link to this definition">¶</a></dt>
 <dd><p>Humidity ratio of saturated air at <code class="docutils literal notranslate"><span class="pre">T_C</span></code> [kg water / kg dry air] (over ice below 0 degC).</p>
@@ -4857,7 +4577,7 @@ time any code enters <code class="docutils literal notranslate"><span class="pre
 NumPy, SciPy, pandas) do all the time.</p>
 <dl class="py data">
 <dt class="sig sig-object py" id="tmhp.operating_limits.LIMITS">
-<span class="sig-prename descclassname"><span class="pre">tmhp.operating_limits.</span></span><span class="sig-name descname"><span class="pre">LIMITS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#tmhp.operating_limits.Limit" title="tmhp.operating_limits.Limit"><span class="pre">Limit</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">(Limit(reason='discharge_temp_above_max',</span> <span class="pre">binding='discharge_temperature',</span> <span class="pre">meaning='the</span> <span class="pre">compressor</span> <span class="pre">discharge</span> <span class="pre">temperature</span> <span class="pre">is</span> <span class="pre">above</span> <span class="pre">its</span> <span class="pre">protection</span> <span class="pre">limit</span> <span class="pre">T_dis_max,</span> <span class="pre">even</span> <span class="pre">with</span> <span class="pre">the</span> <span class="pre">suction</span> <span class="pre">superheat</span> <span class="pre">taken</span> <span class="pre">to</span> <span class="pre">0</span> <span class="pre">K</span> <span class="pre">and</span> <span class="pre">wet</span> <span class="pre">suction',</span> <span class="pre">remedy='Reduce</span> <span class="pre">the</span> <span class="pre">temperature</span> <span class="pre">lift</span> <span class="pre">(a</span> <span class="pre">lower</span> <span class="pre">tank</span> <span class="pre">or</span> <span class="pre">supply</span> <span class="pre">temperature,</span> <span class="pre">or</span> <span class="pre">a</span> <span class="pre">warmer</span> <span class="pre">source),</span> <span class="pre">or</span> <span class="pre">use</span> <span class="pre">a</span> <span class="pre">refrigerant</span> <span class="pre">that</span> <span class="pre">discharges</span> <span class="pre">cooler</span> <span class="pre">(R290,</span> <span class="pre">R134a)</span> <span class="pre">or</span> <span class="pre">the</span> <span class="pre">efficiency</span> <span class="pre">map</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">actual</span> <span class="pre">compressor.</span> <span class="pre">T_dis_max=&lt;°C&gt;</span> <span class="pre">sets</span> <span class="pre">the</span> <span class="pre">limit</span> <span class="pre">of</span> <span class="pre">another</span> <span class="pre">compressor.'),</span> <span class="pre">Limit(reason='condensing_temp_above_max',</span> <span class="pre">binding='condensing_temperature',</span> <span class="pre">meaning='the</span> <span class="pre">condensing</span> <span class="pre">temperature</span> <span class="pre">is</span> <span class="pre">above</span> <span class="pre">T_cond_max,</span> <span class="pre">the</span> <span class="pre">top</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">compressor</span> <span class="pre">envelope',</span> <span class="pre">remedy='Lower</span> <span class="pre">the</span> <span class="pre">temperature</span> <span class="pre">the</span> <span class="pre">heat</span> <span class="pre">is</span> <span class="pre">delivered</span> <span class="pre">at</span> <span class="pre">(the</span> <span class="pre">tank</span> <span class="pre">set</span> <span class="pre">points</span> <span class="pre">of</span> <span class="pre">a</span> <span class="pre">boiler),</span> <span class="pre">or</span> <span class="pre">use</span> <span class="pre">a</span> <span class="pre">refrigerant</span> <span class="pre">with</span> <span class="pre">a</span> <span class="pre">higher</span> <span class="pre">limit</span> <span class="pre">(R290,</span> <span class="pre">R134a).</span> <span class="pre">T_cond_max=&lt;°C&gt;</span> <span class="pre">sets</span> <span class="pre">the</span> <span class="pre">limit</span> <span class="pre">of</span> <span class="pre">another</span> <span class="pre">compressor.'),</span> <span class="pre">Limit(reason='pr_above_max',</span> <span class="pre">binding='pressure_ratio',</span> <span class="pre">meaning='the</span> <span class="pre">compressor</span> <span class="pre">pressure</span> <span class="pre">ratio</span> <span class="pre">is</span> <span class="pre">above</span> <span class="pre">PR_cycle_max,</span> <span class="pre">the</span> <span class="pre">single-stage</span> <span class="pre">limit',</span> <span class="pre">remedy='Reduce</span> <span class="pre">the</span> <span class="pre">temperature</span> <span class="pre">lift</span> <span class="pre">(a</span> <span class="pre">lower</span> <span class="pre">tank</span> <span class="pre">or</span> <span class="pre">supply</span> <span class="pre">temperature,</span> <span class="pre">or</span> <span class="pre">a</span> <span class="pre">warmer</span> <span class="pre">source).</span> <span class="pre">PR_cycle_max=&lt;ratio&gt;</span> <span class="pre">sets</span> <span class="pre">the</span> <span class="pre">limit</span> <span class="pre">of</span> <span class="pre">another</span> <span class="pre">compressor.'),</span> <span class="pre">Limit(reason='source_fluid_freezing',</span> <span class="pre">binding='source_fluid_freezing',</span> <span class="pre">meaning='the</span> <span class="pre">source-loop</span> <span class="pre">liquid</span> <span class="pre">would</span> <span class="pre">run</span> <span class="pre">below</span> <span class="pre">its</span> <span class="pre">operating</span> <span class="pre">limit,</span> <span class="pre">its</span> <span class="pre">freezing</span> <span class="pre">point</span> <span class="pre">plus</span> <span class="pre">3</span> <span class="pre">K',</span> <span class="pre">remedy=&quot;Fill</span> <span class="pre">the</span> <span class="pre">loop</span> <span class="pre">with</span> <span class="pre">an</span> <span class="pre">antifreeze</span> <span class="pre">mixture,</span> <span class="pre">or</span> <span class="pre">a</span> <span class="pre">stronger</span> <span class="pre">one</span> <span class="pre">(source_fluid='MEG-30%'),</span> <span class="pre">or</span> <span class="pre">take</span> <span class="pre">less</span> <span class="pre">heat</span> <span class="pre">from</span> <span class="pre">the</span> <span class="pre">source.&quot;),</span> <span class="pre">Limit(reason='hx_not_converged',</span> <span class="pre">binding=None,</span> <span class="pre">meaning='a</span> <span class="pre">heat</span> <span class="pre">exchanger</span> <span class="pre">cannot</span> <span class="pre">carry</span> <span class="pre">the</span> <span class="pre">duty</span> <span class="pre">inside</span> <span class="pre">its</span> <span class="pre">flow</span> <span class="pre">range</span> <span class="pre">and</span> <span class="pre">the</span> <span class="pre">approach</span> <span class="pre">temperatures</span> <span class="pre">the</span> <span class="pre">search</span> <span class="pre">admits',</span> <span class="pre">remedy='Reduce</span> <span class="pre">the</span> <span class="pre">request,</span> <span class="pre">or</span> <span class="pre">enlarge</span> <span class="pre">the</span> <span class="pre">heat</span> <span class="pre">exchanger</span> <span class="pre">that</span> <span class="pre">is</span> <span class="pre">short</span> <span class="pre">(its</span> <span class="pre">UA</span> <span class="pre">or</span> <span class="pre">its</span> <span class="pre">largest</span> <span class="pre">flow);</span> <span class="pre">failure_detail</span> <span class="pre">names</span> <span class="pre">the</span> <span class="pre">fan</span> <span class="pre">limit</span> <span class="pre">on</span> <span class="pre">the</span> <span class="pre">air-source</span> <span class="pre">boiler.'),</span> <span class="pre">Limit(reason=None,</span> <span class="pre">binding='outdoor_coil',</span> <span class="pre">meaning=&quot;the</span> <span class="pre">outdoor</span> <span class="pre">coil</span> <span class="pre">is</span> <span class="pre">short</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">evaporator</span> <span class="pre">duty</span> <span class="pre">at</span> <span class="pre">the</span> <span class="pre">fan's</span> <span class="pre">largest</span> <span class="pre">airflow&quot;,</span> <span class="pre">remedy='Reduce</span> <span class="pre">the</span> <span class="pre">request,</span> <span class="pre">or</span> <span class="pre">give</span> <span class="pre">the</span> <span class="pre">outdoor</span> <span class="pre">coil</span> <span class="pre">and</span> <span class="pre">fan</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">actual</span> <span class="pre">unit</span> <span class="pre">(UA_ou_rated,</span> <span class="pre">dV_fan_a_max).'),</span> <span class="pre">Limit(reason=None,</span> <span class="pre">binding='source_heat_exchanger',</span> <span class="pre">meaning='the</span> <span class="pre">source</span> <span class="pre">heat</span> <span class="pre">exchanger</span> <span class="pre">cannot</span> <span class="pre">absorb</span> <span class="pre">the</span> <span class="pre">evaporator</span> <span class="pre">duty</span> <span class="pre">at</span> <span class="pre">the</span> <span class="pre">approach</span> <span class="pre">temperatures</span> <span class="pre">the</span> <span class="pre">search</span> <span class="pre">admits',</span> <span class="pre">remedy='Reduce</span> <span class="pre">the</span> <span class="pre">request,</span> <span class="pre">raise</span> <span class="pre">the</span> <span class="pre">source</span> <span class="pre">temperature</span> <span class="pre">or</span> <span class="pre">flow,</span> <span class="pre">or</span> <span class="pre">enlarge</span> <span class="pre">the</span> <span class="pre">source</span> <span class="pre">heat</span> <span class="pre">exchanger.'),</span> <span class="pre">Limit(reason=None,</span> <span class="pre">binding='cycle',</span> <span class="pre">meaning='a</span> <span class="pre">coil</span> <span class="pre">is</span> <span class="pre">at</span> <span class="pre">its</span> <span class="pre">largest</span> <span class="pre">airflow</span> <span class="pre">and</span> <span class="pre">the</span> <span class="pre">widest</span> <span class="pre">approach</span> <span class="pre">temperature</span> <span class="pre">the</span> <span class="pre">search</span> <span class="pre">admits',</span> <span class="pre">remedy='Reduce</span> <span class="pre">the</span> <span class="pre">request,</span> <span class="pre">or</span> <span class="pre">size</span> <span class="pre">the</span> <span class="pre">machine</span> <span class="pre">for</span> <span class="pre">it</span> <span class="pre">(hp_capacity</span> <span class="pre">scales</span> <span class="pre">the</span> <span class="pre">coils</span> <span class="pre">and</span> <span class="pre">the</span> <span class="pre">compressor).'),</span> <span class="pre">Limit(reason='compressor_max_speed',</span> <span class="pre">binding='compressor',</span> <span class="pre">meaning='the</span> <span class="pre">compressor</span> <span class="pre">is</span> <span class="pre">at</span> <span class="pre">its</span> <span class="pre">maximum</span> <span class="pre">speed</span> <span class="pre">(rps_max)',</span> <span class="pre">remedy='Size</span> <span class="pre">the</span> <span class="pre">machine</span> <span class="pre">for</span> <span class="pre">the</span> <span class="pre">load</span> <span class="pre">(hp_capacity),</span> <span class="pre">or</span> <span class="pre">reduce</span> <span class="pre">the</span> <span class="pre">request.'),</span> <span class="pre">Limit(reason='cycle_invalid',</span> <span class="pre">binding=None,</span> <span class="pre">meaning='no</span> <span class="pre">refrigerant</span> <span class="pre">cycle</span> <span class="pre">closes</span> <span class="pre">at</span> <span class="pre">this</span> <span class="pre">condition</span> <span class="pre">(for</span> <span class="pre">example</span> <span class="pre">a</span> <span class="pre">condensing</span> <span class="pre">temperature</span> <span class="pre">at</span> <span class="pre">or</span> <span class="pre">above</span> <span class="pre">the</span> <span class="pre">critical</span> <span class="pre">point),</span> <span class="pre">or</span> <span class="pre">the</span> <span class="pre">solved</span> <span class="pre">cycle</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">an</span> <span class="pre">operating</span> <span class="pre">point',</span> <span class="pre">remedy=&quot;Check</span> <span class="pre">the</span> <span class="pre">temperatures</span> <span class="pre">against</span> <span class="pre">the</span> <span class="pre">refrigerant's</span> <span class="pre">range</span> <span class="pre">and</span> <span class="pre">reduce</span> <span class="pre">the</span> <span class="pre">lift</span> <span class="pre">or</span> <span class="pre">the</span> <span class="pre">request;</span> <span class="pre">failure_detail</span> <span class="pre">names</span> <span class="pre">the</span> <span class="pre">check</span> <span class="pre">where</span> <span class="pre">there</span> <span class="pre">is</span> <span class="pre">one.&quot;),</span> <span class="pre">Limit(reason='t_cond_below_t_in',</span> <span class="pre">binding=None,</span> <span class="pre">meaning='the</span> <span class="pre">condensing</span> <span class="pre">temperature</span> <span class="pre">is</span> <span class="pre">at</span> <span class="pre">or</span> <span class="pre">below</span> <span class="pre">the</span> <span class="pre">water</span> <span class="pre">entering</span> <span class="pre">the</span> <span class="pre">condenser,</span> <span class="pre">so</span> <span class="pre">no</span> <span class="pre">heat</span> <span class="pre">can</span> <span class="pre">flow</span> <span class="pre">to</span> <span class="pre">the</span> <span class="pre">water',</span> <span class="pre">remedy='Check</span> <span class="pre">the</span> <span class="pre">tank</span> <span class="pre">and</span> <span class="pre">water-loop</span> <span class="pre">temperatures</span> <span class="pre">given</span> <span class="pre">for</span> <span class="pre">this</span> <span class="pre">point.'),</span> <span class="pre">Limit(reason='optimizer_failed',</span> <span class="pre">binding=None,</span> <span class="pre">meaning='the</span> <span class="pre">operating-point</span> <span class="pre">search</span> <span class="pre">did</span> <span class="pre">not</span> <span class="pre">settle:</span> <span class="pre">a</span> <span class="pre">numerical</span> <span class="pre">failure,</span> <span class="pre">not</span> <span class="pre">a</span> <span class="pre">limit</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">machine',</span> <span class="pre">remedy='Treat</span> <span class="pre">the</span> <span class="pre">point</span> <span class="pre">as</span> <span class="pre">unsolved</span> <span class="pre">(a</span> <span class="pre">neighbouring</span> <span class="pre">condition</span> <span class="pre">usually</span> <span class="pre">solves),</span> <span class="pre">and</span> <span class="pre">report</span> <span class="pre">a</span> <span class="pre">condition</span> <span class="pre">that</span> <span class="pre">fails</span> <span class="pre">repeatedly.'),</span> <span class="pre">Limit(reason='pressure_ratio_limit',</span> <span class="pre">binding=None,</span> <span class="pre">meaning='the</span> <span class="pre">cycle</span> <span class="pre">is</span> <span class="pre">invalid</span> <span class="pre">and</span> <span class="pre">its</span> <span class="pre">pressure</span> <span class="pre">ratio</span> <span class="pre">is</span> <span class="pre">at</span> <span class="pre">PR_cycle_min</span> <span class="pre">or</span> <span class="pre">PR_cycle_max</span> <span class="pre">(ground-coupled</span> <span class="pre">solve)',</span> <span class="pre">remedy='Reduce</span> <span class="pre">the</span> <span class="pre">temperature</span> <span class="pre">lift</span> <span class="pre">(a</span> <span class="pre">lower</span> <span class="pre">tank</span> <span class="pre">or</span> <span class="pre">supply</span> <span class="pre">temperature,</span> <span class="pre">or</span> <span class="pre">a</span> <span class="pre">warmer</span> <span class="pre">source).'),</span> <span class="pre">Limit(reason='compressor_min_speed',</span> <span class="pre">binding=None,</span> <span class="pre">meaning='the</span> <span class="pre">request</span> <span class="pre">is</span> <span class="pre">below</span> <span class="pre">what</span> <span class="pre">the</span> <span class="pre">compressor</span> <span class="pre">delivers</span> <span class="pre">at</span> <span class="pre">its</span> <span class="pre">minimum</span> <span class="pre">speed,</span> <span class="pre">and</span> <span class="pre">on/off</span> <span class="pre">cycling</span> <span class="pre">is</span> <span class="pre">switched</span> <span class="pre">off</span> <span class="pre">(Cd_cycling=None)',</span> <span class="pre">remedy='Leave</span> <span class="pre">on/off</span> <span class="pre">cycling</span> <span class="pre">on</span> <span class="pre">(the</span> <span class="pre">default</span> <span class="pre">Cd_cycling),</span> <span class="pre">or</span> <span class="pre">lower</span> <span class="pre">rps_min.'),</span> <span class="pre">Limit(reason='compressor_capacity_limit',</span> <span class="pre">binding=None,</span> <span class="pre">meaning=&quot;the</span> <span class="pre">delivered</span> <span class="pre">duty</span> <span class="pre">differs</span> <span class="pre">from</span> <span class="pre">the</span> <span class="pre">request</span> <span class="pre">for</span> <span class="pre">another</span> <span class="pre">reason</span> <span class="pre">than</span> <span class="pre">the</span> <span class="pre">compressor's</span> <span class="pre">speed</span> <span class="pre">limits</span> <span class="pre">(ground-coupled</span> <span class="pre">solve)&quot;,</span> <span class="pre">remedy=&quot;Reduce</span> <span class="pre">the</span> <span class="pre">request,</span> <span class="pre">or</span> <span class="pre">check</span> <span class="pre">the</span> <span class="pre">compressor's</span> <span class="pre">speed</span> <span class="pre">range</span> <span class="pre">against</span> <span class="pre">it.&quot;),</span> <span class="pre">Limit(reason='compressor_speed_limit',</span> <span class="pre">binding=None,</span> <span class="pre">meaning='the</span> <span class="pre">compressor-speed</span> <span class="pre">solve</span> <span class="pre">did</span> <span class="pre">not</span> <span class="pre">converge</span> <span class="pre">(ground-coupled</span> <span class="pre">solve)',</span> <span class="pre">remedy='Treat</span> <span class="pre">the</span> <span class="pre">point</span> <span class="pre">as</span> <span class="pre">unsolved</span> <span class="pre">(a</span> <span class="pre">neighbouring</span> <span class="pre">condition</span> <span class="pre">usually</span> <span class="pre">solves),</span> <span class="pre">and</span> <span class="pre">report</span> <span class="pre">a</span> <span class="pre">condition</span> <span class="pre">that</span> <span class="pre">fails</span> <span class="pre">repeatedly.'),</span> <span class="pre">Limit(reason='load_hx_capacity_insufficient',</span> <span class="pre">binding=None,</span> <span class="pre">meaning='the</span> <span class="pre">load-side</span> <span class="pre">heat</span> <span class="pre">exchanger</span> <span class="pre">(indoor</span> <span class="pre">coil</span> <span class="pre">or</span> <span class="pre">tank</span> <span class="pre">condenser)</span> <span class="pre">cannot</span> <span class="pre">transfer</span> <span class="pre">the</span> <span class="pre">duty',</span> <span class="pre">remedy='Reduce</span> <span class="pre">the</span> <span class="pre">request,</span> <span class="pre">or</span> <span class="pre">enlarge</span> <span class="pre">the</span> <span class="pre">load-side</span> <span class="pre">heat</span> <span class="pre">exchanger.'),</span> <span class="pre">Limit(reason='ground_hx_capacity_insufficient',</span> <span class="pre">binding=None,</span> <span class="pre">meaning='the</span> <span class="pre">ground</span> <span class="pre">heat</span> <span class="pre">exchanger</span> <span class="pre">cannot</span> <span class="pre">supply</span> <span class="pre">the</span> <span class="pre">evaporator</span> <span class="pre">duty</span> <span class="pre">at</span> <span class="pre">any</span> <span class="pre">approach</span> <span class="pre">temperature</span> <span class="pre">the</span> <span class="pre">search</span> <span class="pre">admits',</span> <span class="pre">remedy='Reduce</span> <span class="pre">the</span> <span class="pre">request,</span> <span class="pre">or</span> <span class="pre">enlarge</span> <span class="pre">the</span> <span class="pre">borefield</span> <span class="pre">or</span> <span class="pre">its</span> <span class="pre">flow.'))</span></span><a class="headerlink" href="#tmhp.operating_limits.LIMITS" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.operating_limits.</span></span><span class="sig-name descname"><span class="pre">LIMITS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#tmhp.operating_limits.Limit" title="tmhp.operating_limits.Limit"><span class="pre">Limit</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">(Limit(reason='discharge_temp_above_max',</span> <span class="pre">binding='discharge_temperature',</span> <span class="pre">meaning='the</span> <span class="pre">compressor</span> <span class="pre">discharge</span> <span class="pre">temperature</span> <span class="pre">is</span> <span class="pre">above</span> <span class="pre">its</span> <span class="pre">protection</span> <span class="pre">limit</span> <span class="pre">T_dis_max,</span> <span class="pre">even</span> <span class="pre">with</span> <span class="pre">the</span> <span class="pre">suction</span> <span class="pre">superheat</span> <span class="pre">taken</span> <span class="pre">to</span> <span class="pre">0</span> <span class="pre">K</span> <span class="pre">and</span> <span class="pre">wet</span> <span class="pre">suction',</span> <span class="pre">remedy='Reduce</span> <span class="pre">the</span> <span class="pre">temperature</span> <span class="pre">lift</span> <span class="pre">(a</span> <span class="pre">lower</span> <span class="pre">tank</span> <span class="pre">or</span> <span class="pre">supply</span> <span class="pre">temperature,</span> <span class="pre">or</span> <span class="pre">a</span> <span class="pre">warmer</span> <span class="pre">source),</span> <span class="pre">or</span> <span class="pre">use</span> <span class="pre">a</span> <span class="pre">refrigerant</span> <span class="pre">that</span> <span class="pre">discharges</span> <span class="pre">cooler</span> <span class="pre">(R290,</span> <span class="pre">R134a)</span> <span class="pre">or</span> <span class="pre">the</span> <span class="pre">efficiency</span> <span class="pre">map</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">actual</span> <span class="pre">compressor.</span> <span class="pre">T_dis_max=&lt;°C&gt;</span> <span class="pre">sets</span> <span class="pre">the</span> <span class="pre">limit</span> <span class="pre">of</span> <span class="pre">another</span> <span class="pre">compressor.'),</span> <span class="pre">Limit(reason='condensing_temp_above_max',</span> <span class="pre">binding='condensing_temperature',</span> <span class="pre">meaning='the</span> <span class="pre">condensing</span> <span class="pre">temperature</span> <span class="pre">is</span> <span class="pre">above</span> <span class="pre">T_cond_max,</span> <span class="pre">the</span> <span class="pre">top</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">compressor</span> <span class="pre">envelope',</span> <span class="pre">remedy='Lower</span> <span class="pre">the</span> <span class="pre">temperature</span> <span class="pre">the</span> <span class="pre">heat</span> <span class="pre">is</span> <span class="pre">delivered</span> <span class="pre">at</span> <span class="pre">(the</span> <span class="pre">tank</span> <span class="pre">set</span> <span class="pre">points</span> <span class="pre">of</span> <span class="pre">a</span> <span class="pre">boiler),</span> <span class="pre">or</span> <span class="pre">use</span> <span class="pre">a</span> <span class="pre">refrigerant</span> <span class="pre">with</span> <span class="pre">a</span> <span class="pre">higher</span> <span class="pre">limit</span> <span class="pre">(R290,</span> <span class="pre">R134a).</span> <span class="pre">T_cond_max=&lt;°C&gt;</span> <span class="pre">sets</span> <span class="pre">the</span> <span class="pre">limit</span> <span class="pre">of</span> <span class="pre">another</span> <span class="pre">compressor.'),</span> <span class="pre">Limit(reason='pr_above_max',</span> <span class="pre">binding='pressure_ratio',</span> <span class="pre">meaning='the</span> <span class="pre">compressor</span> <span class="pre">pressure</span> <span class="pre">ratio</span> <span class="pre">is</span> <span class="pre">above</span> <span class="pre">PR_cycle_max,</span> <span class="pre">the</span> <span class="pre">single-stage</span> <span class="pre">limit',</span> <span class="pre">remedy='Reduce</span> <span class="pre">the</span> <span class="pre">temperature</span> <span class="pre">lift</span> <span class="pre">(a</span> <span class="pre">lower</span> <span class="pre">tank</span> <span class="pre">or</span> <span class="pre">supply</span> <span class="pre">temperature,</span> <span class="pre">or</span> <span class="pre">a</span> <span class="pre">warmer</span> <span class="pre">source).</span> <span class="pre">PR_cycle_max=&lt;ratio&gt;</span> <span class="pre">sets</span> <span class="pre">the</span> <span class="pre">limit</span> <span class="pre">of</span> <span class="pre">another</span> <span class="pre">compressor.'),</span> <span class="pre">Limit(reason='source_fluid_freezing',</span> <span class="pre">binding='source_fluid_freezing',</span> <span class="pre">meaning='the</span> <span class="pre">source-loop</span> <span class="pre">liquid</span> <span class="pre">would</span> <span class="pre">run</span> <span class="pre">below</span> <span class="pre">its</span> <span class="pre">operating</span> <span class="pre">limit,</span> <span class="pre">its</span> <span class="pre">freezing</span> <span class="pre">point</span> <span class="pre">plus</span> <span class="pre">3</span> <span class="pre">K',</span> <span class="pre">remedy=&quot;Fill</span> <span class="pre">the</span> <span class="pre">loop</span> <span class="pre">with</span> <span class="pre">an</span> <span class="pre">antifreeze</span> <span class="pre">mixture,</span> <span class="pre">or</span> <span class="pre">a</span> <span class="pre">stronger</span> <span class="pre">one</span> <span class="pre">(source_fluid='MEG-30%'),</span> <span class="pre">or</span> <span class="pre">take</span> <span class="pre">less</span> <span class="pre">heat</span> <span class="pre">from</span> <span class="pre">the</span> <span class="pre">source.&quot;),</span> <span class="pre">Limit(reason='hx_not_converged',</span> <span class="pre">binding=None,</span> <span class="pre">meaning='a</span> <span class="pre">heat</span> <span class="pre">exchanger</span> <span class="pre">cannot</span> <span class="pre">carry</span> <span class="pre">the</span> <span class="pre">duty</span> <span class="pre">inside</span> <span class="pre">its</span> <span class="pre">flow</span> <span class="pre">range</span> <span class="pre">and</span> <span class="pre">the</span> <span class="pre">approach</span> <span class="pre">temperatures</span> <span class="pre">the</span> <span class="pre">search</span> <span class="pre">admits',</span> <span class="pre">remedy='Reduce</span> <span class="pre">the</span> <span class="pre">request,</span> <span class="pre">or</span> <span class="pre">enlarge</span> <span class="pre">the</span> <span class="pre">heat</span> <span class="pre">exchanger</span> <span class="pre">that</span> <span class="pre">is</span> <span class="pre">short</span> <span class="pre">(its</span> <span class="pre">UA</span> <span class="pre">or</span> <span class="pre">its</span> <span class="pre">largest</span> <span class="pre">flow);</span> <span class="pre">failure_detail</span> <span class="pre">names</span> <span class="pre">the</span> <span class="pre">fan</span> <span class="pre">limit</span> <span class="pre">on</span> <span class="pre">the</span> <span class="pre">air-source</span> <span class="pre">boiler.'),</span> <span class="pre">Limit(reason=None,</span> <span class="pre">binding='outdoor_coil',</span> <span class="pre">meaning=&quot;the</span> <span class="pre">outdoor</span> <span class="pre">coil</span> <span class="pre">is</span> <span class="pre">short</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">evaporator</span> <span class="pre">duty</span> <span class="pre">at</span> <span class="pre">the</span> <span class="pre">fan's</span> <span class="pre">largest</span> <span class="pre">airflow&quot;,</span> <span class="pre">remedy='Reduce</span> <span class="pre">the</span> <span class="pre">request,</span> <span class="pre">or</span> <span class="pre">give</span> <span class="pre">the</span> <span class="pre">outdoor</span> <span class="pre">coil</span> <span class="pre">and</span> <span class="pre">fan</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">actual</span> <span class="pre">unit</span> <span class="pre">(UA_ou_rated,</span> <span class="pre">dV_fan_a_max).'),</span> <span class="pre">Limit(reason=None,</span> <span class="pre">binding='source_heat_exchanger',</span> <span class="pre">meaning='the</span> <span class="pre">source</span> <span class="pre">heat</span> <span class="pre">exchanger</span> <span class="pre">cannot</span> <span class="pre">absorb</span> <span class="pre">the</span> <span class="pre">evaporator</span> <span class="pre">duty</span> <span class="pre">at</span> <span class="pre">the</span> <span class="pre">approach</span> <span class="pre">temperatures</span> <span class="pre">the</span> <span class="pre">search</span> <span class="pre">admits',</span> <span class="pre">remedy='Reduce</span> <span class="pre">the</span> <span class="pre">request,</span> <span class="pre">raise</span> <span class="pre">the</span> <span class="pre">source</span> <span class="pre">temperature</span> <span class="pre">or</span> <span class="pre">flow,</span> <span class="pre">or</span> <span class="pre">enlarge</span> <span class="pre">the</span> <span class="pre">source</span> <span class="pre">heat</span> <span class="pre">exchanger.'),</span> <span class="pre">Limit(reason=None,</span> <span class="pre">binding='cycle',</span> <span class="pre">meaning='a</span> <span class="pre">coil</span> <span class="pre">is</span> <span class="pre">at</span> <span class="pre">its</span> <span class="pre">largest</span> <span class="pre">airflow</span> <span class="pre">and</span> <span class="pre">the</span> <span class="pre">widest</span> <span class="pre">approach</span> <span class="pre">temperature</span> <span class="pre">the</span> <span class="pre">search</span> <span class="pre">admits',</span> <span class="pre">remedy='Reduce</span> <span class="pre">the</span> <span class="pre">request,</span> <span class="pre">or</span> <span class="pre">size</span> <span class="pre">the</span> <span class="pre">machine</span> <span class="pre">for</span> <span class="pre">it</span> <span class="pre">(hp_capacity</span> <span class="pre">scales</span> <span class="pre">the</span> <span class="pre">coils</span> <span class="pre">and</span> <span class="pre">the</span> <span class="pre">compressor).'),</span> <span class="pre">Limit(reason='compressor_max_speed',</span> <span class="pre">binding='compressor',</span> <span class="pre">meaning='the</span> <span class="pre">compressor</span> <span class="pre">is</span> <span class="pre">at</span> <span class="pre">its</span> <span class="pre">maximum</span> <span class="pre">speed</span> <span class="pre">(rps_max)',</span> <span class="pre">remedy='Size</span> <span class="pre">the</span> <span class="pre">machine</span> <span class="pre">for</span> <span class="pre">the</span> <span class="pre">load</span> <span class="pre">(hp_capacity),</span> <span class="pre">or</span> <span class="pre">reduce</span> <span class="pre">the</span> <span class="pre">request.'),</span> <span class="pre">Limit(reason='cycle_invalid',</span> <span class="pre">binding=None,</span> <span class="pre">meaning='no</span> <span class="pre">refrigerant</span> <span class="pre">cycle</span> <span class="pre">closes</span> <span class="pre">at</span> <span class="pre">this</span> <span class="pre">condition</span> <span class="pre">(for</span> <span class="pre">example</span> <span class="pre">a</span> <span class="pre">condensing</span> <span class="pre">temperature</span> <span class="pre">at</span> <span class="pre">or</span> <span class="pre">above</span> <span class="pre">the</span> <span class="pre">critical</span> <span class="pre">point),</span> <span class="pre">or</span> <span class="pre">the</span> <span class="pre">solved</span> <span class="pre">cycle</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">an</span> <span class="pre">operating</span> <span class="pre">point',</span> <span class="pre">remedy=&quot;Check</span> <span class="pre">the</span> <span class="pre">temperatures</span> <span class="pre">against</span> <span class="pre">the</span> <span class="pre">refrigerant's</span> <span class="pre">range</span> <span class="pre">and</span> <span class="pre">reduce</span> <span class="pre">the</span> <span class="pre">lift</span> <span class="pre">or</span> <span class="pre">the</span> <span class="pre">request;</span> <span class="pre">failure_detail</span> <span class="pre">names</span> <span class="pre">the</span> <span class="pre">check</span> <span class="pre">where</span> <span class="pre">there</span> <span class="pre">is</span> <span class="pre">one.&quot;),</span> <span class="pre">Limit(reason='t_cond_below_t_in',</span> <span class="pre">binding=None,</span> <span class="pre">meaning='the</span> <span class="pre">condensing</span> <span class="pre">temperature</span> <span class="pre">is</span> <span class="pre">at</span> <span class="pre">or</span> <span class="pre">below</span> <span class="pre">the</span> <span class="pre">water</span> <span class="pre">entering</span> <span class="pre">the</span> <span class="pre">condenser,</span> <span class="pre">so</span> <span class="pre">no</span> <span class="pre">heat</span> <span class="pre">can</span> <span class="pre">flow</span> <span class="pre">to</span> <span class="pre">the</span> <span class="pre">water',</span> <span class="pre">remedy='Check</span> <span class="pre">the</span> <span class="pre">tank</span> <span class="pre">and</span> <span class="pre">water-loop</span> <span class="pre">temperatures</span> <span class="pre">given</span> <span class="pre">for</span> <span class="pre">this</span> <span class="pre">point.'),</span> <span class="pre">Limit(reason='optimizer_failed',</span> <span class="pre">binding=None,</span> <span class="pre">meaning='the</span> <span class="pre">operating-point</span> <span class="pre">search</span> <span class="pre">did</span> <span class="pre">not</span> <span class="pre">settle:</span> <span class="pre">a</span> <span class="pre">numerical</span> <span class="pre">failure,</span> <span class="pre">not</span> <span class="pre">a</span> <span class="pre">limit</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">machine',</span> <span class="pre">remedy='Treat</span> <span class="pre">the</span> <span class="pre">point</span> <span class="pre">as</span> <span class="pre">unsolved</span> <span class="pre">(a</span> <span class="pre">neighbouring</span> <span class="pre">condition</span> <span class="pre">usually</span> <span class="pre">solves),</span> <span class="pre">and</span> <span class="pre">report</span> <span class="pre">a</span> <span class="pre">condition</span> <span class="pre">that</span> <span class="pre">fails</span> <span class="pre">repeatedly.'),</span> <span class="pre">Limit(reason='pressure_ratio_limit',</span> <span class="pre">binding=None,</span> <span class="pre">meaning='the</span> <span class="pre">cycle</span> <span class="pre">is</span> <span class="pre">invalid</span> <span class="pre">and</span> <span class="pre">its</span> <span class="pre">pressure</span> <span class="pre">ratio</span> <span class="pre">is</span> <span class="pre">at</span> <span class="pre">PR_cycle_min</span> <span class="pre">or</span> <span class="pre">PR_cycle_max</span> <span class="pre">(ground-coupled</span> <span class="pre">solve)',</span> <span class="pre">remedy='Reduce</span> <span class="pre">the</span> <span class="pre">temperature</span> <span class="pre">lift</span> <span class="pre">(a</span> <span class="pre">lower</span> <span class="pre">tank</span> <span class="pre">or</span> <span class="pre">supply</span> <span class="pre">temperature,</span> <span class="pre">or</span> <span class="pre">a</span> <span class="pre">warmer</span> <span class="pre">source).'),</span> <span class="pre">Limit(reason='compressor_min_speed',</span> <span class="pre">binding=None,</span> <span class="pre">meaning='no</span> <span class="pre">operating</span> <span class="pre">point</span> <span class="pre">delivers</span> <span class="pre">the</span> <span class="pre">request</span> <span class="pre">here:</span> <span class="pre">at</span> <span class="pre">its</span> <span class="pre">minimum</span> <span class="pre">speed</span> <span class="pre">rps_min</span> <span class="pre">the</span> <span class="pre">compressor</span> <span class="pre">delivers</span> <span class="pre">more</span> <span class="pre">at</span> <span class="pre">every</span> <span class="pre">operating</span> <span class="pre">point</span> <span class="pre">the</span> <span class="pre">search</span> <span class="pre">tried</span> <span class="pre">(the</span> <span class="pre">least</span> <span class="pre">of</span> <span class="pre">them</span> <span class="pre">is</span> <span class="pre">Q_min</span> <span class="pre">[W]</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">row),</span> <span class="pre">and</span> <span class="pre">the</span> <span class="pre">unit</span> <span class="pre">does</span> <span class="pre">not</span> <span class="pre">run</span> <span class="pre">for</span> <span class="pre">the</span> <span class="pre">request',</span> <span class="pre">remedy='A</span> <span class="pre">smaller</span> <span class="pre">unit,</span> <span class="pre">or</span> <span class="pre">storage</span> <span class="pre">that</span> <span class="pre">takes</span> <span class="pre">the</span> <span class="pre">surplus,</span> <span class="pre">or</span> <span class="pre">a</span> <span class="pre">lower</span> <span class="pre">rps_min</span> <span class="pre">if</span> <span class="pre">the</span> <span class="pre">compressor</span> <span class="pre">turns</span> <span class="pre">slower.'),</span> <span class="pre">Limit(reason='compressor_capacity_limit',</span> <span class="pre">binding=None,</span> <span class="pre">meaning=&quot;the</span> <span class="pre">delivered</span> <span class="pre">duty</span> <span class="pre">differs</span> <span class="pre">from</span> <span class="pre">the</span> <span class="pre">request</span> <span class="pre">for</span> <span class="pre">another</span> <span class="pre">reason</span> <span class="pre">than</span> <span class="pre">the</span> <span class="pre">compressor's</span> <span class="pre">speed</span> <span class="pre">limits</span> <span class="pre">(ground-coupled</span> <span class="pre">solve)&quot;,</span> <span class="pre">remedy=&quot;Reduce</span> <span class="pre">the</span> <span class="pre">request,</span> <span class="pre">or</span> <span class="pre">check</span> <span class="pre">the</span> <span class="pre">compressor's</span> <span class="pre">speed</span> <span class="pre">range</span> <span class="pre">against</span> <span class="pre">it.&quot;),</span> <span class="pre">Limit(reason='compressor_speed_limit',</span> <span class="pre">binding=None,</span> <span class="pre">meaning='the</span> <span class="pre">compressor-speed</span> <span class="pre">solve</span> <span class="pre">did</span> <span class="pre">not</span> <span class="pre">converge</span> <span class="pre">(ground-coupled</span> <span class="pre">solve)',</span> <span class="pre">remedy='Treat</span> <span class="pre">the</span> <span class="pre">point</span> <span class="pre">as</span> <span class="pre">unsolved</span> <span class="pre">(a</span> <span class="pre">neighbouring</span> <span class="pre">condition</span> <span class="pre">usually</span> <span class="pre">solves),</span> <span class="pre">and</span> <span class="pre">report</span> <span class="pre">a</span> <span class="pre">condition</span> <span class="pre">that</span> <span class="pre">fails</span> <span class="pre">repeatedly.'),</span> <span class="pre">Limit(reason='load_hx_capacity_insufficient',</span> <span class="pre">binding=None,</span> <span class="pre">meaning='the</span> <span class="pre">load-side</span> <span class="pre">heat</span> <span class="pre">exchanger</span> <span class="pre">(indoor</span> <span class="pre">coil</span> <span class="pre">or</span> <span class="pre">tank</span> <span class="pre">condenser)</span> <span class="pre">cannot</span> <span class="pre">transfer</span> <span class="pre">the</span> <span class="pre">duty',</span> <span class="pre">remedy='Reduce</span> <span class="pre">the</span> <span class="pre">request,</span> <span class="pre">or</span> <span class="pre">enlarge</span> <span class="pre">the</span> <span class="pre">load-side</span> <span class="pre">heat</span> <span class="pre">exchanger.'),</span> <span class="pre">Limit(reason='ground_hx_capacity_insufficient',</span> <span class="pre">binding=None,</span> <span class="pre">meaning='the</span> <span class="pre">ground</span> <span class="pre">heat</span> <span class="pre">exchanger</span> <span class="pre">cannot</span> <span class="pre">supply</span> <span class="pre">the</span> <span class="pre">evaporator</span> <span class="pre">duty</span> <span class="pre">at</span> <span class="pre">any</span> <span class="pre">approach</span> <span class="pre">temperature</span> <span class="pre">the</span> <span class="pre">search</span> <span class="pre">admits',</span> <span class="pre">remedy='Reduce</span> <span class="pre">the</span> <span class="pre">request,</span> <span class="pre">or</span> <span class="pre">enlarge</span> <span class="pre">the</span> <span class="pre">borefield</span> <span class="pre">or</span> <span class="pre">its</span> <span class="pre">flow.'))</span></span><a class="headerlink" href="#tmhp.operating_limits.LIMITS" title="Link to this definition">¶</a></dt>
 <dd><p>Every operating limit a result can name, with its meaning and remedy.</p>
 </dd></dl>
 
@@ -5241,7 +4961,7 @@ on the model (GSHPB’s <code class="docutils literal notranslate"><span class="
 
 <dl class="py data">
 <dt class="sig sig-object py" id="tmhp.standard_conditions.COLUMNS">
-<span class="sig-prename descclassname"><span class="pre">tmhp.standard_conditions.</span></span><span class="sig-name descname"><span class="pre">COLUMNS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('condition',</span> <span class="pre">'mode',</span> <span class="pre">'basis',</span> <span class="pre">'part_load</span> <span class="pre">[-]',</span> <span class="pre">'T_source_side</span> <span class="pre">[°C]',</span> <span class="pre">'T_load_side</span> <span class="pre">[°C]',</span> <span class="pre">'T_tank_w</span> <span class="pre">[°C]',</span> <span class="pre">'RH_out</span> <span class="pre">[-]',</span> <span class="pre">'inputs',</span> <span class="pre">'runs',</span> <span class="pre">'meets_request',</span> <span class="pre">'Q_request</span> <span class="pre">[W]',</span> <span class="pre">'Q_delivered</span> <span class="pre">[W]',</span> <span class="pre">'Q_max</span> <span class="pre">[W]',</span> <span class="pre">'Q_min</span> <span class="pre">[W]',</span> <span class="pre">'capacity_clamped',</span> <span class="pre">'capacity_binding',</span> <span class="pre">'runtime_fraction</span> <span class="pre">[-]',</span> <span class="pre">'cop_sys</span> <span class="pre">[-]',</span> <span class="pre">'failure_reason',</span> <span class="pre">'failure_detail',</span> <span class="pre">'limit')</span></span><a class="headerlink" href="#tmhp.standard_conditions.COLUMNS" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.standard_conditions.</span></span><span class="sig-name descname"><span class="pre">COLUMNS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('condition',</span> <span class="pre">'mode',</span> <span class="pre">'basis',</span> <span class="pre">'part_load</span> <span class="pre">[-]',</span> <span class="pre">'T_source_side</span> <span class="pre">[°C]',</span> <span class="pre">'T_load_side</span> <span class="pre">[°C]',</span> <span class="pre">'T_tank_w</span> <span class="pre">[°C]',</span> <span class="pre">'RH_out</span> <span class="pre">[-]',</span> <span class="pre">'inputs',</span> <span class="pre">'runs',</span> <span class="pre">'meets_request',</span> <span class="pre">'Q_request</span> <span class="pre">[W]',</span> <span class="pre">'Q_delivered</span> <span class="pre">[W]',</span> <span class="pre">'Q_max</span> <span class="pre">[W]',</span> <span class="pre">'Q_min</span> <span class="pre">[W]',</span> <span class="pre">'capacity_clamped',</span> <span class="pre">'capacity_binding',</span> <span class="pre">'cop_sys</span> <span class="pre">[-]',</span> <span class="pre">'failure_reason',</span> <span class="pre">'failure_detail',</span> <span class="pre">'limit')</span></span><a class="headerlink" href="#tmhp.standard_conditions.COLUMNS" title="Link to this definition">¶</a></dt>
 <dd><p>Columns of an <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> table, the same for every family.</p>
 </dd></dl>
 
@@ -5445,14 +5165,16 @@ signed as the model signs them (a space heat pump’s heating is
 below zero); <code class="docutils literal notranslate"><span class="pre">Q_delivered</span></code> is <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code> or
 <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> of the row.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span></code>,
-<code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code>, <code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code>,
+<code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code>, <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code>,
 <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>, <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code>: the result keys of the row
 (see <em>Result keys</em>). <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> is a reduced
-duty, <code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code> an on/off mean (<code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code> below 1).</p></li>
+duty, <code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code> the unit off because the compressor at its minimum
+speed delivers more than the request (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span>
+<span class="pre">&quot;compressor_min_speed&quot;</span></code>; <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> the least delivery its
+search found there, a diagnostic).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">limit</span></code>: what an <code class="xref py py-class docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code> would say
 about the point – the call, the limit in words with its value, and
-what removes it – or <code class="docutils literal notranslate"><span class="pre">None</span></code> when the point meets its request or
-is an on/off mean.</p></li>
+what removes it – or <code class="docutils literal notranslate"><span class="pre">None</span></code> when the point meets its request.</p></li>
 </ul>
 </p>
 </dd>
@@ -5541,7 +5263,7 @@ was called but did not run, or ran below the request.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 15, 2026
+  Last updated Dec 16, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

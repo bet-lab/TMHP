@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="ε-NTU heat exchanger calculations, the air-side fan + heat-exchanger model used by ASHP/ASHPB, and the borehole g-function and coupling abstractions used by GSHP/GSHPB. ε-NTU heat exchanger: Heat t..." />
 
-    <meta property="article:modified_time" content="2026-12-15T09:44:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-16T05:22:52+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -3978,15 +3978,14 @@ and <code class="docutils literal notranslate"><span class="pre">capacity_bindin
 the liquid already reaches the heat pump below the limit, or it leaves below
 the limit even at the compressor’s lowest speed – the compressor does not
 run: the off state with <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code>.</p>
-<p>At the lowest speed the running machine cannot take less heat, but a unit
-that switches on and off can run for less of the time. That warms the liquid
-only where the source answers the mean load: a borehole wall in a dynamic
-step of the ground-source heat pump, which is warmer under shorter runs. The
-duty is then lowered further, into the cycling range, to the largest mean
-duty whose running liquid stays on the limit; the row is an on/off mean with
-<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>. Against a prescribed source or wall
-temperature, and in a model that does not cycle, a smaller duty leaves the
-running liquid as cold as before (one trial shows it) and the unit is off.</p>
+<p>At the lowest speed the running machine cannot take less heat, and a duty
+without an operating point does not run (<a class="reference internal" href="simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>): a point
+whose liquid is below the limit even at the smallest duty that runs is off
+with <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code>. The limit is checked only
+where the request has an operating point: a request below what the
+compressor delivers at its minimum speed is off for that
+(<code class="docutils literal notranslate"><span class="pre">&quot;compressor_min_speed&quot;</span></code>) before any liquid temperature is looked at, in
+every model.</p>
 </section>
 <section id="properties">
 <h3>Properties<a class="headerlink" href="#properties" title="Link to this heading">¶</a></h3>
@@ -4265,11 +4264,9 @@ warms it, the first two refused duties are extrapolated; a duty another
 limit refuses bounds the search from below). The largest duty found is
 returned with
 <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">=</span> <span class="pre">&quot;max&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">=</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code>,
-<code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code>. On the compressor’s speed floor
-(<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code>) the search goes on only while a smaller
-duty leaves the liquid warmer – a unit that cycles against a source
-answering the mean load; two duties on the floor with the same liquid
-temperature end it. When no duty runs – the liquid enters
+<code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code>. A duty below the smallest
+continuous one does not run, and bounds the search from below like a
+duty another limit refuses. When no duty runs – the liquid enters
 below the limit while it gives heat up (<code class="xref py py-data docutils literal notranslate"><span class="pre">DETAIL_INLET</span></code>), it leaves
 below the limit at the compressor’s lowest speed, or another limit refuses
 every smaller duty – <code class="docutils literal notranslate"><span class="pre">off(detail)</span></code> is returned.</p>
@@ -4601,7 +4598,7 @@ parallel boreholes.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 15, 2026
+  Last updated Dec 16, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="A physics-based model is only useful if its first-principles answers land close to the real machines it is meant to describe. This page is that check. The harder question is whether it keeps landin..." />
 
-    <meta property="article:modified_time" content="2026-12-15T12:24:30+00:00" />
+    <meta property="article:modified_time" content="2026-12-16T05:22:52+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -213,10 +213,9 @@ which the model runs but delivers more than 1 % less than the published
 duty (a capacity ceiling) is not scored either, with the reason
 <code class="docutils literal notranslate"><span class="pre">capacity_short</span></code>: its COP belongs to a different operating point. The
 same holds at the other end: a published duty below the smallest one the
-model runs continuously is reported as the mean of on/off cycling
-(<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code>), which is not what a catalogue row is, and
-is left out with the reason <code class="docutils literal notranslate"><span class="pre">cycling_mean</span></code>. No point of the present
-catalogues is in that case.</p>
+model runs continuously is the unit off (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span>
+<span class="pre">&quot;compressor_min_speed&quot;</span></code>), and is left out with that reason. No point of
+the present catalogues is in that case.</p>
 </div>
 <div class="toctree-wrapper compound">
 </div>
@@ -1608,7 +1607,7 @@ catalogues</em> (2025).</p></li>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 15, 2026
+  Last updated Dec 16, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

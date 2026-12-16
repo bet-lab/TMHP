@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP is meant to run from a nameplate, not from a component datasheet. For every released family three statements describe a machine: which family — the class says what the heat comes from and wher..." />
 
-    <meta property="article:modified_time" content="2026-12-15T12:24:30+00:00" />
+    <meta property="article:modified_time" content="2026-12-16T05:22:52+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -502,12 +502,12 @@ smaller duty meets runs at that duty</p></td>
 <code class="docutils literal notranslate"><span class="pre">T_cond_max=None</span></code>
 (<a class="reference internal" href="../developer/reference-operating-limits.html"><span class="doc">Reference points and operating limits</span></a>)</p></td>
 </tr>
-<tr class="row-odd"><td><p>On/off operation below the minimum speed</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> returns the mean of on/off cycling with the
-EN 14825 degradation: <code class="docutils literal notranslate"><span class="pre">Cd</span></code> 0.25 for the units delivering to air
-(ASHP, GSHP), <code class="docutils literal notranslate"><span class="pre">Cc</span></code> 0.9 for the boilers</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Cd_cycling</span></code> (<code class="docutils literal notranslate"><span class="pre">None</span></code>: continuous minimum-speed point)
-(<a class="reference internal" href="../models/ashp.html"><span class="doc">Air-source heat pump (ASHP — space conditioning)</span></a>, <a class="reference internal" href="../models/gshpb.html"><span class="doc">Ground-source heat pump boiler (GSHPB)</span></a>)</p></td>
+<tr class="row-odd"><td><p>Below the minimum speed</p></td>
+<td><p>No on/off cycling and no minimum output set beforehand: a request no
+operating point delivers is the unit off, the whole request unmet
+(<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code> where the speed floor
+delivers more)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">rps_min</span></code> (<a class="reference internal" href="../models/ashp.html"><span class="doc">Air-source heat pump (ASHP — space conditioning)</span></a>, <a class="reference internal" href="../models/gshpb.html"><span class="doc">Ground-source heat pump boiler (GSHPB)</span></a>)</p></td>
 </tr>
 <tr class="row-even"><td><p>Frost and defrost</p></td>
 <td><p>ASHP heating and ASHPB at and below 5 °C outdoor carry the
@@ -593,7 +593,7 @@ single U-tube in a 160 mm borehole</p></td>
 <section id="when-you-know-more">
 <h2>When you know more<a class="headerlink" href="#when-you-know-more" title="Link to this heading">¶</a></h2>
 <p>Any default can be replaced one at a time: a measured <code class="docutils literal notranslate"><span class="pre">UA</span></code>, a catalogue
-airflow, a tested <code class="docutils literal notranslate"><span class="pre">Cd_cycling</span></code>, scale factors on the compressor maps as
+airflow, scale factors on the compressor maps as
 <code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>. The
 validation harness does exactly that with what manufacturers publish
 (<a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a>), and <a class="reference internal" href="../validation/adding-a-catalogue.html"><span class="doc">Adding a catalogue</span></a> shows
@@ -603,7 +603,7 @@ the pattern. What the models leave out altogether is listed in
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 15, 2026
+  Last updated Dec 16, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

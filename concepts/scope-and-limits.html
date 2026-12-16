@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP aims at a useful accuracy from a nameplate ( Minimal input), not at reproducing one machine from its drawings. That bargain has a price: some things are outside the models and are refused, and..." />
 
-    <meta property="article:modified_time" content="2026-12-15T12:24:30+00:00" />
+    <meta property="article:modified_time" content="2026-12-16T05:22:52+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -266,9 +266,10 @@ up to 15 % below their catalogues at A−7/W55 and A−7/W65, the 9 and
 </tr>
 <tr class="row-odd"><td><p>Operation beyond the compressor envelope</p></td>
 <td><p>Condensing above <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, discharge above <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> or a
-pressure ratio above 11: reduced duty, on/off cycling at the smallest duty inside the envelope
-(a request refused only at low speed), or the off state – never a
-running row outside it</p></td>
+pressure ratio above 11: reduced duty, the off state below the smallest
+duty inside the envelope (a request refused only at low speed,
+<code class="docutils literal notranslate"><span class="pre">compressor_min_speed</span></code>), or the off state with the limit’s reason –
+never a running row outside it</p></td>
 <td><p><a class="reference internal" href="failure-reason-semantics.html"><span class="doc">failure_reason semantics</span></a></p></td>
 </tr>
 <tr class="row-even"><td><p>A source loop colder than its liquid allows</p></td>
@@ -376,14 +377,14 @@ distribution are not resolved</p></td>
 warm-up after a start are not simulated. Thermal mass is in the tank
 water and the borehole only</p></td>
 <td><p>Starts cost nothing in a dynamic boiler run (<code class="docutils literal notranslate"><span class="pre">hp_starts</span> <span class="pre">[-]</span></code> counts
-them). Below the minimum speed, ASHP and GSHP rows and every
-<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> apply the EN 14825 degradation instead
-(<code class="docutils literal notranslate"><span class="pre">E_cycling_loss</span> <span class="pre">[W]</span></code>)</p></td>
+them). No on/off cycling is modelled: a request no operating point
+delivers is the unit off, the whole request unmet
+(<code class="docutils literal notranslate"><span class="pre">compressor_min_speed</span></code> below the minimum speed;
+<a class="reference internal" href="../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>)</p></td>
 </tr>
 <tr class="row-even"><td><p>No standby power</p></td>
 <td><p>An off row draws nothing: crankcase heater, controls and an idling
-pump are not modelled, except through the EN 14825 <code class="docutils literal notranslate"><span class="pre">Cc</span></code> of a
-boiler’s steady on/off mean</p></td>
+pump are not modelled</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> is 0 on off rows; add a standby load yourself for an
 annual balance</p></td>
 </tr>
@@ -700,7 +701,7 @@ what stops the rest (<a class="reference internal" href="failure-reason-semantic
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 15, 2026
+  Last updated Dec 16, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

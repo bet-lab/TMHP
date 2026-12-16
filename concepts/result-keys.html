@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="analyze_steady returns a flat dict and analyze_dynamic a pandas.DataFrame whose columns are the same keys, one row per time step. This page lists every key the five released families return with th..." />
 
-    <meta property="article:modified_time" content="2026-12-15T12:24:30+00:00" />
+    <meta property="article:modified_time" content="2026-12-16T05:22:52+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -227,9 +227,16 @@ given, <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</sp
 running cycle (COP, refrigerant states, efficiencies).
 <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> separates “not asked to run” (<code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>) from “could not
 run” (<a class="reference internal" href="failure-reason-semantics.html"><span class="doc">failure_reason semantics</span></a>).</p></li>
-<li><p><strong>A row can be a time average.</strong> Below the minimum compressor speed a
-steady result is the mean of on/off operation, and a boiler’s dynamic step
-is the mean over a step in which the thermostat may have switched the
+<li><p><strong>A request without an operating point is the unit off.</strong> There is no
+minimum output set beforehand: each request is searched for an operating
+point that delivers it. Where none does, the row is the off row with the
+reason in <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>; where the compressor at its minimum speed
+delivers more than the request at every point tried, that is
+<code class="docutils literal notranslate"><span class="pre">&quot;compressor_min_speed&quot;</span></code>, with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code> and the
+least of those deliveries in <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>, a diagnostic
+(<a class="reference internal" href="../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>).</p></li>
+<li><p><strong>A boiler’s dynamic row can be a time average.</strong> A boiler’s dynamic step is
+the mean over a step in which the tank thermostat may have switched the
 compressor. <code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code> is below 1 on such rows: rates are
 means, temperatures, pressures and speed are those of the running machine.</p></li>
 </ul>
@@ -293,7 +300,7 @@ are an operating point, a reduced one, a time average, or placeholders.</p>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">capacity_clamped</span></code></p></td>
 <td><p>all</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code> when the request was met (and on an off or failed row); <code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code> when it was below the minimum-speed duty (the row is then the on/off mean, see <em>Request, capacity and part load</em>; ASHP and the boilers’ <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> also when it was below the smallest duty the compressor envelope admits, where the discharge-temperature limit refuses lower speeds); <code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code> when the unit delivers less than asked.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code> when the request was met (and on an off or failed row); <code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code> when the compressor at its minimum speed delivered more than the request at every operating point tried and the unit is off for it (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>; see <em>Request, capacity and part load</em>); <code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code> when the unit delivers less than asked.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code></p></td>
 <td><p>all</p></td>
@@ -338,7 +345,7 @@ are an operating point, a reduced one, a time average, or placeholders.</p>
 <section id="request-capacity-and-part-load">
 <h2>Request, capacity and part load<a class="headerlink" href="#request-capacity-and-part-load" title="Link to this heading">¶</a></h2>
 <p>What was asked for, what was delivered, and how a request outside the modulation range was answered.
-<code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code> is the one key that tells a time-averaged row from a continuous one.</p>
+<code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code> (boiler dynamic steps) tells a time-averaged row from a continuous one.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -375,7 +382,7 @@ are an operating point, a reduced one, a time average, or placeholders.</p>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP, ASHPB (s), GSHPB (s), WSHPB (s)</p></td>
-<td><p>On a <code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code> row, the duty of continuous operation at the minimum speed (or at the smallest duty the compressor envelope admits, where that is larger: the discharge-temperature limit refuses the speeds below it). NaN otherwise.</p></td>
+<td><p>On a <code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code> row – the unit off because the compressor at its minimum speed delivers more than the request (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code>) – the least of those deliveries the request’s search found, a magnitude. A diagnostic, not a threshold: the decision is the search’s, request by request. With frost (ASHP, ASHPB) the mean it delivers over frosting and defrost. NaN otherwise.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PLR_request</span> <span class="pre">[-]</span></code></p></td>
 <td><p>ASHPB (s)</p></td>
@@ -385,17 +392,9 @@ are an operating point, a reduced one, a time average, or placeholders.</p>
 <td><p>ASHPB (s)</p></td>
 <td><p>Delivered duty over <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> (0 on an off or failed row).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">capacity_ratio</span> <span class="pre">[-]</span></code></p></td>
-<td><p>ASHP, GSHP, ASHPB (s), GSHPB (s), WSHPB (s)</p></td>
-<td><p>Request over the minimum-speed duty (the <em>CR</em> of EN 14825); 1 on a row that does not cycle, 0 when off.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">part_load_factor</span> <span class="pre">[-]</span></code></p></td>
-<td><p>ASHP, GSHP, ASHPB (s), GSHPB (s), WSHPB (s)</p></td>
-<td><p>Mean COP over the continuous minimum-speed COP on a cycling row (EN 14825 degradation); 1 otherwise.</p></td>
-</tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code></p></td>
-<td><p>all</p></td>
-<td><p>Share of the time the compressor runs. Steady: 1, or below 1 on a <code class="docutils literal notranslate"><span class="pre">&quot;min&quot;</span></code> row. Boiler dynamic steps: the part of the step the thermostat kept the compressor on. Heat, flow and power of such a row are means over the whole period; temperatures, pressures and speed are those of the running machine.</p></td>
+<td><p>ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
+<td><p>Share of the step the tank thermostat kept the compressor on (boiler dynamic steps). Heat, flow and power of such a row are means over the whole step; temperatures, pressures and speed are those of the running machine.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">hp_starts</span> <span class="pre">[-]</span></code></p></td>
 <td><p>ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
@@ -412,10 +411,6 @@ are an operating point, a reduced one, a time average, or placeholders.</p>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span></code></p></td>
 <td><p>ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Only on the rows of a boiler built with <code class="docutils literal notranslate"><span class="pre">condensing_limit_control=&quot;reduce_duty&quot;</span></code>. Reduced-duty charging applies where the condensing limit governs the whole stretch from the nameplate cut-out to the charging limit, which is checked once per source state with three cycles (<a class="reference internal" href="../developer/reference-operating-limits.html#reduced-duty-charging"><span class="std std-ref">operating-limits reference</span></a>). Where it does not, the step is solved exactly as <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> solves it, and on the rows in which the nameplate cut-out then acted (<code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_limit&quot;</span></code>) this key names what withheld the charging: the <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> of the cycle that was held below the limit’s duty (<code class="docutils literal notranslate"><span class="pre">&quot;source_fluid_freezing&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;pressure_ratio&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;outdoor_coil&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;discharge_temperature&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code> for the speed ceiling), the <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> of the cycle that did not run (<code class="docutils literal notranslate"><span class="pre">&quot;source_fluid_freezing&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;discharge_temp_above_max&quot;</span></code>), <code class="docutils literal notranslate"><span class="pre">&quot;no_smaller_duty&quot;</span></code> where no continuous duty below the nameplate runs, or <code class="docutils literal notranslate"><span class="pre">&quot;cycle&quot;</span></code> where there is no name to give: the stretch had qualified but a cycle of the step itself had no operating point, missed the duty its stretch was integrated with by more than 0.1 % (less or more), or named another limit as holding it; or a cycle of the check did not run without a <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>, or has <code class="docutils literal notranslate"><span class="pre">&quot;cycle&quot;</span></code> as its <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code>. The value does not say which of these it was, nor which limit. Where it comes from the step’s own cycle, which steps carry it depends on where their cycles land, so the charge can then depend on the step size. <code class="docutils literal notranslate"><span class="pre">None</span></code> on every other row, a stop at the boiling point (<code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span> <span class="pre">==</span> <span class="pre">&quot;boiling_limit&quot;</span></code>) included.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">E_cycling_loss</span> <span class="pre">[W]</span></code></p></td>
-<td><p>ASHP, GSHP, ASHPB (s), GSHPB (s), WSHPB (s)</p></td>
-<td><p>Mean electrical power drawn beyond <code class="docutils literal notranslate"><span class="pre">capacity_ratio</span></code> times the continuous power: the cost of on/off operation. 0 on a row that does not cycle.</p></td>
 </tr>
 </tbody>
 </table>
@@ -548,11 +543,11 @@ temperature of the row and can be negative; only their differences are heat rate
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span></code></p></td>
 <td><p>all</p></td>
-<td><p>Compressor electrical input, <code class="docutils literal notranslate"><span class="pre">ṁ</span> <span class="pre">(h_2s</span> <span class="pre">−</span> <span class="pre">h_1)</span> <span class="pre">/</span> <span class="pre">eta_ov</span></code> (the inverter input, drive loss included; on a cycling or frosting row, the mean including that loss).</p></td>
+<td><p>Compressor electrical input, <code class="docutils literal notranslate"><span class="pre">ṁ</span> <span class="pre">(h_2s</span> <span class="pre">−</span> <span class="pre">h_1)</span> <span class="pre">/</span> <span class="pre">eta_ov</span></code> (the inverter input, drive loss included; on a frosting row, the mean including that loss).</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Q_cmp_loss</span> <span class="pre">[W]</span></code></p></td>
 <td><p>all</p></td>
-<td><p>Heat the compressor shell gives off, <code class="docutils literal notranslate"><span class="pre">f_loss</span> <span class="pre">×</span> <span class="pre">E_cmp</span></code>: the electrical input less the gas’s enthalpy rise <code class="docutils literal notranslate"><span class="pre">ṁ</span> <span class="pre">(h_2</span> <span class="pre">−</span> <span class="pre">h_1)</span></code> on the running cycle (on a cycling or frosting row, <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> times that row’s <code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>). Zero on an off row.</p></td>
+<td><p>Heat the compressor shell gives off, <code class="docutils literal notranslate"><span class="pre">f_loss</span> <span class="pre">×</span> <span class="pre">E_cmp</span></code>: the electrical input less the gas’s enthalpy rise <code class="docutils literal notranslate"><span class="pre">ṁ</span> <span class="pre">(h_2</span> <span class="pre">−</span> <span class="pre">h_1)</span></code> on the running cycle (on a frosting row, <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> times that row’s <code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>). Zero on an off row.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_cmp_ref</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP</p></td>
@@ -560,7 +555,7 @@ temperature of the row and can be negative; only their differences are heat rate
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">E_cmp_loss</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">−</span> <span class="pre">E_cmp_ref</span></code>: the shell heat loss (<code class="docutils literal notranslate"><span class="pre">Q_cmp_loss</span> <span class="pre">[W]</span></code>), plus the on/off loss on a cycling row.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">−</span> <span class="pre">E_cmp_ref</span></code>: the shell heat loss (<code class="docutils literal notranslate"><span class="pre">Q_cmp_loss</span> <span class="pre">[W]</span></code>).</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_ou_fan</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, ASHPB</p></td>
@@ -698,7 +693,7 @@ temperature of the row and can be negative; only their differences are heat rate
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">m_dot_ref</span> <span class="pre">[kg/s]</span></code></p></td>
 <td><p>all</p></td>
-<td><p>Refrigerant mass flow (a mean on a cycling row).</p></td>
+<td><p>Refrigerant mass flow.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">rho_ref_cmp_in</span> <span class="pre">[kg/m3]</span></code></p></td>
 <td><p>all</p></td>
@@ -759,7 +754,7 @@ temperature of the row and can be negative; only their differences are heat rate
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">m_dot_iu_condensate</span> <span class="pre">[kg/s]</span></code></p></td>
 <td><p>ASHP</p></td>
-<td><p>Water the indoor coil condenses out of the room air: the air’s dry mass flow times <code class="docutils literal notranslate"><span class="pre">w_iu_a_in</span> <span class="pre">−</span> <span class="pre">w_iu_a_out</span></code> (a mean on a cycling row). 0 for a dry coil.</p></td>
+<td><p>Water the indoor coil condenses out of the room air: the air’s dry mass flow times <code class="docutils literal notranslate"><span class="pre">w_iu_a_in</span> <span class="pre">−</span> <span class="pre">w_iu_a_out</span></code>. 0 for a dry coil.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">w_ou_a_in</span> <span class="pre">[kg/kg]</span></code></p></td>
 <td><p>ASHP, ASHPB</p></td>
@@ -771,7 +766,7 @@ temperature of the row and can be negative; only their differences are heat rate
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">m_dot_ou_condensate</span> <span class="pre">[kg/s]</span></code></p></td>
 <td><p>ASHP, ASHPB</p></td>
-<td><p>Water the outdoor coil takes out of the outdoor air in heating, as condensate above 0.01 °C and as frost below: the air’s dry mass flow times <code class="docutils literal notranslate"><span class="pre">w_ou_a_in</span> <span class="pre">−</span> <span class="pre">w_ou_a_out</span></code> (a mean on a cycling row or over a frost cycle). 0 for a dry coil. The frost layer itself, and the defrost that melts it, are the frost model’s (<a class="reference internal" href="../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>).</p></td>
+<td><p>Water the outdoor coil takes out of the outdoor air in heating, as condensate above 0.01 °C and as frost below: the air’s dry mass flow times <code class="docutils literal notranslate"><span class="pre">w_ou_a_in</span> <span class="pre">−</span> <span class="pre">w_ou_a_out</span></code> (a mean over a frost cycle). 0 for a dry coil. The frost layer itself, and the defrost that melts it, are the frost model’s (<a class="reference internal" href="../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>).</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">T_ou_a_in</span> <span class="pre">[°C]</span></code></p></td>
 <td><p>ASHP, ASHPB</p></td>
@@ -799,11 +794,11 @@ temperature of the row and can be negative; only their differences are heat rate
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dV_ou_a</span> <span class="pre">[m3/s]</span></code></p></td>
 <td><p>ASHP, ASHPB</p></td>
-<td><p>Outdoor airflow, a volume at the coil inlet temperature (a mean on a cycling row).</p></td>
+<td><p>Outdoor airflow, a volume at the coil inlet temperature.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dV_iu_a</span> <span class="pre">[m3/s]</span></code></p></td>
 <td><p>ASHP, GSHP</p></td>
-<td><p>Indoor airflow, a volume at the coil inlet temperature (a mean on a cycling row).</p></td>
+<td><p>Indoor airflow, a volume at the coil inlet temperature.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">v_ou_a</span> <span class="pre">[m/s]</span></code></p></td>
 <td><p>ASHP, ASHPB</p></td>
@@ -938,7 +933,7 @@ reuses these names for its source-water coil.</p>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">m_dot_borehole</span> <span class="pre">[kg/s]</span></code></p></td>
 <td><p>GSHP, GSHPB</p></td>
-<td><p>Mass flow through one borehole (a mean on a cycling row).</p></td>
+<td><p>Mass flow through one borehole.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">R_b_eff</span> <span class="pre">[mK/W]</span></code></p></td>
 <td><p>GSHP, GSHPB</p></td>
@@ -1289,279 +1284,275 @@ without a running cycle carry NaN or 0.</p>
 <td><p>GSHP (d)</p></td>
 <td><p>Exergy of <code class="docutils literal notranslate"><span class="pre">E_cmp_ref</span> <span class="pre">[W]</span></code> (electricity is pure exergy: the same number).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_cycling_loss</span> <span class="pre">[W]</span></code></p></td>
-<td><p>ASHP, GSHP (d)</p></td>
-<td><p>Exergy of <code class="docutils literal notranslate"><span class="pre">E_cycling_loss</span> <span class="pre">[W]</span></code> (electricity is pure exergy: the same number).</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_defrost</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_defrost</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP</p></td>
 <td><p>Exergy of <code class="docutils literal notranslate"><span class="pre">E_defrost</span> <span class="pre">[W]</span></code> (electricity is pure exergy: the same number).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_bhe_hx</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_bhe_hx</span> <span class="pre">[-]</span></code></p></td>
 <td><p>GSHP (d)</p></td>
 <td><p>Exergy efficiency of the ground-side heat exchanger.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_cmp</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_cmp</span> <span class="pre">[-]</span></code></p></td>
 <td><p>ASHP, GSHP (d), ASHPB (d)</p></td>
 <td><p>Exergy efficiency of the compressor.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_exp</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_exp</span> <span class="pre">[-]</span></code></p></td>
 <td><p>ASHP, GSHP (d), ASHPB (d)</p></td>
 <td><p>Exergy efficiency of the expansion valve.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_iu_fan</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_iu_fan</span> <span class="pre">[-]</span></code></p></td>
 <td><p>ASHP, GSHP (d)</p></td>
 <td><p>Exergy efficiency of the indoor fan.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_iu_hx</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_iu_hx</span> <span class="pre">[-]</span></code></p></td>
 <td><p>ASHP, GSHP (d)</p></td>
 <td><p>Exergy efficiency of the indoor coil. NaN on an ASHP row whose coil removes water (<code class="docutils literal notranslate"><span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code> &gt; 0): see <code class="docutils literal notranslate"><span class="pre">Xc_iu_hx</span> <span class="pre">[W]</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_mix</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_mix</span> <span class="pre">[-]</span></code></p></td>
 <td><p>ASHPB (d)</p></td>
 <td><p>Exergy efficiency of the mixing valve.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_ou_fan</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_ou_fan</span> <span class="pre">[-]</span></code></p></td>
 <td><p>ASHP, ASHPB (d)</p></td>
 <td><p>Exergy efficiency of the outdoor fan.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_ou_hx</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_ou_hx</span> <span class="pre">[-]</span></code></p></td>
 <td><p>ASHP, ASHPB (d)</p></td>
 <td><p>Exergy efficiency of the outdoor coil: <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">−</span> <span class="pre">Xc_ou_hx</span> <span class="pre">/</span> <span class="pre">(exergy</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">refrigerant</span> <span class="pre">and</span> <span class="pre">the</span> <span class="pre">air</span> <span class="pre">entering</span> <span class="pre">it)</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_pmp</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_pmp</span> <span class="pre">[-]</span></code></p></td>
 <td><p>GSHP (d)</p></td>
 <td><p>Exergy efficiency of the source-loop pump.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_ref</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_ref</span> <span class="pre">[-]</span></code></p></td>
 <td><p>ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Exergy efficiency of the refrigerant cycle.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_ref_tank</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_ref_tank</span> <span class="pre">[-]</span></code></p></td>
 <td><p>ASHPB (d)</p></td>
 <td><p>Exergy efficiency of the tank heat exchanger (condenser).</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_sys</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_sys</span> <span class="pre">[-]</span></code></p></td>
 <td><p>ASHP, GSHP (d), ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Exergy efficiency of the whole system. ASHP: the thermal exergy the room air gains over the electrical input; NaN on a row whose coil removes water (the dehumidification is not in the air’s thermal exergy), and negative in cooling where the outdoor air, the dead state, is colder than the room.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_tank</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_tank</span> <span class="pre">[-]</span></code></p></td>
 <td><p>ASHPB (d)</p></td>
 <td><p>Exergy efficiency of the tank.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_evap_in</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_evap_in</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP (d)</p></td>
 <td><p>Flow exergy of the loop fluid entering the heat pump, after the pump.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_in_bhe_hx</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_in_bhe_hx</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP (d)</p></td>
 <td><p>Exergy entering the ground-side heat exchanger.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_in_cmp</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_in_cmp</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d)</p></td>
 <td><p>Exergy entering the compressor.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_in_exp</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_in_exp</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d)</p></td>
 <td><p>Exergy entering the expansion valve.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_in_iu_fan</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_in_iu_fan</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d)</p></td>
 <td><p>Exergy entering the indoor fan.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_in_iu_hx</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_in_iu_hx</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d)</p></td>
 <td><p>Exergy entering the indoor coil.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_in_ou_fan</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_in_ou_fan</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP</p></td>
 <td><p>Exergy entering the outdoor fan.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_in_ou_hx</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_in_ou_hx</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP</p></td>
 <td><p>Exergy entering the outdoor coil.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_in_pmp</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_in_pmp</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP (d)</p></td>
 <td><p>Exergy entering the source-loop pump.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_iu_fan</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_iu_fan</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d)</p></td>
 <td><p>Exergy of <code class="docutils literal notranslate"><span class="pre">E_iu_fan</span> <span class="pre">[W]</span></code> (electricity is pure exergy: the same number).</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_mix_sup_w_in</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_mix_sup_w_in</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Flow exergy of the mains water entering the mixing valve.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_mix_w_out</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_mix_w_out</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Flow exergy of the mixed water delivered; 0 when nothing is drawn.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_ou_fan</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_ou_fan</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, ASHPB (d)</p></td>
 <td><p>Exergy of <code class="docutils literal notranslate"><span class="pre">E_ou_fan</span> <span class="pre">[W]</span></code> (electricity is pure exergy: the same number).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_out_bhe_hx</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_out_bhe_hx</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP (d)</p></td>
 <td><p>Exergy leaving the ground-side heat exchanger.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_out_cmp</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_out_cmp</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d)</p></td>
 <td><p>Exergy leaving the compressor.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_out_exp</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_out_exp</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d)</p></td>
 <td><p>Exergy leaving the expansion valve.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_out_iu_fan</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_out_iu_fan</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d)</p></td>
 <td><p>Exergy leaving the indoor fan.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_out_iu_hx</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_out_iu_hx</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d)</p></td>
 <td><p>Exergy leaving the indoor coil.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_out_ou_fan</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_out_ou_fan</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP</p></td>
 <td><p>Exergy leaving the outdoor fan.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_out_ou_hx</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_out_ou_hx</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP</p></td>
 <td><p>Exergy leaving the outdoor coil.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_out_pmp</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_out_pmp</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP (d)</p></td>
 <td><p>Exergy leaving the source-loop pump.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_pmp</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_pmp</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Exergy of <code class="docutils literal notranslate"><span class="pre">E_pmp</span> <span class="pre">[W]</span></code> (electricity is pure exergy: the same number).</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_ref_cmp_in</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_ref_cmp_in</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d), ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Flow exergy of the refrigerant at the compressor suction.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_ref_cmp_out</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_ref_cmp_out</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d), ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Flow exergy of the refrigerant at the compressor discharge.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_ref_exp_in</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_ref_exp_in</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d), ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Flow exergy of the refrigerant at the expansion-valve inlet.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_ref_exp_out</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_ref_exp_out</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d), ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Flow exergy of the refrigerant at the expansion-valve outlet.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_ref_ground</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_ref_ground</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP (d), GSHPB (d)</p></td>
 <td><p>Exergy of the heat <code class="docutils literal notranslate"><span class="pre">Q_ref_ground</span> <span class="pre">[W]</span></code> at the refrigerant’s saturation temperature.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_ref_iu</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_ref_iu</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d)</p></td>
 <td><p>Exergy of the heat <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> at the refrigerant’s saturation temperature.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_ref_ou</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_ref_ou</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, ASHPB (d)</p></td>
 <td><p>Exergy of the heat <code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span> <span class="pre">[W]</span></code> at the refrigerant’s saturation temperature.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_ref_tank</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_ref_tank</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Exergy of the heat <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code> at the refrigerant’s saturation temperature.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_ref_water</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_ref_water</span> <span class="pre">[W]</span></code></p></td>
 <td><p>WSHPB (d)</p></td>
 <td><p>Exergy of the heat <code class="docutils literal notranslate"><span class="pre">Q_ref_water</span> <span class="pre">[W]</span></code> at the refrigerant’s saturation temperature.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_tank_loss</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_tank_loss</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Exergy of the tank’s heat loss, at the tank temperature.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_tank_w_in</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_tank_w_in</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Flow exergy of the make-up water entering the tank.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_tank_w_out</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_tank_w_out</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Flow exergy of the hot water leaving the tank.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_tot</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_tot</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d), ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Exergy of <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> (electricity is pure exergy: the same number).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_tot_frost_free</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_tot_frost_free</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP</p></td>
 <td><p>Exergy of <code class="docutils literal notranslate"><span class="pre">E_tot_frost_free</span> <span class="pre">[W]</span></code> (electricity is pure exergy: the same number).</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_bhe_hx</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_bhe_hx</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP (d)</p></td>
 <td><p>Exergy consumed (destroyed) in the ground-side heat exchanger, both streams: the refrigerant from the expansion valve to the compressor inlet (superheating included; the reverse in cooling) and the loop fluid from the pump to the borehole. Not the same control volume as <code class="docutils literal notranslate"><span class="pre">Xc_ground</span> <span class="pre">[W]</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_cmp</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_cmp</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d), ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Exergy consumed (destroyed) in the compressor.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_exp</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_exp</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d), ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Exergy consumed (destroyed) in the expansion valve.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_ground</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_ground</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHPB (d)</p></td>
 <td><p>Exergy consumed (destroyed) between the loop fluid and the evaporating refrigerant: the fluid’s exergy drop across the evaporator minus <code class="docutils literal notranslate"><span class="pre">X_ref_ground</span> <span class="pre">[W]</span></code> (the heat’s exergy at the evaporating temperature). The suction superheating is not in it, so it differs from GSHP’s <code class="docutils literal notranslate"><span class="pre">Xc_bhe_hx</span> <span class="pre">[W]</span></code> (by about 1 % at the default machine).</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_iu_fan</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_iu_fan</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d)</p></td>
 <td><p>Exergy consumed (destroyed) in the indoor fan.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_iu_hx</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_iu_hx</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d)</p></td>
 <td><p>Exergy consumed (destroyed) in the indoor coil. NaN on an ASHP row whose coil removes water (<code class="docutils literal notranslate"><span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code> &gt; 0): the refrigerant side carries the latent heat and the air side only the thermal exergy of dry air, so <code class="docutils literal notranslate"><span class="pre">X_in_iu_hx</span> <span class="pre">−</span> <span class="pre">X_out_iu_hx</span></code> is not the coil’s destruction there.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_mix</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_mix</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Exergy consumed (destroyed) in the mixing valve.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_ou_fan</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_ou_fan</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, ASHPB (d)</p></td>
 <td><p>Exergy consumed (destroyed) in the outdoor fan.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_ou_hx</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_ou_hx</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, ASHPB (d)</p></td>
 <td><p>Exergy consumed (destroyed) in the outdoor coil: refrigerant and outdoor air in, minus refrigerant and air (before the fan) out.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_pmp</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_pmp</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Exergy consumed (destroyed) in the source-loop pump.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_ref_tank</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_ref_tank</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Exergy consumed (destroyed) in the tank heat exchanger (condenser).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_tank</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_tank</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Exergy consumed (destroyed) in the tank.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_water</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_water</span> <span class="pre">[W]</span></code></p></td>
 <td><p>WSHPB (d)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Xc_ground</span> <span class="pre">[W]</span></code> of the source-water evaporator (named by location): the water’s exergy drop across it minus <code class="docutils literal notranslate"><span class="pre">X_ref_water</span> <span class="pre">[W]</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Xst_tank</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Xst_tank</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Rate at which exergy is stored in the tank water.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">x_ref_cmp_in</span> <span class="pre">[J/kg]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">x_ref_cmp_in</span> <span class="pre">[J/kg]</span></code></p></td>
 <td><p>ASHP, GSHP (d), ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Specific flow exergy of the refrigerant at the compressor suction.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">x_ref_cmp_out</span> <span class="pre">[J/kg]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">x_ref_cmp_out</span> <span class="pre">[J/kg]</span></code></p></td>
 <td><p>ASHP, GSHP (d), ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Specific flow exergy of the refrigerant at the compressor discharge.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">x_ref_exp_in</span> <span class="pre">[J/kg]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">x_ref_exp_in</span> <span class="pre">[J/kg]</span></code></p></td>
 <td><p>ASHP, GSHP (d), ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Specific flow exergy of the refrigerant at the expansion-valve inlet.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">x_ref_exp_out</span> <span class="pre">[J/kg]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">x_ref_exp_out</span> <span class="pre">[J/kg]</span></code></p></td>
 <td><p>ASHP, GSHP (d), ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
 <td><p>Specific flow exergy of the refrigerant at the expansion-valve outlet.</p></td>
 </tr>
@@ -1718,6 +1709,20 @@ failed reported 0 there; <code class="docutils literal notranslate"><span class=
 <td><p>ASHP’s name: the same control volume (refrigerant and outdoor air
 through the outdoor coil) and the same formula.</p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">capacity_ratio</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">part_load_factor</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">E_cycling_loss</span> <span class="pre">[W]</span></code>,
+<code class="docutils literal notranslate"><span class="pre">X_cycling_loss</span> <span class="pre">[W]</span></code> (ASHP, GSHP, boilers’ <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>)</p></td>
+<td><p>removed</p></td>
+<td><p>The on/off cycling mean at the speed floor was removed (#278): a
+request without an operating point is the off row (<code class="docutils literal notranslate"><span class="pre">failure_reason</span>
+<span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code> below the minimum speed), so there is no
+capacity ratio, part-load factor or cycling loss to report.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code> (ASHP, GSHP, boilers’ <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>)</p></td>
+<td><p>removed</p></td>
+<td><p>Was 1 on every continuous row and below 1 only on the cycling mean
+(#278). A boiler’s dynamic step keeps it: the share of the step the tank
+thermostat kept the compressor on.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -1726,11 +1731,11 @@ through the outdoor coil) and the same formula.</p></td>
 <h2>Checking a result in code<a class="headerlink" href="#checking-a-result-in-code" title="Link to this heading">¶</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">ok</span> <span class="o">=</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">&quot;failure_reason&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;none&quot;</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;converged&quot;</span><span class="p">]</span>
 </span><span data-line="2"><span class="n">running</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;hp_is_on&quot;</span><span class="p">]</span>
-</span><span data-line="3"><span class="n">averaged</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;runtime_fraction [-]&quot;</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">1</span>
+</span><span data-line="3"><span class="n">below_range</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;failure_reason&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;compressor_min_speed&quot;</span>   <span class="c1"># off: the speed floor delivers more</span>
 </span><span data-line="4"><span class="n">electricity_kWh</span> <span class="o">=</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">&quot;E_tot [W]&quot;</span><span class="p">]</span> <span class="o">*</span> <span class="n">dt_s</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">/</span> <span class="mf">3.6e6</span>
 </span></pre></div>
 </div>
-<p>These four columns are in every frame of every family. A row that delivered
+<p>These columns are in every frame of every family. A row that delivered
 less than asked has <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>, in a steady result and in a
 dynamic frame of every family.</p>
 <p>A new key added to a model has to be added here as well:
@@ -1740,7 +1745,7 @@ carries a key this page does not name.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 15, 2026
+  Last updated Dec 16, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

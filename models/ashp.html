@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="conditions a building zone (heating + cooling) rather than charging a DHW tank. The refrigerant cycle and outdoor-coil source side are shared with the air-source boiler family; what differs is the ..." />
 
-    <meta property="article:modified_time" content="2026-12-15T12:24:30+00:00" />
+    <meta property="article:modified_time" content="2026-12-16T05:22:52+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -158,7 +158,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#indoor-airflow">Indoor airflow</a></li>
 <li><a class="reference internal" href="#wet-indoor-coil-cooling">Wet indoor coil (cooling)</a></li>
 <li><a class="reference internal" href="#wet-outdoor-coil-heating">Wet outdoor coil (heating)</a></li>
-<li><a class="reference internal" href="#part-load-cycling-and-unmet-load">Part load: cycling and unmet load</a></li>
+<li><a class="reference internal" href="#part-load-the-bottom-of-the-range-and-unmet-load">Part load: the bottom of the range and unmet load</a></li>
 <li><a class="reference internal" href="#frost-and-defrost">Frost and defrost</a></li>
 <li><a class="reference internal" href="#a-request-on-the-room-s-sensible-load">A request on the room&#8217;s sensible load</a></li>
 <li><a class="reference internal" href="#cop-boundary">COP boundary</a></li>
@@ -204,7 +204,6 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.vsd_coeffs_iu"><code class="docutils literal notranslate">vsd_coeffs_iu</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.fan_params_iu"><code class="docutils literal notranslate">fan_params_iu</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.T_a_room"><code class="docutils literal notranslate">T_a_room</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.cycling"><code class="docutils literal notranslate">cycling</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.defrost"><code class="docutils literal notranslate">defrost</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.outdoor_wet_coil"><code class="docutils literal notranslate">outdoor_wet_coil</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity"><code class="docutils literal notranslate">max_capacity()</span></code></a></li>
@@ -284,8 +283,8 @@ temperatures for the operating point of least total electrical input
 (compressor and both fans) that carries the duty; each coil’s air flow
 follows from its approach, inside the fan’s flow limits. The search stops
 within 0.1 W of that input. Where no point carries the duty it ranks by the
-shortfall instead, and on the minimum speed by the input per unit of heat
-with the cycling loss. A real unit runs the indoor fan at the step its user
+shortfall instead, and on the minimum speed by the input per unit of heat.
+A real unit runs the indoor fan at the step its user
 selects and the outdoor fan on its controller’s map, so the result is close
 to the best the fans can do in this model, not a prediction of a
 controller.</p>
@@ -436,10 +435,8 @@ air’s temperature change carries the coil’s sensible heat and the fan power,
 <code class="docutils literal notranslate"><span class="pre">-Q_room_sensible</span> <span class="pre">[W]</span></code>, and the refrigerant takes up the latent heat
 <code class="docutils literal notranslate"><span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code> besides (default 4 kW unit, 35/27 °C, 50 % room humidity:
 −3 217.9 W on the air, of which 23.1 W of fan heat, and 759.0 W latent for
-the 4 000 W the refrigerant takes up). A row averaged over on/off cycling or
-frost keeps the identity on the indoor side; on the outdoor side the fan power
-is averaged with the runtime fraction and the airflow with the capacity ratio,
-so the two sides differ by that share of the fan power.</p>
+the 4 000 W the refrigerant takes up). A row averaged over frost keeps the
+identity on the indoor side.</p>
 <p>At a fixed fan volume flow, cold outdoor air therefore carries more heat
 capacity than the 15 °C standard air earlier releases assumed at every
 temperature (1.225 kg/m³): 16 % more at −25 °C, 6.5 % less at 35 °C. Room air
@@ -591,9 +588,10 @@ and the capacity ceiling are solved as before, with that driving difference.</p>
 searches around it treat a request the fans’ smallest airflows refuse
 differently once a room humidity is given (<em>the two ends of the operating
 range</em>, below), also where no water condenses: the default 4 kW unit refuses
-<code class="docutils literal notranslate"><span class="pre">analyze_steady(1150,</span> <span class="pre">0,</span> <span class="pre">27)</span></code> (0 W, <code class="docutils literal notranslate"><span class="pre">&quot;cycle_invalid&quot;</span></code>) and delivers it
-with <code class="docutils literal notranslate"><span class="pre">RH_room=0.02</span></code> (1 150 W, by cycling at 1 153 W) — with no latent heat
-either way, the coil at −1.4 °C being far above that room’s dew point of
+<code class="docutils literal notranslate"><span class="pre">analyze_steady(1150,</span> <span class="pre">0,</span> <span class="pre">27)</span></code> (0 W, <code class="docutils literal notranslate"><span class="pre">&quot;cycle_invalid&quot;</span></code>) and, with
+<code class="docutils literal notranslate"><span class="pre">RH_room=0.02</span></code>, off for the coil (0 W, <code class="docutils literal notranslate"><span class="pre">&quot;hx_not_converged&quot;</span></code>: the fans’
+smallest airflows refuse it from below) while 1 160 W runs — with no latent
+heat either way, the coil at −1.5 °C being far above that room’s dew point of
 −24 °C. Room air with no water vapour at all (<code class="docutils literal notranslate"><span class="pre">RH_room=0</span></code>) is solved as the
 dry coil is.</p>
 <p>What the model assumes:</p>
@@ -801,32 +799,24 @@ verified. Such a row delivers more than was asked, by at most that 0.1 %
 (0.006 % in those conditions). A request the search delivers is not
 touched, whatever its distance from the ceiling.</p>
 </li>
-<li><p><em>The smallest continuous duty in mild weather.</em> At a low outdoor temperature
-the cycle sits on the pressure-ratio floor (1.5), which holds the condensing
+<li><p><em>Small requests in mild weather.</em> At a low outdoor temperature the cycle
+sits on the pressure-ratio floor (1.5), which holds the condensing
 temperature well above the outdoor air, and each coil has to carry its duty
 at no less than its fan’s smallest airflow. The evaporating temperature that
 would make room for the outdoor coil makes a wet indoor coil carry more
 than a small duty, so below some duty no pair of approaches runs
-continuously: 1.54 kW for the default unit at 10 °C outdoor, 27 °C room and
-80 % (the dry coil runs down to its minimum speed there, 1.15 kW). A
-smaller request is met by cycling at that duty, exactly as below the minimum
-speed (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>; 1 200 W: runtime
-fraction 0.823). Fans with a high smallest flow put that duty above twice
-the nameplate: with both at 65 % of the largest flow it is 8.44 kW at 15 °C
-outdoor and a saturated 35 °C room, and a 4 kW request cycles there
-(runtime fraction 0.546). The search for that duty is a bisection by which
-side refuses the trial, to 0.5 %; where it closes with nothing running it
-goes on to 0.1 %, because the duties that run can be a window narrower than
-the first width (next paragraph). Where it still finds no duty, the state
-the unit runs flat out at — the one the ceiling search starts with — is
-tried before the request is given up (2.5 kW unit with both fans held at
-their largest flow, 8 °C outdoor, 35 °C room at 90 %: a 2.5 kW request is
-met by cycling at the 9.63 kW the unit runs flat out at, runtime fraction
-0.318). Where that state lies under the request the unit runs there, as for
-any request above the ceiling. Where no duty is found to run — fans with
-almost no flow range, in cold weather — the unit is off with
-<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;hx_not_converged&quot;</span></code>: a coil cannot carry so little
-inside its fan’s flow range.</p></li>
+continuously: about 1.55 kW for the default unit at 10 °C outdoor, 27 °C
+room and 80 % (the dry coil runs down to about 1.06 kW there). A smaller
+request has no operating point and is answered with the unit off,
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;hx_not_converged&quot;</span></code> (a coil cannot carry so little
+inside its fan’s flow range); no larger duty is run in its place (#278).
+Fans with a high smallest flow put that duty above twice the nameplate:
+with both at 65 % of the largest flow nothing below about 8.4 kW runs at
+15 °C outdoor and a saturated 35 °C room. The least-lift point of a request
+a little above what the unit delivers flat out can be refused the same way;
+the flat-out state — the one the ceiling search starts with, one solve —
+tells the two apart, and where it lies at or under the request the unit
+runs there, as for any request above the ceiling.</p></li>
 </ul>
 <p><strong>A fan held at one flow, and what the searches can miss.</strong> A coil whose fan
 runs at one flow (<code class="docutils literal notranslate"><span class="pre">dV_*_fan_a_min</span></code> equal to <code class="docutils literal notranslate"><span class="pre">dV_*_fan_a_max</span></code>) carries a
@@ -837,15 +827,14 @@ duties, or at none: the 4 kW unit at 8 °C outdoor and a saturated 35 °C room
 runs continuously between 14.31 and 14.34 kW only (2.5 kW unit, same
 conditions: at no duty — the outdoor coil at its one flow carries at least
 1.9 % more than the cycle rejects, up to the compressor’s largest speed). The
-three searches —
-the operating point of a request, the smallest continuous duty, the ceiling —
+two searches —
+the operating point of a request and the ceiling —
 sample the duty: a ladder of duties and a bisection between two that differ,
-to 0.1 % for the ceiling and to 0.5 % for the smallest continuous duty (0.1 %
-where nothing ran at 0.5 %). They use each other’s verified points as
+to 0.1 % for the ceiling. They use each other’s verified points as
 candidates — the ceiling search starts from the duty the low-load search
-ends on where it found none itself, and a low-load request takes the
-flat-out state of the ceiling — but a window narrower than the spacing of
-the samples can be missed by all of them. The caller then sees <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span> <span class="pre">==</span> <span class="pre">0</span></code> with
+ends on where it found none itself, and a request the fans refuse takes the
+flat-out state of the ceiling where it lies at or under it — but a window
+narrower than the spacing of the samples can be missed by all of them. The caller then sees <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span> <span class="pre">==</span> <span class="pre">0</span></code> with
 <code class="docutils literal notranslate"><span class="pre">binding</span> <span class="pre">==</span> <span class="pre">&quot;infeasible&quot;</span></code> from <code class="docutils literal notranslate"><span class="pre">max_capacity</span></code> and an off row with
 <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;hx_not_converged&quot;</span></code> from <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>, although a
 duty inside the window would run. A held fan can also leave a request under
@@ -865,17 +854,15 @@ the duties that run are a wide band and the samples fall inside it.</p>
 <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> run the searches of a wet cooling condition are
 remembered — the ordinary search of a duty, the ceiling — but only as what
 solving them again would give, so a step’s row is the row of that step solved
-alone, in any order of the steps. (The dry model reuses the smallest
-continuous duty of a condition for the smaller requests of the same run, as
-before; that duty is found by bisection to 0.5 %, and a row can differ by that
-much from the same request solved alone.)</p>
+alone, in any order of the steps; so is a dry step’s.</p>
 <blockquote>
 <div><p>This is the wet coil’s behaviour only. Without <code class="docutils literal notranslate"><span class="pre">RH_room</span></code> the model is
 left as it was, result for result: a request the fans’ smallest airflows
 refuse on the pressure-ratio floor is answered there with the unit off and
 <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;cycle_invalid&quot;</span></code> (default unit, 27 °C room, 0 °C
 outdoor: 1 200 W, 30 % of the nameplate, runs and 1 150 W is refused),
-where the 1 150 W request with a room humidity of 20 % cycles at 1.26 kW.
+where the 1 150 W request with a room humidity of 20 % is off for the coil
+(<code class="docutils literal notranslate"><span class="pre">&quot;hx_not_converged&quot;</span></code>) and 1 300 W runs.
 A dry request equal to the dry ceiling is likewise answered as before: by
 the dry searches, which run the unit up to 0.012 % under it at 42 of 60
 conditions of the default units (none is answered with the unit off).</p>
@@ -890,10 +877,8 @@ them low — but not evenly: above the catalogue on the rows with the most
 latent load, still well below it on those with the least
 (<a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a>, <em>Cooling and latent load</em>). The shipped
 validation results are those of the dry coil.</p></li>
-<li><p><strong>Re-evaporation while cycling.</strong> Below the minimum speed the row is the
-mean over an on/off period with the latent heat scaled like every other
-rate; the water that evaporates off a wet coil while the compressor is off
-(the latent degradation of EnergyPlus) is not modelled.</p></li>
+<li><p><strong>Re-evaporation.</strong> The water that evaporates off a wet coil while the
+compressor is off (the latent degradation of EnergyPlus) is not modelled.</p></li>
 <li><p><strong>Exergy.</strong> <code class="docutils literal notranslate"><span class="pre">X_a_iu_*</span></code> are the thermal exergy of a dry air stream, with
 or without a wet coil. A moist-air exergy balance — a reference humidity
 for the dead state, the chemical exergy of the water vapour, the
@@ -1013,112 +998,57 @@ outdoor-air exergy flows are those of a dry air stream: on a wet row
 <code class="docutils literal notranslate"><span class="pre">Xc_ou_hx</span> <span class="pre">[W]</span></code> includes the latent heat the refrigerant takes up and
 overstates the coil’s destruction.</p>
 </section>
-<section id="part-load-cycling-and-unmet-load">
-<h2>Part load: cycling and unmet load<a class="headerlink" href="#part-load-cycling-and-unmet-load" title="Link to this heading">¶</a></h2>
+<section id="part-load-the-bottom-of-the-range-and-unmet-load">
+<h2>Part load: the bottom of the range and unmet load<a class="headerlink" href="#part-load-the-bottom-of-the-range-and-unmet-load" title="Link to this heading">¶</a></h2>
 <p>The compressor modulates between <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> and <code class="docutils literal notranslate"><span class="pre">rps_max</span></code>. A request outside
 what the unit delivers over that range is still answered, and the row says how.</p>
-<p><strong>Below the minimum capacity</strong> the compressor cycles on and off, and the row is
-the mean over the cycling period (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code>):</p>
+<p><strong>A request without an operating point</strong> is not run (<a class="reference internal" href="../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>).
+There is no minimum output set beforehand: each request is searched for an
+operating point that delivers it exactly — the compressor at or above
+<code class="docutils literal notranslate"><span class="pre">rps_min</span></code>, the fans inside their airflow range, the approaches inside their
+bounds, the cycle inside the compressor envelope — and where there is none,
+the row is the off state of the condition — no heat, no power, NaN COP, as
+for a zero request — and says why:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> equals the request. <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> is what the unit delivers
-running continuously at its minimum speed, and <code class="docutils literal notranslate"><span class="pre">capacity_ratio</span> <span class="pre">[-]</span></code> is the
-request divided by it (the <em>CR</em> of EN 14825).</p></li>
-<li><p>The electrical input carries the EN 14825 degradation for a unit delivering
-to air: <code class="docutils literal notranslate"><span class="pre">COP</span> <span class="pre">=</span> <span class="pre">COP_min</span> <span class="pre">·</span> <span class="pre">(1</span> <span class="pre">−</span> <span class="pre">Cd</span> <span class="pre">·</span> <span class="pre">(1</span> <span class="pre">−</span> <span class="pre">CR))</span></code> with <code class="docutils literal notranslate"><span class="pre">Cd</span> <span class="pre">=</span> <span class="pre">0.25</span></code>, the value
-the standard prescribes when a unit has not been tested for it.
-<code class="docutils literal notranslate"><span class="pre">part_load_factor</span> <span class="pre">[-]</span></code> is that bracket. It applies to the refrigeration
-machine — compressor and outdoor fan — so <code class="docutils literal notranslate"><span class="pre">cop_ref</span> <span class="pre">[-]</span></code> is the continuous
-value times it, and <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> falls slightly less (about one percent)
-because the indoor fan is not degraded.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code> is the share of the time the compressor runs,
-<code class="docutils literal notranslate"><span class="pre">CR</span> <span class="pre">/</span> <span class="pre">part_load_factor</span></code>. Compressor and outdoor-fan power (<code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>,
-<code class="docutils literal notranslate"><span class="pre">E_ou_fan</span></code>) are the running values times that fraction. Heat and flow
-rates (<code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_a_iu_in</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_a_iu_out</span></code>,
-<code class="docutils literal notranslate"><span class="pre">m_dot_ref</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_iu_a</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_ou_a</span></code>) are the running values times <em>CR</em>,
-and so is the indoor fan’s power (<code class="docutils literal notranslate"><span class="pre">E_iu_fan</span></code>): it runs while heat is
-delivered. The refrigerant cycle and both air streams thus stay in balance
-with the delivered heat, and the room still receives the coil duty plus the
-indoor fan’s heat. Temperatures, pressures, compressor speed and
-efficiencies are those of the running machine.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">E_cycling_loss</span> <span class="pre">[W]</span></code> is the mean electrical power the compressor and the
-outdoor fan draw beyond <em>CR</em> times their continuous power — the cost of the
-starts.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span>
+<span class="pre">&quot;min&quot;</span></code> where the compressor at its minimum speed delivers more than the
+request at every operating point the search tried; <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> is
+<code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code>. Another limit that refuses the request gives its own
+reason (<code class="docutils literal notranslate"><span class="pre">&quot;discharge_temp_above_max&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;hx_not_converged&quot;</span></code>, …).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> is the whole request (its magnitude), <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code> the
+request as asked.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> is, on a <code class="docutils literal notranslate"><span class="pre">&quot;compressor_min_speed&quot;</span></code> row, the least the speed
+floor was found to deliver there: a diagnostic of the search, not a
+threshold. It is NaN on every other row.</p></li>
+<li><p>The COP keys and the exergy efficiencies are NaN, the exergy flows zero:
+there is neither heat nor power, and a ratio of the two has no value (zero
+would claim a unit that drew power for nothing). A COP over a run is the
+ratio of the summed heat to the summed power, which an off step does not
+change.</p></li>
 </ul>
-<div class="table-wrapper colwidths-given docutils container" id="id3">
-<table class="docutils align-default" id="id3">
-<caption><span class="caption-text">EN 14825 degradation with <code class="docutils literal notranslate"><span class="pre">Cd</span> <span class="pre">=</span> <span class="pre">0.25</span></code></span><a class="headerlink" href="#id3" title="Link to this table">¶</a></caption>
-<colgroup>
-<col style="width: 22.0%" />
-<col style="width: 24.0%" />
-<col style="width: 26.0%" />
-<col style="width: 28.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">capacity_ratio</span></code></p></th>
-<th class="head"><p><code class="docutils literal notranslate"><span class="pre">part_load_factor</span></code></p></th>
-<th class="head"><p><code class="docutils literal notranslate"><span class="pre">runtime_fraction</span></code></p></th>
-<th class="head"><p>Cycling loss / continuous power</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>0.1</p></td>
-<td><p>0.775</p></td>
-<td><p>0.129</p></td>
-<td><p>0.029</p></td>
-</tr>
-<tr class="row-odd"><td><p>0.2</p></td>
-<td><p>0.800</p></td>
-<td><p>0.250</p></td>
-<td><p>0.050</p></td>
-</tr>
-<tr class="row-even"><td><p>0.4</p></td>
-<td><p>0.850</p></td>
-<td><p>0.471</p></td>
-<td><p>0.071</p></td>
-</tr>
-<tr class="row-odd"><td><p>0.6</p></td>
-<td><p>0.900</p></td>
-<td><p>0.667</p></td>
-<td><p>0.067</p></td>
-</tr>
-<tr class="row-even"><td><p>0.8</p></td>
-<td><p>0.950</p></td>
-<td><p>0.842</p></td>
-<td><p>0.042</p></td>
-</tr>
-<tr class="row-odd"><td><p>1.0</p></td>
-<td><p>1.000</p></td>
-<td><p>1.000</p></td>
-<td><p>0.000</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>A request of a tenth of the minimum capacity is thus met at 77.5 % of the
-continuous minimum-speed COP, with the compressor running 12.9 % of the time.
-Without this model every request below the floor was answered with the minimum
-capacity itself — about half the nameplate for the default unit in mild
-weather — whatever was asked for. <code class="docutils literal notranslate"><span class="pre">Cd_cycling</span></code> sets the coefficient: a number
-replaces 0.25, <code class="docutils literal notranslate"><span class="pre">0</span></code> is loss-free cycling, and <code class="docutils literal notranslate"><span class="pre">None</span></code> restores the earlier
-behaviour (continuous operation at the minimum speed, <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> above
-the request, <code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code> of 1). The operating-point search weighs
-the degradation, so the minimum-speed point may sit a few watts from the one
-found with <code class="docutils literal notranslate"><span class="pre">Cd_cycling=None</span></code>.</p>
-<p>The minimum speed is not always the lower end of continuous operation. At a
-large lift the compressor efficiency falls towards low speed, and the
+<p>The search ranks a candidate on the speed floor that delivers more than the
+request after every operating point of the request, and among such
+candidates by the heat they deliver: it moves towards where the floor
+delivers least, next to which the operating points of a small request lie.
+Those are at wider approaches — a coil turned down to its fan’s smallest
+airflow — and their COP is lower: the default unit at 7/20 °C heating runs
+1.2 kW at a COP of 5.48 with the outdoor fan at 0.17 m³/s, against 5.67 at
+1.4 kW; at 35/27 °C cooling 1.0 kW at 3.47 with the indoor fan at its
+smallest airflow, against 4.79 at 1.4 kW. Among the operating points of a
+request the ranking is the least input, as at any load.</p>
+<p>With frost on the outdoor coil the frost-free cycle of the frosted duty is
+searched the same way, and <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> of a frosted off row is the mean the
+least floor delivery makes over frosting and defrost.</p>
+<p>At a large lift the compressor efficiency falls towards low speed, and the
 compressor envelope (<a class="reference internal" href="../developer/reference-operating-limits.html"><span class="doc">Reference points and operating limits</span></a>) can
-refuse the point before <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> is reached, for the discharge
+refuse a point before <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> is reached, for the discharge
 temperature, which the falling efficiency drives above <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> even
 with the discharge-temperature control used up. The default 4 kW unit does
 not reach that case at −15 to −25 °C outdoors and 20 to 27 °C indoors with
-R32, R410A, R290, R134a, R407C or R1234yf: it runs down to its minimum speed
-(<a class="reference internal" href="ashpb.html"><span class="doc">Air-source heat pump boiler (ASHPB)</span></a> names boiler cases that do). Where it happens, a request below
-that duty, refused while a larger one runs, is met the same way as one below
-the minimum speed: the unit cycles at the smallest duty the envelope admits.
-The row has <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> is that duty (found
-by bisection on the duty, to 0.5 %), and the compressor speed of the row is
-above <code class="docutils literal notranslate"><span class="pre">rps_min</span></code>. <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;discharge_temp_above_max&quot;</span></code> remains
-where no duty runs at all.</p>
+R32, R410A, R290, R134a, R407C or R1234yf (<a class="reference internal" href="ashpb.html"><span class="doc">Air-source heat pump boiler (ASHPB)</span></a> names boiler cases
+that do). Where it happens, a request refused that way is the off row with
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;discharge_temp_above_max&quot;</span></code>; no larger duty is run in
+its place.</p>
 <p><strong>Above the maximum capacity</strong> the unit runs flat out
 (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>): <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> is the ceiling,
 <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> repeats it, <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> names what set it and
@@ -1203,10 +1133,8 @@ versions ranked capacity-limited candidates by delivered heat and returned
 such states — the default R290 unit at −15 °C / 18 °C with the outdoor fan at
 18 % of its airflow and a COP of 1.9 against 2.8.</p>
 </div>
-<p>What the cycling model does not contain: the indoor fan is taken to run only
-while heat is delivered, no standby or crankcase power is added while the unit is off,
-and a start is not resolved in time — the degradation is the standard’s
-seasonal-average figure, not a transient simulation.</p>
+<p>What the off row does not contain: no standby or crankcase power is added
+while the unit is off, and the indoor fan is off with the compressor.</p>
 </section>
 <section id="frost-and-defrost">
 <h2>Frost and defrost<a class="headerlink" href="#frost-and-defrost" title="Link to this heading">¶</a></h2>
@@ -1273,9 +1201,9 @@ power is averaged with the heat it delivers.</p></li>
 cycle the row was solved at; heat and flow rates of the row are that cycle’s
 times the delivered-heat factor, and state points are that cycle’s.</p></li>
 </ul>
-<div class="table-wrapper colwidths-given docutils container" id="id4">
-<table class="docutils align-default" id="id4">
-<caption><span class="caption-text">Frost adjustment at 2 °C and 84 % relative humidity, by coil temperature</span><a class="headerlink" href="#id4" title="Link to this table">¶</a></caption>
+<div class="table-wrapper colwidths-given docutils container" id="id3">
+<table class="docutils align-default" id="id3">
+<caption><span class="caption-text">Frost adjustment at 2 °C and 84 % relative humidity, by coil temperature</span><a class="headerlink" href="#id3" title="Link to this table">¶</a></caption>
 <colgroup>
 <col style="width: 20.0%" />
 <col style="width: 20.0%" />
@@ -1341,9 +1269,9 @@ temperature. −6.9 °C is the coil of the correlation at 2 °C.</p>
 <p id="ashp-frost-load"><strong>Part load.</strong> A unit that delivers less evaporates warmer and collects less
 frost; nothing else is added for the load (the load weighting of earlier
 releases is gone, #280). The default 4 kW unit against a 20 °C room:</p>
-<div class="table-wrapper colwidths-given docutils container" id="id5">
-<table class="docutils align-default" id="id5">
-<caption><span class="caption-text">System COP under frost, by load (84 % relative humidity), wet outdoor coil</span><a class="headerlink" href="#id5" title="Link to this table">¶</a></caption>
+<div class="table-wrapper colwidths-given docutils container" id="id4">
+<table class="docutils align-default" id="id4">
+<caption><span class="caption-text">System COP under frost, by load (84 % relative humidity), wet outdoor coil</span><a class="headerlink" href="#id4" title="Link to this table">¶</a></caption>
 <colgroup>
 <col style="width: 28.0%" />
 <col style="width: 18.0%" />
@@ -1384,11 +1312,11 @@ releases is gone, #280). The default 4 kW unit against a 20 °C room:</p>
 <td><p>3.70</p></td>
 <td><p>3.02</p></td>
 </tr>
-<tr class="row-even"><td><p>0.5 kW (cycling at the minimum speed)</p></td>
-<td><p>4.14</p></td>
-<td><p>3.97</p></td>
-<td><p>3.46</p></td>
-<td><p>2.96</p></td>
+<tr class="row-even"><td><p>0.5 kW</p></td>
+<td><p>off</p></td>
+<td><p>off</p></td>
+<td><p>off</p></td>
+<td><p>off</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">T_frost_coil</span> <span class="pre">[°C]</span></code> at 3 kW</p></td>
 <td><p>−2.73</p></td>
@@ -1406,10 +1334,12 @@ releases is gone, #280). The default 4 kW unit against a 20 °C room:</p>
 </table>
 </div>
 <p>The fixed losses (12.5 % of the capacity, 4.6 % of the power) apply at every
-load; only the deposition follows the coil. A unit that cycles below its
-minimum capacity frosts at the evaporating temperature of the running floor
-machine, and one held at its capacity ceiling at that of the ceiling
-machine, whatever was asked. <code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code>
+load; only the deposition follows the coil. 0.5 kW has no operating point at
+any of the four temperatures, and the unit is off for it (#278,
+<a class="reference internal" href="../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>): the least the search finds the compressor to
+deliver at its speed floor, as the mean over its own frost (<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>),
+is 0.83, 0.79, 0.67 and 0.55 kW. A unit held at its capacity ceiling frosts
+at the evaporating temperature of the ceiling machine, whatever was asked. <code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code>
 reports that ceiling (<code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code>, with the frost-free one as
 <code class="docutils literal notranslate"><span class="pre">Q_max_frost_free</span> <span class="pre">[W]</span></code> and its coil as <code class="docutils literal notranslate"><span class="pre">T_frost_coil</span> <span class="pre">[°C]</span></code>): at 2 °C a
 mean of 6.05 kW from a frost-free 7.55 kW, the coil at −5.53 °C. What the
@@ -1466,9 +1396,9 @@ figures and 6 K differs by at most 0.04 in the COP multiplier; on the whole
 grid, −30 to 5 °C and 30 to 100 %, the largest difference from 3 K is 0.08
 (0 K at −18 °C and 60 %), where a band of zero switches the whole fixed loss
 on at the frost point.</p>
-<div class="table-wrapper colwidths-given docutils container" id="id6">
-<table class="docutils align-default" id="id6">
-<caption><span class="caption-text">COP multiplier at the rated load with a frost-point band of 0 / 3 / 6 K</span><a class="headerlink" href="#id6" title="Link to this table">¶</a></caption>
+<div class="table-wrapper colwidths-given docutils container" id="id5">
+<table class="docutils align-default" id="id5">
+<caption><span class="caption-text">COP multiplier at the rated load with a frost-point band of 0 / 3 / 6 K</span><a class="headerlink" href="#id5" title="Link to this table">¶</a></caption>
 <colgroup>
 <col style="width: 16.0%" />
 <col style="width: 21.0%" />
@@ -1530,9 +1460,9 @@ on at the frost point.</p>
 </tbody>
 </table>
 </div>
-<div class="table-wrapper colwidths-given docutils container" id="id7">
-<table class="docutils align-default" id="id7">
-<caption><span class="caption-text">Capacity multiplier at the rated load with a frost-point band of 0 / 3 / 6 K</span><a class="headerlink" href="#id7" title="Link to this table">¶</a></caption>
+<div class="table-wrapper colwidths-given docutils container" id="id6">
+<table class="docutils align-default" id="id6">
+<caption><span class="caption-text">Capacity multiplier at the rated load with a frost-point band of 0 / 3 / 6 K</span><a class="headerlink" href="#id6" title="Link to this table">¶</a></caption>
 <colgroup>
 <col style="width: 16.0%" />
 <col style="width: 21.0%" />
@@ -1594,7 +1524,7 @@ on at the frost point.</p>
 </tbody>
 </table>
 </div>
-<figure class="align-default" id="id8">
+<figure class="align-default" id="id7">
 <a class="reference internal image-reference" href="../_images/frost_band_sensitivity.svg"><img alt="COP and capacity multipliers of the frost adjustment against outdoor temperature at four humidities, for a frost-point band of 0, 3 and 6 K and without one" src="../_images/frost_band_sensitivity.svg" style="width: 100%;" />
 </a>
 <figcaption>
@@ -1602,7 +1532,7 @@ on at the frost point.</p>
 the fixed losses stay in air that deposits nothing, which is EnergyPlus’
 rule (the rest is the study’s frost model: the correlation’s coil and the
 transition between 2 and 5 °C); a band of zero switches them at the frost point; 3 K
-and 6 K spread that step over the band.</span><a class="headerlink" href="#id8" title="Link to this image">¶</a></p>
+and 6 K spread that step over the band.</span><a class="headerlink" href="#id7" title="Link to this image">¶</a></p>
 </figcaption>
 </figure>
 <p>Over a heating season the band matters less than these tables suggest: a
@@ -1624,9 +1554,9 @@ as one over liquid water (the meteorological convention) and converted to the
 model’s humidity over ice, and from the relative-humidity column as it is.
 Below −20 °C in Fairbanks 82 % of the hours are at 85 % or more under the
 first reading and 7 % under the second.</p>
-<div class="table-wrapper colwidths-given docutils container" id="id9">
-<table class="docutils align-default" id="id9">
-<caption><span class="caption-text">Electricity of a heating season against a band of 3 K (humidity read from the dew point / from the relative-humidity column)</span><a class="headerlink" href="#id9" title="Link to this table">¶</a></caption>
+<div class="table-wrapper colwidths-given docutils container" id="id8">
+<table class="docutils align-default" id="id8">
+<caption><span class="caption-text">Electricity of a heating season against a band of 3 K (humidity read from the dew point / from the relative-humidity column)</span><a class="headerlink" href="#id8" title="Link to this table">¶</a></caption>
 <colgroup>
 <col style="width: 28.0%" />
 <col style="width: 14.0%" />
@@ -1759,15 +1689,16 @@ heat that comes with the sensible cooling. In heating it carries less: the
 fan’s heat is part of what the room receives (3 977 W for 4 kW at 7/20 °C).
 The latent heat is not a request: a zone’s moisture balance takes
 <code class="docutils literal notranslate"><span class="pre">m_dot_iu_condensate</span> <span class="pre">[kg/s]</span></code> (or <code class="docutils literal notranslate"><span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code>) from the row.</p>
-<p><strong>Cycling and frost are matched in the mean.</strong> <code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code> is read
-as the row reports it. Below the smallest continuous duty the row is the mean
-over the cycling period, and the mean net sensible heat equals the request
-(300 W at 30/26 °C: a coil heat of 303.2 W in the mean, the unit running
-22 % of the time). The indoor fan is off whenever the compressor is: the
-cycling mean carries the fan’s power and its heat times the capacity ratio,
-like the coil heat, and nothing for a fan that keeps circulating air between
-the compressor’s runs. A zone model with a continuously running fan has to
-add that fan’s heat to the load itself. In heating with frost the row is the
+<p><strong>Below the range, and frost.</strong> <code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code> is read as the row
+reports it. A coil duty the speed floor delivers more than is the unit off;
+the search then tries the least floor delivery that trial’s search found
+(<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> of that trial), and where the net sensible heat there is
+already above the request, the answer is the off row, the whole request
+unmet (300 W at 30/26 °C on the default unit). A wet coil duty the fans’
+smallest airflows refuse is too small for the coil, and the search goes on
+upwards from it. The indoor fan is off
+with the compressor; a zone model with a continuously running fan has to add
+that fan’s heat to the load itself. In heating with frost the row is the
 mean over frosting and defrost, and that mean equals the request (3 kW at
 0 °C and 85 %: a coil heat of 2 982 W in the mean).</p>
 <p><strong>At the ceiling</strong> the row is the ceiling’s — the largest coil duty the unit
@@ -1786,20 +1717,13 @@ Under the ceiling the net sensible heat does not rise with the coil duty
 everywhere. Where condensation sets in, the next larger duty can take less
 sensible heat (2.5 kW unit, 46 °C outdoor, room 27 °C at 65 %: 1 079 W at a
 coil heat of 1 094 W, 1 059 W at 1 216 W; the one such condition of the
-444), and where a wet coil cycles on the pressure-ratio floor the running
-state changes with the request (the same unit, 20 °C outdoor, room 30 °C at
-50 %: 119.8 W at a coil heat of 135.5 W, 118.3 W at 158.2 W, rising again
-above 160 W). A request in such a stretch is met at one of the duties that
-have it; where the trials all fall short the search goes on towards larger
-duties. Where such a stretch ends the net sensible heat has a kink along the
-coil duty: in that room at 29.9 °C the running state of the cycling unit
-changes with the request below a coil heat of 205.2 W and not above it, and
-the room loses 0.22 W of sensible heat per W of coil heat below, 0.61 W
-above. A search that five solves have not ended takes its steps from the
+444). A request in such a stretch is met at one of the duties that have it;
+where the trials all fall short the search goes on towards larger duties.
+Where such a stretch ends the net sensible heat has a kink along the coil
+duty. A search that five solves have not ended takes its steps from the
 trials on each side of the request — the line through the two nearest
 trials of a side, which lies along the stretch the request is on — and that
-closes on a duty just beyond a kink: the request for 125.25 W there, 0.2 W
-of coil heat above the kink, is met in eight solves.</p>
+closes on a duty just beyond a kink.</p>
 <p><strong>How close.</strong> <code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code> equals the request to 1e-6 of it where
 the first three solves reach that, which they do on a row whose coil is dry
 (no <code class="docutils literal notranslate"><span class="pre">RH_room</span></code>, a coil above the room’s dew point, heating) of a unit whose
@@ -1823,10 +1747,7 @@ the total basis: 2.9 times on the dry-coil and heating rows, 5.0 times on the
 wet ones (their trials are at larger duties than the request), 1.8 times at
 the ceiling. A dynamic run
 solves each step as <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> does, in either basis, and a row does
-not depend on the steps before it — with the exception the total basis has: a
-dry request the compressor envelope refuses from below is cycled at a
-smallest continuous duty that a run searches once per condition, to 0.5 %
-(<a class="reference internal" href="#wet-indoor-coil-cooling">Wet indoor coil (cooling)</a>, <em>the two ends of the operating range</em>).</p>
+not depend on the steps before it.</p>
 <p><strong>What it does not do.</strong></p>
 <ul class="simple">
 <li><p><em>A request the model answers with the unit off stays off.</em> Where the coil
@@ -1858,9 +1779,9 @@ step is answered with the lower row and the difference — 0.05 W of 287 W
 there — as <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>, with <code class="docutils literal notranslate"><span class="pre">request_solves</span> <span class="pre">[-]</span></code> at twelve (3 of
 251 requests from 100 to 350 W at that condition; none of the 2 646
 above).</p></li>
-<li><p><em>Without the cycling model</em> (<code class="docutils literal notranslate"><span class="pre">Cd_cycling=None</span></code>) a request below the
-smallest continuous duty is over-delivered, as on the total basis, with
-nothing unmet.</p></li>
+<li><p><em>A request below the unit’s range is not run.</em> Where even the smallest
+continuous duty gives more net sensible heat than the request, the row is
+the off row with the whole request unmet, as on the total basis.</p></li>
 </ul>
 </section>
 <section id="cop-boundary">
@@ -2008,7 +1929,7 @@ the total-basis solves the search of the request took.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.air_source_heat_pump.</span></span><span class="sig-name descname"><span class="pre">AirSourceHeatPump</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'R32'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_cmp_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_superheat</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_subcool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_ou_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_iu_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.65</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.65</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A_cross_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A_cross_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_a_room</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">27.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_hx_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">11.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_approach_bounds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(1.0,</span> <span class="pre">30.0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vsd_coeffs_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vsd_coeffs_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_disp_cmp</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_cond_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_evap_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_cond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_evap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_cond_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_evap_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_ou_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_ou_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_iu_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_iu_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">compressor_scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_ref_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rated_condition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_ou_evap_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Cd_cycling</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.25</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">defrost</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_dis_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_suction_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_cond_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">indoor_unit_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'wall_mounted'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outdoor_wet_coil</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/air_source_heat_pump.html#AirSourceHeatPump"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.air_source_heat_pump.</span></span><span class="sig-name descname"><span class="pre">AirSourceHeatPump</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'R32'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_cmp_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_superheat</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_subcool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_ou_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_iu_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.65</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.65</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A_cross_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A_cross_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_a_room</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">27.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_hx_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">11.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_approach_bounds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(1.0,</span> <span class="pre">30.0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vsd_coeffs_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vsd_coeffs_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_disp_cmp</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_cond_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_evap_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_cond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_evap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_cond_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_evap_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_ou_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_ou_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_iu_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_iu_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">compressor_scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_ref_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rated_condition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_ou_evap_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">defrost</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_dis_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_suction_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_cond_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">indoor_unit_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'wall_mounted'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outdoor_wet_coil</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/air_source_heat_pump.html#AirSourceHeatPump"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.reference_state.ReferenceStateMixin" title="tmhp.reference_state.ReferenceStateMixin"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReferenceStateMixin</span></code></a>, <a class="reference internal" href="../api/support/visualization.html#tmhp.compressor_plots.CompressorMapPlotMixin" title="tmhp.compressor_plots.CompressorMapPlotMixin"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapPlotMixin</span></code></a></p>
 <p>Air source heat pump with indoor-unit air heat exchange.</p>
 <p>The refrigerant cycle is resolved via CoolProp with
@@ -2023,18 +1944,19 @@ airflow), or at the largest duty the envelope admits (<a class="reference intern
 Such an hour is reported with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>, a
 <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> below the request and <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> naming the
 limit; the difference is unmet load (<code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>), not a solver failure.</p>
-<p>When the request is below what the unit delivers at its minimum compressor
-speed, the compressor cycles on and off. Such an hour is reported with
-<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code> as the mean over the cycling period: the
-delivered heat equals the request, the electrical input carries the EN
-14825 degradation (<code class="docutils literal notranslate"><span class="pre">Cd_cycling</span></code>), and <code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code> is the
-share of the time the compressor runs (<a class="reference internal" href="../api/support/simulation.html#module-tmhp.cycling" title="tmhp.cycling"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.cycling</span></code></a>). The same
-holds where the envelope ends continuous operation above the minimum
-speed: at a large lift the overall efficiency falls towards low
-speed, the discharge runs above its limit there
-(<code class="docutils literal notranslate"><span class="pre">discharge_temp_above_max</span></code>), and a request below the smallest duty that
-stays inside is met by cycling at that duty (<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>), not answered
-with the unit switched off.</p>
+<p>Each request is searched for an operating point that delivers it
+exactly: the compressor at or above its minimum speed, the fans inside
+their airflow range, the cycle inside the compressor envelope. There is
+no minimum output set beforehand. Where no such point exists the unit
+does not run for the request: the hour is the off state, the whole
+request unmet (<code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>), with <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> naming why.
+<code class="docutils literal notranslate"><span class="pre">&quot;compressor_min_speed&quot;</span></code> (with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code>) is the
+request below what the compressor delivers at its minimum speed at every
+operating point the search tried; <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> is then the least of
+those deliveries, a diagnostic (<a class="reference internal" href="../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>). At a large
+lift the overall efficiency falls towards low speed and the discharge
+can run above its limit there: a small request refused that way is off
+with <code class="docutils literal notranslate"><span class="pre">&quot;discharge_temp_above_max&quot;</span></code>.</p>
 <p>The indoor coil is dry unless the room humidity is given. With
 <code class="docutils literal notranslate"><span class="pre">RH_room</span></code> (<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>, <code class="docutils literal notranslate"><span class="pre">max_capacity</span></code>; <code class="docutils literal notranslate"><span class="pre">RH_room_schedule</span></code> in
 <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>) a cooling coil whose surface – taken at the
@@ -2117,7 +2039,6 @@ many total-basis solves its search took (<code class="docutils literal notransla
 <li><p><strong>dV_iu_fan_a_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>E_ou_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>E_iu_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>Cd_cycling</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../api/support/simulation.html#tmhp.cycling.CyclingDegradation" title="tmhp.cycling.CyclingDegradation"><code class="xref py py-class docutils literal notranslate"><span class="pre">CyclingDegradation</span></code></a> | <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>defrost</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../api/support/simulation.html#tmhp.defrost.DefrostModel" title="tmhp.defrost.DefrostModel"><code class="xref py py-class docutils literal notranslate"><span class="pre">DefrostModel</span></code></a> | <code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>T_dis_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'auto'</span></code>], <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>]</span>)</p></li>
 <li><p><strong>x_suction_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'auto'</span></code>], <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>]</span>)</p></li>
@@ -2129,7 +2050,7 @@ many total-basis solves its search took (<code class="docutils literal notransla
 </dl>
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'R32'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_cmp_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_superheat</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_subcool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_ou_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_iu_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.65</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.65</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A_cross_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A_cross_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_a_room</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">27.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_hx_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">11.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_approach_bounds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(1.0,</span> <span class="pre">30.0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vsd_coeffs_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vsd_coeffs_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_disp_cmp</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_cond_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_evap_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_cond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_evap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_cond_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_evap_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_ou_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_ou_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_iu_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_iu_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">compressor_scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_ref_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rated_condition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_ou_evap_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Cd_cycling</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.25</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">defrost</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_dis_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_suction_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_cond_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">indoor_unit_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'wall_mounted'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outdoor_wet_coil</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/air_source_heat_pump.html#AirSourceHeatPump.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.__init__" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'R32'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_cmp_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_superheat</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_subcool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_ou_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_iu_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.65</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.65</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A_cross_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A_cross_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_a_room</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">27.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_hx_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">11.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_approach_bounds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(1.0,</span> <span class="pre">30.0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vsd_coeffs_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vsd_coeffs_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_disp_cmp</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_cond_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_evap_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_cond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_evap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_cond_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_evap_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_ou_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_ou_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_iu_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_iu_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">compressor_scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_ref_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rated_condition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_ou_evap_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">defrost</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_dis_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_suction_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_cond_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">indoor_unit_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'wall_mounted'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outdoor_wet_coil</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/air_source_heat_pump.html#AirSourceHeatPump.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.__init__" title="Link to this definition">¶</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -2185,7 +2106,6 @@ many total-basis solves its search took (<code class="docutils literal notransla
 <li><p><strong>dV_iu_fan_a_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>E_ou_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>E_iu_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>Cd_cycling</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../api/support/simulation.html#tmhp.cycling.CyclingDegradation" title="tmhp.cycling.CyclingDegradation"><code class="xref py py-class docutils literal notranslate"><span class="pre">CyclingDegradation</span></code></a> | <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>defrost</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../api/support/simulation.html#tmhp.defrost.DefrostModel" title="tmhp.defrost.DefrostModel"><code class="xref py py-class docutils literal notranslate"><span class="pre">DefrostModel</span></code></a> | <code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
 <li><p><strong>T_dis_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'auto'</span></code>], <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>]</span>)</p></li>
 <li><p><strong>x_suction_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'auto'</span></code>], <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>]</span>)</p></li>
@@ -2338,17 +2258,6 @@ replaces it with <code class="docutils literal notranslate"><span class="pre">de
 <dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.T_a_room">
 <span class="sig-name descname"><span class="pre">T_a_room</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.T_a_room" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.cycling">
-<span class="sig-name descname"><span class="pre">cycling</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../api/support/simulation.html#tmhp.cycling.CyclingDegradation" title="tmhp.cycling.CyclingDegradation"><span class="pre">CyclingDegradation</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.cycling" title="Link to this definition">¶</a></dt>
-<dd><p>continuous at minimum speed).</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>EN 14825 cycling degradation (None</p>
-</dd>
-</dl>
-</dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.defrost">
@@ -2578,18 +2487,16 @@ reasons — <code class="docutils literal notranslate"><span class="pre">E_cmp</
 in that case. Treat <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">!=</span> <span class="pre">&quot;none&quot;</span></code> as “do not
 trust the numbers”.</p>
 <p>Part load is reported on every row: <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code> (signed,
-as asked), <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> (request not delivered, &gt;= 0),
-<code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_ratio</span> <span class="pre">[-]</span></code>,
-<code class="docutils literal notranslate"><span class="pre">part_load_factor</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> and
-<code class="docutils literal notranslate"><span class="pre">E_cycling_loss</span> <span class="pre">[W]</span></code>. A request below the minimum continuous
-capacity (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code>) is the mean over an
-on/off cycling period: <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> equals the request,
-heat and flow rates are the running values times
-<code class="docutils literal notranslate"><span class="pre">capacity_ratio</span> <span class="pre">[-]</span></code> (the indoor fan’s power with them),
-compressor and outdoor-fan power the running values times
-<code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code>, and the COP keys carry the EN 14825
-degradation; temperatures, pressures and speed are those of
-the running machine (<a class="reference internal" href="../api/support/simulation.html#module-tmhp.cycling" title="tmhp.cycling"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.cycling</span></code></a>). A request above
+as asked), <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> (request not delivered, &gt;= 0) and
+<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>. A request with no operating point that delivers
+it is the off state (<code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code> false, no heat, no power, NaN
+COP) with <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> equal to the request’s magnitude and
+the reason in <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>. Where the compressor at its
+minimum speed delivers more than the request at every point the
+search tried, that is <code class="docutils literal notranslate"><span class="pre">&quot;compressor_min_speed&quot;</span></code> with
+<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code> and the least of those deliveries
+in <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>, a diagnostic (<a class="reference internal" href="../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>);
+<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> is NaN on every other row. A request above
 the ceiling (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>) adds <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code>
 and <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code>,
 <code class="docutils literal notranslate"><span class="pre">&quot;discharge_temperature&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;condensing_temperature&quot;</span></code>,
@@ -2637,12 +2544,13 @@ asked (measured on default units: 0.006 %). A request the
 search delivers is an ordinary row at any distance from the
 ceiling. In mild weather, on the pressure-ratio floor,
 the fans’ smallest airflows leave no continuous operation below
-some duty; a smaller request is met by cycling at that duty
-(<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>). Where the
+some duty; a smaller request is answered with the unit off
+(<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code>, that duty in
+<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>). Where the
 search above the request finds no such duty, the state the unit
 runs flat out at is taken – the one the ceiling search of
-<a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code></a> starts with – which the request is met by
-cycling at when it lies above the request and where the unit
+<a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code></a> starts with – which is the bottom of the
+range when it lies above the request and where the unit
 runs when it lies under it; and where no duty is
 found to run the row is off with
 <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;hx_not_converged&quot;</span></code> (a fan held at one flow
@@ -2700,13 +2608,13 @@ steps from the trials of each side, which is what closes on a duty
 just beyond a kink of the net sensible heat
 (<code class="xref py py-meth docutils literal notranslate"><span class="pre">_solve_room_sensible()</span></code>). <code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code> is read
 from the row as it is
-reported, so a request the unit meets by cycling, and a heating
-request with frost on the outdoor coil, are matched in their means.
-While the compressor is off the indoor fan is off with it: a cycling
-row carries the running coil heat, the fan’s power and so the net
-sensible heat all times <code class="docutils literal notranslate"><span class="pre">capacity_ratio</span> <span class="pre">[-]</span></code> (<a class="reference internal" href="../api/support/simulation.html#module-tmhp.cycling" title="tmhp.cycling"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.cycling</span></code></a>),
-and nothing for a fan that circulates air between the compressor’s
-runs.</p>
+reported, so a heating request with frost on the outdoor coil is
+matched in its mean. A coil duty the compressor at its minimum speed
+delivers more than (the unit off, <code class="docutils literal notranslate"><span class="pre">&quot;compressor_min_speed&quot;</span></code>) does not
+stop the search: it tries next the least floor delivery that trial’s
+search found (<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> of the trial, a step of the search):
+where the net sensible heat there is above the request, the answer
+is the off row with the whole request unmet.</p>
 <p>The match is to 1e-6 of the request where the first three solves
 reach it, which they do on a row whose coil is dry (no <code class="docutils literal notranslate"><span class="pre">RH_room</span></code>,
 a coil above the room’s dew point, heating) of a unit whose fans
@@ -2744,10 +2652,10 @@ trial that comes closest to the request from below, the off row
 (nothing delivered) among them. Where the off row is the first
 trial it is the answer, with the whole request unmet; after a
 trial that delivered some net sensible heat, that trial is;</p></li>
-<li><p>a row that delivers more than the request where no duty tried
-delivers less (a unit without the cycling model, below its
-smallest continuous duty), with nothing unmet, as on the coil
-basis;</p></li>
+<li><p>the off row of a coil duty without an operating point
+(<code class="docutils literal notranslate"><span class="pre">&quot;compressor_min_speed&quot;</span></code>), where the duty of that trial’s
+<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> delivers more net sensible heat than the request:
+the whole request is unmet, as on the coil basis;</p></li>
 <li><p>after <code class="xref py py-attr docutils literal notranslate"><span class="pre">_ROOM_SENSIBLE_MAX_SOLVES</span></code> solves, the row that comes
 closest to the request from below, with what is missing in
 <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>. A unit with its outdoor fan held at one flow can
@@ -2885,7 +2793,7 @@ changed.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 15, 2026
+  Last updated Dec 16, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

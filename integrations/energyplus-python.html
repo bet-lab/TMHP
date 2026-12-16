@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP’s current EnergyPlus adapter exposes AirSourceHeatPumpBoiler as a PlantComponent:UserDefined surrogate. EnergyPlus still owns the plant loop, timestep, load dispatch, and storage-tank objects;..." />
 
-    <meta property="article:modified_time" content="2026-11-30T04:04:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-16T05:22:52+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -494,21 +494,18 @@ power always belong to the same operating state:</p>
 <p><code class="docutils literal notranslate"><span class="pre">Q_cycle</span></code> and <code class="docutils literal notranslate"><span class="pre">E_tot</span></code> are the heat and electricity of the solved, continuously
 running cycle; <code class="docutils literal notranslate"><span class="pre">q_loop</span> <span class="pre">/</span> <span class="pre">Q_cycle</span></code> is the share of the timestep it runs.</p>
 <ul class="simple">
-<li><p><strong>Minimum-speed clamp.</strong> A variable-speed machine cannot deliver less than its
-minimum-speed capacity. At a small part load the solved cycle can deliver several
-times the request (e.g. 6.8 kW for 1.5 kW). EnergyPlus documents
-<code class="docutils literal notranslate"><span class="pre">Load</span> <span class="pre">Request</span> <span class="pre">for</span> <span class="pre">Plant</span> <span class="pre">Connection</span> <span class="pre">N</span></code> as the desired operating capacity of a
-connection that meets the loop load, and the loop outlet temperature fixes the heat
-the loop receives, so delivering <code class="docutils literal notranslate"><span class="pre">Q_cycle</span></code> would overheat the loop and its
-storage tank. The plugin therefore treats the clamp as on/off cycling: the
-time-averaged heat equals the request and the electricity is scaled by the same
-duty fraction. <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> now reports such a point as that cycling mean
-itself (<a class="reference internal" href="../models/gshpb.html#boiler-steady-cycling"><span class="std std-ref">Steady state below the minimum capacity</span></a>): the heat of the row is the request and
-its electrical input carries the EN 14825 degradation for a unit delivering to
-water (<code class="docutils literal notranslate"><span class="pre">Cc</span> <span class="pre">=</span> <span class="pre">0.9</span></code> unless the model is built with another <code class="docutils literal notranslate"><span class="pre">Cd_cycling</span></code>), so
-the plugin’s own scaling leaves the row as it is and the metered electricity
-includes that degradation. A model built with <code class="docutils literal notranslate"><span class="pre">Cd_cycling=None</span></code> returns the
-continuous point and is scaled by the plugin as before, without a penalty.</p></li>
+<li><p><strong>A request without an operating point.</strong> Each load request is searched for
+an operating point that delivers it; there is no minimum output set
+beforehand. A request none delivers – the compressor at its minimum speed
+delivers more – is not run: <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> returns the off row
+(<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code>;
+<a class="reference internal" href="../models/gshpb.html#boiler-steady-min-capacity"><span class="std std-ref">Steady state: a request without an operating point</span></a>), and the plugin hands the loop no heat and
+meters no electricity for that call. EnergyPlus’s own controls – the
+storage tank’s thermostat – keep asking; once a request has an operating
+point the machine runs at it continuously. No on/off averaging is done in the plugin
+or in the model, so the host’s thermostat is the only on/off control (#269:
+the default cycling mean used to meter an on/off loss on every small request
+of a tank held at its set point, on top of the host’s own switching).</p></li>
 <li><p><strong>Outlet limit.</strong> Heat that would push the outlet above <code class="docutils literal notranslate"><span class="pre">TOUT_MAX</span></code> is not
 delivered, and the electricity that would have produced it is not metered.</p></li>
 </ul>
@@ -539,7 +536,7 @@ prevents EnergyPlus tank state and FMU tank state from being mixed.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Nov 30, 2026
+  Last updated Dec 16, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

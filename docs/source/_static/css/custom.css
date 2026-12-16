@@ -531,6 +531,18 @@ pre.literal-block {
     .yue .table-wrapper th, .yue .table-wrapper td { padding: .5rem .55rem; }
 }
 
+/* Keep the seven state rows aligned when a phone or zoom narrows the page. */
+.yue .cycle-state-output div.highlight > pre {
+    white-space: pre;
+    overflow-x: auto;
+}
+@media (max-width: 359px) {
+    .yue .cycle-state-output div.highlight > pre {
+        padding-inline: .32rem;
+        letter-spacing: -.035em;
+    }
+}
+
 :not(pre) > code.literal {
     padding: 0.1em 0.35em;
     border-radius: 3px;

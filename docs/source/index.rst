@@ -4,8 +4,9 @@ Thermodynamic Models for Heat Pumps
 
 .. rst-class:: intro
 
-   TMHP is a Python library for simulating heat pumps. Solve the refrigerant
-   cycle at one operating point or follow changes in weather and demand over time.
+   TMHP solves heat pump cycles in Python. Inspect temperature, pressure,
+   enthalpy and entropy at seven refrigerant states. Tune a boiler and
+   reuse the model in EnergyPlus or an FMI simulation.
 
 .. container:: start-links
 
@@ -16,8 +17,9 @@ Thermodynamic Models for Heat Pumps
 Heating water with outdoor air
 ==============================
 
-How much power does an R32 heat pump need to deliver 8 kW of heat
-with 5 °C air and a 55 °C tank?
+With 5 °C outdoor air and a 55 °C tank, an air-source heat pump boiler
+delivers 8 kW of heat. R32 enters the compressor at **4.50 °C** and
+leaves at **125.24 °C**.
 
 .. raw:: html
 
@@ -34,15 +36,21 @@ with 5 °C air and a 55 °C tank?
 .. rst-class:: point-note
 
    **Why the warning?** R32 shifts the default thermostat range to about 53–58 °C.
-   The 55 °C point runs as requested. :doc:`Read the output <getting-started/quickstart>`.
+   The 55 °C point runs as requested. :ref:`See all seven states <first-cycle-states>`.
 
 Explore the library
 ===================
 
 .. container:: next-steps
 
-   :doc:`Plot the cycle <tutorials/visualize-the-cycle>` on a pressure–enthalpy chart
-   and trace the :doc:`four stages <concepts/cycle-architecture>` of heat transfer.
+   :ref:`Tune the tank heat exchanger <first-cycle-tuning>` with
+   ``UA_tank_hx=3_000`` and compare discharge temperatures at the same load.
+
+   Use this boiler in an :doc:`EnergyPlus plant loop <integrations/energyplus-python>`
+   or :doc:`export an FMU <integrations/fmu>` for FMI co-simulation with a dynamic tank.
+
+   :doc:`Explore a 14 kW cycle <tutorials/visualize-the-cycle>` on a pressure–enthalpy
+   chart and trace the :doc:`four stages <concepts/cycle-architecture>` of heat transfer.
 
    :doc:`Simulate a day <getting-started/first-dynamic-simulation>` with a hot-water schedule
    or :doc:`compare refrigerants <tutorials/swap-refrigerant>` at a fixed load.
@@ -50,8 +58,7 @@ Explore the library
    :doc:`Check the validation results <validation/index>` against manufacturer
    catalogues for air-to-water and air-to-air units.
 
-   :doc:`Connect to EnergyPlus or export an FMU <integrations/index>`, look up
-   :doc:`result keys <concepts/result-keys>` or browse the :doc:`Python API <api/index>`.
+   Look up :doc:`result keys <concepts/result-keys>` or browse the :doc:`Python API <api/index>`.
 
 .. rst-class:: point-note
 

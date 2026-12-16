@@ -147,7 +147,7 @@ def test_each_row_is_the_direct_steady_call_with_its_inputs(tables, family):
         assert row["runs"] == (bool(direct["hp_is_on"]) and reason == "none")
         assert _same(row["Q_request [W]"], float(direct["Q_request [W]"]))
         assert _same(row["Q_delivered [W]"], float(direct[delivered_key]))
-        for key in ("Q_max [W]", "Q_min [W]", "runtime_fraction [-]", "cop_sys [-]"):
+        for key in ("Q_max [W]", "Q_min [W]", "cop_sys [-]"):
             assert _same(row[key], float(direct.get(key, math.nan))), (row["condition"], key)
         for key in ("capacity_clamped", "capacity_binding", "failure_detail"):
             assert row[key] == _label(direct.get(key)), (row["condition"], key)
@@ -217,7 +217,7 @@ def test_part_load_and_own_conditions():
     for _, row in table.iterrows():
         direct = _direct(model, row)
         assert _same(row["cop_sys [-]"], float(direct["cop_sys [-]"]))
-        assert _same(row["runtime_fraction [-]"], float(direct["runtime_fraction [-]"]))
+        assert _same(row["Q_min [W]"], float(direct["Q_min [W]"]))
 
 
 # ---------------------------------------------------------------------------

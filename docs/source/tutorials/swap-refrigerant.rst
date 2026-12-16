@@ -26,8 +26,8 @@ and its limits.
 Sweep
 =====
 
-Keep the model defaults for cycling, the wet outdoor coil, frost and
-defrost. At this outdoor temperature the defrost fraction is positive for
+Keep the model defaults for the wet outdoor coil, frost and defrost.
+At this outdoor temperature the defrost fraction is positive for
 all four fluids. A constructor warning for R32 or R410A concerns the
 upper tank set point during dynamic operation. The steady calculation
 below fixes the tank temperature at 55 °C.

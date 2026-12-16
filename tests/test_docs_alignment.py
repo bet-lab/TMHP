@@ -15,6 +15,8 @@ from tmhp import (
     GroundSourceHeatPumpBoiler,
     WaterSourceHeatPumpBoiler,
 )
+from tmhp.min_capacity import BELOW_MIN_CAPACITY, MIN_CAPACITY_KEY
+from tmhp.operating_limits import LIMITS
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -152,9 +154,27 @@ def test_result_key_dictionary_names_the_keys_callers_branch_on() -> None:
         "runtime_fraction [-]",
         "Q_request [W]",
         "Q_unmet [W]",
+        "Q_min [W]",
         "Q_dhw_request [W]",
         "Q_dhw_unmet [W]",
-        "E_cycling_loss [W]",
         "failure_detail",
     ):
         assert key in documented, key
+
+
+def test_reason_lookup_covers_each_limit_once_and_reports_the_speed_floor() -> None:
+    """The shared minimum-speed result must not be hidden by a ground-only definition."""
+    tables = _read("docs/source/concepts/failure-reason-semantics.rst").split(".. list-table::")[1:]
+    reasons: dict[str, list[str]] = {}
+    for table in tables:
+        header, *rows = table.split("    * - ")
+        if ":class: reason-index" not in header:
+            continue
+        for row in rows[1:]:
+            value, *fields = row.split("\n\n")[0].split("\n      - ")
+            reason = value.strip("`")
+            assert reason not in reasons, reason
+            reasons[reason] = fields
+    assert reasons.keys() == {"none"} | {limit.reason for limit in LIMITS if limit.reason}
+    _, result = reasons[BELOW_MIN_CAPACITY]
+    assert MIN_CAPACITY_KEY in result

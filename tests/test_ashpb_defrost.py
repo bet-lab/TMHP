@@ -48,7 +48,6 @@ FROST_FREE_STEADY = {
     (0.0, 45.0, 8000.0): (7999.999999999999, 2440.815880233905, 82.64413043763346, 2523.4600106715384, 3.1702503571162413, 0.04353171734968315, -5.11630183110924),
     (-7.0, 45.0, 8000.0): (8000.000000000001, 2881.732812855846, 84.17366547266863, 2965.906478328515, 2.6973203836516557, 0.04199681421603637, -11.707324080336889),
     (2.0, 35.0, 15000.0): (14999.999999999996, 3872.0639880533736, 224.6089499994878, 4096.672938052861, 3.661507820326379, 0.07699232641150378, -5.720337660629127),
-    (2.0, 35.0, 1500.0): (1500.0, 358.7867665314806, 14.572075830954367, 373.358842362435, 4.017582630449361, 0.0080865793223779, -0.6249716792607956),
     (-15.0, 55.0, 15000.0): (7968.75, 3923.412659068616, 214.60271159720398, 4138.01537066582, 1.925742000981935, 0.04125540443312344, -18.002166748046875),
 }  # fmt: skip
 STEADY_KEYS = (
@@ -335,66 +334,57 @@ def test_envelope_ceiling_under_frost_reports_the_mean_it_delivers(frosting, fro
     assert result["Q_ref_tank [W]"] < 0.9 * limited["Q_ref_tank [W]"]
 
 
-def test_cycling_unit_defrosts_only_while_it_runs():
-    """Below the minimum capacity: the request is met, and the defrost loss follows the run time.
+def test_frosted_request_below_the_floor_is_off_and_the_floor_is_the_frosted_mean():
+    """Below the bottom of the range the unit does not run; the bottom is the floor candidate's frosted mean.
 
-    A unit with a high speed floor (it runs at 47 % of its nameplate at 2 degC), so that the
-    machine that cycles has a coil cold enough to collect frost.
+    A unit with a high speed floor (45 rev/s). Each candidate of the search frosts at its own
+    evaporating temperature (#280), so the least floor delivery the search finds (``Q_min [W]``) is
+    already the mean over frosting and defrost: the request's basis.
     """
     T0 = 2.0
     boiler = _build(rps_min=45.0)
-    model = boiler.defrost
     result = boiler.analyze_steady(T_tank_w=35.0, T0=T0, Q_ref_tank=1500.0)
-    assert result["failure_reason"] == "none" and result["capacity_clamped"] == "min"
-    assert result["Q_ref_tank [W]"] == pytest.approx(1500.0, rel=1e-9)
-    # The coil is at the evaporating temperature of the machine that runs.
-    frost = _frost_of(result, T0, model=model)
-    assert frost.active and frost.humidity_ratio_difference > 1e-4
-    assert result["defrost_fraction [-]"] == pytest.approx(frost.defrost_fraction, rel=1e-12)
-    continuous = DefrostModel.defrost_load(frost, T0, boiler.hp_capacity)
-    runtime = result["runtime_fraction [-]"]
-    assert 0.0 < runtime < 1.0
-    assert runtime == pytest.approx(result["Q_ref_tank_frost_free [W]"] / result["Q_min [W]"], rel=1e-9)
-    assert result["Q_defrost [W]"] == pytest.approx(runtime * continuous, rel=1e-6)
-    assert result["Q_ref_tank [W]"] == pytest.approx(
-        result["frost_capacity_factor [-]"] * result["Q_ref_tank_frost_free [W]"] - result["Q_defrost [W]"], rel=1e-9
-    )
-    # A vanishing request pays a vanishing defrost loss, not the continuous one.
+    assert result["failure_reason"] == "compressor_min_speed" and result["capacity_clamped"] == "min"
+    assert result["Q_ref_tank [W]"] == 0.0 and result["E_tot [W]"] == 0.0
+    assert result["Q_defrost [W]"] == 0.0 and result["defrost_fraction [-]"] == 0.0
+    # Under the frost-free bottom of the range: the frost and its defrosts take their share.
+    frost_free = _build(rps_min=45.0, defrost=False).analyze_steady(T_tank_w=35.0, T0=T0, Q_ref_tank=1500.0)
+    assert frost_free["failure_reason"] == "compressor_min_speed"
+    assert 1500.0 < result["Q_min [W]"] < 0.9 * frost_free["Q_min [W]"]
+    # A vanishing request is off as well: no defrost loss is paid for nothing.
     small = boiler.analyze_steady(T_tank_w=35.0, T0=T0, Q_ref_tank=15.0)
-    assert small["Q_ref_tank [W]"] == pytest.approx(15.0, rel=1e-9)
-    assert small["Q_defrost [W]"] < 0.02 * continuous
+    assert small["failure_reason"] == "compressor_min_speed" and small["Q_defrost [W]"] == 0.0
+    assert small["Q_min [W]"] == pytest.approx(result["Q_min [W]"], rel=1e-9)
+    # The bottom of the range runs, frosted at its own evaporating temperature: its mean is what was asked.
+    floor = boiler.analyze_steady(T_tank_w=35.0, T0=T0, Q_ref_tank=1.001 * result["Q_min [W]"])
+    assert floor["failure_reason"] == "none" and floor["cmp_rpm [rpm]"] / 60.0 == pytest.approx(45.0, rel=1e-6)
+    # Met to the floor's search tolerance (tmhp._opt_utils.FLOOR_MATCH_RTOL).
+    assert floor["Q_ref_tank [W]"] == pytest.approx(1.001 * result["Q_min [W]"], rel=2e-4)
+    frost = _frost_of(floor, T0)
+    assert frost.active and floor["frost_capacity_factor [-]"] == pytest.approx(frost.capacity_multiplier, rel=1e-12)
+    assert floor["Q_ref_tank [W]"] == pytest.approx(
+        floor["frost_capacity_factor [-]"] * floor["Q_ref_tank_frost_free [W]"] - floor["Q_defrost [W]"], rel=1e-9
+    )
 
 
-def test_floor_machine_frosts_at_its_own_evaporating_temperature(frosting, frost_free):
-    """The default unit cycles at 18 % of its nameplate at A2/W35: its coil is 2.5 K below the air.
+def test_bottom_of_the_range_frosts_at_its_own_evaporating_temperature(frosting, frost_free):
+    """The default unit at A2/W35: 1.5 kW is below the bottom of the range with and without frost.
 
-    The air's frost point (-0.5 degC) is about that coil's temperature, so it
-    collects next to no frost: the defrost time is a fraction of a percent, and
-    the fixed losses of a frosted coil remain (EnergyPlus applies them whatever
-    the deposit). With a frost-point band such a coil is barely corrected.
+    The least floor delivery the search finds turns the outdoor fan down, so its coil is well below
+    the frost point of the air (-0.5 degC) and frosts: the frosted bottom of the range is lower than
+    the frost-free one. Just above it the unit runs on its speed floor, the coil at its own
+    evaporating temperature.
     """
     point = {"T_tank_w": 35.0, "T0": 2.0, "Q_ref_tank": 1500.0}
     result, reference = frosting.analyze_steady(**point), frost_free.analyze_steady(**point)
-    assert result["capacity_clamped"] == "min" and result["T_ref_evap_sat [°C]"] > -1.0
-    frost = _frost_of(result, 2.0)
-    assert frost.humidity_ratio_difference < 1e-4 and result["defrost_fraction [-]"] < 1e-2
-    assert result["frost_capacity_factor [-]"] == pytest.approx(0.875, abs=1e-2)
-    banded = _build(defrost=DefrostModel(frost_point_band_K=3.0)).analyze_steady(**point)
-    assert banded["frost_capacity_factor [-]"] > 0.99
-    assert banded["cop_sys [-]"] == pytest.approx(reference["cop_sys [-]"], rel=1e-2)
-    # The correlation's unit runs flat out: a coil at -7 degC, and much more frost.
-    correlation = _build(defrost=DefrostModel(coil_temperature="correlation")).analyze_steady(**point)
-    assert correlation["defrost_fraction [-]"] > 40 * result["defrost_fraction [-]"]
-
-
-def test_continuous_floor_row_under_frost_over_delivers_the_mean():
-    model = _build(Cd_cycling=None)
-    result = model.analyze_steady(T_tank_w=35.0, T0=2.0, Q_ref_tank=1500.0)
-    assert result["capacity_clamped"] == "min" and result["runtime_fraction [-]"] == 1.0
-    assert result["Q_ref_tank [W]"] > 1500.0
-    assert result["Q_ref_tank [W]"] == pytest.approx(
-        result["frost_capacity_factor [-]"] * result["Q_ref_tank_frost_free [W]"] - result["Q_defrost [W]"], rel=1e-12
-    )
+    assert result["failure_reason"] == reference["failure_reason"] == "compressor_min_speed"
+    assert result["defrost_fraction [-]"] == 0.0 and result["frost_capacity_factor [-]"] == 1.0
+    assert 1500.0 < result["Q_min [W]"] < 0.9 * reference["Q_min [W]"]
+    above = frosting.analyze_steady(**{**point, "Q_ref_tank": 1.01 * result["Q_min [W]"]})
+    assert above["failure_reason"] == "none" and above["cmp_rpm [rpm]"] / 60.0 == pytest.approx(frosting.rps_min)
+    assert above["T_ref_evap_sat [°C]"] < -1.0 and above["defrost_fraction [-]"] > 1e-2
+    frost = _frost_of(above, 2.0)
+    assert above["frost_capacity_factor [-]"] == pytest.approx(frost.capacity_multiplier, rel=1e-12)
 
 
 def test_rows_that_do_not_run_carry_neutral_frost_keys(frosting):
@@ -502,20 +492,23 @@ def test_warm_day_is_untouched_by_the_default(frosting, frost_free):
 
 
 def test_every_steady_row_has_the_same_keys_with_and_without_frost(frosting):
-    """Running, frosting, cycling, capacity-limited, off and refused rows: one key set."""
+    """Running, frosting, speed-floor, capacity-limited, off, below-the-floor and refused rows: one key set."""
     rows = {
         "frost-free": frosting.analyze_steady(T_tank_w=45.0, T0=7.0, Q_ref_tank=8000.0),
         "frosting": frosting.analyze_steady(T_tank_w=45.0, T0=0.0, Q_ref_tank=8000.0),
-        "cycling": frosting.analyze_steady(T_tank_w=35.0, T0=2.0, Q_ref_tank=1500.0),
+        "speed floor": frosting.analyze_steady(T_tank_w=35.0, T0=2.0, Q_ref_tank=2900.0),
+        # No operating point (#278): off, with the outdoor air the request was asked under.
+        "below the floor": frosting.analyze_steady(T_tank_w=35.0, T0=2.0, Q_ref_tank=1500.0),
         "speed ceiling": frosting.analyze_steady(T_tank_w=35.0, T0=0.0, Q_ref_tank=15000.0),
         "reduced": frosting.analyze_steady(T_tank_w=55.0, T0=-15.0, Q_ref_tank=15000.0),
         "off": frosting.analyze_steady(T_tank_w=45.0, T0=0.0, Q_ref_tank=0.0),
-        # No duty runs against an 80 degC tank at -7 degC. (A small request at 55 degC, refused
-        # for the discharge temperature at low speed, is met by cycling at a larger duty; at 75 degC
-        # the speed floor still runs once the frost makes the request a larger frost-free duty.)
+        # No duty runs against an 80 degC tank at -7 degC.
         "refused": frosting.analyze_steady(T_tank_w=80.0, T0=-7.0, Q_ref_tank=1500.0),
     }
     assert rows["refused"]["hp_is_on"] is False and rows["refused"]["failure_reason"] != "none"
+    assert rows["speed floor"]["failure_reason"] == "none" and rows["speed floor"]["defrost_fraction [-]"] > 0.0
+    assert rows["below the floor"]["failure_reason"] == "compressor_min_speed"
+    assert rows["below the floor"]["RH_out [-]"] == 0.84
     keys = set(rows["frost-free"])
     for name, row in rows.items():
         assert set(row) == keys, (name, set(row) ^ keys)

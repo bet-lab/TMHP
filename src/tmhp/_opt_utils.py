@@ -24,8 +24,11 @@ __all__ = [
     "margin_band_on_valid_range",
     "DEFAULT_SHORTFALL_TOLERANCE",
     "PENALTY",
+    "FLOOR_MATCH_RTOL",
+    "OBJ_ABOVE_REQUEST",
     "OBJ_CAPACITY_LIMITED",
     "OBJ_INFEASIBLE",
+    "over_delivers",
 ]
 
 
@@ -106,6 +109,12 @@ def specific_energy_objective(
     unchanged wherever the compressor can still modulate. Surplus is credited
     only up to what the sink can take (``Q_storable``): a hot-water tank with
     thermal headroom stores it, a room does not.
+
+    The searches do not rank a candidate on the speed floor that delivers
+    more than the request here (:func:`over_delivers`): it is not an
+    operating point of the request, and ranks after every one that is
+    (:data:`OBJ_ABOVE_REQUEST`). What remains of the surplus is the search
+    tolerance of :data:`FLOOR_MATCH_RTOL`.
     """
     if not (E_tot > 0.0) or not math.isfinite(E_tot) or not (Q_request > 0.0) or not math.isfinite(Q_delivered):
         return penalty
@@ -119,16 +128,53 @@ def specific_energy_objective(
 
 
 # ---------------------------------------------------------------------------
-# Three-band operating-point objective (space-conditioning models)
+# A candidate on the compressor's speed floor that delivers more than asked
+# ---------------------------------------------------------------------------
+#: Relative margin by which a candidate on the compressor's speed floor may
+#: deliver more than its request and still meet it. A search tolerance, not a
+#: property of the machine: the searches locate a point to 1e-3 K of approach
+#: and 0.1 W of input, and a request at the bottom of what the compressor
+#: delivers can end on a floor candidate that delivers it plus that much
+#: (default 4 kW air-to-air unit at 30/26 degC: 1,720.893 W for 1,720.860 W
+#: asked, 2e-5 above).
+FLOOR_MATCH_RTOL = 1e-4
+
+
+def over_delivers(capacity_clamped: str | None, Q_delivered: float, Q_request: float) -> bool:
+    """Whether a candidate sits on the compressor's speed floor and delivers more than the request.
+
+    Such a candidate is not an operating point of the request: the compressor
+    cannot turn down further, and the heat it delivers there is more than was
+    asked (by more than :data:`FLOOR_MATCH_RTOL`). Magnitudes are compared.
+    """
+    if capacity_clamped != "min":
+        return False
+    delivered, request = abs(float(Q_delivered)), abs(float(Q_request))
+    if not (math.isfinite(delivered) and math.isfinite(request) and request > 0.0):
+        return False
+    return delivered > request * (1.0 + FLOOR_MATCH_RTOL)
+
+
+# ---------------------------------------------------------------------------
+# Four-band operating-point objective (space-conditioning models)
 # ---------------------------------------------------------------------------
 # The bands must stay ordered and far enough apart that no power figure or
 # shortfall can cross from one band into the next:
-#   1. ordinary points            -> specific energy, in watts;
-#   2. compressor at ``rps_max``  -> OBJ_CAPACITY_LIMITED + shortfall, so the
+#   1. operating points of the request -> specific energy, in watts;
+#   2. compressor at ``rps_min``, more than the request
+#      (:func:`over_delivers`) -> OBJ_ABOVE_REQUEST + delivered heat: never
+#      preferred to an operating point of the request, and among themselves
+#      ranked by what they deliver, so the search moves towards the point
+#      that delivers least, next to which the operating points of a small
+#      request lie. Where the search ends in this band the request has no
+#      operating point (the unit is off for it, :mod:`tmhp.min_capacity`);
+#   3. compressor at ``rps_max``  -> OBJ_CAPACITY_LIMITED + shortfall, so the
 #      search returns the machine's ceiling at this condition;
-#   3. points the cycle cannot reach -> OBJ_INFEASIBLE (or above).
-# ``AirSourceHeatPump`` defines the same values inline; they are kept equal.
+#   4. points the cycle cannot reach -> OBJ_INFEASIBLE (or above).
+# ``AirSourceHeatPump`` ranks with the same values inline; they are kept equal.
 
+#: Objective floor for a candidate on the speed floor above the request (band 2).
+OBJ_ABOVE_REQUEST = 1.0e8
 #: Objective floor for a capacity-limited operating point (valid operation).
 OBJ_CAPACITY_LIMITED = 1.0e9
 #: Objective value for an operating point the cycle cannot reach (invalid).
@@ -143,14 +189,14 @@ def operating_point_objective(
     *,
     Q_storable: float = math.inf,
 ) -> float:
-    """Rank one candidate operating point on the three-band scale above.
+    """Rank one candidate operating point on the four-band scale above.
 
     ``capacity_clamped == "max"`` means the compressor already runs at its
     speed ceiling and still falls short: such candidates are ranked by the
-    shortfall, so the search returns the largest delivery. Every other point
-    is ranked by :func:`specific_energy_objective` with the full delivered
-    heat credited, which keeps the choice among minimum-speed candidates on
-    cost per unit of heat instead of picking the starved coil.
+    shortfall, so the search returns the largest delivery. A candidate on the
+    speed floor that delivers more than the request (:func:`over_delivers`)
+    ranks after every operating point of the request, by the heat it
+    delivers. Every other point is ranked by :func:`specific_energy_objective`.
     """
     if not (math.isfinite(E_tot) and E_tot > 0.0 and math.isfinite(Q_delivered)):
         return OBJ_INFEASIBLE
@@ -158,6 +204,8 @@ def operating_point_objective(
     request = abs(Q_request)
     if capacity_clamped == "max":
         return OBJ_CAPACITY_LIMITED + max(request - delivered, 0.0)
+    if over_delivers(capacity_clamped, delivered, request):
+        return OBJ_ABOVE_REQUEST + delivered
     return specific_energy_objective(E_tot, delivered, request, Q_storable, penalty=OBJ_INFEASIBLE)
 
 

@@ -72,8 +72,8 @@ Plot a solved boiler cycle
 
 For a separate 8 kW operating point, call
 ``AirSourceHeatPumpBoiler.analyze_steady`` with R32, outdoor air at
-12 °C and a 60 °C tank. Disable cycling and defrost to examine the
-running cycle. The two panels below share the same seven states.
+12 °C and a 60 °C tank. Set ``defrost=False`` to examine the running
+cycle. The two panels below share the same seven states.
 
 With R32 the constructor may warn about the default tank thermostat
 limits. This steady call sets the tank temperature directly. It does
@@ -131,7 +131,7 @@ plus a dashed connector through the seven cycle points returned by
    from tmhp import AirSourceHeatPumpBoiler
 
    REF = "R32"
-   ashpb = AirSourceHeatPumpBoiler(ref=REF, Cd_cycling=None, defrost=False)
+   ashpb = AirSourceHeatPumpBoiler(ref=REF, defrost=False)
    r = ashpb.analyze_steady(T_tank_w=60.0, T0=12.0, Q_ref_tank=8_000.0)
 
    # Saturation envelope for the P-h panel (kJ/kg, kPa).

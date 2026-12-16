@@ -1108,9 +1108,11 @@ terms, a quadratic in :math:`n`, are followed as they are, and
 30 and 0.582 at 15 rev/s, and 0.598 at 110 and 0.572 at 120 rev/s. In a
 machine, with frost left out, the default 9 kW R32 air-to-water unit at −7 °C
 outdoor air and 45 °C leaving water has a COP of 2.71 at full load, 2.75 at
-75 % load and 2.61 at its speed floor (21 % of the nameplate); at +7 °C and
-35 °C it has 4.65, 4.74 and 4.75 (31 %), with the wet outdoor coil at 84 %
+75 % load and 2.62 at its lowest step (22 % of the nameplate); at +7 °C and
+35 °C it has 4.65, 4.74 and 4.75 (32 %), with the wet outdoor coil at 84 %
 outdoor humidity (2.63, 2.68 and 2.60; 4.34, 4.47 and 4.63 with the dry coil).
+The lowest step is the most efficient operating point at the speed floor
+(:func:`validation.floor.at_lowest_step`).
 
 **The volumetric map passes one** at a low pressure ratio and a warm
 evaporator (1.008 at a pressure ratio of 1.5, :math:`T_e` = 20 °C and
@@ -1227,7 +1229,8 @@ medium-temperature one at 47 / 17 / 70 / 64.
 
 The part-load points are the ones the compressor runs slowly at. At A it
 turns at 40 to 59 rev/s; at B at 18 to 27, below the 30 rev/s where the data
-of the maps start, in all 30 runs; at C and D at 15, the speed floor. The
+of the maps start, in all 30 runs; at C and D at 15 to 16, the speed floor
+(the unit at its lowest step: both points ask for less than it delivers there). The
 level at B, C and D therefore rests on the maps followed below their data
 (`Limits`_).
 

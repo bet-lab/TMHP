@@ -41,14 +41,16 @@
           const names = where.querySelectorAll("code");
           const replacement = names[i] || names[0];
           info.textContent = replacement ? "Current key " + replacement.textContent : "Removed";
-          info.append(" · " + [...models].join(", "));
+          // A key may be retired only for steady solves and still appear in dynamic rows.
+          info.append(" · " + scope.slice(scope.indexOf("(") + 1, scope.lastIndexOf(")")));
         } else {
           info.textContent = scope === "all" ? "All models" : scope;
         }
         details.append(info);
         if (!state) details.appendChild(meaning.querySelector("p").cloneNode(true));
-        // The time and x_ref_cmp_in fields occur with two different units.
-        const id = "key-" + name.replace(/[^a-z0-9_]+/gi, "-").replace(/-$/, "");
+        // Keep separate anchors for current and retired uses of the same name and unit.
+        const prefix = former ? "former-key-" : "key-";
+        const id = prefix + name.replace(/[^a-z0-9_]+/gi, "-").replace(/-$/, "");
         details.appendChild(sourceLink(row, id, "View in table"));
         entries.push({ name: name.toLowerCase(), unit, models, details });
       });
@@ -135,7 +137,7 @@
     const requested = new URLSearchParams(location.search).get("reason");
     selector.value = reasons.has(requested) ? requested : "cycle_invalid";
 
-    /** Explain differences between stopped, approximate and successfully solved rows. */
+    /** Explain differences between stopped, limited and successfully solved rows. */
     function show() {
       const name = selector.value;
       const row = reasons.get(name);
@@ -144,7 +146,7 @@
       const fields = [
         ["Cause", limit ? limit.cells[1].textContent : row.cells[1].textContent],
         ["Result", row.cells[2]?.textContent || "The ground-coupled solve returns an off row with zero heat and power, NaN COP and converged = False."],
-        ["Next step", limit ? limit.cells[2].textContent : "Check hp_is_on for an off row and capacity_clamped for cycling or a reduced duty."],
+        ["Next step", limit ? limit.cells[2].textContent : 'Check hp_is_on to see whether the unit ran and capacity_clamped == "max" for a reduced duty.'],
       ];
       for (const [title, value] of fields) {
         const term = document.createElement("dt");

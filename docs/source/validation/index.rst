@@ -134,17 +134,14 @@ Parity
     nameplate: specification, not tuning. Where the evidence for a default came
     from is a separate page, :doc:`defaults`.
 
-    **Points the model could not evaluate are reported, not dropped.** The
-    counts below distinguish points attempted from points evaluated, and the
-    interactive table shows each unevaluated point with its reason. A point at
-    which the model runs but delivers more than 1 % less than the published
-    duty (a capacity ceiling) is not scored either, with the reason
-    ``capacity_short``: its COP belongs to a different operating point. The
-    same holds at the other end: a published duty below the smallest one the
-    model runs continuously is reported as the mean of on/off cycling
-    (``capacity_clamped == "min"``), which is not what a catalogue row is, and
-    is left out with the reason ``cycling_mean``. No point of the present
-    catalogues is in that case.
+    **The explorer lists every attempted point.** If the model delivers more
+    than 1 % less than the published duty, its COP describes a different
+    operating point. The comparison excludes that point and records
+    ``capacity_short``. Below the minimum continuous duty, the model switches
+    the unit off and reports ``failure_reason == "compressor_min_speed"``.
+    These points are also excluded from scoring. None of the current
+    catalogue points falls below that minimum.
+
 
 Reading the residuals
 =====================

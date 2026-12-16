@@ -247,7 +247,7 @@
       [0, 1, "Read the loop", "T_in, mdot, cp, load, T0, RH_out", "The plugin reads the loop and weather inputs, converting outdoor humidity from percent to a fraction."],
       [1, 2, "Solve the cycle", "analyze_steady()", "The plugin solves the requested duty up to nominal capacity. Repeated rounded inputs reuse a stored result."],
       [2, 1, "Return the result", "Q_ref_tank, E_tot, failure_reason", "TMHP supplies the heating rate, system power and diagnostics for the requested conditions."],
-      [1, 1, "Match delivered heat", "E_tot × q_loop / Q_cycle", "The plugin limits heat to the request and outlet temperature limit, scaling electric power by the same duty fraction."],
+      [1, 1, "Match delivered heat", "E_tot × q_loop / Q_cycle", "Below the minimum continuous duty, the plugin reports zero heat and power. While running, it scales power to the heat delivered within the request and outlet temperature limits."],
       [1, 0, "Set actuators", "T_out, mdot", "The plugin sets water flow and raises the inlet temperature by the delivered heat rate divided by mass flow and specific heat."],
       [1, 0, "Report electricity", "tmhp_E_cmp_J, tmhp_E_cmp_W", "The historical names record system energy in joules and optional power in watts. Both include the fan."],
     ]);

@@ -90,7 +90,7 @@
 
   /** Fetch only local build products. Report failures to the caller for a retry. */
   async function loadJSON(file) {
-    const response = await fetch(new URL(file, assetDir));
+    const response = await fetch(new URL(file, assetDir), { cache: "no-cache" });
     if (!response.ok) throw new Error("Cycle asset failed to load");
     return response.json();
   }
@@ -104,7 +104,7 @@
         }
         return data;
       }).catch(error => {
-        loads.delete(fluid);
+        if (loads.get(fluid) === request) loads.delete(fluid);
         throw error;
       });
       loads.set(fluid, request);
@@ -126,11 +126,24 @@
     }
   }
 
-  /** Install labelled controls once, fixing axes with only one available setting. */
-  function buildControls() {
+  /** Reuse the controls when a deployment changes the available fluids or axes. */
+  function configureGrid() {
+    primary.replaceChildren();
+    compare.replaceChildren(new Option("None", ""));
     for (const fluid of index.params.refrigerant) {
       for (const select of [primary, compare]) select.add(new Option(fluid, fluid));
     }
+    for (const [key] of fields) {
+      sliders[key].max = String(index.params[key].length - 1);
+      sliders[key].disabled = sliders[key].max === "0";
+    }
+    find("#cwScope").textContent = "Teaching cycle · " + value("Q_cond") / 1000 +
+      " kW condenser duty · Fixed UA " + value("UA_cond") + " W/K (condenser), " +
+      value("UA_evap") + " W/K (evaporator). Refrigerant COP excludes auxiliary power.";
+  }
+
+  /** Install labelled controls and event handlers once. */
+  function buildControls() {
     for (const [key, title, unit] of fields) {
       const field = element("div", undefined, "cw-field");
       const caption = element("div");
@@ -142,8 +155,6 @@
       label.htmlFor = slider.id;
       slider.setAttribute("aria-label", title + (unit === "°C" ? " temperature" : ""));
       slider.min = "0";
-      slider.max = String(index.params[key].length - 1);
-      slider.disabled = slider.max === "0";
       slider.addEventListener("input", render);
       output.id = "cw-value-" + key;
       caption.append(label, output);
@@ -155,9 +166,6 @@
       point.add(new Option(name.replace("s", "′") + " · " + title, name));
     }
     for (const selector of ["#cwControls", "#cwReset", "#cwDiagram"]) find(selector).hidden = false;
-    find("#cwScope").textContent = "Teaching cycle · " + value("Q_cond") / 1000 +
-      " kW condenser duty · Fixed UA " + value("UA_cond") + " W/K (condenser), " +
-      value("UA_evap") + " W/K (evaporator). Refrigerant COP excludes auxiliary power.";
     primary.addEventListener("change", changeFluids);
     compare.addEventListener("change", changeFluids);
     find("#cwReset").addEventListener("click", reset);
@@ -169,8 +177,19 @@
     find(".cw-loop").addEventListener("click", selectComponent);
     stage.addEventListener("click", event => {
       const hit = event.target.closest("[data-point]");
-      if (hit) selectPoint(hit.dataset.point);
-      else selectComponent(event);
+      if (!hit) return selectComponent(event);
+      // The generous touch targets can overlap. Use the nearest marker in this plot.
+      let nearest = hit;
+      let distance = Infinity;
+      for (const marker of hit.closest("svg").querySelectorAll(".cw-marker")) {
+        const rect = marker.getBoundingClientRect();
+        const d = Math.hypot(event.clientX - rect.x - rect.width / 2, event.clientY - rect.y - rect.height / 2);
+        if (d < distance) {
+          nearest = marker.parentElement;
+          distance = d;
+        }
+      }
+      selectPoint(nearest.dataset.point);
     });
     find("#cwCopy").addEventListener("click", copyCode);
     new ResizeObserver(drawCharts).observe(stage);
@@ -466,7 +485,7 @@ for ref in ${JSON.stringify(series.map(entry => entry.fluid))}:
       svg(part, "path", { class: "cw-leg", d });
       svg(part, "path", { class: "cw-target", d });
     }
-    // Main states take priority where subcooling or superheat puts two markers together.
+    // Draw the filled markers above the saturation crossings.
     for (const name of ["1s", "2s", "3s", "1", "2", "3", "4"]) {
       const [x, y] = coords[name];
       const cx = px(x), cy = py(y), main = !name.endsWith("s");
@@ -483,20 +502,28 @@ for ref in ${JSON.stringify(series.map(entry => entry.fluid))}:
 
   /** Read metadata before requesting the initially selected refrigerant. */
   async function initialize() {
+    const current = ++generation;
     status.textContent = "Loading cycle data…";
     find("#cwRetry").hidden = true;
     try {
       const data = await loadJSON("index.json");
+      if (current !== generation) return;
       if (!data.params?.refrigerant?.includes("R32") || !data.meta?.point_order || !data.grid) {
         throw new Error("Incomplete cycle index");
       }
+      if (!index) buildControls();
+      const sameAxes = index && JSON.stringify(index.params) === JSON.stringify(data.params);
+      if (index?.grid !== data.grid) loads.clear();
       index = data;
-      buildControls();
-      reset();
+      if (sameAxes) changeFluids();
+      else {
+        configureGrid();
+        reset();
+      }
     } catch {
-      showFailure();
+      if (current === generation) showFailure();
     }
   }
-  find("#cwRetry").addEventListener("click", () => index ? changeFluids() : initialize());
+  find("#cwRetry").addEventListener("click", initialize);
   initialize();
 })();

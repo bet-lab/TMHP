@@ -62,9 +62,25 @@ def cycle(page: Page, root: Path) -> None:
     from playwright.sync_api import expect
 
     grid = json.loads((root / "_static/widgets/cycle/index.json").read_text(encoding="utf-8"))
+    # A stale index may be served while a new version of the fluid files goes live.
+    page.route(
+        "**/widgets/cycle/index.json",
+        lambda route: route.fulfill(json={**grid, "grid": "previous"}),
+        times=1,
+    )
     page.goto(BASE + "tutorials/visualize-the-cycle.html")
     charts = page.locator("#cwStage svg")
+    page.locator("#cwRetry").click()
     expect(charts).to_have_count(1)
+    # ResizeObserver may redraw the SVG while the surrounding stage scrolls into view.
+    page.locator("#cwStage").scroll_into_view_if_needed()
+    for state in ("1s", "3s"):
+        marker = charts.locator(f'[data-point="{state}"] .cw-marker')
+        box = marker.bounding_box()
+        assert box is not None
+        # Click through overlapping touch targets, as a pointer on the plot does.
+        page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        expect(page.locator("#cwPoint")).to_have_value(state)
     page.locator("#cwCompare").select_option("R290")
     expect(charts).to_have_count(2)
     page.locator('#cwDiagram [data-type="ts"]').click()
@@ -87,6 +103,14 @@ def cycle(page: Page, root: Path) -> None:
 def explore(page: Page) -> None:
     """Check communication steps, retained time across profiles and validation score boundaries."""
     from playwright.sync_api import expect
+
+    keys = BASE + "concepts/result-keys.html?via=docs"
+    page.goto(keys + "&key=cop_sys&model=ASHP&unit=-")
+    results = page.locator(".key-matches details")
+    expect(results).to_have_count(1)
+    page.locator('.key-lookup button[type="reset"]').press("Enter")
+    expect(results).to_have_count(0)
+    expect(page).to_have_url(keys)
 
     page.goto(BASE + "integrations/fmu.html")
     sequence = page.locator('[data-diagram="fmu-seq"]')

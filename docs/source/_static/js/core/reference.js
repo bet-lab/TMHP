@@ -112,7 +112,8 @@
       event.preventDefault();
       list.querySelector("summary")?.focus();
     });
-    form.addEventListener("reset", () => queueMicrotask(update));
+    // The native reset finishes after the event and its microtasks.
+    form.addEventListener("reset", () => setTimeout(update, 0));
     filter();
     form.hidden = false;
   }

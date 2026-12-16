@@ -8,19 +8,25 @@ Install the browser once with `uv run --no-project --with playwright playwright 
 After building either data profile, run `uv run scripts/check_docs_ui.py [docs/build/html]`.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import re
 from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import unquote, urlsplit
 
-from playwright.sync_api import Browser, Page, Route, expect, sync_playwright
+if TYPE_CHECKING:
+    from playwright.sync_api import Browser, Page, Route
 
 BASE = "https://docs.test/TMHP/"
 
 
 def search(page: Page, start: str) -> None:
     """Keyboard search must preserve the project prefix from both root and nested pages."""
+    from playwright.sync_api import expect
+
     page.goto(BASE + start)
     page.keyboard.press("Control+k")
     query = page.get_by_role("combobox", name="Find a page")
@@ -33,6 +39,8 @@ def search(page: Page, start: str) -> None:
 
 def models(page: Page) -> None:
     """Selecting a source changes the example, and closing the enlarged figure restores focus."""
+    from playwright.sync_api import expect
+
     page.goto(BASE + "models/")
     page.locator(".model-picker label").get_by_text("Ground", exact=True).click()
     expect(page.locator(".model-example:visible pre")).to_contain_text("GroundSourceHeatPumpBoiler")
@@ -51,6 +59,8 @@ def models(page: Page) -> None:
 
 def cycle(page: Page, root: Path) -> None:
     """The two grids share the unavailable 65 °C R410A case but have different previous ticks."""
+    from playwright.sync_api import expect
+
     grid = json.loads((root / "_static/widgets/cycle/index.json").read_text(encoding="utf-8"))
     page.goto(BASE + "tutorials/visualize-the-cycle.html")
     charts = page.locator("#cwStage svg")
@@ -76,6 +86,8 @@ def cycle(page: Page, root: Path) -> None:
 
 def explore(page: Page) -> None:
     """Check communication steps, retained time across profiles and validation score boundaries."""
+    from playwright.sync_api import expect
+
     page.goto(BASE + "integrations/fmu.html")
     sequence = page.locator('[data-diagram="fmu-seq"]')
     sequence.locator('[data-act="step"]').press("Enter")
@@ -146,6 +158,8 @@ def check(browser: Browser, root: Path, width: int) -> None:
 
 
 if __name__ == "__main__":
+    from playwright.sync_api import sync_playwright
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("html", nargs="?", type=Path, default=Path("docs/build/html"))
     root = parser.parse_args().html.resolve()

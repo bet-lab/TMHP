@@ -536,9 +536,10 @@ and at the rating humidity, 84 %, 3,787 W either way.
 
 .. note::
 
-   The multipliers come from air-to-air DX coils and were fitted with
-   EnergyPlus' coil-temperature correlation; evaluated at the evaporating
-   temperature they are an extrapolation, not refitted (:doc:`ashp`,
+   The multipliers are those EnergyPlus applies to air-to-air DX coils with
+   its coil-temperature correlation, and what they were fitted to is not
+   known (#263); evaluated at the evaporating temperature they are an
+   extrapolation, not refitted (:doc:`ashp`,
    *Frost and defrost*). The condenser approach, the discharge temperature
    and the envelope checks are those of the frost-free cycle at the larger
    duty, not of a coil with frost on it. See

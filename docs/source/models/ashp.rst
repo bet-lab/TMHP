@@ -928,7 +928,9 @@ frost-free cycle the model solves is not.
 ``AirSourceHeatPump`` therefore applies the frost adjustment EnergyPlus uses
 for its DX heating coils (``Coil:Heating:DX:SingleSpeed``, on-demand
 reverse-cycle defrost; from DOE-2.1E), with its published constants unchanged
-(:mod:`tmhp.defrost`), at a coil temperature :math:`T_{coil}`:
+(:mod:`tmhp.defrost` gives the sources; the EPRI report the Engineering
+Reference cites for the model was not obtained, #263), at a coil
+temperature :math:`T_{coil}`:
 
 .. math::
 
@@ -945,8 +947,9 @@ at and below an outdoor temperature of 5 °C, and no correction above it.
 .. _ashp-frost-coil:
 
 **The coil temperature.** EnergyPlus estimates it from the outdoor air alone,
-:math:`T_{coil} = 0.82\,T_{out} - 8.589`: the coil of a unit running flat
-out. Here it is the evaporating temperature ``T_ref_evap_sat`` of the
+:math:`T_{coil} = 0.82\,T_{out} - 8.589`, whatever the load or the airflow
+(the sources do not say under what operating conditions it was fitted,
+#263). Here it is the evaporating temperature ``T_ref_evap_sat`` of the
 operating point (#280), which carries the load on the coil, the outdoor
 airflow and the wet coil's latent heat. The operating-point search evaluates
 the correction for every candidate it tries -- every pair of coil approaches
@@ -959,9 +962,10 @@ two. No frost state is fixed before the cycle is solved, and there is no
 loop between the two. ``DefrostModel(coil_temperature="correlation")`` keeps
 EnergyPlus' estimate at every operating point.
 
-Two things to keep in mind. The constants 0.01446, 0.875 and 0.954 were
-fitted with the correlation's coil temperature and are not refitted here:
-at the evaporating temperature they are an extrapolation. And the
+Two things to keep in mind. EnergyPlus uses the constants 0.01446, 0.875
+and 0.954 with the correlation's coil temperature; what they were fitted to
+is not known (#263), and they are not refitted here, so at the evaporating
+temperature they are an extrapolation. And the
 evaporating temperature is colder than the fin surface the frost grows on
 (by the refrigerant-side film and the fin), so read there the air is further
 above saturation and the correction sees more frost than the surface

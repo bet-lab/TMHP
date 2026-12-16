@@ -367,7 +367,7 @@ percentile and the median as well.
 Without the frost and defrost adjustment the same trajectory reads 3.41 at A,
 above the 90th percentile (3.35), and 4.71 at B. With the EnergyPlus
 adjustment at its own coil temperature (``coil_temperature="correlation"``:
-the coil of a unit running flat out, whatever the load) it reads 2.92 at A
+from the outdoor air alone, whatever the load) it reads 2.92 at A
 and 3.79 at B, below the 10th percentile at B: the unit at B delivers
 3.83 kW frost-free and evaporates at −1.84 °C, where the correlation puts its
 coil at −6.95 °C. The adjustment is evaluated at the evaporating temperature

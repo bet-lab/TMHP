@@ -230,14 +230,15 @@ Air side
     * - Frost as a correlation (ASHP, ASHPB)
       - At and below 5 °C outdoor the EnergyPlus frost multipliers are
         applied to a frost-free cycle, evaluated at the evaporating
-        temperature of each candidate operating point (#280). The constants
-        were fitted with EnergyPlus' coil-temperature correlation and are not
-        refitted, so at the evaporating temperature -- colder than the fin
-        surface -- they are an extrapolation; a defrost is in the mean, not
+        temperature of each candidate operating point (#280). EnergyPlus
+        uses the constants with its coil-temperature correlation, and what
+        they were fitted to is not known (#263). They are not refitted, so
+        at the evaporating temperature -- colder than the fin surface --
+        they are an extrapolation; a defrost is in the mean, not
         resolved in time. As in EnergyPlus the fixed losses apply in any air
         below 5 °C, also air too dry to frost the coil (an optional
-        frost-point band removes them). The multipliers were fitted to
-        air-to-air units; the boiler takes them unchanged, with the defrost
+        frost-point band removes them). EnergyPlus applies the multipliers
+        to air-to-air DX coils; the boiler takes them unchanged, with the defrost
         heat drawn from the tank water
       - ``defrost_fraction [-]``, ``frost_capacity_factor [-]``,
         ``E_defrost [W]``, ``T_frost_coil [°C]``; ``Q_ref_iu_frost_free [W]`` (ASHP) or

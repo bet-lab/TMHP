@@ -127,13 +127,15 @@ Host and path matrix
      - Verified with EnergyPlus 24.2.0, 25.2.0 and 26.2.0 (design-day
        smoke run): L0 and L1 pass. L2 passes: native TMHP repeats the
        solve the embedded interpreter used for the first call of each
-       simulated hour (``[replay]`` lines of the plugin log; all 24 hours
-       of the design day) within the comparator's tolerance, and at least
-       one of them is a converged, running cycle. L4 passes: the heat and electricity the plugin
-       handed the loop follow natively from the load request, inlet
-       temperature, flow and specific heat EnergyPlus passed, every hour the plant ran has a sample, and over the day the
-       heat across the TMHP component and the pump equals the heat the
-       load takes out within 1 % (0.06 % measured). The design-day energy
+       simulated hour (``[replay]`` lines of the plugin log; 24 on the
+       design day) within the comparator's tolerance, and at least one
+       of them is a converged, running cycle. L4 passes: the heat and
+       electricity the plugin handed the loop follow natively from the
+       inputs the plugin used (the capped load request, inlet
+       temperature, flow and specific heat), every hour the plant ran
+       has a sample, and over the day the heat across the TMHP component
+       and the pump equals the heat the load takes out within 1 % (0.06 %
+       measured). The design-day energy
        and peak power are printed, not compared with fixed values; the
        peak must lie between 0 and the model's nameplate electric input.
    * - EnergyPlus FMU import

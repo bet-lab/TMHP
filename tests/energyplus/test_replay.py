@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from tests._expected_warnings import ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
-from tests.energyplus.replay import check_replay, compare_replay, parse_replay
+from tests.energyplus.replay import DELIVERED_KEYS, check_replay, compare_replay, parse_replay
 
 from tmhp import AirSourceHeatPumpBoiler
 from tmhp.integrations.energyplus_plugin import _ashpb_model_kwargs, metered_heat_and_power, replay_line
@@ -143,14 +143,39 @@ def test_check_replay_requires_lines(tmp_path):
 
 
 def test_check_replay_names_an_argument_native_tmhp_does_not_take(tmp_path):
-    """A damaged argument name is a failed replay, not a crash."""
+    """A damaged steady argument name is a failed replay, not a crash."""
     entry = json.loads(_native_lines()[0].removeprefix("[replay] "))
-    entry["delivered"]["args"]["flow"] = entry["delivered"]["args"].pop("m_dot")
+    entry["args"]["tank"] = entry["args"].pop("T_tank_w")
     log = tmp_path / "plugin.log"
     log.write_text("[replay] " + json.dumps(entry) + "\n")
 
     with pytest.raises(ValueError, match="replay entry 1 has arguments"):
         check_replay(log, model_kwargs=MODEL_KWARGS)
+
+
+def test_compare_replay_keeps_the_steady_result_when_the_loop_arguments_are_damaged(tmp_path):
+    """Loop arguments native TMHP cannot take fail the loop heat results only; the steady ones still compare."""
+    entry = json.loads(_native_lines()[0].removeprefix("[replay] "))
+    entry["delivered"]["args"]["flow"] = entry["delivered"]["args"].pop("m_dot")
+    log = tmp_path / "plugin.log"
+    log.write_text("[replay] " + json.dumps(entry) + "\n")
+
+    replay = compare_replay(log, model_kwargs=MODEL_KWARGS)
+
+    assert {d.key for d in replay.differences} == set(DELIVERED_KEYS)
+    assert all(str(d.native).startswith("not computed") for d in replay.differences)
+
+
+def test_compare_replay_reports_a_missing_loop_heat_result(tmp_path):
+    """A sample without a loop heat result keeps its steady comparison and differs in that result."""
+    entry = json.loads(_native_lines()[0].removeprefix("[replay] "))
+    entry["delivered"]["result"].pop("E_meter [W]")
+    log = tmp_path / "plugin.log"
+    log.write_text("[replay] " + json.dumps(entry) + "\n")
+
+    replay = compare_replay(log, model_kwargs=MODEL_KWARGS)
+
+    assert [(d.key, d.logged) for d in replay.differences] == [("E_meter [W]", None)]
 
 
 @pytest.mark.parametrize(

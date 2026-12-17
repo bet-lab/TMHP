@@ -45,7 +45,8 @@ def parse_replay(lines: Iterable[str]) -> list[dict[str, Any]]:
     """The entries of the ``[replay]`` lines, in order; other lines are skipped.
 
     An entry is ``{"time": …, "args": …, "result": …, "delivered": {"args": …, "result": …}}``; a line that
-    is not such an object is an error.
+    is not such an object, or whose steady result lacks a key the plugin acts on, is an error. A missing
+    loop heat result is left to :func:`compare_replay`, which reports it as a difference of that result.
     """
     entries = []
     for number, line in enumerate((line for line in lines if line.startswith(PREFIX)), 1):
@@ -63,7 +64,6 @@ def parse_replay(lines: Iterable[str]) -> list[dict[str, Any]]:
         ):
             raise ValueError(f"replay line {number} is not an object with time, args, result and delivered: {line}")
         missing = [key for key in energyplus_plugin.REPLAY_RESULT_KEYS if key not in entry["result"]]
-        missing += [key for key in DELIVERED_KEYS if key not in entry["delivered"]["result"]]
         if missing:
             raise ValueError(f"replay line {number} lacks the results {missing}: {line}")
         entries.append(entry)
@@ -98,7 +98,10 @@ def _same(logged: Any, native: Any) -> bool:
     """The comparator's rule ``|logged − native| ≤ atol + rtol·|native|`` for floats, equality otherwise.
 
     Native TMHP is the reference here, so a non-finite result passes only when native TMHP gives the same
-    (NaN for NaN, the same infinity).
+    (NaN for NaN, the same infinity). Unlike the compatibility comparator, which fails any non-finite output,
+    this keeps such a result: a solve that does not run can report one, and the plugin then delivers nothing
+    (:func:`~tmhp.integrations.energyplus_plugin.metered_heat_and_power`). A sample with one does not count as
+    a running cycle (``run_smoke._is_running``).
     """
     if isinstance(logged, float) and isinstance(native, float):
         if not (math.isfinite(logged) and math.isfinite(native)):
@@ -115,6 +118,8 @@ def compare_replay(log: Path, *, model_kwargs: Mapping[str, Any]) -> Replay:
     """Solve every ``[replay]`` line of ``log`` again in one native model, in order, and compare.
 
     A float result must agree within ``TOLERANCE``, a flag or a reason exactly; every difference is kept.
+    Loop heat that native TMHP cannot compute from the logged arguments is a difference of the loop heat
+    results, so the steady comparison of the entry still stands.
     """
     entries = parse_replay(log.read_text(encoding="utf-8").splitlines())
     if not entries:
@@ -125,11 +130,17 @@ def compare_replay(log: Path, *, model_kwargs: Mapping[str, Any]) -> Replay:
     for number, entry in enumerate(entries, 1):
         try:
             steady = hp.analyze_steady(**entry["args"])
-            q_loop, e_meter = metered_heat_and_power(steady, **entry["delivered"]["args"])
-        except TypeError as err:  # an argument the functions do not take
+        except TypeError as err:  # an argument analyze_steady does not take
             raise ValueError(f"replay entry {number} has arguments native TMHP does not take: {err}") from err
-        native = {key: energyplus_plugin._replay_value(steady.get(key)) for key in energyplus_plugin.REPLAY_RESULT_KEYS}
-        native.update(zip(DELIVERED_KEYS, (float(q_loop), float(e_meter)), strict=True))
+        native: dict[str, Any] = {
+            key: energyplus_plugin._replay_value(steady.get(key)) for key in energyplus_plugin.REPLAY_RESULT_KEYS
+        }
+        try:
+            q_loop, e_meter = metered_heat_and_power(steady, **entry["delivered"]["args"])
+        except TypeError as err:  # loop arguments metered_heat_and_power does not take
+            native.update(dict.fromkeys(DELIVERED_KEYS, f"not computed: {err}"))
+        else:
+            native.update(zip(DELIVERED_KEYS, (float(q_loop), float(e_meter)), strict=True))
         logged = {**entry["result"], **entry["delivered"]["result"]}
         for key, value in native.items():
             if key not in logged or not _same(logged[key], value):

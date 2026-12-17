@@ -177,7 +177,8 @@ def _write_sql(
         }
     )
     for step in range(steps):
-        db.execute("INSERT INTO Time VALUES (?, ?, ?, ?)", (step + 1, step // STEPS, 0, intervals[step]))
+        end = sum(intervals[: step + 1])  # EnergyPlus stamps a step with its end: hour 1, minute 0 ends the first hour
+        db.execute("INSERT INTO Time VALUES (?, ?, ?, ?)", (step + 1, end // 60, end % 60, intervals[step]))
     for hour in range(HOURS):
         db.execute("INSERT INTO Time VALUES (?, ?, 0, 60)", (steps + hour + 1, hour + 1))
     for index, ((key, name, units, kind, frequency), values) in enumerate(variables.items(), 1):
@@ -451,6 +452,38 @@ def test_smoke_loop_balance_weights_each_timestep_by_its_length(tmp_path, solves
     assert any("(+0.000%)" in note for note in receipt["notes"])
 
 
+def test_smoke_loop_balance_fails_rates_that_balance_only_unweighted(tmp_path, solves):
+    """Steps of 5 and 15 minutes: rates that cancel step by step leave 1.9 % of the load unbalanced in joules."""
+    steps = HOURS * STEPS
+    intervals = [15 if step % 2 == 0 else 5 for step in range(steps)]
+    q_tmhp = [7200.0 + 300.0 if step % 2 == 0 else 7200.0 - 300.0 for step in range(steps)]
+
+    error, receipt = _smoke(
+        tmp_path,
+        powers=_powers(),
+        replay_lines=_replay_lines(solves, RUNNING_HOURS),
+        q_tmhp=q_tmhp,
+        intervals=intervals,
+    )
+
+    assert error is not None and "+1.875%" in str(error)
+    assert receipt["levels"]["L4"] == "fail"
+
+
+def test_smoke_loop_balance_needs_distinct_clock_times(tmp_path, solves, monkeypatch):
+    """Two timesteps reported at one clock time are not one design day, even when the lengths add up."""
+    import sqlite3
+
+    exe, out = _fake_energyplus(tmp_path, powers=_powers(), replay_lines=_replay_lines(solves, RUNNING_HOURS))
+    db = sqlite3.connect(tmp_path / "canned" / "eplusout.sql")
+    db.execute("UPDATE Time SET Hour = 0, Minute = 10 WHERE TimeIndex = 2")
+    db.commit()
+    db.close()
+
+    with pytest.raises(ValueError, match="clock time"):
+        run_smoke.run(exe, out)
+
+
 def test_smoke_loop_balance_needs_the_whole_day(tmp_path, solves):
     """A timestep missing from every loop series is not a balanced day."""
     error, receipt = _smoke(tmp_path, powers=_powers(), replay_lines=_replay_lines(solves, RUNNING_HOURS), drop_step=70)
@@ -483,15 +516,13 @@ def test_smoke_writes_a_receipt_when_energyplus_cannot_start(tmp_path, solves):
     assert receipt["host"]["version"] == "unknown"
 
 
-@pytest.mark.parametrize("part", ["result", "delivered"])
-def test_smoke_fails_a_sample_without_a_result_key(tmp_path, solves, part):
-    """A ``[replay]`` line that lacks a result the plugin acts on is a damaged line: L2 fails, with a receipt."""
+def test_smoke_fails_a_sample_without_a_steady_result(tmp_path, solves):
+    """A ``[replay]`` line that lacks a steady result the plugin acts on is a damaged line: L2 fails."""
     import json
 
     lines = _replay_lines(solves, RUNNING_HOURS)
     entry = json.loads(lines[0].removeprefix("[replay] "))
-    target = entry["result"] if part == "result" else entry["delivered"]["result"]
-    target.pop("converged" if part == "result" else "Q_loop [W]")
+    entry["result"].pop("converged")
     lines[0] = "[replay] " + json.dumps(entry)
 
     error, receipt = _smoke(tmp_path, powers=_powers(), replay_lines=lines)
@@ -499,6 +530,31 @@ def test_smoke_fails_a_sample_without_a_result_key(tmp_path, solves, part):
     assert error is not None and "replay line 1" in str(error)
     assert receipt["levels"]["L2"] == "fail"
     assert receipt["verdict"] is None
+
+
+def test_smoke_fails_a_sample_without_its_loop_heat_in_l4_only(tmp_path, solves):
+    """A sample without its loop heat fails L4; the steady comparison of every sample still stands (L2)."""
+    import json
+
+    lines = _replay_lines(solves, RUNNING_HOURS)
+    entry = json.loads(lines[0].removeprefix("[replay] "))
+    entry["delivered"]["result"].pop("Q_loop [W]")
+    lines[0] = "[replay] " + json.dumps(entry)
+
+    error, receipt = _smoke(tmp_path, powers=_powers(), replay_lines=lines)
+
+    assert error is not None and "Q_loop" in str(error)
+    assert (receipt["levels"]["L2"], receipt["levels"]["L4"]) == ("pass", "fail")
+    assert receipt["verdict"]["passed"] is True
+
+
+def test_running_needs_finite_heat_and_electricity():
+    """An infinite heat or electricity is no running cycle, even when native TMHP gives the same."""
+    entry = {"result": {"converged": True, "failure_reason": "none", "Q_ref_tank [W]": 7000.0, "E_tot [W]": 1600.0}}
+    assert run_smoke._is_running(entry)
+    for key in ("Q_ref_tank [W]", "E_tot [W]"):
+        for value in (float("inf"), float("nan"), 0.0):
+            assert not run_smoke._is_running({"result": {**entry["result"], key: value}})
 
 
 def test_smoke_judges_the_running_cycle_by_its_solve(tmp_path, solves):

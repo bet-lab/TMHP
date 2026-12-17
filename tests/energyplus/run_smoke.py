@@ -118,14 +118,16 @@ def check_operation(energies: Sequence[float], powers: Sequence[float], *, namep
 def loop_heat(database: Path) -> dict[str, float]:
     """The design day's heat [J] across the TMHP component (``m·cp·ΔT``), from the pump and to the load.
 
-    Read from the zone-timestep rates of ``LOOP_VARIABLES``, weighted by each timestep's length.
+    Read from the zone-timestep rates of ``LOOP_VARIABLES``, weighted by each timestep's length. The steps
+    must follow one another from midnight to midnight: each one's clock time (its end, ``Hour·60 + Minute``)
+    is the sum of the lengths so far.
     """
     with sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True) as db:
         series = {}
         for field, (key, name) in LOOP_VARIABLES.items():
             rows = db.execute(
                 """
-                SELECT d.TimeIndex, t.Interval, d.Value
+                SELECT d.TimeIndex, t.Interval, 60 * t.Hour + t.Minute, d.Value
                   FROM ReportData AS d
                   JOIN ReportDataDictionary AS v USING (ReportDataDictionaryIndex)
                   JOIN Time AS t USING (TimeIndex)
@@ -134,20 +136,28 @@ def loop_heat(database: Path) -> dict[str, float]:
                 """,
                 (key, name),
             ).fetchall()
-            if not rows or any(value is None or not math.isfinite(value) for _, _, value in rows):
+            if not rows or any(value is None or not math.isfinite(value) for *_, value in rows):
                 raise ValueError(f"No finite zone-timestep {name} of {key} for the loop energy balance")
             series[field] = rows
-    times = [[(index, interval) for index, interval, _ in rows] for rows in series.values()]
+    times = [[tuple(row[:3]) for row in rows] for rows in series.values()]
     if any(t != times[0] for t in times):
         raise ValueError("The loop balance variables are not reported at the same timesteps")
-    if len({index for index, _ in times[0]}) != len(times[0]) or any(interval <= 0 for _, interval in times[0]):
+    if len({index for index, *_ in times[0]}) != len(times[0]) or any(interval <= 0 for _, interval, _ in times[0]):
         raise ValueError("The loop balance timesteps repeat or have no length")
-    seconds = [60.0 * interval for _, interval in times[0]]
+    seconds = [60.0 * interval for _, interval, _ in times[0]]
     if not math.isclose(math.fsum(seconds), DAY_SECONDS):
         raise ValueError(
             f"The loop balance timesteps cover {math.fsum(seconds):.0f} s, not the day's {DAY_SECONDS:.0f} s"
         )
-    value = {field: [v for _, _, v in rows] for field, rows in series.items()}
+    elapsed = 0
+    for index, interval, clock in times[0]:
+        elapsed += interval
+        if clock != elapsed:
+            raise ValueError(
+                f"The loop balance timestep {index} ends at clock time {clock // 60:02d}:{clock % 60:02d}, "
+                f"not {elapsed // 60:02d}:{elapsed % 60:02d} after the steps before it"
+            )
+    value = {field: [row[-1] for row in rows] for field, rows in series.items()}
     tmhp = zip(value["m_dot"], value["cp"], value["t_out"], value["t_in"], seconds, strict=True)
     return {
         "tmhp": math.fsum(m * cp * (t_out - t_in) * dt for m, cp, t_out, t_in, dt in tmhp),
@@ -177,12 +187,15 @@ def check_loop_balance(database: Path) -> str:
 
 
 def _is_running(entry: dict[str, Any]) -> bool:
-    """A converged solve with heat and electricity: the cycle ran (the loop heat it gave is L4's to check)."""
+    """A converged solve with finite, positive heat and electricity: the cycle ran (its loop heat is L4's)."""
     result = entry["result"]
     return (
         result["converged"] is True
         and result["failure_reason"] == "none"
-        and all(isinstance(result[key], float) and result[key] > 0 for key in ("Q_ref_tank [W]", "E_tot [W]"))
+        and all(
+            isinstance(result[key], float) and math.isfinite(result[key]) and result[key] > 0
+            for key in ("Q_ref_tank [W]", "E_tot [W]")
+        )
     )
 
 

@@ -264,7 +264,7 @@ variables:
        ``Q_ref_tank [W]``, ``converged``, ``failure_reason``), and what
        the plugin used to hand the loop heat -- the load request capped at
        the nominal capacity, the inlet temperature, the flow it requested
-       (the design flow when the inlet flow is below 0.05 kg/s) and the
+       (the design flow when the inlet flow is at or below 0.05 kg/s) and the
        specific heat --
        with the heat and electricity that came of it (``Q_loop [W]``,
        ``E_meter [W]``; see :ref:`ep-metered-power`), each float at full

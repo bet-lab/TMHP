@@ -6,6 +6,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from typing import NoReturn
 
 import pandas as pd
 import pytest
@@ -95,6 +96,34 @@ def test_cli_check_writes_a_failed_receipt_for_an_unreadable_csv(tmp_path, text)
     assert receipt["levels"]["L2"] == "fail"
     assert receipt["verdict"]["failures"][0]["kind"] == "unreadable"
     assert validate_receipt(receipt) == []
+
+
+def _strict_json(text: str) -> dict[str, object]:
+    """Parse ``text`` as standard JSON, where ``NaN`` and ``Infinity`` are not values."""
+
+    def refuse(constant: str) -> NoReturn:
+        raise ValueError(f"{constant} is not JSON")
+
+    parsed: dict[str, object] = json.loads(text, parse_constant=refuse)
+    return parsed
+
+
+@pytest.mark.parametrize("bad", ["x", "inf", "nan"])
+def test_cli_check_fails_a_table_whose_time_is_not_a_finite_number(tmp_path, bad):
+    """A time cell that is not a finite number makes the table unreadable, in a receipt any JSON reader takes."""
+    reference = tmp_path / "reference.csv"
+    assert _cli("reference", "--scenario", "S2-3600", "--fmi", "fmi2", "--out", str(reference)).returncode == 0
+    table = pd.read_csv(reference, float_precision="round_trip")
+    table["time"] = table["time"].astype(object)
+    table.loc[2, "time"] = bad
+    host = tmp_path / "host.csv"
+    table.to_csv(host, index=False)
+    receipt_path = tmp_path / "receipt.json"
+    checked = _check(host, receipt_path)
+    assert checked.returncode == 1, checked.stdout + checked.stderr
+    verdict = _strict_json(receipt_path.read_text())["verdict"]
+    assert isinstance(verdict, dict)
+    assert [f["kind"] for f in verdict["failures"]] == ["unreadable"]
 
 
 def test_cli_summary_exits_nonzero_on_an_invalid_receipt(tmp_path):

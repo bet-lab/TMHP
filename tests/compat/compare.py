@@ -81,7 +81,8 @@ def read_host_csv(path: Path, column_map: Mapping[str, str] | None = None) -> pd
     """Read a host's result CSV with exact float parsing and the standard column names.
 
     Text cells stay text (``none`` is not turned into a missing value), and ``column_map`` renames host
-    columns (``{"fmu.E_tot": "E_tot"}``). A table without a ``time`` column raises ``ValueError``.
+    columns (``{"fmu.E_tot": "E_tot"}``). A table without a ``time`` column, or with a time that is not a
+    finite number, raises ``ValueError``; the times come back as floats.
     """
     table = pd.read_csv(path, float_precision="round_trip", keep_default_na=False)
     table.columns = [str(c).strip() for c in table.columns]
@@ -89,7 +90,12 @@ def read_host_csv(path: Path, column_map: Mapping[str, str] | None = None) -> pd
         table = table.rename(columns=dict(column_map))
     if "time" not in table.columns:
         raise ValueError(f"{path}: no time column (columns: {list(table.columns)})")
-    return table
+    times = pd.to_numeric(table["time"], errors="coerce").to_numpy(dtype=float)
+    if not np.isfinite(times).all():
+        raise ValueError(
+            f"{path}: a time is not a finite number ({table['time'].iloc[int(np.argmin(np.isfinite(times)))]!r})"
+        )
+    return table.assign(time=times)
 
 
 def _align(reference_times: np.ndarray, candidate_times: np.ndarray) -> np.ndarray:

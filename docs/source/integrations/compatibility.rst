@@ -278,8 +278,9 @@ and use the protocol's command line:
 
 ``check`` exits with 0 when L2 passes and 1 when it does not, and writes the
 receipt in both cases, replacing any receipt already at that path. A host
-table it cannot read (empty, malformed, or without a ``time`` column) fails
-L2 with an ``unreadable`` failure. ``--column-map map.json`` renames the host's columns
+table it cannot read (empty, malformed, without a ``time`` column, or with a
+time that is not a finite number) fails L2 with an ``unreadable`` failure.
+``--column-map map.json`` renames the host's columns
 (``{"m.root.fmu.E_tot": "E_tot", ...}``). ``--unrecorded NAME`` leaves an
 output the host cannot record out of the comparison and names it in the
 receipt. ``--replay-inputs inputs.csv`` computes the reference on the inputs

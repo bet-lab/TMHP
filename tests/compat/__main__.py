@@ -146,7 +146,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         unrecorded_outputs=args.unrecorded,
     )
     args.receipt.parent.mkdir(parents=True, exist_ok=True)
-    args.receipt.write_text(json.dumps(receipt, indent=2) + "\n")
+    args.receipt.write_text(json.dumps(receipt, indent=2, allow_nan=False) + "\n")  # standard JSON only
     for problem in validate_receipt(receipt):
         print(f"receipt problem: {problem}", file=sys.stderr)
     for failure in verdict.failures:

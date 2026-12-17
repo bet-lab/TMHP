@@ -27,14 +27,7 @@ from ... import __main__ as compat_cli
 from ...compare import TIME_TOL
 from ...receipt import build_receipt, default_run
 from ...scenarios import SCENARIOS, Fmi, Scenario, write_inputs_csv
-from .._common import build_fmu_for, os_tag, place_python_dlls, python_env
-
-
-def _num(value: float | str) -> str:
-    """Integral floats without a trailing ``.0`` (``900``), others as their shortest repr, text as is."""
-    if isinstance(value, str):
-        return value
-    return str(int(value)) if float(value).is_integer() else repr(float(value))
+from .._common import build_fmu_for, number_text, os_tag, place_python_dlls, python_env
 
 
 def fmi_log_path(output_csv: Path) -> Path:
@@ -52,9 +45,9 @@ def fmusim_command(fmusim: Path, fmu: Path, scenario: Scenario, inputs_csv: Path
         "--start-time",
         "0",
         "--stop-time",
-        _num(scenario.stop_s),
+        number_text(scenario.stop_s),
         "--output-interval",
-        _num(scenario.step_s),
+        number_text(scenario.step_s),
         "--log-fmi-calls",
         "--log-file",
         str(fmi_log_path(output_csv)),
@@ -64,7 +57,7 @@ def fmusim_command(fmusim: Path, fmu: Path, scenario: Scenario, inputs_csv: Path
         str(output_csv),
     ]
     for name, value in scenario.parameters.items():
-        command += ["--start-value", f"{name}={_num(value)}"]
+        command += ["--start-value", f"{name}={number_text(value)}"]
     command.append(str(fmu))
     return command
 

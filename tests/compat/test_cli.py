@@ -29,7 +29,11 @@ def _cli(*args: str) -> subprocess.CompletedProcess[str]:
 
 
 def _check(host_csv: Path, receipt: Path) -> subprocess.CompletedProcess[str]:
-    return _cli(
+    return _cli(*_check_args(host_csv, receipt))
+
+
+def _check_args(host_csv: Path, receipt: Path) -> tuple[str, ...]:
+    return (
         "check",
         "--scenario",
         "S2-3600",
@@ -179,3 +183,97 @@ def test_cli_summary_exits_nonzero_on_an_invalid_receipt(tmp_path):
     summarized = _cli("summary", str(receipt_path))
     assert summarized.returncode != 0
     assert "verdict" in summarized.stderr
+
+
+def test_cli_check_leaves_out_an_output_the_host_cannot_record(tmp_path):
+    """``--unrecorded failure_reason`` compares the rest and names the omission in the receipt."""
+    reference = tmp_path / "reference.csv"
+    assert _cli("reference", "--scenario", "S2-3600", "--fmi", "fmi2", "--out", str(reference)).returncode == 0
+    host = tmp_path / "host.csv"
+    pd.read_csv(reference, keep_default_na=False).drop(columns=["failure_reason"]).to_csv(host, index=False)
+    receipt_path = tmp_path / "receipt.json"
+    assert _check(host, receipt_path).returncode == 1  # without the option the column is missing
+    checked = _cli(*_check_args(host, receipt_path), "--unrecorded", "failure_reason")
+    assert checked.returncode == 0, checked.stdout + checked.stderr
+    receipt = json.loads(receipt_path.read_text())
+    assert receipt["levels"]["L2"] == "pass"
+    assert receipt["unrecorded_outputs"] == ["failure_reason"]
+
+
+def test_cli_check_replays_the_inputs_the_host_delivered(tmp_path):
+    """With ``--replay-inputs`` the reference is driven by the host's inputs, not the scenario's."""
+    from .scenarios import SCENARIOS, native_reference
+
+    scenario = SCENARIOS["S2-3600"]
+    delivered = scenario.inputs.assign(T0=scenario.inputs["T0"] - 3.0)
+    inputs = tmp_path / "delivered.csv"
+    delivered.to_csv(inputs, index=False, float_format=lambda v: repr(float(v)))
+    host = tmp_path / "host.csv"
+    native_reference(scenario, "fmi2", inputs=delivered).to_csv(
+        host, index=False, float_format=lambda v: repr(float(v))
+    )
+    receipt_path = tmp_path / "receipt.json"
+    assert _check(host, receipt_path).returncode == 1  # judged against the scenario's own inputs
+    replayed = _cli(*_check_args(host, receipt_path), "--replay-inputs", str(inputs))
+    assert replayed.returncode == 0, replayed.stdout + replayed.stderr
+    assert json.loads(receipt_path.read_text())["levels"]["L2"] == "pass"
+
+
+@pytest.mark.parametrize(
+    "change", ["refused", "truncated", "missing_column", "non_numeric", "rejected_value", "doubled_column"]
+)
+def test_cli_check_fails_an_invalid_replay_in_its_receipt(tmp_path, change):
+    """A replay table off the scenario's grid, incomplete, or with values the model refuses or rejects fails L2."""
+    from .scenarios import INPUTS, SCENARIOS, native_reference
+
+    scenario = SCENARIOS["S2-3600"]
+    delivered = scenario.inputs[["time", *INPUTS]].copy()
+    if change == "refused":
+        delivered.loc[2, "RH_out"] = 85.0  # a humidity in percent
+    elif change == "truncated":
+        delivered = delivered.iloc[:1]  # one step of six
+    elif change == "missing_column":
+        delivered = delivered.drop(columns="T_sup_w")
+    elif change == "rejected_value":
+        delivered.loc[2, "T_sup_w"] = 283.15  # a mains temperature in kelvin, which the model's input check rejects
+    elif change == "doubled_column":
+        delivered.insert(len(delivered.columns), "T_sup_w", 283.15, allow_duplicates=True)  # which one ran?
+    else:
+        delivered["T0"] = delivered["T0"].astype(object)
+        delivered.loc[1, "T0"] = "warm"
+    inputs = tmp_path / "delivered.csv"
+    delivered.to_csv(inputs, index=False)
+    host = tmp_path / "host.csv"
+    matching = scenario.inputs.iloc[:1] if change == "truncated" else None  # outputs that match the short replay
+    native_reference(scenario, "fmi2", inputs=matching).to_csv(host, index=False, float_format=lambda v: repr(float(v)))
+    receipt_path = tmp_path / "receipt.json"
+    done = _cli(*_check_args(host, receipt_path), "--replay-inputs", str(inputs))
+    assert done.returncode == 1, done.stdout + done.stderr
+    receipt = json.loads(receipt_path.read_text())
+    assert receipt["levels"]["L2"] == "fail"
+    assert [f["kind"] for f in receipt["verdict"]["failures"]] == ["invalid_replay"]
+    assert validate_receipt(receipt) == []
+
+
+def test_cli_check_names_an_unreadable_table_when_the_replay_is_missing_too(tmp_path):
+    """A host whose result cannot be read leaves no replay; the receipt names both, the table first."""
+    host = tmp_path / "host.csv"
+    host.write_text("time,E_tot\nx,1.0\n")
+    receipt_path = tmp_path / "receipt.json"
+    done = _cli(*_check_args(host, receipt_path), "--replay-inputs", str(tmp_path / "never-written.csv"))
+    assert done.returncode == 1, done.stdout + done.stderr
+    receipt = json.loads(receipt_path.read_text())
+    assert [f["kind"] for f in receipt["verdict"]["failures"]] == ["unreadable", "invalid_replay"]
+    assert validate_receipt(receipt) == []
+
+
+def test_cli_check_writes_each_note_into_the_receipt(tmp_path):
+    """``--note`` (repeatable) puts the driver's notes in the receipt without changing any level."""
+    reference = tmp_path / "reference.csv"
+    assert _cli("reference", "--scenario", "S2-3600", "--fmi", "fmi2", "--out", str(reference)).returncode == 0
+    receipt_path = tmp_path / "receipt.json"
+    checked = _cli(*_check_args(reference, receipt_path), "--note", "first", "--note", "second")
+    assert checked.returncode == 0, checked.stdout + checked.stderr
+    receipt = json.loads(receipt_path.read_text())
+    assert receipt["notes"] == ["first", "second"]
+    assert receipt["levels"]["L2"] == "pass"

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from .compare import Verdict
+from .scenarios import OUTPUTS_EXACT, OUTPUTS_REAL
 
 PROTOCOL = "tmhp-compat/1"
 #: L0 static check, L1 load and run, L2 numerical equivalence, L3 contract behaviour, L4 coupled system.
@@ -79,11 +80,15 @@ def build_receipt(
     fmi_version: str | None = None,
     verdict: Verdict | None = None,
     blocked_reason: str | None = None,
+    unrecorded_outputs: Sequence[str] = (),
+    notes: Sequence[str] = (),
 ) -> dict[str, Any]:
     """Fill every key of spec §5.6. Levels not given are ``n/a``; ``host`` gains ``os`` and ``arch``.
 
     Besides the spec keys, ``verdict`` records the comparison (``passed`` and each failure) or ``None``
-    when no comparison ran.
+    when no comparison ran, ``unrecorded_outputs`` names the outputs the host cannot record (they
+    were left out of the comparison), and ``notes`` keeps what the driver observed beyond the levels (a
+    known host defect it excused, say).
     """
     return {
         "protocol": PROTOCOL,
@@ -100,6 +105,8 @@ def build_receipt(
         "levels": {level: levels.get(level, "n/a") for level in LEVELS},
         "max_error": {k: {"abs": v[0], "rel": v[1]} for k, v in (verdict.max_error if verdict else {}).items()},
         "blocked_reason": blocked_reason,
+        "unrecorded_outputs": list(unrecorded_outputs),
+        "notes": list(notes),
         "run": run,
         "verdict": None
         if verdict is None
@@ -129,6 +136,12 @@ def validate_receipt(receipt: Mapping[str, Any]) -> list[str]:
             problems.append(f"{level} has status {status!r}, not one of {STATUSES}")
     if any(levels.get(level) == "blocked" for level in LEVELS) and not receipt.get("blocked_reason"):
         problems.append("a level is blocked but blocked_reason is empty")
+    unknown = set(receipt.get("unrecorded_outputs") or ()) - set(OUTPUTS_REAL) - set(OUTPUTS_EXACT)
+    if unknown:
+        problems.append(f"unrecorded_outputs names no output: {sorted(unknown)}")
+    notes = receipt.get("notes", [])
+    if not isinstance(notes, list) or not all(isinstance(note, str) for note in notes):
+        problems.append(f"notes is not a list of strings: {notes!r}")
     if receipt.get("protocol") != PROTOCOL:
         problems.append(f"protocol is {receipt.get('protocol')!r}, not {PROTOCOL!r}")
     verdict = receipt.get("verdict")
@@ -167,4 +180,11 @@ def summary_markdown(receipts: Sequence[Mapping[str, Any]]) -> str:
             "" if rel is None else f"{rel:.1e}",
         ]
         lines.append("| " + " | ".join(str(c) for c in cells) + " |")
+    notes = [
+        f"- {r['host'].get('name', '')} {r['host'].get('version', '')} {r['path']} {r['scenario']}: {note}"
+        for r in receipts
+        for note in r.get("notes", [])
+    ]
+    if notes:
+        lines += ["", *notes]
     return "\n".join(lines) + "\n"

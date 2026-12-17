@@ -115,3 +115,35 @@ def test_summary_refuses_an_invalid_receipt():
     bad["verdict"] = None
     with pytest.raises(ValueError, match="S1"):
         summary_markdown([_receipt(), bad])
+
+
+def test_receipt_lists_the_outputs_the_host_cannot_record():
+    """A host that cannot record a signal (OMSimulator skips String outputs) says so in the receipt."""
+    assert _receipt()["unrecorded_outputs"] == []
+    receipt = _receipt(unrecorded_outputs=("failure_reason",))
+    assert receipt["unrecorded_outputs"] == ["failure_reason"]
+    assert validate_receipt(receipt) == []
+    receipt["unrecorded_outputs"] = ["not_an_output"]
+    assert validate_receipt(receipt)
+
+
+def test_receipt_keeps_the_drivers_notes():
+    """A note from the driver (an excused exit crash, say) is kept in the receipt and listed under the summary."""
+    assert _receipt()["notes"] == []
+    noted = _receipt(host={"name": "OMSimulator", "version": "2.1.3"}, notes=("exited with SIGSEGV after delete",))
+    assert noted["notes"] == ["exited with SIGSEGV after delete"]
+    assert validate_receipt(noted) == []
+    text = summary_markdown([_receipt(), noted])
+    table, _, notes = text.partition("\n\n")
+    assert len(table.strip().splitlines()) == 4
+    assert notes.strip().splitlines() == ["- OMSimulator 2.1.3 fmi2-cs S1: exited with SIGSEGV after delete"]
+    assert "\n\n" not in summary_markdown([_receipt()])
+
+
+def test_receipt_refuses_notes_that_are_not_text():
+    """Notes are a list of strings."""
+    receipt = _receipt()
+    receipt["notes"] = "one note"
+    assert validate_receipt(receipt)
+    receipt["notes"] = [1]
+    assert validate_receipt(receipt)

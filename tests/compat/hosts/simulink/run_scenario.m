@@ -13,8 +13,10 @@ status = struct('release', version, 'loaded', false, 'inports', 0, 'outports', 0
     'error_id', '', 'error_message', '', 'parameters', struct(), 'block_parameters', {{}}, 'notes', {{}});
 startedFile = regexprep(statusJson, '\.status\.json$', '.started');
 fid = fopen(startedFile, 'w');  % written and closed before anything can crash: a run MATLAB died in is not one it never reached
-fprintf(fid, '%s\n', version);
-fclose(fid);
+if fid >= 0
+    fprintf(fid, '%s\n', version);
+    fclose(fid);
+end  % if it cannot be opened, the run goes on: its log, status or result still show it ran
 logFile = regexprep(statusJson, '\.status\.json$', '.log');
 if exist(logFile, 'file'), delete(logFile); end
 diary(logFile);

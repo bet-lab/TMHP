@@ -339,12 +339,14 @@ def judge(fmi: str, scenario_id: str, out: Path) -> int:
     fmu = out / "fmu" / {"fmi2": "TmhpAshpbSlave.fmu", "fmi3": "TmhpAshpbFmi3Slave.fmu"}[fmi]
     try:
         log = files["log"].read_text(encoding="utf-8", errors="replace")
+        log_written = bool(log.strip())
     except OSError:
         log = ""
+        log_written = files["log"].exists()  # one that cannot be read may still hold the run
     # run_scenario writes and closes <stem>.started before anything else; with no trace of the run at all,
     # MATLAB never reached it, and a run that crashed (in loading the FMU, say) still fails
     traces = [files[name] for name in ("started", "status", "result")]
-    if not any(path.exists() for path in traces) and not log.strip():
+    if not any(path.exists() for path in traces) and not log_written:
         reason = (
             f"MATLAB did not run {scenario_id}: run_scenario left none of {', '.join(path.name for path in traces)}, "
             f"and {files['log'].name} is missing or empty. run_scenario writes {files['started'].name} before it "

@@ -467,10 +467,10 @@ message for ``fmi3Discard`` and runs on to the stop time, although an
 importer that does not repeat the step must end the run
 (:ref:`fmu-invalid-inputs`). L3 passes when the results were written whole,
 the log shows the FMU's refusal, every line of the log that mentions a
-discard is one of these two lines and names the run's FMI version and
-10800 s, the results end within the refused step, and every row after
-10800 s repeats the outputs of 10800 s. L2 compares the rows up to 10800 s,
-so the FMI 3.0 run fails L3 only.
+discard is, as a whole, one of these two lines and names only the run's FMI
+version and 10800 s, the results end within the refused step, and every row
+after 10800 s repeats the outputs of 10800 s. L2 compares the rows up to
+10800 s, so the FMI 3.0 run fails L3 only.
 
 Manual hosts
 ============

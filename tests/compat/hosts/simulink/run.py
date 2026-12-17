@@ -54,11 +54,17 @@ from .._common import REPO_ROOT, build_fmu_for, libpython, number_text
 SCRIPT_DIR = Path(__file__).resolve().parent
 #: Prefix of the variables ``prepare`` writes for the MATLAB step.
 ENV_PREFIX = "TMHP_SIMULINK_"
-#: The FMU's refusal as Simulink displays it (FMU debug logging redirected to the MATLAB command window).
-_REFUSAL = re.compile(r"status:(?P<fmi>fmi[23])Discard\] doStep at t = (?P<time>\S+) s rejected")
-#: Simulink's own diagnostic when it ends an FMI 2.0 run on the refusal.
+#: The FMU's refusal as Simulink displays it (FMU debug logging redirected to the MATLAB command window), a
+#: whole line; the FMU's reason follows.
+_REFUSAL = re.compile(
+    r"Log from FMU: \[category:logStatusDiscard, status:(?P<fmi>fmi[23])Discard\] "
+    r"doStep at t = (?P<time>\S+) s rejected: (?P<reason>.*)"
+)
+#: Simulink's own diagnostic when it ends an FMI 2.0 run on the refusal, a whole line.
 _HOST_REFUSAL = re.compile(
-    r"'(?P<fmi>fmi[23])DoStep' function returns '(?P<status>fmi[23])Discard' during a step started from '(?P<time>[^']*)'"
+    r"'(?P<flag>fmi[23])Terminated' flag was set to true for FMU '[^']*' after '(?P<fmi>fmi[23])DoStep' function "
+    r"returns '(?P<status>fmi[23])Discard' during a step started from '(?P<time>[^']*)'\. "
+    r"Simulation will stop after the current time step\."
 )
 
 
@@ -249,28 +255,29 @@ def written(status: Mapping[str, Any] | None) -> bool:
 def refusal_logged(log: str, at: float, fmi: str) -> bool:
     """Whether the MATLAB log shows the FMU refusing the step that starts at ``at`` seconds, and no other.
 
-    The FMU's own message must be there. Every line that mentions a discard must be that message or
-    Simulink's ``fmi2Terminated`` diagnostic, and each must name this FMI version and ``at``: a refusal at
-    another time means Simulink stepped again, and one of the other version, at no readable time or in a form
-    this driver does not read contradicts the run.
+    The FMU's own message must be there. Every line that mentions a discard must be, as a whole, that message
+    (with a reason that mentions no other discard) or Simulink's ``fmi2Terminated`` diagnostic, and each must
+    name this FMI version and ``at``: a refusal at another time means Simulink stepped again, and one of the
+    other version, at no readable time or in a form this driver does not read contradicts the run.
     """
     found = False
     for line in log.splitlines():
-        if "discard" not in line.lower():
+        text = line.strip()
+        if "discard" not in text.lower():
             continue
-        refusals = list(_REFUSAL.finditer(line))
-        matches = [*refusals, *_HOST_REFUSAL.finditer(line)]
-        if not matches:
+        refusal = _REFUSAL.fullmatch(text)
+        match = refusal or _HOST_REFUSAL.fullmatch(text)
+        if match is None or (refusal is not None and "discard" in refusal["reason"].lower()):
             return False
-        for match in matches:
-            try:
-                time = float(match["time"])
-            except ValueError:
-                return False
-            versions = {match["fmi"], match.groupdict().get("status") or match["fmi"]}
-            if versions != {fmi} or not math.isfinite(time) or abs(time - at) > TIME_TOL:
-                return False
-        found = found or bool(refusals)
+        try:
+            time = float(match["time"])
+        except ValueError:
+            return False
+        names = match.groupdict()
+        versions = {names["fmi"], names.get("status") or fmi, names.get("flag") or fmi}
+        if versions != {fmi} or not math.isfinite(time) or abs(time - at) > TIME_TOL:
+            return False
+        found = found or refusal is not None
     return found
 
 

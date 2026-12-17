@@ -390,16 +390,16 @@ def test_driver_passes_a_run_that_crashes_after_every_call_and_notes_it(tmp_path
     assert code == 0
 
 
-def test_driver_fails_when_omsimulator_refuses_the_fmi2_archive(tmp_path, monkeypatch):
-    """Refusing FMI 3.0 is the known limit and exits 0; refusing FMI 2.0 is a host regression and exits 1."""
+@pytest.mark.parametrize("fmi", ["fmi2", "fmi3"])
+def test_driver_fails_when_omsimulator_refuses_the_archive(tmp_path, monkeypatch, fmi):
+    """A refused archive leaves blocked receipts and fails the job (spec §6), even for the known FMI 3.0 limit."""
     from .hosts.openmodelica import run
 
     out = tmp_path / "out"
     _fake_omsimulator(monkeypatch, out, console=FMI3_REFUSED, returncode=1, result=None)
-    for fmi, expected in (("fmi3", 0), ("fmi2", 1)):
-        code = run.main(["--omsimulator", "OMSimulator", "--fmi", fmi, "--scenario", "S1", "--out", str(out)])
-        assert _receipt(out, f"omsimulator-{fmi}-S1")["levels"]["L0"] == "blocked"
-        assert code == expected, fmi
+    code = run.main(["--omsimulator", "OMSimulator", "--fmi", fmi, "--scenario", "S1", "--out", str(out)])
+    assert _receipt(out, f"omsimulator-{fmi}-S1")["levels"]["L0"] == "blocked"
+    assert code == 1
 
 
 def _buildings_main(out: Path) -> int:

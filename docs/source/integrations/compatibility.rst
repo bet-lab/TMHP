@@ -154,8 +154,10 @@ pull requests and ``main`` pushes that touch
 workflow, ``pyproject.toml`` or ``uv.lock``, and every Monday so a new host
 image or package release shows up. That workflow is informational, not a
 required check. A failing job is a finding about a host, and its receipts
-say which level failed; the Simulink FMI 3.0 job fails L3 until Simulink
-ends the run on a refused step. The remaining rows are manual.
+say which level failed or was blocked; the Simulink FMI 3.0 job fails L3
+until Simulink ends the run on a refused step, and the OMSimulator FMI 3.0
+job is blocked until OMSimulator loads FMI 3.0. The remaining rows are
+manual.
 
 Scenarios
 =========
@@ -392,8 +394,9 @@ compares the rows up to 10800 s. L3 passes when the discard is logged, the
 run ends within the refused step, and the rows after 10800 s repeat the
 outputs of 10800 s: the refused step left the outputs unchanged. L0 passes
 when OMSimulator loads the archive without a complaint about its
-``modelDescription.xml``. A refused FMI 3.0 archive gives ``blocked``
-receipts and the job goes on; a refused FMI 2.0 archive fails the job.
+``modelDescription.xml``. A refused archive gives ``blocked`` receipts and
+fails the job, so the OMSimulator FMI 3.0 job is red while OMSimulator
+cannot load FMI 3.0.
 
 Coupling with Modelica Buildings
 --------------------------------

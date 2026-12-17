@@ -14,7 +14,7 @@ reference (``python -m tests.compat check``), leaving out ``failure_reason``, a 
 not record; L3, for S3, that OMSimulator logged the discard, ended the run at the refused step, and recorded the
 outputs unchanged there. OMSimulator writes result rows at the end of the refused step, which the reference does
 not have: L2 compares the rows up to the refusal time (``<stem>.until-refusal.csv``). OMSimulator 2.1.3 refuses
-FMI 3.0 archives, which the receipt records as ``blocked`` with OMSimulator's message.
+FMI 3.0 archives, which the receipt records as ``blocked`` with OMSimulator's message; a blocked run exits 1.
 """
 
 from __future__ import annotations
@@ -396,8 +396,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         receipt.write_text(json.dumps(record, indent=2) + "\n")
         print(f"OMSimulator {args.fmi} {scenario.id}: blocked ({reason})")
-        # OMSimulator 2.1.3 loads FMI 2.0 only; a refused FMI 2.0 archive is a regression of the host or the FMU.
-        return 0 if args.fmi == "fmi3" else 1
+        # A blocked host fails the job (spec §6), so it does not look green: OMSimulator 2.1.3 loads FMI 2.0 only.
+        return 1
 
     table = read_result(result)
     host_csv = result

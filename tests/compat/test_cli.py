@@ -122,18 +122,49 @@ def test_cli_check_fails_a_table_whose_time_is_not_a_finite_number(tmp_path, bad
     assert [f["kind"] for f in verdict["failures"]] == ["unreadable"]
 
 
-def test_cli_check_refuses_a_table_that_names_a_column_twice(tmp_path):
-    """A second ``E_tot`` column makes the table ambiguous: it is unreadable even though the first copy matches."""
+@pytest.mark.parametrize("lead", ["", "\n"])
+def test_cli_check_refuses_a_table_that_names_a_column_twice(tmp_path, lead):
+    """A second ``E_tot`` column makes the table ambiguous: it is unreadable even though the first copy matches,
+    also after a blank first line, which pandas skips."""
     reference = tmp_path / "reference.csv"
     assert _cli("reference", "--scenario", "S2-3600", "--fmi", "fmi2", "--out", str(reference)).returncode == 0
     header, *rows = reference.read_text().splitlines()
     host = tmp_path / "host.csv"
-    host.write_text("\n".join([f"{header},E_tot", *(f"{row},0.0" for row in rows)]) + "\n")
+    host.write_text(lead + "\n".join([f"{header},E_tot", *(f"{row},0.0" for row in rows)]) + "\n")
     receipt_path = tmp_path / "receipt.json"
     checked = _check(host, receipt_path)
     assert checked.returncode == 1, checked.stdout + checked.stderr
     receipt = json.loads(receipt_path.read_text())
     assert [f["kind"] for f in receipt["verdict"]["failures"]] == ["unreadable"]
+
+
+def test_cli_check_refuses_a_column_map_that_names_a_second_time_column(tmp_path):
+    """A map that renames pandas' name for an empty header cell to ``time`` gives two time columns: unreadable."""
+    host = tmp_path / "host.csv"
+    host.write_text("time,,E_tot\n0,1,2\n")
+    column_map = tmp_path / "map.json"
+    column_map.write_text(json.dumps({"Unnamed: 1": "time"}))
+    receipt_path = tmp_path / "receipt.json"
+    checked = _cli(
+        "check", "--scenario", "S2-3600", "--fmi", "fmi2", "--host-csv", str(host), "--host", "copy",
+        "--host-version", "0", "--path", "fmi2-cs", "--receipt", str(receipt_path), "--column-map", str(column_map),
+    )  # fmt: skip
+    assert checked.returncode == 1, checked.stdout + checked.stderr
+    receipt = json.loads(receipt_path.read_text())
+    assert [f["kind"] for f in receipt["verdict"]["failures"]] == ["unreadable"]
+
+
+def test_cli_check_reads_a_header_field_longer_than_the_csv_modules_limit(tmp_path):
+    """An extra column whose name is longer than the csv module's field limit is read like any other."""
+    reference = tmp_path / "reference.csv"
+    assert _cli("reference", "--scenario", "S2-3600", "--fmi", "fmi2", "--out", str(reference)).returncode == 0
+    header, *rows = reference.read_text().splitlines()
+    host = tmp_path / "host.csv"
+    host.write_text("\n".join([f"{header},{'x' * 131_073}", *(f"{row},0.0" for row in rows)]) + "\n")
+    receipt_path = tmp_path / "receipt.json"
+    checked = _check(host, receipt_path)
+    assert checked.returncode == 0, checked.stdout + checked.stderr
+    assert json.loads(receipt_path.read_text())["levels"]["L2"] == "pass"
 
 
 def test_cli_summary_exits_nonzero_on_an_invalid_receipt(tmp_path):

@@ -348,8 +348,13 @@ runs ``fmusim validate`` (L0) and then:
 A process that has no Python loaded needs help to load the FMU's embedded
 interpreter:
 
-- **Linux.** The export library of PythonFMU and PythonFMU3 does not list
-  ``libpython`` among its dependencies. Preload it, and point the embedded
+- **Linux.** The export library of PythonFMU does not list ``libpython``
+  among its dependencies. The PythonFMU3 1.x library opens it itself
+  (``PYTHONFMU_PYTHON_LIBRARY``, then the path recorded at build time in
+  ``resources/pythonfmu_libpython.txt``, then common names) unless the
+  process already has one. Preload it for the FMI 2.0 FMU; a preload also
+  decides which Python the FMI 3.0 FMU runs, so preload the ``libpython`` of
+  the Python whose packages ``PYTHONPATH`` names. Point the embedded
   interpreter at TMHP and its packages:
   ``LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libpython3.12.so.1.0``
   ``PYTHONPATH=<checkout>/src:<venv>/lib/python3.12/site-packages``. The
@@ -475,10 +480,12 @@ goes to the MATLAB command window, which the script keeps in a log file.
 On Linux MATLAB needs three variables to start the FMU's embedded Python:
 ``PYTHONPATH`` as under fmusim; ``PYTHONHOME`` set to the interpreter's
 prefix, because MATLAB is not a Python executable from which the library
-could find the standard library; and ``LD_PRELOAD`` with ``libpython``
-followed by the HDF5 libraries that h5py bundles. ``import tmhp`` loads h5py
-through pvlib, and without the preload h5py's HDF5 symbols resolve to the
-older HDF5 library MATLAB already holds.
+could find the standard library; and ``LD_PRELOAD`` with ``libpython``.
+MATLAB holds its own HDF5 library in the process, so the FMU must not load
+h5py, whose HDF5 symbols would resolve to that older library. ``import tmhp``
+does not load pvlib, which loads h5py: the irradiance functions of
+``tmhp.weather`` import it when a calculation needs it, and the FMU calls none
+of them.
 
 L0 passes when the block took the archive and shows one port per input and
 per output. L1 passes when the block reads back each of the four parameters
@@ -527,9 +534,11 @@ export the eight outputs to CSV. The host machine needs the Python runtime of
 :ref:`fmu-runtime-contract`.
 
 **MATLAB pyenv.** Point ``pyenv`` at an environment where ``tmhp`` is
-installed, with ``ExecutionMode="OutOfProcess"``. ``import tmhp`` loads h5py
-(through pvlib), and h5py's HDF5 library clashes with the HDF5 library that
-MATLAB already holds in its own process. Then step
+installed, with ``ExecutionMode="OutOfProcess"``, which keeps Python's
+libraries out of MATLAB's process. ``import tmhp`` does not load h5py, but
+the irradiance functions of ``tmhp.weather`` do (through pvlib) when a
+calculation needs pvlib, and h5py's HDF5 library clashes with the one MATLAB
+holds in its own process. Then step
 ``py.tmhp.integrations.fmu.TmhpAshpbSlave`` over ``in-S1.csv`` as
 ``tests/compat/scenarios.py`` does, and write the outputs with
 ``writetable``. This path calls TMHP in a Python process that MATLAB

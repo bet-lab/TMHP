@@ -2,16 +2,21 @@
 
 from __future__ import annotations
 
+import importlib.util
+import subprocess
+import sys
 from xml.etree.ElementTree import Element, SubElement
 
 import pytest
 
+from tmhp.integrations import _fmi_common
 from tmhp.integrations._fmi_common import (
     apply_fmi2_real_units,
     ensure_unit_definitions,
     failure_reason,
     finite,
     is_finite,
+    keep_uarray_error_type_alive,
 )
 
 
@@ -93,3 +98,47 @@ def test_apply_fmi2_real_units_updates_known_real_variables_only() -> None:
 
     assert known_real.attrib["unit"] == "degC"
     assert "unit" not in unknown_real.attrib
+
+
+def _run(code: str) -> str:
+    """Run ``code`` in a fresh interpreter and return its stdout; raises if it exits non-zero."""
+    return subprocess.run([sys.executable, "-c", code], check=True, capture_output=True, text=True).stdout
+
+
+_NEEDS_PYTHONFMU = pytest.mark.skipif(importlib.util.find_spec("pythonfmu") is None, reason="pythonfmu not installed")
+_NEEDS_PYTHONFMU3 = pytest.mark.skipif(
+    importlib.util.find_spec("pythonfmu3") is None, reason="pythonfmu3 not installed"
+)
+
+
+@pytest.mark.parametrize(
+    "modules",
+    [
+        pytest.param(("tmhp.integrations.fmu",), marks=_NEEDS_PYTHONFMU),
+        pytest.param(("tmhp.integrations.fmu3",), marks=_NEEDS_PYTHONFMU3),
+        pytest.param(("tmhp.integrations.fmu", "tmhp.integrations.fmu3"), marks=[_NEEDS_PYTHONFMU, _NEEDS_PYTHONFMU3]),
+    ],
+)
+def test_fmu_adapters_hold_one_more_reference_to_the_uarray_error_type(modules):
+    """Importing the FMU adapters adds exactly one reference to scipy _uarray's exception type (#315).
+
+    PythonFMU finalizes the embedded Python from an exit handler, and there scipy's ``_uarray`` frees that type
+    while a dictionary still refers to it; the reference that is never released keeps it alive.
+    """
+    imports = "".join(f"import {name}\n" for name in modules)
+    out = _run(
+        "import sys, tmhp\n"
+        "from scipy._lib._uarray import _uarray\n"
+        "before = sys.getrefcount(_uarray.BackendNotImplementedError)\n"
+        f"{imports}"
+        "print(sys.getrefcount(_uarray.BackendNotImplementedError) - before)"
+    )
+    assert out.strip() == "1"
+
+
+def test_keep_uarray_error_type_alive_does_nothing_without_the_private_module(monkeypatch):
+    """``scipy._lib._uarray`` is private: when it cannot be imported the workaround is skipped, not an error."""
+    monkeypatch.setattr(_fmi_common, "_uarray_error_type_held", False)
+    monkeypatch.setitem(sys.modules, "scipy._lib._uarray._uarray", None)
+    assert keep_uarray_error_type_alive() is False
+    assert _fmi_common._uarray_error_type_held is False

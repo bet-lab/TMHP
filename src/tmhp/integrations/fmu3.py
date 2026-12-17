@@ -34,6 +34,9 @@ from tmhp import AirSourceHeatPumpBoiler
 from tmhp.dynamic_context import DynamicState
 from tmhp.integrations import _fmi_common
 
+# PythonFMU ends the embedded Python from an exit handler; keep scipy's _uarray error type alive through it (#315).
+_fmi_common.keep_uarray_error_type_alive()
+
 _finite = _fmi_common.finite
 _failure_reason = _fmi_common.failure_reason
 _DESCRIPTIONS = _fmi_common.VARIABLE_DESCRIPTIONS

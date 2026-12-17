@@ -171,6 +171,29 @@ def test_compat_workflow_triggers_and_pins() -> None:
                 assert len(ref) == 40 and all(c in "0123456789abcdef" for c in ref), (name, step["uses"])
 
 
+@pytest.mark.parametrize("job_name", ["openmodelica", "simulink"])
+def test_compat_jobs_keep_red_by_design_apart(job_name: str) -> None:
+    """S3 runs in a matrix entry of its own, so a red that is there by design (Simulink FMI 3.0 fails L3 in
+    S3) never hides a new S1 or S2 failure; only the OMSimulator FMI 3.0 entry, blocked in every scenario,
+    keeps them together. Every FMI version runs every scenario exactly once, and each Simulink run step
+    runs only in the entries that hold its scenario.
+    """
+    job = yaml.safe_load(_read(".github/workflows/compat.yml"))["jobs"][job_name]
+    entries = job["strategy"]["matrix"]["include"]
+    scenarios = ["S1", "S2-60", "S2-3600", "S3"]
+    runs = [(entry["fmi"], scenario) for entry in entries for scenario in entry["scenarios"]]
+    assert sorted(runs) == sorted((fmi, s) for fmi in ("fmi2", "fmi3") for s in scenarios)
+    blocked_together = {("openmodelica", "fmi3")}
+    for entry in entries:
+        if "S3" in entry["scenarios"] and (job_name, entry["fmi"]) not in blocked_together:
+            assert entry["scenarios"] == ["S3"], entry
+    assert len({(entry["fmi"], entry["part"]) for entry in entries}) == len(entries)
+    for step in job["steps"]:
+        if str(step.get("name", "")).startswith("Run S") and job_name == "simulink":
+            scenario = step["name"].split()[1]
+            assert f"contains(matrix.scenarios, '{scenario}')" in step["if"], step["name"]
+
+
 def test_static_analysis_runs_once_outside_python_test_matrix() -> None:
     lint, test = _job("lint-type"), _job("test")
 

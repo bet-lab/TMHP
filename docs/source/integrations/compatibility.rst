@@ -159,10 +159,13 @@ pull requests and ``main`` pushes that touch
 workflow, ``pyproject.toml`` or ``uv.lock``, and every Monday so a new host
 image or package release shows up. That workflow is informational, not a
 required check. A failing job is a finding about a host, and its receipts
-say which level failed or was blocked; the Simulink FMI 3.0 job fails L3
-until Simulink ends the run on a refused step, and the OMSimulator FMI 3.0
-job is blocked until OMSimulator loads FMI 3.0. The remaining rows are
-manual.
+say which level failed or was blocked. Two jobs are red by design: the
+Simulink FMI 3.0 S3 job fails L3 until Simulink ends the run on a refused
+step, and the OMSimulator FMI 3.0 job is blocked until OMSimulator loads
+FMI 3.0. So that they never hide a new failure, the OMSimulator and Simulink
+jobs run S3 in a job of their own, apart from S1 and both S2 runs, and the
+blocked OMSimulator FMI 3.0 run has a job to itself; any other red job is a
+regression. The remaining rows are manual.
 
 Scenarios
 =========

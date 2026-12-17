@@ -43,6 +43,8 @@ from ...receipt import LEVELS, build_receipt, default_run
 from ...scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS, Scenario, native_reference
 from .._common import (
     BLOCKED_COUPLED_LEVELS,
+    VERSION_TIMEOUT_S,
+    Probe,
     build_fmu_for,
     did_not_start,
     number_text,
@@ -322,7 +324,7 @@ def blocked_reason(console: str) -> str | None:
 
 
 def _run(
-    command: Sequence[str], *, cwd: Path, env: Mapping[str, str] | None = None
+    command: Sequence[str], *, cwd: Path, env: Mapping[str, str] | None = None, timeout: float = 3600
 ) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         list(command),
@@ -333,17 +335,17 @@ def _run(
         encoding="utf-8",
         errors="replace",
         check=False,
-        timeout=3600,
+        timeout=timeout,
     )
 
 
 def omsimulator_version(omsimulator: Path, cwd: Path) -> tuple[str, None] | tuple[None, str]:
     """``(version, None)`` from ``OMSimulator --version``, or ``(None, why it counts as not started)``."""
     try:
-        probe: subprocess.CompletedProcess[str] | OSError = _run([str(omsimulator), "--version"], cwd=cwd)
-    except OSError as error:  # not installed, or not a program this machine runs
+        probe: Probe = _run([str(omsimulator), "--version"], cwd=cwd, timeout=VERSION_TIMEOUT_S)
+    except (OSError, subprocess.TimeoutExpired) as error:  # not installed, not runnable, or hung
         probe = error
-    if isinstance(probe, OSError) or probe.returncode != 0 or not probe.stdout.strip():
+    if not isinstance(probe, subprocess.CompletedProcess) or probe.returncode != 0 or not probe.stdout.strip():
         return None, did_not_start("OMSimulator", probe)
     return probe.stdout.strip().removeprefix("OMSimulator ").strip(), None
 
@@ -495,8 +497,8 @@ def _run_buildings(args: argparse.Namespace, scenario: Scenario, out: Path) -> i
         stale.unlink(missing_ok=True)
     fmu = build_fmu_for("fmi2", out / "fmu")
     version, problem = omsimulator_version(args.omsimulator, out)
-    if version is not None and not args.buildings.is_file():
-        problem = f"the Buildings weather reader was not exported: there is no {args.buildings}"
+    if version is not None and not (args.buildings.is_file() and args.buildings.stat().st_size > 0):
+        problem = f"the Buildings weather reader was not exported: {args.buildings} is missing or empty"
     if version is None or problem is not None:
         return _blocked(
             args,

@@ -106,7 +106,7 @@ def test_driver_ignores_a_call_log_left_by_an_earlier_run(tmp_path, monkeypatch)
     fmu = tmp_path / "TmhpAshpbFmi3Slave.fmu"
     fmu.write_bytes(b"")
 
-    def fake_run(command, env=None):
+    def fake_run(command, env=None, timeout=None):
         import subprocess
 
         if command[1] == "simulate":  # writes outputs, exits 1 for a reason of its own, writes no call log
@@ -222,7 +222,7 @@ def test_driver_blocks_when_fmusim_prints_no_version(tmp_path, monkeypatch, stdo
     fmu = tmp_path / "TmhpAshpbSlave.fmu"
     fmu.write_bytes(b"")
 
-    def fake_run(command, env=None):
+    def fake_run(command, env=None, timeout=None):
         assert command[1] == "--version", "nothing but the version query may run on a host that did not start"
         return subprocess.CompletedProcess(command, returncode, stdout, "error while loading shared libraries")
 
@@ -244,3 +244,27 @@ def test_fmusim_version_is_the_last_word_of_a_clean_answer():
     assert fmusim_version(subprocess.CompletedProcess([], 0, "fmusim 0.18.0\n", "")) == "0.18.0"
     assert fmusim_version(subprocess.CompletedProcess([], 0, "", "")) is None
     assert fmusim_version(subprocess.CompletedProcess([], 2, "fmusim 0.18.0\n", "")) is None
+
+
+def test_driver_blocks_when_fmusim_hangs_on_its_version(tmp_path, monkeypatch):
+    """A ``--version`` that never answers is bounded and gives a blocked receipt, not a job killed at its limit."""
+    import subprocess
+
+    from .hosts.fmusim import run
+
+    out = tmp_path / "out"
+    fmu = tmp_path / "TmhpAshpbSlave.fmu"
+    fmu.write_bytes(b"")
+
+    def hung(command, env=None, timeout=None):
+        assert command[1] == "--version"
+        assert timeout is not None and timeout <= 600, "the version query must not wait as long as a run"
+        raise subprocess.TimeoutExpired(command, timeout, output=None, stderr=b"waiting for a licence")
+
+    monkeypatch.setattr(run, "build_fmu_for", lambda fmi, dest: fmu)
+    monkeypatch.setattr(run, "_run", hung)
+    args = ["--fmusim", str(tmp_path / "fmusim"), "--fmi", "fmi2", "--scenario", "S1", "--out", str(out)]
+    assert run.main(args) == 1
+    reason = _blocked_receipt(out, f"fmusim-{run.os_tag()}-fmi2-S1")["blocked_reason"]
+    assert "did not answer within" in reason
+    assert "waiting for a licence" in reason

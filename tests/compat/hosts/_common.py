@@ -134,6 +134,8 @@ def os_tag() -> str:
     return {"win32": "windows"}.get(sys.platform, sys.platform.rstrip("0123456789"))
 
 
+#: How long a host may take to answer ``--version`` before it counts as not started [s].
+VERSION_TIMEOUT_S = 120
 #: How much of a log a blocked receipt quotes, at most [characters].
 EXCERPT_CHARS = 1500
 #: The levels a host that never ran leaves blocked: an FMU run, and the coupled Buildings run.
@@ -153,11 +155,21 @@ def log_excerpt(text: str, limit: int = EXCERPT_CHARS) -> str:
     return "[...]\n" + (tail[newline + 1 :] if 0 <= newline < len(tail) - 1 else tail)
 
 
-def did_not_start(name: str, probe: subprocess.CompletedProcess[str] | OSError) -> str:
+#: What asking a host for its version can give: its answer, the error that kept it from starting, or a hang.
+Probe = subprocess.CompletedProcess[str] | OSError | subprocess.TimeoutExpired
+
+
+def _text(output: str | bytes | None) -> str:
+    return output.decode("utf-8", errors="replace") if isinstance(output, bytes) else output or ""
+
+
+def did_not_start(name: str, probe: Probe) -> str:
     """Why the host ``name`` counts as not started: the error that kept it from starting, or what ``--version`` gave."""
     if isinstance(probe, OSError):
         return f"{name} did not start: {probe}"
-    output = log_excerpt(f"{probe.stdout}\n{probe.stderr}")
+    output = log_excerpt(f"{_text(probe.stdout)}\n{_text(probe.stderr)}")
+    if isinstance(probe, subprocess.TimeoutExpired):
+        return f"{name} did not start: --version did not answer within {probe.timeout:g} s; it printed:\n{output}"
     return f"{name} did not start: --version gave exit code {probe.returncode} and no version; it printed:\n{output}"
 
 

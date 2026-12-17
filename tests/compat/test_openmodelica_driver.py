@@ -344,7 +344,7 @@ def _fake_omsimulator(monkeypatch, out: Path, *, console: str | None, returncode
     fmu.write_bytes(b"not an archive")
     monkeypatch.setattr(run, "build_fmu_for", lambda fmi, dest: fmu)
 
-    def fake_run(command, *, cwd, env=None):
+    def fake_run(command, *, cwd, env=None, timeout=None):
         if "--version" in command:
             return subprocess.CompletedProcess(command, 0, "OMSimulator 2.1.3\n", "")
         if result is not None:
@@ -535,7 +535,7 @@ def test_driver_blocks_when_omsimulator_did_not_install(tmp_path, monkeypatch, b
     out = tmp_path / "out"
     _fake_omsimulator(monkeypatch, out, console=None, returncode=0, result=None)
 
-    def no_host(command, *, cwd, env=None):
+    def no_host(command, *, cwd, env=None, timeout=None):
         raise FileNotFoundError(2, "No such file or directory", command[0])
 
     monkeypatch.setattr(run, "_run", no_host)
@@ -555,8 +555,9 @@ def test_driver_blocks_when_omsimulator_did_not_install(tmp_path, monkeypatch, b
     assert "'omsimulator' was not found" in reason
 
 
-def test_driver_blocks_when_omsimulator_prints_no_version(tmp_path, monkeypatch):
-    """An OMSimulator that answers ``--version`` with nothing is blocked, and no script runs."""
+@pytest.mark.parametrize(("stdout", "returncode"), [("", 0), (" \n", 0), ("OMSimulator 2.1.3\n", 127), ("", "hang")])
+def test_driver_blocks_when_omsimulator_gives_no_version(tmp_path, monkeypatch, stdout, returncode):
+    """An OMSimulator that answers ``--version`` with nothing, fails, or hangs is blocked, and no script runs."""
     import subprocess
 
     from .hosts.openmodelica import run
@@ -564,28 +565,39 @@ def test_driver_blocks_when_omsimulator_prints_no_version(tmp_path, monkeypatch)
     out = tmp_path / "out"
     _fake_omsimulator(monkeypatch, out, console=None, returncode=0, result=None)
 
-    def silent(command, *, cwd, env=None):
+    def silent(command, *, cwd, env=None, timeout=None):
         assert "--version" in command, "nothing but the version query may run on a host that did not start"
-        return subprocess.CompletedProcess(command, 127, "", "libOMSimulator.so: cannot open shared object file")
+        assert timeout is not None and timeout <= 600, "the version query must not wait as long as a run"
+        if returncode == "hang":
+            raise subprocess.TimeoutExpired(command, timeout, output=b"loading", stderr=None)
+        return subprocess.CompletedProcess(command, returncode, stdout, "libOMSimulator.so: cannot open shared object")
 
     monkeypatch.setattr(run, "_run", silent)
     args = ["--omsimulator", "OMSimulator", "--fmi", "fmi2", "--scenario", "S3", "--out", str(out)]
     assert run.main(args) == 1
     reason = _blocked(_receipt(out, "omsimulator-fmi2-S3"), ("L0", "L1", "L2", "L3"))
-    assert "exit code 127" in reason
-    assert "cannot open shared object file" in reason
+    if returncode == "hang":
+        assert "did not answer within" in reason
+        assert "loading" in reason
+    else:
+        assert f"exit code {returncode}" in reason
+        assert "cannot open shared object" in reason
 
 
-def test_buildings_driver_blocks_without_the_weather_fmu(tmp_path, monkeypatch):
+@pytest.mark.parametrize("empty", [False, True], ids=["missing", "empty"])
+def test_buildings_driver_blocks_without_the_weather_fmu(tmp_path, monkeypatch, empty):
     """When omc did not export the weather reader, the coupled run never ran: blocked, quoting the export log."""
     from .hosts.openmodelica import run
 
     out = tmp_path / "out"
     _fake_omsimulator(monkeypatch, out, console=None, returncode=0, result=None)
     export = tmp_path / "export.log"
-    export.write_text('Error: Failed to load package Buildings (14.0.0) using MODELICAPATH\n')
+    export.write_text("Error: Failed to load package Buildings (14.0.0) using MODELICAPATH\n")
     args = ["--omsimulator", "OMSimulator", "--fmi", "fmi2", "--scenario", "S2-3600", "--out", str(out)]
     missing = out / "weather" / "TmhpBuildingsWeather.fmu"
+    if empty:
+        missing.parent.mkdir(parents=True)
+        missing.write_bytes(b"")
     assert run.main([*args, "--buildings", str(missing), "--setup-log", str(export)]) == 1
     reason = _blocked(_receipt(out, "omsimulator-buildings-fmi2-S2-3600"), ("L0", "L1", "L2", "L4"))
     assert "TmhpBuildingsWeather.fmu" in reason

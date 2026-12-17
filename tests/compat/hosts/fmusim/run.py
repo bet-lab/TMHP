@@ -31,6 +31,8 @@ from ...compare import TIME_TOL
 from ...receipt import build_receipt, default_run
 from ...scenarios import SCENARIOS, Fmi, Scenario, write_inputs_csv
 from .._common import (
+    VERSION_TIMEOUT_S,
+    Probe,
     build_fmu_for,
     did_not_start,
     number_text,
@@ -145,7 +147,9 @@ def l3_status(fmi: Fmi, scenario: Scenario, *, returncode: int, fmi_log: str) ->
     return "pass" if ok else "fail"
 
 
-def _run(command: Sequence[str], env: Mapping[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+def _run(
+    command: Sequence[str], env: Mapping[str, str] | None = None, timeout: float = 3600
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         list(command),
         env=None if env is None else dict(env),
@@ -154,7 +158,7 @@ def _run(command: Sequence[str], env: Mapping[str, str] | None = None) -> subpro
         encoding="utf-8",
         errors="replace",  # fmusim on Windows writes the FMU's descriptions in the console code page
         check=False,
-        timeout=3600,
+        timeout=timeout,
     )
 
 
@@ -191,10 +195,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         stale.unlink(missing_ok=True)
     fmu = build_fmu_for(args.fmi, out / "fmu")
     try:
-        probe: subprocess.CompletedProcess[str] | OSError = _run([str(fmusim), "--version"])
-    except OSError as error:  # not there (its download failed), or not a program this machine runs
+        probe: Probe = _run([str(fmusim), "--version"], timeout=VERSION_TIMEOUT_S)
+    except (OSError, subprocess.TimeoutExpired) as error:  # not there (download failed), not runnable, or hung
         probe = error
-    version = None if isinstance(probe, OSError) else fmusim_version(probe)
+    version = fmusim_version(probe) if isinstance(probe, subprocess.CompletedProcess) else None
     if version is None:
         reason = with_setup_logs(did_not_start("fmusim", probe), args.setup_log)
         write_blocked_receipt(

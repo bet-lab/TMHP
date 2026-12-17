@@ -146,7 +146,7 @@ jobs:
           mkdir -p compat-out
           apt-get install -y --no-install-recommends "omsimulator=$OMSIMULATOR_APT" > compat-out/omsimulator-apt.log 2>&1 \
             || { tail -n 40 compat-out/omsimulator-apt.log; exit 1; }
-          OMSimulator --version
+          timeout 60 OMSimulator --version
 
       - name: Run the scenarios
         # Runs when the install failed too, so every scenario leaves a receipt (blocked, spec §6).
@@ -318,7 +318,7 @@ jobs:
           mkdir -p compat-out
           apt-get install -y --no-install-recommends "omsimulator=$OMSIMULATOR_APT" > compat-out/omsimulator-apt.log 2>&1 \
             || { tail -n 40 compat-out/omsimulator-apt.log; exit 1; }
-          OMSimulator --version
+          timeout 60 OMSimulator --version
 
       - name: Cache the Modelica libraries omc installs
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -332,8 +332,13 @@ jobs:
           mkdir -p compat-out/weather
           cp tests/compat/hosts/openmodelica/TmhpBuildingsWeather.mo compat-out/weather/
           cd compat-out/weather
-          omc "$GITHUB_WORKSPACE/tests/compat/hosts/openmodelica/export_weather.mos" | tee export.log
-          test -s TmhpBuildingsWeather.fmu
+          status=0
+          omc "$GITHUB_WORKSPACE/tests/compat/hosts/openmodelica/export_weather.mos" > export.log 2>&1 || status=$?
+          cat export.log
+          if [[ "$status" != 0 || ! -s TmhpBuildingsWeather.fmu ]]; then
+            rm -f TmhpBuildingsWeather.fmu  # a partial archive must not run as the weather reader
+            exit 1
+          fi
 
       - name: Run S1 with the Buildings weather
         # Runs when an install or the export failed too, so the run leaves a receipt (blocked, spec §6).

@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP’s FMUs and its EnergyPlus plugin run inside other programs: an FMI importer, a Modelica tool, Simulink, EnergyPlus. Whether they work there is a property of the host as much as of TMHP. The FM..." />
 
-    <meta property="article:modified_time" content="2026-12-17T23:40:05+00:00" />
+    <meta property="article:modified_time" content="2026-12-17T23:42:22+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -331,10 +331,10 @@ Linux x86-64</p></td>
 <td><p>L4</p></td>
 <td><p>Verified over S1 with the Chicago TMY3 weather: the inputs the FMU
 received are in °C and as a fraction, the outputs equal the
-reference replayed on those inputs (L2; largest relative difference
-1.2e-10, because the result file gives the inputs to 12 significant
-digits), and the electric energy Modelica integrates equals the
-replayed reference within 1e-6 relative (L4).</p></td>
+reference replayed on those inputs (L2; the run is read from
+OMSimulator’s <code class="docutils literal notranslate"><span class="pre">.mat</span></code> result at full precision, and the receipt
+records a largest difference of 0), and the electric energy Modelica
+integrates equals the replayed reference within 1e-6 relative (L4).</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference external" href="https://www.mathworks.com/help/simulink/ref_extras/fmu.html">Simulink FMU block</a></p></td>
 <td><p>FMI 2.0 and 3.0 Co-Simulation, Simulink R2026b Update 3, Linux
@@ -696,7 +696,14 @@ humidity as <code class="docutils literal notranslate"><span class="pre">RH_out<
 (<code class="docutils literal notranslate"><span class="pre">coupled.lua.in</span></code>, started by <code class="docutils literal notranslate"><span class="pre">run.py</span> <span class="pre">--buildings</span></code>); the hot-water draw
 and the mains temperature still come from the S1 table.</p>
 <ul class="simple">
-<li><p>The inputs the FMU received are read from the result file, one row per
+<li><p>OMSimulator writes this run’s result as a <code class="docutils literal notranslate"><span class="pre">.mat</span></code> file (OpenModelica’s
+MAT v4 layout), which keeps every value as a double; its CSV writer rounds
+to 12 significant digits. The driver decodes the <code class="docutils literal notranslate"><span class="pre">.mat</span></code> into
+<code class="docutils literal notranslate"><span class="pre">&lt;stem&gt;.csv</span></code> with every value written in full, and the steps below read
+that file. With the CSV result the replayed reference differed from the
+outputs by up to 1.2e-10 relative, because the inputs it was replayed on
+were rounded.</p></li>
+<li><p>The inputs the FMU received are read from the decoded result, one row per
 step. They must lie within −60 to 60 °C (<code class="docutils literal notranslate"><span class="pre">T0</span></code>) and 0 to 1.1
 (<code class="docutils literal notranslate"><span class="pre">RH_out</span></code>), so a temperature passed in kelvin or a humidity in percent
 fails.</p></li>

@@ -15,6 +15,7 @@ import pytest
 from .hosts._common import number_text
 from .hosts.simulink import run as simulink
 from .hosts.simulink.run import matlab_statement, matlab_string, port_names, simulink_env, work_dir
+from .receipt import validate_receipt
 from .scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, PARAMETERS, SCENARIOS, native_reference
 
 _DESCRIPTION = """<?xml version="1.0" encoding="UTF-8"?>
@@ -178,13 +179,14 @@ def test_prepare_writes_the_inputs_as_the_doubles_they_are(tmp_path, monkeypatch
 
 
 def test_prepare_deletes_the_files_of_an_earlier_run(tmp_path, monkeypatch):
-    """An earlier run's result, status or receipt must not be judged as this run's."""
+    """An earlier run's result, status, start marker or receipt must not be judged as this run's."""
     out = tmp_path / "out"
     out.mkdir()
     stale = [
         out / "simulink-fmi2-S3.csv",
         out / "simulink-fmi2-S3.status.json",
         out / "simulink-fmi2-S3.log",
+        out / "simulink-fmi2-S3.started",
         out / "receipt-simulink-fmi2-S3.json",
     ]
     for path in stale:
@@ -249,12 +251,61 @@ def test_judge_passes_a_run_that_matches_the_reference(tmp_path, monkeypatch):
     assert receipt["path"] == "fmi2-cs"
 
 
-def test_judge_fails_a_run_that_matlab_left_without_a_status(tmp_path, monkeypatch):
-    """MATLAB that crashed mid-batch writes nothing for the scenarios it did not reach."""
+def test_judge_blocks_a_scenario_matlab_never_reached(tmp_path, monkeypatch):
+    """No log and no status (a licence outage, MATLAB not starting): the host never ran, so blocked (spec §6)."""
     code, out, _, _ = _prepared(tmp_path, monkeypatch, scenarios=("S2-3600",))
     code, receipt = _judge(out)
     assert code == 1
+    assert validate_receipt(receipt) == []
+    assert receipt["levels"] == {"L0": "blocked", "L1": "blocked", "L2": "blocked", "L3": "blocked", "L4": "n/a"}
+    assert "MATLAB did not run S2-3600" in receipt["blocked_reason"]
+    assert (receipt["host"]["name"], receipt["host"]["version"]) == ("Simulink", "unknown")
+
+
+@pytest.mark.parametrize("log", ["", "  \n"])
+def test_judge_blocks_when_the_log_is_empty(tmp_path, monkeypatch, log):
+    """An empty log file is no sign that run_scenario started."""
+    code, out, _, _ = _prepared(tmp_path, monkeypatch, scenarios=("S2-3600",))
+    (out / "simulink-fmi2-S2-3600.log").write_text(log)
+    code, receipt = _judge(out)
+    assert receipt["levels"]["L0"] == "blocked"
+
+
+def test_judge_fails_a_run_whose_log_it_cannot_read(tmp_path, monkeypatch):
+    """A log that exists but cannot be read may hold the run, so it is no proof MATLAB never started."""
+    code, out, _, _ = _prepared(tmp_path, monkeypatch, scenarios=("S2-3600",))
+    log = out / "simulink-fmi2-S2-3600.log"
+    log.write_text("Simulink is loading the FMU\n")
+    read_text = Path.read_text
+
+    def refuse(path, *args, **kwargs):
+        if path == log:
+            raise PermissionError(13, "Permission denied", str(path))
+        return read_text(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", refuse)
+    code, receipt = _judge(out)
+    assert code == 1
+    assert receipt["levels"]["L0"] == "fail"
+
+
+@pytest.mark.parametrize(
+    ("trace", "content"),
+    [
+        ("log", "Simulink is loading the FMU\n"),
+        ("started", "25.2.0\n"),  # a crash while loading the FMU, before the diary was flushed
+        ("csv", "time,T_a_room\n0.0,20.0\n"),
+        ("status.json", "{"),  # cut short
+    ],
+)
+def test_judge_fails_a_run_that_matlab_died_in(tmp_path, monkeypatch, trace, content):
+    """Any trace of run_scenario without a status it finished writing is a run MATLAB died in, which fails."""
+    code, out, _, _ = _prepared(tmp_path, monkeypatch, scenarios=("S2-3600",))
+    (out / f"simulink-fmi2-S2-3600.{trace}").write_text(content)
+    code, receipt = _judge(out)
+    assert code == 1
     assert [receipt["levels"][level] for level in ("L0", "L1", "L2")] == ["fail", "fail", "fail"]
+    assert receipt["blocked_reason"] is None
 
 
 @pytest.mark.parametrize(

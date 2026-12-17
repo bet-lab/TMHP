@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP’s FMUs and its EnergyPlus plugin run inside other programs: an FMI importer, a Modelica tool, Simulink, EnergyPlus. Whether they work there is a property of the host as much as of TMHP. The FM..." />
 
-    <meta property="article:modified_time" content="2026-12-17T16:11:36+00:00" />
+    <meta property="article:modified_time" content="2026-12-17T17:05:23+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -157,6 +157,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#receipts">Receipts</a></li>
 <li><a class="reference internal" href="#running-the-tests">Running the tests</a><ul>
 <li><a class="reference internal" href="#running-fmusim">Running fmusim</a></li>
+<li><a class="reference internal" href="#running-fmpy">Running FMPy</a></li>
 <li><a class="reference internal" href="#running-omsimulator">Running OMSimulator</a></li>
 <li><a class="reference internal" href="#coupling-with-modelica-buildings">Coupling with Modelica Buildings</a></li>
 <li><a class="reference internal" href="#running-simulink">Running Simulink</a></li>
@@ -286,15 +287,14 @@ version) leaves a receipt per scenario with every level it would have judged
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><a class="reference external" href="https://github.com/CATIA-Systems/FMPy">FMPy</a></p></td>
-<td><p>FMI 2.0 and 3.0 Co-Simulation</p></td>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/CATIA-Systems/FMPy">FMPy</a> 0.3.29</p></td>
+<td><p>FMI 2.0 and 3.0 Co-Simulation, Linux x86-64 and Windows x86-64</p></td>
 <td><p>L0–L3</p></td>
-<td><p>Partly verified by the FMU adapter tests: the archives validate
-(L0), a run with 600 s steps matches <code class="docutils literal notranslate"><span class="pre">analyze_dynamic()</span></code> on the five
-real outputs within 1e-9 absolute plus 1e-9 relative (L1, L2), and a
-refused step reaches FMPy as a discard.
-The protocol scenarios have not been run through FMPy, so step-size
-independence (the rest of L3) is not shown for this host.</p></td>
+<td><p>Verified on both platforms for both FMI versions: L0–L2 pass in all
+four scenarios, and L3 passes (the refusal in S3, both S2 step
+sizes). Every receipt records a largest difference of 0 from the
+same-machine reference. FMPy’s recorder keeps no String variables,
+so <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> is not compared on this host.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference external" href="https://github.com/modelica/fmusim">fmusim</a> 0.18.0, the
 Modelica Association’s reference importer</p></td>
@@ -385,9 +385,8 @@ FMI 2.0 and 3.0 FMUs. Use the Python Plugin instead.</p></td>
 </tbody>
 </table>
 </div>
-<p>The FMU adapter tests behind the FMPy row run in <code class="docutils literal notranslate"><span class="pre">tests.yml</span></code> on every
-pull request, and the EnergyPlus plugin row in <code class="docutils literal notranslate"><span class="pre">energyplus.yml</span></code> (one job
-per EnergyPlus release, each leaving a receipt). The fmusim, OpenModelica,
+<p>The EnergyPlus plugin row runs in <code class="docutils literal notranslate"><span class="pre">energyplus.yml</span></code> (one job per
+EnergyPlus release, each leaving a receipt). The FMPy, fmusim, OpenModelica,
 Buildings and Simulink rows run in the <code class="docutils literal notranslate"><span class="pre">Host</span> <span class="pre">compatibility</span></code> workflow
 (<code class="docutils literal notranslate"><span class="pre">compat.yml</span></code>): on
 pull requests and <code class="docutils literal notranslate"><span class="pre">main</span></code> pushes that touch
@@ -601,13 +600,38 @@ above.</p></li>
 FMU logs a refused step, fmusim crashes (segmentation fault on Linux,
 access violation on Windows). Accepted steps log nothing, so only S3 is
 affected. The job reads the refusal from the FMI call log
-(<code class="docutils literal notranslate"><span class="pre">--log-fmi-calls</span></code>). L3 passes when every step before 10800 s returned
-OK, the step at 10800 s is discarded, and no step follows it. FMI 2.0 then
+(<code class="docutils literal notranslate"><span class="pre">--log-fmi-calls</span></code>). L3 passes when the log holds one step of 900 s at
+every communication point from 0 to 9900 s, each returning OK, then the
+step at 10800 s discarded, and no step after it. FMI 2.0 then
 shows <code class="docutils literal notranslate"><span class="pre">fmi2GetBooleanStatus(s=fmi2Terminated,</span> <span class="pre">value=1)</span> <span class="pre">-&gt;</span> <span class="pre">fmi2OK</span></code>, and
 fmusim exits with 0. FMI 3.0 shows <code class="docutils literal notranslate"><span class="pre">fmi3DoStep(...)</span> <span class="pre">-&gt;</span> <span class="pre">fmi3Discard</span></code> as the
 last step, and fmusim exits with 1. The job deletes the outputs, call log and
 receipt of an earlier run before it starts, and builds the FMU again when a
 <code class="docutils literal notranslate"><span class="pre">tmhp</span></code> source file, the builder version or the platform changed.</p>
+</section>
+<section id="running-fmpy">
+<h3>Running FMPy<a class="headerlink" href="#running-fmpy" title="Link to this heading">¶</a></h3>
+<p>The FMPy job is <code class="docutils literal notranslate"><span class="pre">tests/compat/hosts/fmpy/run.py</span></code>. FMPy loads the FMU into
+the driver’s own Python process, so the embedded interpreter needs no
+preload. L0 is <code class="docutils literal notranslate"><span class="pre">fmpy.validation.validate_fmu</span></code>. Each scenario then runs in a
+process of its own through <code class="docutils literal notranslate"><span class="pre">fmpy.simulate_fmu</span></code> in co-simulation, with the
+scenario’s step as output interval, its inputs as a table and its parameters
+as start values. FMPy sets each input at the start of a step, where the
+table holds the value exactly. The driver extracts the archive and creates
+the FMU instance itself, so both are released however the run ends. L1
+needs the recorded outputs to reach the stop time, or in S3 the refusal
+that L3 accepts.</p>
+<p>FMPy ends a refused step differently for the two FMI versions. With FMI 2.0
+it asks <code class="docutils literal notranslate"><span class="pre">fmi2Terminated</span></code>, gets 1, records the outputs once more at the
+last successful time (10800 s in S3) and returns. With FMI 3.0
+<code class="docutils literal notranslate"><span class="pre">simulate_fmu</span></code> raises on <code class="docutils literal notranslate"><span class="pre">fmi3Discard</span></code>; the driver keeps the rows recorded
+so far and reads the outputs once more. L3 passes when FMPy’s FMI call log
+shows the same steps as fmusim’s (one accepted step of 900 s at every
+communication point before 10800 s, the step at 10800 s discarded and no
+step after it), for FMI 2.0 also the <code class="docutils literal notranslate"><span class="pre">fmi2Terminated</span></code> query answered 1,
+and when every recorded output read after the refusal equals its value at
+10800 s. The
+job writes the call log next to the outputs.</p>
 </section>
 <section id="running-omsimulator">
 <h3>Running OMSimulator<a class="headerlink" href="#running-omsimulator" title="Link to this heading">¶</a></h3>

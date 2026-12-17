@@ -260,3 +260,94 @@ def test_judge_fails_l1_when_the_simulation_raised(tmp_path, monkeypatch):
     assert code == 1
     assert receipt["levels"]["L1"] == "fail"
     assert receipt["levels"]["L2"] == "fail"
+
+
+def _discard_log(fmi: str = "fmi2", at: str = "10800.0") -> str:
+    """The MATLAB log of an S3 run: the FMU's refusal as Simulink displays it, then Simulink's own line."""
+    return (
+        "# Debug Logging enabled for block tmhpCompat/FMU\n"
+        f"Log from FMU: [category:logStatusDiscard, status:{fmi}Discard] doStep at t = {at} s rejected: "
+        "RH_out must be a fraction from 0 to 1.1, or the start value -1, but was 1.5. "
+        "The FMU state and outputs are unchanged.\n"
+    )
+
+
+def _s3_table(fmi: str, *, runs_on: bool = False, changed: bool = False):
+    """Simulink's S3 rows: the reference up to the refusal, then rows at the next steps.
+
+    Without ``runs_on`` the run stops one step after the refusal (Simulink with FMI 2.0); with it, the run goes
+    on to the stop time and the tank cools again (Simulink with FMI 3.0). ``changed`` alters an output of the
+    row after the refusal.
+    """
+    import pandas as pd
+
+    scenario = SCENARIOS["S3"]
+    table = _host_table("S3", fmi)
+    last = table.iloc[-1]
+    times = [scenario.reject_at_s + scenario.step_s * k for k in range(1, 3 if not runs_on else 6)]
+    if not runs_on:
+        times = times[:1]
+    extra = []
+    for k, time in enumerate(times):
+        row = last.copy()
+        row["time"] = time
+        if runs_on and k > 0:
+            row["T_tank_w"] = last["T_tank_w"] - 0.05 * k
+        extra.append(row)
+    if changed:
+        extra[0]["T_tank_w"] = last["T_tank_w"] + 1e-6
+    return pd.concat([table, pd.DataFrame(extra)], ignore_index=True)
+
+
+def _judge_s3(tmp_path, monkeypatch, *, fmi="fmi2", table=None, log=None, status=None):
+    _, out, _, _ = _prepared(tmp_path, monkeypatch, scenarios=("S3",))
+    (table if table is not None else _s3_table(fmi)).to_csv(out / f"simulink-{fmi}-S3.csv", index=False)
+    (out / f"simulink-{fmi}-S3.status.json").write_text(json.dumps(status or _status()))
+    if log is not None:
+        (out / f"simulink-{fmi}-S3.log").write_text(log)
+    return _judge(out, "S3", fmi)
+
+
+def test_l3_passes_a_run_that_stops_after_the_refused_step(tmp_path, monkeypatch):
+    """Simulink with FMI 2.0: the refusal is logged and the run ends one step later with the outputs unchanged."""
+    code, receipt = _judge_s3(tmp_path, monkeypatch, log=_discard_log("fmi2"))
+    assert [receipt["levels"][level] for level in ("L0", "L1", "L2", "L3")] == ["pass", "pass", "pass", "pass"]
+    assert code == 0
+
+
+def test_l3_fails_a_run_that_goes_on_after_the_refusal(tmp_path, monkeypatch):
+    """Simulink with FMI 3.0: the refusal is logged but the run goes on to the stop time; L2 still holds."""
+    table = _s3_table("fmi2", runs_on=True)
+    code, receipt = _judge_s3(tmp_path, monkeypatch, table=table, log=_discard_log("fmi2"))
+    assert receipt["levels"]["L3"] == "fail"
+    assert receipt["levels"]["L2"] == "pass"
+    assert code == 1
+
+
+@pytest.mark.parametrize(
+    "log",
+    [None, "# Debug Logging enabled for block tmhpCompat/FMU\n", _discard_log("fmi2", at="9900.0")],
+    ids=["no-log", "no-refusal", "another-time"],
+)
+def test_l3_fails_without_the_refusal_in_the_log(tmp_path, monkeypatch, log):
+    """A refusal the host never shows is not honoured, even if the rows look right."""
+    code, receipt = _judge_s3(tmp_path, monkeypatch, log=log)
+    assert receipt["levels"]["L3"] == "fail"
+    assert code == 1
+
+
+def test_l3_fails_when_the_refused_step_changed_the_outputs(tmp_path, monkeypatch):
+    """The refused step must leave the outputs as they were at the refusal."""
+    table = _s3_table("fmi2", changed=True)
+    code, receipt = _judge_s3(tmp_path, monkeypatch, table=table, log=_discard_log("fmi2"))
+    assert receipt["levels"]["L3"] == "fail"
+    assert code == 1
+
+
+def test_l3_passes_a_run_that_sim_ended_with_an_error_at_the_refusal(tmp_path, monkeypatch):
+    """A host that stops the run with an error naming the refusal, at the refusal time, also honours it."""
+    table = _host_table("S3")
+    status = _status(simulated=False, error_id="Simulink:FMU:Discard", error_message="fmi2DoStep returned fmi2Discard")
+    code, receipt = _judge_s3(tmp_path, monkeypatch, table=table, log=_discard_log("fmi2"), status=status)
+    assert [receipt["levels"][level] for level in ("L1", "L2", "L3")] == ["pass", "pass", "pass"]
+    assert code == 0

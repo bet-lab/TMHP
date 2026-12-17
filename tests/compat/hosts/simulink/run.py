@@ -19,7 +19,8 @@ one MATLAB step per scenario
 
 Levels: L0 that the FMU block took the archive with every input and output port; L1 that ``sim`` completed
 and the results were written; L2 the comparison with the same-commit reference (``python -m tests.compat
-check``); L3, for the scenario that must be refused (S3), how Simulink ended the run at the refused step.
+check``); L3, for the scenario that must be refused (S3), that Simulink showed the FMU's refusal, ended the run
+within the refused step and kept the outputs there (see :func:`l3_status`).
 
 MATLAB loads its own HDF5 into the process. The FMU's embedded Python imports ``h5py`` (through ``pvlib``)
 when it imports ``tmhp``, and h5py's HDF5 symbols would resolve to MATLAB's older library; so h5py's bundled
@@ -31,7 +32,9 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import math
 import os
+import re
 import sys
 import sysconfig
 import zipfile
@@ -51,6 +54,8 @@ from .._common import REPO_ROOT, build_fmu_for, libpython, number_text
 SCRIPT_DIR = Path(__file__).resolve().parent
 #: Prefix of the variables ``prepare`` writes for the MATLAB step.
 ENV_PREFIX = "TMHP_SIMULINK_"
+#: The FMU's refusal as Simulink displays it (FMU debug logging redirected to the MATLAB command window).
+_REFUSAL = re.compile(r"status:fmi[23]Discard\] doStep at t = (?P<time>\S+) s rejected")
 
 
 def matlab_string(text: str) -> str:
@@ -232,19 +237,42 @@ def read_result(path: Path) -> pd.DataFrame | None:
     return None if table.empty else table
 
 
-def l3_status(scenario: Scenario, status: Mapping[str, Any] | None, table: pd.DataFrame | None) -> str:
-    """``n/a`` without a refusal in the scenario; else whether Simulink stopped the run at the refused step.
+def refusal_logged(log: str, at: float) -> bool:
+    """Whether the MATLAB log shows the FMU refusing the step that starts at ``at`` seconds."""
+    for match in _REFUSAL.finditer(log):
+        try:
+            time = float(match["time"])
+        except ValueError:
+            continue
+        if math.isfinite(time) and abs(time - at) <= TIME_TOL:
+            return True
+    return False
 
-    Pass needs ``sim`` to have stopped with an error that names the discard, and results that end at the
-    refusal time.
+
+def l3_status(scenario: Scenario, status: Mapping[str, Any] | None, table: pd.DataFrame | None, log: str = "") -> str:
+    """``n/a`` without a refusal in the scenario; else whether Simulink honoured it.
+
+    Simulink R2026b shows the FMU's refusal in the log. With FMI 2.0 it then sets ``fmi2Terminated`` and ends
+    the run after the current step without an error, writing one more row at the end of the refused step;
+    with FMI 3.0 it runs on to the stop time. Pass needs a status file, the refusal in the log at the
+    refusal time, results that end within the refused step, and every row after the refusal repeating the
+    outputs of the last row at it: the refused step left the outputs as they were.
     """
     if scenario.reject_at_s is None:
         return "n/a"
-    if status is None or status.get("simulated") is not False or table is None:
+    reject = scenario.reject_at_s
+    if status is None or table is None or not refusal_logged(log, reject):
         return "fail"
-    message = str(status.get("error_message", ""))
-    ends = abs(float(table["time"].max()) - scenario.reject_at_s) <= TIME_TOL
-    return "pass" if "discard" in message.lower() and ends else "fail"
+    times = table["time"].astype(float)
+    if not reject - TIME_TOL <= float(times.max()) <= reject + scenario.step_s + TIME_TOL:
+        return "fail"
+    outputs = [*OUTPUTS_REAL, *OUTPUTS_EXACT]
+    at_refusal = table[(times - reject).abs() <= TIME_TOL]
+    if at_refusal.empty or any(name not in table.columns for name in outputs):
+        return "fail"
+    kept = at_refusal.iloc[-1][outputs]
+    after = table.loc[times > reject + TIME_TOL, outputs]
+    return "pass" if (after == kept).to_numpy().all() else "fail"
 
 
 def judge(fmi: str, scenario_id: str, out: Path) -> int:
@@ -257,7 +285,11 @@ def judge(fmi: str, scenario_id: str, out: Path) -> int:
     table = read_result(files["result"])
     fmu = out / "fmu" / {"fmi2": "TmhpAshpbSlave.fmu", "fmi3": "TmhpAshpbFmi3Slave.fmu"}[fmi]
     l0 = l0_status(status)
-    l3 = l3_status(scenario, status, table)
+    try:
+        log = files["log"].read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        log = ""
+    l3 = l3_status(scenario, status, table, log)
     completed = status is not None and status.get("simulated") is True
     l1 = "pass" if table is not None and (completed or l3 == "pass") else "fail"
     version = str((status or {}).get("release") or "unknown")

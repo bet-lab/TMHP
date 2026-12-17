@@ -135,14 +135,23 @@ Host and path matrix
        Checked on 2026-12-17 (`CI run <https://github.com/bet-lab/TMHP/actions/runs/50089056582>`__).
    * - EnergyPlus Python Plugin
      - ``PlantComponent:UserDefined`` (:doc:`energyplus-python`)
-     - L1, L2
+     - L0, L1, L2, L4
      - Verified with EnergyPlus 24.2.0, 25.2.0 and 26.2.0 (design-day
-       smoke run): L1 passes, and the three releases give the same
-       design-day energy and peak power. L2 passes: native TMHP repeats
-       the first 40 solves the embedded interpreter ran (``[replay]`` lines
-       of the plugin log) within the comparator's tolerance.
+       smoke run): L0 and L1 pass. L2 passes: native TMHP repeats the
+       solve the embedded interpreter used for the first call of each
+       simulated hour (``[replay]`` lines of the plugin log) within the
+       comparator's tolerance, and at least one
+       of them is a converged, running cycle. L4 passes: the heat and
+       electricity the plugin handed the loop follow natively from the
+       inputs the plugin used (the capped load request, inlet
+       temperature, flow and specific heat), every hour the plant ran
+       has a sample, and over the day the heat across the TMHP component
+       and the pump equals the heat the load takes out within 1 % (0.06 %
+       measured). The design-day energy
+       and peak power are printed, not compared with fixed values; the
+       peak must lie between 0 and the model's nameplate electric input.
 
-       Checked on 2026-12-17 (`CI run <https://github.com/bet-lab/TMHP/actions/runs/50086720227>`__).
+       Checked on 2026-12-17 (`CI run <https://github.com/bet-lab/TMHP/actions/runs/50096301640>`__).
    * - EnergyPlus FMU import
      - FMU import (``ExternalInterface``)
      - L0
@@ -167,8 +176,9 @@ receipts. A pull request that changes what a status says checks it against
 its own run and updates the date and the link.
 
 The EnergyPlus plugin row runs in ``energyplus.yml`` (one job per
-EnergyPlus release). The FMPy, fmusim, OpenModelica, Buildings and Simulink
-rows run in the ``Host compatibility`` workflow (``compat.yml``): on
+EnergyPlus release, each leaving a receipt). The FMPy, fmusim, OpenModelica,
+Buildings and Simulink rows run in the ``Host compatibility`` workflow
+(``compat.yml``): on
 pull requests and ``main`` pushes that touch
 ``src/tmhp/integrations/``, ``tests/compat/``, the FMU build helper, the
 workflow, ``pyproject.toml`` or ``uv.lock``, and every Monday so a new host
@@ -363,8 +373,13 @@ runs ``fmusim validate`` (L0) and then:
 A process that has no Python loaded needs help to load the FMU's embedded
 interpreter:
 
-- **Linux.** The export library of PythonFMU and PythonFMU3 does not list
-  ``libpython`` among its dependencies. Preload it, and point the embedded
+- **Linux.** The export library of PythonFMU does not list ``libpython``
+  among its dependencies. The PythonFMU3 1.x library opens it itself
+  (``PYTHONFMU_PYTHON_LIBRARY``, then the path recorded at build time in
+  ``resources/pythonfmu_libpython.txt``, then common names) unless the
+  process already has one. Preload it for the FMI 2.0 FMU; a preload also
+  decides which Python the FMI 3.0 FMU runs, so preload the ``libpython`` of
+  the Python whose packages ``PYTHONPATH`` names. Point the embedded
   interpreter at TMHP and its packages:
   ``LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libpython3.12.so.1.0``
   ``PYTHONPATH=<checkout>/src:<venv>/lib/python3.12/site-packages``. The
@@ -524,10 +539,12 @@ goes to the MATLAB command window, which the script keeps in a log file.
 On Linux MATLAB needs three variables to start the FMU's embedded Python:
 ``PYTHONPATH`` as under fmusim; ``PYTHONHOME`` set to the interpreter's
 prefix, because MATLAB is not a Python executable from which the library
-could find the standard library; and ``LD_PRELOAD`` with ``libpython``
-followed by the HDF5 libraries that h5py bundles. ``import tmhp`` loads h5py
-through pvlib, and without the preload h5py's HDF5 symbols resolve to the
-older HDF5 library MATLAB already holds.
+could find the standard library; and ``LD_PRELOAD`` with ``libpython``.
+MATLAB holds its own HDF5 library in the process, so the FMU must not load
+h5py, whose HDF5 symbols would resolve to that older library. ``import tmhp``
+does not load pvlib, which loads h5py: the irradiance functions of
+``tmhp.weather`` import it when a calculation needs it, and the FMU calls none
+of them.
 
 L0 passes when the block took the archive and shows one port per input and
 per output. L1 passes when the block reads back each of the four parameters
@@ -576,9 +593,11 @@ export the eight outputs to CSV. The host machine needs the Python runtime of
 :ref:`fmu-runtime-contract`.
 
 **MATLAB pyenv.** Point ``pyenv`` at an environment where ``tmhp`` is
-installed, with ``ExecutionMode="OutOfProcess"``. ``import tmhp`` loads h5py
-(through pvlib), and h5py's HDF5 library clashes with the HDF5 library that
-MATLAB already holds in its own process. Then step
+installed, with ``ExecutionMode="OutOfProcess"``, which keeps Python's
+libraries out of MATLAB's process. ``import tmhp`` does not load h5py, but
+the irradiance functions of ``tmhp.weather`` do (through pvlib) when a
+calculation needs pvlib, and h5py's HDF5 library clashes with the one MATLAB
+holds in its own process. Then step
 ``py.tmhp.integrations.fmu.TmhpAshpbSlave`` over ``in-S1.csv`` as
 ``tests/compat/scenarios.py`` does, and write the outputs with
 ``writetable``. This path calls TMHP in a Python process that MATLAB

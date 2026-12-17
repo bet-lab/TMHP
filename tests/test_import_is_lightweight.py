@@ -1,7 +1,10 @@
-"""``import tmhp`` must not load the plotting libraries (#286)."""
+"""``import tmhp`` must not load the plotting libraries (#286), nor pvlib and h5py (#317)."""
 
+import importlib.util
 import subprocess
 import sys
+
+import pytest
 
 
 def _run(code: str) -> str:
@@ -15,6 +18,41 @@ def test_import_tmhp_does_not_load_plotting_libraries():
         "import sys, tmhp\nprint(sorted(m for m in sys.modules if m.split('.')[0] in ('matplotlib', 'dartwork_mpl')))"
     )
     assert out.strip() == "[]"
+
+
+_FMU_MODULES = [
+    pytest.param(
+        "tmhp.integrations.fmu",
+        marks=pytest.mark.skipif(importlib.util.find_spec("pythonfmu") is None, reason="pythonfmu not installed"),
+    ),
+    pytest.param(
+        "tmhp.integrations.fmu3",
+        marks=pytest.mark.skipif(importlib.util.find_spec("pythonfmu3") is None, reason="pythonfmu3 not installed"),
+    ),
+]
+
+
+@pytest.mark.parametrize("module", ["tmhp", *_FMU_MODULES])
+def test_import_does_not_load_pvlib_or_h5py(module):
+    """A fresh import of ``tmhp`` or of an FMU slave module leaves no pvlib*/h5py* module in ``sys.modules``.
+
+    pvlib imports h5py, and a host that holds its own HDF5 library (MATLAB) cannot load h5py's (#317).
+    """
+    out = _run(f"import sys, {module}\nprint(sorted(m for m in sys.modules if m.split('.')[0] in ('pvlib', 'h5py')))")
+    assert out.strip() == "[]"
+
+
+def test_irradiance_functions_load_pvlib_on_demand():
+    """The pvlib-backed weather functions still work, importing pvlib when a calculation needs it."""
+    out = _run(
+        "import sys, tmhp\n"
+        "from tmhp.weather import plane_of_array_irradiance\n"
+        "assert 'pvlib' not in sys.modules\n"
+        "poa = plane_of_array_irradiance(700.0, 100.0, zenith=40.0, azimuth=170.0, tilt=35.0, surface_azimuth=180.0)\n"
+        "assert 'pvlib' in sys.modules and poa['sky'] > 0.0\n"
+        "print('ok')"
+    )
+    assert out.strip() == "ok"
 
 
 def test_mollier_diagram_names_stay_importable_and_draw_loads_plotting_lazily():

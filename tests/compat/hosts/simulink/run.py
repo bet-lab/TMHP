@@ -22,15 +22,14 @@ without an error and the results were written whole; L2 the comparison with the 
 check``); L3, for the scenario that must be refused (S3), that Simulink showed the FMU's refusal, ended the run
 within the refused step and kept the outputs there (see :func:`l3_status`).
 
-MATLAB loads its own HDF5 into the process. The FMU's embedded Python imports ``h5py`` (through ``pvlib``)
-when it imports ``tmhp``, and h5py's HDF5 symbols would resolve to MATLAB's older library; so h5py's bundled
-``libhdf5`` is preloaded after libpython (spike run 5, recipe B).
+MATLAB holds its own HDF5 library in the process, so the FMU's embedded Python must not load h5py, whose HDF5
+symbols would resolve to MATLAB's older library. ``import tmhp`` does not load pvlib, which loads h5py (#317), so
+only libpython is preloaded.
 """
 
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 import math
 import os
@@ -133,20 +132,12 @@ def port_names(fmu: Path) -> tuple[tuple[str, ...], tuple[str, ...]]:
     return tuple(found["input"]), tuple(found["output"])
 
 
-def hdf5_libraries() -> list[Path]:
-    """The HDF5 libraries bundled in the installed h5py wheel (Linux), without importing h5py."""
-    spec = importlib.util.find_spec("h5py")
-    if spec is None or spec.origin is None:
-        return []
-    return sorted((Path(spec.origin).parent.parent / "h5py.libs").glob("libhdf5*.so*"))
-
-
 def simulink_env(base: Mapping[str, str]) -> dict[str, str]:
     """``base`` plus what MATLAB needs to run the FMU's embedded Python.
 
     ``PYTHONPATH`` (this checkout and the environment's packages), ``PYTHONHOME`` (the interpreter's stdlib;
     MATLAB is not a Python executable the library could locate it from) and, on Linux, ``LD_PRELOAD``:
-    libpython, then h5py's HDF5 libraries.
+    libpython, ahead of any preload in ``base``.
     """
     env = dict(base)
     paths = [str(REPO_ROOT / "src"), sysconfig.get_paths()["purelib"]]
@@ -158,8 +149,7 @@ def simulink_env(base: Mapping[str, str]) -> dict[str, str]:
         lib = libpython()
         if lib is None:
             raise RuntimeError(f"{sys.executable} has no shared libpython; the FMU's export library cannot load")
-        preload = [str(lib), *(str(path) for path in hdf5_libraries())]
-        env["LD_PRELOAD"] = ":".join(filter(None, [*preload, env.get("LD_PRELOAD", "")]))
+        env["LD_PRELOAD"] = ":".join(filter(None, [str(lib), env.get("LD_PRELOAD", "")]))
     return env
 
 

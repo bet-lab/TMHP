@@ -3,16 +3,16 @@ revision = 3
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'win32'",
-    "python_full_version == '3.14.*' and sys_platform == 'win32'",
     "python_full_version >= '3.15' and sys_platform == 'emscripten'",
-    "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
     "python_full_version >= '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version == '3.14.*' and sys_platform == 'win32'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.14.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'win32'",
-    "python_full_version < '3.12' and sys_platform == 'win32'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten'",
-    "python_full_version < '3.12' and sys_platform == 'emscripten'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.12' and sys_platform == 'win32'",
+    "python_full_version < '3.12' and sys_platform == 'emscripten'",
     "python_full_version < '3.12' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 
@@ -1944,11 +1944,11 @@ wheels = [
 
 [[package]]
 name = "pythonfmu3"
-version = "0.3.4"
+version = "1.4.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/87/aa/d1249d2b3c3e0b5cd7d661e842956f2fb27a6df3cddb3ba5ca7063382704/pythonfmu3-0.3.4.tar.gz", hash = "sha256:aed8b87de9598b6653f2bbac37453db1e911de75f1bbce471c2df9526a9d6471", size = 346781, upload-time = "2025-09-30T14:48:36.663Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/18/1e/0e5bc057ca61107872856b354dc6d537159708968d6a9211645ebc0cb5c4/pythonfmu3-1.4.0.tar.gz", hash = "sha256:6f456bf0886f12cec4ccb2cbfe8c71ab437477470c9bc2854c865153e49576f4", size = 687847, upload-time = "2026-11-29T18:25:36.324Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7f/2e/15b0d4a2cf2960e50cd18402078a63e77d381453cfc5253cf0e7d896eb06/pythonfmu3-0.3.4-py3-none-any.whl", hash = "sha256:1723ec5937285de07121e1c4eb8e60efdd7b074063a6906a4133408a489ec1da", size = 363149, upload-time = "2025-09-30T14:48:34.964Z" },
+    { url = "https://files.pythonhosted.org/packages/c0/a2/03cc410c529de695650f33caeec7881396b212a7493189650b9edc946296/pythonfmu3-1.4.0-py3-none-any.whl", hash = "sha256:854d7ae549f6794c62270a9821c20d2f8e8923f147c8486d5241089142883975", size = 716885, upload-time = "2026-11-29T18:25:34.658Z" },
 ]
 
 [[package]]
@@ -2378,10 +2378,10 @@ version = "9.1.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'win32'",
-    "python_full_version == '3.14.*' and sys_platform == 'win32'",
     "python_full_version >= '3.15' and sys_platform == 'emscripten'",
-    "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
     "python_full_version >= '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version == '3.14.*' and sys_platform == 'win32'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.14.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'win32'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten'",
@@ -2434,10 +2434,10 @@ version = "3.10.2"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'win32'",
-    "python_full_version == '3.14.*' and sys_platform == 'win32'",
     "python_full_version >= '3.15' and sys_platform == 'emscripten'",
-    "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
     "python_full_version >= '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version == '3.14.*' and sys_platform == 'win32'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.14.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'win32'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten'",
@@ -2694,7 +2694,7 @@ requires-dist = [
     { name = "pvlib", specifier = ">=0.15.0" },
     { name = "pygfunction", specifier = ">=2.3.1" },
     { name = "pythonfmu", marker = "extra == 'integrations'", specifier = ">=0.7.0,<0.8" },
-    { name = "pythonfmu3", marker = "extra == 'integrations'", specifier = ">=0.3.4,<0.4" },
+    { name = "pythonfmu3", marker = "extra == 'integrations'", specifier = ">=1.4.0,<2" },
     { name = "scipy", specifier = ">=1.15.2" },
     { name = "tqdm", specifier = ">=4.67.1" },
 ]

@@ -20,9 +20,11 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-import pvlib
 
 from . import calc_util as cu
+
+# pvlib is imported inside the functions that use it: pvlib imports h5py, and a host process that
+# already holds its own HDF5 library (MATLAB running the FMU) cannot load h5py's (#317).
 
 __all__ = [
     "decompose_ghi_to_poa",
@@ -168,6 +170,8 @@ def plane_of_array_irradiance(
     aoi = math.degrees(math.acos(cos_aoi))
     beam = dni_used * max(0.0, cos_aoi) if up else 0.0
     if up and sky_model != "isotropic" and dhi > 0.0:
+        import pvlib
+
         sky = float(
             pvlib.irradiance.get_sky_diffuse(
                 tilt,
@@ -345,6 +349,7 @@ def decompose_ghi_to_poa(
     """
     if not isinstance(ghi, pd.Series):
         raise ValueError("ghi must be a pandas Series with DatetimeIndex")
+    import pvlib
 
     times = ghi.index
     location = pvlib.location.Location(latitude, longitude, tz, altitude)

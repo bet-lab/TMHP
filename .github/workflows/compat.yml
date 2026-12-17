@@ -1,0 +1,96 @@
+name: Host compatibility
+
+# Informational: these jobs are not required checks. A red job is a finding about a host, recorded in
+# the receipts it uploads; see docs/source/integrations/compatibility.rst.
+on:
+  pull_request:
+    paths:
+      - "src/tmhp/integrations/**"
+      - "tests/compat/**"
+      - "tests/_fmu_build.py"
+      - ".github/workflows/compat.yml"
+      - "pyproject.toml"
+      - "uv.lock"
+  push:
+    branches: [main]
+    paths:
+      - "src/tmhp/integrations/**"
+      - "tests/compat/**"
+      - "tests/_fmu_build.py"
+      - ".github/workflows/compat.yml"
+      - "pyproject.toml"
+      - "uv.lock"
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('compat-pr-{0}', github.event.pull_request.number) || format('compat-run-{0}', github.run_id) }}
+  cancel-in-progress: true
+
+jobs:
+  fmusim:
+    name: fmusim ${{ matrix.os }} ${{ matrix.fmi }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+        fmi: [fmi2, fmi3]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      UV_PYTHON: "3.12"
+      PYTHONUTF8: "1"
+      FMUSIM_RELEASE: v0.18.0
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+
+      - name: Install the locked environment with the FMU builders
+        run: uv sync --locked --no-dev --extra integrations
+
+      - name: Fetch and verify fmusim
+        run: |
+          case "$RUNNER_OS" in
+            Linux) asset=fmusim-x86_64-linux.zip; sha=8754bfb0ba590487740617501f836c68b5c05d2cf63ff64d30de10155c53bff3; exe=fmusim ;;
+            Windows) asset=fmusim-x86_64-windows.zip; sha=a00850af244972102b7c2325171d343501b19849d6ddfab424737a727bf8c557; exe=fmusim.exe ;;
+          esac
+          mkdir -p .fmusim
+          curl --fail --location --silent --show-error --retry 2 --output .fmusim/fmusim.zip \
+            "https://github.com/modelica/fmusim/releases/download/$FMUSIM_RELEASE/$asset"
+          echo "$sha  .fmusim/fmusim.zip" | sha256sum --check
+          uv run --no-sync python -m zipfile -e .fmusim/fmusim.zip .fmusim
+          chmod +x ".fmusim/$exe"
+          echo "FMUSIM=.fmusim/$exe" >> "$GITHUB_ENV"
+
+      - name: Run the scenarios
+        run: |
+          status=0
+          for scenario in S1 S2-60 S2-3600 S3; do
+            uv run --no-sync python -m tests.compat.hosts.fmusim.run \
+              --fmusim "$FMUSIM" --fmi "${{ matrix.fmi }}" --scenario "$scenario" --out compat-out || status=1
+          done
+          exit "$status"
+
+      - name: Summarize the receipts
+        if: always()
+        run: |
+          shopt -s nullglob
+          receipts=(compat-out/receipt-*.json)
+          if (( ${#receipts[@]} )); then
+            uv run --no-sync python -m tests.compat summary "${receipts[@]}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: compat-fmusim-${{ matrix.os }}-${{ matrix.fmi }}
+          path: compat-out/
+          if-no-files-found: warn

@@ -1,0 +1,187 @@
+"""Run one scenario through fmusim, the Modelica Association's reference FMI importer, and leave a receipt.
+
+``python -m tests.compat.hosts.fmusim.run --fmusim PATH --fmi fmi2|fmi3 --scenario ID --out DIR``
+
+Levels: L0 is ``fmusim validate`` of the archive; L1 that fmusim ran the FMU and wrote outputs; L2 the
+comparison with the same-commit reference (``python -m tests.compat check``); L3, for the scenario that
+must be refused (S3), that the FMI call log shows the refusal at the scenario's time and the run ending as
+the FMI version prescribes: FMI 2 queries ``fmi2Terminated`` and stops cleanly, FMI 3 stops with an error
+naming ``fmi3Discard``.
+
+fmusim runs without ``--logging-on``: with it, fmusim 0.18.0 crashes when the FMI 2 FMU logs the refused
+step (both Linux and Windows); the FMI call log (``--log-fmi-calls``) carries what L3 needs.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+
+from ... import __main__ as compat_cli
+from ...receipt import build_receipt, default_run
+from ...scenarios import SCENARIOS, Fmi, Scenario, write_inputs_csv
+from .._common import build_fmu_for, os_tag, place_python_dlls, python_env
+
+
+def _num(value: float | str) -> str:
+    """Integral floats without a trailing ``.0`` (``900``), others as their shortest repr, text as is."""
+    if isinstance(value, str):
+        return value
+    return str(int(value)) if float(value).is_integer() else repr(float(value))
+
+
+def fmi_log_path(output_csv: Path) -> Path:
+    """Where fmusim writes its FMI call log for ``output_csv``."""
+    return output_csv.with_suffix(".fmi.log")
+
+
+def fmusim_command(fmusim: Path, fmu: Path, scenario: Scenario, inputs_csv: Path, output_csv: Path) -> list[str]:
+    """The fmusim command line: co-simulation on the scenario's grid with every parameter set explicitly."""
+    command = [
+        str(fmusim),
+        "simulate",
+        "--interface-type",
+        "cs",
+        "--start-time",
+        "0",
+        "--stop-time",
+        _num(scenario.stop_s),
+        "--output-interval",
+        _num(scenario.step_s),
+        "--log-fmi-calls",
+        "--log-file",
+        str(fmi_log_path(output_csv)),
+        "--input-file",
+        str(inputs_csv),
+        "--output-file",
+        str(output_csv),
+    ]
+    for name, value in scenario.parameters.items():
+        command += ["--start-value", f"{name}={_num(value)}"]
+    command.append(str(fmu))
+    return command
+
+
+def host_env(base: Mapping[str, str]) -> dict[str, str]:
+    """The environment fmusim needs to load the FMU's embedded Python (see ``hosts._common``)."""
+    return python_env(base)
+
+
+def l3_status(fmi: Fmi, scenario: Scenario, *, returncode: int, fmi_log: str) -> str:
+    """``n/a`` without a refusal in the scenario; else whether fmusim saw it at the right time and ended right."""
+    if scenario.reject_at_s is None:
+        return "n/a"
+    at = f"currentCommunicationPoint={float(scenario.reject_at_s)!r}"
+    refused = [line for line in fmi_log.splitlines() if f"{fmi}DoStep(" in line and at in line]
+    if fmi == "fmi2":
+        ok = (
+            returncode == 0
+            and any(line.rstrip().endswith("-> fmi2Discard") for line in refused)
+            and re.search(r"fmi2GetBooleanStatus\(s=fmi2Terminated, value=1\)", fmi_log) is not None
+        )
+    else:
+        ok = returncode == 1 and any(line.rstrip().endswith("-> fmi3Discard") for line in refused)
+    return "pass" if ok else "fail"
+
+
+def _run(command: Sequence[str], env: Mapping[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        list(command),
+        env=None if env is None else dict(env),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",  # fmusim on Windows writes the FMU's descriptions in the console code page
+        check=False,
+        timeout=3600,
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the scenario and write ``DIR/receipt-fmusim-<os>-<fmi>-<scenario>.json``; 0 when every level passes."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--fmusim", required=True, type=Path)
+    parser.add_argument("--fmi", required=True, choices=("fmi2", "fmi3"))
+    parser.add_argument("--scenario", required=True, choices=sorted(SCENARIOS))
+    parser.add_argument("--out", required=True, type=Path)
+    args = parser.parse_args(argv)
+
+    scenario = SCENARIOS[args.scenario]
+    out: Path = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    fmusim: Path = args.fmusim.resolve()
+    fmu = build_fmu_for(args.fmi, out / "fmu")
+    if os.name == "nt":
+        place_python_dlls(fmusim.parent)
+    version = _run([str(fmusim), "--version"]).stdout.split()[-1]
+    validated = _run([str(fmusim), "validate", str(fmu)])
+    l0 = "pass" if validated.returncode == 0 else "fail"
+
+    stem = f"fmusim-{os_tag()}-{args.fmi}-{scenario.id}"
+    inputs = out / f"in-{scenario.id}.csv"
+    write_inputs_csv(scenario, inputs)
+    output = out / f"{stem}.csv"
+    output.unlink(missing_ok=True)
+    done = _run(fmusim_command(fmusim, fmu, scenario, inputs, output), env=host_env(os.environ))
+    (out / f"{stem}.console.txt").write_text(
+        f"$ returncode {done.returncode}\n--- validate\n{validated.stdout}{validated.stderr}"
+        f"--- stdout\n{done.stdout}\n--- stderr\n{done.stderr}\n",
+        encoding="utf-8",
+    )
+    log = fmi_log_path(output)
+    fmi_log = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+    l3 = l3_status(args.fmi, scenario, returncode=done.returncode, fmi_log=fmi_log)
+    produced = output.exists() and output.stat().st_size > 0
+    l1 = "pass" if produced and (done.returncode == 0 or l3 == "pass") else "fail"
+    receipt = out / f"receipt-{stem}.json"
+    print(f"fmusim {version} {args.fmi} {scenario.id}: rc={done.returncode} L0={l0} L1={l1} L3={l3}")
+    if not produced:
+        print(done.stderr[-4000:], file=sys.stderr)
+        record = build_receipt(
+            host={"name": "fmusim", "version": version},
+            path=f"{args.fmi}-cs",
+            scenario=scenario.id,
+            levels={"L0": l0, "L1": "fail", "L2": "fail", "L3": "fail" if l3 == "fail" else l3},
+            run=default_run(),
+            artifact=fmu,
+            fmi_version={"fmi2": "2.0", "fmi3": "3.0"}[args.fmi],
+        )
+        receipt.write_text(json.dumps(record, indent=2) + "\n")
+        return 1
+    check = [
+        "check",
+        "--scenario",
+        scenario.id,
+        "--fmi",
+        args.fmi,
+        "--host-csv",
+        str(output),
+        "--host",
+        "fmusim",
+        "--host-version",
+        version,
+        "--path",
+        f"{args.fmi}-cs",
+        "--receipt",
+        str(receipt),
+        "--artifact",
+        str(fmu),
+        "--level-l0",
+        l0,
+        "--level-l1",
+        l1,
+    ]
+    if l3 != "n/a":
+        check += ["--level-l3", l3]
+    compared = compat_cli.main(check)
+    return 0 if compared == 0 and l0 == l1 == "pass" and l3 != "fail" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -59,12 +59,31 @@ def _as_list(value: Any) -> list[Any]:
     return value if isinstance(value, list) else [value]
 
 
-def test_every_workflow_job_runs_on_github_hosted_runners() -> None:
+#: GitHub-hosted runner images TMHP's workflows may use (Linux everywhere, Windows for the fmusim host job).
+HOSTED_RUNNER_LABELS = {"ubuntu-24.04", "windows-2025"}
+
+
+def _runner_labels(job: dict[str, Any]) -> list[Any]:
+    """The runner labels a job can land on, expanding ``${{ matrix.<key> }}`` over the job's matrix."""
+    runs_on = job["runs-on"]
+    if isinstance(runs_on, str) and runs_on.startswith("${{ matrix.") and runs_on.endswith("}}"):
+        key = runs_on.removeprefix("${{ matrix.").removesuffix("}}").strip()
+        return list(job["strategy"]["matrix"][key])
+    return [runs_on]
+
+
+def _is_hosted(label: Any) -> bool:
+    """A single hosted image label; label lists (self-hosted selection) and other names are not."""
+    return isinstance(label, str) and label in HOSTED_RUNNER_LABELS
+
+
+def test_workflow_jobs_use_only_hosted_runner_labels() -> None:
     """TMHP is public: its CI/CD runs on GitHub-hosted runners only, never self-hosted.
 
     Hosted runners are free for public repositories and isolated per job. Main pushes
     pinned to the lab's ``ml-main`` runner queued for about four hours on 2026-11-14
-    while the same checks on PRs (hosted) were green.
+    while the same checks on PRs (hosted) were green. A list-valued ``runs-on`` selects
+    runners by label set, which is how self-hosted runners are addressed, so it fails too.
     """
     workflows = sorted((REPO_ROOT / ".github" / "workflows").glob("*.y*ml"))
 
@@ -72,7 +91,44 @@ def test_every_workflow_job_runs_on_github_hosted_runners() -> None:
     for path in workflows:
         loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
         for name, job in loaded["jobs"].items():
-            assert job["runs-on"] == "ubuntu-24.04", f"{path.name}:{name}"
+            for label in _runner_labels(job):
+                assert _is_hosted(label), f"{path.name}:{name} runs on {label!r}"
+    assert not all(_is_hosted(label) for label in _runner_labels({"runs-on": ["self-hosted", "linux"]}))
+    matrix_job = {"runs-on": "${{ matrix.os }}", "strategy": {"matrix": {"os": ["ubuntu-24.04", "self-hosted"]}}}
+    assert not all(_is_hosted(label) for label in _runner_labels(matrix_job))
+
+
+COMPAT_PATHS = {
+    "src/tmhp/integrations/**",
+    "tests/compat/**",
+    "tests/_fmu_build.py",
+    ".github/workflows/compat.yml",
+    "pyproject.toml",
+    "uv.lock",
+}
+
+
+def test_compat_workflow_triggers_and_pins() -> None:
+    """The host compatibility jobs run on integration changes, weekly and by hand, with pinned actions.
+
+    They are informational: no job may hide a failure with ``continue-on-error``, and every action is
+    pinned to a full commit SHA like the other workflows.
+    """
+    text = _read(".github/workflows/compat.yml")
+    loaded = yaml.safe_load(text)
+    triggers = loaded.get("on", loaded.get(True))
+    assert set(triggers["pull_request"]["paths"]) == COMPAT_PATHS
+    assert set(triggers["push"]["paths"]) == COMPAT_PATHS
+    assert triggers["push"]["branches"] == ["main"]
+    assert triggers["schedule"] == [{"cron": "17 3 * * 1"}]
+    assert "workflow_dispatch" in triggers
+    for name, job in loaded["jobs"].items():
+        assert "continue-on-error" not in job, name
+        for step in job["steps"]:
+            assert "continue-on-error" not in step, (name, step.get("name"))
+            if "uses" in step:
+                ref = step["uses"].split("@", 1)[1]
+                assert len(ref) == 40 and all(c in "0123456789abcdef" for c in ref), (name, step["uses"])
 
 
 def test_static_analysis_runs_once_outside_python_test_matrix() -> None:

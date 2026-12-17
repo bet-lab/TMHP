@@ -77,8 +77,9 @@ def read_host_csv(path: Path, column_map: Mapping[str, str] | None = None) -> pd
     """Read a host's result CSV with exact float parsing and the standard column names.
 
     Text cells stay text (``none`` is not turned into a missing value), and ``column_map`` renames host
-    columns (``{"fmu.E_tot": "E_tot"}``). A table without a ``time`` column, or with a time that is not a
-    finite number, raises ``ValueError``; the times come back as floats.
+    columns (``{"fmu.E_tot": "E_tot"}``). A table without a ``time`` column, with two columns of one name
+    (after stripping and renaming), or with a time that is not a finite number raises ``ValueError``; the
+    times come back as floats.
     """
     table = pd.read_csv(path, float_precision="round_trip", keep_default_na=False)
     table.columns = [str(c).strip() for c in table.columns]
@@ -86,6 +87,9 @@ def read_host_csv(path: Path, column_map: Mapping[str, str] | None = None) -> pd
         table = table.rename(columns=dict(column_map))
     if "time" not in table.columns:
         raise ValueError(f"{path}: no time column (columns: {list(table.columns)})")
+    doubled = sorted({str(c) for c in table.columns[table.columns.duplicated()]})
+    if doubled:
+        raise ValueError(f"{path}: more than one column named {', '.join(doubled)}")
     times = pd.to_numeric(table["time"], errors="coerce").to_numpy(dtype=float)
     if not np.isfinite(times).all():
         raise ValueError(

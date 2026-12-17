@@ -261,8 +261,9 @@ and use the protocol's command line:
 
 ``check`` exits with 0 when L2 passes and 1 when it does not, and writes the
 receipt in both cases, replacing any receipt already at that path. A host
-table it cannot read (empty, malformed, without a ``time`` column, or with a
-time that is not a finite number) fails L2 with an ``unreadable`` failure. ``--column-map map.json`` renames the host's columns
+table it cannot read (empty, malformed, without a ``time`` column, with two
+columns of one name, or with a time that is not a finite number) fails L2
+with an ``unreadable`` failure. ``--column-map map.json`` renames the host's columns
 (``{"m.root.fmu.E_tot": "E_tot", ...}``). ``python -m tests.compat summary
 receipt-*.json`` prints the table the CI shows.
 

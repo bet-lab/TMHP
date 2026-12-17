@@ -17,6 +17,7 @@ import os
 import random
 import re
 import warnings
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -861,6 +862,35 @@ def _real_surrogate(t_in, t0, load, mdot=3.0):
 
     atexit.unregister(_log_final_humidity_summary)
     return plant
+
+
+def test_documented_refrigerant_comparison(monkeypatch):
+    """Recompute the table used by the EnergyPlus diagram with real cycle solves."""
+    from tmhp.integrations import energyplus_plugin as plugin
+
+    page = Path(__file__).resolve().parents[1] / "docs/source/integrations/energyplus-python.rst"
+    table = page.read_text(encoding="utf-8").split(":class: ep-point-data", 1)[1].split("\n\n", 2)[1]
+    rows = [row.strip().split("\n     - ") for row in table.split("   * - ")[2:]]
+    assert [row[0] for row in rows] == ["R32", "R290", "R410A", "R1234yf"]
+
+    monkeypatch.setattr(plugin, "HP_CAPACITY", 15000.0)
+    monkeypatch.setattr(plugin, "PRESET", "")
+    monkeypatch.setattr(plugin, "V_CMP_DISP_CC", 0.0)
+    monkeypatch.setattr(plugin, "DV_FAN_A_RATED", 0.0)
+    for ref, *values in rows:
+        monkeypatch.setattr(plugin, "REF", ref)
+        plant = _real_surrogate(t_in=55.0, t0=5.0, load=8000.0, mdot=3.0)
+        assert plant.on_user_defined_component_model(object()) == 0
+        result = plant._cache[55.0, 5.0, 8000.0, 3.0, 0.84]
+        assert result["converged"]
+        compressor = result["E_cmp [W]"]
+        fan = result["E_ou_fan [W]"]
+        ex = plant.api.exchange
+        delivered = 3.0 * CP_WATER * (ex.actuators[plant.h["t_out_act"]] - 55.0)
+        power = ex.globals[plant.h["e_cmp_w"]]
+        assert delivered == pytest.approx(8000.0)
+        assert power == pytest.approx(compressor + fan)
+        assert values == [f"{compressor:.1f}", f"{fan:.1f}", f"{power:.1f}", f"{delivered / power:.2f}"], ref
 
 
 @pytest.mark.earlier_defaults  # tests/conftest.py

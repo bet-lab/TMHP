@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import unquote, urlsplit
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Browser, Page, Route
+    from playwright.sync_api import Browser, Locator, Page, Route
 
 BASE = "https://docs.test/TMHP/"
 
@@ -136,6 +136,62 @@ def integrations(page: Page) -> None:
                     const entry = path.ownerSVGElement.querySelector('.tid-entry').getPointAtLength(0);
                     return Math.hypot(end.x - entry.x, end.y - entry.y) <= 1;
                 }"""), width
+
+
+def energyplus(page: Page, mobile: bool) -> None:
+    """Plant controls expose the same COPs as the fallback table, with no jumps between calls."""
+    from playwright.sync_api import expect
+
+    def activate(button: Locator) -> None:
+        """Exercise touch on the narrow viewport and keyboard activation on desktop."""
+        if mobile:
+            button.tap()
+        else:
+            button.press("Enter")
+
+    page.goto(BASE + "integrations/energyplus-python.html")
+    plant = page.locator('[data-diagram="ep-example"]')
+    note = plant.locator('.tid-detail [aria-hidden="false"]')
+    for topic in ("building", "loop", "plugin"):
+        stage = plant.locator(f'.tid-stage[data-topic="{topic}"]')
+        previous = note.inner_text()
+        activate(stage)
+        expect(stage).to_have_attribute("aria-pressed", "true")
+        expect(note).not_to_have_text(previous, use_inner_text=True)
+
+    rows = page.locator("table.ep-point-data tbody tr")
+    expect(rows).to_have_count(4)
+    for row in rows.all():
+        ref, *_, cop = (cell.strip() for cell in row.locator("td").all_text_contents())
+        bar = plant.get_by_role("button", name=re.compile(rf"{ref}.*COP {re.escape(cop)}"))
+        activate(bar)
+        expect(bar).to_have_attribute("aria-pressed", "true")
+        expect(note).to_contain_text(ref)
+        expect(note).to_contain_text(cop)
+
+    sequence = page.locator('[data-diagram="ep-seq"]')
+    expect(sequence.locator(".tid-msg")).to_have_count(6)
+    page.evaluate("document.fonts.ready")
+
+    def positions() -> list[float]:
+        """Measure each step relative to its diagram, ignoring page scrolling."""
+        return sequence.evaluate("""view => {
+            const frame = view.getBoundingClientRect();
+            return [...view.querySelectorAll('.tid-msg')].flatMap(item => {
+                const rect = item.getBoundingClientRect();
+                return [rect.x - frame.x, rect.y - frame.y];
+            });
+        }""")
+
+    initial = positions()
+    advance = sequence.locator('[data-act="step"]')
+    for step in range(1, 7):
+        activate(advance)
+        expect(sequence.locator('.tid-msg[aria-current="step"] .tid-no')).to_have_text(str(step))
+        expect(sequence.locator(".tid-hint")).to_have_text(f"Step {step} of 6")
+        current = positions()
+        assert all(abs(a - b) <= 1 for a, b in zip(initial, current, strict=True)), (step, initial, current)
+    expect(advance).to_be_disabled()
 
 
 def architecture(page: Page, root: Path) -> None:
@@ -557,6 +613,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         search(page, "concepts/why-physics-based.html")
         models(page)
         integrations(page)
+        energyplus(page, mobile)
         architecture(page, root)
         cycle(page, root)
         explore(page)

@@ -86,13 +86,51 @@ What this enables
        iteration, and custom output variables while TMHP exposes
        system energy, power, convergence and failure diagnostics.
 
-Select a block to follow the data through the plant connection.
-The building model and dispatch schedule can stay fixed while the
-plugin changes the refrigerant between runs.
+Compare refrigerants at one operating point
+-------------------------------------------
+
+Set ``TMHP_ASHPB_REF`` before each run to change the refrigerant while
+EnergyPlus keeps the same building and storage tank. The plugin uses
+the 15 kW ASHPB reference model with each refrigerant's default settings.
+
+With outdoor air at 5 °C and 84% relative humidity and inlet water at
+55 °C flowing at 3 kg/s, all four configurations deliver the requested
+8 kW. System COP divides that heat rate by the combined compressor and
+outdoor fan power. These steady values do not predict seasonal performance.
 
 .. raw:: html
 
    <div class="tmhp-diagram" data-diagram="ep-example"></div>
+
+.. list-table::
+   :class: ep-point-data
+   :header-rows: 1
+
+   * - Refrigerant
+     - Compressor (W)
+     - Outdoor fan (W)
+     - System power (W)
+     - System COP
+   * - R32
+     - 3139.9
+     - 118.6
+     - 3258.5
+     - 2.46
+   * - R290
+     - 3058.1
+     - 113.7
+     - 3171.8
+     - 2.52
+   * - R410A
+     - 3291.8
+     - 117.6
+     - 3409.4
+     - 2.35
+   * - R1234yf
+     - 3218.4
+     - 117.5
+     - 3335.9
+     - 2.40
 
 How one plant call works
 ========================

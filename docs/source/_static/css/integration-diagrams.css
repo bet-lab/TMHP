@@ -65,15 +65,15 @@ html.dark .tmhp-diagram {
     margin-inline-start: auto;
     font-variant-numeric: tabular-nums;
 }
-/* Integration map. The three equal tracks keep the middle branch on the core axis. */
-.tmhp-diagram[data-diagram="hero"] {
+/* Shared host, plugin, and core palette. */
+.tmhp-diagram:is([data-diagram="hero"], [data-diagram^="ep-"]) {
     --tid-wire: #64748b;
     --tid-join: #8151d5;
     --tid-host: #78350f;
     --tid-input: #1e3a8a;
     --tid-api: #4c1d95;
 }
-html.dark .tmhp-diagram[data-diagram="hero"] {
+html.dark .tmhp-diagram:is([data-diagram="hero"], [data-diagram^="ep-"]) {
     --tid-wire: #a6b3c5;
     --tid-join: #b69aff;
     --tid-host: #fcd584;
@@ -143,7 +143,7 @@ html.dark .tmhp-diagram[data-diagram="hero"] {
     --tid-fill: #f5f3ff;
     border-style: dashed;
 }
-html.dark .tid-lane .tid-stage {
+html.dark :is(.tid-lane, .tid-plant, .tid-heads) .tid-stage {
     --tid-fill: color-mix(in srgb, var(--tid-color) 12%, var(--tid-bg));
     --tid-border: color-mix(in srgb, var(--tid-color) 72%, var(--tid-bg));
 }
@@ -331,4 +331,239 @@ html.dark .tid-lane .tid-stage {
     .tmhp-diagram[data-diagram="hero"] .tid-ctl { grid-template-columns: 1fr 1fr; }
     .tmhp-diagram .tid-versions { grid-template-columns: 1fr; }
     .tmhp-diagram .tid-route .tid-actor { font-size: 12px; }
+}
+
+/* EnergyPlus. A fixed plant and a common zero baseline for the four operating points. */
+.tid-notes > div { grid-area: 1 / 1; }
+.tid-notes [aria-hidden="true"] { visibility: hidden; }
+.tid-point {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(12px, 2cqi, 20px);
+}
+.tid-panel {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    padding: 14px clamp(8px, 2cqi, 18px) 16px;
+    background: color-mix(in srgb, var(--tid-wash) 56%, var(--tid-bg));
+    border: 1px solid color-mix(in srgb, var(--tid-ink) 22%, var(--tid-bg));
+    border-radius: 14px;
+}
+.tmhp-diagram .tid-panel .tid-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--tid-ink);
+    margin-bottom: 16px;
+}
+.tid-plant {
+    display: grid;
+    grid-template-columns: 1.1fr 40px 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 16px 0;
+    align-items: center;
+}
+.tmhp-diagram .tid-plant button {
+    color: var(--tid-color);
+    border-color: var(--tid-border);
+    background: var(--tid-fill);
+    min-height: 64px;
+    padding: 4px;
+    font-size: 13px;
+    border-radius: 10px;
+}
+.tid-plant button[aria-pressed="true"], .tid-heads .tid-active {
+    border-style: solid;
+    box-shadow: inset 0 0 0 1px var(--tid-border);
+}
+.tid-plant .tid-host { grid-column: 1; }
+.tid-plant .tid-core { grid-area: 1 / 3 / 3; }
+.tid-plant svg {
+    grid-area: 1 / 2 / 3;
+    width: 100%;
+    height: 100%;
+    color: var(--tid-wire);
+}
+.tid-bars {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    position: relative;
+    font-variant-numeric: tabular-nums;
+    min-height: 144px;
+}
+.tid-bars::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 24px;
+    border-bottom: 1px solid var(--tid-wire);
+    pointer-events: none;
+}
+.tmhp-diagram .tid-bars .tid-bar {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: end;
+    padding: 24px 0 25px;
+    font-size: 13px;
+    background: none;
+    border: none;
+}
+.tid-bar:nth-child(1) { --bar: #6366df; }
+.tid-bar:nth-child(2) { --bar: #20965d; }
+.tid-bar:nth-child(3) { --bar: #64748b; }
+.tid-bar:nth-child(4) { --bar: #be7914; }
+.tid-column {
+    display: block;
+    position: relative;
+    width: 62%;
+    border-radius: 6px 6px 0 0;
+    background: color-mix(in srgb, var(--bar) 15%, var(--tid-bg));
+    border: 1px solid var(--bar);
+    border-bottom: none;
+}
+html.dark .tid-column { border-color: color-mix(in srgb, var(--bar) 70%, white); }
+.tid-column span {
+    position: absolute;
+    bottom: calc(100% + 3px);
+    inset-inline: 0;
+    font-size: 14px;
+    font-weight: 650;
+}
+.tid-ref { position: absolute; bottom: 0; }
+.tid-bar:is(:hover, [aria-pressed="true"]) .tid-column {
+    background: color-mix(in srgb, var(--bar) 36%, var(--tid-bg));
+    box-shadow: inset 0 0 0 1px var(--bar);
+}
+.tid-bar[aria-pressed="true"] .tid-ref { text-decoration: underline; text-underline-offset: 3px; }
+@container (max-width: 670px) {
+    .tmhp-diagram .tid-panel .tid-title,
+    .tid-plant .tid-stage span:first-child { font-size: 13px; }
+}
+@container (max-width: 535px) {
+    .tid-point { grid-template-columns: 1fr; }
+    .tid-panel { padding-inline: clamp(10px, 4cqi, 18px); }
+}
+
+/* Plant callback. The same grid aligns each message with the actors' lifelines. */
+.tmhp-diagram[data-diagram="ep-seq"] [data-act="play"] { min-width: 69px; }
+.tid-heads, .tid-trace {
+    --tid-margin: max(88px, 14%);
+    --tid-axis: var(--tid-margin) 1fr 1fr var(--tid-margin);
+}
+.tid-heads {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    text-align: center;
+}
+.tid-heads .tid-stage { width: calc(2 * var(--tid-margin)); min-height: 56px; }
+.tid-heads .tid-api span:first-child { font-size: 14px; font-weight: 650; }
+.tid-trace {
+    display: grid;
+    grid-template-columns: var(--tid-axis);
+    position: relative;
+}
+.tid-lifeline {
+    grid-row: 1;
+    justify-self: start;
+    border-left: 1px dashed color-mix(in srgb, var(--tid-wire) 64%, transparent);
+}
+.tid-lifeline:nth-child(1) { grid-column: 2; }
+.tid-lifeline:nth-child(2) { grid-column: 3; }
+.tid-lifeline:nth-child(3) { grid-column: 4; }
+.tmhp-diagram .tid-trace .tid-steps {
+    grid-area: 1 / 1 / 2 / -1;
+    gap: 0;
+    margin: 6px 0;
+}
+.tmhp-diagram .tid-trace .tid-msg {
+    position: relative;
+    grid-template-columns: var(--tid-axis);
+    gap: 0;
+    padding: 0;
+    min-height: 56px;
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    --line: var(--tid-wire);
+}
+.tmhp-diagram .tid-trace .tid-msg:is(:hover, [aria-current]) {
+    color: var(--tid-ink);
+    background: color-mix(in srgb, var(--tid-wash) 72%, transparent);
+    --line: var(--tid-ink);
+}
+.tid-trace .tid-name { grid-area: 1 / 1; padding: 0 12px 0 2px; }
+.tid-trace .tid-code {
+    grid-area: 1 / var(--tid-track);
+    text-align: center;
+    padding: 5px 8px 22px;
+}
+.tid-trace .tid-no {
+    grid-area: 1 / var(--tid-source);
+    transform: translate(-50%, 50%);
+    align-self: end;
+    margin-bottom: 14px;
+    width: 23px;
+    height: 23px;
+    color: var(--tid-ink);
+    border: 1px solid var(--tid-ink);
+    background: var(--tid-wash);
+    z-index: 1;
+}
+.tid-signal {
+    grid-area: 1 / var(--tid-track);
+    align-self: end;
+    margin-bottom: 14px;
+    border-bottom: 1.5px solid var(--line);
+    position: relative;
+}
+.tid-signal::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: -4.5px;
+    border-block: 4px solid transparent;
+    border-left: 8px solid var(--line);
+}
+.tid-msg:not([data-direction="right"]) .tid-signal::after {
+    left: 0;
+    right: auto;
+    transform: rotate(180deg);
+}
+.tid-msg[data-direction="self"] .tid-signal {
+    border: 1.5px solid var(--line);
+    border-left: none;
+    border-radius: 0 8px 8px 0;
+    margin: 0 0 6px;
+    height: 27px;
+    width: 40px;
+}
+.tid-msg[data-direction="self"] .tid-code { padding: 5px 8px 5px 48px; }
+.tid-msg[data-direction="self"] .tid-no { margin-bottom: 32px; }
+
+@container (max-width: 560px) {
+    .tid-heads, .tid-trace { --tid-margin: max(42px, 14%); }
+    .tid-heads .tid-stage { min-height: 44px; padding-inline: 1px; }
+    .tid-heads .tid-stage span:first-child { font-size: 13px; }
+    .tid-heads .tid-stage span:last-child { display: none; }
+    .tmhp-diagram .tid-trace .tid-msg {
+        grid-template-rows: minmax(40px, auto) auto;
+        justify-items: center;
+        text-align: center;
+    }
+    .tid-trace .tid-no { justify-self: start; margin-bottom: 6px; }
+    .tid-trace .tid-name {
+        grid-area: 1 / var(--tid-track);
+        padding: 0 2px 12px;
+    }
+    .tid-trace .tid-signal { justify-self: stretch; margin-bottom: 6px; }
+    .tid-trace .tid-msg .tid-code {
+        grid-area: 2 / 1 / 3 / -1;
+        padding: 6px 4px 4px;
+        background: var(--tid-bg);
+    }
+    .tid-trace .tid-msg:is([aria-current], :hover) .tid-code {
+        background: color-mix(in srgb, var(--tid-wash) 72%, var(--tid-bg));
+    }
+    .tid-msg[data-direction="self"] .tid-name { grid-column: 2; padding: 0 8px; }
+    .tid-msg[data-direction="self"] .tid-no { margin-bottom: 30px; }
 }

@@ -200,13 +200,92 @@
     choose(1);
   }
 
-  /** Explain only values exposed by the plant plugin and the host that owns the tank. */
+  /** Overlay the notes in one grid cell, reserving room for the longest translation or value. */
+  function notes(container, descriptions) {
+    container.classList.add("tid-notes");
+    container.setAttribute("role", "status");
+    container.setAttribute("aria-atomic", "true");
+    const entries = descriptions.map(([title, text]) => {
+      const entry = node("div");
+      entry.append(node("strong", "", title), " ", text);
+      container.append(entry);
+      return entry;
+    });
+    return index => entries.forEach((entry, i) => entry.setAttribute("aria-hidden", String(i !== index)));
+  }
+
+  /** Use the published table for both the bar heights and the power readout. */
   function epExample(el) {
-    example(el, "EnergyPlus plant connection", [
-      ["Plant loop", "Weather, load and inlet", "EnergyPlus advances the building and tank. The plant solver supplies the requested load, water conditions and outdoor weather."],
-      ["TMHP plugin", "Steady boiler cycle", "Set TMHP_ASHPB_REF before starting EnergyPlus to change the refrigerant. Keep the building, weather and dispatch schedule fixed between runs."],
-      ["EnergyPlus", "Outlet, flow and meters", "The plugin writes the outlet temperature and mass flow. The meter records system electricity for the delivered heat, including the outdoor fan."],
-    ]);
+    const table = document.querySelector("table.ep-point-data");
+    if (!table?.tBodies.length) return;
+    const data = Array.from(table.tBodies[0].rows, row => Array.from(row.cells, cell => cell.textContent.trim()));
+    if (data.length !== 4 || data.some(row => row.length !== 5 || !row[0] ||
+      row.slice(1).some(value => !Number.isFinite(Number(value)) || Number(value) <= 0))) return;
+
+    el.setAttribute("role", "region");
+    el.setAttribute("aria-label", "EnergyPlus plant connection and refrigerant comparison");
+    const panels = node("div", "tid-point");
+    const plant = node("div", "tid-panel");
+    const plot = node("div", "tid-panel");
+    heading(plant, "EnergyPlus · fixed inputs");
+    heading(plot, "System COP · one operating point");
+    const flow = node("div", "tid-plant");
+    const bars = node("div", "tid-bars");
+    const detail = node("div", "tid-detail");
+    const descriptions = [
+      ["Building loads.", "EnergyPlus uses the same weather file, building envelope and schedules to determine the heat demand."],
+      ["Plant loop.", "EnergyPlus supplies the load and inlet conditions. The plugin sets outlet temperature and flow, and reports electricity including the fan."],
+      ["TMHP heat pump.", "Set TMHP_ASHPB_REF before each run to change the refrigerant. Select a bar to inspect compressor and outdoor fan power."],
+    ];
+    const buttons = [];
+    for (const [topic, role, title, subtitle] of [
+      ["building", "host", "Building loads", "Schedules"],
+      ["loop", "host", "Plant loop", "Storage tank"],
+      ["plugin", "core", "TMHP", "Heat pump"],
+    ]) {
+      const button = node("button", "tid-stage tid-" + role);
+      button.type = "button";
+      button.dataset.topic = topic;
+      button.append(node("span", "", title), node("span", "", subtitle));
+      flow.append(button);
+      buttons.push(button);
+    }
+    // Two equal tracks with a 16px gap. Only the height of the wire scales with the tracks.
+    const wires = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    wires.setAttribute("viewBox", "0 0 40 144");
+    wires.setAttribute("preserveAspectRatio", "none");
+    wires.setAttribute("aria-hidden", "true");
+    wires.innerHTML = `<path fill="none" stroke="currentColor" stroke-width="1.4"
+      d="M0 32 H12 Q20 32 20 40 V64 Q20 72 28 72 H34 M0 112 H12 Q20 112 20 104 V80 Q20 72 28 72"/>
+      <path fill="currentColor" d="M33 68 L40 72 L33 76 Z"/>`;
+    flow.append(wires);
+
+    const maximum = Math.max(...data.map(row => Number(row[4])));
+    for (const [ref, compressor, fan, total, cop] of data) {
+      const button = node("button", "tid-bar");
+      button.type = "button";
+      button.dataset.ref = ref;
+      button.setAttribute("aria-label", `${ref}, system COP ${cop}, ${total} W including the outdoor fan`);
+      const bar = node("span", "tid-column");
+      bar.style.height = (100 * Number(cop) / maximum) + "%";
+      bar.append(node("span", "", cop));
+      button.append(bar, node("span", "tid-ref", ref));
+      bars.append(button);
+      buttons.push(button);
+      descriptions.push([`${ref} · System COP ${cop}.`, `System power is ${total} W, including ${compressor} W for the compressor and ${fan} W for the outdoor fan.`]);
+    }
+    const show = notes(detail, descriptions);
+    const select = index => {
+      buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+      show(index);
+    };
+    buttons.forEach((button, index) => button.addEventListener("click", () => select(index)));
+    select(2);
+    plant.append(flow);
+    plot.append(bars);
+    panels.append(plant, plot);
+    el.append(panels, detail);
+    (table.closest(".table-wrapper") || table).hidden = true;
   }
 
   /** Keep the FMU's scalar inputs distinct from equipment parameters fixed at startup. */
@@ -235,7 +314,7 @@
   }
 
   /** Run one finite sequence. Manual navigation, leaving the page and hiding the tab pause it. */
-  function sequence(el, title, actors, steps) {
+  function sequence(el, title, actors, steps, lifelines) {
     heading(el, title);
     const toolbar = node("div", "tid-ctl");
     toolbar.setAttribute("role", "group");
@@ -250,14 +329,23 @@
     }
     const hint = node("span", "tid-hint");
     toolbar.append(hint);
-    const participants = actors.map(name => node("span", "tid-actor", name));
-    const route = path(participants);
+    const participants = actors.map((name, i) => lifelines
+      ? stage(lifelines[i][0], [name, lifelines[i][1]])
+      : node("span", "tid-actor", name));
+    const route = lifelines ? node("div", "tid-heads") : path(participants);
+    if (lifelines) route.append(...participants);
     route.setAttribute("aria-hidden", "true");
     route.classList.add("tid-route");
     const detail = node("div", "tid-detail");
     detail.setAttribute("role", "status");
     detail.setAttribute("aria-atomic", "true");
     const list = node("div", "tid-steps");
+    const overview = "Choose a step to inspect the exchange, or play the sequence from the beginning.";
+    const exchange = (from, to) => actors[from] + (from === to ? "" : " to " + actors[to]);
+    const showNote = lifelines && notes(detail, [
+      ["Plant solver.", "EnergyPlus advances the loop and tank. Follow each exchange to see how the plugin returns a steady heat pump response."],
+      ...steps.map(([from, to, , , text], i) => [`Step ${i + 1} · ${exchange(from, to)}.`, text]),
+    ]);
     let current = -1;
     let timer = null;
 
@@ -277,6 +365,10 @@
       participants.forEach((actor, i) => {
         actor.classList.toggle("tid-active", !!step && (step[0] === i || step[1] === i));
       });
+      if (showNote) {
+        showNote(current + 1);
+        return;
+      }
       route.querySelectorAll(".tid-link").forEach((link, i) => {
         const active = step && Math.min(step[0], step[1]) === i && step[0] !== step[1];
         link.textContent = active && step[0] > step[1] ? "←" : "→";
@@ -285,10 +377,9 @@
       });
       if (step) {
         const [from, to, label, , explanation] = step;
-        const exchange = actors[from] + (from === to ? "" : " to " + actors[to]);
-        detail.replaceChildren(node("strong", "", position + " · " + exchange), node("span", "", label + ". " + explanation));
+        detail.replaceChildren(node("strong", "", position + " · " + exchange(from, to)), node("span", "", label + ". " + explanation));
       } else {
-        detail.textContent = "Choose a step to inspect the exchange, or play the sequence from the beginning.";
+        detail.textContent = overview;
       }
     }
 
@@ -312,10 +403,17 @@
       render();
     }
 
-    steps.forEach(([, , label, message], i) => {
+    steps.forEach(([from, to, label, message], i) => {
       const button = node("button", "tid-msg");
       button.type = "button";
       button.append(node("span", "tid-no", String(i + 1)), node("span", "tid-name", label), node("span", "tid-code", message));
+      if (lifelines) {
+        button.setAttribute("aria-label", `${i + 1}. ${exchange(from, to)}. ${label}. ${message}`);
+        button.dataset.direction = from === to ? "self" : from < to ? "right" : "left";
+        button.style.setProperty("--tid-source", from + 2);
+        button.style.setProperty("--tid-track", Math.min(from, to) + 2);
+        button.append(node("span", "tid-signal"));
+      }
       button.addEventListener("click", () => select(i));
       list.append(button);
     });
@@ -335,7 +433,12 @@
       if (document.hidden && timer !== null) select(current);
     });
     window.addEventListener("pagehide", () => select(current));
-    el.append(toolbar, route, detail, list);
+    if (lifelines) {
+      const trace = node("div", "tid-trace");
+      for (let i = 0; i < actors.length; i++) trace.append(node("span", "tid-lifeline"));
+      trace.append(list);
+      el.append(toolbar, route, trace, detail);
+    } else el.append(toolbar, route, detail, list);
     render();
   }
 
@@ -354,13 +457,13 @@
   /** Trace a heating dispatch through the actual actuator and electricity boundaries. */
   function epSequence(el) {
     sequence(el, "EnergyPlus heating call", ["EnergyPlus", "Plugin", "TMHP"], [
-      [0, 1, "Read the loop", "T_in, mdot, cp, load, T0, RH_out", "The plugin reads the loop and weather inputs, converting outdoor humidity from percent to a fraction."],
-      [1, 2, "Solve the cycle", "analyze_steady()", "The plugin solves the requested duty up to nominal capacity. Repeated rounded inputs reuse a stored result."],
-      [2, 1, "Return the result", "Q_ref_tank, E_tot, failure_reason", "TMHP supplies the heating rate, system power and diagnostics for the requested conditions."],
-      [1, 1, "Match delivered heat", "E_tot × q_loop / Q_cycle", "Below the minimum continuous duty, the plugin reports zero heat and power. While running, it scales power to the heat delivered within the request and outlet temperature limits."],
-      [1, 0, "Set actuators", "T_out, mdot", "The plugin sets water flow and raises the inlet temperature by the delivered heat rate divided by mass flow and specific heat."],
-      [1, 0, "Report electricity", "tmhp_E_cmp_J, tmhp_E_cmp_W", "The historical names record system energy in joules and optional power in watts. Both include the fan."],
-    ]);
+      [0, 1, "Inputs", "T_in, mdot, cp, load, T0, RH_out", "The plugin reads the loop and weather inputs, converting outdoor humidity from percent to a fraction."],
+      [1, 2, "Cycle solve", "analyze_steady()", "The plugin solves the requested duty up to nominal capacity. Repeated rounded inputs reuse a stored result."],
+      [2, 1, "Results", "Q_ref_tank, E_tot, failure_reason", "TMHP supplies the heating rate, system power and diagnostics for the requested conditions."],
+      [1, 1, "Scaling", "E_tot × q_loop / Q_cycle", "The plugin scales power to the heat delivered within the load and outlet limits. Below minimum duty, both heat and power are zero."],
+      [1, 0, "Actuators", "T_out, mdot", "The plugin sets water flow and raises the inlet temperature by the delivered heat rate divided by mass flow and specific heat."],
+      [1, 0, "Electricity", "tmhp_E_cmp_J, tmhp_E_cmp_W", "Despite their historical names, these variables record system energy in joules and optional power in watts. Both include the outdoor fan."],
+    ], [["host", "Plant solver"], ["api", "TmhpPlantSurrogate"], ["core", "analyze_steady()"]]);
   }
 
   const diagrams = {

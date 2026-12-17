@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .compare import Failure, Verdict, compare, read_host_csv
+from .compare import Failure, Verdict, compare, doubled_columns, read_host_csv
 from .inputs_check import replay_problem
 from .receipt import STATUSES, build_receipt, default_run, summary_markdown, validate_receipt
 from .scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS, Fmi, Scenario, native_reference, write_inputs_csv
@@ -77,8 +77,11 @@ def _reference(scenario: Scenario, fmi: Fmi, replay: Path | None) -> tuple[pd.Da
         return native_reference(scenario, fmi), None
     try:
         replayed = pd.read_csv(replay, float_precision="round_trip")
+        doubled = doubled_columns(replay)
     except (OSError, ValueError) as error:
         return None, f"{replay}: {error}"
+    if doubled:  # pandas would keep the first and rename the rest, so which values ran is unknown
+        return None, f"{replay}: more than one column named {', '.join(doubled)}"
     problem = replay_problem(replayed, scenario)
     if problem is not None:
         return None, f"{replay}: {problem}"

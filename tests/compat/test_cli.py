@@ -122,6 +122,20 @@ def test_cli_check_fails_a_table_whose_time_is_not_a_finite_number(tmp_path, bad
     assert [f["kind"] for f in verdict["failures"]] == ["unreadable"]
 
 
+def test_cli_check_refuses_a_table_that_names_a_column_twice(tmp_path):
+    """A second ``E_tot`` column makes the table ambiguous: it is unreadable even though the first copy matches."""
+    reference = tmp_path / "reference.csv"
+    assert _cli("reference", "--scenario", "S2-3600", "--fmi", "fmi2", "--out", str(reference)).returncode == 0
+    header, *rows = reference.read_text().splitlines()
+    host = tmp_path / "host.csv"
+    host.write_text("\n".join([f"{header},E_tot", *(f"{row},0.0" for row in rows)]) + "\n")
+    receipt_path = tmp_path / "receipt.json"
+    checked = _check(host, receipt_path)
+    assert checked.returncode == 1, checked.stdout + checked.stderr
+    receipt = json.loads(receipt_path.read_text())
+    assert [f["kind"] for f in receipt["verdict"]["failures"]] == ["unreadable"]
+
+
 def test_cli_summary_exits_nonzero_on_an_invalid_receipt(tmp_path):
     """``summary`` refuses a receipt whose L2 pass has no verdict behind it."""
     reference = tmp_path / "reference.csv"

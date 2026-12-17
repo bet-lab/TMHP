@@ -13,6 +13,7 @@ Rules (spec §5.4):
 
 from __future__ import annotations
 
+import csv
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -73,23 +74,35 @@ def normalize_exact(value: object) -> bool | str:
     return text
 
 
+def doubled_columns(path: Path, column_map: Mapping[str, str] | None = None) -> list[str]:
+    """The names that head more than one column of the CSV at ``path``, after stripping and ``column_map``.
+
+    pandas renames a repeated header (``time``, ``time.1``), so the header is read here as it was written.
+    """
+    with path.open(newline="", encoding="utf-8-sig") as handle:
+        header = next(csv.reader(handle), [])
+    rename = dict(column_map or {})
+    names = [rename.get(name.strip(), name.strip()) for name in header]
+    return sorted({name for name in names if names.count(name) > 1})
+
+
 def read_host_csv(path: Path, column_map: Mapping[str, str] | None = None) -> pd.DataFrame:
     """Read a host's result CSV with exact float parsing and the standard column names.
 
     Text cells stay text (``none`` is not turned into a missing value), and ``column_map`` renames host
     columns (``{"fmu.E_tot": "E_tot"}``). A table without a ``time`` column, with two columns of one name
-    (after stripping and renaming), or with a time that is not a finite number raises ``ValueError``; the
-    times come back as floats.
+    (as written, after stripping and renaming; see :func:`doubled_columns`), or with a time that is not a
+    finite number raises ``ValueError``; the times come back as floats.
     """
     table = pd.read_csv(path, float_precision="round_trip", keep_default_na=False)
     table.columns = [str(c).strip() for c in table.columns]
     if column_map:
         table = table.rename(columns=dict(column_map))
-    if "time" not in table.columns:
-        raise ValueError(f"{path}: no time column (columns: {list(table.columns)})")
-    doubled = sorted({str(c) for c in table.columns[table.columns.duplicated()]})
+    doubled = doubled_columns(path, column_map)
     if doubled:
         raise ValueError(f"{path}: more than one column named {', '.join(doubled)}")
+    if "time" not in table.columns:
+        raise ValueError(f"{path}: no time column (columns: {list(table.columns)})")
     times = pd.to_numeric(table["time"], errors="coerce").to_numpy(dtype=float)
     if not np.isfinite(times).all():
         raise ValueError(
@@ -181,6 +194,7 @@ __all__ = [
     "Failure",
     "Verdict",
     "compare",
+    "doubled_columns",
     "normalize_exact",
     "read_host_csv",
 ]

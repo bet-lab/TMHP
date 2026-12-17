@@ -123,12 +123,14 @@ Build the FMI 3.0 FMU separately:
 
 PythonFMU3 writes ``TmhpAshpbFmi3Slave.fmu``. Its archive carries export
 libraries for Linux and Windows (x86-64) and macOS (x86-64 and arm64); the
-FMI 2.0 archive carries Linux and Windows only. On Linux and macOS PythonFMU3
-also writes ``resources/pythonfmu_libpython.txt``, the absolute path of the
-``libpython`` of the Python that built the FMU, which the FMU tries first when
-the importer has no Python loaded, before common library names. The
-``PYTHONFMU_PYTHON_LIBRARY`` environment variable (a full path) overrides
-both. A local smoke test can then
+FMI 2.0 archive carries Linux and Windows only. On Linux and macOS the
+library named after the model loads ``libpythonfmu-backend`` from the same
+folder, so keep the two together when unpacking or repackaging. When the
+importer has no Python loaded, it opens ``libpython`` itself and tries, in
+order, the ``PYTHONFMU_PYTHON_LIBRARY`` environment variable (a full path),
+``resources/pythonfmu_libpython.txt`` (the shared ``libpython`` of the Python
+that built the FMU, written when that Python has one), and common library
+names. A local smoke test can then
 validate and simulate either FMU through FMPy, as long as the importer
 supports the FMU's FMI major version:
 

@@ -332,9 +332,10 @@ A process that has no Python loaded needs help to load the FMU's embedded
 interpreter:
 
 - **Linux.** The export library of PythonFMU does not list ``libpython``
-  among its dependencies. The PythonFMU3 1.x library opens it itself (the
-  path recorded at build time in ``resources/pythonfmu_libpython.txt``, then
-  common names, or ``PYTHONFMU_PYTHON_LIBRARY``), and a preload does no harm.
+  among its dependencies. The PythonFMU3 1.x library opens it itself
+  (``PYTHONFMU_PYTHON_LIBRARY``, then the path recorded at build time in
+  ``resources/pythonfmu_libpython.txt``, then common names), and a preload
+  does no harm.
   Preload it for the FMI 2.0 FMU, and point the embedded interpreter at TMHP
   and its packages:
   ``LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libpython3.12.so.1.0``

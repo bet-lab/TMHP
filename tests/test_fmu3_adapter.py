@@ -414,9 +414,12 @@ def test_fmu3_builds_and_validates(fmu3_file) -> None:
     co_simulation = root.find("./CoSimulation")
     assert co_simulation is not None
     assert co_simulation.attrib["canHandleVariableCommunicationStepSize"] == "true"
-    variable_names =[variable.attrib["name"] for variable in root.findall("./ModelVariables/*")]
+    variable_names = [variable.attrib["name"] for variable in root.findall("./ModelVariables/*")]
     assert variable_names[: len(_LEGACY_VARIABLE_ORDER)] == list(_LEGACY_VARIABLE_ORDER)
     assert variable_names[-4:] == ["preset", "V_cmp_disp_cc", "dV_fan_a_rated", "RH_out"]
+    # Importers address variables by value reference: they number the variables from 0 in this order.
+    value_references = [int(variable.attrib["valueReference"]) for variable in root.findall("./ModelVariables/*")]
+    assert value_references == list(range(len(variable_names)))
     humidity = root.find("./ModelVariables/Float64[@name='RH_out']")
     assert humidity is not None
     assert humidity.attrib["causality"] == "input"
@@ -588,6 +591,14 @@ def test_fmu3_importer_receives_discard_then_error_for_rejected_steps(fmu3_file,
             assert read() == retried
             assert raw_step(120.0, 60.0) == 3  # terminated after the error
             assert read() == retried
+
+            fmu.reset()  # leaves Terminated: a new run is accepted again
+            fmu.setFloat64([vr["T_tank_w_init"]], [40.0])
+            fmu.enterInitializationMode(startTime=0.0)
+            fmu.setFloat64([vr["T0"]], [2.0])
+            fmu.exitInitializationMode()
+            assert raw_step(0.0, 60.0) == 0
+            assert read() == before
         finally:
             fmu.freeInstance()
         return logged

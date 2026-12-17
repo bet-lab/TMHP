@@ -328,7 +328,7 @@ def _run(
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the scenario and write ``DIR/receipt-omsimulator-<fmi>-<scenario>.json``; 0 when every level passes.
 
-    A blocked FMI version also returns 0: the receipt records the refusal, and the run is as expected.
+    A blocked run returns 1 as well (spec §6): its receipt records OMSimulator's refusal as ``blocked``.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--omsimulator", required=True, type=Path)

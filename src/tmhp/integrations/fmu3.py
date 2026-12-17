@@ -279,8 +279,8 @@ class TmhpAshpbFmi3Slave(Fmi3Slave):
     def _reject_step(self, current_time: float, problem: str, status: Fmi3Status) -> Fmi3StepResult:
         """Log why the step was refused and return ``status`` without touching any variable."""
         # Logged with the returned status (FMI 3.0.2 sec. 2.3.1) as a debug
-        # message: PythonFMU3 forwards those only while debug logging is on,
-        # and its plain Log() calls the logMessage callback without a NULL check.
+        # message: PythonFMU3 forwards those only while debug logging is on
+        # (loggingOn, or fmi3SetDebugLogging), as the integration guide documents.
         self.log(_fmi_common.rejected_step_message(current_time, problem), status=status, debug=True)
         if status == Fmi3Status.error:
             self._terminated = True

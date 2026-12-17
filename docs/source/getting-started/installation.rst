@@ -54,7 +54,7 @@ The core package does not install co-simulation runtimes by default. Add the
 
    uv sync --extra integrations --locked
 
-This installs ``pythonfmu`` for FMI 2.0 export, ``pythonfmu3`` for FMI 3.0
+This installs ``pythonfmu`` for FMI 2.0 export, ``pythonfmu3`` (1.x) for FMI 3.0
 export, and ``fmpy`` for model-description validation and smoke simulation. Both
 FMU adapters wrap ``AirSourceHeatPumpBoiler.step()`` but produce separate FMI
 major-version artifacts. The EnergyPlus Python Plugin adapter does not have a

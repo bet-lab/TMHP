@@ -100,7 +100,7 @@ The core TMHP package does not install PythonFMU or FMPy. Add the
 This installs:
 
 - ``pythonfmu`` for building the FMI 2.0 co-simulation FMU.
-- ``pythonfmu3`` for building the FMI 3.0 co-simulation FMU.
+- ``pythonfmu3`` (1.x) for building the FMI 3.0 co-simulation FMU.
 - ``fmpy`` for model-description validation and local smoke simulation.
 
 Build and simulate
@@ -121,7 +121,14 @@ Build the FMI 3.0 FMU separately:
 
    uv run pythonfmu3 build -f src/tmhp/integrations/fmu3.py .
 
-PythonFMU3 writes ``TmhpAshpbFmi3Slave.fmu``. A local smoke test can then
+PythonFMU3 writes ``TmhpAshpbFmi3Slave.fmu``. Its archive carries export
+libraries for Linux and Windows (x86-64) and macOS (x86-64 and arm64); the
+FMI 2.0 archive carries Linux and Windows only. On Linux and macOS PythonFMU3
+also writes ``resources/pythonfmu_libpython.txt``, the absolute path of the
+``libpython`` of the Python that built the FMU, which the FMU tries first when
+the importer has no Python loaded, before common library names. The
+``PYTHONFMU_PYTHON_LIBRARY`` environment variable (a full path) overrides
+both. A local smoke test can then
 validate and simulate either FMU through FMPy, as long as the importer
 supports the FMU's FMI major version:
 
@@ -391,8 +398,9 @@ without raising; the log line gives the reason. PythonFMU has no
 ``fmi2Error`` path (it maps ``False`` to ``fmi2Discard`` and a Python
 exception to ``fmi2Fatal``), so an illegal step size is discarded as well.
 
-PythonFMU3 does not write the ``earlyReturn`` and ``eventHandlingNeeded``
-arguments of ``fmi3DoStep``. After a refused step it sets
+PythonFMU3 (1.x) sets the ``earlyReturn``, ``eventHandlingNeeded`` and
+``terminateSimulation`` arguments of ``fmi3DoStep`` to false for every step,
+refused or not. After a refused step it sets
 ``lastSuccessfulTime`` to the communication point the step started from; FMI
 leaves that value undefined after a discard or an error, so an importer
 should rely on the returned status instead.

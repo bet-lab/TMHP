@@ -7,6 +7,11 @@
     --tid-tint: var(--gray-3, #f1f2f4);
     --tid-ink: #4540ad;
     --tid-wash: #f0f1ff;
+    --tid-wire: #64748b;
+    --tid-join: #8151d5;
+    --tid-host: #78350f;
+    --tid-input: #1e3a8a;
+    --tid-api: #4c1d95;
     container-type: inline-size;
     margin: 1.5rem 0;
     background: var(--tid-bg);
@@ -17,6 +22,11 @@
 html.dark .tmhp-diagram {
     --tid-ink: #c0baff;
     --tid-wash: #242346;
+    --tid-wire: #a6b3c5;
+    --tid-join: #b69aff;
+    --tid-host: #fcd584;
+    --tid-input: #a5cfff;
+    --tid-api: #d7beff;
 }
 .tmhp-diagram [hidden] { display: none; }
 .tmhp-diagram .tid-title {
@@ -64,21 +74,6 @@ html.dark .tmhp-diagram {
     font-size: 13px;
     margin-inline-start: auto;
     font-variant-numeric: tabular-nums;
-}
-/* Shared host, plugin, and core palette. */
-.tmhp-diagram:is([data-diagram="hero"], [data-diagram^="ep-"]) {
-    --tid-wire: #64748b;
-    --tid-join: #8151d5;
-    --tid-host: #78350f;
-    --tid-input: #1e3a8a;
-    --tid-api: #4c1d95;
-}
-html.dark .tmhp-diagram:is([data-diagram="hero"], [data-diagram^="ep-"]) {
-    --tid-wire: #a6b3c5;
-    --tid-join: #b69aff;
-    --tid-host: #fcd584;
-    --tid-input: #a5cfff;
-    --tid-api: #d7beff;
 }
 .tmhp-diagram[data-diagram="hero"] .tid-ctl button {
     font-size: 13px;
@@ -131,7 +126,7 @@ html.dark .tmhp-diagram:is([data-diagram="hero"], [data-diagram^="ep-"]) {
     --tid-border: #bf792b;
     --tid-fill: #fef3ce;
 }
-.tid-host span:last-child { font-style: italic; }
+.tid-host > span:last-child:not(.tid-code) { font-style: italic; }
 .tid-input {
     --tid-color: var(--tid-input);
     --tid-border: #5984d7;
@@ -143,7 +138,8 @@ html.dark .tmhp-diagram:is([data-diagram="hero"], [data-diagram^="ep-"]) {
     --tid-fill: #f5f3ff;
     border-style: dashed;
 }
-html.dark :is(.tid-lane, .tid-plant, .tid-heads) .tid-stage {
+html.dark :is(.tid-lane, .tid-plant, .tid-heads, .tid-interval, .tid-versions) .tid-stage,
+html.dark .tid-versions .tid-api {
     --tid-fill: color-mix(in srgb, var(--tid-color) 12%, var(--tid-bg));
     --tid-border: color-mix(in srgb, var(--tid-color) 72%, var(--tid-bg));
 }
@@ -231,46 +227,7 @@ html.dark :is(.tid-lane, .tid-plant, .tid-heads) .tid-stage {
     .tid-lanes { column-gap: 6px; }
     .tid-stage:not(.tid-input, .tid-api) span:first-child { font-size: 13px; }
 }
-.tmhp-diagram .tid-path {
-    display: grid;
-    grid-template-columns: 1fr 32px 1fr 32px 1fr;
-    align-items: stretch;
-}
-.tmhp-diagram .tid-block, .tmhp-diagram .tid-actor {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 3px;
-    padding: 12px 8px;
-    border: 1px solid var(--tid-edge);
-    border-radius: 8px;
-    min-width: 0;
-    text-align: center;
-}
-.tmhp-diagram .tid-actor {
-    background: var(--tid-tint);
-    border-color: transparent;
-    font-weight: 600;
-}
-.tmhp-diagram .tid-link {
-    align-self: center;
-    text-align: center;
-    color: var(--tid-muted);
-    font-size: 20px;
-    line-height: 1;
-}
-.tmhp-diagram .tid-link.tid-active { color: var(--tid-ink); font-weight: 700; }
-.tmhp-diagram .tid-link.tid-inactive { color: transparent; }
 .tmhp-diagram .tid-name { font-weight: 600; }
-.tmhp-diagram .tid-desc { font-size: 13px; color: var(--tid-muted); }
-.tmhp-diagram .tid-block[aria-pressed="true"],
-.tmhp-diagram .tid-actor.tid-active,
-.tmhp-diagram .tid-versions + .tid-block,
-.tmhp-diagram .tid-msg[aria-current="step"] {
-    color: var(--tid-ink);
-    border-color: var(--tid-ink);
-    background: var(--tid-wash);
-}
 .tmhp-diagram .tid-detail {
     display: grid;
     gap: 3px;
@@ -280,28 +237,16 @@ html.dark :is(.tid-lane, .tid-plant, .tid-heads) .tid-stage {
     margin-top: 12px;
 }
 .tmhp-diagram .tid-detail strong { color: var(--tid-ink); }
-.tmhp-diagram .tid-versions {
-    display: grid;
-    gap: 12px;
-    grid-template-columns: 1fr 1fr;
-    margin-bottom: 12px;
-}
-.tmhp-diagram .tid-attr { color: var(--tid-muted); margin-top: 8px; font-size: 13px; }
 .tmhp-diagram .tid-code { font: 13px/1.5 var(--rx-font-mono, monospace); }
-.tmhp-diagram .tid-steps { display: grid; gap: 6px; margin-top: 12px; }
+.tmhp-diagram .tid-steps { display: grid; }
 .tmhp-diagram .tid-msg {
     display: grid;
     align-items: center;
-    gap: 0 10px;
-    grid-template-columns: 28px minmax(150px, 1fr) minmax(0, 1.7fr);
     text-align: left;
 }
 .tmhp-diagram .tid-no {
     display: grid;
-    width: 26px;
-    height: 26px;
     place-content: center;
-    background: var(--tid-tint);
     border-radius: 50%;
     font-weight: 600;
 }
@@ -310,7 +255,7 @@ html.dark :is(.tid-lane, .tid-plant, .tid-heads) .tid-stage {
     color: white;
 }
 @media (prefers-reduced-motion: no-preference) {
-    .tmhp-diagram :is(button, .tid-actor) {
+    .tmhp-diagram button {
         transition: background-color 140ms, border-color 140ms;
     }
 }
@@ -319,18 +264,9 @@ html.dark :is(.tid-lane, .tid-plant, .tid-heads) .tid-stage {
     .tmhp-diagram .tid-ctl button { padding: 6px 3px; }
     .tmhp-diagram[data-diagram="hero"] .tid-ctl { grid-template-columns: 1fr 1fr 1.35fr 1.35fr; }
     .tmhp-diagram .tid-hint { grid-column: 1 / -1; margin: 0; }
-    .tmhp-diagram .tid-path { grid-template-columns: 1fr; }
-    .tmhp-diagram .tid-link { transform: rotate(90deg); justify-self: center; line-height: 24px; }
-    .tmhp-diagram .tid-path.tid-route { grid-template-columns: 1fr 22px 1fr 22px 1fr; }
-    .tmhp-diagram .tid-route .tid-link { transform: none; }
-    .tmhp-diagram .tid-route .tid-actor { padding: 8px 2px; font-size: 13px; line-height: 1.35; }
-    .tmhp-diagram .tid-msg { grid-template-columns: 28px minmax(0, 1fr); }
-    .tmhp-diagram .tid-no { grid-row: span 2; }
 }
 @container (max-width: 306px) {
     .tmhp-diagram[data-diagram="hero"] .tid-ctl { grid-template-columns: 1fr 1fr; }
-    .tmhp-diagram .tid-versions { grid-template-columns: 1fr; }
-    .tmhp-diagram .tid-route .tid-actor { font-size: 12px; }
 }
 
 /* EnergyPlus. A fixed plant and a common zero baseline for the four operating points. */
@@ -362,7 +298,7 @@ html.dark :is(.tid-lane, .tid-plant, .tid-heads) .tid-stage {
     gap: 16px 0;
     align-items: center;
 }
-.tmhp-diagram .tid-plant button {
+.tmhp-diagram :is(.tid-plant, .tid-interval) button {
     color: var(--tid-color);
     border-color: var(--tid-border);
     background: var(--tid-fill);
@@ -371,7 +307,7 @@ html.dark :is(.tid-lane, .tid-plant, .tid-heads) .tid-stage {
     font-size: 13px;
     border-radius: 10px;
 }
-.tid-plant button[aria-pressed="true"], .tid-heads .tid-active {
+:is(.tid-plant, .tid-interval) button[aria-pressed="true"], .tid-heads .tid-active {
     border-style: solid;
     box-shadow: inset 0 0 0 1px var(--tid-border);
 }
@@ -443,8 +379,141 @@ html.dark .tid-column { border-color: color-mix(in srgb, var(--bar) 70%, white);
     .tid-panel { padding-inline: clamp(10px, 4cqi, 18px); }
 }
 
-/* Plant callback. The same grid aligns each message with the actors' lifelines. */
-.tmhp-diagram[data-diagram="ep-seq"] [data-act="play"] { min-width: 69px; }
+/* FMI adapters. Each arrow starts at the center of its adapter and ends at the shared core. */
+.tid-versions {
+    --drop: 34px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(8px, 4cqi, 36px);
+    margin-bottom: var(--drop);
+    font-size: 13px;
+}
+.tid-versions .tid-stage {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    padding: 0 0 12px;
+    gap: 6px;
+}
+.tid-versions .tid-api {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0 10px;
+    grid-column: 1 / -1;
+    font-size: 14px;
+    margin: -1px -1px 6px;
+    padding: 8px 4px;
+    color: var(--tid-color);
+    background: var(--tid-fill);
+    border: 1px solid var(--tid-border);
+    border-radius: 10px 10px 0 0;
+}
+.tid-versions .tid-attr { padding-left: clamp(10px, 3cqi, 26px); }
+.tid-versions .tid-stage > .tid-code { text-align: right; padding-right: clamp(10px, 3cqi, 26px); }
+.tid-versions + .tid-core { text-align: center; font-size: 13px; }
+.tid-flow-arrow {
+    display: grid;
+    place-items: center;
+    color: var(--tid-wire);
+}
+.tid-flow-arrow::before, .tid-flow-arrow::after {
+    content: "";
+    grid-area: 1 / 1;
+    background: currentColor;
+}
+.tid-flow-arrow::before { height: 1.5px; width: calc(100% - 7px); justify-self: start; }
+.tid-flow-arrow::after {
+    width: 8px;
+    height: 8px;
+    justify-self: end;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.tid-versions .tid-flow-arrow {
+    position: absolute;
+    top: calc(100% + 1px);
+    left: 50%;
+    transform: translateX(-50%) rotate(90deg);
+    color: var(--tid-join);
+    width: var(--drop);
+    height: var(--drop);
+}
+@container (max-width: 535px) {
+    .tid-versions .tid-stage { grid-template-columns: 1fr; text-align: center; gap: 0; }
+    .tid-versions .tid-api { flex-direction: column; align-items: center; margin-bottom: 2px; }
+    .tid-versions .tid-attr { padding: 6px 0 0; }
+    .tid-versions .tid-stage > .tid-code { padding: 0; text-align: center; }
+}
+
+/* One interval. The return path belongs to the boiler, never to the host. */
+.tid-interval {
+    --gap: clamp(24px, 6cqi, 54px);
+    display: grid;
+    grid-template-columns: 1fr var(--gap) .9fr var(--gap) 1fr;
+    align-items: center;
+    padding: 18px clamp(10px, 2cqi, 20px) 12px;
+    background: color-mix(in srgb, var(--tid-wash) 52%, var(--tid-bg));
+    border: 1px solid color-mix(in srgb, var(--tid-ink) 22%, var(--tid-bg));
+    border-radius: 14px;
+}
+.tmhp-diagram .tid-interval button { padding-block: 10px; }
+.tmhp-diagram .tid-interval .tid-core { align-self: stretch; min-height: 128px; }
+.tid-interval strong { font-size: 14px; }
+.tid-interval :is(strong, em) { color: inherit; }
+.tid-interval em { margin-bottom: 4px; }
+.tid-interval .tid-api:not([aria-pressed="true"]) { border-style: dashed; }
+.tid-carry {
+    grid-column: 3;
+    text-align: center;
+    color: var(--tid-api);
+    position: relative;
+    font-size: 13px;
+    padding-top: 24px;
+}
+.tid-carry::before, .tid-carry::after {
+    content: "";
+    position: absolute;
+    left: 20%;
+}
+.tid-carry::before {
+    inset: 0 20% auto;
+    height: 20px;
+    border: 1.5px dashed var(--tid-join);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+}
+.tid-carry::after {
+    top: 0;
+    transform: translateX(-3.5px);
+    border-inline: 4px solid transparent;
+    border-bottom: 8px solid var(--tid-join);
+}
+@container (max-width: 560px) {
+    .tid-interval { grid-template-columns: 68px 1fr 68px; }
+    .tid-interval :is(.tid-host, .tid-api) { grid-column: 1 / -1; }
+    .tid-interval .tid-flow-arrow {
+        grid-column: 1 / -1;
+        justify-self: center;
+        height: var(--gap);
+        width: var(--gap);
+        transform: rotate(90deg);
+    }
+    .tmhp-diagram .tid-interval .tid-core { grid-column: 2; min-height: 92px; }
+    .tid-carry { grid-area: 3 / 3; padding: 0 0 0 24px; align-self: stretch; align-content: center; }
+    .tid-carry::before {
+        inset: 20% auto 20% 0;
+        height: auto;
+        width: 18px;
+        border: 1.5px dashed var(--tid-join);
+        border-left: none;
+        border-radius: 0 8px 8px 0;
+    }
+    .tid-carry::after { top: 20%; left: 0; transform: translateY(-3.5px) rotate(-90deg); }
+}
+
+/* Communication steps. The same grid aligns each message with the actors' lifelines. */
+.tmhp-diagram [data-act="play"] { min-width: 69px; }
 .tid-heads, .tid-trace {
     --tid-margin: max(88px, 14%);
     --tid-axis: var(--tid-margin) 1fr 1fr var(--tid-margin);
@@ -566,4 +635,33 @@ html.dark .tid-column { border-color: color-mix(in srgb, var(--bar) 70%, white);
     }
     .tid-msg[data-direction="self"] .tid-name { grid-column: 2; padding: 0 8px; }
     .tid-msg[data-direction="self"] .tid-no { margin-bottom: 30px; }
+}
+
+/* The FMI variable names must stay intact, even beside the navigation sidebar. */
+#fmi-fmu-export #input-output-boundary > .table-wrapper { container-type: inline-size; }
+#fmi-fmu-export #input-output-boundary td code { font-size: 13px; }
+#fmi-fmu-export #input-output-boundary td:nth-child(2) .pre { white-space: nowrap; }
+@container (max-width: 40rem) {
+    #fmi-fmu-export #input-output-boundary {
+        & table, & tbody { display: block; }
+        & colgroup { display: none; }
+        & thead {
+            position: absolute;
+            clip-path: inset(50%);
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+        }
+        & tbody tr {
+            display: grid;
+            grid-template-columns: 6rem 1fr;
+            align-items: baseline;
+            gap: 4px;
+            padding: 10px 12px;
+        }
+        & td { padding: 0; border: 0; }
+        & td:first-child { font-weight: 600; }
+        & td:last-child { grid-column: 1 / -1; }
+        & td p { margin: 0; line-height: 1.5; }
+    }
 }

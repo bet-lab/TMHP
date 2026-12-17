@@ -138,16 +138,17 @@ def integrations(page: Page) -> None:
                 }"""), width
 
 
+def activate(button: Locator, mobile: bool) -> None:
+    """Exercise touch on the narrow viewport and keyboard activation on desktop."""
+    if mobile:
+        button.tap()
+    else:
+        button.press("Enter")
+
+
 def energyplus(page: Page, mobile: bool) -> None:
     """Plant controls expose the same COPs as the fallback table, with no jumps between calls."""
     from playwright.sync_api import expect
-
-    def activate(button: Locator) -> None:
-        """Exercise touch on the narrow viewport and keyboard activation on desktop."""
-        if mobile:
-            button.tap()
-        else:
-            button.press("Enter")
 
     page.goto(BASE + "integrations/energyplus-python.html")
     plant = page.locator('[data-diagram="ep-example"]')
@@ -155,7 +156,7 @@ def energyplus(page: Page, mobile: bool) -> None:
     for topic in ("building", "loop", "plugin"):
         stage = plant.locator(f'.tid-stage[data-topic="{topic}"]')
         previous = note.inner_text()
-        activate(stage)
+        activate(stage, mobile)
         expect(stage).to_have_attribute("aria-pressed", "true")
         expect(note).not_to_have_text(previous, use_inner_text=True)
 
@@ -164,13 +165,59 @@ def energyplus(page: Page, mobile: bool) -> None:
     for row in rows.all():
         ref, *_, cop = (cell.strip() for cell in row.locator("td").all_text_contents())
         bar = plant.get_by_role("button", name=re.compile(rf"{ref}.*COP {re.escape(cop)}"))
-        activate(bar)
+        activate(bar, mobile)
         expect(bar).to_have_attribute("aria-pressed", "true")
         expect(note).to_contain_text(ref)
         expect(note).to_contain_text(cop)
 
-    sequence = page.locator('[data-diagram="ep-seq"]')
-    expect(sequence.locator(".tid-msg")).to_have_count(6)
+    communication_steps(page, page.locator('[data-diagram="ep-seq"]'), mobile, direct=False)
+
+
+def fmu(page: Page, mobile: bool) -> None:
+    """Both adapters share a kernel, with state retained before returning outputs to the master."""
+    from playwright.sync_api import expect
+
+    page.goto(BASE + "integrations/fmu.html")
+    comparison = page.locator('[data-diagram="fmi-compare"]')
+    for version, tool, scalar, result in (
+        ("FMI 2.0", "pythonfmu", "Real", "bool"),
+        ("FMI 3.0", "pythonfmu3", "Float64", "Fmi3StepResult"),
+    ):
+        adapter = comparison.locator(".tid-versions .tid-stage").filter(has_text=version)
+        expect(adapter).to_be_visible()
+        for value in (tool, scalar, result):
+            expect(adapter.get_by_text(value, exact=True)).to_be_visible()
+    expect(comparison.locator(".tid-core")).to_contain_text("AirSourceHeatPumpBoiler.step()")
+
+    interval = page.locator('[data-diagram="fmu-example"]')
+    note = interval.locator('.tid-detail [aria-hidden="false"]')
+    for topic, keyword in (("inputs", "draw"), ("boiler", "tank"), ("outputs", "power")):
+        stage = interval.locator(f'button[data-topic="{topic}"]')
+        previous = note.inner_text()
+        activate(stage, mobile)
+        expect(stage).to_have_attribute("aria-pressed", "true")
+        expect(note).not_to_have_text(previous, use_inner_text=True)
+        expect(note).to_contain_text(keyword, ignore_case=True)
+        if topic == "inputs":
+            for name in ("T0", "RH_out", "dhw_draw", "T_sup_w"):
+                expect(stage).to_contain_text(name)
+
+    sequence = page.locator('[data-diagram="fmu-seq"]')
+    messages = sequence.locator(".tid-msg")
+    store, outputs = messages.nth(4), messages.nth(5)
+    expect(store).to_have_attribute("data-direction", "self")
+    expect(store).to_have_accessible_name(re.compile(r"^5\. FMU adapter\."))
+    expect(outputs).to_have_attribute("data-direction", "left")
+    expect(outputs).to_have_accessible_name(re.compile(r"^6\. FMU adapter to FMI master\."))
+    communication_steps(page, sequence, mobile, direct=True)
+
+
+def communication_steps(page: Page, sequence: Locator, mobile: bool, *, direct: bool) -> None:
+    """Selecting each call directly or via Step must leave every message in place."""
+    from playwright.sync_api import expect
+
+    messages = sequence.locator(".tid-msg")
+    expect(messages).to_have_count(6)
     page.evaluate("document.fonts.ready")
 
     def positions() -> list[float]:
@@ -186,12 +233,15 @@ def energyplus(page: Page, mobile: bool) -> None:
     initial = positions()
     advance = sequence.locator('[data-act="step"]')
     for step in range(1, 7):
-        activate(advance)
+        activate(messages.nth(step - 1) if direct else advance, mobile)
         expect(sequence.locator('.tid-msg[aria-current="step"] .tid-no')).to_have_text(str(step))
+        expect(sequence.locator('.tid-detail [aria-hidden="false"]')).to_contain_text(f"Step {step}")
         expect(sequence.locator(".tid-hint")).to_have_text(f"Step {step} of 6")
         current = positions()
         assert all(abs(a - b) <= 1 for a, b in zip(initial, current, strict=True)), (step, initial, current)
     expect(advance).to_be_disabled()
+    activate(sequence.locator('[data-act="reset"]'), mobile)
+    expect(sequence.locator('[aria-current="step"]')).to_have_count(0)
 
 
 def architecture(page: Page, root: Path) -> None:
@@ -349,7 +399,7 @@ def cycle(page: Page, root: Path) -> None:
 
 
 def explore(page: Page) -> None:
-    """Check communication steps and retained time across profiles."""
+    """Check result key reset and retained time across profiles."""
     from playwright.sync_api import expect
 
     keys = BASE + "concepts/result-keys.html?via=docs"
@@ -359,13 +409,6 @@ def explore(page: Page) -> None:
     page.locator('.key-lookup button[type="reset"]').press("Enter")
     expect(results).to_have_count(0)
     expect(page).to_have_url(keys)
-
-    page.goto(BASE + "integrations/fmu.html")
-    sequence = page.locator('[data-diagram="fmu-seq"]')
-    sequence.locator('[data-act="step"]').press("Enter")
-    expect(sequence.locator('[aria-current="step"]')).to_have_count(1)
-    sequence.locator('[data-act="reset"]').click()
-    expect(sequence.locator('[aria-current="step"]')).to_have_count(0)
 
     page.goto(BASE + "tutorials/realistic-dynamic-simulation.html")
     page.locator("#day-minute").press("Home")
@@ -614,6 +657,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         models(page)
         integrations(page)
         energyplus(page, mobile)
+        fmu(page, mobile)
         architecture(page, root)
         cycle(page, root)
         explore(page)

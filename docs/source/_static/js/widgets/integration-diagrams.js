@@ -17,31 +17,6 @@
     el.append(node("strong", "tid-title", title));
   }
 
-  /** Connect adjacent stages, independently of the controls that select them. */
-  function connector() {
-    const arrow = node("span", "tid-link", "→");
-    arrow.setAttribute("aria-hidden", "true");
-    return arrow;
-  }
-
-  /** Keep technical names separate from what each participant sends or receives. */
-  function block(title, description, tag = "div") {
-    const box = node(tag, "tid-block");
-    if (tag === "button") box.type = "button";
-    box.append(node("span", "tid-name", title), node("span", "tid-desc", description));
-    return box;
-  }
-
-  /** Connect three stages on one row or in one vertical path when the column narrows. */
-  function path(boxes) {
-    const row = node("div", "tid-path");
-    boxes.forEach((box, i) => {
-      if (i) row.append(connector());
-      row.append(box);
-    });
-    return row;
-  }
-
   /** Keep identifiers intact except at the prefix boundary on narrow screens. */
   function stage(role, lines) {
     const box = node("div", "tid-stage tid-" + role);
@@ -185,21 +160,6 @@
     }
   }
 
-  /** Selecting an actor explains what crosses that boundary while retaining the whole route. */
-  function example(el, title, stages) {
-    heading(el, title);
-    const note = node("div", "tid-detail");
-    note.setAttribute("aria-live", "polite");
-    const buttons = stages.map(([name, desc]) => block(name, desc, "button"));
-    const choose = index => {
-      buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
-      note.textContent = stages[index][2];
-    };
-    buttons.forEach((button, i) => button.addEventListener("click", () => choose(i)));
-    el.append(path(buttons), note);
-    choose(1);
-  }
-
   /** Overlay the notes in one grid cell, reserving room for the longest translation or value. */
   function notes(container, descriptions) {
     container.classList.add("tid-notes");
@@ -212,6 +172,17 @@
       return entry;
     });
     return index => entries.forEach((entry, i) => entry.setAttribute("aria-hidden", String(i !== index)));
+  }
+
+  /** Keep the selected block and its explanation in sync. */
+  function selectExample(buttons, detail, descriptions, initial) {
+    const show = notes(detail, descriptions);
+    const select = index => {
+      buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+      show(index);
+    };
+    buttons.forEach((button, index) => button.addEventListener("click", () => select(index)));
+    select(initial);
   }
 
   /** Use the published table for both the bar heights and the power readout. */
@@ -274,13 +245,7 @@
       buttons.push(button);
       descriptions.push([`${ref} · System COP ${cop}.`, `System power is ${total} W, including ${compressor} W for the compressor and ${fan} W for the outdoor fan.`]);
     }
-    const show = notes(detail, descriptions);
-    const select = index => {
-      buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
-      show(index);
-    };
-    buttons.forEach((button, index) => button.addEventListener("click", () => select(index)));
-    select(2);
+    selectExample(buttons, detail, descriptions, 2);
     plant.append(flow);
     plot.append(bars);
     panels.append(plant, plot);
@@ -288,33 +253,62 @@
     (table.closest(".table-wrapper") || table).hidden = true;
   }
 
-  /** Keep the FMU's scalar inputs distinct from equipment parameters fixed at startup. */
+  /** Draw a connector in the space between blocks, outside the selectable area. */
+  function flowArrow() {
+    const arrow = node("span", "tid-flow-arrow");
+    arrow.setAttribute("aria-hidden", "true");
+    return arrow;
+  }
+
+  /** Only the FMU carries state from one communication step to the next. */
   function fmuExample(el) {
-    example(el, "One co-simulation interval", [
-      ["FMI master", "Weather and DHW draw", "The master supplies outdoor temperature, humidity, domestic hot-water draw and mains water temperature for the interval."],
-      ["Boiler FMU", "Tank and cycle state", "The FMU advances the air-source boiler with step(). It keeps the new tank state for the next interval."],
-      ["Host model", "Power, heat and diagnostics", "The host reads average power and heat rates, the final tank temperature and the step diagnostics before scheduling the next exchange."],
-    ]);
+    heading(el, "One co-simulation interval");
+    const flow = node("div", "tid-interval");
+    const detail = node("div", "tid-detail");
+    const buttons = [];
+    for (const [topic, role, name, description, ...variables] of [
+      ["inputs", "host", "FMI master", "Weather and draw", "T0, RH_out", "dhw_draw, T_sup_w"],
+      ["boiler", "core", "Boiler FMU", "Tank and cycle", "step()"],
+      ["outputs", "api", "Host model", "Step results", "E_tot, Q_ref_tank", "T_tank_w, cop_sys"],
+    ]) {
+      const button = node("button", "tid-stage tid-" + role);
+      button.type = "button";
+      button.dataset.topic = topic;
+      button.append(node("strong", "", name), node("em", "", description));
+      for (const text of variables) button.append(node("span", "tid-code", text));
+      if (buttons.length) flow.append(flowArrow());
+      flow.append(button);
+      buttons.push(button);
+    }
+    flow.append(node("span", "tid-carry", "Next state"));
+    selectExample(buttons, detail, [
+      ["Inputs.", "The master sets outdoor temperature and humidity, hot-water draw and mains water temperature."],
+      ["Boiler FMU.", "The FMU advances the boiler once per interval and keeps the new tank state for the next step."],
+      ["Outputs.", "The host reads power, heat, temperature and COP, plus E_cmp, hp_is_on, converged and failure_reason."],
+    ], 1);
+    el.append(flow, detail);
   }
 
   /** Compare the adapter contracts and name the common model underneath both. */
   function fmiCompare(el) {
-    heading(el, "Two FMI adapters, one boiler model");
+    heading(el, "Two FMI adapters, one boiler");
     const versions = node("div", "tid-versions");
     for (const [version, tool, scalar, result] of [
       ["FMI 2.0", "pythonfmu", "Real", "bool"],
       ["FMI 3.0", "pythonfmu3", "Float64", "Fmi3StepResult"],
     ]) {
-      const adapter = block(version, tool);
-      adapter.append(node("span", "tid-attr", "Numeric type"), node("span", "tid-code", scalar),
-        node("span", "tid-attr", "do_step result"), node("span", "tid-code", result));
+      const adapter = node("div", "tid-stage tid-host");
+      const title = node("strong", "tid-api", version);
+      title.append(node("span", "tid-code", tool));
+      adapter.append(title, node("span", "tid-attr", "Numeric type"), node("span", "tid-code", scalar),
+        node("span", "tid-attr", "do_step result"), node("span", "tid-code", result), flowArrow());
       versions.append(adapter);
     }
-    el.append(versions, block("AirSourceHeatPumpBoiler.step()", "Both adapters pass the same inputs and preserve tank state between calls."));
+    el.append(versions, stage("core", ["AirSourceHeatPumpBoiler.step()", "7 parameters · 4 inputs · 8 outputs"]));
   }
 
   /** Run one finite sequence. Manual navigation, leaving the page and hiding the tab pause it. */
-  function sequence(el, title, actors, steps, lifelines) {
+  function sequence(el, title, actors, steps, lifelines, overview) {
     heading(el, title);
     const toolbar = node("div", "tid-ctl");
     toolbar.setAttribute("role", "group");
@@ -329,21 +323,15 @@
     }
     const hint = node("span", "tid-hint");
     toolbar.append(hint);
-    const participants = actors.map((name, i) => lifelines
-      ? stage(lifelines[i][0], [name, lifelines[i][1]])
-      : node("span", "tid-actor", name));
-    const route = lifelines ? node("div", "tid-heads") : path(participants);
-    if (lifelines) route.append(...participants);
+    const participants = actors.map((name, i) => stage(lifelines[i][0], [name, lifelines[i][1]]));
+    const route = node("div", "tid-heads");
+    route.append(...participants);
     route.setAttribute("aria-hidden", "true");
-    route.classList.add("tid-route");
     const detail = node("div", "tid-detail");
-    detail.setAttribute("role", "status");
-    detail.setAttribute("aria-atomic", "true");
     const list = node("div", "tid-steps");
-    const overview = "Choose a step to inspect the exchange, or play the sequence from the beginning.";
     const exchange = (from, to) => actors[from] + (from === to ? "" : " to " + actors[to]);
-    const showNote = lifelines && notes(detail, [
-      ["Plant solver.", "EnergyPlus advances the loop and tank. Follow each exchange to see how the plugin returns a steady heat pump response."],
+    const showNote = notes(detail, [
+      overview,
       ...steps.map(([from, to, , , text], i) => [`Step ${i + 1} · ${exchange(from, to)}.`, text]),
     ]);
     let current = -1;
@@ -365,22 +353,7 @@
       participants.forEach((actor, i) => {
         actor.classList.toggle("tid-active", !!step && (step[0] === i || step[1] === i));
       });
-      if (showNote) {
-        showNote(current + 1);
-        return;
-      }
-      route.querySelectorAll(".tid-link").forEach((link, i) => {
-        const active = step && Math.min(step[0], step[1]) === i && step[0] !== step[1];
-        link.textContent = active && step[0] > step[1] ? "←" : "→";
-        link.classList.toggle("tid-active", !!active);
-        link.classList.toggle("tid-inactive", !!step && !active);
-      });
-      if (step) {
-        const [from, to, label, , explanation] = step;
-        detail.replaceChildren(node("strong", "", position + " · " + exchange(from, to)), node("span", "", label + ". " + explanation));
-      } else {
-        detail.textContent = overview;
-      }
+      showNote(current + 1);
     }
 
     /** Clear playback before user navigation, including a reset to the overview. */
@@ -407,13 +380,11 @@
       const button = node("button", "tid-msg");
       button.type = "button";
       button.append(node("span", "tid-no", String(i + 1)), node("span", "tid-name", label), node("span", "tid-code", message));
-      if (lifelines) {
-        button.setAttribute("aria-label", `${i + 1}. ${exchange(from, to)}. ${label}. ${message}`);
-        button.dataset.direction = from === to ? "self" : from < to ? "right" : "left";
-        button.style.setProperty("--tid-source", from + 2);
-        button.style.setProperty("--tid-track", Math.min(from, to) + 2);
-        button.append(node("span", "tid-signal"));
-      }
+      button.setAttribute("aria-label", `${i + 1}. ${exchange(from, to)}. ${label}. ${message}`);
+      button.dataset.direction = from === to ? "self" : from < to ? "right" : "left";
+      button.style.setProperty("--tid-source", from + 2);
+      button.style.setProperty("--tid-track", Math.min(from, to) + 2);
+      button.append(node("span", "tid-signal"));
       button.addEventListener("click", () => select(i));
       list.append(button);
     });
@@ -433,12 +404,10 @@
       if (document.hidden && timer !== null) select(current);
     });
     window.addEventListener("pagehide", () => select(current));
-    if (lifelines) {
-      const trace = node("div", "tid-trace");
-      for (let i = 0; i < actors.length; i++) trace.append(node("span", "tid-lifeline"));
-      trace.append(list);
-      el.append(toolbar, route, trace, detail);
-    } else el.append(toolbar, route, detail, list);
+    const trace = node("div", "tid-trace");
+    for (let i = 0; i < actors.length; i++) trace.append(node("span", "tid-lifeline"));
+    trace.append(list);
+    el.append(toolbar, route, trace, detail);
     render();
   }
 
@@ -446,12 +415,13 @@
   function fmuSequence(el) {
     sequence(el, "FMU communication step", ["FMI master", "FMU adapter", "TMHP"], [
       [0, 1, "Set inputs", "T0, RH_out, dhw_draw, T_sup_w", "The master sets outdoor conditions, water draw and supply temperature."],
-      [0, 1, "Request a step", "do_step(t, dt)", "The adapter checks time, step size and inputs before advancing."],
-      [1, 2, "Advance the boiler", "step(state, inputs, dt)", "The adapter maps the draw to dV_mix_w_out and supplies the previous state."],
-      [2, 1, "Return the result", "new_state, res", "The model returns the next tank state and results for this interval."],
-      [1, 1, "Store state", "DynamicState", "The adapter retains the new state and replaces nonfinite numeric outputs with zero."],
-      [1, 0, "Read outputs", "E_tot, Q_ref_tank, T_tank_w", "The master reads heat and power, tank temperature and diagnostics including converged and failure_reason."],
-    ]);
+      [0, 1, "Request", "do_step(current_time, step_size)", "The adapter checks time, step size and inputs before advancing."],
+      [1, 2, "Advance", "step(state, inputs, dt_s)", "The adapter maps dhw_draw to dV_mix_w_out and supplies the previous state."],
+      [2, 1, "Results", "new_state, res", "The model returns the next tank state and results for this interval."],
+      [1, 1, "Store", "DynamicState", "The adapter retains the new state and replaces nonfinite numeric outputs with zero."],
+      [1, 0, "Outputs", "E_tot, Q_ref_tank, T_tank_w", "The master reads power, heat, tank temperature and diagnostics such as failure_reason."],
+    ], [["host", "Schedule"], ["api", "do_step()"], ["core", "step()"]],
+      ["Communication step.", "The master schedules the exchange. The FMU keeps the tank state between calls to the boiler model."]);
   }
 
   /** Trace a heating dispatch through the actual actuator and electricity boundaries. */
@@ -463,7 +433,8 @@
       [1, 1, "Scaling", "E_tot × q_loop / Q_cycle", "The plugin scales power to the heat delivered within the load and outlet limits. Below minimum duty, both heat and power are zero."],
       [1, 0, "Actuators", "T_out, mdot", "The plugin sets water flow and raises the inlet temperature by the delivered heat rate divided by mass flow and specific heat."],
       [1, 0, "Electricity", "tmhp_E_cmp_J, tmhp_E_cmp_W", "Despite their historical names, these variables record system energy in joules and optional power in watts. Both include the outdoor fan."],
-    ], [["host", "Plant solver"], ["api", "TmhpPlantSurrogate"], ["core", "analyze_steady()"]]);
+    ], [["host", "Plant solver"], ["api", "TmhpPlantSurrogate"], ["core", "analyze_steady()"]],
+      ["Plant solver.", "EnergyPlus advances the loop and tank. Follow each exchange to see how the plugin returns a steady heat pump response."]);
   }
 
   const diagrams = {

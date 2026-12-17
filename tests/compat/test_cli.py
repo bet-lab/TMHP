@@ -83,9 +83,9 @@ def test_cli_check_fails_on_perturbed_copy(tmp_path):
     assert "E_tot" in checked.stdout
 
 
-@pytest.mark.parametrize("text", ["", "E_tot\n1.0\n", 'time,E_tot\n0,"1\n'])
+@pytest.mark.parametrize("text", ["", "E_tot\n1.0\n", 'time,E_tot\n0,"1\n', "time, time,E_tot\n0,0,1\n"])
 def test_cli_check_writes_a_failed_receipt_for_an_unreadable_csv(tmp_path, text):
-    """An empty, timeless or broken CSV fails L2 in a fresh receipt; an earlier passing one does not survive."""
+    """An empty, timeless, broken or doubly named CSV fails L2 in a fresh receipt; an earlier passing one does not survive."""
     host = tmp_path / "host.csv"
     host.write_text(text)
     receipt_path = tmp_path / "receipt.json"

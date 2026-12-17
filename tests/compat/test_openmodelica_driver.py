@@ -373,7 +373,9 @@ def test_read_mat_result_decodes_signals_parameters_and_aliases(tmp_path):
     assert decoded["m.root.wea.neg"].tolist() == [-50.0, -64.97948105756836, -(0.1 + 0.2)]
 
 
-@pytest.mark.parametrize("damage", ["missing", "empty", "not_mat", "other_class", "row_out_of_range"])
+@pytest.mark.parametrize(
+    "damage", ["missing", "empty", "not_mat", "other_class", "row_out_of_range", "no_parameter_values", "twice"]
+)
 def test_read_mat_result_gives_none_for_a_file_it_cannot_read(tmp_path, damage):
     """No result rather than an exception: L1 then fails in a receipt."""
     path = tmp_path / "r.mat"
@@ -389,6 +391,13 @@ def test_read_mat_result_gives_none_for_a_file_it_cannot_read(tmp_path, damage):
         raw = scipy.io.loadmat(path, chars_as_strings=False)
         raw["dataInfo"][1, -1] = -9
         scipy.io.savemat(path, {k: v for k, v in raw.items() if not k.startswith("__")}, format="4")
+    elif damage == "no_parameter_values":  # the row numbers are right, but data_1 holds no column to read
+        write_om_mat(path, table, parameters={"m.root.fmu.hp_capacity": 12000.0})
+        raw = scipy.io.loadmat(path, chars_as_strings=False)
+        raw["data_1"] = np.zeros((2, 0))
+        scipy.io.savemat(path, {k: v for k, v in raw.items() if not k.startswith("__")}, format="4")
+    elif damage == "twice":  # two variables of one name: the second would silently replace the first
+        write_om_mat(path, table, aliases={"m.root.fmu.T_tank_w": "m.root.fmu.T_tank_w"})
     assert read_mat_result(path) is None
 
 

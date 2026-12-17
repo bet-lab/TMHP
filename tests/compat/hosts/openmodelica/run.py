@@ -262,20 +262,26 @@ def read_mat_result(path: Path) -> pd.DataFrame | None:
     each variable is. Matrix 2 (``data_2``, one row per signal and one column per time) holds the signals and
     matrix 0 the time; matrix 1 (``data_1``) holds the parameters, one value for the whole run. A negative row
     number means the variable is that row negated (an alias). ``None`` when the file is missing, empty,
-    unreadable or not in this layout.
+    unreadable, not in this layout, or names a variable twice.
     """
+    try:
+        return _decode_mat(path)
+    except Exception:  # noqa: BLE001 - scipy and numpy raise several types for a damaged file; any is no result
+        return None
+
+
+def _decode_mat(path: Path) -> pd.DataFrame | None:
     if not path.exists() or path.stat().st_size == 0:
         return None
-    try:
-        raw = scipy.io.loadmat(path, chars_as_strings=False)
-        aclass = tuple(_strings(raw["Aclass"]))
-        names = _strings(raw["name"].T)
-        info = np.asarray(raw["dataInfo"], dtype=np.int64)
-        signals = np.asarray(raw["data_2"], dtype=np.float64)
-        parameters = np.asarray(raw["data_1"], dtype=np.float64) if "data_1" in raw else None
-    except Exception:  # noqa: BLE001 - scipy raises several types for a damaged file; any of them is no result
+    raw = scipy.io.loadmat(path, chars_as_strings=False)
+    aclass = tuple(_strings(raw["Aclass"]))
+    names = _strings(raw["name"].T)
+    info = np.asarray(raw["dataInfo"], dtype=np.int64)
+    signals = np.asarray(raw["data_2"], dtype=np.float64)
+    parameters = np.asarray(raw["data_1"], dtype=np.float64) if "data_1" in raw else None
+    if aclass != MAT_CLASS or signals.ndim != 2 or info.shape != (4, len(names)) or len(set(names)) != len(names):
         return None
-    if aclass != MAT_CLASS or signals.ndim != 2 or info.shape != (4, len(names)):
+    if parameters is not None and (parameters.ndim != 2 or parameters.shape[1] == 0):
         return None
     columns: dict[str, np.ndarray] = {}
     for name, matrix, row in zip(names, info[0], info[1], strict=True):

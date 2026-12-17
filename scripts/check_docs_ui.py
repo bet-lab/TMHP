@@ -58,7 +58,7 @@ def models(page: Page) -> None:
 
 
 def architecture(page: Page, root: Path) -> None:
-    """All seven cycle nodes fit together and open the matching code and API references."""
+    """The cycle stays aligned during selection, opens matching references and pans when zoomed."""
     from playwright.sync_api import expect
 
     page.goto(BASE + "concepts/cycle-architecture.html")
@@ -68,18 +68,57 @@ def architecture(page: Page, root: Path) -> None:
     components = ("compressor", "condenser", "valve", "evaporator", "source", "sink", "solver")
     buttons = viewport.locator("button[data-component]")
     expect(buttons).to_have_count(len(components))
+    paths = viewport.locator("[data-from][data-to] path")
+    expect(paths).to_have_count(8)
+    # Axis-aligned SVG paths can have zero bounding width or height.
+    assert paths.evaluate_all("""paths => paths.every(path =>
+        path.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && path.getTotalLength() > 0)
+    """)
+    expect(viewport.locator(".cy-phase:visible")).to_have_count(4)
+    expect(viewport.locator(".cy-state circle:visible")).to_have_count(4)
     for start, end in (("source", "evaporator"), ("condenser", "sink")):
         expect(viewport.locator(f'[data-from="{start}"][data-to="{end}"]')).to_be_visible()
     page.evaluate("document.fonts.ready")
     clipped = viewport.evaluate("""view => {
         const frame = view.getBoundingClientRect();
-        return [...view.querySelectorAll('button[data-component]')].filter(button => {
-            const rect = button.getBoundingClientRect();
+        return [...view.querySelectorAll('button[data-component], [data-from][data-to]')].filter(item => {
+            const rect = item.getBoundingClientRect();
             return rect.left < frame.left - 1 || rect.right > frame.right + 1 ||
                    rect.top < frame.top - 1 || rect.bottom > frame.bottom + 1;
-        }).map(button => button.dataset.component);
+        }).map(item => item.dataset.component || item.dataset.from + '-' + item.dataset.to);
     }""")
     assert not clipped, clipped
+
+    def centers() -> dict[str, list[float]]:
+        """Measure within the diagram so scrolling to a focused button cannot look like a layout shift."""
+        return viewport.evaluate("""view => {
+            const frame = view.getBoundingClientRect();
+            return Object.fromEntries([...view.querySelectorAll('button[data-component], .cy-state circle')].map(el => {
+                const key = el.dataset.component ||
+                    el.closest('.cy-state').querySelector('text:not(.cy-phase)').textContent.trim();
+                const rect = el.getBoundingClientRect();
+                return [key, [rect.x + rect.width / 2 - frame.x, rect.y + rect.height / 2 - frame.y]];
+            }));
+        }""")
+
+    nodes = centers()
+    top, bottom = nodes["compressor"], nodes["valve"]
+    left, right = nodes["evaporator"], nodes["condenser"]
+    assert abs(top[0] - bottom[0]) <= 1 and abs(left[1] - right[1]) <= 1, nodes
+    assert abs((left[0] + right[0]) / 2 - top[0]) <= 1, nodes
+    assert abs((top[1] + bottom[1]) / 2 - left[1]) <= 1, nodes
+    for a, b in (("1", "2"), ("4", "3")):
+        assert abs(nodes[a][1] - nodes[b][1]) <= 1, nodes
+    # Both heat links run horizontally or both run vertically, depending on the space left by the sidebar.
+    links = ((nodes["source"], left), (nodes["sink"], right))
+    assert any(all(abs(port[i] - exchanger[i]) <= 1 for port, exchanger in links) for i in (0, 1)), nodes
+
+    def assert_stable(action: str) -> None:
+        """Allow one CSS pixel of rounding after focus scrolls or the zoom resets."""
+        current = centers()
+        assert current.keys() == nodes.keys(), action
+        for key, initial_center in nodes.items():
+            assert all(abs(current[key][i] - initial_center[i]) <= 1 for i in (0, 1)), (action, key, current[key])
 
     panels = diagram.locator("#cy-arch-info [data-panel]:visible")
     for component in components:
@@ -91,6 +130,7 @@ def architecture(page: Page, root: Path) -> None:
         expect(button).to_have_attribute("aria-pressed", "true")
         expect(panels).to_have_count(1)
         expect(panels).to_have_attribute("data-panel", component)
+        assert_stable(component)
         source = panels.locator("a.cy-source").first
         expect(source).to_be_visible()
         expect(panels.locator("a.cy-api").first).to_be_visible()
@@ -118,8 +158,14 @@ def architecture(page: Page, root: Path) -> None:
     diagram.locator("#cy-arch-zoom-out").click()
     assert compressor.evaluate(width) < enlarged
     diagram.locator("#cy-arch-zoom-in").click()
+    before = centers()["compressor"]
+    box = viewport.bounding_box()
+    assert box is not None
+    viewport.drag_to(viewport, target_position={"x": box["width"] / 2 + 20, "y": box["height"] / 2})
+    assert abs(centers()["compressor"][0] - before[0] - 20) <= 1
     diagram.locator("#cy-arch-fit").click()
     assert abs(compressor.evaluate(width) - initial) < 1
+    assert_stable("fit")
 
 
 def cycle(page: Page, root: Path) -> None:

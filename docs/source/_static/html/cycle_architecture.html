@@ -21,10 +21,24 @@
         <path/><polygon/>
         <g class="cy-state"><circle r="11"/><text>4</text><text class="cy-phase">Two-<tspan>phase</tspan></text></g>
       </g>
-      <g data-from="source" data-to="evaporator"><path/><polygon/></g>
-      <g data-from="condenser" data-to="sink"><path/><polygon/></g>
-      <g data-from="solver" data-to="compressor"><path/><polygon/></g>
-      <g data-from="solver" data-to="evaporator"><path/><polygon/></g>
+      <g data-from="source" data-to="evaporator">
+        <title>Heat absorbed at the evaporator</title>
+        <path/><polygon/>
+        <text class="cy-heat">Q<tspan dy="4">evap</tspan></text>
+      </g>
+      <g data-from="condenser" data-to="sink">
+        <title>Heat delivered by the condenser</title>
+        <path/><polygon/>
+        <text class="cy-heat">Q<tspan dy="4">cond</tspan></text>
+      </g>
+      <g data-from="solver" data-to="compressor">
+        <title>Compressor operating point</title>
+        <path/><polygon/>
+      </g>
+      <g data-from="solver" data-to="evaporator">
+        <title>Evaporating temperature</title>
+        <path/><polygon/>
+      </g>
     </svg>
     <button type="button" data-component="compressor" aria-pressed="true" aria-controls="cy-arch-info">
       Compressor<span>η<sub>v</sub> · η<sub>ov</sub> · f<sub>loss</sub></span>
@@ -44,8 +58,9 @@
     <button type="button" data-component="sink" aria-pressed="false" aria-controls="cy-arch-info">
       Heat sink<span>Tank · indoor coil</span>
     </button>
-    <button type="button" data-component="solver" aria-pressed="false" aria-controls="cy-arch-info">
-      Cycle closure<span>Operating point</span>
+    <button type="button" data-component="solver" aria-pressed="false" aria-controls="cy-arch-info"
+      aria-label="Cycle closure. Minimise ASHPB compressor and fan input per unit of useful heat.">
+      Cycle closure<span>min <i>E</i><sub>tot</sub> / <i>Q</i><sub>credit</sub></span>
     </button>
   </div>
 </div>

@@ -107,6 +107,56 @@ jobs:
           path: compat-out/
           if-no-files-found: warn
 
+  fmpy:
+    # FMPy is a Python package of the locked environment (the integrations extra); it runs the FMU in the
+    # driver's own Python process, one scenario per process.
+    name: FMPy ${{ matrix.os }} ${{ matrix.fmi }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+        fmi: [fmi2, fmi3]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      UV_PYTHON: "3.12"
+      PYTHONUTF8: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+
+      - name: Install the locked environment with the FMU builders and FMPy
+        run: uv sync --locked --no-dev --extra integrations
+
+      - name: Run the scenarios
+        run: |
+          status=0
+          for scenario in S1 S2-60 S2-3600 S3; do
+            uv run --no-sync python -m tests.compat.hosts.fmpy.run --fmi "${{ matrix.fmi }}" \
+              --scenario "$scenario" --out compat-out || status=1
+          done
+          exit "$status"
+
+      - name: Summarize the receipts
+        if: always()
+        run: |
+          shopt -s nullglob
+          receipts=(compat-out/receipt-*.json)
+          if (( ${#receipts[@]} )); then
+            uv run --no-sync python -m tests.compat summary "${receipts[@]}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: compat-fmpy-${{ matrix.os }}-${{ matrix.fmi }}
+          path: compat-out/
+          if-no-files-found: warn
+
   openmodelica:
     # OpenModelica's importFMU takes FMI 2.0 Model Exchange only; OMSimulator is its Co-Simulation host.
     # S3 runs in a job of its own, and the FMI 3.0 run (blocked: OMSimulator 2.1.3 loads FMI 2.0 only) in one, so

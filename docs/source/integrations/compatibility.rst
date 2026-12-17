@@ -70,15 +70,14 @@ Host and path matrix
      - Path
      - Levels
      - Status
-   * - `FMPy <https://github.com/CATIA-Systems/FMPy>`_
-     - FMI 2.0 and 3.0 Co-Simulation
+   * - `FMPy <https://github.com/CATIA-Systems/FMPy>`_ 0.3.29
+     - FMI 2.0 and 3.0 Co-Simulation, Linux x86-64 and Windows x86-64
      - L0–L3
-     - Partly verified by the FMU adapter tests: the archives validate
-       (L0), a run with 600 s steps matches ``analyze_dynamic()`` on the five
-       real outputs within 1e-9 absolute plus 1e-9 relative (L1, L2), and a
-       refused step reaches FMPy as a discard.
-       The protocol scenarios have not been run through FMPy, so step-size
-       independence (the rest of L3) is not shown for this host.
+     - Verified on both platforms for both FMI versions: L0–L2 pass in all
+       four scenarios, and L3 passes (the refusal in S3, both S2 step
+       sizes). Every receipt records a largest difference of 0 from the
+       same-machine reference. FMPy's recorder keeps no String variables,
+       so ``failure_reason`` is not compared on this host.
    * - `fmusim <https://github.com/modelica/fmusim>`__ 0.18.0, the
        Modelica Association's reference importer
      - FMI 2.0 and 3.0 Co-Simulation, Linux x86-64 and Windows x86-64
@@ -159,9 +158,8 @@ Host and path matrix
      - L1, L2
      - Not yet verified (manual procedure below).
 
-The FMU adapter tests behind the FMPy row run in ``tests.yml`` on every
-pull request, and the EnergyPlus plugin row in ``energyplus.yml`` (one job
-per EnergyPlus release, each leaving a receipt). The fmusim, OpenModelica,
+The EnergyPlus plugin row runs in ``energyplus.yml`` (one job per
+EnergyPlus release, each leaving a receipt). The FMPy, fmusim, OpenModelica,
 Buildings and Simulink rows run in the ``Host compatibility`` workflow
 (``compat.yml``): on
 pull requests and ``main`` pushes that touch
@@ -379,13 +377,40 @@ Do not pass ``--logging-on`` to fmusim 0.18.0 with the FMI 2.0 FMU. When the
 FMU logs a refused step, fmusim crashes (segmentation fault on Linux,
 access violation on Windows). Accepted steps log nothing, so only S3 is
 affected. The job reads the refusal from the FMI call log
-(``--log-fmi-calls``). L3 passes when every step before 10800 s returned
-OK, the step at 10800 s is discarded, and no step follows it. FMI 2.0 then
+(``--log-fmi-calls``). L3 passes when the log holds one step of 900 s at
+every communication point from 0 to 9900 s, each returning OK, then the
+step at 10800 s discarded, and no step after it. FMI 2.0 then
 shows ``fmi2GetBooleanStatus(s=fmi2Terminated, value=1) -> fmi2OK``, and
 fmusim exits with 0. FMI 3.0 shows ``fmi3DoStep(...) -> fmi3Discard`` as the
 last step, and fmusim exits with 1. The job deletes the outputs, call log and
 receipt of an earlier run before it starts, and builds the FMU again when a
 ``tmhp`` source file, the builder version or the platform changed.
+
+Running FMPy
+------------
+
+The FMPy job is ``tests/compat/hosts/fmpy/run.py``. FMPy loads the FMU into
+the driver's own Python process, so the embedded interpreter needs no
+preload. L0 is ``fmpy.validation.validate_fmu``. Each scenario then runs in a
+process of its own through ``fmpy.simulate_fmu`` in co-simulation, with the
+scenario's step as output interval, its inputs as a table and its parameters
+as start values. FMPy sets each input at the start of a step, where the
+table holds the value exactly. The driver extracts the archive and creates
+the FMU instance itself, so both are released however the run ends. L1
+needs the recorded outputs to reach the stop time, or in S3 the refusal
+that L3 accepts.
+
+FMPy ends a refused step differently for the two FMI versions. With FMI 2.0
+it asks ``fmi2Terminated``, gets 1, records the outputs once more at the
+last successful time (10800 s in S3) and returns. With FMI 3.0
+``simulate_fmu`` raises on ``fmi3Discard``; the driver keeps the rows recorded
+so far and reads the outputs once more. L3 passes when FMPy's FMI call log
+shows the same steps as fmusim's (one accepted step of 900 s at every
+communication point before 10800 s, the step at 10800 s discarded and no
+step after it), for FMI 2.0 also the ``fmi2Terminated`` query answered 1,
+and when every recorded output read after the refusal equals its value at
+10800 s. The
+job writes the call log next to the outputs.
 
 Running OMSimulator
 -------------------

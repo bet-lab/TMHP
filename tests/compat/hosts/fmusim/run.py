@@ -4,7 +4,8 @@
 
 Levels: L0 is ``fmusim validate`` of the archive; L1 that fmusim ran the FMU and wrote outputs; L2 the
 comparison with the same-commit reference (``python -m tests.compat check``); L3, for the scenario that
-must be refused (S3), that the FMI call log shows the refusal at the scenario's time and the run ending as
+must be refused (S3), that the FMI call log shows every step up to the refusal accepted, the refusal at the
+scenario's time and the run ending as
 the FMI version prescribes: FMI 2 queries ``fmi2Terminated`` and stops cleanly, FMI 3 stops with an error
 naming ``fmi3Discard``.
 
@@ -27,18 +28,19 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from ... import __main__ as compat_cli
-from ...compare import TIME_TOL
 from ...receipt import build_receipt, default_run
 from ...scenarios import SCENARIOS, Fmi, Scenario, write_inputs_csv
 from .._common import (
     VERSION_TIMEOUT_S,
     Probe,
     build_fmu_for,
+    call_argument,
     did_not_start,
     number_text,
     os_tag,
     place_python_dlls,
     python_env,
+    refused_run_ok,
     with_setup_logs,
     write_blocked_receipt,
 )
@@ -90,56 +92,32 @@ def _calls(fmi_log: str) -> list[tuple[str, str, str | None]]:
     return [(m["function"], m["arguments"], m["status"]) for m in found if m]
 
 
-def _argument(arguments: str, name: str) -> str | None:
-    match = re.search(rf"(?:^|, ){name}=([^,]*)", arguments)
-    return None if match is None else match.group(1).strip()
-
-
-def _point(arguments: str) -> float | None:
-    """The ``currentCommunicationPoint`` of a DoStep call as a number, or ``None`` if absent or not a number."""
-    text = _argument(arguments, "currentCommunicationPoint")
-    try:
-        return None if text is None else float(text)
-    except ValueError:
-        return None
+def _steps(fmi: Fmi, fmi_log: str) -> list[tuple[str | None, str | None]]:
+    """``(arguments, status)`` of every DoStep line of the log, ``(None, None)`` for one that does not parse."""
+    found = (_CALL.match(line.strip()) for line in fmi_log.splitlines() if f"{fmi}DoStep(" in line)
+    return [(m["arguments"], m["status"]) if m else (None, None) for m in found]
 
 
 def l3_status(fmi: Fmi, scenario: Scenario, *, returncode: int, fmi_log: str) -> str:
     """``n/a`` without a refusal in the scenario; else whether fmusim saw it at the right time and ended right.
 
-    Pass needs, in the call log: every earlier step accepted, at increasing times before the scenario's
-    refusal time; the step at that time discarded; and no step after it; then, for FMI 2, an ``fmi2Terminated`` query after the discard answered
-    1 with ``fmi2OK`` and exit code 0, and for FMI 3 exit code 1 (fmusim stops on ``fmi3Discard``).
+    Pass needs, in the call log, the scenario's whole run up to the refusal (``hosts._common.refused_run_ok``:
+    one accepted step of ``step_s`` at every communication point before the refusal time, the step at it
+    discarded, none after it); then, for FMI 2, an ``fmi2Terminated`` query after the discard answered 1 with
+    ``fmi2OK`` and exit code 0, and for FMI 3 exit code 1 (fmusim stops on ``fmi3Discard``).
     """
     if scenario.reject_at_s is None:
         return "n/a"
-    calls = _calls(fmi_log)
-    steps = [(k, args, status) for k, (function, args, status) in enumerate(calls) if function == f"{fmi}DoStep"]
-    if not steps:
-        return "fail"
-    last, _, status = steps[-1]
-    points = [_point(arguments) for _, arguments, _ in steps]
-    refused_at = points[-1]
-    before = [t for t in points[:-1] if t is not None]
-    in_order = (
-        len(before) == len(points) - 1
-        and all(t < scenario.reject_at_s - TIME_TOL for t in before)
-        and all(a < b for a, b in zip(before, before[1:], strict=False))
-    )
-    ok = (
-        refused_at is not None
-        and abs(refused_at - scenario.reject_at_s) <= TIME_TOL
-        and status == f"{fmi}Discard"
-        and all(accepted == f"{fmi}OK" for _, _, accepted in steps[:-1])
-        and in_order
-    )
+    ok = refused_run_ok(scenario, _steps(fmi, fmi_log), accepted=f"{fmi}OK", refused=f"{fmi}Discard")
     if fmi == "fmi2":
-        terminated = any(
+        calls = _calls(fmi_log)
+        steps = [k for k, (function, _, _) in enumerate(calls) if function == "fmi2DoStep"]
+        terminated = bool(steps) and any(
             function == "fmi2GetBooleanStatus"
-            and _argument(args, "s") == "fmi2Terminated"
-            and _argument(args, "value") == "1"
+            and call_argument(args, "s") == "fmi2Terminated"
+            and call_argument(args, "value") == "1"
             and query == "fmi2OK"
-            for function, args, query in calls[last + 1 :]
+            for function, args, query in calls[steps[-1] + 1 :]
         )
         ok = ok and terminated and returncode == 0
     else:

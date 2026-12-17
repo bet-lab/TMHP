@@ -40,39 +40,75 @@ def test_fmusim_command_uses_scenario_grid():
     assert command[-1] == "TmhpAshpbSlave.fmu"
 
 
+def _at(log: str, time: str) -> str:
+    return log.replace("1800.0", time)
+
+
+REFUSED = {"fmi2": FMI2_REFUSED, "fmi3": FMI3_REFUSED}
+
+
+def _history(fmi: str, until: float = 10800.0) -> list[str]:
+    """fmusim's lines for the accepted S3 steps at 0, 900, … before ``until``."""
+    accepted = REFUSED[fmi].splitlines()[0].replace(f"{fmi}Discard", f"{fmi}OK")
+    return [_at(accepted, repr(k * 900.0)) for k in range(round(until / 900.0))]
+
+
+def _run_log(fmi: str, refused_at: str = "10800.0", history: list[str] | None = None) -> str:
+    """A whole S3 call log: the accepted steps, then the refusal at ``refused_at`` and what follows it."""
+    lines = _history(fmi) if history is None else history
+    return "\n".join(lines) + "\n" + _at(REFUSED[fmi], refused_at)
+
+
 def test_l3_reads_refusal_from_fmi_call_log():
     """L3 passes when the refused step is the scenario's and the importer ended the run as FMI prescribes."""
     s3 = SCENARIOS["S3"]
-    at_s3 = {k: v.replace("1800.0", "10800.0") for k, v in {"fmi2": FMI2_REFUSED, "fmi3": FMI3_REFUSED}.items()}
-    assert l3_status("fmi2", s3, returncode=0, fmi_log=at_s3["fmi2"]) == "pass"
-    assert l3_status("fmi3", s3, returncode=1, fmi_log=at_s3["fmi3"]) == "pass"
+    assert l3_status("fmi2", s3, returncode=0, fmi_log=_run_log("fmi2")) == "pass"
+    assert l3_status("fmi3", s3, returncode=1, fmi_log=_run_log("fmi3")) == "pass"
     assert l3_status("fmi2", s3, returncode=0, fmi_log=FMI2_REFUSED) == "fail"  # refused at the wrong time
     assert l3_status("fmi2", s3, returncode=0, fmi_log="") == "fail"  # never refused
-    assert l3_status("fmi2", s3, returncode=-11, fmi_log=at_s3["fmi2"]) == "fail"  # host crashed
+    assert l3_status("fmi2", s3, returncode=-11, fmi_log=_run_log("fmi2")) == "fail"  # host crashed
     assert l3_status("fmi2", SCENARIOS["S1"], returncode=0, fmi_log="") == "n/a"
 
 
-def _at(log: str, time: str) -> str:
-    return log.replace("1800.0", time)
+@pytest.mark.parametrize("fmi", ["fmi2", "fmi3"])
+def test_l3_needs_every_step_up_to_the_refusal(fmi):
+    """The refusal alone, a missing or garbled step, or a step of another size before it fails L3."""
+    s3 = SCENARIOS["S3"]
+    returncode = {"fmi2": 0, "fmi3": 1}[fmi]
+    assert l3_status(fmi, s3, returncode=returncode, fmi_log=_at(REFUSED[fmi], "10800.0")) == "fail"
+    history = _history(fmi)
+    assert l3_status(fmi, s3, returncode=returncode, fmi_log=_run_log(fmi, history=history[:5] + history[6:])) == "fail"
+    garbled = [*history[:5], f"[FMI] {fmi}DoStep(currentCommunicationPoint=4500.0, comm", *history[6:]]
+    assert l3_status(fmi, s3, returncode=returncode, fmi_log=_run_log(fmi, history=garbled)) == "fail"
+    for size in ("1.0", "nan"):
+        resized = [line.replace("communicationStepSize=900.0", f"communicationStepSize={size}") for line in history]
+        assert l3_status(fmi, s3, returncode=returncode, fmi_log=_run_log(fmi, history=resized)) == "fail"
+    assert l3_status(fmi, s3, returncode=returncode, fmi_log=_run_log(fmi, refused_at="nan")) == "fail"
 
 
 def test_l3_reads_the_communication_point_as_a_number():
     """A refusal at 10800.01 s is not the scenario's refusal at 10800 s, though its text starts the same."""
     s3 = SCENARIOS["S3"]
-    assert l3_status("fmi2", s3, returncode=0, fmi_log=_at(FMI2_REFUSED, "10800.01")) == "fail"
-    assert l3_status("fmi3", s3, returncode=1, fmi_log=_at(FMI3_REFUSED, "10800.01")) == "fail"
-    assert l3_status("fmi2", s3, returncode=0, fmi_log=_at(FMI2_REFUSED, "1.08e4")) == "pass"
+    assert l3_status("fmi2", s3, returncode=0, fmi_log=_run_log("fmi2", "10800.01")) == "fail"
+    assert l3_status("fmi3", s3, returncode=1, fmi_log=_run_log("fmi3", "10800.01")) == "fail"
+    assert l3_status("fmi2", s3, returncode=0, fmi_log=_run_log("fmi2", "1.08e4")) == "pass"
 
 
 def test_l3_fmi2_needs_a_successful_terminated_query_after_the_discard():
     """FMI 2 ends the run by asking ``fmi2Terminated`` after the discard and getting 1 with ``fmi2OK``."""
     s3 = SCENARIOS["S3"]
+    history = _history("fmi2")
     discard, last_time, terminated = _at(FMI2_REFUSED, "10800.0").splitlines()
-    assert l3_status("fmi2", s3, returncode=0, fmi_log="\n".join([terminated, discard, last_time])) == "fail"
+
+    def log(*lines: str) -> str:
+        return "\n".join([*history, *lines])
+
+    assert l3_status("fmi2", s3, returncode=0, fmi_log=log(discard, last_time, terminated)) == "pass"
+    assert l3_status("fmi2", s3, returncode=0, fmi_log=log(terminated, discard, last_time)) == "fail"
     errored = terminated.replace("-> fmi2OK", "-> fmi2Error")
-    assert l3_status("fmi2", s3, returncode=0, fmi_log="\n".join([discard, last_time, errored])) == "fail"
+    assert l3_status("fmi2", s3, returncode=0, fmi_log=log(discard, last_time, errored)) == "fail"
     not_terminated = terminated.replace("value=1", "value=0")
-    assert l3_status("fmi2", s3, returncode=0, fmi_log="\n".join([discard, last_time, not_terminated])) == "fail"
+    assert l3_status("fmi2", s3, returncode=0, fmi_log=log(discard, last_time, not_terminated)) == "fail"
 
 
 def test_l3_fails_when_the_importer_steps_past_the_refusal():
@@ -80,15 +116,16 @@ def test_l3_fails_when_the_importer_steps_past_the_refusal():
     s3 = SCENARIOS["S3"]
     later_fmi2 = _at(FMI2_REFUSED, "11700.0").splitlines()[0].replace("fmi2Discard", "fmi2OK")
     later_fmi3 = _at(FMI3_REFUSED, "11700.0").replace("fmi3Discard", "fmi3OK")
-    assert l3_status("fmi2", s3, returncode=0, fmi_log=_at(FMI2_REFUSED, "10800.0") + later_fmi2) == "fail"
-    assert l3_status("fmi3", s3, returncode=1, fmi_log=_at(FMI3_REFUSED, "10800.0") + later_fmi3) == "fail"
+    assert l3_status("fmi2", s3, returncode=0, fmi_log=_run_log("fmi2") + later_fmi2) == "fail"
+    assert l3_status("fmi3", s3, returncode=1, fmi_log=_run_log("fmi3") + later_fmi3) == "fail"
 
 
 def test_l3_fails_when_an_earlier_step_was_refused():
     """A discard before the scenario's refusal time means the FMU refused a step it should have taken."""
     s3 = SCENARIOS["S3"]
-    early = FMI3_REFUSED  # 1800 s
-    assert l3_status("fmi3", s3, returncode=1, fmi_log=early + _at(FMI3_REFUSED, "10800.0")) == "fail"
+    history = _history("fmi3")
+    history[2] = history[2].replace("fmi3OK", "fmi3Discard")  # the step at 1800 s
+    assert l3_status("fmi3", s3, returncode=1, fmi_log=_run_log("fmi3", history=history)) == "fail"
 
 
 def test_driver_ignores_a_call_log_left_by_an_earlier_run(tmp_path, monkeypatch):
@@ -101,7 +138,7 @@ def test_driver_ignores_a_call_log_left_by_an_earlier_run(tmp_path, monkeypatch)
     out.mkdir()
     stem = f"fmusim-{run.os_tag()}-fmi3-S3"
     output = out / f"{stem}.csv"
-    run.fmi_log_path(output).write_text(_at(FMI3_REFUSED, "10800.0"))
+    run.fmi_log_path(output).write_text(_run_log("fmi3"))  # a log that passes L3
     (out / f"receipt-{stem}.json").write_text("{}")
     fmu = tmp_path / "TmhpAshpbFmi3Slave.fmu"
     fmu.write_bytes(b"")
@@ -126,13 +163,13 @@ def test_l3_fails_when_a_step_at_or_after_the_refusal_time_was_accepted():
     """Steps before the refusal advance strictly and end before it; an accepted step there is not a refusal."""
     s3 = SCENARIOS["S3"]
     for accepted_at in ("10800.0", "11700.0"):
-        ok2 = _at(FMI2_REFUSED, accepted_at).splitlines()[0].replace("fmi2Discard", "fmi2OK") + "\n"
-        ok3 = _at(FMI3_REFUSED, accepted_at).replace("fmi3Discard", "fmi3OK")
-        assert l3_status("fmi2", s3, returncode=0, fmi_log=ok2 + _at(FMI2_REFUSED, "10800.0")) == "fail"
-        assert l3_status("fmi3", s3, returncode=1, fmi_log=ok3 + _at(FMI3_REFUSED, "10800.0")) == "fail"
-    backwards = _at(FMI3_REFUSED, "9900.0").replace("fmi3Discard", "fmi3OK")
-    forwards = _at(FMI3_REFUSED, "9000.0").replace("fmi3Discard", "fmi3OK")
-    assert l3_status("fmi3", s3, returncode=1, fmi_log=backwards + forwards + _at(FMI3_REFUSED, "10800.0")) == "fail"
+        ok2 = _at(FMI2_REFUSED, accepted_at).splitlines()[0].replace("fmi2Discard", "fmi2OK")
+        ok3 = _at(FMI3_REFUSED, accepted_at).replace("fmi3Discard", "fmi3OK").rstrip("\n")
+        assert l3_status("fmi2", s3, returncode=0, fmi_log=_run_log("fmi2", history=[*_history("fmi2"), ok2])) == "fail"
+        assert l3_status("fmi3", s3, returncode=1, fmi_log=_run_log("fmi3", history=[*_history("fmi3"), ok3])) == "fail"
+    history = _history("fmi3")
+    history[-2], history[-1] = history[-1], history[-2]  # 9900 s before 9000 s
+    assert l3_status("fmi3", s3, returncode=1, fmi_log=_run_log("fmi3", history=history)) == "fail"
 
 
 def test_driver_removes_an_earlier_receipt_before_anything_can_fail(tmp_path, monkeypatch):

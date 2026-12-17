@@ -11,7 +11,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -19,6 +21,7 @@ import sysconfig
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from ..compare import TIME_TOL
 from ..receipt import build_receipt, default_run
 from ..scenarios import Fmi, Scenario
 
@@ -132,6 +135,50 @@ def number_text(value: float | str) -> str:
 def os_tag() -> str:
     """``linux``, ``windows`` or ``darwin`` for receipt and file names."""
     return {"win32": "windows"}.get(sys.platform, sys.platform.rstrip("0123456789"))
+
+
+def call_argument(arguments: str, name: str) -> str | None:
+    """The text of argument ``name`` in a logged FMI call's argument list, or ``None`` if it is not there."""
+    match = re.search(rf"(?:^|, ){name}=([^,]*)", arguments)
+    return None if match is None else match.group(1).strip()
+
+
+def _number(text: str | None) -> float | None:
+    """``text`` as a finite number, or ``None`` (``nan`` and ``inf`` included: no time compares with them)."""
+    try:
+        value = None if text is None else float(text)
+    except ValueError:
+        return None
+    return value if value is not None and math.isfinite(value) else None
+
+
+def refused_run_ok(
+    scenario: Scenario, steps: Sequence[tuple[str | None, str | None]], *, accepted: str, refused: str
+) -> bool:
+    """Whether a run's DoStep calls are exactly the scenario's run up to its refusal.
+
+    ``steps`` holds ``(arguments, status)`` of every DoStep call in the importer's log, in order, with
+    ``(None, None)`` for a DoStep line that did not parse. True when there is one step at each communication
+    point ``0, step_s, …`` before ``reject_at_s``, each of ``step_s`` and answered ``accepted``, then one step
+    at ``reject_at_s`` answered ``refused``, and nothing after it.
+    """
+    if scenario.reject_at_s is None:
+        return False
+    count = round(scenario.reject_at_s / scenario.step_s)
+    if len(steps) != count + 1:
+        return False
+    for k, (arguments, status) in enumerate(steps):
+        if arguments is None:
+            return False
+        point = _number(call_argument(arguments, "currentCommunicationPoint"))
+        size = _number(call_argument(arguments, "communicationStepSize"))
+        if point is None or abs(point - k * scenario.step_s) > TIME_TOL:
+            return False
+        if size is None or abs(size - scenario.step_s) > TIME_TOL:
+            return False
+        if status != (refused if k == count else accepted):
+            return False
+    return abs(count * scenario.step_s - scenario.reject_at_s) <= TIME_TOL
 
 
 #: How long a host may take to answer ``--version`` before it counts as not started [s].

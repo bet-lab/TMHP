@@ -66,15 +66,19 @@ HOSTED_RUNNER_LABELS = {"ubuntu-24.04", "windows-2025"}
 def _runner_labels(job: dict[str, Any]) -> list[Any]:
     """The runner labels a job can land on, expanding ``${{ matrix.<key> }}`` over the job's matrix.
 
-    The values come from the matrix list of that key and from every ``include`` entry that sets it.
+    The values come from the matrix list of that key and from every ``include`` entry that sets it. An
+    expression the guard cannot expand comes back as itself.
     """
     runs_on = job["runs-on"]
     if isinstance(runs_on, str) and runs_on.startswith("${{ matrix.") and runs_on.endswith("}}"):
         key = runs_on.removeprefix("${{ matrix.").removesuffix("}}").strip()
-        matrix = job["strategy"]["matrix"]
-        included = [entry[key] for entry in matrix.get("include", []) if key in entry]
-        return [*_as_list(matrix.get(key, [])), *included]
-    return [runs_on]
+        if key.isidentifier():  # a nested key (matrix.target.os) is not expanded
+            matrix = job["strategy"]["matrix"]
+            included = [entry[key] for entry in matrix.get("include", []) if key in entry]
+            labels = [*_as_list(matrix.get(key, [])), *included]
+            if labels:
+                return labels
+    return [runs_on]  # unexpanded: the raw expression is no hosted label, so the guard fails on it
 
 
 def _is_hosted(label: Any) -> bool:
@@ -91,6 +95,19 @@ def test_runner_guard_reads_labels_added_by_matrix_include() -> None:
     only_include = {"runs-on": "${{ matrix.os }}", "strategy": {"matrix": {"include": [{"os": "self-hosted"}]}}}
     assert "self-hosted" in _runner_labels(added)
     assert "self-hosted" in _runner_labels(only_include)
+
+
+def test_runner_guard_fails_on_a_runner_expression_it_cannot_expand() -> None:
+    """A nested or computed ``runs-on`` expression yields no label the guard can check, so it is refused."""
+    nested = {
+        "runs-on": "${{ matrix.target.os }}",
+        "strategy": {"matrix": {"include": [{"target": {"os": "self-hosted"}}]}},
+    }
+    computed = {"runs-on": "${{ inputs.runner }}"}
+    for job in (nested, computed):
+        labels = _runner_labels(job)
+        assert labels, job
+        assert not all(_is_hosted(label) for label in labels), job
 
 
 def test_workflow_jobs_use_only_hosted_runner_labels() -> None:

@@ -88,11 +88,20 @@ def _argument(arguments: str, name: str) -> str | None:
     return None if match is None else match.group(1).strip()
 
 
+def _point(arguments: str) -> float | None:
+    """The ``currentCommunicationPoint`` of a DoStep call as a number, or ``None`` if absent or not a number."""
+    text = _argument(arguments, "currentCommunicationPoint")
+    try:
+        return None if text is None else float(text)
+    except ValueError:
+        return None
+
+
 def l3_status(fmi: Fmi, scenario: Scenario, *, returncode: int, fmi_log: str) -> str:
     """``n/a`` without a refusal in the scenario; else whether fmusim saw it at the right time and ended right.
 
-    Pass needs, in the call log: every step accepted up to the scenario's refusal time, the step there
-    discarded and no step after it; then, for FMI 2, an ``fmi2Terminated`` query after the discard answered
+    Pass needs, in the call log: every earlier step accepted, at increasing times before the scenario's
+    refusal time; the step at that time discarded; and no step after it; then, for FMI 2, an ``fmi2Terminated`` query after the discard answered
     1 with ``fmi2OK`` and exit code 0, and for FMI 3 exit code 1 (fmusim stops on ``fmi3Discard``).
     """
     if scenario.reject_at_s is None:
@@ -101,13 +110,22 @@ def l3_status(fmi: Fmi, scenario: Scenario, *, returncode: int, fmi_log: str) ->
     steps = [(k, args, status) for k, (function, args, status) in enumerate(calls) if function == f"{fmi}DoStep"]
     if not steps:
         return "fail"
-    last, arguments, status = steps[-1]
-    point = _argument(arguments, "currentCommunicationPoint")
-    try:
-        at_refusal = point is not None and abs(float(point) - scenario.reject_at_s) <= TIME_TOL
-    except ValueError:
-        at_refusal = False
-    ok = at_refusal and status == f"{fmi}Discard" and all(earlier == f"{fmi}OK" for _, _, earlier in steps[:-1])
+    last, _, status = steps[-1]
+    points = [_point(arguments) for _, arguments, _ in steps]
+    refused_at = points[-1]
+    before = [t for t in points[:-1] if t is not None]
+    in_order = (
+        len(before) == len(points) - 1
+        and all(t < scenario.reject_at_s - TIME_TOL for t in before)
+        and all(a < b for a, b in zip(before, before[1:], strict=False))
+    )
+    ok = (
+        refused_at is not None
+        and abs(refused_at - scenario.reject_at_s) <= TIME_TOL
+        and status == f"{fmi}Discard"
+        and all(accepted == f"{fmi}OK" for _, _, accepted in steps[:-1])
+        and in_order
+    )
     if fmi == "fmi2":
         terminated = any(
             function == "fmi2GetBooleanStatus"
@@ -148,6 +166,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     out: Path = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     fmusim: Path = args.fmusim.resolve()
+    stem = f"fmusim-{os_tag()}-{args.fmi}-{scenario.id}"
+    output = out / f"{stem}.csv"
+    receipt = out / f"receipt-{stem}.json"
+    for stale in (output, fmi_log_path(output), receipt):  # an earlier run's files must not be judged
+        stale.unlink(missing_ok=True)
     fmu = build_fmu_for(args.fmi, out / "fmu")
     if os.name == "nt":
         place_python_dlls(fmusim.parent)
@@ -155,13 +178,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     validated = _run([str(fmusim), "validate", str(fmu)])
     l0 = "pass" if validated.returncode == 0 else "fail"
 
-    stem = f"fmusim-{os_tag()}-{args.fmi}-{scenario.id}"
     inputs = out / f"in-{scenario.id}.csv"
     write_inputs_csv(scenario, inputs)
-    output = out / f"{stem}.csv"
-    receipt = out / f"receipt-{stem}.json"
-    for stale in (output, fmi_log_path(output), receipt):  # an earlier run's files must not be judged
-        stale.unlink(missing_ok=True)
     done = _run(fmusim_command(fmusim, fmu, scenario, inputs, output), env=host_env(os.environ))
     (out / f"{stem}.console.txt").write_text(
         f"$ returncode {done.returncode}\n--- validate\n{validated.stdout}{validated.stderr}"

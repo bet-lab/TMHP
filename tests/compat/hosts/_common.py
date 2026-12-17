@@ -25,16 +25,20 @@ FMU_NAMES = {"fmi2": "TmhpAshpbSlave.fmu", "fmi3": "TmhpAshpbFmi3Slave.fmu"}
 
 
 def fmu_fingerprint(fmi: Fmi) -> str:
-    """What an archive of ``fmi`` is built from: the adapter script, the builder's version, the platform.
+    """What an archive of ``fmi`` is built from: the ``tmhp`` sources, the builder's version, the platform.
 
-    The archive wraps only the adapter script; ``tmhp`` itself is read from this checkout at run time
-    (``PYTHONPATH``), so these three decide whether an archive still matches the checkout.
+    The builder imports the adapter script, and through it ``tmhp``, to write ``modelDescription.xml``;
+    so every Python file under ``src/tmhp`` counts, not only the script the archive wraps.
     """
     from importlib.metadata import version
 
     builder = {"fmi2": "pythonfmu", "fmi3": "pythonfmu3"}[fmi]
-    script = (REPO_ROOT / FMU_SCRIPTS[fmi]).read_bytes()
-    parts = [hashlib.sha256(script).hexdigest(), f"{builder}=={version(builder)}", sysconfig.get_platform()]
+    package = REPO_ROOT / "src" / "tmhp"
+    digest = hashlib.sha256()
+    for source in sorted([*package.rglob("*.py"), REPO_ROOT / FMU_SCRIPTS[fmi]]):
+        name = source.relative_to(REPO_ROOT).as_posix() if source.is_relative_to(REPO_ROOT) else str(source)
+        digest.update(name.encode() + b"\0" + source.read_bytes() + b"\0")
+    parts = [digest.hexdigest(), f"{builder}=={version(builder)}", sysconfig.get_platform()]
     return " ".join(parts)
 
 

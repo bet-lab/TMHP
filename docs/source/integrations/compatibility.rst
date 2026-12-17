@@ -71,8 +71,9 @@ Host and path matrix
      - FMI 2.0 and 3.0 Co-Simulation
      - L0–L3
      - Partly verified by the FMU adapter tests: the archives validate
-       (L0), a run with 600 s steps matches ``analyze_dynamic()`` within a
-       relative 1e-9 (L1, L2), and a refused step reaches FMPy as a discard.
+       (L0), a run with 600 s steps matches ``analyze_dynamic()`` on the five
+       real outputs within 1e-9 absolute plus 1e-9 relative (L1, L2), and a
+       refused step reaches FMPy as a discard.
        The protocol scenarios have not been run through FMPy, so step-size
        independence (the rest of L3) is not shown for this host.
    * - `fmusim <https://github.com/modelica/fmusim>`__ 0.18.0, the
@@ -303,8 +304,8 @@ OK, the step at 10800 s is discarded, and no step follows it. FMI 2.0 then
 shows ``fmi2GetBooleanStatus(s=fmi2Terminated, value=1) -> fmi2OK``, and
 fmusim exits with 0. FMI 3.0 shows ``fmi3DoStep(...) -> fmi3Discard`` as the
 last step, and fmusim exits with 1. The job deletes the outputs, call log and
-receipt of an earlier run before it starts, and builds the FMU again when
-the adapter script, the builder version or the platform changed.
+receipt of an earlier run before it starts, and builds the FMU again when a
+``tmhp`` source file, the builder version or the platform changed.
 
 Manual hosts
 ============

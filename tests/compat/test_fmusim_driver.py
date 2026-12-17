@@ -118,3 +118,37 @@ def test_driver_ignores_a_call_log_left_by_an_earlier_run(tmp_path, monkeypatch)
     receipt = json.loads((out / f"receipt-{stem}.json").read_text())
     assert receipt["levels"]["L3"] == "fail"
     assert code == 1
+
+
+def test_l3_fails_when_a_step_at_or_after_the_refusal_time_was_accepted():
+    """Steps before the refusal advance strictly and end before it; an accepted step there is not a refusal."""
+    s3 = SCENARIOS["S3"]
+    for accepted_at in ("10800.0", "11700.0"):
+        ok2 = _at(FMI2_REFUSED, accepted_at).splitlines()[0].replace("fmi2Discard", "fmi2OK") + "\n"
+        ok3 = _at(FMI3_REFUSED, accepted_at).replace("fmi3Discard", "fmi3OK")
+        assert l3_status("fmi2", s3, returncode=0, fmi_log=ok2 + _at(FMI2_REFUSED, "10800.0")) == "fail"
+        assert l3_status("fmi3", s3, returncode=1, fmi_log=ok3 + _at(FMI3_REFUSED, "10800.0")) == "fail"
+    backwards = _at(FMI3_REFUSED, "9900.0").replace("fmi3Discard", "fmi3OK")
+    forwards = _at(FMI3_REFUSED, "9000.0").replace("fmi3Discard", "fmi3OK")
+    assert l3_status("fmi3", s3, returncode=1, fmi_log=backwards + forwards + _at(FMI3_REFUSED, "10800.0")) == "fail"
+
+
+def test_driver_removes_an_earlier_receipt_before_anything_can_fail(tmp_path, monkeypatch):
+    """A build that fails leaves no receipt from an earlier run to be summarized as this run's."""
+    import pytest
+
+    from .hosts.fmusim import run
+
+    out = tmp_path / "out"
+    out.mkdir()
+    stem = f"fmusim-{run.os_tag()}-fmi2-S1"
+    earlier = out / f"receipt-{stem}.json"
+    earlier.write_text('{"levels": {"L2": "pass"}}')
+
+    def broken_build(fmi, dest):
+        raise RuntimeError("build failed")
+
+    monkeypatch.setattr(run, "build_fmu_for", broken_build)
+    with pytest.raises(RuntimeError):
+        run.main(["--fmusim", str(tmp_path / "fmusim"), "--fmi", "fmi2", "--scenario", "S1", "--out", str(out)])
+    assert not earlier.exists()

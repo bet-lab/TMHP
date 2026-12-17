@@ -119,6 +119,13 @@ def python_env(base: Mapping[str, str]) -> dict[str, str]:
     return env
 
 
+def number_text(value: float | str) -> str:
+    """Integral floats without a trailing ``.0`` (``900``), others as their shortest repr, text as is."""
+    if isinstance(value, str):
+        return value
+    return str(int(value)) if float(value).is_integer() else repr(float(value))
+
+
 def os_tag() -> str:
     """``linux``, ``windows`` or ``darwin`` for receipt and file names."""
     return {"win32": "windows"}.get(sys.platform, sys.platform.rstrip("0123456789"))

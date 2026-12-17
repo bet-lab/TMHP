@@ -94,3 +94,61 @@ jobs:
           name: compat-fmusim-${{ matrix.os }}-${{ matrix.fmi }}
           path: compat-out/
           if-no-files-found: warn
+
+  openmodelica:
+    # OpenModelica's importFMU takes FMI 2.0 Model Exchange only; OMSimulator is its Co-Simulation host.
+    name: OMSimulator ${{ matrix.fmi }}
+    strategy:
+      fail-fast: false
+      matrix:
+        fmi: [fmi2, fmi3]
+    runs-on: ubuntu-24.04
+    container:
+      image: openmodelica/openmodelica:v1.26.3-minimal
+    timeout-minutes: 40
+    env:
+      UV_PYTHON: "3.12"
+      PYTHONUTF8: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install git and OMSimulator from the image's OpenModelica repository
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends git ca-certificates omsimulator > /dev/null
+          OMSimulator --version
+
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+
+      - name: Install the locked environment with the FMU builders
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          uv sync --locked --no-dev --extra integrations
+
+      - name: Run the scenarios
+        run: |
+          status=0
+          for scenario in S1 S2-60 S2-3600 S3; do
+            uv run --no-sync python -m tests.compat.hosts.openmodelica.run \
+              --omsimulator OMSimulator --fmi "${{ matrix.fmi }}" --scenario "$scenario" --out compat-out || status=1
+          done
+          exit "$status"
+
+      - name: Summarize the receipts
+        if: always()
+        run: |
+          shopt -s nullglob
+          receipts=(compat-out/receipt-*.json)
+          if (( ${#receipts[@]} )); then
+            uv run --no-sync python -m tests.compat summary "${receipts[@]}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: compat-omsimulator-${{ matrix.fmi }}
+          path: compat-out/
+          if-no-files-found: warn

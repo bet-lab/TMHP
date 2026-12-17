@@ -28,7 +28,11 @@ def _cli(*args: str) -> subprocess.CompletedProcess[str]:
 
 
 def _check(host_csv: Path, receipt: Path) -> subprocess.CompletedProcess[str]:
-    return _cli(
+    return _cli(*_check_args(host_csv, receipt))
+
+
+def _check_args(host_csv: Path, receipt: Path) -> tuple[str, ...]:
+    return (
         "check",
         "--scenario",
         "S2-3600",
@@ -105,3 +109,18 @@ def test_cli_summary_exits_nonzero_on_an_invalid_receipt(tmp_path):
     summarized = _cli("summary", str(receipt_path))
     assert summarized.returncode != 0
     assert "verdict" in summarized.stderr
+
+
+def test_cli_check_leaves_out_an_output_the_host_cannot_record(tmp_path):
+    """``--unrecorded failure_reason`` compares the rest and names the omission in the receipt."""
+    reference = tmp_path / "reference.csv"
+    assert _cli("reference", "--scenario", "S2-3600", "--fmi", "fmi2", "--out", str(reference)).returncode == 0
+    host = tmp_path / "host.csv"
+    pd.read_csv(reference, keep_default_na=False).drop(columns=["failure_reason"]).to_csv(host, index=False)
+    receipt_path = tmp_path / "receipt.json"
+    assert _check(host, receipt_path).returncode == 1  # without the option the column is missing
+    checked = _cli(*_check_args(host, receipt_path), "--unrecorded", "failure_reason")
+    assert checked.returncode == 0, checked.stdout + checked.stderr
+    receipt = json.loads(receipt_path.read_text())
+    assert receipt["levels"]["L2"] == "pass"
+    assert receipt["unrecorded_outputs"] == ["failure_reason"]

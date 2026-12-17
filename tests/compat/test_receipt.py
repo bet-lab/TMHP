@@ -115,3 +115,13 @@ def test_summary_refuses_an_invalid_receipt():
     bad["verdict"] = None
     with pytest.raises(ValueError, match="S1"):
         summary_markdown([_receipt(), bad])
+
+
+def test_receipt_lists_the_outputs_the_host_cannot_record():
+    """A host that cannot record a signal (OMSimulator skips String outputs) says so in the receipt."""
+    assert _receipt()["unrecorded_outputs"] == []
+    receipt = _receipt(unrecorded_outputs=("failure_reason",))
+    assert receipt["unrecorded_outputs"] == ["failure_reason"]
+    assert validate_receipt(receipt) == []
+    receipt["unrecorded_outputs"] = ["not_an_output"]
+    assert validate_receipt(receipt)

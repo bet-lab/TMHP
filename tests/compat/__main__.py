@@ -45,6 +45,13 @@ def _parser() -> argparse.ArgumentParser:
     for level in ("l0", "l1", "l3", "l4"):
         check.add_argument(f"--level-{level}", choices=STATUSES, help=f"status of {level.upper()} from the driver")
     check.add_argument("--blocked-reason")
+    check.add_argument(
+        "--unrecorded",
+        action="append",
+        default=[],
+        choices=(*OUTPUTS_REAL, *OUTPUTS_EXACT),
+        help="an output the host cannot record; left out of L2 and named in the receipt (repeatable)",
+    )
     check.add_argument("--run", default=None, help="CI run URL or who ran it and when (default: CI URL or local)")
 
     summary = sub.add_parser("summary", help="Markdown table of receipts")
@@ -87,7 +94,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (OSError, ValueError) as error:  # missing, empty, malformed or timeless table
         verdict = Verdict(False, (Failure("unreadable", None, None, None, f"{args.host_csv}: {error}"),), {})
     else:
-        verdict = compare(reference, candidate, real_columns=OUTPUTS_REAL, exact_columns=OUTPUTS_EXACT)
+        verdict = compare(
+            reference,
+            candidate,
+            real_columns=[c for c in OUTPUTS_REAL if c not in args.unrecorded],
+            exact_columns=[c for c in OUTPUTS_EXACT if c not in args.unrecorded],
+        )
     levels = {"L2": "pass" if verdict.passed else "fail"}
     for level in ("l0", "l1", "l3", "l4"):
         status = getattr(args, f"level_{level}")
@@ -103,6 +115,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         fmi_version={"fmi2": "2.0", "fmi3": "3.0"}[args.fmi],
         verdict=verdict,
         blocked_reason=args.blocked_reason,
+        unrecorded_outputs=args.unrecorded,
     )
     args.receipt.parent.mkdir(parents=True, exist_ok=True)
     args.receipt.write_text(json.dumps(receipt, indent=2) + "\n")

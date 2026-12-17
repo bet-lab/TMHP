@@ -13,9 +13,9 @@ The adapter intentionally does not expose FMI 3.0 clocks, Scheduled Execution,
 or array variables. Those features are useful for embedded controls and
 multi-rate models; TMHP's current ASHPB FMU boundary is scalar Co-Simulation.
 
-Run as an FMU, this script sets ``OPENBLAS_NUM_THREADS=1`` in the host process
-before numpy loads, unless the environment already sets it, as
-:mod:`tmhp.integrations.fmu` does (#315).
+Run as an FMU, or imported by the PythonFMU3 builder in a process without
+numpy, this script sets ``OPENBLAS_NUM_THREADS=1`` before numpy loads unless the
+environment already sets it, as :mod:`tmhp.integrations.fmu` does (#315).
 """
 
 from __future__ import annotations
@@ -26,10 +26,10 @@ from typing import Any, cast
 from xml.etree.ElementTree import Element
 
 # PythonFMU runs this file inside the importing tool's process before numpy is loaded there. numpy's and scipy's
-# OpenBLAS would then start worker threads, which the FMU's scalar solves do not use. With them, about one OMSimulator
-# run in 220 aborted at exit on a corrupted heap, mostly while OpenBLAS joined them; with one thread, one run in 3000
-# did (#315). Ask for one thread unless the environment already sets it; an ordinary import of this module comes after
-# numpy and changes nothing.
+# OpenBLAS would then start worker threads, which the FMU's scalar solves do not use. With them, 9 of 1980 OMSimulator
+# runs aborted at exit on a corrupted heap, mostly while OpenBLAS joined them; with one thread, 1 of 3000 did (#315).
+# Ask for one thread unless the environment already sets it. PythonFMU's builder importing this file in a process
+# without numpy sets it too; an ordinary import of this module comes after numpy and changes nothing.
 if "numpy" not in sys.modules:
     os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 

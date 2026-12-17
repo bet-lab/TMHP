@@ -113,28 +113,39 @@ _NEEDS_PYTHONFMU3 = pytest.mark.skipif(
 
 
 @pytest.mark.parametrize(
-    "modules",
+    ("modules", "blocked"),
     [
-        pytest.param(("tmhp.integrations.fmu",), marks=_NEEDS_PYTHONFMU),
-        pytest.param(("tmhp.integrations.fmu3",), marks=_NEEDS_PYTHONFMU3),
-        pytest.param(("tmhp.integrations.fmu", "tmhp.integrations.fmu3"), marks=[_NEEDS_PYTHONFMU, _NEEDS_PYTHONFMU3]),
+        pytest.param(("tmhp.integrations.fmu",), "pythonfmu3", marks=_NEEDS_PYTHONFMU, id="fmu"),
+        pytest.param(("tmhp.integrations.fmu3",), "pythonfmu", marks=_NEEDS_PYTHONFMU3, id="fmu3"),
+        pytest.param(
+            ("tmhp.integrations.fmu", "tmhp.integrations.fmu3"),
+            None,
+            marks=[_NEEDS_PYTHONFMU, _NEEDS_PYTHONFMU3],
+            id="both",
+        ),
     ],
 )
-def test_fmu_adapters_hold_one_more_reference_to_the_uarray_error_type(modules):
+def test_fmu_adapters_hold_one_more_reference_to_the_uarray_error_type(modules, blocked):
     """Importing the FMU adapters adds exactly one reference to scipy _uarray's exception type (#315).
 
     PythonFMU finalizes the embedded Python from an exit handler, and there scipy's ``_uarray`` frees that type
-    while a dictionary still refers to it; the reference that is never released keeps it alive.
+    while a dictionary still refers to it; the reference that is never released keeps it alive. ``tmhp.integrations``
+    imports every adapter whose extra is installed, so the other adapter's extra is blocked when one is checked alone.
     """
+    block = f"sys.modules[{blocked!r}] = None\n" if blocked else ""
     imports = "".join(f"import {name}\n" for name in modules)
     out = _run(
         "import sys, tmhp\n"
+        f"{block}"
         "from scipy._lib._uarray import _uarray\n"
         "before = sys.getrefcount(_uarray.BackendNotImplementedError)\n"
         f"{imports}"
-        "print(sys.getrefcount(_uarray.BackendNotImplementedError) - before)"
+        "print(sys.getrefcount(_uarray.BackendNotImplementedError) - before)\n"
+        "print(sorted(m for m in ('tmhp.integrations.fmu', 'tmhp.integrations.fmu3') if m in sys.modules))"
     )
-    assert out.strip() == "1"
+    count, loaded = out.splitlines()
+    assert count == "1"
+    assert loaded == repr(sorted(modules))
 
 
 def test_keep_uarray_error_type_alive_does_nothing_without_the_private_module(monkeypatch):

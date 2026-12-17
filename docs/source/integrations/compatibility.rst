@@ -102,9 +102,9 @@ Host and path matrix
        FMU only when it is set after ``oms_instantiate`` (see Running
        OMSimulator). OMSimulator 2.1.3
        refuses the FMI 3.0 archive ("Unsupported FMI version"); those
-       receipts say ``blocked``. About one run in 3000 dies at process
-       exit after a complete run; the receipt notes it (see Running
-       OMSimulator).
+       receipts say ``blocked``. A crash at process exit after a complete
+       run (1 of 1500 runs with the adapters' defaults) is noted in the
+       receipt (see Running OMSimulator).
    * - `Modelica Buildings Library
        <https://simulationresearch.lbl.gov/modelica/>`_ 14.0.0
      - TMHP FMU coupled to the Buildings weather reader in OMSimulator,
@@ -458,7 +458,8 @@ memory: with that reference 9 of 1980 runs aborted, and all 7 whose stack was
 recorded did so while numpy's OpenBLAS joined its worker threads. Run as an
 FMU, the adapters now set ``OPENBLAS_NUM_THREADS=1`` before numpy loads unless
 the environment already sets it, since the FMU's scalar solves do not use BLAS
-threads; then 1 of 3000 runs aborted, in libgfortran's destructor. What
+threads. With that default 1 of 1500 runs aborted, in libgfortran's
+destructor; with the variable set in the environment instead, 0 of 1500. What
 corrupts the heap is not known.
 L1 still counts such an exit as clean only when the signal is SIGSEGV or
 SIGABRT and every call of the script, ``oms_delete`` included, printed OK; the

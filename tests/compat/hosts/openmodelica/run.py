@@ -10,8 +10,10 @@ for these Co-Simulation FMUs.
 Levels: L0 that OMSimulator loads the archive without complaining about its ``modelDescription.xml``; L1 that
 the run reached ``oms_simulate`` with status ok and wrote results; L2 the comparison with the same-commit
 reference (``python -m tests.compat check``), leaving out ``failure_reason``, a String output OMSimulator does
-not record; L3, for S3, that OMSimulator logged the discard and ended the run at the refused step. OMSimulator
-2.1.3 refuses FMI 3.0 archives, which the receipt records as ``blocked`` with OMSimulator's message.
+not record; L3, for S3, that OMSimulator logged the discard, ended the run at the refused step, and recorded the
+outputs unchanged there. OMSimulator writes result rows at the end of the refused step, which the reference does
+not have: L2 compares the rows up to the refusal time (``<stem>.until-refusal.csv``). OMSimulator 2.1.3 refuses
+FMI 3.0 archives, which the receipt records as ``blocked`` with OMSimulator's message.
 """
 
 from __future__ import annotations
@@ -111,20 +113,41 @@ def l0_status(console: str) -> str:
     return "pass" if loaded and _SCHEMA not in console else "fail"
 
 
-def l3_status(scenario: Scenario, *, console: str, last_time: float | None) -> str:
+def l3_status(scenario: Scenario, *, console: str, table: pd.DataFrame | None) -> str:
     """``n/a`` without a refusal in the scenario; else whether OMSimulator honoured it.
 
-    OMSimulator 2.1.3 answers ``fmi2Discard`` by logging ``fmi2_doStep discarded`` and ending the run at the
-    refused step; ``oms_simulate`` still returns ok. Pass needs that line, status 0, and a last result time
-    within the refused step (not the scenario's stop time).
+    OMSimulator 2.1.3 answers ``fmi2Discard`` by logging ``fmi2_doStep discarded``, setting its stop time to
+    the end of the refused step and writing result rows there; ``oms_simulate`` still returns ok. Pass needs
+    that line, status 0, a result ``table`` (standard column names) whose last time lies within the refused
+    step, and every row after the refusal time repeating the outputs of the last row at it: the refused step
+    left the FMU's outputs as they were.
     """
     if scenario.reject_at_s is None:
         return "n/a"
-    stopped = (
-        last_time is not None
-        and scenario.reject_at_s - TIME_TOL <= last_time <= scenario.reject_at_s + scenario.step_s + TIME_TOL
-    )
-    return "pass" if _DISCARD in console and simulate_status(console) == 0 and stopped else "fail"
+    if _DISCARD not in console or simulate_status(console) != 0 or table is None or table.empty:
+        return "fail"
+    reject = scenario.reject_at_s
+    times = table["time"].astype(float)
+    if not reject - TIME_TOL <= float(times.max()) <= reject + scenario.step_s + TIME_TOL:
+        return "fail"
+    outputs = [name for name in (*OUTPUTS_REAL, *OUTPUTS_EXACT) if name not in UNRECORDED]
+    at_refusal = table[(times - reject).abs() <= TIME_TOL]
+    if at_refusal.empty or any(name not in table.columns for name in outputs):
+        return "fail"
+    kept = at_refusal.iloc[-1][outputs]
+    after = table.loc[times > reject + TIME_TOL, outputs]
+    return "pass" if (after == kept).to_numpy().all() else "fail"
+
+
+def until_refusal(table: pd.DataFrame, scenario: Scenario) -> pd.DataFrame:
+    """The rows L2 compares: up to the refusal time in a scenario with one, else every row.
+
+    The rows OMSimulator writes at the end of a refused step have no counterpart in the reference, which ends
+    at the refusal; L3 checks them instead.
+    """
+    if scenario.reject_at_s is None:
+        return table
+    return table[table["time"].astype(float) <= scenario.reject_at_s + TIME_TOL]
 
 
 def blocked_reason(console: str) -> str | None:
@@ -167,7 +190,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     stem = f"omsimulator-{args.fmi}-{scenario.id}"
     receipt = out / f"receipt-{stem}.json"
     result = out / f"{stem}.csv"
-    for stale in (receipt, result):  # an earlier run's files must not be judged
+    judged = out / f"{stem}.until-refusal.csv"
+    for stale in (receipt, result, judged):  # an earlier run's files must not be judged
         stale.unlink(missing_ok=True)
     fmu = build_fmu_for(args.fmi, out / "fmu")
     version = _run([str(args.omsimulator), "--version"], cwd=out).stdout.strip()
@@ -210,14 +234,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     produced = result.exists() and result.stat().st_size > 0
-    last_time = None
+    table = None
     if produced:
         try:
-            last_time = float(read_host_csv(result)["time"].max())
+            table = read_host_csv(result)
         except (OSError, ValueError):
             produced = False
+    host_csv = result
+    if table is not None and scenario.reject_at_s is not None:
+        until_refusal(table, scenario).to_csv(judged, index=False, float_format=lambda v: repr(float(v)))
+        host_csv = judged
     l0 = l0_status(console)
-    l3 = l3_status(scenario, console=console, last_time=last_time)
+    standard = None if table is None else table.rename(columns=dict(COLUMN_MAP))
+    l3 = l3_status(scenario, console=console, table=standard)
     l1 = "pass" if produced and simulate_status(console) == 0 else "fail"
     print(f"OMSimulator {host['version']} {args.fmi} {scenario.id}: rc={done.returncode} L0={l0} L1={l1} L3={l3}")
     if not produced:
@@ -231,7 +260,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--fmi",
         args.fmi,
         "--host-csv",
-        str(result),
+        str(host_csv),
         "--host",
         host["name"],
         "--host-version",

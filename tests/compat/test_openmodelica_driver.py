@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pandas as pd
+
 from .hosts.openmodelica.run import (
     COLUMN_MAP,
     MODEL,
@@ -14,6 +16,7 @@ from .hosts.openmodelica.run import (
     l3_status,
     render_script,
     simulate_status,
+    until_refusal,
 )
 from .scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS
 
@@ -80,16 +83,45 @@ def test_l0_needs_the_archive_loaded_without_a_schema_complaint():
     assert l0_status('warning: "modeldescription.xml" does not conform\n' + SIMULATED) == "fail"
 
 
+def _result(times: list[float], t_tank_w: list[float]) -> pd.DataFrame:
+    """A result table under the standard names, every output but ``T_tank_w`` held constant."""
+    n = len(times)
+    others = {name: [0.0] * n for name in OUTPUTS_REAL if name != "T_tank_w"}
+    return pd.DataFrame({"time": times, **others, "T_tank_w": t_tank_w, "hp_is_on": [0] * n, "converged": [1] * n})
+
+
+#: S3 as OMSimulator 2.1.3 records it (run 50012818064): two rows at the refusal time, then rows at the end of
+#: the refused step, where it sets its stop time, repeating the outputs the FMU kept.
+STOPPED = _result([9900.0, 10800.0, 10800.0, 11700.0, 11700.0], [54.4, 54.3, 54.3, 54.3, 54.3])
+
+
 def test_l3_reads_the_discard_and_the_early_stop():
     """S3: OMSimulator logs the discard, stops the run at the refused step, and simulate still returns ok."""
     s3 = SCENARIOS["S3"]
-    assert l3_status(s3, console=DISCARDED + SIMULATED, last_time=10800.0) == "pass"
-    assert l3_status(s3, console=DISCARDED + SIMULATED, last_time=11700.0) == "pass"  # end of the refused step
-    assert l3_status(s3, console=DISCARDED + SIMULATED, last_time=21600.0) == "fail"  # ran on
-    assert l3_status(s3, console=SIMULATED, last_time=10800.0) == "fail"  # no discard
+    assert l3_status(s3, console=DISCARDED + SIMULATED, table=STOPPED) == "pass"
+    assert l3_status(s3, console=DISCARDED + SIMULATED, table=STOPPED.iloc[:3]) == "pass"  # no rows past it
+    ran_on = _result([10800.0, 21600.0], [54.3, 54.3])
+    assert l3_status(s3, console=DISCARDED + SIMULATED, table=ran_on) == "fail"
+    assert l3_status(s3, console=SIMULATED, table=STOPPED) == "fail"  # no discard
     errored = DISCARDED + SIMULATED.replace("simulate status 0", "simulate status 3")
-    assert l3_status(s3, console=errored, last_time=10800.0) == "fail"
-    assert l3_status(SCENARIOS["S1"], console=SIMULATED, last_time=172800.0) == "n/a"
+    assert l3_status(s3, console=errored, table=STOPPED) == "fail"
+    assert l3_status(s3, console=DISCARDED + SIMULATED, table=None) == "fail"  # no result file
+    assert l3_status(SCENARIOS["S1"], console=SIMULATED, table=None) == "n/a"
+
+
+def test_l3_fails_when_the_refused_step_changed_an_output():
+    """A refused step keeps the outputs of the refusal time; every row OMSimulator writes after it repeats them."""
+    s3 = SCENARIOS["S3"]
+    for row, column, value in ((4, "T_tank_w", 54.2), (3, "hp_is_on", 1), (3, "E_tot", 1.0)):
+        changed = STOPPED.copy()
+        changed.loc[row, column] = value
+        assert l3_status(s3, console=DISCARDED + SIMULATED, table=changed) == "fail", column
+
+
+def test_until_refusal_drops_the_rows_of_the_refused_step():
+    """L2 compares the rows up to the refusal time; scenarios without a refusal keep every row."""
+    assert until_refusal(STOPPED, SCENARIOS["S3"])["time"].tolist() == [9900.0, 10800.0, 10800.0]
+    assert until_refusal(STOPPED, SCENARIOS["S1"]).equals(STOPPED)
 
 
 def test_blocked_reason_quotes_the_refused_fmi_version():

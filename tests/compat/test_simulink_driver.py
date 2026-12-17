@@ -1,0 +1,245 @@
+"""The Simulink host driver: the MATLAB call it prepares, the environment MATLAB needs, and how it judges a run."""
+
+from __future__ import annotations
+
+import json
+import sys
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from .hosts.simulink import run as simulink
+from .hosts.simulink.run import matlab_statement, port_names, simulink_env, work_dir
+from .scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS, native_reference
+
+_DESCRIPTION = """<?xml version="1.0" encoding="UTF-8"?>
+<fmiModelDescription fmiVersion="2.0" modelName="TmhpAshpbSlave">
+  <ModelVariables>
+    <ScalarVariable name="ref" causality="parameter"><String start="R32"/></ScalarVariable>
+    <ScalarVariable name="T0" causality="input"><Real start="0"/></ScalarVariable>
+    <ScalarVariable name="E_tot" causality="output"><Real/></ScalarVariable>
+    <ScalarVariable name="dhw_draw" causality="input"><Real start="0"/></ScalarVariable>
+    <ScalarVariable name="T_tank_w" causality="local"><Real/></ScalarVariable>
+    <ScalarVariable name="converged" causality="output"><Boolean/></ScalarVariable>
+  </ModelVariables>
+</fmiModelDescription>
+"""
+
+
+def _archive(path: Path, description: str = _DESCRIPTION) -> Path:
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("modelDescription.xml", description)
+    return path
+
+
+def test_matlab_statement_passes_grid_and_paths():
+    """One ``run_scenario`` call carries the files, the scenario's grid, its parameters and the port names."""
+    statement = matlab_statement(
+        inputs_csv=Path("/w/out/in-S1.csv"),
+        fmu=Path("/w/out/fmu/TmhpAshpbSlave.fmu"),
+        result_csv=Path("/w/out/simulink-fmi2-S1.csv"),
+        status_json=Path("/w/out/simulink-fmi2-S1.status.json"),
+        scenario=SCENARIOS["S1"],
+        inputs=("T0", "RH_out"),
+        outputs=("E_tot", "converged"),
+    )
+    assert statement == (
+        "run_scenario('/w/out/in-S1.csv', '/w/out/fmu/TmhpAshpbSlave.fmu', '/w/out/simulink-fmi2-S1.csv', "
+        "'/w/out/simulink-fmi2-S1.status.json', 900, 172800, "
+        "{'ref', 'R32'; 'hp_capacity', 15000; 'T_tank_w_init', 55; 'T_sur', 20}, "
+        "{'T0', 'RH_out'}, {'E_tot', 'converged'});"
+    )
+
+
+def test_matlab_statement_doubles_an_apostrophe_in_a_path():
+    """A MATLAB character vector escapes ``'`` by doubling it; nothing else in a path needs escaping."""
+    statement = matlab_statement(
+        inputs_csv=Path("/w/o'k/in.csv"),
+        fmu=Path("/w/o'k/a.fmu"),
+        result_csv=Path("/w/o'k/out.csv"),
+        status_json=Path("/w/o'k/s.json"),
+        scenario=SCENARIOS["S3"],
+        inputs=("T0",),
+        outputs=("E_tot",),
+    )
+    assert "'/w/o''k/in.csv'" in statement
+    assert "'/w/o''k/a.fmu'" in statement
+    assert ", 900, 21600, " in statement
+
+
+@pytest.mark.parametrize("folder", ["with space", "tab\there"])
+def test_work_dir_refuses_a_folder_whose_path_has_whitespace(tmp_path, folder):
+    """PythonFMU builds its resource URI from the extraction folder, and a space in it breaks the FMU."""
+    with pytest.raises(ValueError, match="whitespace"):
+        work_dir(tmp_path / folder)
+
+
+def test_work_dir_returns_the_resolved_folder(tmp_path):
+    assert work_dir(tmp_path / "a" / ".." / "out") == (tmp_path / "out").resolve()
+
+
+def test_port_names_follow_the_model_description(tmp_path):
+    """The FMU block numbers its ports in the order the model description lists inputs and outputs."""
+    assert port_names(_archive(tmp_path / "m.fmu")) == (("T0", "dhw_draw"), ("E_tot", "converged"))
+
+
+def test_port_names_of_both_built_fmus_cover_the_protocol(tmp_path):
+    """The FMUs this checkout builds have exactly the protocol's inputs and outputs."""
+    from .hosts._common import build_fmu_for
+
+    for fmi in ("fmi2", "fmi3"):
+        inputs, outputs = port_names(build_fmu_for(fmi, tmp_path / fmi))
+        assert set(inputs) == set(INPUTS)
+        assert set(outputs) == {*OUTPUTS_REAL, *OUTPUTS_EXACT}
+
+
+def test_simulink_env_preloads_libhdf5_after_libpython_and_sets_pythonhome(monkeypatch, tmp_path):
+    """MATLAB has its own HDF5 in the process; h5py's bundled one must be loaded first (recipe of spike run 5)."""
+    lib = tmp_path / "libpython3.12.so.1.0"
+    hdf5 = [tmp_path / "h5py.libs" / "libhdf5-1.so", tmp_path / "h5py.libs" / "libhdf5_hl-2.so"]
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(simulink, "libpython", lambda: lib)
+    monkeypatch.setattr(simulink, "hdf5_libraries", lambda: hdf5)
+    env = simulink_env({"PATH": "/bin"})
+    assert env["LD_PRELOAD"].split(":") == [str(lib), *map(str, hdf5)]
+    assert env["PYTHONHOME"] == sys.base_prefix
+    assert env["PYTHONPATH"].split(":")[0].endswith("src")
+    assert env["PATH"] == "/bin"
+
+
+def test_simulink_env_needs_a_shared_libpython(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(simulink, "libpython", lambda: None)
+    with pytest.raises(RuntimeError, match="libpython"):
+        simulink_env({})
+
+
+def _prepared(tmp_path, monkeypatch, scenarios=("S2-3600", "S3")):
+    out = tmp_path / "out"
+    fmu = _archive(tmp_path / "TmhpAshpbSlave.fmu")
+    monkeypatch.setattr(simulink, "build_fmu_for", lambda fmi, dest: fmu)
+    monkeypatch.setattr(
+        simulink, "simulink_env", lambda base: {"LD_PRELOAD": "a b", "PYTHONPATH": "p", "PYTHONHOME": "h"}
+    )
+    env_file = tmp_path / "github-env"
+    code = simulink.main(["prepare", "--fmi", "fmi2", "--out", str(out), "--env-file", str(env_file), *scenarios])
+    return code, out, fmu, env_file
+
+
+def test_prepare_writes_the_inputs_the_batch_and_the_matlab_environment(tmp_path, monkeypatch):
+    """``prepare`` leaves one MATLAB script that runs every scenario, and the variables the MATLAB step maps."""
+    code, out, fmu, env_file = _prepared(tmp_path, monkeypatch)
+    assert code == 0
+    for scenario in ("S2-3600", "S3"):
+        table = (out / f"in-{scenario}.csv").read_text().splitlines()
+        assert table[0] == "time," + ",".join(INPUTS)
+        assert len(table) == 1 + len(SCENARIOS[scenario].inputs)
+    batch = (out / "simulink_fmi2.m").read_text().splitlines()
+    assert [line.split("(")[0] for line in batch] == ["run_scenario", "run_scenario"]
+    assert f"'{out / 'in-S2-3600.csv'}'" in batch[0] and f"'{fmu}'" in batch[0]
+    assert f"'{out / 'simulink-fmi2-S3.status.json'}'" in batch[1]
+    variables = dict(line.split("=", 1) for line in env_file.read_text().splitlines())
+    assert variables["TMHP_SIMULINK_LD_PRELOAD"] == "a b"
+    assert variables["TMHP_SIMULINK_PYTHONPATH"] == "p"
+    assert variables["TMHP_SIMULINK_PYTHONHOME"] == "h"
+    assert variables["TMHP_SIMULINK_COMMAND"] == (f"addpath('{simulink.SCRIPT_DIR}'); cd('{out}'); simulink_fmi2")
+
+
+def test_prepare_deletes_the_files_of_an_earlier_run(tmp_path, monkeypatch):
+    """An earlier run's result, status or receipt must not be judged as this run's."""
+    out = tmp_path / "out"
+    out.mkdir()
+    stale = [
+        out / "simulink-fmi2-S3.csv",
+        out / "simulink-fmi2-S3.status.json",
+        out / "simulink-fmi2-S3.log",
+        out / "receipt-simulink-fmi2-S3.json",
+    ]
+    for path in stale:
+        path.write_text("old")
+    _prepared(tmp_path, monkeypatch, scenarios=("S3",))
+    assert not any(path.exists() for path in stale)
+
+
+def test_prepare_refuses_a_work_folder_with_a_space(tmp_path, monkeypatch):
+    monkeypatch.setattr(simulink, "build_fmu_for", lambda fmi, dest: pytest.fail("built an FMU"))
+    with pytest.raises(SystemExit):
+        simulink.main(["prepare", "--fmi", "fmi2", "--out", str(tmp_path / "a b"), "--env-file", "x", "S1"])
+
+
+def _status(**fields):
+    status = {
+        "release": "26.2.0.3476561 (R2026b) Update 3",
+        "loaded": True,
+        "inports": len(INPUTS),
+        "outports": len(OUTPUTS_REAL) + len(OUTPUTS_EXACT),
+        "simulated": True,
+        "error_id": "",
+        "error_message": "",
+    }
+    status.update(fields)
+    return status
+
+
+def _host_table(scenario_id: str, fmi: str = "fmi2"):
+    """What ``run_scenario`` writes for a host that matches the reference: time, the inputs, the outputs."""
+    scenario = SCENARIOS[scenario_id]
+    reference = native_reference(scenario, fmi)
+    inputs = scenario.inputs.set_index("time").reindex(reference["time"], method="ffill").reset_index()
+    return reference.assign(**{name: inputs[name].to_numpy() for name in INPUTS})
+
+
+def _judge(out: Path, scenario: str = "S2-3600", fmi: str = "fmi2"):
+    code = simulink.main(["judge", "--fmi", fmi, "--scenario", scenario, "--out", str(out)])
+    return code, json.loads((out / f"receipt-simulink-{fmi}-{scenario}.json").read_text())
+
+
+def test_judge_passes_a_run_that_matches_the_reference(tmp_path, monkeypatch):
+    code, out, _, _ = _prepared(tmp_path, monkeypatch, scenarios=("S2-3600",))
+    _host_table("S2-3600").to_csv(out / "simulink-fmi2-S2-3600.csv", index=False)
+    (out / "simulink-fmi2-S2-3600.status.json").write_text(json.dumps(_status()))
+    code, receipt = _judge(out)
+    assert code == 0
+    assert {level: receipt["levels"][level] for level in ("L0", "L1", "L2", "L3")} == {
+        "L0": "pass",
+        "L1": "pass",
+        "L2": "pass",
+        "L3": "n/a",
+    }
+    assert (receipt["host"]["name"], receipt["host"]["version"]) == ("Simulink", "26.2.0.3476561 (R2026b) Update 3")
+    assert receipt["path"] == "fmi2-cs"
+
+
+def test_judge_fails_a_run_that_matlab_left_without_a_status(tmp_path, monkeypatch):
+    """MATLAB that crashed mid-batch writes nothing for the scenarios it did not reach."""
+    code, out, _, _ = _prepared(tmp_path, monkeypatch, scenarios=("S2-3600",))
+    code, receipt = _judge(out)
+    assert code == 1
+    assert [receipt["levels"][level] for level in ("L0", "L1", "L2")] == ["fail", "fail", "fail"]
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [{"loaded": False}, {"inports": 3}, {"outports": 7}],
+    ids=["not-loaded", "missing-inport", "missing-outport"],
+)
+def test_judge_fails_l0_when_the_block_did_not_take_the_archive_whole(tmp_path, monkeypatch, fields):
+    code, out, _, _ = _prepared(tmp_path, monkeypatch, scenarios=("S2-3600",))
+    _host_table("S2-3600").to_csv(out / "simulink-fmi2-S2-3600.csv", index=False)
+    (out / "simulink-fmi2-S2-3600.status.json").write_text(json.dumps(_status(**fields)))
+    code, receipt = _judge(out)
+    assert code == 1
+    assert receipt["levels"]["L0"] == "fail"
+
+
+def test_judge_fails_l1_when_the_simulation_raised(tmp_path, monkeypatch):
+    """Rows logged before an error are still judged by L2, but the run did not complete (L1)."""
+    code, out, _, _ = _prepared(tmp_path, monkeypatch, scenarios=("S2-3600",))
+    _host_table("S2-3600").iloc[:3].to_csv(out / "simulink-fmi2-S2-3600.csv", index=False)
+    status = _status(simulated=False, error_id="Simulink:x", error_message="boom at 7200")
+    (out / "simulink-fmi2-S2-3600.status.json").write_text(json.dumps(status))
+    code, receipt = _judge(out)
+    assert code == 1
+    assert receipt["levels"]["L1"] == "fail"
+    assert receipt["levels"]["L2"] == "fail"

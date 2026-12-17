@@ -153,6 +153,79 @@ jobs:
           path: compat-out/
           if-no-files-found: warn
 
+  simulink:
+    # MATLAB is licensed automatically on a public repository only inside the matlab-actions run steps, so the
+    # driver prepares the runs, MATLAB runs them in one session, and the driver judges each afterwards.
+    name: Simulink ${{ matrix.fmi }}
+    strategy:
+      fail-fast: false
+      matrix:
+        fmi: [fmi2, fmi3]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      UV_PYTHON: "3.12"
+      PYTHONUTF8: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+
+      - name: Install the locked environment with the FMU builders
+        run: uv sync --locked --no-dev --extra integrations
+
+      - name: Prepare the scenarios
+        run: |
+          uv run --no-sync python -m tests.compat.hosts.simulink.run prepare --fmi "${{ matrix.fmi }}" \
+            --out compat-out --env-file "$GITHUB_ENV" S1 S2-60 S2-3600 S3
+
+      - uses: matlab-actions/setup-matlab@31e8a613854930ab264642ff7484d4461689f95c # v3.2.1
+        with:
+          release: R2026b
+          products: Simulink
+
+      - name: Run the scenarios in Simulink
+        # run_scenario catches MATLAB errors into its status file, so this step fails only when MATLAB itself
+        # dies; the judge step still writes a receipt for every scenario.
+        uses: matlab-actions/run-command@6ae2bf9f18a9a17cac2dea4f3b7c57b15ab36fde # v3.4.1
+        env:
+          LD_PRELOAD: ${{ env.TMHP_SIMULINK_LD_PRELOAD }}
+          PYTHONPATH: ${{ env.TMHP_SIMULINK_PYTHONPATH }}
+          PYTHONHOME: ${{ env.TMHP_SIMULINK_PYTHONHOME }}
+        with:
+          command: ${{ env.TMHP_SIMULINK_COMMAND }}
+
+      - name: Judge the runs
+        if: always()
+        run: |
+          status=0
+          for scenario in S1 S2-60 S2-3600 S3; do
+            uv run --no-sync python -m tests.compat.hosts.simulink.run judge \
+              --fmi "${{ matrix.fmi }}" --scenario "$scenario" --out compat-out || status=1
+          done
+          exit "$status"
+
+      - name: Summarize the receipts
+        if: always()
+        run: |
+          shopt -s nullglob
+          receipts=(compat-out/receipt-*.json)
+          if (( ${#receipts[@]} )); then
+            uv run --no-sync python -m tests.compat summary "${receipts[@]}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: compat-simulink-${{ matrix.fmi }}
+          path: |
+            compat-out/
+            !compat-out/slprj/
+          if-no-files-found: warn
+
   buildings:
     # Level L4: the FMI 2.0 FMU coupled with the Modelica Buildings weather reader (exported by omc as a
     # Co-Simulation FMU) in OMSimulator. Buildings 14.0.0 states it was tested with OpenModelica 1.26.3.

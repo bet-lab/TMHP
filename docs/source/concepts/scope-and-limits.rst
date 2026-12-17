@@ -22,7 +22,7 @@ A row with ``hp_is_on == True``, ``converged == True`` and
 cycle: the energy balance holds, heat flows from warm to cold in every heat
 exchanger, and the compressor is inside its envelope. It does *not* claim
 that the request was met (``capacity_clamped``, ``Q_unmet [W]``), that the
-compressor ran the whole time (``runtime_fraction [-]``), or that the
+compressor ran the whole step in a boiler simulation (``runtime_fraction [-]``), or that the
 compressor efficiency was read inside its data (``efficiency_extrapolated``).
 :doc:`result-keys` describes these keys.
 
@@ -412,12 +412,17 @@ A short checklist for any result
 
 .. code-block:: python
 
-   ok = (df["failure_reason"] == "none") & df["converged"]   # an operating point (or a legitimate off row)
-   averaged = df["runtime_fraction [-]"] < 1                 # a time average, not a continuous point
+   ok = (df["failure_reason"] == "none") & df["converged"]
+   running = df["hp_is_on"]
+   below_range = df["failure_reason"] == "compressor_min_speed"
+   reduced = running & (df["capacity_clamped"] == "max")
+   if "runtime_fraction [-]" in df:  # boiler simulations only
+       fraction = df["runtime_fraction [-]"]
+       part_step = (fraction > 0) & (fraction < 1)
 
-Then, where they exist: ``capacity_clamped == "max"`` for a row that delivered less than
-asked, ``Q_unmet [W]`` or ``Q_dhw_unmet [W]`` for demand
-that was not served, ``efficiency_extrapolated`` and ``discharge_control`` for
+A request below the compressor's operating range leaves the unit off.
+For unmet demand, check ``Q_unmet [W]`` or ``Q_dhw_unmet [W]`` where available.
+Use ``efficiency_extrapolated`` and ``discharge_control`` to identify
 points at the edge of the compressor data. ``tmhp.OperatingLimitWarning`` says the
 same things once, in words: at construction for a set point the compressor
 envelope does not reach, from ``analyze_steady`` for a point that does not run

@@ -6,9 +6,16 @@ Ground-source heat pump boiler (GSHPB)
 
    <span class="glossary" data-term="gshpb">GSHPB</span>
 
-The ``GSHPB`` family pairs the shared refrigerant cycle with a
-ground-loop source side (vertical borehole field) and a DHW tank
-sink.
+Use a ground-source boiler to heat a domestic hot-water tank. A dynamic
+run tracks how earlier loads change the borehole temperature.
+
+.. container:: model-navigation
+
+   `Overview`_
+   `Base usage`_
+   `Physics <Source-side mechanics_>`__
+   `API reference`_
+   :doc:`Result keys </concepts/result-keys>`
 
 Overview
 ========
@@ -58,6 +65,14 @@ Base usage
        T_source=10.0,     # ground-loop fluid inlet [°C]
        Q_ref_tank=8_000,
    )
+   t1 = result["T_ref_cmp_in [°C]"]
+   t2 = result["T_ref_cmp_out [°C]"]
+   cop = result["cop_sys [-]"]
+   print(f"1 Suction {t1:.2f} °C")
+   print(f"2 Discharge {t2:.2f} °C")
+   print(f"System COP {cop:.2f}")
+
+The quick start shows how to print :ref:`all seven refrigerant states <first-cycle-states>` from the same result.
 
 Default sizing
 ==============
@@ -842,6 +857,8 @@ Routing and balances are the same as for :class:`~tmhp.ASHPB_PV_ESS` (see
     :members:
     :show-inheritance:
     :no-index:
+
+.. _gshpb-api:
 
 API reference
 =============

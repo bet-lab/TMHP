@@ -6,17 +6,23 @@ Water-source heat pump boiler (WSHPB)
 
    <span class="glossary" data-term="wshpb">WSHPB</span>
 
-Source side is a water loop with a prescribed inlet temperature;
-sink side is the shared DHW tank demand model used by the boiler
-families.
+Use a water-source boiler to heat a domestic hot-water tank when the
+source water temperature comes from a measurement or another simulation.
+
+.. container:: model-navigation
+
+   `Overview`_
+   `Base usage`_
+   `Physics <Source-side mechanics_>`__
+   `API reference`_
+   :doc:`Result keys </concepts/result-keys>`
 
 Overview
 ========
 
-The class is :class:`tmhp.WaterSourceHeatPumpBoiler`. Unlike GSHPB,
-|wshpb| takes the source-side inlet temperature as a schedule input
-rather than computing it from a borehole field — useful when the
-water loop is driven by an external simulation or measurement.
+``WaterSourceHeatPumpBoiler`` (|wshpb|) uses a prescribed water-loop
+inlet temperature in °C. Set ``Q_ref_tank`` to the heat rate requested
+by the tank in watts.
 
 Base usage
 ==========
@@ -32,6 +38,14 @@ Base usage
        T_source=15.0,     # water-loop inlet [°C]
        Q_ref_tank=8_000,
    )
+   t1 = result["T_ref_cmp_in [°C]"]
+   t2 = result["T_ref_cmp_out [°C]"]
+   cop = result["cop_sys [-]"]
+   print(f"1 Suction {t1:.2f} °C")
+   print(f"2 Discharge {t2:.2f} °C")
+   print(f"System COP {cop:.2f}")
+
+The quick start shows how to print :ref:`all seven refrigerant states <first-cycle-states>` from the same result.
 
 Default sizing
 ==============
@@ -180,6 +194,8 @@ the make-up at full, the reported level and tank flows are the ones the
 step's energy balance was solved with, and the demand the tank could not
 supply is ``dV_mix_w_out_unmet [m3/s]``. Such a run starts with
 ``tank_level_init`` of at least ``TANK_LEVEL_MIN``.
+
+.. _wshpb-api:
 
 API reference
 =============

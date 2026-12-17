@@ -15,6 +15,8 @@ from tmhp import (
     GroundSourceHeatPumpBoiler,
     WaterSourceHeatPumpBoiler,
 )
+from tmhp.min_capacity import BELOW_MIN_CAPACITY, MIN_CAPACITY_KEY
+from tmhp.operating_limits import LIMITS
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -66,10 +68,22 @@ def test_docs_do_not_claim_unreleased_water_source_space_conditioning() -> None:
 RESULT_KEYS_PAGE = "docs/source/concepts/result-keys.rst"
 
 
-def _documented_result_keys() -> set[str]:
-    """Keys the page names, leaving out its "Renamed keys" table (old names a result no longer has)."""
-    page = re.sub(r"^Renamed keys\n=+\n.*?(?=^[^\n]+\n=+\n)", "", _read(RESULT_KEYS_PAGE), flags=re.M | re.S)
-    return set(re.findall(r"``([^`]+)``", page))
+def _documented_result_keys(family: str | None = None) -> set[str]:
+    """Read searchable current names from the family and shared state-point tables."""
+    keys: set[str] = set()
+    tables = _read(RESULT_KEYS_PAGE).split(".. list-table::")[1:]
+    for table in tables:
+        header, *rows = table.split("    * - ")
+        if ":class: state-index" in header:
+            # Every model reports all four quantities at each refrigerant state.
+            for row in rows[1:]:
+                keys.update(re.findall(r"``([^`]+)``", row.split("\n\n")[0]))
+        elif ":class: key-index" in header:
+            for row in rows[1:]:
+                names, where, _ = row.split("\n      - ", 2)
+                if family is None or re.search(rf"\b(?:all|{family})\b", where):
+                    keys.update(re.findall(r"``([^`]+)``", names))
+    return keys
 
 
 def _space_results(model) -> tuple[set[str], set[str]]:
@@ -114,7 +128,8 @@ _RESULT_KEY_CASES = {
 
 @pytest.mark.parametrize("family", sorted(_RESULT_KEY_CASES))
 def test_every_result_key_is_in_the_result_key_dictionary(family: str) -> None:
-    documented = _documented_result_keys()
+    """Each model filter must surface every output its model actually returns."""
+    documented = _documented_result_keys(family)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         steady, dynamic = _RESULT_KEY_CASES[family]()
@@ -122,7 +137,7 @@ def test_every_result_key_is_in_the_result_key_dictionary(family: str) -> None:
     assert len(steady) > 50 and len(dynamic) > 50, "the probe returned too little to mean anything"
     missing = sorted((steady | dynamic) - documented)
     assert not missing, (
-        f"{family} returns result keys that {RESULT_KEYS_PAGE} does not name: {missing}. "
+        f"{family} returns keys missing from its filter in {RESULT_KEYS_PAGE}: {missing}. "
         "Add them to the page (meaning, unit, sign, families)."
     )
     # Renamed keys are gone, not aliased (#96, round 5; tests/test_result_key_names.py).
@@ -145,3 +160,21 @@ def test_result_key_dictionary_names_the_keys_callers_branch_on() -> None:
         "failure_detail",
     ):
         assert key in documented, key
+
+
+def test_reason_lookup_covers_each_limit_once_and_reports_the_speed_floor() -> None:
+    """The shared minimum-speed result must not be hidden by a ground-only definition."""
+    tables = _read("docs/source/concepts/failure-reason-semantics.rst").split(".. list-table::")[1:]
+    reasons: dict[str, list[str]] = {}
+    for table in tables:
+        header, *rows = table.split("    * - ")
+        if ":class: reason-index" not in header:
+            continue
+        for row in rows[1:]:
+            value, *fields = row.split("\n\n")[0].split("\n      - ")
+            reason = value.strip("`")
+            assert reason not in reasons, reason
+            reasons[reason] = fields
+    assert reasons.keys() == {"none"} | {limit.reason for limit in LIMITS if limit.reason}
+    _, result = reasons[BELOW_MIN_CAPACITY]
+    assert MIN_CAPACITY_KEY in result

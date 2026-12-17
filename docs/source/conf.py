@@ -4,6 +4,8 @@
 import os
 import sys
 
+from sphinx.application import Sphinx
+
 # Add the src directory to sys.path so autodoc can find the TMHP package.
 src_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "src"))
 sys.path.insert(0, src_path)
@@ -81,6 +83,7 @@ html_js_files = [
     ("js/core/reading-progress.js", _DEFER),
     ("js/core/scroll-spy.js", _DEFER),
     ("js/core/global.js", _DEFER),
+    ("js/core/reference.js", _DEFER),
     ("js/widgets/integration-diagrams.js", _DEFER),
 ]
 html_baseurl = "https://bet-lab.github.io/TMHP/"
@@ -99,7 +102,7 @@ html_theme_options = {
     # sections are visible without the reader hunting for them.
     "globaltoc_expand_depth": 1,
     "nav_links": [
-        {"title": "Start", "url": "getting-started/index"},
+        {"title": "Start", "url": "getting-started/quickstart"},
         {"title": "Concepts", "url": "concepts/index"},
         {"title": "Models", "url": "models/index"},
         {"title": "Tutorials", "url": "tutorials/index"},
@@ -108,10 +111,7 @@ html_theme_options = {
         {"title": "Validation", "url": "validation/index"},
     ],
     # Social-card image shown when the docs are linked on GitHub, Slack, etc.
-    "og_image_url": (
-        "https://bet-lab.github.io/TMHP/"
-        "_static/source_sink_matrix.svg"
-    ),
+    "og_image_url": "https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg",
 }
 
 # -- Autodoc ------------------------------------------------------------------
@@ -172,10 +172,7 @@ mermaid_init_js = (
 
 ogp_site_url = "https://bet-lab.github.io/TMHP/"
 ogp_site_name = "Thermodynamic Models for Heat Pumps"
-ogp_image = (
-    "https://bet-lab.github.io/TMHP/"
-    "_static/source_sink_matrix.svg"
-)
+ogp_image = "https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg"
 ogp_image_alt = "TMHP source and sink family matrix"
 ogp_use_first_image = True
 
@@ -188,7 +185,7 @@ sitemap_url_scheme = "{link}"
 
 # Render relative to the docs root rather than the failing page's directory so
 # the sidebar / nav links resolve correctly on the served 404.
-notfound_urls_prefix = "/tmhp/"
+notfound_urls_prefix = "/TMHP/"
 
 # -- Last updated by git ------------------------------------------------------
 
@@ -198,3 +195,39 @@ notfound_urls_prefix = "/tmhp/"
 # was last touched?) and adds nothing the reader can act on.
 git_untracked_check_dependencies = False
 git_exclude_patterns = ["api/generated/*", "index.rst"]
+
+# -- Page-specific widgets ----------------------------------------------------
+
+_PAGE_ASSETS = {
+    "validation/index": {
+        "css": ("css/validation-explorer.css",),
+        "js": ("js/lib/d3.v7.custom.min.js", "js/widgets/validation-table.js"),
+    },
+    "concepts/cycle-architecture": {
+        "css": ("css/cycle.css", "css/architecture.css", "css/architecture-info.css"),
+        "js": ("js/widgets/architecture.js",),
+    },
+}
+
+
+def _track_page_assets(app: Sphinx, docname: str, _source: list[str]) -> None:
+    """Rebuild a widget's page when only its assets change."""
+    for paths in _PAGE_ASSETS.get(docname, {}).values():
+        for path in paths:
+            app.env.note_dependency(f"_static/{path}")
+
+
+def _add_page_assets(app: Sphinx, pagename: str, _template: str, _context: dict, _doctree: object) -> None:
+    """Let Sphinx version each asset and load dependencies before their widgets."""
+    assets = _PAGE_ASSETS.get(pagename)
+    if assets:
+        for priority, path in enumerate(assets["css"], start=810):
+            app.add_css_file(path, priority=priority)
+        for path in assets["js"]:
+            app.add_js_file(path, loading_method="defer")
+
+
+def setup(app: Sphinx) -> None:
+    """Scope widget assets and rebuild dependencies to their pages."""
+    app.connect("source-read", _track_page_assets)
+    app.connect("html-page-context", _add_page_assets)

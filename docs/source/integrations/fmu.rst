@@ -49,8 +49,8 @@ ships two adapters over the same ASHPB reference ``step()`` seam:
   expose clocks, Scheduled Execution, or arrays because the current TMHP
   boundary is a scalar one-step heat-pump component.
 
-Both adapters wrap the same ``step()`` kernel and expose the same scalar
-equipment parameters, inputs, and outputs across FMI versions.
+The FMI 2.0 and 3.0 adapters call the same ASHPB ``step()`` kernel and
+expose the same scalar parameters, inputs, and outputs.
 
 .. raw:: html
 
@@ -79,9 +79,10 @@ Python-only model into a reusable co-simulation component. That enables:
 - keeping thermal physics, plant control, building loads, and
   post-processing in the tools that already model each part best.
 
-A concrete example: wire an EnergyPlus envelope FMU, the TMHP heat-pump FMU,
-and a supervisory controller together under one FMI master, and each domain
-stays in the tool that models it best.
+Select a block to follow one interval from the weather and hot-water
+draw inputs through the boiler FMU. The host reads power and tank
+temperature from the outputs. The FMU keeps the updated state for the
+next interval.
 
 .. raw:: html
 
@@ -158,11 +159,9 @@ supports the FMU's FMI major version:
 How one communication step works
 ================================
 
-The master owns the schedule; the FMU owns the ASHPB reference state. On
-each communication step the master sets the input variables, calls
-``do_step``, and reads the outputs, while the adapter advances the
-cycle-resolved core by exactly one ``step()`` call. Walk through it one
-message at a time:
+Select any of the six messages to trace one communication step. The
+master sets the inputs, calls ``do_step``, and reads the outputs. The
+adapter advances the ASHPB state with one ``step()`` call.
 
 .. raw:: html
 
@@ -280,10 +279,18 @@ through Spawn.
 Input / output boundary
 =======================
 
-The FMU declares units in ``modelDescription.xml`` for power,
-temperature, volume flow, and dimensionless COP. Outputs are also listed
-in ``ModelStructure/InitialUnknowns`` so importers can resolve the
-initial dependency set.
+At initialization, the master can set seven parameters that stay fixed
+for the run. At each communication step it can update four inputs and
+read eight outputs.
+
+Both FMUs declare units in ``modelDescription.xml`` and list all eight
+outputs as initial unknowns. Under ``ModelStructure``, FMI 2.0 groups
+``Unknown`` elements inside ``InitialUnknowns``. FMI 3.0 lists each
+``InitialUnknown`` directly under ``ModelStructure``.
+
+When ``preset`` is empty, the FMU uses the model’s equipment defaults
+and ignores ``V_cmp_disp_cc`` and ``dV_fan_a_rated``. To use
+``validated_rule_set``, set both values to finite, positive numbers.
 
 .. list-table::
    :header-rows: 1
@@ -297,13 +304,23 @@ initial dependency set.
      - Refrigerant name. Default ``R32``.
    * - Parameter
      - ``hp_capacity``
-     - Nominal heat-pump capacity in watts.
+     - Nominal heat-pump capacity. Default 15,000 W.
    * - Parameter
      - ``T_tank_w_init``
-     - Initial tank-water temperature in degrees Celsius.
+     - Initial tank-water temperature. Default 55 °C.
    * - Parameter
      - ``T_sur``
-     - Surrounding temperature for tank losses in degrees Celsius.
+     - Surrounding temperature for tank losses. Default 20 °C.
+   * - Parameter
+     - ``preset``
+     - Equipment preset name. Default empty string.
+   * - Parameter
+     - ``V_cmp_disp_cc``
+     - Compressor displacement for the selected preset. Default 0 cm³.
+   * - Parameter
+     - ``dV_fan_a_rated``
+     - Rated outdoor fan airflow for the selected preset. Default
+       0 m³/s.
    * - Input
      - ``T0``
      - Outdoor air temperature in degrees Celsius.

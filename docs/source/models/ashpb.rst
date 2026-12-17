@@ -6,9 +6,16 @@ Air-source heat pump boiler (ASHPB)
 
    <span class="glossary" data-term="ashpb">ASHPB</span>
 
-The ``ASHPB`` family pairs the shared refrigerant cycle with an
-outdoor-coil source side and a DHW tank sink side. This is the
-validated reference example used by the Getting Started flow.
+Use an air-source boiler to heat a domestic hot-water tank. This is the
+model used in the :doc:`quick start </getting-started/quickstart>`.
+
+.. container:: model-navigation
+
+   `Overview`_
+   `Base usage`_
+   `Physics <Source-side mechanics_>`__
+   `API reference`_
+   :doc:`Result keys </concepts/result-keys>`
 
 Overview
 ========
@@ -52,12 +59,20 @@ Base usage
        Q_ref_tank=8_000, # target condenser duty [W]
    )
 
-   # Time-stepping dynamic run — see Getting Started for full schedule
-   # construction.
-   # df = ashpb.analyze_dynamic(...)
+   t1 = result["T_ref_cmp_in [°C]"]
+   t2 = result["T_ref_cmp_out [°C]"]
+   cop = result["cop_sys [-]"]
+   print(f"1 Suction {t1:.2f} °C")
+   print(f"2 Discharge {t2:.2f} °C")
+   print(f"System COP {cop:.2f}")
+
+The quick start shows how to print :ref:`all seven refrigerant states <first-cycle-states>` from the same result.
+
+The :ref:`R32 thermostat warning <first-cycle-warning>` is expected.
+To simulate a changing demand, follow the :doc:`24-hour example </getting-started/first-dynamic-simulation>`.
 
 In a dynamic run the compressor cycles between ``T_tank_w_lower_bound``
-and ``T_tank_w_upper_bound`` (60 / 65 °C). The thermostat is followed
+and ``T_tank_w_upper_bound`` (requested defaults of 60 / 65 °C). The thermostat is followed
 inside each step, so a step reports the fraction of it the compressor ran
 (``runtime_fraction [-]``), its starts (``hp_starts [-]``) and heat and
 power averaged over the step; ``min_on_time_s`` / ``min_off_time_s``
@@ -67,26 +82,25 @@ power averaged over the step; ``min_on_time_s`` / ``min_off_time_s``
 The upper set point has to lie inside the compressor envelope of the
 refrigerant: the cycle condenses at the tank temperature plus the condenser
 approach, and the envelope ends at ``T_cond_max`` (R134a 80 °C, R290 75 °C;
-R410A, R32 and R407C 65 °C, which reach about 60 °C in the tank; see
-:doc:`/developer/reference-operating-limits`). A band above that is capped at
-construction with a ``UserWarning`` -- the default 60–65 °C becomes
-55–60 °C with R32 or R410A -- and the thermostat stops the heat pump at the
-cap. ``analyze_steady`` against a hotter tank returns a reduced duty
+R410A, R32 and R407C 65 °C, see :doc:`/developer/reference-operating-limits`).
+With the default ``condensing_limit_control="stop"``, the constructor lowers
+a band above the limit and issues a ``tmhp.OperatingLimitWarning``.
+For R32 and R410A, the requested 60–65 °C becomes approximately 53–58 °C.
+``analyze_steady`` against a hotter tank returns a reduced duty
 (``capacity_binding == "condensing_temperature"``) or the off state with
 ``failure_reason == "condensing_temp_above_max"``.
 
-That cap is the *envelope stop* (``T_cond_max − hp_capacity / K_tank_hx`` at
-the condensing-limit pressure), and the in-step thermostat stops the
+The *envelope stop* is the saturation temperature at the condensing-limit
+pressure (the bubble point for a blend) less ``hp_capacity / K_tank_hx``.
+The in-step thermostat stops the
 compressor there whatever ``min_on_time_s`` says, as in :doc:`gshpb` and
 :doc:`wshpb`: a protection stop outranks the minimum run time. The step is a
 normal one (``failure_reason == "none"``) with ``hp_stop_reason ==
 "condensing_limit"``; ``hp_stop_reason`` is on every dynamic row and ``None``
-elsewhere. Before, a minimum run time carried the tank past the stop by an
-amount that depended on the step, and the run ended in a
-``condensing_temp_above_max`` step: R32 with ``min_on_time_s=1800`` peaked at
-62.6 °C with 60 s steps and at 65.1 °C with 600 s steps (1.51 against
-1.95 kWh of heat in 2 h); it now stops at 60.0 °C with both (1.055 kWh).
-Runs without a minimum run time are unchanged. ``ASHPB_PV_ESS``,
+elsewhere. With R32 and ``min_on_time_s=1800``, the tank stops heating
+near 57.99 °C with both 60 s and 600 s steps in the
+:doc:`two-hour example </getting-started/first-dynamic-simulation>`.
+``ASHPB_PV_ESS``,
 ``ASHPB_STC_preheat`` and ``ASHPB_STC_tank`` inherit the step and behave the
 same (a collector may still heat the tank beyond the stop, up to its own
 storage limit).
@@ -1141,6 +1155,8 @@ from ``ess.SOC_init`` again, so the same model run twice gives the same result.
     :no-index:
     :members:
     :show-inheritance:
+
+.. _ashpb-api:
 
 API reference
 =============

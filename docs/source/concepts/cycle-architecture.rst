@@ -10,240 +10,129 @@ Thermodynamic cycle architecture
 
    <span class="glossary" data-term="cop">COP</span>
 
-Every released cycle-resolved model family in TMHP wraps the same
-closed refrigerant cycle with a different source / sink boundary. That
-single piece of shared machinery is what lets one library cover ASHPB,
-GSHPB, WSHPB, ASHP, GSHP, and subsystem variants on top — without
-rewriting the thermodynamics each time. This page sketches the shared
-structure and shows where each system family plugs into it.
+Air-, ground- and water-source heat pumps share a refrigerant loop.
+The source supplies heat to the evaporator. The condenser delivers
+heat to the sink. The two boundary models determine which temperatures
+and flows the refrigerant sees.
 
 The shared core
 ===============
 
-Every cycle-resolved family reuses the same closed cycle — only the
-blocks marked *source side* and *sink side* swap out per family. The
-interactive diagram is drawn in heating / DHW orientation. For ASHP and
-GSHP cooling, ``Q_r_iu > 0`` maps the indoor unit to the evaporator and
-the environmental side to the condenser; output columns stay labelled by
-physical location.
+Select a component to see its equations, source code and API. The state
+numbers follow the refrigerant in heating mode and match the
+:ref:`cycle explorer <cycle-explorer>`. The examples use the air-source
+heat pump boiler (ASHPB). Refrigerant heat rates and power refer to the
+running cycle before averaging over frost and defrost.
 
 .. raw:: html
 
-   <style>
-     .cycle-arch-card {
-       margin: 1.25em auto;
-       border: 1px solid var(--sy-c-border, #e5e7eb);
-       border-radius: 8px;
-       background: var(--sy-c-bg, #fff);
-       padding: 16px 18px;
-       position: relative;
-       max-width: 100%;
-     }
-     #cy-arch {
-       width: 100%;
-       height: 320px;
-       border-radius: 6px;
-     }
-     .cycle-arch-toolbar {
-       position: absolute; top: 22px; right: 22px;
-       display: flex; gap: 6px;
-       background: rgba(255,255,255,0.9);
-       border: 1px solid #e5e7eb; border-radius: 8px;
-       padding: 4px; z-index: 5;
-     }
-     .cycle-arch-toolbar button {
-       background: transparent; border: 0;
-       width: 28px; height: 28px;
-       border-radius: 5px; cursor: pointer;
-       color: #4b5563; font-size: 14px;
-       font-family: inherit;
-     }
-     .cycle-arch-toolbar button:hover { background: #f3f4f6; color: #1f2937; }
-     #cy-arch-info {
-       margin-top: 12px;
-       background: linear-gradient(180deg, #0f1622 0%, #131a26 100%);
-       color: #e6ecf5;
-       padding: 14px 16px; border-radius: 8px;
-       font-size: 13px; line-height: 1.55;
-       border: 1px solid #1f2a3a;
-       min-height: 4em;
-     }
-     #cy-arch-info .placeholder { color: #6b7280; font-style: italic; }
-     #cy-arch-info .id  { font-weight: 600; color: #c7d2fe; font-size: 14px; }
-     #cy-arch-info .ty  { font-size: 11px; padding: 1px 7px; border-radius: 999px;
-                          background: #1f2a3a; color: #9aa7b8; margin-left: 6px;
-                          vertical-align: 1px; }
-     #cy-arch-info code { background: rgba(255,255,255,0.07); padding: 1px 6px;
-                          border-radius: 4px; font-size: 12px; color: #d1d5db; }
-     #cy-arch-info .apilink {
-       display: inline-block; margin-top: 8px;
-       color: #8b9eff; text-decoration: none; font-size: 12px;
-     }
-     #cy-arch-info .apilink:hover { text-decoration: underline; }
-     #cy-arch-info .body { margin-top: 6px; }
-     .cycle-arch-hint { color: #6b7280; font-size: 12px; margin-top: 8px; }
-     .cycle-arch-caption {
-       text-align: center; font-style: italic;
-       color: var(--sy-c-text-secondary, #6b7280);
-       font-size: 0.92em; margin-top: 0.6em;
-     }
-   </style>
+   <div id="cy-arch" class="cw-root" role="region" aria-label="Heating cycle architecture">
 
-   <div class="cycle-arch-card">
-     <div class="cycle-arch-toolbar">
-       <button id="cy-arch-fit"      title="Fit to view">⤢</button>
-       <button id="cy-arch-zoom-in"  title="Zoom in">+</button>
-       <button id="cy-arch-zoom-out" title="Zoom out">−</button>
+.. raw:: html
+   :file: ../_static/html/cycle_architecture.html
+
+.. raw:: html
+
+     <div id="cy-arch-info" aria-live="polite" aria-atomic="true">
+       <div data-panel="compressor">
+         <strong>Compressor · 1 → 2</strong>
+         <div>In <code>_calc_state</code>, shell losses reduce the refrigerant’s enthalpy gain.</div>
+         <div class="cy-equations">
+           <code>m_dot_ref [kg/s] = V_cmp_ref × ρ₁ × η_v × rps</code>
+           <code>E_cmp [W] = m_dot_ref × (h₂ₛ − h₁) / η_ov</code>
+           <code>Q_cmp_loss [W] = f_loss × E_cmp</code>
+         </div>
+         <div class="cy-links">
+           <a class="cy-source" href="../_modules/tmhp/compressor_efficiency.html#compressor_power">Source · compressor_power</a>
+           <a class="cy-api" href="../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.compressor_power">API · Compressor power</a>
+           <a href="../api/support/refrigerant-thermo.html#compressor-maps-and-scale-factors">Efficiency maps</a>
+         </div>
+       </div>
+       <div data-panel="condenser" hidden>
+         <strong>Condenser · 2 → 3</strong>
+         <div>Condensing vapour heats the tank. <code>_calc_state</code> uses ε-NTU with
+           circulating water and <code>UA_tank_hx</code> without flow.</div>
+         <div class="cy-equations">
+           <code>Q_ref_tank [W] = m_dot_ref × (h₂ − h₃)</code>
+           <code>dT_ref_tank [K] = Q_ref_tank / K_tank_hx</code>
+         </div>
+         <div class="cy-links">
+           <a class="cy-source" href="../_modules/tmhp/air_source_heat_pump_boiler.html#AirSourceHeatPumpBoiler">Source · AirSourceHeatPumpBoiler</a>
+           <a class="cy-api" href="../models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.K_tank_hx">API · Tank conductance</a>
+         </div>
+       </div>
+       <div data-panel="valve" hidden>
+         <strong>Expansion valve · 3 → 4</strong>
+         <div>As pressure drops, some liquid flashes into vapour.
+           <code>calc_ref_state</code> holds specific enthalpy constant.</div>
+         <div class="cy-equations">
+           <code>h_ref_exp_out [J/kg] = h_ref_exp_in [J/kg]</code>
+           <code>P_ref_exp_out [Pa] = P_ref_evap_sat [Pa]</code>
+         </div>
+         <div class="cy-links">
+           <a class="cy-source" href="../_modules/tmhp/refrigerant.html#calc_ref_state">Source · calc_ref_state</a>
+           <a class="cy-api" href="../api/support/refrigerant-thermo.html#tmhp.refrigerant.calc_ref_state">API · Refrigerant states</a>
+         </div>
+       </div>
+       <div data-panel="evaporator" hidden>
+         <strong>Evaporator · 4 → 1</strong>
+         <div>In <code>_calc_state</code>, the outdoor coil supplies sensible and latent heat
+           within the fan’s airflow limits.</div>
+         <div class="cy-equations">
+           <code>Q_ref_ou [W] = m_dot_ref × (h₁ − h₄)</code>
+           <code>Q_ref_ou [W] = Q_ou_sensible + Q_ou_latent</code>
+         </div>
+         <div class="cy-links">
+           <a class="cy-source" href="../_modules/tmhp/heat_exchanger.html#calc_HX_perf_for_target_heat">Source · calc_HX_perf_for_target_heat</a>
+           <a class="cy-api" href="../api/support/simulation.html#tmhp.enex_functions.calc_HX_perf_for_target_heat">API · Coil performance</a>
+         </div>
+       </div>
+       <div data-panel="source" hidden>
+         <strong>Heat source</strong>
+         <div>ASHPB draws <code>dV_ou_a [m3/s]</code> of air at <code>T0 [°C]</code>.
+           Other boilers use a borehole loop or a prescribed water inlet temperature.</div>
+         <div class="cy-equations">
+           <code>C_ou_a = c_a × air_density(T0) × dV_ou_a</code>
+           <code>NTU_ou [-] = UA_ou / C_ou_a</code>
+         </div>
+         <div class="cy-links">
+           <a class="cy-source" href="../_modules/tmhp/air_properties.html#air_heat_capacity_rate">Source · air_heat_capacity_rate</a>
+           <a class="cy-api" href="../api/support/heat-transfer.html#tmhp.air_properties.air_heat_capacity_rate">API · Heat capacity rate</a>
+           <a href="../models/">Source models</a>
+         </div>
+       </div>
+       <div data-panel="sink" hidden>
+         <strong>Heat sink</strong>
+         <div>The condenser heats a tank or an indoor coil. ASHPB balances tank heating,
+           water draws, make-up water and wall losses at each step.</div>
+         <div class="cy-equations">
+           <code>Q_loss = UA_tank_wall × (T_next − T_sur_K)</code>
+         </div>
+         <div class="cy-links">
+           <a class="cy-source" href="../_modules/tmhp/dynamic_context.html#tank_mass_energy_residual">Source · tank_mass_energy_residual</a>
+           <a class="cy-api" href="../models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.step">API · Boiler step</a>
+           <a href="../models/ashpb.html#sink-side-mechanics">Tank balance</a>
+         </div>
+       </div>
+       <div data-panel="solver" hidden>
+         <strong>Cycle closure</strong>
+         <div>ASHPB’s <code>_optimize_operation</code> varies evaporating temperature
+           to minimise compressor and fan input per unit of useful heat.</div>
+         <div class="cy-equations">
+           <code>T_ref_evap_sat [°C] = T0 − dT_ref_ou</code>
+           <code>E_tot [W] = E_cmp + E_ou_fan</code>
+         </div>
+         <div class="cy-links">
+           <a class="cy-source" href="../_modules/tmhp/air_source_heat_pump_boiler.html#AirSourceHeatPumpBoiler.analyze_steady">Source · analyze_steady</a>
+           <a class="cy-api" href="../models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.analyze_steady">API · Steady operation</a>
+         </div>
+       </div>
      </div>
-     <div id="cy-arch"></div>
-     <div id="cy-arch-info">
-       <span class="placeholder">Click a node to see its code mapping and API link.</span>
-     </div>
-     <p class="cycle-arch-hint">Topology is fixed · scroll-wheel to zoom · drag empty space to pan</p>
    </div>
 
-   <p class="cycle-arch-caption">
-     Heating / DHW orientation of the data flow shared by cycle-resolved
-     <strong>TMHP</strong> families. Bold blocks are reused across ASHPB,
-     GSHPB, WSHPB, ASHP, and GSHP.
-   </p>
-
-   <script src="../_static/js/lib/cytoscape.min.js"></script>
-   <script>
-   (function () {
-     if (!document.getElementById("cy-arch")) return;
-
-     // ─── Data extracted from TMHP source ───────────────────────
-     //   ASHPB._calc_state, refrigerant.calc_ref_state, heat_transfer.py,
-     //   _opt_utils.py (scalar minimizer over dT_ref_ou).
-     const nodes = [
-       { id: "SRC",  type: "src",    title: "Source side",      sub: "air · ground · water",
-         code: "air_source_heat_pump*.py / ground_source_heat_pump*.py / water_source_heat_pump_boiler.py — outdoor coil, borehole g-function, prescribed water inlet",
-         api:  "../models/index.html" },
-       { id: "EVAP", type: "cycle",  title: "Evaporator HX",    sub: "ε-NTU",
-         code: "_calc_state: evaporating saturation temperature and ε-NTU heat transfer",
-         api:  "../api/support/heat-transfer.html" },
-       { id: "CMP",  type: "cycle",  title: "Compressor",       sub: "η_v · η_ov · f_loss",
-         code: "_calc_state: m_dot = V·ρ·η_v·rps, E_cmp = m_dot (h_2s − h_1)/η_ov, h_cmp_out from the energy balance (Q_loss = f_loss·E_cmp)",
-         api:  "../models/ashpb.html" },
-       { id: "COND", type: "cycle",  title: "Condenser HX",     sub: "ε-NTU",
-         code: "_calc_state: condensing saturation temperature and ε-NTU heat transfer",
-         api:  "../api/support/heat-transfer.html" },
-       { id: "EXP",  type: "cycle",  title: "Expander",         sub: "isenthalpic",
-         code: "refrigerant.py:calc_ref_state (h_exp_out = h_exp_in throttle)",
-         api:  "../api/support/refrigerant-thermo.html" },
-       { id: "SINK", type: "sink",   title: "Sink side",        sub: "DHW tank · building load",
-         code: "dhw.py (tank energy balance) / air_source_heat_pump.py (building load)",
-         api:  "../api/support/subsystems.html" },
-       { id: "OPT",  type: "solver", title: "Cycle closure",    sub: "min electrical input",
-         code: "_optimize_operation — choose heat-exchanger approach temperatures / speed for a feasible low-power operating point",
-         api:  "cycle-architecture.html#the-shared-core" },
-     ];
-     const edges = [
-       { source: "SRC",  target: "EVAP", label: "Q_evap" },
-       { source: "EVAP", target: "CMP",  label: "low-P vapor" },
-       { source: "CMP",  target: "COND", label: "high-P vapor" },
-       { source: "COND", target: "EXP",  label: "liquid" },
-       { source: "EXP",  target: "EVAP", label: "two-phase" },
-       { source: "COND", target: "SINK", label: "demand duty" },
-       { source: "OPT",  target: "EVAP", label: "optimizes", kind: "dashed" },
-       { source: "OPT",  target: "CMP",  label: "optimizes", kind: "dashed" },
-     ];
-
-     const elements = [
-       ...nodes.map(n => ({ data: { ...n, label: n.title + "\n" + n.sub } })),
-       ...edges.map(e => ({ data: e })),
-     ];
-
-     const palette = {
-       src:    { fill: "#fef3c7", border: "#d97706", text: "#78350f" },
-       cycle:  { fill: "#eef2ff", border: "#6366f1", text: "#1e1b4b" },
-       sink:   { fill: "#dbeafe", border: "#2563eb", text: "#1e3a8a" },
-       solver: { fill: "#f5f3ff", border: "#8b5cf6", text: "#4c1d95" },
-     };
-
-     const cy = cytoscape({
-       container: document.getElementById("cy-arch"),
-       elements,
-       style: [
-         { selector: "node", style: {
-             "label": "data(label)", "text-wrap": "wrap",
-             "text-valign": "center", "text-halign": "center",
-             "font-size": 12, "font-weight": 600,
-             "font-family": "-apple-system, BlinkMacSystemFont, Inter, sans-serif",
-             "width": "label", "height": "label",
-             "padding": "14px", "shape": "round-rectangle",
-             "corner-radius": "10", "border-width": 1.5,
-             "line-height": 1.35,
-         } },
-         { selector: 'node[type = "src"]',    style: {
-             "background-color": palette.src.fill,    "border-color": palette.src.border,    "color": palette.src.text } },
-         { selector: 'node[type = "cycle"]',  style: {
-             "background-color": palette.cycle.fill,  "border-color": palette.cycle.border,  "color": palette.cycle.text } },
-         { selector: 'node[type = "sink"]',   style: {
-             "background-color": palette.sink.fill,   "border-color": palette.sink.border,   "color": palette.sink.text } },
-         { selector: 'node[type = "solver"]', style: {
-             "background-color": palette.solver.fill, "border-color": palette.solver.border, "color": palette.solver.text,
-             "border-style": "dashed", "corner-radius": "22" } },
-         { selector: "edge", style: {
-             "width": 1.5, "line-color": "#475569",
-             "target-arrow-color": "#475569", "target-arrow-shape": "triangle",
-             "arrow-scale": 1.1, "curve-style": "bezier",
-             "label": "data(label)", "font-size": 10, "color": "#374151",
-             "text-outline-color": "#fff", "text-outline-opacity": 1, "text-outline-width": 1.5,
-         } },
-         { selector: 'edge[kind = "dashed"]', style: {
-             "line-style": "dashed", "line-color": "#8b5cf6",
-             "target-arrow-color": "#8b5cf6", "color": "#4c1d95",
-         } },
-         { selector: "node:selected", style: { "border-width": 3 } },
-         { selector: ".faded",        style: { "opacity": 0.25 } },
-       ],
-       layout: { name: "preset", positions: {
-         SRC:  { x: 100, y: 220 }, EVAP: { x: 320, y: 220 },
-         CMP:  { x: 540, y: 100 }, COND: { x: 760, y: 220 },
-         EXP:  { x: 540, y: 340 }, SINK: { x: 960, y: 220 },
-         OPT:  { x: 320, y:  40 },
-       } },
-       autoungrabify: true,
-       minZoom: 0.4, maxZoom: 2.5,
-       wheelSensitivity: 0.2,
-     });
-
-     const info = document.getElementById("cy-arch-info");
-     const placeholder = '<span class="placeholder">Click a node to see its code mapping and API link.</span>';
-     function showNode(n) {
-       info.innerHTML =
-         '<span class="id">' + n.title + '</span><span class="ty">' + n.type + '</span>' +
-         '<div class="body"><code>' + n.code + '</code></div>' +
-         '<a class="apilink" href="' + n.api + '">📖 Open API docs →</a>';
-     }
-     cy.on("tap", "node", evt => {
-       showNode(evt.target.data());
-       cy.elements().addClass("faded");
-       evt.target.closedNeighborhood().removeClass("faded");
-     });
-     cy.on("tap", evt => {
-       if (evt.target === cy) {
-         info.innerHTML = placeholder;
-         cy.elements().removeClass("faded");
-       }
-     });
-
-     document.getElementById("cy-arch-fit").addEventListener("click",
-       () => cy.fit(undefined, 40));
-     document.getElementById("cy-arch-zoom-in").addEventListener("click",
-       () => cy.zoom({ level: cy.zoom() * 1.25,
-                       renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } }));
-     document.getElementById("cy-arch-zoom-out").addEventListener("click",
-       () => cy.zoom({ level: cy.zoom() * 0.8,
-                       renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } }));
-
-     document.fonts && document.fonts.ready
-       && document.fonts.ready.then(() => cy.fit(undefined, 40));
-     setTimeout(() => cy.fit(undefined, 40), 0);
-   })();
-   </script>
+For ASHP and GSHP cooling, ``Q_r_iu > 0`` places the indoor unit at the
+evaporator and the environmental side at the condenser. Output columns
+keep their physical location labels.
 
 .. figure:: ../_static/source_sink_matrix.svg
     :alt: TMHP released source and sink matrix showing DHW boiler
@@ -256,13 +145,12 @@ physical location.
     released model families swap the environmental medium, demand
     boundary, and optional subsystems around that core.
 
-The cycle solves four refrigerant state points (compressor in /
-out, expander in / out) plus the evaporator and condenser
-saturation states. Heat transfer at each heat exchanger is solved
-with an |epsilon-ntu| model. The evaporating temperature is left as a
-free parameter and chosen by minimizing compressor power, so the
-cycle closes on a physical optimum rather than on a fitted
-coefficient.
+The cycle solves for the inlet and outlet states of the compressor and
+expansion valve, plus the saturation states of the evaporator and
+condenser. For a flowing air or water stream, the |epsilon-ntu| model
+relates heat transfer to flow and temperature difference. ASHPB varies
+the evaporating temperature to find a feasible operating point with low
+electrical input per unit of useful heat.
 
 Per-source mechanics — the outdoor coil for ASHP/ASHPB, the g-function
 borehole for GSHP/GSHPB, and the prescribed water inlet for WSHPB —

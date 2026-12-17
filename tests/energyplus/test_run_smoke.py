@@ -282,7 +282,7 @@ def test_smoke_passes_whatever_the_design_day_totals_and_writes_a_receipt(tmp_pa
     assert (receipt["path"], receipt["scenario"]) == ("python-plugin", "design-day")
     assert receipt["artifact"]["file"] == "plant.idf" and len(receipt["artifact"]["sha256"]) == 64
     assert set(receipt["max_error"]) >= {"E_tot [W]", "Q_loop [W]", "E_meter [W]"}
-    assert receipt["verdict"] == {"passed": True, "failures": []}
+    assert receipt["verdict"] == {"passed": True, "failures": [], "extra_times_allowed": False}
 
 
 def test_smoke_fails_when_the_plant_never_runs(tmp_path, solves):

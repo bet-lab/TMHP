@@ -218,7 +218,7 @@ well-established ecosystems:
      - Place a TMHP ASHPB reference FMU inside a Modelica hydronic plant, compare
        it with Modelica-native heat-pump models, or study refrigerant
        choices in a district-energy controls scenario.
-     - Not yet
+     - Weather coupling (L4)
    * - `Spawn of EnergyPlus
        <https://www.energy.gov/cmei/buildings/articles/spawn-energyplus-spawn>`_
        and `EnergyPlusToFMU
@@ -241,7 +241,7 @@ well-established ecosystems:
      - Couple TMHP with equation-based tanks, hydronic loops, storage,
        district plants, or control sequences without translating TMHP to
        Modelica.
-     - Not yet
+     - OMSimulator, FMI 2.0
    * - `FMPy <https://github.com/CATIA-Systems/FMPy>`_
      - FMPy is a Python library, GUI, CLI, and notebook-oriented tool for
        inspecting and simulating FMUs across FMI 1.0, 2.0, and 3.0.

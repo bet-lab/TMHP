@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="iris" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Compatibility testing - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="API Reference" href="../api/index.html" /><link rel="prev" title="FMI FMU export" href="fmu.html" />
+      <link rel="canonical" href="https://bet-lab.github.io/TMHP/integrations/compatibility.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=4ea1e3a9" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=b297bf1e" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Compatibility testing" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://bet-lab.github.io/TMHP/integrations/compatibility.html" />
+<meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
+<meta property="og:description" content="TMHP’s FMUs and its EnergyPlus plugin run inside other programs: an FMI importer, a Modelica tool, Simulink, EnergyPlus. Whether they work there is a property of the host as much as of TMHP. The FM..." />
+<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
+<meta property="og:image:alt" content="TMHP source and sink family matrix" />
+<meta name="description" content="TMHP’s FMUs and its EnergyPlus plugin run inside other programs: an FMI importer, a Modelica tool, Simulink, EnergyPlus. Whether they work there is a property of the host as much as of TMHP. The FM..." />
+
+    <meta property="article:modified_time" content="2026-12-17T11:11:42+00:00" />
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>TMHP</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Start</a></li><li class="link"><a href="../concepts/index.html">Concepts</a></li><li class="link"><a href="../models/index.html">Models</a></li><li class="link"><a href="../tutorials/index.html">Tutorials</a></li><li class="link"><a href="index.html">Integrations</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../validation/index.html">Validation</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+<ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../getting-started/index.html">Getting Started</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/installation.html">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/quickstart.html">Quick start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/first-dynamic-simulation.html">Your first dynamic simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/minimal-input.html">Minimal input</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../concepts/index.html">Concepts</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/failure-reason-semantics.html"><code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> semantics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/scope-and-limits.html">Scope and limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../models/index.html">Models</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP &#8212; space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP &#8212; space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ground-response.html">Ground response</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ground-flow.html">Coupled ground-loop flow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/reference-state.html">Compressor reference state</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../tutorials/index.html">Tutorials</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Realistic dynamic simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Visualize thermodynamic cycle</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Integrations</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="energyplus-python.html">EnergyPlus Python Plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fmu.html">FMI FMU export</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Compatibility testing</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/support/index.html">Support modules</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/heat-transfer.html">Heat transfer &amp; exchangers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/demand-weather.html">Demand &amp; weather</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/subsystems.html">Subsystems</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/simulation.html">Simulation helpers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/integrations.html">Integrations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/visualization.html">Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/utilities.html">Utilities &amp; constants</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/adding-a-catalogue.html">Adding a catalogue</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project Links</span></p>
+<ul>
+<li class="toctree-l1 _expand"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1 _expand"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project &#8212; Energy-Exergy Analysis Engine</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#compatibility-levels">Compatibility levels</a></li>
+<li><a class="reference internal" href="#host-and-path-matrix">Host and path matrix</a></li>
+<li><a class="reference internal" href="#scenarios">Scenarios</a></li>
+<li><a class="reference internal" href="#oracle-and-tolerances">Oracle and tolerances</a></li>
+<li><a class="reference internal" href="#receipts">Receipts</a></li>
+<li><a class="reference internal" href="#running-the-tests">Running the tests</a><ul>
+<li><a class="reference internal" href="#running-fmusim">Running fmusim</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#manual-hosts">Manual hosts</a></li>
+<li><a class="reference internal" href="#references">References</a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">TMHP</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Integrations</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Compatibility testing</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="compatibility-testing">
+<h1>Compatibility testing<a class="headerlink" href="#compatibility-testing" title="Link to this heading">¶</a></h1>
+<p>TMHP’s FMUs and its EnergyPlus plugin run inside other programs: an FMI
+importer, a Modelica tool, Simulink, EnergyPlus. Whether they work there is a
+property of the host as much as of TMHP. The FMU embeds CPython and needs
+the host machine’s Python runtime (see <a class="reference internal" href="fmu.html#fmu-runtime-contract"><span class="std std-ref">Runtime contract</span></a>), and each
+host steps, logs and stops the FMU in its own way. This page defines how a
+host is judged, records which hosts have been verified and how, and gives the
+procedure for hosts that the CI cannot run.</p>
+<p>The protocol has one rule for every host. The host runs a common scenario
+and writes its outputs to a CSV file. A comparator judges that file against
+a reference that the same TMHP commit computes in-process, and the run
+leaves a receipt.</p>
+<section id="compatibility-levels">
+<h2>Compatibility levels<a class="headerlink" href="#compatibility-levels" title="Link to this heading">¶</a></h2>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 8.0%" />
+<col style="width: 20.0%" />
+<col style="width: 72.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Level</p></th>
+<th class="head"><p>Name</p></th>
+<th class="head"><p>What passes</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>L0</p></td>
+<td><p>Static conformance</p></td>
+<td><p>The artifact is in a form the host accepts: FMI version, interface
+type (Co-Simulation), a binary for the platform, a valid
+<code class="docutils literal notranslate"><span class="pre">modelDescription.xml</span></code>. For EnergyPlus, the IDF objects and the
+Python ABI of the embedded interpreter.</p></td>
+</tr>
+<tr class="row-odd"><td><p>L1</p></td>
+<td><p>Load and run</p></td>
+<td><p>The host loads the artifact, initializes it with the scenario’s
+parameters and runs the scenario to its end without an error.</p></td>
+</tr>
+<tr class="row-even"><td><p>L2</p></td>
+<td><p>Numerical equivalence</p></td>
+<td><p>The host’s outputs equal the same-commit reference within the
+comparator’s tolerance (below).</p></td>
+</tr>
+<tr class="row-odd"><td><p>L3</p></td>
+<td><p>Contract behaviour</p></td>
+<td><p>The refusal contract of <a class="reference internal" href="fmu.html#fmu-invalid-inputs"><span class="std std-ref">Invalid importer inputs</span></a> is visible in the
+host (scenario S3), and L2 holds at other communication step sizes
+(scenarios S2-60 and S2-3600). A host passes L3 when S3’s L3 and the
+L2 of both S2 runs pass.</p></td>
+</tr>
+<tr class="row-even"><td><p>L4</p></td>
+<td><p>Coupled system</p></td>
+<td><p>Connected to another component of the host (a Modelica Buildings
+weather reader, an EnergyPlus plant loop), the signals arrive in the
+right units and the outputs still equal the reference computed from
+the inputs the host actually passed.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Each level of each run is <code class="docutils literal notranslate"><span class="pre">pass</span></code>, <code class="docutils literal notranslate"><span class="pre">fail</span></code>, <code class="docutils literal notranslate"><span class="pre">blocked</span></code> (the host cannot
+run that level; the receipt gives the evidence) or <code class="docutils literal notranslate"><span class="pre">n/a</span></code>. A level that was
+not run is never reported as <code class="docutils literal notranslate"><span class="pre">pass</span></code>.</p>
+</section>
+<section id="host-and-path-matrix">
+<h2>Host and path matrix<a class="headerlink" href="#host-and-path-matrix" title="Link to this heading">¶</a></h2>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 24.0%" />
+<col style="width: 10.0%" />
+<col style="width: 46.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Host</p></th>
+<th class="head"><p>Path</p></th>
+<th class="head"><p>Levels</p></th>
+<th class="head"><p>Status</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/CATIA-Systems/FMPy">FMPy</a></p></td>
+<td><p>FMI 2.0 and 3.0 Co-Simulation</p></td>
+<td><p>L0–L3</p></td>
+<td><p>Partly verified by the FMU adapter tests: the archives validate
+(L0), a run with 600 s steps matches <code class="docutils literal notranslate"><span class="pre">analyze_dynamic()</span></code> on the five
+real outputs within 1e-9 absolute plus 1e-9 relative (L1, L2), and a
+refused step reaches FMPy as a discard.
+The protocol scenarios have not been run through FMPy, so step-size
+independence (the rest of L3) is not shown for this host.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/modelica/fmusim">fmusim</a> 0.18.0, the
+Modelica Association’s reference importer</p></td>
+<td><p>FMI 2.0 and 3.0 Co-Simulation, Linux x86-64 and Windows x86-64</p></td>
+<td><p>L0–L3</p></td>
+<td><p>Verified on both platforms for both FMI versions: L0–L2 pass in all
+four scenarios, and L3 passes (the refusal in S3, both S2 step
+sizes). Every receipt records a largest difference of 0 from the
+same-machine reference.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://openmodelica.org/">OpenModelica</a> and OMSimulator</p></td>
+<td><p>FMI 2.0 Co-Simulation</p></td>
+<td><p>L1–L3</p></td>
+<td><p>Not yet verified.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://simulationresearch.lbl.gov/modelica/">Modelica Buildings Library</a> 14.0.0</p></td>
+<td><p>TMHP FMU coupled to the Buildings weather reader</p></td>
+<td><p>L4</p></td>
+<td><p>Not yet verified.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://www.mathworks.com/help/simulink/ref_extras/fmu.html">Simulink FMU block</a></p></td>
+<td><p>FMI 2.0 and 3.0 Co-Simulation</p></td>
+<td><p>L1–L3</p></td>
+<td><p>Not yet verified.</p></td>
+</tr>
+<tr class="row-odd"><td><p>EnergyPlus Python Plugin</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PlantComponent:UserDefined</span></code> (<a class="reference internal" href="energyplus-python.html"><span class="doc">EnergyPlus Python Plugin</span></a>)</p></td>
+<td><p>L1, L2</p></td>
+<td><p>L1 verified with EnergyPlus 24.2.0 (design-day smoke run). L2 not
+yet verified.</p></td>
+</tr>
+<tr class="row-even"><td><p>EnergyPlus FMU import</p></td>
+<td><p>FMU import (<code class="docutils literal notranslate"><span class="pre">ExternalInterface</span></code>)</p></td>
+<td><p>L0</p></td>
+<td><p>Not supported. EnergyPlus imports FMI 1.0 FMUs only; TMHP ships
+FMI 2.0 and 3.0 FMUs. Use the Python Plugin instead.</p></td>
+</tr>
+<tr class="row-odd"><td><p>MATLAB <code class="docutils literal notranslate"><span class="pre">pyenv</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">py.tmhp</span></code> called from MATLAB</p></td>
+<td><p>L1, L2</p></td>
+<td><p>Not yet verified (manual procedure below).</p></td>
+</tr>
+<tr class="row-even"><td><p>TRNSYS 18</p></td>
+<td><p>Python-calling Types (Type 169, Type 3157)</p></td>
+<td><p>L0</p></td>
+<td><p>No TMHP adapter. TRNSYS has no official FMU import.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Dymola</p></td>
+<td><p>FMU import</p></td>
+<td><p>L1, L2</p></td>
+<td><p>Not yet verified (manual procedure below).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The FMU adapter tests behind the FMPy row run in <code class="docutils literal notranslate"><span class="pre">tests.yml</span></code> on every
+pull request, and the EnergyPlus plugin row in <code class="docutils literal notranslate"><span class="pre">energyplus.yml</span></code>. The
+fmusim row runs in the <code class="docutils literal notranslate"><span class="pre">Host</span> <span class="pre">compatibility</span></code> workflow (<code class="docutils literal notranslate"><span class="pre">compat.yml</span></code>): on
+pull requests and <code class="docutils literal notranslate"><span class="pre">main</span></code> pushes that touch
+<code class="docutils literal notranslate"><span class="pre">src/tmhp/integrations/</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/compat/</span></code>, the FMU build helper, the
+workflow, <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> or <code class="docutils literal notranslate"><span class="pre">uv.lock</span></code>, and every Monday so a new host
+image or package release shows up. That workflow is informational, not a
+required check. A failing job is a finding about a host, and its receipts
+say which level failed. The OpenModelica, Buildings and Simulink rows have
+no job yet. The remaining rows are manual.</p>
+</section>
+<section id="scenarios">
+<h2>Scenarios<a class="headerlink" href="#scenarios" title="Link to this heading">¶</a></h2>
+<p>Every FMU host runs the same scenarios, defined in
+<code class="docutils literal notranslate"><span class="pre">tests/compat/scenarios.py</span></code>. Inputs are piecewise constant over each
+communication step: the row at time <code class="docutils literal notranslate"><span class="pre">t</span></code> holds the inputs of the step that
+starts at <code class="docutils literal notranslate"><span class="pre">t</span></code>. All scenarios set the parameters <code class="docutils literal notranslate"><span class="pre">ref</span> <span class="pre">=</span> <span class="pre">&quot;R32&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">=</span> <span class="pre">15000</span></code> W, <code class="docutils literal notranslate"><span class="pre">T_tank_w_init</span> <span class="pre">=</span> <span class="pre">55</span></code> °C and <code class="docutils literal notranslate"><span class="pre">T_sur</span> <span class="pre">=</span> <span class="pre">20</span></code> °C.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 12.0%" />
+<col style="width: 50.0%" />
+<col style="width: 38.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Scenario</p></th>
+<th class="head"><p>Inputs</p></th>
+<th class="head"><p>What it exercises</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>S1</p></td>
+<td><p>48 h at 900 s steps. Outdoor air
+<code class="docutils literal notranslate"><span class="pre">T0</span> <span class="pre">=</span> <span class="pre">2.5</span> <span class="pre">+</span> <span class="pre">7.5</span> <span class="pre">sin(2π</span> <span class="pre">(h</span> <span class="pre">−</span> <span class="pre">9)</span> <span class="pre">/</span> <span class="pre">24)</span></code> °C (−5 to 10 °C),
+<code class="docutils literal notranslate"><span class="pre">RH_out</span> <span class="pre">=</span> <span class="pre">0.8</span> <span class="pre">+</span> <span class="pre">0.15</span> <span class="pre">sin(2π</span> <span class="pre">(h</span> <span class="pre">−</span> <span class="pre">3)</span> <span class="pre">/</span> <span class="pre">24)</span></code> (0.65 to 0.95), a
+hot-water draw of 5e-5 m³/s in the hour around 07:00 and 20:00,
+mains water at 10 °C; <code class="docutils literal notranslate"><span class="pre">h</span></code> is the clock hour.</p></td>
+<td><p>On and off switching, the frost correction and idle steps (L1, L2).</p></td>
+</tr>
+<tr class="row-odd"><td><p>S2-60, S2-3600</p></td>
+<td><p>04:00 to 10:00 of the S1 day at 60 s and at 3600 s steps.</p></td>
+<td><p>L2 at other step sizes (L3). The window holds the 07:00 draw, so the
+heat pump runs at both step sizes; 00:00 to 06:00 holds no draw.</p></td>
+</tr>
+<tr class="row-even"><td><p>S3</p></td>
+<td><p>The first 6 h of S1 with <code class="docutils literal notranslate"><span class="pre">RH_out</span> <span class="pre">=</span> <span class="pre">1.5</span></code> in the step that starts at
+10800 s.</p></td>
+<td><p>The refusal contract (L3). FMI 2.0 answers <code class="docutils literal notranslate"><span class="pre">fmi2Discard</span></code> and the
+importer ends the run (<code class="docutils literal notranslate"><span class="pre">fmi2Terminated</span></code>); FMI 3.0 answers
+<code class="docutils literal notranslate"><span class="pre">fmi3Discard</span></code>. Outputs up to 10800 s must still pass L2.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="oracle-and-tolerances">
+<h2>Oracle and tolerances<a class="headerlink" href="#oracle-and-tolerances" title="Link to this heading">¶</a></h2>
+<p>The reference is computed in the host job, from the same commit, by the
+class the FMU wraps (<code class="docutils literal notranslate"><span class="pre">TmhpAshpbSlave</span></code> or <code class="docutils literal notranslate"><span class="pre">TmhpAshpbFmi3Slave</span></code>) running in
+the job’s own Python process. Its rows are the outputs right after
+initialization (<code class="docutils literal notranslate"><span class="pre">t</span> <span class="pre">=</span> <span class="pre">0</span></code>) and at the end of every step. No fixed baseline
+is stored in the repository, so a change to the model physics never needs a
+baseline update here. The host and the reference run the same model code;
+what differs is the process that loads it.</p>
+<p>The reference runs on the host’s machine because the platforms differ in the
+last digits: the fmusim outputs on Linux and on Windows differ by up to
+2e-10 relative (<code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>), while each equals its own machine’s reference
+exactly.</p>
+<p>When a host computes some inputs itself (a weather reader in L4), the
+reference replays the inputs the host recorded instead of the scenario’s.
+That separates a host’s interpolation or unit conversion from TMHP’s
+outputs. The inputs themselves are checked separately, so a temperature
+passed in kelvin instead of °C is caught as an input error.</p>
+<p>The comparator (<code class="docutils literal notranslate"><span class="pre">tests/compat/compare.py</span></code>) applies these rules:</p>
+<ul class="simple">
+<li><p>Real outputs (<code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>, <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code>, <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code>,
+<code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code>) pass when <code class="docutils literal notranslate"><span class="pre">|host</span> <span class="pre">−</span> <span class="pre">reference|</span> <span class="pre">≤</span> <span class="pre">atol</span> <span class="pre">+</span> <span class="pre">rtol</span> <span class="pre">·</span> <span class="pre">|reference|</span></code>
+with <code class="docutils literal notranslate"><span class="pre">rtol</span> <span class="pre">=</span> <span class="pre">1e-9</span></code> and <code class="docutils literal notranslate"><span class="pre">atol</span> <span class="pre">=</span> <span class="pre">1e-9</span></code>, the tolerance of the FMU adapter
+tests.</p></li>
+<li><p>Booleans (<code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code>, <code class="docutils literal notranslate"><span class="pre">converged</span></code>) and the string <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>
+must be equal. <code class="docutils literal notranslate"><span class="pre">0</span></code>/<code class="docutils literal notranslate"><span class="pre">1</span></code>, <code class="docutils literal notranslate"><span class="pre">0.0</span></code>/<code class="docutils literal notranslate"><span class="pre">1.0</span></code> and <code class="docutils literal notranslate"><span class="pre">true</span></code>/<code class="docutils literal notranslate"><span class="pre">false</span></code> in any
+case read as the same Booleans.</p></li>
+<li><p>Rows are aligned by time within 1e-6 s. A <code class="docutils literal notranslate"><span class="pre">t</span> <span class="pre">=</span> <span class="pre">0</span></code> row is optional. When
+a host writes several rows at one time (event iterations), the last one
+counts.</p></li>
+<li><p>A missing column, a missing or extra time, and a non-finite value are
+separate failure kinds, each reported with its first time.</p></li>
+</ul>
+<p>The receipt’s <code class="docutils literal notranslate"><span class="pre">max_error</span></code> gives, per real output, the largest absolute
+error and the largest relative error <code class="docutils literal notranslate"><span class="pre">|host</span> <span class="pre">−</span> <span class="pre">reference|</span> <span class="pre">/</span> <span class="pre">max(|reference|,</span>
+<span class="pre">atol</span> <span class="pre">/</span> <span class="pre">rtol)</span></code>. Below <code class="docutils literal notranslate"><span class="pre">|reference|</span> <span class="pre">=</span> <span class="pre">1</span></code> the relative error is therefore
+the absolute error, so an output that is zero while the heat pump is off
+does not turn the ratio into infinity.</p>
+<p>A host that passes values at a lower precision than this tolerance needs
+a wider tolerance. That value and the reason go into the matrix above as
+that host’s row; the comparator has no per-host exceptions.</p>
+</section>
+<section id="receipts">
+<h2>Receipts<a class="headerlink" href="#receipts" title="Link to this heading">¶</a></h2>
+<p>Every host run writes one JSON receipt. Its <code class="docutils literal notranslate"><span class="pre">protocol</span></code> field is
+<code class="docutils literal notranslate"><span class="pre">tmhp-compat/1</span></code>:</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="p">{</span>
+</span><span data-line="2"><span class="w">  </span><span class="nt">&quot;protocol&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;tmhp-compat/1&quot;</span><span class="p">,</span>
+</span><span data-line="3"><span class="w">  </span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;os&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;linux&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;arch&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;x86_64&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;fmusim&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;version&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0.18.0&quot;</span><span class="p">},</span>
+</span><span data-line="4"><span class="w">  </span><span class="nt">&quot;path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;fmi2-cs&quot;</span><span class="p">,</span>
+</span><span data-line="5"><span class="w">  </span><span class="nt">&quot;tmhp&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;commit&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;&lt;commit&gt;&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;version&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0.1.0&quot;</span><span class="p">},</span>
+</span><span data-line="6"><span class="w">  </span><span class="nt">&quot;artifact&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;file&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;TmhpAshpbSlave.fmu&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;sha256&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;&lt;hex&gt;&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;fmiVersion&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2.0&quot;</span><span class="p">},</span>
+</span><span data-line="7"><span class="w">  </span><span class="nt">&quot;python_runtime&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;3.12.3&quot;</span><span class="p">,</span>
+</span><span data-line="8"><span class="w">  </span><span class="nt">&quot;scenario&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;S1&quot;</span><span class="p">,</span>
+</span><span data-line="9"><span class="w">  </span><span class="nt">&quot;levels&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;L0&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;pass&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;L1&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;pass&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;L2&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;pass&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;L3&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;n/a&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;L4&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;n/a&quot;</span><span class="p">},</span>
+</span><span data-line="10"><span class="w">  </span><span class="nt">&quot;max_error&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;E_tot&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;abs&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">4.5e-13</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;rel&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">1.4e-16</span><span class="p">}},</span>
+</span><span data-line="11"><span class="w">  </span><span class="nt">&quot;blocked_reason&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+</span><span data-line="12"><span class="w">  </span><span class="nt">&quot;run&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://github.com/bet-lab/TMHP/actions/runs/&lt;id&gt;&quot;</span><span class="p">,</span>
+</span><span data-line="13"><span class="w">  </span><span class="nt">&quot;verdict&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;passed&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;failures&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[]}</span>
+</span><span data-line="14"><span class="p">}</span>
+</span></pre></div>
+</div>
+<p>A receipt is invalid if its protocol is not <code class="docutils literal notranslate"><span class="pre">tmhp-compat/1</span></code>, if a level
+is <code class="docutils literal notranslate"><span class="pre">blocked</span></code> without a <code class="docutils literal notranslate"><span class="pre">blocked_reason</span></code>, or if L2 says <code class="docutils literal notranslate"><span class="pre">pass</span></code> without a
+verdict that passed with no failures. The CI uploads the receipts as
+artifacts and writes their summary table to the job summary; the summary
+refuses an invalid receipt. The status column above is edited by hand in a pull request, from
+those receipts.</p>
+</section>
+<section id="running-the-tests">
+<h2>Running the tests<a class="headerlink" href="#running-the-tests" title="Link to this heading">¶</a></h2>
+<p>The comparator, scenarios and receipts are tested by the ordinary test
+suite. To run a host locally, install the environment with the FMU builders
+and use the protocol’s command line:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--extra<span class="w"> </span>integrations
+</span><span data-line="2">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>tests.compat<span class="w"> </span>inputs<span class="w"> </span>--scenario<span class="w"> </span>S1<span class="w"> </span>--out<span class="w"> </span><span class="k">in</span>-S1.csv
+</span><span data-line="3">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>tests.compat<span class="w"> </span>reference<span class="w"> </span>--scenario<span class="w"> </span>S1<span class="w"> </span>--fmi<span class="w"> </span>fmi2<span class="w"> </span>--out<span class="w"> </span>reference-S1.csv
+</span><span data-line="4"><span class="c1"># ... run the host with in-S1.csv, write its outputs to host.csv ...</span>
+</span><span data-line="5">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>tests.compat<span class="w"> </span>check<span class="w"> </span>--scenario<span class="w"> </span>S1<span class="w"> </span>--fmi<span class="w"> </span>fmi2<span class="w"> </span>--host-csv<span class="w"> </span>host.csv<span class="w"> </span><span class="se">\</span>
+</span><span data-line="6"><span class="w">    </span>--host<span class="w"> </span>&lt;name&gt;<span class="w"> </span>--host-version<span class="w"> </span>&lt;version&gt;<span class="w"> </span>--path<span class="w"> </span>fmi2-cs<span class="w"> </span>--receipt<span class="w"> </span>receipt.json
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">check</span></code> exits with 0 when L2 passes and 1 when it does not, and writes the
+receipt in both cases, replacing any receipt already at that path. A host
+table it cannot read (empty, malformed, without a <code class="docutils literal notranslate"><span class="pre">time</span></code> column, with two
+columns of one name, or with a time that is not a finite number) fails L2
+with an <code class="docutils literal notranslate"><span class="pre">unreadable</span></code> failure. <code class="docutils literal notranslate"><span class="pre">--column-map</span> <span class="pre">map.json</span></code> renames the host’s columns
+(<code class="docutils literal notranslate"><span class="pre">{&quot;m.root.fmu.E_tot&quot;:</span> <span class="pre">&quot;E_tot&quot;,</span> <span class="pre">...}</span></code>). <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">tests.compat</span> <span class="pre">summary</span>
+<span class="pre">receipt-*.json</span></code> prints the table the CI shows.</p>
+<section id="running-fmusim">
+<h3>Running fmusim<a class="headerlink" href="#running-fmusim" title="Link to this heading">¶</a></h3>
+<p>The fmusim job is <code class="docutils literal notranslate"><span class="pre">tests/compat/hosts/fmusim/run.py</span></code>. It builds the FMU,
+runs <code class="docutils literal notranslate"><span class="pre">fmusim</span> <span class="pre">validate</span></code> (L0) and then:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">fmusim<span class="w"> </span>simulate<span class="w"> </span>--interface-type<span class="w"> </span>cs<span class="w"> </span>--start-time<span class="w"> </span><span class="m">0</span><span class="w"> </span>--stop-time<span class="w"> </span><span class="m">172800</span><span class="w"> </span><span class="se">\</span>
+</span><span data-line="2"><span class="w">    </span>--output-interval<span class="w"> </span><span class="m">900</span><span class="w"> </span>--log-fmi-calls<span class="w"> </span>--log-file<span class="w"> </span>out.fmi.log<span class="w"> </span><span class="se">\</span>
+</span><span data-line="3"><span class="w">    </span>--input-file<span class="w"> </span><span class="k">in</span>-S1.csv<span class="w"> </span>--output-file<span class="w"> </span>out.csv<span class="w"> </span><span class="se">\</span>
+</span><span data-line="4"><span class="w">    </span>--start-value<span class="w"> </span><span class="nv">ref</span><span class="o">=</span>R32<span class="w"> </span>--start-value<span class="w"> </span><span class="nv">hp_capacity</span><span class="o">=</span><span class="m">15000</span><span class="w"> </span><span class="se">\</span>
+</span><span data-line="5"><span class="w">    </span>--start-value<span class="w"> </span><span class="nv">T_tank_w_init</span><span class="o">=</span><span class="m">55</span><span class="w"> </span>--start-value<span class="w"> </span><span class="nv">T_sur</span><span class="o">=</span><span class="m">20</span><span class="w"> </span>TmhpAshpbSlave.fmu
+</span></pre></div>
+</div>
+<p>A process that has no Python loaded needs help to load the FMU’s embedded
+interpreter:</p>
+<ul class="simple">
+<li><p><strong>Linux.</strong> The export library of PythonFMU and PythonFMU3 does not list
+<code class="docutils literal notranslate"><span class="pre">libpython</span></code> among its dependencies. Preload it, and point the embedded
+interpreter at TMHP and its packages:
+<code class="docutils literal notranslate"><span class="pre">LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libpython3.12.so.1.0</span></code>
+<code class="docutils literal notranslate"><span class="pre">PYTHONPATH=&lt;checkout&gt;/src:&lt;venv&gt;/lib/python3.12/site-packages</span></code>. The
+path of <code class="docutils literal notranslate"><span class="pre">libpython</span></code> is <code class="docutils literal notranslate"><span class="pre">sysconfig.get_config_var(&quot;LIBDIR&quot;)</span></code> joined with
+<code class="docutils literal notranslate"><span class="pre">INSTSONAME</span></code>.</p></li>
+<li><p><strong>Windows.</strong> The export library links <code class="docutils literal notranslate"><span class="pre">python3.dll</span></code>. fmusim does not
+search <code class="docutils literal notranslate"><span class="pre">PATH</span></code> for it, so copy <code class="docutils literal notranslate"><span class="pre">python3.dll</span></code> and <code class="docutils literal notranslate"><span class="pre">python312.dll</span></code> from
+the Python installation next to <code class="docutils literal notranslate"><span class="pre">fmusim.exe</span></code>, and set <code class="docutils literal notranslate"><span class="pre">PYTHONPATH</span></code> as
+above.</p></li>
+</ul>
+<p>Do not pass <code class="docutils literal notranslate"><span class="pre">--logging-on</span></code> to fmusim 0.18.0 with the FMI 2.0 FMU. When the
+FMU logs a refused step, fmusim crashes (segmentation fault on Linux,
+access violation on Windows). Accepted steps log nothing, so only S3 is
+affected. The job reads the refusal from the FMI call log
+(<code class="docutils literal notranslate"><span class="pre">--log-fmi-calls</span></code>). L3 passes when every step before 10800 s returned
+OK, the step at 10800 s is discarded, and no step follows it. FMI 2.0 then
+shows <code class="docutils literal notranslate"><span class="pre">fmi2GetBooleanStatus(s=fmi2Terminated,</span> <span class="pre">value=1)</span> <span class="pre">-&gt;</span> <span class="pre">fmi2OK</span></code>, and
+fmusim exits with 0. FMI 3.0 shows <code class="docutils literal notranslate"><span class="pre">fmi3DoStep(...)</span> <span class="pre">-&gt;</span> <span class="pre">fmi3Discard</span></code> as the
+last step, and fmusim exits with 1. The job deletes the outputs, call log and
+receipt of an earlier run before it starts, and builds the FMU again when a
+<code class="docutils literal notranslate"><span class="pre">tmhp</span></code> source file, the builder version or the platform changed.</p>
+</section>
+</section>
+<section id="manual-hosts">
+<h2>Manual hosts<a class="headerlink" href="#manual-hosts" title="Link to this heading">¶</a></h2>
+<p>TRNSYS, Dymola and MATLAB’s <code class="docutils literal notranslate"><span class="pre">pyenv</span></code> cannot run in the public CI: they need
+a license or an interface the free CI license excludes. Their results use the
+same scenarios and the same <code class="docutils literal notranslate"><span class="pre">check</span></code> command, with <code class="docutils literal notranslate"><span class="pre">--run</span> <span class="pre">&quot;&lt;who&gt;,</span> <span class="pre">&lt;date&gt;&quot;</span></code>
+in place of a CI URL.</p>
+<p><strong>TRNSYS.</strong> TRNSYS 18 has no official FMI import; the IEA EBC Annex 60 final
+report lists it as a tool without FMI support, and FMU import exists only as
+research demonstrations. Python code enters TRNSYS through the standard
+Type 169 or through Type 3157, a CFFI-based Type that can import external
+packages such as NumPy. TMHP ships no Type adapter yet, so TRNSYS is judged at
+L0 only. A TRNSYS 17 model can also go the other way: the FMI++ TRNSYS FMU
+Export Utility (Type 6139) exports it as an FMU that an FMI master then runs
+next to the TMHP FMU.</p>
+<p><strong>Dymola.</strong> Import <code class="docutils literal notranslate"><span class="pre">TmhpAshpbSlave.fmu</span></code> as a Co-Simulation FMU, set the
+four parameters, drive the four inputs from a table of <code class="docutils literal notranslate"><span class="pre">in-S1.csv</span></code> with
+zero-order hold, simulate 0 to 172 800 s with a 900 s output interval, and
+export the eight outputs to CSV. The host machine needs the Python runtime of
+<a class="reference internal" href="fmu.html#fmu-runtime-contract"><span class="std std-ref">Runtime contract</span></a>.</p>
+<p><strong>MATLAB pyenv.</strong> Point <code class="docutils literal notranslate"><span class="pre">pyenv</span></code> at an environment where <code class="docutils literal notranslate"><span class="pre">tmhp</span></code> is
+installed, with <code class="docutils literal notranslate"><span class="pre">ExecutionMode=&quot;OutOfProcess&quot;</span></code>. <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">tmhp</span></code> loads h5py
+(through pvlib), and h5py’s HDF5 library clashes with the HDF5 library that
+MATLAB already holds in its own process. Then step
+<code class="docutils literal notranslate"><span class="pre">py.tmhp.integrations.fmu.TmhpAshpbSlave</span></code> over <code class="docutils literal notranslate"><span class="pre">in-S1.csv</span></code> as
+<code class="docutils literal notranslate"><span class="pre">tests/compat/scenarios.py</span></code> does, and write the outputs with
+<code class="docutils literal notranslate"><span class="pre">writetable</span></code>. This path calls TMHP in a Python process that MATLAB
+starts, not through the FMU.</p>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>FMI Cross-Check rules, the model this protocol follows:
+<a class="reference external" href="https://github.com/modelica/fmi-cross-check">modelica/fmi-cross-check</a>.</p></li>
+<li><p>fmusim, the Modelica Association’s reference importer:
+<a class="reference external" href="https://github.com/modelica/fmusim">modelica/fmusim</a>.</p></li>
+<li><p>PythonFMU’s note on loading <code class="docutils literal notranslate"><span class="pre">libpython</span></code> in non-Python hosts:
+<a class="reference external" href="https://github.com/NTNU-IHB/PythonFMU">NTNU-IHB/PythonFMU</a>.</p></li>
+<li><p>TRNSYS and FMI: <a class="reference external" href="https://simulationresearch.lbl.gov/iea-annex60/finalReport/activity_1_2.html">IEA EBC Annex 60 final report, Activity 1.2</a>;
+the FMI++ TRNSYS FMU Export Utility, <a class="reference external" href="https://github.com/fmipp/trnsys-fmu">fmipp/trnsys-fmu</a>; Type 3157,
+<a class="reference external" href="https://zenodo.org/records/6523104">Zenodo 6523104</a>.</p></li>
+<li><p>EnergyPlus FMU import accepts FMI 1.0 only:
+<code class="docutils literal notranslate"><span class="pre">ExternalInterface:FunctionalMockupUnitImport</span></code> in the
+<a class="reference external" href="https://github.com/NatLabRockies/EnergyPlus">EnergyPlus source</a>
+(<code class="docutils literal notranslate"><span class="pre">src/EnergyPlus/ExternalInterface.cc</span></code>).</p></li>
+</ul>
+</section>
+</section>
+
+<div class="git-last-updated" role="contentinfo">
+  Last updated Dec 17, 2026
+</div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="fmu.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">FMI FMU export</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="../api/index.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">API Reference</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2025, betlab</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+  <iconify-icon icon="simple-icons:github"></iconify-icon>
+</a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=2caa9db7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script defer="defer" src="../_static/js/core/glossary.js?v=a0048c4a"></script>
+      <script defer="defer" src="../_static/js/core/cmdk.js?v=907986a4"></script>
+      <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
+      <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=4865e9a9"></script>
+      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=a010399f"></script></body>
+</html>

@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP can stay inside a Python study, but it is also built to sit behind building-energy simulators and co-simulation masters. The integration adapters are optional, so the core heat-pump package st..." />
 
-    <meta property="article:modified_time" content="2026-07-01T04:57:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-17T11:11:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -110,6 +110,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Integrations</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="energyplus-python.html">EnergyPlus Python Plugin</a></li>
 <li class="toctree-l2"><a class="reference internal" href="fmu.html">FMI FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="compatibility.html">Compatibility testing</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API Reference</a><ul>
@@ -335,14 +336,16 @@ dynamic boundary against native Python <code class="docutils literal notranslate
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
-<col style="width: 28.0%" />
-<col style="width: 34.0%" />
-<col style="width: 38.0%" />
+<col style="width: 24.0%" />
+<col style="width: 30.0%" />
+<col style="width: 30.0%" />
+<col style="width: 16.0%" />
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Host ecosystem</p></th>
 <th class="head"><p>Why it matters</p></th>
 <th class="head"><p>Example use with TMHP</p></th>
+<th class="head"><p>Verified</p></th>
 </tr>
 </thead>
 <tbody>
@@ -353,6 +356,7 @@ project materials explicitly cover Spawn/EnergyPlus coupling.</p></td>
 <td><p>Use a Modelica plant and controls model around a TMHP heat-pump
 FMU, or compare TMHP against a Modelica heat-pump model in a
 district-energy study.</p></td>
+<td><p>Not yet</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference external" href="https://www.energy.gov/cmei/buildings/articles/spawn-energyplus-spawn">Spawn of EnergyPlus</a>
 and <a class="reference external" href="https://simulationresearch.lbl.gov/fmu/EnergyPlus/export/">EnergyPlusToFMU</a></p></td>
@@ -362,6 +366,7 @@ EnergyPlus as an FMU for co-simulation.</p></td>
 <td><p>Co-simulate an EnergyPlus envelope FMU with a TMHP heat-pump FMU
 and a supervisory controller, keeping each domain in the tool that
 models it best.</p></td>
+<td><p>Not tested</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference external" href="https://openmodelica.org/doc/OpenModelicaUsersGuide/v1.12.0/omsimulator.html">OpenModelica / OMSimulator</a>
 and <a class="reference external" href="https://www.3ds.com/products/catia/dymola/export-capabilities-interfacing-other-software">Dymola</a></p></td>
@@ -370,29 +375,34 @@ co-simulation models that mix Modelica and non-Modelica
 submodels.</p></td>
 <td><p>Put TMHP’s cycle-resolved ASHPB reference FMU next to Modelica hydronic loops,
 tanks, district plants, or controllers.</p></td>
+<td><p>Not yet</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference external" href="https://github.com/CATIA-Systems/FMPy">FMPy</a></p></td>
 <td><p>FMPy is a Python library and GUI for inspecting and simulating
 FMUs across FMI major versions, including Co-Simulation FMUs.</p></td>
 <td><p>Run local smoke tests, parameter sweeps, notebooks, and regression
 comparisons between FMU output and native TMHP Python output.</p></td>
+<td><p>Adapter tests</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference external" href="https://www.mathworks.com/help/simulink/ref_extras/fmu.html">Simulink FMU block</a></p></td>
 <td><p>Simulink can import FMUs and run Co-Simulation FMUs as external
 components in controller-oriented models.</p></td>
 <td><p>Couple TMHP to controller prototypes or hardware-in-the-loop style
 experiments while keeping the heat-pump physics in the FMU.</p></td>
+<td><p>Not yet</p></td>
 </tr>
 </tbody>
 </table>
 </div>
+<p>Which hosts have been verified, at which level and how, is recorded on
+<a class="reference internal" href="compatibility.html"><span class="doc">Compatibility testing</span></a>.</p>
 <div class="toctree-wrapper compound">
 </div>
 </section>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Jul 01, 2026
+  Last updated Dec 17, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

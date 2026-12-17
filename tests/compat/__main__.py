@@ -15,8 +15,9 @@ from pathlib import Path
 import pandas as pd
 
 from .compare import Failure, Verdict, compare, read_host_csv
+from .inputs_check import replay_problem
 from .receipt import STATUSES, build_receipt, default_run, summary_markdown, validate_receipt
-from .scenarios import OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS, native_reference, write_inputs_csv
+from .scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS, Fmi, Scenario, native_reference, write_inputs_csv
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -70,6 +71,23 @@ def _write_table(table: pd.DataFrame, path: Path) -> None:
     table.to_csv(path, index=False, float_format=lambda v: repr(float(v)))
 
 
+def _reference(scenario: Scenario, fmi: Fmi, replay: Path | None) -> tuple[pd.DataFrame | None, str | None]:
+    """The reference to judge by, or the reason a ``replay`` table cannot drive it."""
+    if replay is None:
+        return native_reference(scenario, fmi), None
+    try:
+        replayed = pd.read_csv(replay, float_precision="round_trip")
+    except (OSError, ValueError) as error:
+        return None, f"{replay}: {error}"
+    problem = replay_problem(replayed, scenario)
+    if problem is not None:
+        return None, f"{replay}: {problem}"
+    try:
+        return native_reference(scenario, fmi, inputs=replayed[["time", *INPUTS]].astype(float)), None
+    except RuntimeError as error:  # the model refused a step of the replayed run
+        return None, f"{replay}: {error}"
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run one subcommand; see the module docstring for the exit codes of ``check``."""
     args = _parser().parse_args(argv)
@@ -93,15 +111,17 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     args.receipt.unlink(missing_ok=True)  # a receipt from an earlier run must not outlive this check
     column_map = json.loads(args.column_map.read_text()) if args.column_map else None
-    replayed = None
-    if args.replay_inputs:
-        replayed = pd.read_csv(args.replay_inputs, float_precision="round_trip")
-    reference = native_reference(SCENARIOS[args.scenario], args.fmi, inputs=replayed)
-    try:
-        candidate = read_host_csv(args.host_csv, column_map)
-    except (OSError, ValueError) as error:  # missing, empty, malformed or timeless table
-        verdict = Verdict(False, (Failure("unreadable", None, None, None, f"{args.host_csv}: {error}"),), {})
+    scenario = SCENARIOS[args.scenario]
+    reference, problem = _reference(scenario, args.fmi, args.replay_inputs)
+    candidate = None
+    if problem is not None:
+        verdict = Verdict(False, (Failure("invalid_replay", None, None, None, problem),), {})
     else:
+        try:
+            candidate = read_host_csv(args.host_csv, column_map)
+        except (OSError, ValueError) as error:  # missing, empty, malformed or timeless table
+            verdict = Verdict(False, (Failure("unreadable", None, None, None, f"{args.host_csv}: {error}"),), {})
+    if reference is not None and candidate is not None:
         verdict = compare(
             reference,
             candidate,

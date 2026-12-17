@@ -284,8 +284,10 @@ L2 with an ``unreadable`` failure. ``--column-map map.json`` renames the host's 
 output the host cannot record out of the comparison and names it in the
 receipt. ``--replay-inputs inputs.csv`` computes the reference on the inputs
 the host delivered (``time`` and the four inputs, one row per step) instead
-of the scenario's. ``python -m tests.compat summary receipt-*.json`` prints
-the table the CI shows.
+of the scenario's. A replay table that is off the scenario's grid, lacks an
+input, holds a value that is not a finite number, or makes the model refuse a
+step fails L2 with an ``invalid_replay`` failure. ``python -m tests.compat
+summary receipt-*.json`` prints the table the CI shows.
 
 Running fmusim
 --------------
@@ -344,9 +346,11 @@ and ``PYTHONPATH`` as under fmusim.
 OMSimulator interpolates a table linearly between its rows and refuses a
 time past the last row. The inputs change only at communication points,
 where the table holds its rows exactly, and the job repeats the last row at
-the stop time. The result file has two or more rows at each time; the last
-one holds the inputs of the step that starts there and counts in the
-comparison.
+the stop time. The result file has one row at ``t = 0`` and two or more at
+each later time; the last one holds the inputs of the step that starts there
+and counts in the comparison. L1 passes when OMSimulator wrote results,
+``oms_simulate`` and ``oms_terminate`` returned OK and the process exited
+with 0.
 
 On ``fmi2Discard`` OMSimulator 2.1.3 logs ``fmi2_doStep discarded``, ends the
 run at the end of the refused step and reports success. It still writes rows
@@ -355,7 +359,8 @@ compares the rows up to 10800 s. L3 passes when the discard is logged, the
 run ends within the refused step, and the rows after 10800 s repeat the
 outputs of 10800 s: the refused step left the outputs unchanged. L0 passes
 when OMSimulator loads the archive without a complaint about its
-``modelDescription.xml``.
+``modelDescription.xml``. A refused FMI 3.0 archive gives ``blocked``
+receipts and the job goes on; a refused FMI 2.0 archive fails the job.
 
 Coupling with Modelica Buildings
 --------------------------------
@@ -378,7 +383,7 @@ and the mains temperature still come from the S1 table.
   fails.
 - L2 compares the outputs with the reference replayed on those inputs
   (``check --replay-inputs``).
-- L4 also needs ``E_el`` at the end to equal ``step · Σ E_tot`` of the
+- L4 also needs ``E_el`` at the stop time to equal ``step · Σ E_tot`` of the
   replayed reference within 1e-6 relative. During each step the integrator
   sees the ``E_tot`` the FMU reported at the start of the step, so the sum
   leaves out the last row.

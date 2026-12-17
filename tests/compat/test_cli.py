@@ -143,3 +143,33 @@ def test_cli_check_replays_the_inputs_the_host_delivered(tmp_path):
     replayed = _cli(*_check_args(host, receipt_path), "--replay-inputs", str(inputs))
     assert replayed.returncode == 0, replayed.stdout + replayed.stderr
     assert json.loads(receipt_path.read_text())["levels"]["L2"] == "pass"
+
+
+@pytest.mark.parametrize("change", ["refused", "truncated", "missing_column", "non_numeric"])
+def test_cli_check_fails_an_invalid_replay_in_its_receipt(tmp_path, change):
+    """A replay table off the scenario's grid, incomplete, or one the model refuses fails L2; it never passes."""
+    from .scenarios import INPUTS, SCENARIOS, native_reference
+
+    scenario = SCENARIOS["S2-3600"]
+    delivered = scenario.inputs[["time", *INPUTS]].copy()
+    if change == "refused":
+        delivered.loc[2, "RH_out"] = 85.0  # a humidity in percent
+    elif change == "truncated":
+        delivered = delivered.iloc[:1]  # one step of six
+    elif change == "missing_column":
+        delivered = delivered.drop(columns="T_sup_w")
+    else:
+        delivered["T0"] = delivered["T0"].astype(object)
+        delivered.loc[1, "T0"] = "warm"
+    inputs = tmp_path / "delivered.csv"
+    delivered.to_csv(inputs, index=False)
+    host = tmp_path / "host.csv"
+    matching = scenario.inputs.iloc[:1] if change == "truncated" else None  # outputs that match the short replay
+    native_reference(scenario, "fmi2", inputs=matching).to_csv(host, index=False, float_format=lambda v: repr(float(v)))
+    receipt_path = tmp_path / "receipt.json"
+    done = _cli(*_check_args(host, receipt_path), "--replay-inputs", str(inputs))
+    assert done.returncode == 1, done.stdout + done.stderr
+    receipt = json.loads(receipt_path.read_text())
+    assert receipt["levels"]["L2"] == "fail"
+    assert [f["kind"] for f in receipt["verdict"]["failures"]] == ["invalid_replay"]
+    assert validate_receipt(receipt) == []

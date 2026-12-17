@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
+import pytest
 
 from .hosts.openmodelica.run import (
     COLUMN_MAP,
@@ -203,3 +205,156 @@ def test_l4_needs_inputs_in_range_and_the_energy_of_the_integrator():
     )
     assert l4_status([], energy=None, expected=expected) == "fail"
     assert l4_status([], energy=float("nan"), expected=expected) == "fail"
+
+
+def test_l1_needs_a_clean_exit_and_a_terminated_model():
+    """L1: results written, simulate and terminate returned ok, and OMSimulator exited with 0."""
+    from .hosts.openmodelica.run import l1_status
+
+    terminated = "tmhp-compat terminate status 0\n"
+    assert l1_status(SIMULATED + terminated, returncode=0, produced=True) == "pass"
+    assert l1_status(SIMULATED + terminated, returncode=1, produced=True) == "fail"
+    assert l1_status(SIMULATED + "tmhp-compat terminate status 3\n", returncode=0, produced=True) == "fail"
+    assert l1_status(SIMULATED, returncode=0, produced=True) == "fail"  # never terminated
+    assert l1_status(SIMULATED + terminated, returncode=0, produced=False) == "fail"
+
+
+def _omsimulator_table(scenario, *, buildings: bool) -> pd.DataFrame:
+    """A faithful OMSimulator result for ``scenario``: the reference's outputs and the inputs of each step."""
+    from .scenarios import native_reference
+
+    reference = native_reference(scenario, "fmi2")
+    steps = scenario.inputs.set_index("time")
+    table = reference.drop(columns="failure_reason")
+    for name in INPUTS:
+        table[name] = [float(steps[name].get(t, steps[name].iloc[-1])) for t in reference["time"]]
+    names = {name: f"{MODEL}.root.fmu.{name}" for name in table.columns if name != "time"}
+    if buildings:
+        energy = [0.0]
+        for power in reference["E_tot"].iloc[:-1]:
+            energy.append(energy[-1] + scenario.step_s * float(power))
+        table["E_el"] = energy
+        names["E_el"] = f"{MODEL}.root.wea.E_el"
+    return table.rename(columns=names)
+
+
+CLEAN = SIMULATED + "tmhp-compat terminate status 0\ntmhp-compat delete status 0\n"
+
+
+def _fake_omsimulator(monkeypatch, out: Path, *, console: str, returncode: int, result: str | None):
+    """Replace the FMU build and OMSimulator; the fake host writes ``result`` to the script's result file."""
+    import re
+    import subprocess
+
+    from .hosts.openmodelica import run
+
+    fmu = out / "fmu" / "TmhpAshpbSlave.fmu"
+    fmu.parent.mkdir(parents=True, exist_ok=True)
+    fmu.write_bytes(b"not an archive")
+    monkeypatch.setattr(run, "build_fmu_for", lambda fmi, dest: fmu)
+
+    def fake_run(command, *, cwd, env=None):
+        if "--version" in command:
+            return subprocess.CompletedProcess(command, 0, "OMSimulator 2.1.3\n", "")
+        if result is not None:
+            target = re.search(r'oms_setResultFile\("m", "([^"]+)"\)', (cwd / command[-1]).read_text())[1]
+            (cwd / target).write_text(result)
+        return subprocess.CompletedProcess(command, returncode, console, "")
+
+    monkeypatch.setattr(run, "_run", fake_run)
+
+
+def _receipt(out: Path, stem: str) -> dict[str, Any]:
+    import json
+
+    receipt: dict[str, Any] = json.loads((out / f"receipt-{stem}.json").read_text())
+    return receipt
+
+
+def test_driver_fails_a_run_that_exits_with_an_error_after_simulating(tmp_path, monkeypatch):
+    """Correct results do not pass L1 when terminate failed and OMSimulator exited with 1."""
+    from .hosts.openmodelica import run
+
+    out = tmp_path / "out"
+    csv = _omsimulator_table(SCENARIOS["S2-3600"], buildings=False).to_csv(index=False)
+    console = SIMULATED + "tmhp-compat terminate status 3\n"
+    _fake_omsimulator(monkeypatch, out, console=console, returncode=1, result=csv)
+    code = run.main(["--omsimulator", "OMSimulator", "--fmi", "fmi2", "--scenario", "S2-3600", "--out", str(out)])
+    receipt = _receipt(out, "omsimulator-fmi2-S2-3600")
+    assert receipt["levels"]["L2"] == "pass"
+    assert receipt["levels"]["L1"] == "fail"
+    assert code == 1
+
+
+def test_driver_fails_when_omsimulator_refuses_the_fmi2_archive(tmp_path, monkeypatch):
+    """Refusing FMI 3.0 is the known limit and exits 0; refusing FMI 2.0 is a host regression and exits 1."""
+    from .hosts.openmodelica import run
+
+    out = tmp_path / "out"
+    _fake_omsimulator(monkeypatch, out, console=FMI3_REFUSED, returncode=1, result=None)
+    for fmi, expected in (("fmi3", 0), ("fmi2", 1)):
+        code = run.main(["--omsimulator", "OMSimulator", "--fmi", fmi, "--scenario", "S1", "--out", str(out)])
+        assert _receipt(out, f"omsimulator-{fmi}-S1")["levels"]["L0"] == "blocked"
+        assert code == expected, fmi
+
+
+def _buildings_main(out: Path) -> int:
+    from .hosts.openmodelica import run
+
+    weather = str(out / "TmhpBuildingsWeather.fmu")
+    return run.main(
+        [
+            "--omsimulator",
+            "OMSimulator",
+            "--fmi",
+            "fmi2",
+            "--scenario",
+            "S2-3600",
+            "--out",
+            str(out),
+            "--buildings",
+            weather,
+        ]
+    )
+
+
+def test_buildings_driver_passes_a_faithful_host(tmp_path, monkeypatch):
+    """A coupled run whose outputs, inputs and integral agree with the reference passes L0, L1, L2 and L4."""
+    out = tmp_path / "out"
+    csv = _omsimulator_table(SCENARIOS["S2-3600"], buildings=True).to_csv(index=False)
+    _fake_omsimulator(monkeypatch, out, console=CLEAN, returncode=0, result=csv)
+    assert _buildings_main(out) == 0
+    levels = _receipt(out, "omsimulator-buildings-fmi2-S2-3600")["levels"]
+    assert (levels["L0"], levels["L1"], levels["L2"], levels["L4"]) == ("pass", "pass", "pass", "pass")
+
+
+@pytest.mark.parametrize(
+    ("damage", "failed"),
+    [("header_only", "L1"), ("bad_time", "L1"), ("bad_energy", "L4")],
+)
+def test_buildings_driver_judges_a_damaged_result_in_its_receipt(tmp_path, monkeypatch, damage, failed):
+    """A header-only or malformed result file, or one without rows at the stop time, fails a level in a receipt."""
+    scenario = SCENARIOS["S2-3600"]
+    table = _omsimulator_table(scenario, buildings=True)
+    if damage == "header_only":
+        table = table.iloc[:0]
+    elif damage == "bad_time":
+        table["time"] = table["time"].astype(object)
+        table.loc[2, "time"] = "x"
+    elif damage == "bad_energy":
+        table[f"{MODEL}.root.wea.E_el"] = table[f"{MODEL}.root.wea.E_el"].astype(object)
+        table.loc[len(table) - 1, f"{MODEL}.root.wea.E_el"] = "x"
+    out = tmp_path / "out"
+    _fake_omsimulator(monkeypatch, out, console=CLEAN, returncode=0, result=table.to_csv(index=False))
+    assert _buildings_main(out) == 1
+    assert _receipt(out, "omsimulator-buildings-fmi2-S2-3600")["levels"][failed] == "fail"
+
+
+def test_energy_is_read_at_the_stop_time():
+    """L4 reads Modelica's integral at the stop time; a result that ends earlier has no such value."""
+    from .hosts.openmodelica.run import energy_at_stop
+
+    s1 = SCENARIOS["S1"]
+    table = pd.DataFrame({"time": [0.0, 900.0, s1.stop_s, s1.stop_s], "E_el": [0.0, 5.0, 7.0, 8.0]})
+    assert energy_at_stop(table, s1) == 8.0
+    assert energy_at_stop(table.iloc[:2], s1) is None  # idle last steps would leave the same number earlier

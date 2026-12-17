@@ -152,12 +152,40 @@ def write_table_csv(scenario: Scenario, path: Path, columns: Sequence[str] = INP
     pd.concat([table, last]).to_csv(path, index=False, float_format=lambda v: repr(float(v)))
 
 
-def simulate_status(console: str) -> int | None:
-    """The status ``oms_simulate`` returned, as the script echoed it, or ``None`` if it was never called."""
+def call_status(console: str, call: str) -> int | None:
+    """The status the script echoed for ``call`` (``"simulate"``, ``"terminate"`` …), or ``None`` if never called."""
     for match in _STATUS.finditer(console):
-        if match["call"] == "simulate":
+        if match["call"] == call:
             return int(match["status"])
     return None
+
+
+def simulate_status(console: str) -> int | None:
+    """The status ``oms_simulate`` returned, as the script echoed it, or ``None`` if it was never called."""
+    return call_status(console, "simulate")
+
+
+def l1_status(console: str, *, returncode: int, produced: bool) -> str:
+    """Pass when results were written, ``oms_simulate`` and ``oms_terminate`` returned ok and OMSimulator exited 0.
+
+    The script stops at the first call that does not return ok, and OMSimulator then exits with 1.
+    """
+    clean = returncode == 0 and simulate_status(console) == 0 and call_status(console, "terminate") == 0
+    return "pass" if produced and clean else "fail"
+
+
+def read_result(path: Path, column_map: Mapping[str, str] | None = None) -> pd.DataFrame | None:
+    """The result table with numeric times, or ``None`` when it is missing, empty, unreadable or has a bad time."""
+    if not path.exists() or path.stat().st_size == 0:
+        return None
+    try:
+        table = read_host_csv(path, column_map)
+    except (OSError, ValueError):
+        return None
+    times = pd.to_numeric(table["time"], errors="coerce")
+    if table.empty or bool(times.isna().any()):
+        return None
+    return table.assign(time=times.astype(float))
 
 
 def l0_status(console: str) -> str:
@@ -220,6 +248,17 @@ def expected_energy(reference: pd.DataFrame, step_s: float) -> float:
     the step before), so the sum covers every row but the last.
     """
     return step_s * math.fsum(float(v) for v in reference["E_tot"].iloc[:-1])
+
+
+def energy_at_stop(table: pd.DataFrame, scenario: Scenario) -> float | None:
+    """``E_el`` [J] in the last row at ``scenario.stop_s``, or ``None`` when the result has no row there.
+
+    A non-numeric cell reads as NaN, which fails L4.
+    """
+    at_stop = table[(table["time"].astype(float) - scenario.stop_s).abs() <= TIME_TOL]
+    if at_stop.empty:
+        return None
+    return float(pd.to_numeric(at_stop["E_el"], errors="coerce").iloc[-1])
 
 
 def l4_status(problems: Sequence[str], *, energy: float | None, expected: float, rtol: float = ENERGY_RTOL) -> str:
@@ -321,15 +360,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         receipt.write_text(json.dumps(record, indent=2) + "\n")
         print(f"OMSimulator {args.fmi} {scenario.id}: blocked ({reason})")
-        return 0
+        # OMSimulator 2.1.3 loads FMI 2.0 only; a refused FMI 2.0 archive is a regression of the host or the FMU.
+        return 0 if args.fmi == "fmi3" else 1
 
-    produced = result.exists() and result.stat().st_size > 0
-    table = None
-    if produced:
-        try:
-            table = read_host_csv(result)
-        except (OSError, ValueError):
-            produced = False
+    table = read_result(result)
     host_csv = result
     if table is not None and scenario.reject_at_s is not None:
         until_refusal(table, scenario).to_csv(judged, index=False, float_format=lambda v: repr(float(v)))
@@ -337,9 +371,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     l0 = l0_status(console)
     standard = None if table is None else table.rename(columns=dict(COLUMN_MAP))
     l3 = l3_status(scenario, console=console, table=standard)
-    l1 = "pass" if produced and simulate_status(console) == 0 else "fail"
+    l1 = l1_status(console, returncode=done.returncode, produced=table is not None)
     print(f"OMSimulator {host['version']} {args.fmi} {scenario.id}: rc={done.returncode} L0={l0} L1={l1} L3={l3}")
-    if not produced:
+    if table is None:
         print(console[-4000:], file=sys.stderr)
     column_map = out / "column-map.json"
     column_map.write_text(json.dumps(dict(COLUMN_MAP), indent=2) + "\n")
@@ -413,14 +447,9 @@ def _run_buildings(args: argparse.Namespace, scenario: Scenario, out: Path) -> i
     map_file = out / "column-map-buildings.json"
     map_file.write_text(json.dumps(column_map, indent=2) + "\n")
 
-    table = None
-    if result.exists() and result.stat().st_size > 0:
-        try:
-            table = read_host_csv(result, column_map)
-        except (OSError, ValueError):
-            table = None
+    table = read_result(result, column_map)
     l0 = l0_status(console)
-    l1 = "pass" if table is not None and simulate_status(console) == 0 else "fail"
+    l1 = l1_status(console, returncode=done.returncode, produced=table is not None)
     l4 = "fail"
     if table is not None and all(name in table.columns for name in ("E_el", "E_tot", *INPUTS)):
         delivered = delivered_inputs(table, scenario)
@@ -430,7 +459,9 @@ def _run_buildings(args: argparse.Namespace, scenario: Scenario, out: Path) -> i
         times = delivered["time"].to_numpy(dtype=float)
         if len(times) != len(grid) or bool(abs(times - grid).max() > TIME_TOL):
             problems.append(f"the FMU ran {len(times)} steps, the scenario has {len(grid)}")
-        energy = float(table["E_el"].iloc[-1])
+        energy = energy_at_stop(table, scenario)
+        if energy is None:
+            problems.append(f"the result has no row at the stop time {scenario.stop_s} s")
         expected = math.nan
         if not problems:
             try:

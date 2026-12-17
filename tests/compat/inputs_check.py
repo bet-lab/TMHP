@@ -8,7 +8,11 @@ range of the quantity is how such a slip shows, so it is reported first.
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
+
+from .compare import TIME_TOL
+from .scenarios import INPUTS, Scenario
 
 
 def check_delivered_inputs(
@@ -36,3 +40,22 @@ def check_delivered_inputs(
                 f"[{low}, {high}]{' ' + unit if unit else ''} ({len(outside)} values outside)"
             )
     return problems
+
+
+def replay_problem(replayed: pd.DataFrame, scenario: Scenario) -> str | None:
+    """Why ``replayed`` cannot stand in for ``scenario``'s inputs, or ``None`` when it can.
+
+    A replay must give ``time`` and the four inputs as finite numbers, one row per step of the scenario at
+    its communication points; otherwise its reference would describe a different run.
+    """
+    missing = [column for column in ("time", *INPUTS) if column not in replayed.columns]
+    if missing:
+        return f"the replay has no column {', '.join(missing)}"
+    values = replayed[["time", *INPUTS]].apply(pd.to_numeric, errors="coerce")
+    if not np.isfinite(values.to_numpy(dtype=float)).all():
+        return "the replay has a value that is not a finite number"
+    grid = scenario.inputs["time"].to_numpy(dtype=float)
+    times = values["time"].to_numpy(dtype=float)
+    if len(times) != len(grid) or bool(np.abs(times - grid).max(initial=0.0) > TIME_TOL):
+        return f"the replay has {len(times)} steps, not the {len(grid)} steps of {scenario.id} at its times"
+    return None

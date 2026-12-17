@@ -42,6 +42,11 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("--receipt", required=True, type=Path)
     check.add_argument("--artifact", type=Path)
     check.add_argument("--column-map", type=Path, help="JSON object: host column name -> standard name")
+    check.add_argument(
+        "--replay-inputs",
+        type=Path,
+        help="CSV (time and the four inputs) the host delivered; the reference replays it (input-replay oracle)",
+    )
     for level in ("l0", "l1", "l3", "l4"):
         check.add_argument(f"--level-{level}", choices=STATUSES, help=f"status of {level.upper()} from the driver")
     check.add_argument("--blocked-reason")
@@ -88,7 +93,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     args.receipt.unlink(missing_ok=True)  # a receipt from an earlier run must not outlive this check
     column_map = json.loads(args.column_map.read_text()) if args.column_map else None
-    reference = native_reference(SCENARIOS[args.scenario], args.fmi)
+    replayed = None
+    if args.replay_inputs:
+        replayed = pd.read_csv(args.replay_inputs, float_precision="round_trip")
+    reference = native_reference(SCENARIOS[args.scenario], args.fmi, inputs=replayed)
     try:
         candidate = read_host_csv(args.host_csv, column_map)
     except (OSError, ValueError) as error:  # missing, empty, malformed or timeless table

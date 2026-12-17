@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import subprocess
@@ -31,11 +32,18 @@ import pandas as pd
 
 from ... import __main__ as compat_cli
 from ...compare import TIME_TOL, read_host_csv
+from ...inputs_check import check_delivered_inputs
 from ...receipt import LEVELS, build_receipt, default_run
-from ...scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS, Scenario
+from ...scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS, Scenario, native_reference
 from .._common import build_fmu_for, number_text, python_env
 
 TEMPLATE = Path(__file__).with_name("simulate.lua.in")
+#: The script that couples the FMU with the Buildings weather reader (level L4).
+COUPLED_TEMPLATE = Path(__file__).with_name("coupled.lua.in")
+#: The Modelica model of the weather reader, exported by ``export_weather.mos`` as ``TmhpBuildingsWeather.fmu``.
+WEATHER_MODEL = Path(__file__).with_name("TmhpBuildingsWeather.mo")
+#: L4 tolerance on the electric energy Modelica integrates against the replayed reference.
+ENERGY_RTOL = 1e-6
 #: The OMSimulator model name; result columns are ``<MODEL>.root.fmu.<variable>``.
 MODEL = "m"
 #: Outputs OMSimulator does not write to its result file (it records Real, Integer and Boolean signals only).
@@ -56,45 +64,90 @@ def _lua_string(text: str) -> str:
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def render_script(
-    template: str, *, fmu: Path, model_name: str, scenario: Scenario, inputs_csv: Path, result_csv: Path
-) -> str:
-    """The Lua script of one run: ``template`` with every ``@PLACEHOLDER@`` filled for ``scenario``."""
-    connections = "\n".join(
-        f'step("addConnection {name}", oms_addConnection("{model_name}.root.inp.{name}", '
-        f'"{model_name}.root.fmu.{name}"))'
-        for name in INPUTS
-    )
-    setters = []
+def _setters(scenario: Scenario, model_name: str) -> str:
+    lines = []
     for name, value in scenario.parameters.items():
         call = "oms_setString" if isinstance(value, str) else "oms_setReal"
         literal = _lua_string(value) if isinstance(value, str) else number_text(value)
-        setters.append(f'step("set {name}", {call}("{model_name}.root.fmu.{name}", {literal}))')
-    fields = {
-        "TEMP": "./temp/",
-        "MODEL": model_name,
-        "FMU": fmu.as_posix(),
-        "INPUTS": inputs_csv.as_posix(),
-        "RESULT": result_csv.as_posix(),
-        "CONNECTIONS": connections,
-        "PARAMETERS": "\n".join(setters),
-        "STOP": number_text(scenario.stop_s),
-        "STEP": number_text(scenario.step_s),
-    }
+        lines.append(f'step("set {name}", {call}("{model_name}.root.fmu.{name}", {literal}))')
+    return "\n".join(lines)
+
+
+def _connections(model_name: str, pairs: Sequence[tuple[str, str]]) -> str:
+    root = f"{model_name}.root"
+    return "\n".join(
+        f'step("addConnection {target}", oms_addConnection("{root}.{source}", "{root}.{target}"))'
+        for source, target in pairs
+    )
+
+
+def _fill(template: str, fields: Mapping[str, str]) -> str:
     script = template
     for key, value in fields.items():
         script = script.replace(f"@{key}@", value)
     return script
 
 
-def write_table_csv(scenario: Scenario, path: Path) -> None:
-    """The scenario's inputs as an OMSimulator table, with the last row repeated at ``stop_s``.
+def _grid(scenario: Scenario, model_name: str, fmu: Path, inputs_csv: Path, result_csv: Path) -> dict[str, str]:
+    return {
+        "TEMP": "./temp/",
+        "MODEL": model_name,
+        "FMU": fmu.as_posix(),
+        "INPUTS": inputs_csv.as_posix(),
+        "RESULT": result_csv.as_posix(),
+        "PARAMETERS": _setters(scenario, model_name),
+        "STOP": number_text(scenario.stop_s),
+        "STEP": number_text(scenario.step_s),
+    }
+
+
+def render_script(
+    template: str, *, fmu: Path, model_name: str, scenario: Scenario, inputs_csv: Path, result_csv: Path
+) -> str:
+    """The Lua script of one run: ``template`` with every ``@PLACEHOLDER@`` filled for ``scenario``."""
+    fields = _grid(scenario, model_name, fmu, inputs_csv, result_csv)
+    fields["CONNECTIONS"] = _connections(model_name, [(f"inp.{name}", f"fmu.{name}") for name in INPUTS])
+    return _fill(template, fields)
+
+
+#: Signal flow of the coupled run: the weather reader drives the outdoor air, the scenario table the draw and
+#: supply water, and the FMU's electric power goes back to Modelica's integrator.
+COUPLED_CONNECTIONS: tuple[tuple[str, str], ...] = (
+    ("wea.T0", "fmu.T0"),
+    ("wea.RH_out", "fmu.RH_out"),
+    ("inp.dhw_draw", "fmu.dhw_draw"),
+    ("inp.T_sup_w", "fmu.T_sup_w"),
+    ("fmu.E_tot", "wea.E_tot"),
+)
+#: The scenario columns the table still supplies in the coupled run.
+COUPLED_TABLE_INPUTS = ("dhw_draw", "T_sup_w")
+
+
+def render_coupled_script(
+    template: str,
+    *,
+    fmu: Path,
+    weather_fmu: Path,
+    model_name: str,
+    scenario: Scenario,
+    inputs_csv: Path,
+    result_csv: Path,
+) -> str:
+    """The Lua script of the Buildings run: the FMU, the weather reader ``wea`` and the table, on ``scenario``'s grid."""
+    fields = _grid(scenario, model_name, fmu, inputs_csv, result_csv)
+    fields["WEATHER"] = weather_fmu.as_posix()
+    fields["CONNECTIONS"] = _connections(model_name, COUPLED_CONNECTIONS)
+    return _fill(template, fields)
+
+
+def write_table_csv(scenario: Scenario, path: Path, columns: Sequence[str] = INPUTS) -> None:
+    """The scenario's ``columns`` as an OMSimulator table, with the last row repeated at ``stop_s``.
 
     OMSimulator interpolates a table linearly and refuses a time past its last row; the inputs only change
     at communication points, where the table holds its rows exactly, and the extra row keeps the table
     defined up to the end of the run.
     """
-    table = scenario.inputs[["time", *INPUTS]]
+    table = scenario.inputs[["time", *columns]]
     last = table.iloc[[-1]].assign(time=scenario.stop_s)
     pd.concat([table, last]).to_csv(path, index=False, float_format=lambda v: repr(float(v)))
 
@@ -150,6 +203,32 @@ def until_refusal(table: pd.DataFrame, scenario: Scenario) -> pd.DataFrame:
     return table[table["time"].astype(float) <= scenario.reject_at_s + TIME_TOL]
 
 
+def delivered_inputs(table: pd.DataFrame, scenario: Scenario) -> pd.DataFrame:
+    """The inputs the FMU ran each step on: the last row at each time before ``stop_s`` (standard names).
+
+    OMSimulator writes a row before and a row after it sets the inputs at a communication point; the step
+    starting there runs on the second. The stop time starts no step.
+    """
+    steps = table[table["time"].astype(float) < scenario.stop_s - TIME_TOL]
+    return steps.drop_duplicates("time", keep="last")[["time", *INPUTS]].reset_index(drop=True)
+
+
+def expected_energy(reference: pd.DataFrame, step_s: float) -> float:
+    """The electric energy [J] Modelica integrates from ``reference``'s ``E_tot`` [W].
+
+    During a step the integrator's input is the ``E_tot`` the FMU reported at the step's start (the power of
+    the step before), so the sum covers every row but the last.
+    """
+    return step_s * math.fsum(float(v) for v in reference["E_tot"].iloc[:-1])
+
+
+def l4_status(problems: Sequence[str], *, energy: float | None, expected: float, rtol: float = ENERGY_RTOL) -> str:
+    """Pass when the delivered inputs raised no ``problems`` and ``energy`` matches ``expected`` within ``rtol``."""
+    if problems or energy is None or not math.isfinite(energy):
+        return "fail"
+    return "pass" if math.isclose(energy, expected, rel_tol=rtol, abs_tol=0.0) else "fail"
+
+
 def blocked_reason(console: str) -> str | None:
     """OMSimulator's message when it refuses the archive's FMI version, else ``None``."""
     match = _REFUSED_VERSION.search(console)
@@ -182,11 +261,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--fmi", required=True, choices=("fmi2", "fmi3"))
     parser.add_argument("--scenario", required=True, choices=sorted(SCENARIOS))
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument(
+        "--buildings",
+        type=Path,
+        metavar="WEATHER_FMU",
+        help="couple the FMU with this export of TmhpBuildingsWeather.mo instead of the scenario's weather (L4)",
+    )
+    parser.add_argument("--buildings-version", default="14.0.0", help="the Buildings release the FMU was built with")
     args = parser.parse_args(argv)
 
     scenario = SCENARIOS[args.scenario]
     out: Path = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
+    if args.buildings is not None:
+        if args.fmi != "fmi2" or scenario.reject_at_s is not None:
+            parser.error("--buildings runs the FMI 2.0 FMU on a scenario without a refusal")
+        return _run_buildings(args, scenario, out)
     stem = f"omsimulator-{args.fmi}-{scenario.id}"
     receipt = out / f"receipt-{stem}.json"
     result = out / f"{stem}.csv"
@@ -284,6 +374,108 @@ def main(argv: Sequence[str] | None = None) -> int:
         check += ["--level-l3", l3]
     compared = compat_cli.main(check)
     return 0 if compared == 0 and l0 == l1 == "pass" and l3 != "fail" else 1
+
+
+def _run_buildings(args: argparse.Namespace, scenario: Scenario, out: Path) -> int:
+    """The L4 run: the FMU coupled with the Buildings weather reader; 0 when L0, L1, L2 and L4 pass.
+
+    The reader supplies ``T0`` and ``RH_out``, so L2 compares with the reference replayed on the inputs the FMU
+    received (``--replay-inputs``), and L4 checks those inputs' units and Modelica's integral of ``E_tot``.
+    """
+    stem = f"omsimulator-buildings-fmi2-{scenario.id}"
+    receipt = out / f"receipt-{stem}.json"
+    result = out / f"{stem}.csv"
+    replay = out / f"{stem}.delivered-inputs.csv"
+    for stale in (receipt, result, replay):  # an earlier run's files must not be judged
+        stale.unlink(missing_ok=True)
+    fmu = build_fmu_for("fmi2", out / "fmu")
+    version = _run([str(args.omsimulator), "--version"], cwd=out).stdout.strip()
+
+    inputs = out / f"table-buildings-{scenario.id}.csv"
+    write_table_csv(scenario, inputs, COUPLED_TABLE_INPUTS)
+    script = out / f"{stem}.lua"
+    script.write_text(
+        render_coupled_script(
+            COUPLED_TEMPLATE.read_text(encoding="utf-8"),
+            fmu=fmu.relative_to(out),
+            weather_fmu=args.buildings.resolve(),
+            model_name=MODEL,
+            scenario=scenario,
+            inputs_csv=inputs.relative_to(out),
+            result_csv=result.relative_to(out),
+        ),
+        encoding="utf-8",
+    )
+    done = _run([str(args.omsimulator), script.name], cwd=out, env=python_env(os.environ))
+    console = f"{done.stdout}\n{done.stderr}"
+    (out / f"{stem}.console.txt").write_text(f"$ returncode {done.returncode}\n{console}", encoding="utf-8")
+    column_map = {**COLUMN_MAP, f"{MODEL}.root.wea.E_el": "E_el"}
+    map_file = out / "column-map-buildings.json"
+    map_file.write_text(json.dumps(column_map, indent=2) + "\n")
+
+    table = None
+    if result.exists() and result.stat().st_size > 0:
+        try:
+            table = read_host_csv(result, column_map)
+        except (OSError, ValueError):
+            table = None
+    l0 = l0_status(console)
+    l1 = "pass" if table is not None and simulate_status(console) == 0 else "fail"
+    l4 = "fail"
+    if table is not None and all(name in table.columns for name in ("E_el", "E_tot", *INPUTS)):
+        delivered = delivered_inputs(table, scenario)
+        delivered.to_csv(replay, index=False, float_format=lambda v: repr(float(v)))
+        problems = check_delivered_inputs(delivered)
+        grid = scenario.inputs["time"].to_numpy(dtype=float)
+        times = delivered["time"].to_numpy(dtype=float)
+        if len(times) != len(grid) or bool(abs(times - grid).max() > TIME_TOL):
+            problems.append(f"the FMU ran {len(times)} steps, the scenario has {len(grid)}")
+        energy = float(table["E_el"].iloc[-1])
+        expected = math.nan
+        if not problems:
+            try:
+                expected = expected_energy(native_reference(scenario, "fmi2", inputs=delivered), scenario.step_s)
+            except RuntimeError as error:  # the replayed run refused a step the host ran
+                problems.append(str(error))
+        l4 = l4_status(problems, energy=energy, expected=expected)
+        print(f"Buildings coupling: E_el = {energy!r} J, expected {expected!r} J; inputs: {problems or 'in range'}")
+    print(f"OMSimulator {version} + Buildings {args.buildings_version} {scenario.id}: L0={l0} L1={l1} L4={l4}")
+    if table is None:
+        print(console[-4000:], file=sys.stderr)
+    host_version = f"{version.removeprefix('OMSimulator ').strip()} (Buildings {args.buildings_version})"
+    check = [
+        "check",
+        "--scenario",
+        scenario.id,
+        "--fmi",
+        "fmi2",
+        "--host-csv",
+        str(result),
+        "--host",
+        "OMSimulator",
+        "--host-version",
+        host_version,
+        "--path",
+        "fmi2-cs+buildings-weather",
+        "--receipt",
+        str(receipt),
+        "--artifact",
+        str(fmu),
+        "--column-map",
+        str(map_file),
+        "--level-l0",
+        l0,
+        "--level-l1",
+        l1,
+        "--level-l4",
+        l4,
+    ]
+    if replay.exists():
+        check += ["--replay-inputs", str(replay)]
+    for name in UNRECORDED:
+        check += ["--unrecorded", name]
+    compared = compat_cli.main(check)
+    return 0 if compared == 0 and l0 == l1 == l4 == "pass" else 1
 
 
 if __name__ == "__main__":

@@ -124,3 +124,22 @@ def test_cli_check_leaves_out_an_output_the_host_cannot_record(tmp_path):
     receipt = json.loads(receipt_path.read_text())
     assert receipt["levels"]["L2"] == "pass"
     assert receipt["unrecorded_outputs"] == ["failure_reason"]
+
+
+def test_cli_check_replays_the_inputs_the_host_delivered(tmp_path):
+    """With ``--replay-inputs`` the reference is driven by the host's inputs, not the scenario's."""
+    from .scenarios import SCENARIOS, native_reference
+
+    scenario = SCENARIOS["S2-3600"]
+    delivered = scenario.inputs.assign(T0=scenario.inputs["T0"] - 3.0)
+    inputs = tmp_path / "delivered.csv"
+    delivered.to_csv(inputs, index=False, float_format=lambda v: repr(float(v)))
+    host = tmp_path / "host.csv"
+    native_reference(scenario, "fmi2", inputs=delivered).to_csv(
+        host, index=False, float_format=lambda v: repr(float(v))
+    )
+    receipt_path = tmp_path / "receipt.json"
+    assert _check(host, receipt_path).returncode == 1  # judged against the scenario's own inputs
+    replayed = _cli(*_check_args(host, receipt_path), "--replay-inputs", str(inputs))
+    assert replayed.returncode == 0, replayed.stdout + replayed.stderr
+    assert json.loads(receipt_path.read_text())["levels"]["L2"] == "pass"

@@ -129,3 +129,77 @@ def test_blocked_reason_quotes_the_refused_fmi_version():
     reason = blocked_reason(FMI3_REFUSED)
     assert reason is not None and "upported FMI version" in reason
     assert blocked_reason(SIMULATED) is None
+
+
+def test_render_coupled_script_wires_the_weather_reader_both_ways():
+    """Weather drives T0 and RH_out, the table drives the draw and supply water, E_tot goes back to Modelica."""
+    from .hosts.openmodelica.run import COUPLED_TEMPLATE, render_coupled_script
+
+    script = render_coupled_script(
+        COUPLED_TEMPLATE.read_text(),
+        fmu=Path("TmhpAshpbSlave.fmu"),
+        weather_fmu=Path("TmhpBuildingsWeather.fmu"),
+        model_name=MODEL,
+        scenario=SCENARIOS["S1"],
+        inputs_csv=Path("table.csv"),
+        result_csv=Path("out.csv"),
+    )
+    root = f"{MODEL}.root"
+    assert f'oms_addSubModel("{root}.wea", "TmhpBuildingsWeather.fmu")' in script
+    for source, target in (
+        ("wea.T0", "fmu.T0"),
+        ("wea.RH_out", "fmu.RH_out"),
+        ("inp.dhw_draw", "fmu.dhw_draw"),
+        ("inp.T_sup_w", "fmu.T_sup_w"),
+        ("fmu.E_tot", "wea.E_tot"),
+    ):
+        assert f'oms_addConnection("{root}.{source}", "{root}.{target}")' in script
+    assert f'"{root}.inp.T0"' not in script
+    assert f'oms_setStopTime("{MODEL}", 172800)' in script
+    assert "@" not in script
+
+
+def test_expected_energy_lags_one_step():
+    """The Modelica integrator sees E_tot of the step just finished, so the last step's power is not in it."""
+    import pandas as pd
+
+    from .hosts.openmodelica.run import expected_energy
+
+    reference = pd.DataFrame({"time": [0.0, 900.0, 1800.0, 2700.0], "E_tot": [0.0, 1000.0, 2000.0, 4000.0]})
+    assert expected_energy(reference, step_s=900.0) == 900.0 * (0.0 + 1000.0 + 2000.0)
+
+
+def test_delivered_inputs_take_the_last_row_of_each_step():
+    """OMSimulator writes a row before and a row after it sets the inputs; the step ran on the second one."""
+    from .hosts.openmodelica.run import delivered_inputs
+
+    s1 = SCENARIOS["S1"]
+    table = pd.DataFrame(
+        {
+            "time": [0.0, 900.0, 900.0, 1800.0, 1800.0, s1.stop_s, s1.stop_s],
+            "T0": [-12.2, -12.2, -12.25, -12.25, -12.3, -11.0, -11.1],
+            "RH_out": [0.73] * 7,
+            "dhw_draw": [0.0] * 7,
+            "T_sup_w": [10.0] * 7,
+            "E_tot": [0.0] * 7,
+        }
+    )
+    delivered = delivered_inputs(table, s1)
+    assert list(delivered.columns) == ["time", *INPUTS]
+    assert delivered["time"].tolist() == [0.0, 900.0, 1800.0]  # the stop time starts no step
+    assert delivered["T0"].tolist() == [-12.2, -12.25, -12.3]
+
+
+def test_l4_needs_inputs_in_range_and_the_energy_of_the_integrator():
+    """L4: the delivered inputs are in their units, and Modelica's integral of E_tot matches the reference."""
+    from .hosts.openmodelica.run import l4_status
+
+    expected = 2.7e7
+    assert l4_status([], energy=expected * (1 + 5e-7), expected=expected) == "pass"
+    assert l4_status([], energy=expected * (1 + 2e-6), expected=expected) == "fail"
+    assert (
+        l4_status(["T0 = 260.95 at t = 0.0 s is outside [-60.0, 60.0] °C"], energy=expected, expected=expected)
+        == "fail"
+    )
+    assert l4_status([], energy=None, expected=expected) == "fail"
+    assert l4_status([], energy=float("nan"), expected=expected) == "fail"

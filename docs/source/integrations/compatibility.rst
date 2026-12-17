@@ -110,9 +110,15 @@ Host and path matrix
        replayed reference within 1e-6 relative (L4).
    * - `Simulink FMU block
        <https://www.mathworks.com/help/simulink/ref_extras/fmu.html>`_
-     - FMI 2.0 and 3.0 Co-Simulation
-     - L1–L3
-     - Not yet verified.
+     - FMI 2.0 and 3.0 Co-Simulation, Simulink R2026b Update 3, Linux
+       x86-64
+     - L0–L3
+     - Verified for both FMI versions: L0–L2 pass in all four scenarios.
+       The inputs reach the FMU bit for bit, and the outputs differ from
+       the reference by up to 2.5e-10 relative (``E_cmp``); where that
+       difference arises has not been traced. L3 passes for FMI 2.0. It
+       fails for FMI 3.0: Simulink shows the FMU's refusal in S3 and runs
+       on to the stop time (see Running Simulink).
    * - EnergyPlus Python Plugin
      - ``PlantComponent:UserDefined`` (:doc:`energyplus-python`)
      - L1, L2
@@ -138,15 +144,15 @@ Host and path matrix
 
 The FMU adapter tests behind the FMPy row run in ``tests.yml`` on every
 pull request, and the EnergyPlus plugin row in ``energyplus.yml``. The
-fmusim, OpenModelica and Buildings rows run in the ``Host compatibility``
-workflow (``compat.yml``): on
+fmusim, OpenModelica, Buildings and Simulink rows run in the ``Host
+compatibility`` workflow (``compat.yml``): on
 pull requests and ``main`` pushes that touch
 ``src/tmhp/integrations/``, ``tests/compat/``, the FMU build helper, the
 workflow, ``pyproject.toml`` or ``uv.lock``, and every Monday so a new host
 image or package release shows up. That workflow is informational, not a
 required check. A failing job is a finding about a host, and its receipts
-say which level failed. The Simulink row has no job yet. The remaining rows
-are manual.
+say which level failed; the Simulink FMI 3.0 job fails L3 until Simulink
+ends the run on a refused step. The remaining rows are manual.
 
 Scenarios
 =========
@@ -407,6 +413,51 @@ and the mains temperature still come from the S1 table.
   replayed reference within 1e-6 relative. During each step the integrator
   sees the ``E_tot`` the FMU reported at the start of the step, so the sum
   leaves out the last row.
+
+Running Simulink
+----------------
+
+MATLAB is licensed on a public repository's CI only inside the
+``matlab-actions/run-command`` steps, so the Simulink job
+(``tests/compat/hosts/simulink/run.py``) has three parts. ``run.py prepare``
+builds the FMU and writes, per scenario, the inputs as raw float64 rows and
+the MATLAB command that runs them. Each scenario then runs in a MATLAB
+session of its own, and ``run.py judge`` turns each run into a receipt. One
+session runs one scenario because PythonFMU finalizes the embedded Python
+when Simulink unloads the FMU after a simulation, and a second simulation in
+the same session crashes MATLAB in ``fmi2Instantiate``.
+
+``run_scenario.m`` builds the model in code: a ``From Workspace`` block per
+input without interpolation, the FMU block in co-simulation mode with the
+scenario's step as its sample time, a fixed-step discrete solver, and a root
+outport for every input and output, so the result file holds the inputs the
+block received next to its outputs. The inputs enter the model workspace as
+doubles read from the binary file: ``readmatrix`` reads some decimals back
+one unit in the last place off. The four parameters are set as block
+parameters and read back into the run's status file. The FMU's debug log
+goes to the MATLAB command window, which the script keeps in a log file.
+
+On Linux MATLAB needs three variables to start the FMU's embedded Python:
+``PYTHONPATH`` as under fmusim; ``PYTHONHOME`` set to the interpreter's
+prefix, because MATLAB is not a Python executable from which the library
+could find the standard library; and ``LD_PRELOAD`` with ``libpython``
+followed by the HDF5 libraries that h5py bundles. ``import tmhp`` loads h5py
+through pvlib, and without the preload h5py's HDF5 symbols resolve to the
+older HDF5 library MATLAB already holds.
+
+L0 passes when the block took the archive and shows one port per input and
+per output. L1 passes when ``sim`` completed and wrote results, or when the
+run ended at the refusal of S3 and L3 passed. On the refused step Simulink
+R2026b Update 3 shows the FMU's message
+(``[status:fmi2Discard] doStep at t = 10800.0 s rejected: ...``). With FMI
+2.0 it then sets ``fmi2Terminated`` and ends the run after the current step:
+the result file ends with a row at 11700 s that repeats the outputs of
+10800 s. With FMI 3.0 it shows the same message for ``fmi3Discard`` and runs
+on to the stop time, although an importer that does not repeat the step must
+end the run (:ref:`fmu-invalid-inputs`). L3 passes when the refusal is in
+the log, the results end within the refused step, and every row after
+10800 s repeats the outputs of 10800 s. L2 compares the rows up to 10800 s,
+so the FMI 3.0 run fails L3 only.
 
 Manual hosts
 ============

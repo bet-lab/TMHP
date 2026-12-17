@@ -1,0 +1,6 @@
+// Export TmhpBuildingsWeather.mo as an FMI 2.0 Co-Simulation FMU with the pinned Buildings release.
+// Run omc on this script in a directory holding a copy of TmhpBuildingsWeather.mo; the FMU is written there.
+installPackage(Buildings, "14.0.0", exactMatch=true); getErrorString();
+loadModel(Buildings, {"14.0.0"}); getErrorString();
+loadFile("TmhpBuildingsWeather.mo"); getErrorString();
+buildModelFMU(TmhpBuildingsWeather, version="2.0", fmuType="cs", fileNamePrefix="TmhpBuildingsWeather"); getErrorString();

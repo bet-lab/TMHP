@@ -101,7 +101,7 @@ The core TMHP package does not install PythonFMU or FMPy. Add the
 This installs:
 
 - ``pythonfmu`` for building the FMI 2.0 co-simulation FMU.
-- ``pythonfmu3`` for building the FMI 3.0 co-simulation FMU.
+- ``pythonfmu3`` (1.x) for building the FMI 3.0 co-simulation FMU.
 - ``fmpy`` for model-description validation and local smoke simulation.
 
 Build and simulate
@@ -122,7 +122,16 @@ Build the FMI 3.0 FMU separately:
 
    uv run pythonfmu3 build -f src/tmhp/integrations/fmu3.py .
 
-PythonFMU3 writes ``TmhpAshpbFmi3Slave.fmu``. A local smoke test can then
+PythonFMU3 writes ``TmhpAshpbFmi3Slave.fmu``. Its archive carries export
+libraries for Linux and Windows (x86-64) and macOS (x86-64 and arm64); the
+FMI 2.0 archive carries Linux and Windows only. On Linux and macOS the
+library named after the model loads ``libpythonfmu-backend`` from the same
+folder, so keep the two together when unpacking or repackaging. When the
+importer has no Python loaded, it opens ``libpython`` itself and tries, in
+order, the ``PYTHONFMU_PYTHON_LIBRARY`` environment variable (a full path),
+``resources/pythonfmu_libpython.txt`` (the shared ``libpython`` of the Python
+that built the FMU, written when that Python has one), and common library
+names. A local smoke test can then
 validate and simulate either FMU through FMPy, as long as the importer
 supports the FMU's FMI major version:
 
@@ -165,6 +174,8 @@ returns an ``Fmi3StepResult``, which can also carry ``fmi3Error`` (see
 communication step, which is what keeps the FMU output aligned with a native
 ``analyze_dynamic()`` run.
 
+.. _fmu-runtime-contract:
+
 Runtime contract
 ================
 
@@ -199,11 +210,12 @@ well-established ecosystems:
 
 .. list-table::
    :header-rows: 1
-   :widths: 26 34 40
+   :widths: 22 30 32 16
 
    * - Host ecosystem
      - Official capability
      - Example TMHP use
+     - Verified
    * - `Modelica Buildings Library
        <https://simulationresearch.lbl.gov/modelica/>`_
      - LBNL's Buildings library provides open-source dynamic models for
@@ -214,6 +226,7 @@ well-established ecosystems:
      - Place a TMHP ASHPB reference FMU inside a Modelica hydronic plant, compare
        it with Modelica-native heat-pump models, or study refrigerant
        choices in a district-energy controls scenario.
+     - Weather coupling (L4)
    * - `Spawn of EnergyPlus
        <https://www.energy.gov/cmei/buildings/articles/spawn-energyplus-spawn>`_
        and `EnergyPlusToFMU
@@ -225,6 +238,7 @@ well-established ecosystems:
      - Use EnergyPlus for loads and envelope, TMHP for heat-pump
        thermodynamics, and a separate controller or plant model for
        supervisory logic.
+     - Not tested
    * - `OpenModelica / OMSimulator
        <https://openmodelica.org/doc/OpenModelicaUsersGuide/v1.12.0/omsimulator.html>`_
        and `Dymola
@@ -235,11 +249,13 @@ well-established ecosystems:
      - Couple TMHP with equation-based tanks, hydronic loops, storage,
        district plants, or control sequences without translating TMHP to
        Modelica.
+     - OMSimulator, FMI 2.0
    * - `FMPy <https://github.com/CATIA-Systems/FMPy>`_
      - FMPy is a Python library, GUI, CLI, and notebook-oriented tool for
        inspecting and simulating FMUs across FMI 1.0, 2.0, and 3.0.
      - Validate the exported FMU, run local smoke simulations, and keep
        regression tests aligned with native TMHP Python simulations.
+     - Adapter tests
    * - `Simulink FMU block
        <https://www.mathworks.com/help/simulink/ref_extras/fmu.html>`_
      - Simulink can import FMUs; its Co-Simulation mode integrates FMUs
@@ -247,6 +263,18 @@ well-established ecosystems:
      - Drive TMHP from controller prototypes, supervisory logic, or
        hardware-in-the-loop style experiments while preserving the same
        heat-pump FMU interface.
+     - FMI 2.0; FMI 3.0 up to L2
+
+The *Verified* column summarizes :doc:`compatibility`, which also covers
+fmusim, the Modelica Association's reference importer (verified on Linux and
+Windows for both FMI versions).
+
+EnergyPlus itself cannot import these FMUs.
+``ExternalInterface:FunctionalMockupUnitImport`` accepts FMI 1.0 FMUs only,
+and TMHP ships FMI 2.0 and 3.0. Inside EnergyPlus, use
+:doc:`energyplus-python`. EnergyPlus can still take part in an FMI
+co-simulation when it is exported as an FMU (EnergyPlusToFMU) or coupled
+through Spawn.
 
 Input / output boundary
 =======================
@@ -389,8 +417,9 @@ without raising; the log line gives the reason. PythonFMU has no
 ``fmi2Error`` path (it maps ``False`` to ``fmi2Discard`` and a Python
 exception to ``fmi2Fatal``), so an illegal step size is discarded as well.
 
-PythonFMU3 does not write the ``earlyReturn`` and ``eventHandlingNeeded``
-arguments of ``fmi3DoStep``. After a refused step it sets
+PythonFMU3 (1.x) sets the ``earlyReturn``, ``eventHandlingNeeded`` and
+``terminateSimulation`` arguments of ``fmi3DoStep`` to false for every step,
+refused or not. After a refused step it sets
 ``lastSuccessfulTime`` to the communication point the step started from; FMI
 leaves that value undefined after a discard or an error, so an importer
 should rely on the returned status instead.

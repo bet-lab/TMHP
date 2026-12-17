@@ -18,7 +18,7 @@ one MATLAB step per scenario
     turns them into ``DIR/receipt-simulink-<fmi>-<ID>.json``.
 
 Levels: L0 that the FMU block took the archive with every input and output port; L1 that ``sim`` completed
-(or, in S3, ended on the refusal) and the results were written whole; L2 the comparison with the same-commit reference (``python -m tests.compat
+without an error and the results were written whole; L2 the comparison with the same-commit reference (``python -m tests.compat
 check``); L3, for the scenario that must be refused (S3), that Simulink showed the FMU's refusal, ended the run
 within the refused step and kept the outputs there (see :func:`l3_status`).
 
@@ -56,6 +56,10 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 ENV_PREFIX = "TMHP_SIMULINK_"
 #: The FMU's refusal as Simulink displays it (FMU debug logging redirected to the MATLAB command window).
 _REFUSAL = re.compile(r"status:(?P<fmi>fmi[23])Discard\] doStep at t = (?P<time>\S+) s rejected")
+#: Simulink's own diagnostic when it ends an FMI 2.0 run on the refusal.
+_HOST_REFUSAL = re.compile(
+    r"'(?P<fmi>fmi[23])DoStep' function returns '(?P<status>fmi[23])Discard' during a step started from '(?P<time>[^']*)'"
+)
 
 
 def matlab_string(text: str) -> str:
@@ -245,24 +249,29 @@ def written(status: Mapping[str, Any] | None) -> bool:
 def refusal_logged(log: str, at: float, fmi: str) -> bool:
     """Whether the MATLAB log shows the FMU refusing the step that starts at ``at`` seconds, and no other.
 
-    Every refusal in the log must be this FMI version's at ``at``: a refusal at another time means Simulink
-    stepped again, and one of the other version or at no readable time contradicts the run.
+    The FMU's own message must be there. Every line that mentions a discard must be that message or
+    Simulink's ``fmi2Terminated`` diagnostic, and each must name this FMI version and ``at``: a refusal at
+    another time means Simulink stepped again, and one of the other version, at no readable time or in a form
+    this driver does not read contradicts the run.
     """
     found = False
-    for match in _REFUSAL.finditer(log):
-        try:
-            time = float(match["time"])
-        except ValueError:
+    for line in log.splitlines():
+        if "discard" not in line.lower():
+            continue
+        refusals = list(_REFUSAL.finditer(line))
+        matches = [*refusals, *_HOST_REFUSAL.finditer(line)]
+        if not matches:
             return False
-        if match["fmi"] != fmi or not math.isfinite(time) or abs(time - at) > TIME_TOL:
-            return False
-        found = True
+        for match in matches:
+            try:
+                time = float(match["time"])
+            except ValueError:
+                return False
+            versions = {match["fmi"], match.groupdict().get("status") or match["fmi"]}
+            if versions != {fmi} or not math.isfinite(time) or abs(time - at) > TIME_TOL:
+                return False
+        found = found or bool(refusals)
     return found
-
-
-def ended_on_refusal(status: Mapping[str, Any] | None, fmi: str) -> bool:
-    """Whether ``sim`` ended with an error that names the FMU's refusal (``fmi2Discard``, ``fmi3Discard``)."""
-    return status is not None and f"{fmi}Discard" in str(status.get("error_message") or "")
 
 
 def l3_status(
@@ -309,9 +318,9 @@ def judge(fmi: str, scenario_id: str, out: Path) -> int:
     except OSError:
         log = ""
     l3 = l3_status(scenario, status, table, log, fmi)
+    # An error fails L1 even at the refusal: the rows cannot tell whether it came in a later step.
     completed = status is not None and status.get("simulated") is True
-    refused = l3 == "pass" and ended_on_refusal(status, fmi)
-    l1 = "pass" if table is not None and written(status) and (completed or refused) else "fail"
+    l1 = "pass" if table is not None and written(status) and completed else "fail"
     version = str((status or {}).get("release") or "unknown")
     print(f"Simulink {version} {fmi} {scenario_id}: L0={l0} L1={l1} L3={l3}")
     if status is not None and status.get("error_message"):

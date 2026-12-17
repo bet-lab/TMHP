@@ -273,6 +273,14 @@ def _discard_log(fmi: str = "fmi2", at: str = "10800.0") -> str:
     )
 
 
+def _terminated_line(at: str = "10800", fmi: str = "fmi2") -> str:
+    """Simulink's own line when it ends an FMI 2.0 run on the refusal (run 50060385036)."""
+    return (
+        f"'{fmi}Terminated' flag was set to true for FMU 'tmhpCompat/FMU' after '{fmi}DoStep' function returns "
+        f"'{fmi}Discard' during a step started from '{at}'. Simulation will stop after the current time step.\n"
+    )
+
+
 def _s3_table(fmi: str, *, runs_on: bool = False, changed: bool = False):
     """Simulink's S3 rows: the reference up to the refusal, then rows at the next steps.
 
@@ -311,7 +319,7 @@ def _judge_s3(tmp_path, monkeypatch, *, fmi="fmi2", table=None, log=None, status
 
 def test_l3_passes_a_run_that_stops_after_the_refused_step(tmp_path, monkeypatch):
     """Simulink with FMI 2.0: the refusal is logged and the run ends one step later with the outputs unchanged."""
-    code, receipt = _judge_s3(tmp_path, monkeypatch, log=_discard_log("fmi2"))
+    code, receipt = _judge_s3(tmp_path, monkeypatch, log=_discard_log("fmi2") + _terminated_line())
     assert [receipt["levels"][level] for level in ("L0", "L1", "L2", "L3")] == ["pass", "pass", "pass", "pass"]
     assert code == 0
 
@@ -345,18 +353,21 @@ def test_l3_fails_when_the_refused_step_changed_the_outputs(tmp_path, monkeypatc
     assert code == 1
 
 
-def test_l3_passes_a_run_that_sim_ended_with_an_error_at_the_refusal(tmp_path, monkeypatch):
-    """A host that stops the run with an error naming the refusal, at the refusal time, also honours it."""
+def test_l1_fails_a_run_that_sim_ended_with_an_error_even_at_the_refusal(tmp_path, monkeypatch):
+    """The rows cannot tell when an error came, so a run that ended with one is not a completed run (L1)."""
     table = _host_table("S3")
     status = _status(simulated=False, error_id="Simulink:FMU:Discard", error_message="fmi2DoStep returned fmi2Discard")
     code, receipt = _judge_s3(tmp_path, monkeypatch, table=table, log=_discard_log("fmi2"), status=status)
-    assert [receipt["levels"][level] for level in ("L1", "L2", "L3")] == ["pass", "pass", "pass"]
-    assert code == 0
+    assert [receipt["levels"][level] for level in ("L1", "L2", "L3")] == ["fail", "pass", "pass"]
+    assert code == 1
 
 
-def test_l1_fails_an_s3_run_that_sim_ended_with_an_error_other_than_the_refusal(tmp_path, monkeypatch):
-    """An error that does not name the refusal is a failure of the run, even when the rows look honoured."""
-    status = _status(simulated=False, error_id="Simulink:Engine:SolverError", error_message="Solver error at 12600")
+@pytest.mark.parametrize(
+    "message", ["Solver error at 12600", "Solver failed at 12600 after fmi2Discard"], ids=["plain", "naming-discard"]
+)
+def test_l1_fails_an_s3_run_that_sim_ended_with_an_error_other_than_the_refusal(tmp_path, monkeypatch, message):
+    """An error after the refusal is a failure of the run, even when the rows look honoured."""
+    status = _status(simulated=False, error_id="Simulink:Engine:SolverError", error_message=message)
     code, receipt = _judge_s3(tmp_path, monkeypatch, log=_discard_log("fmi2"), status=status)
     assert receipt["levels"]["L1"] == "fail"
     assert code == 1
@@ -388,8 +399,21 @@ def test_judge_fails_a_run_whose_results_matlab_did_not_finish_writing(tmp_path,
         _discard_log("fmi2") + _discard_log("fmi2", at="12600.0"),
         _discard_log("fmi2") + _discard_log("fmi3"),
         _discard_log("fmi2") + _discard_log("fmi2", at="nan"),
+        _discard_log("fmi2") + _terminated_line(at="12600"),
+        _discard_log("fmi2") + _terminated_line(fmi="fmi3"),
+        _discard_log("fmi2") + _terminated_line(at="soon"),
+        _discard_log("fmi2") + "fmi2DoStep returned fmi2Discard at 12600 s\n",
     ],
-    ids=["other-fmi-version", "a-later-refusal", "both-versions", "a-refusal-at-no-time"],
+    ids=[
+        "other-fmi-version",
+        "a-later-refusal",
+        "both-versions",
+        "a-refusal-at-no-time",
+        "simulink-ended-another-step",
+        "simulink-names-another-version",
+        "simulink-names-no-time",
+        "a-discard-in-another-form",
+    ],
 )
 def test_l3_fails_when_the_log_shows_another_refusal(tmp_path, monkeypatch, log):
     """Every refusal in the log must be this FMI version's, at the refusal time: any other is another step."""

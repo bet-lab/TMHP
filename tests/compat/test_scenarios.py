@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -10,9 +12,11 @@ pytest.importorskip("pythonfmu")
 pytest.importorskip("pythonfmu3")
 
 from tmhp.integrations.fmu import TmhpAshpbSlave
+from tmhp.integrations.fmu3 import TmhpAshpbFmi3Slave
 
 from .._expected_warnings import ENVELOPE_BELOW_SET_POINT
-from .scenarios import OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS, native_reference, write_inputs_csv
+from .compare import compare
+from .scenarios import OUTPUTS_EXACT, OUTPUTS_REAL, PARAMETERS, SCENARIOS, native_reference, write_inputs_csv
 
 pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
 
@@ -25,6 +29,30 @@ def test_s1_inputs_cover_frost_on_off_and_idle():
     assert inputs["RH_out"].between(0.65 - 1e-12, 0.95 + 1e-12).all()  # 0.8 + 0.15 rounds above 0.95
     assert (inputs["dhw_draw"] > 0).any()
     assert (inputs["dhw_draw"] == 0).any()
+
+
+@pytest.mark.parametrize("slave_class", [TmhpAshpbSlave, TmhpAshpbFmi3Slave], ids=["fmi2", "fmi3"])
+def test_scenario_parameters_differ_from_the_fmu_start_values(slave_class):
+    """A host that never sets a parameter must not pass by luck, so no scenario value is the FMU's start value."""
+    defaults = slave_class(instance_name="defaults")
+    for name, value in PARAMETERS.items():
+        assert getattr(defaults, name) != value, name
+
+
+@pytest.mark.parametrize("name", list(PARAMETERS))
+def test_a_host_that_drops_a_parameter_fails_l2(name):
+    """Running with one parameter left at the FMU's start value gives outputs outside the comparator's tolerance."""
+    scenario = SCENARIOS["S2-3600"]
+    dropped = dataclasses.replace(
+        scenario, parameters={**scenario.parameters, name: getattr(TmhpAshpbSlave(instance_name="defaults"), name)}
+    )
+    verdict = compare(
+        native_reference(scenario, "fmi2"),
+        native_reference(dropped, "fmi2"),
+        real_columns=OUTPUTS_REAL,
+        exact_columns=OUTPUTS_EXACT,
+    )
+    assert not verdict.passed
 
 
 def test_reference_matches_in_process_slave_steps():

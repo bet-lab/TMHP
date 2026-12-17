@@ -255,7 +255,7 @@ well-established ecosystems:
      - Drive TMHP from controller prototypes, supervisory logic, or
        hardware-in-the-loop style experiments while preserving the same
        heat-pump FMU interface.
-     - Not yet
+     - FMI 2.0; FMI 3.0 up to L2
 
 The *Verified* column summarizes :doc:`compatibility`, which also covers
 fmusim, the Modelica Association's reference importer (verified on Linux and

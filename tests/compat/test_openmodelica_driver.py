@@ -39,12 +39,11 @@ def test_render_script_sets_grid_and_parameters():
     assert f'oms_setResultFile("{MODEL}", "out.csv")' in script
     assert f'oms_addSubModel("{MODEL}.root.fmu", "TmhpAshpbSlave.fmu")' in script
     assert f'oms_addSubModel("{MODEL}.root.inp", "in-S1.csv")' in script
-    for name, value in (("hp_capacity", "15000"), ("T_tank_w_init", "55"), ("T_sur", "20")):
+    for name, value in (("hp_capacity", "12000"), ("T_tank_w_init", "50"), ("T_sur", "15")):
         assert f'oms_setReal("{MODEL}.root.fmu.{name}", {value})' in script
-    assert f'oms_setString("{MODEL}.root.fmu.ref", "R32")' in script
+    assert f'oms_setString("{MODEL}.root.fmu.ref", "R290")' in script
     for name in INPUTS:
         assert f'oms_addConnection("{MODEL}.root.inp.{name}", "{MODEL}.root.fmu.{name}")' in script
-    assert script.index("oms_setReal") < script.index("oms_instantiate")
     assert "@" not in script  # every placeholder filled
 
 
@@ -237,6 +236,23 @@ def test_script_calls_lists_every_call_of_the_rendered_script(coupled):
     assert {"set T_sur", "addConnection fmu.T0"} <= set(calls)
 
 
+@pytest.mark.parametrize("coupled", [False, True], ids=["fmu", "buildings"])
+def test_script_sets_the_parameters_between_instantiate_and_initialize(coupled):
+    """OMSimulator 2.1.3 drops a String parameter set before ``oms_instantiate`` (status ok, start value kept)."""
+    from .hosts.openmodelica.run import COUPLED_TEMPLATE, render_coupled_script, script_calls
+
+    common = {"fmu": Path("f.fmu"), "model_name": MODEL, "scenario": SCENARIOS["S1"]}
+    paths = {"inputs_csv": Path("in.csv"), "result_csv": Path("out.csv")}
+    if coupled:
+        script = render_coupled_script(COUPLED_TEMPLATE.read_text(), weather_fmu=Path("w.fmu"), **common, **paths)
+    else:
+        script = render_script(TEMPLATE.read_text(), **common, **paths)
+    calls = script_calls(script)
+    for name in SCENARIOS["S1"].parameters:
+        assert calls.count(f"set {name}") == 1, name
+        assert calls.index("instantiate") < calls.index(f"set {name}") < calls.index("initialize"), name
+
+
 def test_l1_needs_every_call_ok_results_and_a_clean_exit():
     """L1: results written, every call of the script echoed ok, and OMSimulator exited with 0."""
     from .hosts.openmodelica.run import l1_status
@@ -390,16 +406,16 @@ def test_driver_passes_a_run_that_crashes_after_every_call_and_notes_it(tmp_path
     assert code == 0
 
 
-def test_driver_fails_when_omsimulator_refuses_the_fmi2_archive(tmp_path, monkeypatch):
-    """Refusing FMI 3.0 is the known limit and exits 0; refusing FMI 2.0 is a host regression and exits 1."""
+@pytest.mark.parametrize("fmi", ["fmi2", "fmi3"])
+def test_driver_fails_when_omsimulator_refuses_the_archive(tmp_path, monkeypatch, fmi):
+    """A refused archive leaves blocked receipts and fails the job (spec §6), even for the known FMI 3.0 limit."""
     from .hosts.openmodelica import run
 
     out = tmp_path / "out"
     _fake_omsimulator(monkeypatch, out, console=FMI3_REFUSED, returncode=1, result=None)
-    for fmi, expected in (("fmi3", 0), ("fmi2", 1)):
-        code = run.main(["--omsimulator", "OMSimulator", "--fmi", fmi, "--scenario", "S1", "--out", str(out)])
-        assert _receipt(out, f"omsimulator-{fmi}-S1")["levels"]["L0"] == "blocked"
-        assert code == expected, fmi
+    code = run.main(["--omsimulator", "OMSimulator", "--fmi", fmi, "--scenario", "S1", "--out", str(out)])
+    assert _receipt(out, f"omsimulator-{fmi}-S1")["levels"]["L0"] == "blocked"
+    assert code == 1
 
 
 def _buildings_main(out: Path) -> int:

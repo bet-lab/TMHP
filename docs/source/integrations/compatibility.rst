@@ -92,7 +92,9 @@ Host and path matrix
        passes. OMSimulator writes its result file with 12 significant
        digits, so the receipts record a largest relative difference of
        about 3e-12. It does not record String signals, so
-       ``failure_reason`` is not compared on this host. OMSimulator 2.1.3
+       ``failure_reason`` is not compared on this host. ``ref`` reaches the
+       FMU only when it is set after ``oms_instantiate`` (see Running
+       OMSimulator). OMSimulator 2.1.3
        refuses the FMI 3.0 archive ("Unsupported FMI version"); those
        receipts say ``blocked``. About one run in sixteen dies at process
        exit after a complete run; the receipt notes it (see Running
@@ -105,14 +107,20 @@ Host and path matrix
      - Verified over S1 with the Chicago TMY3 weather: the inputs the FMU
        received are in °C and as a fraction, the outputs equal the
        reference replayed on those inputs (L2; largest relative difference
-       1.7e-10, because the result file gives the inputs to 12 significant
+       1.2e-10, because the result file gives the inputs to 12 significant
        digits), and the electric energy Modelica integrates equals the
        replayed reference within 1e-6 relative (L4).
    * - `Simulink FMU block
        <https://www.mathworks.com/help/simulink/ref_extras/fmu.html>`_
-     - FMI 2.0 and 3.0 Co-Simulation
-     - L1–L3
-     - Not yet verified.
+     - FMI 2.0 and 3.0 Co-Simulation, Simulink R2026b Update 3, Linux
+       x86-64
+     - L0–L3
+     - Verified for both FMI versions: L0–L2 pass in all four scenarios.
+       The inputs reach the FMU bit for bit, and the outputs differ from
+       the reference by up to 2.6e-10 relative (``E_cmp``); where that
+       difference arises has not been traced. L3 passes for FMI 2.0. It
+       fails for FMI 3.0: Simulink shows the FMU's refusal in S3 and runs
+       on to the stop time (see Running Simulink).
    * - EnergyPlus Python Plugin
      - ``PlantComponent:UserDefined`` (:doc:`energyplus-python`)
      - L1, L2
@@ -141,15 +149,17 @@ Host and path matrix
 
 The FMU adapter tests behind the FMPy row run in ``tests.yml`` on every
 pull request, and the EnergyPlus plugin row in ``energyplus.yml`` (one job
-per EnergyPlus release). The fmusim, OpenModelica and Buildings rows run in
-the ``Host compatibility`` workflow (``compat.yml``): on
+per EnergyPlus release). The fmusim, OpenModelica, Buildings and Simulink
+rows run in the ``Host compatibility`` workflow (``compat.yml``): on
 pull requests and ``main`` pushes that touch
 ``src/tmhp/integrations/``, ``tests/compat/``, the FMU build helper, the
 workflow, ``pyproject.toml`` or ``uv.lock``, and every Monday so a new host
 image or package release shows up. That workflow is informational, not a
 required check. A failing job is a finding about a host, and its receipts
-say which level failed. The Simulink row has no job yet. The remaining rows
-are manual.
+say which level failed or was blocked; the Simulink FMI 3.0 job fails L3
+until Simulink ends the run on a refused step, and the OMSimulator FMI 3.0
+job is blocked until OMSimulator loads FMI 3.0. The remaining rows are
+manual.
 
 Scenarios
 =========
@@ -157,8 +167,10 @@ Scenarios
 Every FMU host runs the same scenarios, defined in
 ``tests/compat/scenarios.py``. Inputs are piecewise constant over each
 communication step: the row at time ``t`` holds the inputs of the step that
-starts at ``t``. All scenarios set the parameters ``ref = "R32"``,
-``hp_capacity = 15000`` W, ``T_tank_w_init = 55`` °C and ``T_sur = 20`` °C.
+starts at ``t``. All scenarios set the parameters ``ref = "R290"``,
+``hp_capacity = 12000`` W, ``T_tank_w_init = 50`` °C and ``T_sur = 15`` °C.
+None of them is the FMU's start value, so a host that does not pass a
+parameter runs another model and fails L2.
 
 .. list-table::
    :header-rows: 1
@@ -198,7 +210,7 @@ what differs is the process that loads it.
 
 The reference runs on the host's machine because the platforms differ in the
 last digits: the fmusim outputs on Linux and on Windows differ by up to
-2e-10 relative (``E_cmp``), while each equals its own machine's reference
+1.7e-10 relative (``E_cmp``), while each equals its own machine's reference
 exactly.
 
 When a host computes some inputs itself (a weather reader in L4), the
@@ -313,8 +325,8 @@ runs ``fmusim validate`` (L0) and then:
    fmusim simulate --interface-type cs --start-time 0 --stop-time 172800 \
        --output-interval 900 --log-fmi-calls --log-file out.fmi.log \
        --input-file in-S1.csv --output-file out.csv \
-       --start-value ref=R32 --start-value hp_capacity=15000 \
-       --start-value T_tank_w_init=55 --start-value T_sur=20 TmhpAshpbSlave.fmu
+       --start-value ref=R290 --start-value hp_capacity=12000 \
+       --start-value T_tank_w_init=50 --start-value T_sur=15 TmhpAshpbSlave.fmu
 
 A process that has no Python loaded needs help to load the FMU's embedded
 interpreter:
@@ -352,9 +364,14 @@ co-simulation host that the ``openmodelica/openmodelica:v1.26.3-minimal``
 image installs as the ``omsimulator`` package. The job is
 ``tests/compat/hosts/openmodelica/run.py``. It writes a Lua script
 (``simulate.lua.in``) that puts the FMU and the scenario table into a weakly
-coupled system on the scenario's grid, sets the four parameters and runs
-``OMSimulator script.lua``. On Linux the FMU needs the same ``LD_PRELOAD``
-and ``PYTHONPATH`` as under fmusim.
+coupled system on the scenario's grid, sets the four parameters after
+``oms_instantiate`` and runs ``OMSimulator script.lua``. On Linux the FMU
+needs the same ``LD_PRELOAD`` and ``PYTHONPATH`` as under fmusim.
+
+Set the parameters after ``oms_instantiate``. OMSimulator 2.1.3 returns OK
+for ``oms_setString`` on ``ref`` before ``oms_instantiate`` but leaves the
+FMU at its start value ``R32``, while the numeric parameters reach the FMU
+either way. Set after ``oms_instantiate``, ``ref`` reaches it.
 
 OMSimulator interpolates a table linearly between its rows and refuses a
 time past the last row. The inputs change only at communication points,
@@ -384,8 +401,9 @@ compares the rows up to 10800 s. L3 passes when the discard is logged, the
 run ends within the refused step, and the rows after 10800 s repeat the
 outputs of 10800 s: the refused step left the outputs unchanged. L0 passes
 when OMSimulator loads the archive without a complaint about its
-``modelDescription.xml``. A refused FMI 3.0 archive gives ``blocked``
-receipts and the job goes on; a refused FMI 2.0 archive fails the job.
+``modelDescription.xml``. A refused archive gives ``blocked`` receipts and
+fails the job, so the OMSimulator FMI 3.0 job is red while OMSimulator
+cannot load FMI 3.0.
 
 Coupling with Modelica Buildings
 --------------------------------
@@ -412,6 +430,60 @@ and the mains temperature still come from the S1 table.
   replayed reference within 1e-6 relative. During each step the integrator
   sees the ``E_tot`` the FMU reported at the start of the step, so the sum
   leaves out the last row.
+
+Running Simulink
+----------------
+
+MATLAB is licensed on a public repository's CI only inside the
+``matlab-actions/run-command`` steps, so the Simulink job
+(``tests/compat/hosts/simulink/run.py``) has three parts. ``run.py prepare``
+builds the FMU and writes, per scenario, the inputs as raw float64 rows and
+the MATLAB command that runs them. Each scenario then runs in a MATLAB
+session of its own, and ``run.py judge`` turns each run into a receipt. One
+session runs one scenario because PythonFMU finalizes the embedded Python
+when Simulink unloads the FMU after a simulation, and a second simulation in
+the same session crashes MATLAB in ``fmi2Instantiate``.
+
+``run_scenario.m`` builds the model in code: a ``From Workspace`` block per
+input without interpolation, the FMU block in co-simulation mode with the
+scenario's step as its sample time, a fixed-step discrete solver, and a root
+outport for every input and output, so the result file holds the inputs the
+block received next to its outputs. The inputs enter the model workspace as
+doubles read from the binary file: ``readmatrix`` reads some decimals back
+one unit in the last place off. The four parameters are set as block
+parameters and read back into the run's status file. The FMU's debug log
+goes to the MATLAB command window, which the script keeps in a log file.
+
+On Linux MATLAB needs three variables to start the FMU's embedded Python:
+``PYTHONPATH`` as under fmusim; ``PYTHONHOME`` set to the interpreter's
+prefix, because MATLAB is not a Python executable from which the library
+could find the standard library; and ``LD_PRELOAD`` with ``libpython``
+followed by the HDF5 libraries that h5py bundles. ``import tmhp`` loads h5py
+through pvlib, and without the preload h5py's HDF5 symbols resolve to the
+older HDF5 library MATLAB already holds.
+
+L0 passes when the block took the archive and shows one port per input and
+per output. L1 passes when the block reads back each of the four parameters
+as the script set it, ``sim`` completed without an error and the script
+finished writing the results (it writes them to a side file and moves it
+into place, so a write that fails leaves none). A run that ended with an
+error fails L1 even in S3, because the rows cannot tell whether the error
+came in the refused step or in a later one.
+
+On the refused step Simulink R2026b Update 3 shows the FMU's message
+(``[status:fmi2Discard] doStep at t = 10800.0 s rejected: ...``). With
+FMI 2.0 it then sets ``fmi2Terminated``, says so in a line of its own
+(``... returns 'fmi2Discard' during a step started from '10800'``) and
+ends the run after the current step: the result file ends with a row at
+11700 s that repeats the outputs of 10800 s. With FMI 3.0 it shows the same
+message for ``fmi3Discard`` and runs on to the stop time, although an
+importer that does not repeat the step must end the run
+(:ref:`fmu-invalid-inputs`). L3 passes when the results were written whole,
+the log shows the FMU's refusal, every line of the log that mentions a
+discard is, as a whole, one of these two lines and names only the run's FMI
+version and 10800 s, the results end within the refused step, and every row
+after 10800 s repeats the outputs of 10800 s. L2 compares the rows up to
+10800 s, so the FMI 3.0 run fails L3 only.
 
 Manual hosts
 ============

@@ -3,7 +3,8 @@
 ``python -m tests.compat.hosts.openmodelica.run --omsimulator PATH --fmi fmi2|fmi3 --scenario ID --out DIR``
 
 The driver writes a Lua script (``simulate.lua.in``) that puts the FMU and the scenario's input table into a
-weakly coupled system on the scenario's grid, sets every parameter, and records the FMU's inputs and outputs.
+weakly coupled system on the scenario's grid, sets every parameter after ``oms_instantiate`` (OMSimulator 2.1.3
+drops a String parameter set before it), and records the FMU's inputs and outputs.
 OpenModelica's own ``importFMU`` takes FMI 2.0 Model Exchange only, so OMSimulator is the OpenModelica host
 for these Co-Simulation FMUs.
 
@@ -14,7 +15,7 @@ reference (``python -m tests.compat check``), leaving out ``failure_reason``, a 
 not record; L3, for S3, that OMSimulator logged the discard, ended the run at the refused step, and recorded the
 outputs unchanged there. OMSimulator writes result rows at the end of the refused step, which the reference does
 not have: L2 compares the rows up to the refusal time (``<stem>.until-refusal.csv``). OMSimulator 2.1.3 refuses
-FMI 3.0 archives, which the receipt records as ``blocked`` with OMSimulator's message.
+FMI 3.0 archives, which the receipt records as ``blocked`` with OMSimulator's message; a blocked run exits 1.
 """
 
 from __future__ import annotations
@@ -328,7 +329,7 @@ def _run(
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the scenario and write ``DIR/receipt-omsimulator-<fmi>-<scenario>.json``; 0 when every level passes.
 
-    A blocked FMI version also returns 0: the receipt records the refusal, and the run is as expected.
+    A blocked run returns 1 as well (spec §6): its receipt records OMSimulator's refusal as ``blocked``.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--omsimulator", required=True, type=Path)
@@ -396,8 +397,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         receipt.write_text(json.dumps(record, indent=2) + "\n")
         print(f"OMSimulator {args.fmi} {scenario.id}: blocked ({reason})")
-        # OMSimulator 2.1.3 loads FMI 2.0 only; a refused FMI 2.0 archive is a regression of the host or the FMU.
-        return 0 if args.fmi == "fmi3" else 1
+        # A blocked host fails the job (spec §6), so it does not look green: OMSimulator 2.1.3 loads FMI 2.0 only.
+        return 1
 
     table = read_result(result)
     host_csv = result

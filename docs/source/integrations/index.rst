@@ -195,7 +195,7 @@ Examples of FMU host workflows
        components in controller-oriented models.
      - Couple TMHP to controller prototypes or hardware-in-the-loop style
        experiments while keeping the heat-pump physics in the FMU.
-     - Not yet
+     - FMI 2.0; FMI 3.0 up to L2
 
 Which hosts have been verified, at which level and how, is recorded on
 :doc:`compatibility`.

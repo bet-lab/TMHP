@@ -181,6 +181,7 @@ html.dark .cw-root {
 .cw-root #cwCode { background: transparent; margin: 12px 0 0; padding: 0; border: 0; }
 .cw-root #cwCode summary { font-weight: 600; color: var(--cw-primary); padding: 10px 0; }
 .cw-root #cwCode pre { max-width: 100%; padding: 12px; font-size: 13px; }
+.cw-root #cwCode pre code { font-size: inherit; }
 .cw-root #cwCode :is(pre, pre code) { white-space: pre-wrap; overflow-wrap: anywhere; }
 .cw-root #cwCopyStatus { margin-inline-start: 6px; }
 @container (min-width: 570px) {

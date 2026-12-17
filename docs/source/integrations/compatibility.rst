@@ -362,8 +362,9 @@ Do not pass ``--logging-on`` to fmusim 0.18.0 with the FMI 2.0 FMU. When the
 FMU logs a refused step, fmusim crashes (segmentation fault on Linux,
 access violation on Windows). Accepted steps log nothing, so only S3 is
 affected. The job reads the refusal from the FMI call log
-(``--log-fmi-calls``). L3 passes when every step before 10800 s returned
-OK, the step at 10800 s is discarded, and no step follows it. FMI 2.0 then
+(``--log-fmi-calls``). L3 passes when the log holds one step of 900 s at
+every communication point from 0 to 9900 s, each returning OK, then the
+step at 10800 s discarded, and no step after it. FMI 2.0 then
 shows ``fmi2GetBooleanStatus(s=fmi2Terminated, value=1) -> fmi2OK``, and
 fmusim exits with 0. FMI 3.0 shows ``fmi3DoStep(...) -> fmi3Discard`` as the
 last step, and fmusim exits with 1. The job deletes the outputs, call log and
@@ -379,16 +380,21 @@ preload. L0 is ``fmpy.validation.validate_fmu``. Each scenario then runs in a
 process of its own through ``fmpy.simulate_fmu`` in co-simulation, with the
 scenario's step as output interval, its inputs as a table and its parameters
 as start values. FMPy sets each input at the start of a step, where the
-table holds the value exactly.
+table holds the value exactly. The driver extracts the archive and creates
+the FMU instance itself, so both are released however the run ends. L1
+needs the recorded outputs to reach the stop time, or in S3 the refusal
+that L3 accepts.
 
 FMPy ends a refused step differently for the two FMI versions. With FMI 2.0
 it asks ``fmi2Terminated``, gets 1, records the outputs once more at the
 last successful time (10800 s in S3) and returns. With FMI 3.0
 ``simulate_fmu`` raises on ``fmi3Discard``; the driver keeps the rows recorded
 so far and reads the outputs once more. L3 passes when FMPy's FMI call log
-shows every step before 10800 s accepted, the step at 10800 s discarded and
-no step after it, for FMI 2.0 also the ``fmi2Terminated`` query answered 1,
-and when the outputs read after the refusal equal those at 10800 s. The
+shows the same steps as fmusim's (one accepted step of 900 s at every
+communication point before 10800 s, the step at 10800 s discarded and no
+step after it), for FMI 2.0 also the ``fmi2Terminated`` query answered 1,
+and when every recorded output read after the refusal equals its value at
+10800 s. The
 job writes the call log next to the outputs.
 
 Running OMSimulator

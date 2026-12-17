@@ -161,6 +161,8 @@ class _Recorder:
 
 
 def _fake_fmpy(monkeypatch, simulate_fmu, failure: str) -> tuple[_Instance, list[Path]]:
+    import tempfile
+
     import fmpy
     import fmpy.model_description
     import fmpy.simulation
@@ -169,6 +171,8 @@ def _fake_fmpy(monkeypatch, simulate_fmu, failure: str) -> tuple[_Instance, list
     instance = _Instance()
 
     def extract(filename, unzipdir=None):
+        if unzipdir is None:  # as FMPy does: the directory is made before the archive is opened
+            unzipdir = tempfile.mkdtemp()
         if failure == "extract":
             raise OSError("the archive is damaged")
         made.append(Path(unzipdir))

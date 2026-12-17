@@ -111,10 +111,7 @@ html_theme_options = {
         {"title": "Validation", "url": "validation/index"},
     ],
     # Social-card image shown when the docs are linked on GitHub, Slack, etc.
-    "og_image_url": (
-        "https://bet-lab.github.io/TMHP/"
-        "_static/source_sink_matrix.svg"
-    ),
+    "og_image_url": "https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg",
 }
 
 # -- Autodoc ------------------------------------------------------------------
@@ -175,10 +172,7 @@ mermaid_init_js = (
 
 ogp_site_url = "https://bet-lab.github.io/TMHP/"
 ogp_site_name = "Thermodynamic Models for Heat Pumps"
-ogp_image = (
-    "https://bet-lab.github.io/TMHP/"
-    "_static/source_sink_matrix.svg"
-)
+ogp_image = "https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg"
 ogp_image_alt = "TMHP source and sink family matrix"
 ogp_use_first_image = True
 
@@ -202,28 +196,38 @@ notfound_urls_prefix = "/TMHP/"
 git_untracked_check_dependencies = False
 git_exclude_patterns = ["api/generated/*", "index.rst"]
 
-# -- Validation explorer ------------------------------------------------------
+# -- Page-specific widgets ----------------------------------------------------
 
-_VALIDATION_CSS = "css/validation-explorer.css"
-_VALIDATION_JS = ("js/lib/d3.v7.custom.min.js", "js/widgets/validation-table.js")
+_PAGE_ASSETS = {
+    "validation/index": {
+        "css": ("css/validation-explorer.css",),
+        "js": ("js/lib/d3.v7.custom.min.js", "js/widgets/validation-table.js"),
+    },
+    "concepts/cycle-architecture": {
+        "css": ("css/cycle.css", "css/architecture.css", "css/architecture-info.css"),
+        "js": ("js/widgets/architecture.js",),
+    },
+}
 
 
-def _track_validation_assets(app: Sphinx, docname: str, _source: list[str]) -> None:
-    """Rebuild the validation page when only a widget asset changes in an incremental build."""
-    if docname == "validation/index":
-        for path in (_VALIDATION_CSS, *_VALIDATION_JS):
+def _track_page_assets(app: Sphinx, docname: str, _source: list[str]) -> None:
+    """Rebuild a widget's page when only its assets change."""
+    for paths in _PAGE_ASSETS.get(docname, {}).values():
+        for path in paths:
             app.env.note_dependency(f"_static/{path}")
 
 
-def _add_validation_assets(app: Sphinx, pagename: str, _template: str, _context: dict, _doctree: object) -> None:
-    """Let Sphinx version the page's assets and defer the widget until after D3."""
-    if pagename == "validation/index":
-        app.add_css_file(_VALIDATION_CSS, priority=810)
-        for path in _VALIDATION_JS:
+def _add_page_assets(app: Sphinx, pagename: str, _template: str, _context: dict, _doctree: object) -> None:
+    """Let Sphinx version each asset and load dependencies before their widgets."""
+    assets = _PAGE_ASSETS.get(pagename)
+    if assets:
+        for priority, path in enumerate(assets["css"], start=810):
+            app.add_css_file(path, priority=priority)
+        for path in assets["js"]:
             app.add_js_file(path, loading_method="defer")
 
 
 def setup(app: Sphinx) -> None:
-    """Scope explorer assets and rebuild dependencies to the validation page."""
-    app.connect("source-read", _track_validation_assets)
-    app.connect("html-page-context", _add_validation_assets)
+    """Scope widget assets and rebuild dependencies to their pages."""
+    app.connect("source-read", _track_page_assets)
+    app.connect("html-page-context", _add_page_assets)

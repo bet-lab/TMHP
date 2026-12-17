@@ -57,6 +57,71 @@ def models(page: Page) -> None:
     expect(expand).to_be_focused()
 
 
+def architecture(page: Page, root: Path) -> None:
+    """All seven cycle nodes fit together and open the matching code and API references."""
+    from playwright.sync_api import expect
+
+    page.goto(BASE + "concepts/cycle-architecture.html")
+    diagram = page.locator("#cy-arch")
+    viewport = diagram.locator("#cy-arch-viewport")
+    expect(viewport).to_be_visible()
+    components = ("compressor", "condenser", "valve", "evaporator", "source", "sink", "solver")
+    buttons = viewport.locator("button[data-component]")
+    expect(buttons).to_have_count(len(components))
+    for start, end in (("source", "evaporator"), ("condenser", "sink")):
+        expect(viewport.locator(f'[data-from="{start}"][data-to="{end}"]')).to_be_visible()
+    page.evaluate("document.fonts.ready")
+    clipped = viewport.evaluate("""view => {
+        const frame = view.getBoundingClientRect();
+        return [...view.querySelectorAll('button[data-component]')].filter(button => {
+            const rect = button.getBoundingClientRect();
+            return rect.left < frame.left - 1 || rect.right > frame.right + 1 ||
+                   rect.top < frame.top - 1 || rect.bottom > frame.bottom + 1;
+        }).map(button => button.dataset.component);
+    }""")
+    assert not clipped, clipped
+
+    panels = diagram.locator("#cy-arch-info [data-panel]:visible")
+    for component in components:
+        button = viewport.locator(f'button[data-component="{component}"]')
+        expect(button).to_be_visible()
+        if component != "compressor":  # Check the initial selection before any input.
+            button.press("Enter")
+        expect(viewport.locator('button[data-component][aria-pressed="true"]')).to_have_count(1)
+        expect(button).to_have_attribute("aria-pressed", "true")
+        expect(panels).to_have_count(1)
+        expect(panels).to_have_attribute("data-panel", component)
+        source = panels.locator("a.cy-source").first
+        expect(source).to_be_visible()
+        expect(panels.locator("a.cy-api").first).to_be_visible()
+        source_url = source.evaluate("link => link.href")
+        github = "https://github.com/bet-lab/TMHP/blob/"
+        assert source_url.startswith((BASE + "_modules/tmhp/", github)) and urlsplit(source_url).fragment, source_url
+        for href in panels.locator("a").evaluate_all("links => links.map(link => link.href)"):
+            if href.startswith(github):
+                continue
+            assert href.startswith(BASE), (component, href)
+            url = urlsplit(href.removeprefix(BASE))
+            target = root / unquote(url.path)
+            if target.is_dir():
+                target /= "index.html"
+            assert target.is_file(), (component, href)
+            if url.fragment:
+                assert f'id="{unquote(url.fragment)}"' in target.read_text(encoding="utf-8"), (component, href)
+
+    compressor = viewport.locator('button[data-component="compressor"]')
+    width = "button => button.getBoundingClientRect().width"
+    initial = compressor.evaluate(width)
+    diagram.locator("#cy-arch-zoom-in").click()
+    enlarged = compressor.evaluate(width)
+    assert enlarged > initial
+    diagram.locator("#cy-arch-zoom-out").click()
+    assert compressor.evaluate(width) < enlarged
+    diagram.locator("#cy-arch-zoom-in").click()
+    diagram.locator("#cy-arch-fit").click()
+    assert abs(compressor.evaluate(width) - initial) < 1
+
+
 def cycle(page: Page, root: Path) -> None:
     """The two grids share the unavailable 65 °C R410A case but have different previous ticks."""
     from playwright.sync_api import expect
@@ -364,6 +429,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         search(page, "")
         search(page, "concepts/why-physics-based.html")
         models(page)
+        architecture(page, root)
         cycle(page, root)
         explore(page)
         validation(page, root)

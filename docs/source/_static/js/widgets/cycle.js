@@ -1,7 +1,7 @@
-/** Linked cycle diagrams and the model architecture map share the same flow order. */
+/** Interactive teaching cycle and linked refrigerant property diagrams. */
 (() => {
   "use strict";
-  const root = document.querySelector(".cw-root");
+  const root = document.getElementById("cwRoot");
   if (!root || root.dataset.initialized) return;
   root.dataset.initialized = "true";
   const find = selector => root.querySelector(selector);
@@ -41,33 +41,14 @@
     });
   }
 
-  /** Mark a single component in the loop, and in the architecture's boundary controls. */
+  /** Mark a single component in the loop. */
   function markComponent(name) {
     root.querySelectorAll("button[data-component]").forEach(button => {
       button.setAttribute("aria-pressed", String(button.dataset.component === name));
     });
   }
 
-  /** The model map links each boundary or cycle block to its corresponding API. */
-  function mountArchitecture() {
-    const show = name => {
-      markComponent(name);
-      root.querySelectorAll("#cy-arch-info > div").forEach(panel => {
-        panel.hidden = panel.dataset.panel !== name;
-      });
-    };
-    root.addEventListener("click", event => {
-      const button = event.target.closest("button[data-component]");
-      if (button) show(button.dataset.component);
-    });
-    show("compressor");
-  }
-
   buildLoop();
-  if (root.id === "cy-arch") {
-    mountArchitecture();
-    return;
-  }
 
   const primary = find("#cwRef");
   const compare = find("#cwCompare");

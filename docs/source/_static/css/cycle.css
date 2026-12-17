@@ -193,23 +193,3 @@ html.dark .cw-root {
     .cw-controls { grid-template-columns: minmax(0, 1fr); }
     .cw-loop button { font-size: 13px; }
 }
-
-/* The model map adds the source, sink and operating-point solver to the loop. */
-.cw-boundaries {
-    margin-top: 16px;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-}
-.cw-boundaries button { background: var(--cw-subtle); }
-.cw-boundaries button:last-child { grid-column: 1 / -1; }
-.cw-boundaries button span { display: block; font-size: 13px; font-weight: 500; }
-#cy-arch-info { margin-top: 16px; min-height: 8em; }
-#cy-arch-info strong, #cy-arch-info a { display: block; }
-#cy-arch-info strong { margin-bottom: 4px; }
-#cy-arch-info a { color: var(--cw-primary); margin-top: 4px; text-decoration: underline; }
-#cy-arch-info code { overflow-wrap: anywhere; }
-@container (min-width: 570px) {
-    .cw-boundaries { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .cw-boundaries button:last-child { grid-column: auto; }
-}

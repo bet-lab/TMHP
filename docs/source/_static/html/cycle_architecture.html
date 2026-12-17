@@ -1,0 +1,57 @@
+<div id="cy-arch-viewport" role="group" aria-label="Heating mode flow diagram">
+  <div class="cy-map">
+    <svg role="img" aria-label="Refrigerant flows clockwise from low-pressure vapour at state 1 to high-pressure vapour at 2, liquid at 3, and a two-phase mixture at 4. The heat source feeds the evaporator and the condenser supplies the heat sink. Dashed lines connect the solver to the compressor and evaporator.">
+      <g data-from="evaporator" data-to="compressor">
+        <title>1 · Low-pressure vapour</title>
+        <path/><polygon/>
+        <g class="cy-state"><circle r="11"/><text>1</text><text class="cy-phase">Low-P <tspan>vapour</tspan></text></g>
+      </g>
+      <g data-from="compressor" data-to="condenser">
+        <title>2 · High-pressure vapour</title>
+        <path/><polygon/>
+        <g class="cy-state"><circle r="11"/><text>2</text><text class="cy-phase">High-P <tspan>vapour</tspan></text></g>
+      </g>
+      <g data-from="condenser" data-to="valve">
+        <title>3 · Liquid</title>
+        <path/><polygon/>
+        <g class="cy-state"><circle r="11"/><text>3</text><text class="cy-phase">Liquid</text></g>
+      </g>
+      <g data-from="valve" data-to="evaporator">
+        <title>4 · Two-phase mixture</title>
+        <path/><polygon/>
+        <g class="cy-state"><circle r="11"/><text>4</text><text class="cy-phase">Two-<tspan>phase</tspan></text></g>
+      </g>
+      <g data-from="source" data-to="evaporator"><path/><polygon/></g>
+      <g data-from="condenser" data-to="sink"><path/><polygon/></g>
+      <g data-from="solver" data-to="compressor"><path/><polygon/></g>
+      <g data-from="solver" data-to="evaporator"><path/><polygon/></g>
+    </svg>
+    <button type="button" data-component="compressor" aria-pressed="true" aria-controls="cy-arch-info">
+      Compressor<span>η<sub>v</sub> · η<sub>ov</sub> · f<sub>loss</sub></span>
+    </button>
+    <button type="button" data-component="condenser" aria-pressed="false" aria-controls="cy-arch-info">
+      Condenser<span>ε-NTU</span>
+    </button>
+    <button type="button" data-component="valve" aria-pressed="false" aria-controls="cy-arch-info">
+      Expansion valve<span>Isenthalpic</span>
+    </button>
+    <button type="button" data-component="evaporator" aria-pressed="false" aria-controls="cy-arch-info">
+      Evaporator<span>ε-NTU</span>
+    </button>
+    <button type="button" data-component="source" aria-pressed="false" aria-controls="cy-arch-info">
+      Heat source<span>Air · ground · water</span>
+    </button>
+    <button type="button" data-component="sink" aria-pressed="false" aria-controls="cy-arch-info">
+      Heat sink<span>Tank · indoor coil</span>
+    </button>
+    <button type="button" data-component="solver" aria-pressed="false" aria-controls="cy-arch-info">
+      Cycle closure<span>Operating point</span>
+    </button>
+  </div>
+</div>
+<div class="cy-tools" role="group" aria-label="Diagram view">
+  <span class="cy-hint">Scroll or use + to zoom</span>
+  <button type="button" id="cy-arch-zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+  <button type="button" id="cy-arch-zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+  <button type="button" id="cy-arch-fit" title="Fit to view">Fit</button>
+</div>

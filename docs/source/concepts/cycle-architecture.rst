@@ -18,67 +18,117 @@ and flows the refrigerant sees.
 The shared core
 ===============
 
-Select a component to find its equations and API. The diagram follows
-the refrigerant in heating mode. The numbers match the state points in
-the :ref:`cycle explorer <cycle-explorer>`.
+Select a component to see its equations, source code and API. The state
+numbers follow the refrigerant in heating mode and match the
+:ref:`cycle explorer <cycle-explorer>`. The examples use the air-source
+heat pump boiler (ASHPB). Refrigerant heat rates and power refer to the
+running cycle before averaging over frost and defrost.
 
 .. raw:: html
 
-   <link rel="stylesheet" href="../_static/css/cycle.css">
    <div id="cy-arch" class="cw-root" role="region" aria-label="Heating cycle architecture">
-     <div class="cw-loop" role="group" aria-label="Refrigerant flow"></div>
-     <div class="cw-boundaries" role="group" aria-label="Heat flow and solver">
-       <button type="button" data-component="source">Heat source<span>Feeds evaporator</span></button>
-       <button type="button" data-component="sink">Heat sink<span>Receives condenser heat</span></button>
-       <button type="button" data-component="solver">Cycle closure<span>Operating point</span></button>
-     </div>
-     <div id="cy-arch-info" aria-live="polite">
+
+.. raw:: html
+   :file: ../_static/html/cycle_architecture.html
+
+.. raw:: html
+
+     <div id="cy-arch-info" aria-live="polite" aria-atomic="true">
        <div data-panel="compressor">
          <strong>Compressor · 1 → 2</strong>
-         In <code>_calc_state</code>, swept volume, suction density, speed and volumetric efficiency
-         set the mass flow. Overall efficiency sets the electrical input. Shell heat loss reduces
-         the energy reaching the refrigerant.
-         <a href="../api/support/refrigerant-thermo.html#compressor-maps-and-scale-factors">Compressor maps</a>
+         <div>In <code>_calc_state</code>, shell losses reduce the refrigerant’s enthalpy gain.</div>
+         <div class="cy-equations">
+           <code>m_dot_ref [kg/s] = V_cmp_ref × ρ₁ × η_v × rps</code>
+           <code>E_cmp [W] = m_dot_ref × (h₂ₛ − h₁) / η_ov</code>
+           <code>Q_cmp_loss [W] = f_loss × E_cmp</code>
+         </div>
+         <div class="cy-links">
+           <a class="cy-source" href="../_modules/tmhp/compressor_efficiency.html#compressor_power">Source · compressor_power</a>
+           <a class="cy-api" href="../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.compressor_power">API · Compressor power</a>
+           <a href="../api/support/refrigerant-thermo.html#compressor-maps-and-scale-factors">Efficiency maps</a>
+         </div>
        </div>
        <div data-panel="condenser" hidden>
          <strong>Condenser · 2 → 3</strong>
-         The high-pressure vapour cools, condenses and leaves as a subcooled liquid.
-         Its enthalpy drop times the refrigerant mass flow gives the heating duty.
-         <a href="../api/support/heat-transfer.html">Heat transfer equations</a>
+         <div>Condensing vapour heats the tank. <code>_calc_state</code> uses ε-NTU with
+           circulating water and <code>UA_tank_hx</code> without flow.</div>
+         <div class="cy-equations">
+           <code>Q_ref_tank [W] = m_dot_ref × (h₂ − h₃)</code>
+           <code>dT_ref_tank [K] = Q_ref_tank / K_tank_hx</code>
+         </div>
+         <div class="cy-links">
+           <a class="cy-source" href="../_modules/tmhp/air_source_heat_pump_boiler.html#AirSourceHeatPumpBoiler">Source · AirSourceHeatPumpBoiler</a>
+           <a class="cy-api" href="../models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.K_tank_hx">API · Tank conductance</a>
+         </div>
        </div>
        <div data-panel="valve" hidden>
          <strong>Expansion valve · 3 → 4</strong>
-         The throttle preserves enthalpy as pressure falls. In the result,
-         <code>h_ref_exp_in</code> and <code>h_ref_exp_out</code> are equal.
-         <a href="../api/support/refrigerant-thermo.html#refrigerant-state-points">Refrigerant state points</a>
+         <div>As pressure drops, some liquid flashes into vapour.
+           <code>calc_ref_state</code> holds specific enthalpy constant.</div>
+         <div class="cy-equations">
+           <code>h_ref_exp_out [J/kg] = h_ref_exp_in [J/kg]</code>
+           <code>P_ref_exp_out [Pa] = P_ref_evap_sat [Pa]</code>
+         </div>
+         <div class="cy-links">
+           <a class="cy-source" href="../_modules/tmhp/refrigerant.html#calc_ref_state">Source · calc_ref_state</a>
+           <a class="cy-api" href="../api/support/refrigerant-thermo.html#tmhp.refrigerant.calc_ref_state">API · Refrigerant states</a>
+         </div>
        </div>
        <div data-panel="evaporator" hidden>
          <strong>Evaporator · 4 → 1</strong>
-         The two-phase refrigerant absorbs heat, evaporates and leaves as superheated vapour.
-         The source-side heat exchanger couples this duty to the evaporating temperature.
-         <a href="../api/support/heat-transfer.html">Heat transfer equations</a>
+         <div>In <code>_calc_state</code>, the outdoor coil supplies sensible and latent heat
+           within the fan’s airflow limits.</div>
+         <div class="cy-equations">
+           <code>Q_ref_ou [W] = m_dot_ref × (h₁ − h₄)</code>
+           <code>Q_ref_ou [W] = Q_ou_sensible + Q_ou_latent</code>
+         </div>
+         <div class="cy-links">
+           <a class="cy-source" href="../_modules/tmhp/heat_exchanger.html#calc_HX_perf_for_target_heat">Source · calc_HX_perf_for_target_heat</a>
+           <a class="cy-api" href="../api/support/simulation.html#tmhp.enex_functions.calc_HX_perf_for_target_heat">API · Coil performance</a>
+         </div>
        </div>
        <div data-panel="source" hidden>
          <strong>Heat source</strong>
-         The outdoor coil, ground loop or prescribed water inlet supplies heat
-         to the evaporator. Each model uses its own boundary conditions.
-         <a href="../models/index.html">Source models</a>
+         <div>ASHPB draws <code>dV_ou_a [m3/s]</code> of air at <code>T0 [°C]</code>.
+           Other boilers use a borehole loop or a prescribed water inlet temperature.</div>
+         <div class="cy-equations">
+           <code>C_ou_a = c_a × air_density(T0) × dV_ou_a</code>
+           <code>NTU_ou [-] = UA_ou / C_ou_a</code>
+         </div>
+         <div class="cy-links">
+           <a class="cy-source" href="../_modules/tmhp/air_properties.html#air_heat_capacity_rate">Source · air_heat_capacity_rate</a>
+           <a class="cy-api" href="../api/support/heat-transfer.html#tmhp.air_properties.air_heat_capacity_rate">API · Heat capacity rate</a>
+           <a href="../models/">Source models</a>
+         </div>
        </div>
        <div data-panel="sink" hidden>
          <strong>Heat sink</strong>
-         A hot-water tank or an indoor coil takes the condenser heat.
-         Tank models also account for water draws and heat loss.
-         <a href="../api/support/subsystems.html#stratified-tank">Tank model</a>
+         <div>The condenser heats a tank or an indoor coil. ASHPB balances tank heating,
+           water draws, make-up water and wall losses at each step.</div>
+         <div class="cy-equations">
+           <code>Q_loss = UA_tank_wall × (T_next − T_sur_K)</code>
+         </div>
+         <div class="cy-links">
+           <a class="cy-source" href="../_modules/tmhp/dynamic_context.html#tank_mass_energy_residual">Source · tank_mass_energy_residual</a>
+           <a class="cy-api" href="../models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.step">API · Boiler step</a>
+           <a href="../models/ashpb.html#sink-side-mechanics">Tank balance</a>
+         </div>
        </div>
        <div data-panel="solver" hidden>
          <strong>Cycle closure</strong>
-         The boiler’s <code>_optimize_operation</code> searches for a feasible
-         operating point at low compressor power while meeting the heating load.
-         <a href="../models/ashpb.html">Air-source boiler model</a>
+         <div>ASHPB’s <code>_optimize_operation</code> varies evaporating temperature
+           to minimise compressor and fan input per unit of useful heat.</div>
+         <div class="cy-equations">
+           <code>T_ref_evap_sat [°C] = T0 − dT_ref_ou</code>
+           <code>E_tot [W] = E_cmp + E_ou_fan</code>
+         </div>
+         <div class="cy-links">
+           <a class="cy-source" href="../_modules/tmhp/air_source_heat_pump_boiler.html#AirSourceHeatPumpBoiler.analyze_steady">Source · analyze_steady</a>
+           <a class="cy-api" href="../models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.analyze_steady">API · Steady operation</a>
+         </div>
        </div>
      </div>
    </div>
-   <script src="../_static/js/widgets/cycle.js"></script>
 
 For ASHP and GSHP cooling, ``Q_r_iu > 0`` places the indoor unit at the
 evaporator and the environmental side at the condenser. Output columns
@@ -95,13 +145,12 @@ keep their physical location labels.
     released model families swap the environmental medium, demand
     boundary, and optional subsystems around that core.
 
-The cycle solves four refrigerant state points (compressor in /
-out, expander in / out) plus the evaporator and condenser
-saturation states. Heat transfer at each heat exchanger is solved
-with an |epsilon-ntu| model. The evaporating temperature is left as a
-free parameter and chosen by minimizing compressor power, so the
-cycle closes on a physical optimum rather than on a fitted
-coefficient.
+The cycle solves for the inlet and outlet states of the compressor and
+expansion valve, plus the saturation states of the evaporator and
+condenser. For a flowing air or water stream, the |epsilon-ntu| model
+relates heat transfer to flow and temperature difference. ASHPB varies
+the evaporating temperature to find a feasible operating point with low
+electrical input per unit of useful heat.
 
 Per-source mechanics — the outdoor coil for ASHP/ASHPB, the g-function
 borehole for GSHP/GSHPB, and the prescribed water inlet for WSHPB —

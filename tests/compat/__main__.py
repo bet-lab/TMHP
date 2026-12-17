@@ -1,0 +1,112 @@
+"""Command line of the compatibility protocol: ``python -m tests.compat {inputs,reference,check,summary}``.
+
+``check`` exits 0 when the host's outputs pass numerical equivalence (L2) and 1 when they do not; it always
+writes the receipt first, so a failing run still leaves its record.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+
+import pandas as pd
+
+from .compare import compare, read_host_csv
+from .receipt import STATUSES, build_receipt, default_run, summary_markdown, validate_receipt
+from .scenarios import OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS, native_reference, write_inputs_csv
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="python -m tests.compat", description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    inputs = sub.add_parser("inputs", help="write a scenario's inputs CSV")
+    inputs.add_argument("--scenario", required=True, choices=sorted(SCENARIOS))
+    inputs.add_argument("--out", required=True, type=Path)
+
+    reference = sub.add_parser("reference", help="write the same-commit reference outputs")
+    reference.add_argument("--scenario", required=True, choices=sorted(SCENARIOS))
+    reference.add_argument("--fmi", required=True, choices=("fmi2", "fmi3"))
+    reference.add_argument("--out", required=True, type=Path)
+
+    check = sub.add_parser("check", help="judge a host's outputs and write a receipt")
+    check.add_argument("--scenario", required=True, choices=sorted(SCENARIOS))
+    check.add_argument("--fmi", required=True, choices=("fmi2", "fmi3"))
+    check.add_argument("--host-csv", required=True, type=Path)
+    check.add_argument("--host", required=True)
+    check.add_argument("--host-version", required=True)
+    check.add_argument("--path", required=True)
+    check.add_argument("--receipt", required=True, type=Path)
+    check.add_argument("--artifact", type=Path)
+    check.add_argument("--column-map", type=Path, help="JSON object: host column name -> standard name")
+    for level in ("l0", "l1", "l3", "l4"):
+        check.add_argument(f"--level-{level}", choices=STATUSES, help=f"status of {level.upper()} from the driver")
+    check.add_argument("--blocked-reason")
+    check.add_argument("--run", default=None, help="CI run URL or who ran it and when (default: CI URL or local)")
+
+    summary = sub.add_parser("summary", help="Markdown table of receipts")
+    summary.add_argument("receipts", nargs="+", type=Path)
+    summary.add_argument("--out", type=Path)
+    return parser
+
+
+def _write_table(table: pd.DataFrame, path: Path) -> None:
+    """Write a table with the shortest round-trip text for every float."""
+    table.to_csv(path, index=False, float_format=lambda v: repr(float(v)))
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run one subcommand; see the module docstring for the exit codes of ``check``."""
+    args = _parser().parse_args(argv)
+    if args.command == "inputs":
+        write_inputs_csv(SCENARIOS[args.scenario], args.out)
+        return 0
+    if args.command == "reference":
+        _write_table(native_reference(SCENARIOS[args.scenario], args.fmi), args.out)
+        return 0
+    if args.command == "summary":
+        text = summary_markdown([json.loads(p.read_text()) for p in args.receipts])
+        if args.out:
+            args.out.write_text(text)
+        else:
+            sys.stdout.write(text)
+        return 0
+
+    column_map = json.loads(args.column_map.read_text()) if args.column_map else None
+    reference = native_reference(SCENARIOS[args.scenario], args.fmi)
+    candidate = read_host_csv(args.host_csv, column_map)
+    verdict = compare(reference, candidate, real_columns=OUTPUTS_REAL, exact_columns=OUTPUTS_EXACT)
+    levels = {"L2": "pass" if verdict.passed else "fail"}
+    for level in ("l0", "l1", "l3", "l4"):
+        status = getattr(args, f"level_{level}")
+        if status is not None:
+            levels[level.upper()] = status
+    receipt = build_receipt(
+        host={"name": args.host, "version": args.host_version},
+        path=args.path,
+        scenario=args.scenario,
+        levels=levels,
+        run=args.run or default_run(),
+        artifact=args.artifact,
+        fmi_version={"fmi2": "2.0", "fmi3": "3.0"}[args.fmi],
+        verdict=verdict,
+        blocked_reason=args.blocked_reason,
+    )
+    args.receipt.parent.mkdir(parents=True, exist_ok=True)
+    args.receipt.write_text(json.dumps(receipt, indent=2) + "\n")
+    for problem in validate_receipt(receipt):
+        print(f"receipt problem: {problem}", file=sys.stderr)
+    for failure in verdict.failures:
+        print(
+            f"{failure.kind}: column={failure.column} time={failure.time} "
+            f"reference={failure.reference} host={failure.candidate}"
+        )
+    print(f"{args.host} {args.path} {args.scenario}: L2 {levels['L2']}")
+    return 0 if verdict.passed else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

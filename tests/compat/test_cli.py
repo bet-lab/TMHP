@@ -1,0 +1,78 @@
+"""The ``python -m tests.compat`` entry point every host driver calls, run as a real subprocess."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+pytest.importorskip("pythonfmu")
+
+from .receipt import validate_receipt
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _cli(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-W", "ignore", "-m", "tests.compat", *args],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def _check(host_csv: Path, receipt: Path) -> subprocess.CompletedProcess[str]:
+    return _cli(
+        "check",
+        "--scenario",
+        "S2-3600",
+        "--fmi",
+        "fmi2",
+        "--host-csv",
+        str(host_csv),
+        "--host",
+        "copy",
+        "--host-version",
+        "0",
+        "--path",
+        "fmi2-cs",
+        "--receipt",
+        str(receipt),
+    )
+
+
+def test_cli_check_passes_on_reference_copy(tmp_path):
+    """The reference written by the CLI, handed back as a host's output, passes L2 with exit code 0."""
+    reference = tmp_path / "reference.csv"
+    made = _cli("reference", "--scenario", "S2-3600", "--fmi", "fmi2", "--out", str(reference))
+    assert made.returncode == 0, made.stderr
+    receipt_path = tmp_path / "receipt.json"
+    checked = _check(reference, receipt_path)
+    assert checked.returncode == 0, checked.stdout + checked.stderr
+    receipt = json.loads(receipt_path.read_text())
+    assert receipt["levels"]["L2"] == "pass"
+    assert validate_receipt(receipt) == []
+
+
+def test_cli_check_fails_on_perturbed_copy(tmp_path):
+    """One electricity value off by a relative 1e-6 fails L2 with exit code 1 and says where."""
+    reference = tmp_path / "reference.csv"
+    assert _cli("reference", "--scenario", "S2-3600", "--fmi", "fmi2", "--out", str(reference)).returncode == 0
+    table = pd.read_csv(reference, float_precision="round_trip")
+    row = int((table["E_tot"] > 0).idxmax())
+    table.loc[row, "E_tot"] *= 1 + 1e-6
+    host = tmp_path / "host.csv"
+    table.to_csv(host, index=False)
+    receipt_path = tmp_path / "receipt.json"
+    checked = _check(host, receipt_path)
+    assert checked.returncode == 1
+    receipt = json.loads(receipt_path.read_text())
+    assert receipt["levels"]["L2"] == "fail"
+    assert receipt["verdict"]["failures"][0]["column"] == "E_tot"
+    assert "E_tot" in checked.stdout

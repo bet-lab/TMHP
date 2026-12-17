@@ -116,8 +116,11 @@ Host and path matrix
    * - EnergyPlus Python Plugin
      - ``PlantComponent:UserDefined`` (:doc:`energyplus-python`)
      - L1, L2
-     - L1 verified with EnergyPlus 24.2.0 (design-day smoke run). L2 not
-       yet verified.
+     - Verified with EnergyPlus 24.2.0, 25.2.0 and 26.2.0 (design-day
+       smoke run): L1 passes, and the three releases give the same
+       design-day energy and peak power. L2 passes: native TMHP repeats
+       the first 40 solves the embedded interpreter ran (``[replay]`` lines
+       of the plugin log) within the comparator's tolerance.
    * - EnergyPlus FMU import
      - FMU import (``ExternalInterface``)
      - L0
@@ -137,9 +140,9 @@ Host and path matrix
      - Not yet verified (manual procedure below).
 
 The FMU adapter tests behind the FMPy row run in ``tests.yml`` on every
-pull request, and the EnergyPlus plugin row in ``energyplus.yml``. The
-fmusim, OpenModelica and Buildings rows run in the ``Host compatibility``
-workflow (``compat.yml``): on
+pull request, and the EnergyPlus plugin row in ``energyplus.yml`` (one job
+per EnergyPlus release). The fmusim, OpenModelica and Buildings rows run in
+the ``Host compatibility`` workflow (``compat.yml``): on
 pull requests and ``main`` pushes that touch
 ``src/tmhp/integrations/``, ``tests/compat/``, the FMU build helper, the
 workflow, ``pyproject.toml`` or ``uv.lock``, and every Monday so a new host

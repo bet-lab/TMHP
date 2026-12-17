@@ -234,6 +234,62 @@ def test_surrogate_solve_passes_loop_flow_and_cp_and_caches_by_flow():
     assert calls[1]["m_dot_w"] == 2.5
 
 
+def _replay_lines(text: str) -> list[str]:
+    return [line for line in text.splitlines() if line.startswith("[replay] ")]
+
+
+def test_surrogate_logs_replay_on_cache_miss_only(capsys):
+    """Each solve the model actually runs is logged once with its arguments; a cache hit is not."""
+    import json
+
+    from tmhp.integrations.energyplus_plugin import TmhpPlantSurrogate
+
+    class _StubHp:
+        def analyze_steady(self, **kwargs):
+            return {"E_tot [W]": 2000.0, "E_cmp [W]": 1900.0, "Q_ref_tank [W]": 8000.0, "converged": True}
+
+    plant = TmhpPlantSurrogate()
+    plant.hp = _StubHp()
+    capsys.readouterr()
+
+    plant._solve(50.0, 7.0, 8000.0, 1.25, rh_out=1.0)
+    plant._solve(50.0, 7.0, 8000.0, 1.25, rh_out=1.0)
+
+    (line,) = _replay_lines(capsys.readouterr().out)
+    entry = json.loads(line.removeprefix("[replay] "))
+    assert entry == {
+        "args": {"T_tank_w": 50.0, "T0": 7.0, "Q_ref_tank": 8000.0, "m_dot_w": 1.25, "RH_out": 1.0},
+        "result": {
+            "E_tot [W]": 2000.0,
+            "E_cmp [W]": 1900.0,
+            "Q_ref_tank [W]": 8000.0,
+            "converged": True,
+            "failure_reason": None,
+        },
+    }
+
+
+def test_surrogate_logs_at_most_the_replay_limit(capsys):
+    """Only the first ``REPLAY_LOG_LIMIT`` cache misses of a plugin instance are logged."""
+    from tmhp.integrations.energyplus_plugin import REPLAY_LOG_LIMIT, TmhpPlantSurrogate
+
+    class _StubHp:
+        def analyze_steady(self, **kwargs):
+            return {"E_tot [W]": 2000.0, "converged": True}
+
+    plant = TmhpPlantSurrogate()
+    plant.hp = _StubHp()
+    capsys.readouterr()
+
+    for i in range(REPLAY_LOG_LIMIT + 5):
+        plant._solve(50.0, 7.0, 1000.0 + i, 1.25)
+
+    assert REPLAY_LOG_LIMIT == 40
+    lines = _replay_lines(capsys.readouterr().out)
+    assert len(lines) == REPLAY_LOG_LIMIT
+    assert '"Q_ref_tank": 1039.0' in lines[-1]
+
+
 @pytest.mark.parametrize(
     ("handle", "readings", "expected", "warnings"),
     [

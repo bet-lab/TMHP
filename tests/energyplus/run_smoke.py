@@ -1,14 +1,22 @@
-"""Run EnergyPlus 24.2 and check TMHP's hourly SQLite outputs and model humidity."""
+"""Run EnergyPlus and check TMHP's hourly SQLite outputs, model humidity and native replay.
 
+Run from the repository root as
+``python -m tests.energyplus.run_smoke <energyplus executable> [--idf-version 25.2]``.
+"""
+
+import argparse
 import math
 import os
 import re
 import sqlite3
 import subprocess
-import sys
 import sysconfig
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
+from tests.energyplus.replay import check_replay, plugin_model_kwargs
+
+from tmhp.integrations.energyplus_plugin import REPLAY_LOG_LIMIT
 
 
 def hourly_values(db: sqlite3.Connection, key: str, units: str, aggregation: str) -> list[float]:
@@ -46,6 +54,8 @@ def check_results(database: Path) -> None:
     total, peak = math.fsum(energies), max(powers)
     # Stock 24.2.0-e7ecb2d53b on Linux x86-64 and macOS ARM64 agreed within
     # 0.001 J/day and 1e-6 W. Allow 0.01% for differences in native libraries.
+    # Stock 25.2.0-cf7368216c and 26.2.0-4bd7a1f26f on Linux x86-64 gave the
+    # same total and peak as 24.2.0 to the printed digits (CI run 50042004860).
     # Values without the on/off cycling model (#278), read from the Linux x86-64
     # CI run of PR #305; macOS was not rerun for them. A request below the
     # smallest continuous duty is now an off row with no supply and no metered
@@ -88,11 +98,35 @@ def check_humidity_log(log: Path) -> None:
     print(f"Model humidity verified on {len(calls)} logged dispatch calls; {final[0]}")
 
 
-def run(energyplus: Path, output: Path) -> None:
-    """Run the official CLI with the installed wheel and check metering and model humidity."""
+def check_plugin_log(log: Path) -> None:
+    """Check the model humidity of the logged calls and repeat the logged solves in native TMHP."""
+    check_humidity_log(log)
+    count = check_replay(log, model_kwargs=plugin_model_kwargs())
+    if count < REPLAY_LOG_LIMIT:
+        # The design day makes far more cache misses than the limit, so a full run logs the limit.
+        raise ValueError(f"The plugin logged {count} of {REPLAY_LOG_LIMIT} [replay] solves in {log}")
+    print(f"replay entries verified: {count}")
+
+
+def model_text(idf_version: str, *, site_packages: str) -> str:
+    """The plant model for EnergyPlus ``idf_version`` (``major.minor``) with the wheel's ``site_packages``.
+
+    The fixture is written for 24.2; a release warns about an IDF of another version, and the smoke run
+    allows no warning, so the model states the version it runs on.
+    """
+    if re.fullmatch(r"\d+\.\d+", idf_version) is None:
+        raise ValueError(f"The IDF version must be major.minor, got {idf_version!r}")
     fixture = Path(__file__).with_name("plant.idf").read_text()
+    text, count = re.subn(r"^Version, 24\.2;$", f"Version, {idf_version};", fixture, flags=re.MULTILINE)
+    if count != 1:
+        raise ValueError("plant.idf no longer holds the line 'Version, 24.2;'")
+    return text.replace("@SITE_PACKAGES@", site_packages)
+
+
+def run(energyplus: Path, output: Path, *, idf_version: str = "24.2") -> None:
+    """Run the official CLI with the installed wheel; check metering, model humidity and native replay."""
     model = output / "plant.idf"
-    model.write_text(fixture.replace("@SITE_PACKAGES@", sysconfig.get_path("purelib")))
+    model.write_text(model_text(idf_version, site_packages=sysconfig.get_path("purelib")))
     log = output / "tmhp-plugin.log"
     log.unlink(missing_ok=True)
     result = subprocess.run(
@@ -106,9 +140,13 @@ def run(energyplus: Path, output: Path) -> None:
     if "Completed Successfully-- 0 Warning; 0 Severe Errors;" not in summary:
         raise ValueError(summary)
     check_results(output / "eplusout.sql")
-    check_humidity_log(log)
+    check_plugin_log(log)
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("energyplus", type=Path, help="the energyplus executable of an official release")
+    parser.add_argument("--idf-version", default="24.2", help="the release's major.minor version (default 24.2)")
+    args = parser.parse_args()
     with TemporaryDirectory(prefix="tmhp-energyplus-") as directory:
-        run(Path(sys.argv[1]).resolve(), Path(directory).resolve())
+        run(args.energyplus.resolve(), Path(directory).resolve(), idf_version=args.idf_version)

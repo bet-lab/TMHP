@@ -324,51 +324,49 @@ html[data-color-mode="dark"] {
     --rx-gray-a12:  rgba(255, 255, 255, 0.929);
 }
 
-/* ---------------------------------------------------------------------------
- * Sidebar active pill — Radix Themes pattern
- *
- * Replaces Shibuya's "active link recoloured" pattern with the
- * radix-ui.com docs pattern: subtle accent-tint pill background that
- * sits on the page background, so the currently-open page becomes a
- * landmark instead of disappearing into the list.
- * ------------------------------------------------------------------------- */
-
-.sy-lside a.current,
-.globaltoc a.current {
+/* Shibuya's tree uses a vertical rule for the nesting level. Keep the
+ * active link in the text column, including wrapped chapter names. */
+.globaltoc li.toctree-l2.current { border-color: transparent; }
+.globaltoc > ul a.current {
+    color: var(--rx-accent-11);
     background: var(--rx-accent-3);
-    color: var(--rx-accent-11) !important;
-    font-weight: var(--rx-fw-medium);
-    border-radius: var(--rx-radius-full);
-    padding: 0.2rem 0.7rem;
-    margin: 0 -0.7rem;
+    border-radius: var(--rx-radius-2);
+    padding: .18rem .36rem;
+    margin-inline: -.36rem;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
 }
-.sy-lside a.current:hover,
-.globaltoc a.current:hover {
-    background: var(--rx-accent-3);  /* hold the pill on hover */
-    color: var(--rx-accent-11) !important;
-}
-
-/* ---------------------------------------------------------------------------
- * Inline code — Radix indigo accent tint, locked to the light scale.
- *
- * Shibuya already paints a faint blue-tinted pill on `<code>` inside
- * paragraphs; aligning the exact hue with the page accent makes the
- * inline code blend with link / kicker tokens used elsewhere.
- *
- * Colors are hard-coded to the Radix indigo light scale instead of routed
- * through `--rx-accent-*` so the inline pill keeps the same appearance
- * across light/dark page modes — readers on mobile in OS dark mode would
- * otherwise see a dark pill with bright text, which looks inconsistent
- * with how the docs render on a typical desktop.
- * ------------------------------------------------------------------------- */
 
 .yue :not(pre) > code,
-.yue :not(pre) > code.literal,
-.yue p > code,
-.yue li > code {
-    background: #edf2fe;  /* Radix indigo step 3 (light) */
-    color: #3a5bc7;        /* Radix indigo step 11 (light) */
+.yue :not(pre) > code.literal {
+    background: var(--rx-accent-3);
+    color: var(--rx-accent-11);
     border-radius: var(--rx-radius-1);
+    overflow-wrap: anywhere;
+}
+.yue code.literal .pre { white-space: normal; }
+
+/* The page titles already identify the direction of navigation. */
+.navigation a > .i-lucide,
+.not-found-back a > .i-lucide { display: none; }
+.navigation .page-info { padding: 0; }
+.navigation > div { min-width: 0; overflow-wrap: anywhere; }
+.navigation .title { color: var(--rx-accent-11); }
+.navigation a:hover .title,
+.navigation a:focus-visible .title { text-decoration: underline; }
+.sy-head-nav, .sy-head-links, .sy-main { min-width: 0; }
+.sy-breadcrumbs ol { min-width: 0; padding-right: .5rem; }
+.sy-breadcrumbs li:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sy-breadcrumbs li:not(:last-child) { flex-shrink: 0; }
+
+@media (min-width: 768px) and (max-width: 1024px) {
+    .sy-head-links { padding: 0 .65rem; }
+    .sy-head-links .link > a { font-size: .85rem; padding: .4rem; }
+    .sy-head-extra .searchbox { width: clamp(105px, 15vw, 150px); }
 }
 
 /* ---------------------------------------------------------------------------
@@ -503,8 +501,46 @@ pre.literal-block {
 
 div.highlight pre,
 pre.literal-block {
-    line-height: 1.5;
-    padding: 0.9em 1.1em;
+    line-height: 1.55;
+    font-size: .875rem;
+    padding: .9rem 2.4rem .9rem 1rem;
+}
+
+/* Shibuya puts the highlighted code in a grid. A zero-minimum column lets
+ * long tokens wrap without modifying the text copied to the clipboard. */
+.yue div.highlight > pre,
+.yue pre.literal-block {
+    grid-template-columns: minmax(0, 1fr);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+    .yue div.highlight > pre,
+    .yue pre.literal-block {
+        font-size: .8125rem;
+        padding: 2rem .65rem .75rem;
+    }
+    .yue .code-block-caption + div > .highlight > pre { padding-top: .75rem; }
+    .yue h1 { font-size: 1.85rem; line-height: 1.15; text-wrap: balance; }
+    .yue h2 { font-size: 1.33rem; line-height: 1.3; }
+    .yue dl.field-list > dd > ul.simple > li > p > strong:first-child {
+        display: inline;
+        margin: 0;
+    }
+    .yue dl.py .sig .pre { white-space: normal; overflow-wrap: anywhere; }
+    .yue .table-wrapper th, .yue .table-wrapper td { padding: .5rem .55rem; }
+}
+
+/* Keep the seven state rows aligned when a phone or zoom narrows the page. */
+.yue .cycle-state-output div.highlight > pre {
+    white-space: pre;
+    overflow-x: auto;
+}
+@media (max-width: 359px) {
+    .yue .cycle-state-output div.highlight > pre {
+        padding-inline: .32rem;
+        letter-spacing: -.035em;
+    }
 }
 
 :not(pre) > code.literal {
@@ -516,7 +552,14 @@ pre.literal-block {
  * Admonitions
  * ------------------------------------------------------------------------- */
 
-.admonition .admonition-title {
+.yue .admonition {
+    border: 1px solid var(--color-2);
+    border-radius: var(--rx-radius-3);
+}
+.yue .admonition::before, .yue .admonition::after { display: none; }
+.yue .admonition p.admonition-title {
+    margin-left: -1rem;
+    padding-inline: 1rem;
     font-weight: 600;
 }
 
@@ -551,133 +594,226 @@ figure img,
     height: auto;
 }
 
-/* ---------------------------------------------------------------------------
- * Landing — badges, CTAs, navigation cards
- *
- * Tone: scientific / restrained. No hover lifts, no coloured drop shadows,
- * no decorative pills. The landing should read like the front matter of
- * a paper, not a SaaS marketing page.
- * ------------------------------------------------------------------------- */
-
-/* Shields.io row directly under the lead paragraph. Kept as metadata,
- * not as marketing chrome — small, slightly desaturated, and given room
- * to breathe above the inline-link hero CTA. */
-.hero-badges {
+/* Getting started and the operating point comparison. */
+.yue .intro {
+    max-width: 67ch;
+    font-size: 1.1rem;
+    line-height: 1.55;
+    color: var(--rx-ink-muted);
+}
+.yue .start-links p {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.3rem 0.4rem;
-    margin: 0.5rem 0 1.4rem;
     align-items: center;
+    flex-wrap: wrap;
+    gap: .6rem 1.25rem;
+    font-size: .95rem;
 }
-.hero-badges img {
-    height: 17px;
+.yue .start-links a,
+.yue .next-steps a,
+.yue .model-example a {
+    color: var(--rx-accent-11);
+    font-weight: 600;
+}
+.yue .start-links a:first-child {
+    background: var(--rx-accent-9);
+    border: 0;
+    border-radius: var(--rx-radius-3);
+    padding: .45rem .95rem;
+    color: white;
+    text-decoration: none;
+}
+.yue .start-links a:first-child:hover,
+.yue .start-links a:first-child:focus-visible { background: #304eb4; }
+.yue .next-steps p { margin: .7rem 0; }
+.yue .point-note { font-size: .92rem; color: var(--rx-ink-muted); }
+.yue .start-links + section h2,
+.yue .setup-command + section h2 { margin-top: 1.75rem; }
+
+.power-comparison {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: center;
+    gap: clamp(1.5rem, 5vw, 4rem);
+    font-size: .95rem;
+    line-height: 1.4;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--rx-ink);
+    margin-block: 1.4rem;
+}
+.power-bars { display: grid; gap: .75rem; }
+.power-bar { height: .65rem; background: var(--rx-accent-9); margin-top: .35rem; }
+.power-input { background: var(--rx-gray-9); }
+.power-cop { text-align: center; }
+.power-cop strong {
     display: block;
-    opacity: 0.75;
-    transition: opacity 120ms ease;
+    color: var(--rx-accent-11);
+    font-size: 2.5rem;
+    line-height: 1.25;
 }
-.hero-badges img:hover {
-    opacity: 1;
+@media (max-width: 600px) {
+    .yue .intro { font-size: 1rem; }
+    .yue .start-links p { gap: .6rem .78rem; font-size: .875rem; }
+    .yue .start-links a:first-child { padding: .45rem .65rem; }
+    .power-comparison { font-size: .86rem; gap: 1rem; }
+    .power-cop strong { font-size: 2rem; }
 }
 
-/* Hero CTA row — underline + arrow, no box.
- *
- * Reads as a row of links in the prose stream rather than as marketing
- * buttons. Internal docs get a "→", the external GitHub link gets "↗".
- * Hover paints the underline and nudges the arrow.
- */
-.hero-cta > p {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem 1.6rem;
-    margin: 0.5rem 0 2rem;
-    font-size: 0.95rem;
+/* Native radio groups filter the static model examples. */
+.model-picker:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.5rem), 1fr));
+    gap: 1rem 1.5rem;
+    margin-block: 1.5rem;
 }
-.hero-cta a.reference {
+.model-picker fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
+.model-picker legend { font-size: .9rem; font-weight: 600; margin-bottom: .4rem; }
+.model-picker fieldset > div {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-radius: var(--rx-radius-4);
+    background: var(--rx-gray-a3);
+    padding: 3px;
+}
+.model-picker label { position: relative; cursor: pointer; }
+.model-picker input, .model-announcement {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+}
+.model-picker label span {
+    display: grid;
+    place-items: center;
+    font-size: .9rem;
+    line-height: 1.2;
+    min-height: 40px;
+    color: var(--rx-ink);
+    border-radius: var(--rx-radius-3);
+}
+.model-picker label:hover span { color: var(--rx-accent-11); }
+.model-picker input:checked + span {
+    color: white;
+    font-weight: 600;
+    background: var(--rx-accent-9);
+}
+.model-picker input:focus-visible + span,
+.yue button.copybtn:focus-visible {
+    outline: 2px solid var(--rx-accent-11);
+    outline-offset: 2px;
+}
+.yue .model-example[hidden] { display: none; }
+.yue .model-example > p:first-child { margin-bottom: .25rem; color: var(--rx-ink-muted); }
+.yue .model-example > p:first-child a { font-size: 1.18rem; }
+.yue .model-example > p + p { margin-top: .25rem; }
+@media print {
+    .model-picker:not([hidden]) { display: none; }
+    .yue .model-example[hidden] { display: block; }
+}
+
+/* The SVG files use dark axes and labels on a light plotting surface. */
+.yue figure img[src$=".svg"] { background: white; }
+.yue figure .image-reference,
+.yue figure > img[src$=".svg"] { cursor: zoom-in; }
+.figure-controls {
+    display: flex;
+    align-items: center;
+    gap: .35rem 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    font-size: .875rem;
+    font-weight: 500;
+    line-height: 1.4;
+}
+.figure-controls button, .figure-controls a, .cmdk-close {
+    cursor: pointer;
+    color: var(--rx-accent-11);
+    padding: .5rem .15rem;
+    border-bottom: 0;
+}
+.figure-controls :is(button, a) {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
-    text-decoration: none;
-    font-weight: 500;
-    border-bottom: 1px solid transparent;
-    padding-bottom: 1px;
-    transition: border-color 120ms ease;
-}
-.hero-cta a.reference::after {
-    content: "→";
-    display: inline-block;
-    transition: transform 120ms ease;
-}
-.hero-cta a.reference.external::after {
-    content: "↗";
-}
-.hero-cta a.reference:hover {
-    border-bottom-color: currentColor;
-}
-.hero-cta a.reference:hover::after {
-    transform: translateX(2px);
-}
-
-/* "Next steps" pointer block — left iris stripe + inline-link with
- * trailing arrow, so the section reads as a quiet hand-off instead of
- * two marketing cards.  Used at the bottom of pages that have an
- * obvious follow-up (e.g. Quick start → First dynamic simulation). */
-.next-steps {
-    margin: 1rem 0 0;
-    padding: 0.15rem 0 0.15rem 1rem;
-    border-left: 3px solid var(--rx-accent-9);
-}
-.next-steps p {
-    margin: 0.45rem 0;
-}
-.next-steps a.reference {
-    font-weight: 500;
-    text-decoration: none;
-    border-bottom: 1px solid transparent;
-    padding-bottom: 1px;
-    transition: border-color 120ms ease;
-}
-.next-steps a.reference::after {
-    content: " →";
-    display: inline-block;
-    transition: transform 120ms ease;
-}
-.next-steps a.reference:hover {
-    border-bottom-color: currentColor;
-}
-.next-steps a.reference:hover::after {
-    transform: translateX(2px);
-}
-
-/* Navigation cards. Light border, no shadow, no hover lift — only the
- * border colour responds to hover. */
-.landing-cards .sd-card {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    white-space: nowrap;
     border-radius: var(--rx-radius-3);
+}
+.figure-controls button:disabled { cursor: default; color: var(--rx-gray-11); }
+.figure-controls button:enabled:hover, .figure-controls a:hover,
+.cmdk-close:hover { text-decoration: underline; }
+.figure-controls :focus-visible {
+    outline: 2px solid var(--rx-accent-11);
+    outline-offset: 2px;
+}
+.figure-viewer, .cmdk-modal {
+    background: var(--rx-gray-1);
+    color: var(--rx-ink);
     border: 1px solid var(--rx-hairline);
-    box-shadow: none;
-    transition: border-color 150ms ease;
+    border-radius: var(--rx-radius-4);
+    box-shadow: 0 24px 64px rgba(0,0,0,.18);
+    padding: 0;
 }
-.landing-cards .sd-card:hover {
-    border-color: var(--rx-accent-9);
+.figure-viewer::backdrop, .cmdk-modal::backdrop { background: rgba(0,0,0,.5); }
+.figure-viewer[open] {
+    display: flex;
+    flex-direction: column;
+    width: min(96vw, 108rem);
+    max-width: none;
+    max-height: 92vh;
+    max-height: 92dvh;
+    margin: auto;
 }
-.landing-cards .sd-card .sd-card-title {
-    font-weight: 600;
-    font-size: 1rem;
-    margin-bottom: 0.35rem;
+.figure-viewer .figure-controls {
+    display: grid;
+    grid-template-columns: auto 3rem auto auto 1fr auto;
+    flex: none;
+    padding: var(--rx-space-2);
+    gap: var(--rx-space-1);
+    border-bottom: 1px solid var(--rx-hairline);
 }
-.landing-cards .sd-card .sd-card-body {
-    padding: 1.1rem 1.25rem;
+.figure-viewer .figure-scale {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--rx-fw-semibold);
 }
+.figure-viewer :is(button, a) { padding-inline: var(--rx-space-3); }
+.figure-viewer a[download] { justify-self: end; }
+.figure-viewer button { background: var(--rx-gray-3); }
+.figure-viewer :is(button:enabled, a):hover { background: var(--rx-accent-3); }
+@media (max-width: 34rem) {
+    .figure-viewer .figure-controls {
+        grid-template-columns: 1fr 3rem 1fr .8fr;
+    }
+    .figure-viewer :is(button, a) { padding-inline: var(--rx-space-1); }
+    .figure-viewer a[download] {
+        grid-column: span 3;
+        justify-self: stretch;
+    }
+}
+.figure-scroll {
+    display: flex;
+    /* Reserve a square on tall screens. Shrink only the plot on short screens. */
+    height: 96vw;
+    min-height: 0;
+    overflow: auto;
+    background: white;
+    overscroll-behavior: contain;
+}
+.figure-scroll:focus-visible { outline: 2px solid var(--rx-accent-9); outline-offset: -2px; }
+.figure-scroll > img {
+    display: block;
+    flex: none;
+    margin: auto;
+    max-width: none;
+    max-height: none;
+    object-fit: contain;
+}
+body:has(.figure-viewer[open], .cmdk-modal[open]) { overflow: hidden; }
+@media print { .figure-controls, .figure-viewer[open] { display: none; } }
 
-/* ---------------------------------------------------------------------------
- * Dropdowns (sphinx-design)
- *
- * Quiet the heavy success / warning / danger card colours so dropdowns
- * read like documentation, not like a runtime alert console.  Severity
- * still carries — left-edge stripe + an accented icon — but the body is
- * a faint tint of the same hue against the page background, not a solid
- * fill that drowns out the prose.
- * ------------------------------------------------------------------------- */
-
+/* Dropdowns use a uniform border and background for each severity. */
 /* The validation per-point table sits inside a dropdown — give it room. */
 details.sd-dropdown[open] .sd-summary-content {
     padding: 0.5rem 0.25rem;
@@ -696,9 +832,9 @@ details.sd-dropdown[open] .sd-summary-content {
 .sd-dropdown > summary.sd-card-header {
     padding: 0.55rem 0.85rem !important;
     border-bottom: 0 !important;
-    border-left: 3px solid var(--dropdown-accent, var(--sy-c-border)) !important;
+    border: 0 !important;
     background: var(--dropdown-bg, transparent) !important;
-    color: var(--sy-c-text, inherit) !important;
+    color: var(--rx-ink) !important;
     font-weight: 500;
 }
 .sd-dropdown > summary.sd-card-header code {
@@ -723,16 +859,13 @@ details.sd-dropdown[open] .sd-summary-content {
     opacity: 0.6;
 }
 
-/* Expanded body inherits the left stripe and the same tint, so the card
- * reads as one block. */
 .sd-dropdown[open] > .sd-card-body {
-    border-left: 3px solid var(--dropdown-accent, transparent) !important;
     background: var(--dropdown-bg, transparent) !important;
     padding: 0.85rem 0.95rem;
 }
 
 /* Per-severity tokens — Radix step-3 (subtle bg) + step-6 (border) +
- * step-9 (solid stripe / icon). The same scale powers dark mode
+ * step-9 (icon). The same scale powers dark mode
  * automatically via the @media block in the foundation. */
 .sd-dropdown.sd-card-success {
     --dropdown-accent: var(--rx-green-9);
@@ -851,7 +984,9 @@ details.sd-dropdown[open] .sd-summary-content {
 
 .yue dl.field-list > dd > ul.simple > li > p > strong:first-child {
     display: inline-block;
-    min-width: 14em;
+    min-width: min(14em, 100%);
+    max-width: 100%;
+    overflow-wrap: anywhere;
     margin-right: 0.75em;
     vertical-align: baseline;
     font-family: var(--rx-font-mono);
@@ -964,55 +1099,10 @@ button.copybtn:hover {
 footer.sy-foot { display: none; }
 
 /* --- Table widget (④) --- */
-.validation-table .vt-chrome {
-    display: flex; gap: var(--rx-space-3); margin-bottom: var(--rx-space-3);
-    flex-wrap: wrap; align-items: center;
-}
 .validation-table {
     max-width: 100%;
     overflow-x: auto;
 }
-.validation-table .vt-filter {
-    flex: 1; min-width: 200px; padding: 6px 10px;
-    border: 1px solid var(--rx-hairline); border-radius: var(--rx-radius-3);
-    font-family: var(--rx-font-sans); font-size: var(--rx-fs-2);
-    background: var(--rx-gray-1); color: var(--rx-ink);
-}
-.validation-table .vt-chip {
-    padding: 4px 10px; border: 1px solid var(--rx-hairline);
-    background: var(--rx-gray-1); border-radius: var(--rx-radius-full);
-    font-size: var(--rx-fs-1); cursor: pointer;
-    color: var(--rx-ink-muted);
-}
-.validation-table .vt-chip.active {
-    background: var(--rx-accent-3); border-color: var(--rx-accent-6);
-    color: var(--rx-accent-11); font-weight: var(--rx-fw-medium);
-}
-.validation-table .vt-table {
-    width: 100%; min-width: 520px;
-    border-collapse: collapse; font-size: var(--rx-fs-2);
-}
-.validation-table .vt-table th,
-.validation-table .vt-table td {
-    padding: 6px 8px; text-align: right;
-    border-bottom: 1px solid var(--rx-hairline-soft);
-    font-variant-numeric: tabular-nums;
-}
-.validation-table .vt-table th:first-child,
-.validation-table .vt-table td:first-child,
-.validation-table .vt-table th:nth-child(2),
-.validation-table .vt-table td:nth-child(2) { text-align: left; }
-.validation-table .vt-table th {
-    cursor: pointer; user-select: none;
-    color: var(--rx-ink-muted); font-weight: var(--rx-fw-medium);
-}
-.validation-table .vt-row.is-selected { background: var(--rx-accent-3); }
-.validation-table .vt-table td.ok   { color: var(--rx-green-11); }
-.validation-table .vt-table td.warn { color: var(--rx-amber-11); }
-/* Points the model could not evaluate stay in the table, dimmed. Dropping
-   them would flatter the summary; hiding them would be worse. */
-.validation-table .vt-row.vt-unevaluated td { opacity: 0.55; font-style: italic; }
-.validation-table .vt-table { font-variant-numeric: tabular-nums; }
 .hidden-by-js { display: none !important; }
 
 @media (max-width: 700px) {
@@ -1026,9 +1116,6 @@ footer.sy-foot { display: none; }
     .ph-chart .ph-chrome select,
     .ph-chart .ph-chrome input[type="range"] {
         width: 100%;
-    }
-    .validation-table .vt-filter {
-        min-width: 100%;
     }
 }
 
@@ -1069,9 +1156,7 @@ footer.sy-foot { display: none; }
     transition: background 100ms ease;
 }
 .glossary:hover, .glossary:focus {
-    outline: none;
     background: var(--rx-accent-3);
-    border-radius: 2px;
 }
 .glossary-pop {
     position: absolute; z-index: 9999;
@@ -1093,28 +1178,24 @@ footer.sy-foot { display: none; }
 .glossary-pop .link:hover { text-decoration: underline; }
 
 /* --- Cmd+K palette (⑧) --- */
-.cmdk-overlay {
-    position: fixed; inset: 0; z-index: 10000;
-    background: rgba(0,0,0,0.35);
-    display: none; align-items: flex-start; justify-content: center;
-    padding-top: 12vh;
-}
-.cmdk-overlay.open { display: flex; }
 .cmdk-modal {
     width: min(560px, 92vw);
-    background: var(--rx-gray-1);
-    border: 1px solid var(--rx-hairline);
-    border-radius: var(--rx-radius-4);
-    box-shadow: 0 24px 64px rgba(0,0,0,0.18);
-    overflow: hidden;
+    margin: 12vh auto auto;
+    overflow: auto;
 }
+.cmdk-controls {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--rx-hairline);
+}
+.cmdk-close { margin-right: 1rem; font-size: .875rem; }
 .cmdk-input {
     width: 100%; padding: 14px 18px; border: 0;
     font-family: var(--rx-font-sans); font-size: var(--rx-fs-4);
     background: transparent; color: var(--rx-ink);
-    border-bottom: 1px solid var(--rx-hairline);
+    min-width: 0;
 }
-.cmdk-input:focus { outline: none; }
+.cmdk-input:focus { outline-offset: -3px; }
 .cmdk-list {
     list-style: none; margin: 0; padding: 4px;
     max-height: 50vh; overflow-y: auto;
@@ -1122,6 +1203,7 @@ footer.sy-foot { display: none; }
 .cmdk-item {
     display: flex; justify-content: space-between; align-items: center;
     padding: 8px 14px; border-radius: var(--rx-radius-2);
+    flex-wrap: wrap; gap: .25rem .7rem; overflow-wrap: anywhere;
     font-size: var(--rx-fs-3); cursor: pointer;
     color: var(--rx-ink);
 }
@@ -1137,24 +1219,20 @@ footer.sy-foot { display: none; }
     font-style: italic;
     text-align: center;
 }
-/* Cmd+K affordance — Shibuya's header search box ships a `<kbd>/</kbd>`
- * hint pointing at its full-text search page. Append a sibling hint so
- * power users discover the in-page palette. Hidden on touch devices
- * (no Cmd/Ctrl key to press). */
-.searchbox::after {
-    content: "⌘K";
-    font-family: var(--rx-font-mono);
-    font-size: var(--rx-fs-1);
+.cmdk-empty:empty { display: none; }
+.cmdk-empty a { color: var(--rx-accent-11); text-decoration: underline; }
+.cmdk-trigger {
+    white-space: nowrap;
     color: var(--rx-ink-muted);
     border: 1px solid var(--rx-hairline);
     border-radius: var(--rx-radius-2);
-    padding: 1px 6px;
-    margin-left: 6px;
-    line-height: 1.4;
+    padding: .25rem .4rem;
+    margin-inline: .4rem;
+    font: .75rem var(--rx-font-mono);
 }
-@media (hover: none) {
-    .searchbox::after { display: none; }
-}
+.cmdk-trigger:hover { background: var(--rx-accent-3); color: var(--rx-accent-11); }
+@media (max-width: 960px), (hover: none) { .cmdk-trigger { display: none; } }
+
 /* --- Reading progress + scroll-spy (⑨) --- */
 .reading-progress {
     position: fixed; top: 0; left: 0; height: 3px; width: 0;
@@ -1166,8 +1244,192 @@ footer.sy-foot { display: none; }
 nav.toc a.is-active,
 .toc-list a.is-active {
     color: var(--rx-accent-11);
-    background: var(--rx-accent-3);
+    font-weight: var(--rx-fw-semibold);
+}
+
+/* Model, output and diagnostic references. */
+.yue :is(.reference-links, .model-navigation) p {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .5rem 1.1rem;
+    font-size: .92rem;
+    margin-block: 1rem;
+}
+.yue :is(.reference-links, .model-navigation) a,
+.yue .reference-lookup a {
+    color: var(--rx-accent-11);
+    font-weight: 500;
+}
+.yue :is(.reference-links, .model-navigation) + section h2 { margin-top: 1.75rem; }
+.reference-lookup {
+    margin-block: 1.5rem;
+    padding: 1rem;
+    border-radius: var(--rx-radius-4);
+    background: var(--rx-gray-a3);
+    color: var(--rx-ink);
+    font: .95rem/1.6 var(--rx-font-sans);
+}
+.reference-lookup label {
+    display: block;
+    font-size: .875rem;
+    font-weight: 600;
+    min-width: 0;
+}
+.key-filters {
+    display: grid;
+    grid-template-columns: minmax(9rem, 2fr) repeat(2, minmax(7.5rem, 1fr)) max-content;
+    gap: .7rem;
+    align-items: end;
+}
+.reference-lookup :is(input, select) {
+    display: block;
+    width: 100%;
+    height: 2.65rem;
+    margin-top: .3rem;
+    padding: .35rem .55rem;
+    font-size: 1rem;
+    font-weight: 400;
+    background-color: var(--rx-gray-1);
+    border: 1px solid var(--rx-gray-9);
     border-radius: var(--rx-radius-2);
-    padding: 0 6px;
-    font-weight: var(--rx-fw-medium);
+    color: var(--rx-ink);
+}
+.reference-lookup input::placeholder { color: var(--rx-gray-11); }
+.reference-lookup button {
+    height: 2.65rem;
+    font-size: .9rem;
+    color: var(--rx-accent-11);
+    font-weight: 500;
+    padding-inline: .3rem;
+}
+.reference-lookup :is(button, summary):hover { text-decoration: underline; }
+.reference-lookup :focus-visible { outline: 2px solid var(--rx-accent-11); outline-offset: 2px; }
+.reference-lookup output {
+    display: block;
+    color: var(--rx-ink-muted);
+    font-size: .875rem;
+    margin-top: .6rem;
+}
+.key-matches:not(:empty) {
+    margin-top: .6rem;
+    max-height: min(52vh, 32rem);
+    overflow-y: auto;
+    padding: .18rem;
+}
+.key-matches details {
+    padding: .55rem .8rem;
+    background: var(--rx-gray-1);
+    margin: 0;
+}
+.key-matches details + details { border-top: 1px solid var(--rx-hairline); }
+.key-matches summary { cursor: pointer; color: var(--rx-accent-11); overflow-wrap: anywhere; }
+.key-matches details p { margin-block: .45rem; }
+.key-matches details p:first-of-type { color: var(--rx-ink-muted); font-size: .875rem; }
+.yue .reason-result dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: .7rem 1rem;
+    margin: 1rem 0;
+}
+.yue .reason-result dt, .yue .reason-result dd { margin: 0; overflow-wrap: anywhere; }
+.yue .reason-result > a { font-size: .9rem; margin-right: 1rem; }
+.yue .stackable-table tr:target {
+    scroll-margin-top: 9rem;
+    background-color: var(--rx-accent-3);
+}
+
+/* Respond to the article column, which can narrow when a sidebar appears. */
+.yue:has(.reference-lookup, .model-navigation) { container-type: inline-size; }
+@container (max-width: 36rem) {
+    .key-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+    .key-filters label:first-child { grid-column: 1 / -1; }
+    .yue .reference-lookup { padding: .75rem; }
+    .yue .reason-result dl { display: block; }
+    .yue .reason-result dt:not(:first-child) { margin-top: .7rem; }
+    .yue .reference-lookup select { padding-inline: .3rem; }
+    .yue .table-wrapper .stackable-table,
+    .yue .table-wrapper .stackable-table tbody,
+    .yue .table-wrapper .stackable-table tr { display: block; }
+    .stackable-table colgroup { display: none; }
+    .stackable-table thead {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+    }
+    .yue .table-wrapper .stackable-table tr { padding: .65rem .8rem; }
+    .yue .table-wrapper .stackable-table td {
+        display: block;
+        padding: .2rem 0;
+        overflow-wrap: anywhere;
+        border: 0;
+        text-align: left;
+    }
+    .stackable-table td::before {
+        display: block;
+        content: attr(data-column);
+        font-size: .8rem;
+        font-weight: 600;
+        color: var(--rx-ink-muted);
+    }
+    /* Keep the longest reason clear of the native select arrow. */
+    #failure-reason-semantics #reason-name { font-size: clamp(.8125rem, 5.1cqi, 1rem); }
+    #failure-reason-semantics h1 { line-height: 1.35; }
+    #failure-reason-semantics :is(table.reason-index, table.limit-index) td > p:only-child {
+        margin: 0;
+    }
+    #failure-reason-semantics :is(table.reason-index, table.limit-index) td:not(:first-child)::before {
+        display: inline;
+        margin-right: .5rem;
+    }
+    #failure-reason-semantics :is(table.reason-index, table.limit-index) td:not(:first-child) > p:only-child {
+        display: inline;
+    }
+
+    /* Group each key with its model scope above the definition. */
+    #result-keys .stackable-table tr:has(> td[data-column="Where"]) {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        column-gap: .75rem;
+    }
+    #result-keys .stackable-table tr:has(> td[data-column="Where"]) td::before,
+    #result-keys #refrigerant-state-points .stackable-table td:first-child::before {
+        content: none;
+    }
+    #result-keys .stackable-table td[data-column="Where"] { color: var(--rx-ink-muted); }
+    #result-keys .stackable-table td[data-column="Where"] + td { flex-basis: 100%; }
+
+    /* Keep property names aligned under the state point. */
+    #result-keys #refrigerant-state-points .stackable-table td:first-child { font-weight: 600; }
+    #result-keys #refrigerant-state-points .stackable-table td:not(:first-child) {
+        display: grid;
+        grid-template-columns: min(7rem, 40%) minmax(0, 1fr);
+        column-gap: .5rem;
+        align-items: baseline;
+        padding-block: .1rem;
+    }
+    #result-keys .stackable-table td > p:only-child { margin: 0; }
+    .yue:has(.model-navigation) .stackable-table caption { display: block; }
+    .yue .table-wrapper .fan-flow-cop.stackable-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+    }
+    .yue .table-wrapper .fan-flow-cop.stackable-table td:first-child {
+        grid-column: 1 / -1;
+    }
+    .yue .table-wrapper .fan-flow-cop.stackable-table td:not(:first-child) {
+        text-align: center;
+        overflow-wrap: normal;
+    }
+    .fan-flow-cop.stackable-table td:not(:first-child)::before {
+        max-inline-size: 4.5em;
+        margin-inline: auto;
+        text-wrap: balance;
+    }
+}
+@media print {
+    .reference-lookup, .model-navigation { display: none; }
 }

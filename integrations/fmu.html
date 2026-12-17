@@ -12,8 +12,8 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=4ea1e3a9" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=b297bf1e" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=a4d635a4" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=8df3c1c4" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP’s current FMU adapter wraps AirSourceHeatPumpBoiler as an FMI Co-Simulation component. The FMI master owns the communication schedule; the FMU owns the ASHPB reference dynamic state and advanc..." />
 
-    <meta property="article:modified_time" content="2026-12-17T16:12:04+00:00" />
+    <meta property="article:modified_time" content="2026-12-17T17:10:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -44,7 +44,7 @@
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Start</a></li><li class="link"><a href="../concepts/index.html">Concepts</a></li><li class="link"><a href="../models/index.html">Models</a></li><li class="link"><a href="../tutorials/index.html">Tutorials</a></li><li class="link"><a href="index.html">Integrations</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../validation/index.html">Validation</a></li></ul></nav>
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/quickstart.html">Start</a></li><li class="link"><a href="../concepts/index.html">Concepts</a></li><li class="link"><a href="../models/index.html">Models</a></li><li class="link"><a href="../tutorials/index.html">Tutorials</a></li><li class="link"><a href="index.html">Integrations</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../validation/index.html">Validation</a></li></ul></nav>
       <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
   <input type="text" name="q" placeholder="Search" />
   <kbd>/</kbd>
@@ -237,8 +237,8 @@ ships two adapters over the same ASHPB reference <code class="docutils literal n
 expose clocks, Scheduled Execution, or arrays because the current TMHP
 boundary is a scalar one-step heat-pump component.</p></li>
 </ul>
-<p>Both adapters wrap the same <code class="docutils literal notranslate"><span class="pre">step()</span></code> kernel and expose the same scalar
-equipment parameters, inputs, and outputs across FMI versions.</p>
+<p>The FMI 2.0 and 3.0 adapters call the same ASHPB <code class="docutils literal notranslate"><span class="pre">step()</span></code> kernel and
+expose the same scalar parameters, inputs, and outputs.</p>
 <div class="tmhp-diagram" data-diagram="fmi-compare"></div><p>The practical benefit is tool reach. The FMI project maintains a tools
 catalog across importers, exporters, platforms, and FMI versions (<a class="reference external" href="https://fmi-standard.org/tools/">FMI
 tools</a>). A 2025 FMI project note
@@ -260,9 +260,10 @@ the TMHP cycle model for every host tool;</p></li>
 <li><p>keeping thermal physics, plant control, building loads, and
 post-processing in the tools that already model each part best.</p></li>
 </ul>
-<p>A concrete example: wire an EnergyPlus envelope FMU, the TMHP heat-pump FMU,
-and a supervisory controller together under one FMI master, and each domain
-stays in the tool that models it best.</p>
+<p>Select a block to follow one interval from the weather and hot-water
+draw inputs through the boiler FMU. The host reads power and tank
+temperature from the outputs. The FMU keeps the updated state for the
+next interval.</p>
 <div class="tmhp-diagram" data-diagram="fmu-example"></div></section>
 <section id="install-the-optional-fmu-tooling">
 <h2>Install the optional FMU tooling<a class="headerlink" href="#install-the-optional-fmu-tooling" title="Link to this heading">¶</a></h2>
@@ -325,11 +326,9 @@ supports the FMU’s FMI major version:</p>
 </section>
 <section id="how-one-communication-step-works">
 <h2>How one communication step works<a class="headerlink" href="#how-one-communication-step-works" title="Link to this heading">¶</a></h2>
-<p>The master owns the schedule; the FMU owns the ASHPB reference state. On
-each communication step the master sets the input variables, calls
-<code class="docutils literal notranslate"><span class="pre">do_step</span></code>, and reads the outputs, while the adapter advances the
-cycle-resolved core by exactly one <code class="docutils literal notranslate"><span class="pre">step()</span></code> call. Walk through it one
-message at a time:</p>
+<p>Select any of the six messages to trace one communication step. The
+master sets the inputs, calls <code class="docutils literal notranslate"><span class="pre">do_step</span></code>, and reads the outputs. The
+adapter advances the ASHPB state with one <code class="docutils literal notranslate"><span class="pre">step()</span></code> call.</p>
 <div class="tmhp-diagram" data-diagram="fmu-seq"></div><p>The headline difference between the two adapters lives in that <code class="docutils literal notranslate"><span class="pre">do_step</span></code>
 return: the FMI 2.0 slave returns a bare <code class="docutils literal notranslate"><span class="pre">bool</span></code>, while the FMI 3.0 slave
 returns an <code class="docutils literal notranslate"><span class="pre">Fmi3StepResult</span></code>, which can also carry <code class="docutils literal notranslate"><span class="pre">fmi3Error</span></code> (see
@@ -443,10 +442,16 @@ through Spawn.</p>
 </section>
 <section id="input-output-boundary">
 <h2>Input / output boundary<a class="headerlink" href="#input-output-boundary" title="Link to this heading">¶</a></h2>
-<p>The FMU declares units in <code class="docutils literal notranslate"><span class="pre">modelDescription.xml</span></code> for power,
-temperature, volume flow, and dimensionless COP. Outputs are also listed
-in <code class="docutils literal notranslate"><span class="pre">ModelStructure/InitialUnknowns</span></code> so importers can resolve the
-initial dependency set.</p>
+<p>At initialization, the master can set seven parameters that stay fixed
+for the run. At each communication step it can update four inputs and
+read eight outputs.</p>
+<p>Both FMUs declare units in <code class="docutils literal notranslate"><span class="pre">modelDescription.xml</span></code> and list all eight
+outputs as initial unknowns. Under <code class="docutils literal notranslate"><span class="pre">ModelStructure</span></code>, FMI 2.0 groups
+<code class="docutils literal notranslate"><span class="pre">Unknown</span></code> elements inside <code class="docutils literal notranslate"><span class="pre">InitialUnknowns</span></code>. FMI 3.0 lists each
+<code class="docutils literal notranslate"><span class="pre">InitialUnknown</span></code> directly under <code class="docutils literal notranslate"><span class="pre">ModelStructure</span></code>.</p>
+<p>When <code class="docutils literal notranslate"><span class="pre">preset</span></code> is empty, the FMU uses the model’s equipment defaults
+and ignores <code class="docutils literal notranslate"><span class="pre">V_cmp_disp_cc</span></code> and <code class="docutils literal notranslate"><span class="pre">dV_fan_a_rated</span></code>. To use
+<code class="docutils literal notranslate"><span class="pre">validated_rule_set</span></code>, set both values to finite, positive numbers.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -467,21 +472,34 @@ initial dependency set.</p>
 </tr>
 <tr class="row-odd"><td><p>Parameter</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code></p></td>
-<td><p>Nominal heat-pump capacity in watts.</p></td>
+<td><p>Nominal heat-pump capacity. Default 15,000 W.</p></td>
 </tr>
 <tr class="row-even"><td><p>Parameter</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">T_tank_w_init</span></code></p></td>
-<td><p>Initial tank-water temperature in degrees Celsius.</p></td>
+<td><p>Initial tank-water temperature. Default 55 °C.</p></td>
 </tr>
 <tr class="row-odd"><td><p>Parameter</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">T_sur</span></code></p></td>
-<td><p>Surrounding temperature for tank losses in degrees Celsius.</p></td>
+<td><p>Surrounding temperature for tank losses. Default 20 °C.</p></td>
 </tr>
-<tr class="row-even"><td><p>Input</p></td>
+<tr class="row-even"><td><p>Parameter</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">preset</span></code></p></td>
+<td><p>Equipment preset name. Default empty string.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Parameter</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">V_cmp_disp_cc</span></code></p></td>
+<td><p>Compressor displacement for the selected preset. Default 0 cm³.</p></td>
+</tr>
+<tr class="row-even"><td><p>Parameter</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dV_fan_a_rated</span></code></p></td>
+<td><p>Rated outdoor fan airflow for the selected preset. Default
+0 m³/s.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Input</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">T0</span></code></p></td>
 <td><p>Outdoor air temperature in degrees Celsius.</p></td>
 </tr>
-<tr class="row-odd"><td><p>Input</p></td>
+<tr class="row-even"><td><p>Input</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">RH_out</span></code></p></td>
 <td><p>Outdoor relative humidity for the frost correction, as a fraction
 from 0 to 1; a value above 1 up to 1.1 (the EPW limit of 110%) is used
@@ -489,47 +507,47 @@ as 1. The start value <code class="docutils literal notranslate"><span class="pr
 standard frost correction). Leave the input at its start value when
 no weather humidity is available.</p></td>
 </tr>
-<tr class="row-even"><td><p>Input</p></td>
+<tr class="row-odd"><td><p>Input</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">dhw_draw</span></code></p></td>
 <td><p>Service-water draw-off in <code class="docutils literal notranslate"><span class="pre">m3/s</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p>Input</p></td>
+<tr class="row-even"><td><p>Input</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">T_sup_w</span></code></p></td>
 <td><p>Mains make-up water temperature in degrees Celsius.</p></td>
 </tr>
-<tr class="row-even"><td><p>Output</p></td>
+<tr class="row-odd"><td><p>Output</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">E_cmp</span></code></p></td>
 <td><p>Compressor electric power in watts, averaged over the
 communication step.</p></td>
 </tr>
-<tr class="row-odd"><td><p>Output</p></td>
+<tr class="row-even"><td><p>Output</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">E_tot</span></code></p></td>
 <td><p>Total system electric power in watts, averaged over the
 communication step.</p></td>
 </tr>
-<tr class="row-even"><td><p>Output</p></td>
+<tr class="row-odd"><td><p>Output</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code></p></td>
 <td><p>Refrigerant-to-tank heat transfer in watts, averaged over the
 communication step.</p></td>
 </tr>
-<tr class="row-odd"><td><p>Output</p></td>
+<tr class="row-even"><td><p>Output</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cop_sys</span></code></p></td>
 <td><p>System COP including auxiliary loads, of the cycle while it ran
 (equal to <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">/</span> <span class="pre">E_tot</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p>Output</p></td>
+<tr class="row-odd"><td><p>Output</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code></p></td>
 <td><p>Tank-water temperature at the end of the step in degrees Celsius.</p></td>
 </tr>
-<tr class="row-odd"><td><p>Output</p></td>
+<tr class="row-even"><td><p>Output</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code></p></td>
 <td><p>Whether the compressor ran at any time during the step.</p></td>
 </tr>
-<tr class="row-even"><td><p>Output</p></td>
+<tr class="row-odd"><td><p>Output</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">converged</span></code></p></td>
 <td><p>Whether the TMHP cycle solve accepted the step result.</p></td>
 </tr>
-<tr class="row-odd"><td><p>Output</p></td>
+<tr class="row-even"><td><p>Output</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">failure_reason</span></code></p></td>
 <td><p>Step-level diagnostic reason, or <code class="docutils literal notranslate"><span class="pre">none</span></code>.</p></td>
 </tr>
@@ -680,10 +698,11 @@ same schedule, especially <code class="docutils literal notranslate"><span class
       <script src="../_static/design-tabs.js?v=f930bc37"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=cac61aee"></script>
-      <script defer="defer" src="../_static/js/core/glossary.js?v=a0048c4a"></script>
-      <script defer="defer" src="../_static/js/core/cmdk.js?v=907986a4"></script>
+      <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../_static/js/core/cmdk.js?v=74c134ee"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=4865e9a9"></script>
-      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=a010399f"></script></body>
+      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=d89c266b"></script>
+      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

@@ -12,8 +12,8 @@
     <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="_static/css/custom.css?v=4ea1e3a9" />
-    <link rel="stylesheet" type="text/css" href="_static/css/integration-diagrams.css?v=b297bf1e" />
+    <link rel="stylesheet" type="text/css" href="_static/css/custom.css?v=a4d635a4" />
+    <link rel="stylesheet" type="text/css" href="_static/css/integration-diagrams.css?v=8df3c1c4" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -24,14 +24,14 @@
 }
 </style>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta property="og:title" content="TMHP: Thermodynamic Models for Heat Pumps" />
+<meta property="og:title" content="Thermodynamic Models for Heat Pumps" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/index.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="A physics-based Python library for heat pump simulation. First-principles dynamic models for heat pumps: air-, ground-, and water-source DHW boilers plus air- and ground-source space-conditioning h..." />
+<meta property="og:description" content="TMHP solves heat pump cycles in Python. Inspect temperature, pressure, enthalpy and entropy at seven refrigerant states. Tune a boiler and reuse the model in EnergyPlus or an FMI simulation. Quick ..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="A physics-based Python library for heat pump simulation. First-principles dynamic models for heat pumps: air-, ground-, and water-source DHW boilers plus air- and ground-source space-conditioning h..." />
+<meta name="description" content="TMHP solves heat pump cycles in Python. Inspect temperature, pressure, enthalpy and entropy at seven refrigerant states. Tune a boiler and reuse the model in EnergyPlus or an FMI simulation. Quick ..." />
 
   </head>
 <body><div class="sy-head">
@@ -43,7 +43,7 @@
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="getting-started/index.html">Start</a></li><li class="link"><a href="concepts/index.html">Concepts</a></li><li class="link"><a href="models/index.html">Models</a></li><li class="link"><a href="tutorials/index.html">Tutorials</a></li><li class="link"><a href="integrations/index.html">Integrations</a></li><li class="link"><a href="api/index.html">API</a></li><li class="link"><a href="validation/index.html">Validation</a></li></ul></nav>
+      <nav class="sy-head-links"><ul><li class="link"><a href="getting-started/quickstart.html">Start</a></li><li class="link"><a href="concepts/index.html">Concepts</a></li><li class="link"><a href="models/index.html">Models</a></li><li class="link"><a href="tutorials/index.html">Tutorials</a></li><li class="link"><a href="integrations/index.html">Integrations</a></li><li class="link"><a href="api/index.html">API</a></li><li class="link"><a href="validation/index.html">Validation</a></li></ul></nav>
       <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="search.html" method="get">
   <input type="text" name="q" placeholder="Search" />
   <kbd>/</kbd>
@@ -148,7 +148,13 @@ data-aria-dark="Switch to auto color mode">
     <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
       <i class="i-lucide close"></i>
     </button>
-    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#heating-water-with-outdoor-air">Heating water with outdoor air</a></li>
+<li><a class="reference internal" href="#explore-the-library">Explore the library</a><ul>
+</ul>
+</li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
   <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
   <main class="sy-main w-full max-sm:max-w-full print:pt-6">
@@ -164,7 +170,7 @@ data-aria-dark="Switch to auto color mode">
         <span>/</span>
         <meta itemprop="position" content="1" />
       </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
-        <strong itemprop="name">TMHP: Thermodynamic Models for Heat Pumps</strong>
+        <strong itemprop="name">Thermodynamic Models for Heat Pumps</strong>
         <meta itemprop="position" content="2" />
       </li></ol>
     <div class="xl:hidden ml-1">
@@ -177,122 +183,71 @@ data-aria-dark="Switch to auto color mode">
 </div><div class="flex flex-col break-words justify-between">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
-          <section id="tmhp-thermodynamic-models-for-heat-pumps">
-<h1>TMHP: Thermodynamic Models for Heat Pumps<a class="headerlink" href="#tmhp-thermodynamic-models-for-heat-pumps" title="Link to this heading">¶</a></h1>
-<p>A physics-based Python library for heat pump simulation.</p>
-<p class="lead">First-principles dynamic models for heat pumps: air-, ground-,
-and water-source DHW boilers plus air- and ground-source
-space-conditioning heat pumps for heating and cooling.</p>
-<p>TMHP’s released cycle-resolved families solve the closed refrigerant
-cycle at every time step using <a class="reference external" href="http://www.coolprop.org">CoolProp</a>
-as the equation-of-state backend. The shared core applies across
-refrigerants and operating envelopes, with no manufacturer-specific
-curve fits and no per-unit recalibration.</p>
-<div class="hero-badges docutils container">
-<a class="reference external image-reference" href="https://www.python.org/downloads/"><img alt="Python 3.11 – 3.14" src="https://img.shields.io/badge/python-3.11--3.14-3776ab?logo=python&amp;logoColor=white" />
-</a>
-<a class="reference external image-reference" href="https://github.com/bet-lab/TMHP/blob/main/LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-success" />
-</a>
-<img alt="Development status — Alpha" src="https://img.shields.io/badge/status-alpha-orange" />
+          <section id="thermodynamic-models-for-heat-pumps">
+<h1>Thermodynamic Models for Heat Pumps<a class="headerlink" href="#thermodynamic-models-for-heat-pumps" title="Link to this heading">¶</a></h1>
+<p class="intro">TMHP solves heat pump cycles in Python. Inspect temperature, pressure,
+enthalpy and entropy at seven refrigerant states. Tune a boiler and
+reuse the model in EnergyPlus or an FMI simulation.</p>
+<div class="start-links docutils container">
+<p><a class="reference internal" href="getting-started/quickstart.html"><span class="doc">Quick start</span></a>
+<a class="reference internal" href="models/index.html"><span class="doc">Choose a model</span></a>
+<a class="reference internal" href="getting-started/installation.html"><span class="doc">Installation</span></a></p>
 </div>
-<div class="hero-cta docutils container">
-<p><a class="reference internal" href="getting-started/installation.html"><span class="doc">Install</span></a>
-<a class="reference internal" href="getting-started/quickstart.html"><span class="doc">Quick start</span></a>
-<a class="reference internal" href="integrations/index.html"><span class="doc">Integrations</span></a>
-<a class="reference internal" href="validation/index.html"><span class="doc">Validation</span></a>
-<a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub</a></p>
+<section id="heating-water-with-outdoor-air">
+<h2>Heating water with outdoor air<a class="headerlink" href="#heating-water-with-outdoor-air" title="Link to this heading">¶</a></h2>
+<p>With 5 °C outdoor air and a 55 °C tank, an air-source heat pump boiler
+delivers 8 kW of heat. R32 enters the compressor at <strong>4.50 °C</strong> and
+leaves at <strong>125.24 °C</strong>.</p>
+<div class="power-comparison" role="figure" aria-label="Steady-state result. Both bars use the same scale in kilowatts.">
+  <div class="power-bars">
+    <div><span>Heat to tank 8.00 kW</span><div class="power-bar"></div></div>
+    <div><span>Electricity in 3.32 kW</span><div class="power-bar power-input" style="width:41.5%"></div></div>
+  </div>
+  <div class="power-cop">System COP <strong>2.41</strong></div>
+</div><div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">model</span> <span class="o">=</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span>
+</span><span data-line="4">    <span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R32&quot;</span>
+</span><span data-line="5"><span class="p">)</span>
+</span><span data-line="6"><span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span>
+</span><span data-line="7">    <span class="n">T0</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">T_tank_w</span><span class="o">=</span><span class="mi">55</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8_000</span>
+</span><span data-line="8"><span class="p">)</span>
+</span><span data-line="9"><span class="n">suction</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;T_ref_cmp_in [°C]&quot;</span><span class="p">]</span>
+</span><span data-line="10"><span class="n">discharge</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;T_ref_cmp_out [°C]&quot;</span><span class="p">]</span>
+</span><span data-line="11"><span class="n">cop</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;cop_sys [-]&quot;</span><span class="p">]</span>
+</span><span data-line="12"><span class="n">heat</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;Q_ref_tank [W]&quot;</span><span class="p">]</span> <span class="o">/</span> <span class="mi">1_000</span>
+</span><span data-line="13"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Suction </span><span class="si">{</span><span class="n">suction</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> °C&quot;</span><span class="p">)</span>
+</span><span data-line="14"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Discharge </span><span class="si">{</span><span class="n">discharge</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> °C&quot;</span><span class="p">)</span>
+</span><span data-line="15"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;System COP </span><span class="si">{</span><span class="n">cop</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="16"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Heat to tank </span><span class="si">{</span><span class="n">heat</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> kW&quot;</span><span class="p">)</span>
+</span></pre></div>
 </div>
-<div class="sd-container-fluid sd-sphinx-override sd-mb-4 landing-cards docutils">
-<div class="sd-row sd-row-cols-1 sd-row-cols-xs-1 sd-row-cols-sm-2 sd-row-cols-md-2 sd-row-cols-lg-3 sd-g-3 sd-g-xs-3 sd-g-sm-3 sd-g-md-3 sd-g-lg-3 docutils">
-<div class="sd-col sd-d-flex-row docutils">
-<div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
-<div class="sd-card-body docutils">
-<div class="sd-card-title sd-font-weight-bold docutils">
-Getting Started</div>
-<p class="sd-card-text">Install with <code class="docutils literal notranslate"><span class="pre">uv</span></code>, run your first steady-state, then
-drive a 24-hour dynamic simulation.</p>
+<p class="point-note"><strong>Why the warning?</strong> R32 shifts the default thermostat range to about 53–58 °C.
+The 55 °C point runs as requested. <a class="reference internal" href="getting-started/quickstart.html#first-cycle-states"><span class="std std-ref">See all seven states</span></a>.</p>
+</section>
+<section id="explore-the-library">
+<h2>Explore the library<a class="headerlink" href="#explore-the-library" title="Link to this heading">¶</a></h2>
+<div class="next-steps docutils container">
+<p><a class="reference internal" href="getting-started/quickstart.html#first-cycle-tuning"><span class="std std-ref">Tune the tank heat exchanger</span></a> with
+<code class="docutils literal notranslate"><span class="pre">UA_tank_hx=3_000</span></code> and compare discharge temperatures at the same load.</p>
+<p>Use this boiler in an <a class="reference internal" href="integrations/energyplus-python.html"><span class="doc">EnergyPlus plant loop</span></a>
+or <a class="reference internal" href="integrations/fmu.html"><span class="doc">export an FMU</span></a> for FMI co-simulation with a dynamic tank.</p>
+<p><a class="reference internal" href="tutorials/visualize-the-cycle.html"><span class="doc">Explore a 14 kW cycle</span></a> on a pressure–enthalpy
+chart and trace the <a class="reference internal" href="concepts/cycle-architecture.html"><span class="doc">four stages</span></a> of heat transfer.</p>
+<p><a class="reference internal" href="getting-started/first-dynamic-simulation.html"><span class="doc">Simulate a day</span></a> with a hot-water schedule
+or <a class="reference internal" href="tutorials/swap-refrigerant.html"><span class="doc">compare refrigerants</span></a> at a fixed load.</p>
+<p><a class="reference internal" href="validation/index.html"><span class="doc">Check the validation results</span></a> against manufacturer
+catalogues for air-to-water and air-to-air units.</p>
+<p>Look up <a class="reference internal" href="concepts/result-keys.html"><span class="doc">result keys</span></a> or browse the <a class="reference internal" href="api/index.html"><span class="doc">Python API</span></a>.</p>
 </div>
-<a class="sd-stretched-link sd-hide-link-text reference internal" href="getting-started/index.html"><span class="doc">Getting Started</span></a></div>
-</div>
-<div class="sd-col sd-d-flex-row docutils">
-<div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
-<div class="sd-card-body docutils">
-<div class="sd-card-title sd-font-weight-bold docutils">
-Concepts</div>
-<p class="sd-card-text">Why first-principles, how the cycle is assembled, and
-how to read the diagnostic flags every call returns.</p>
-</div>
-<a class="sd-stretched-link sd-hide-link-text reference internal" href="concepts/index.html"><span class="doc">Concepts</span></a></div>
-</div>
-<div class="sd-col sd-d-flex-row docutils">
-<div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
-<div class="sd-card-body docutils">
-<div class="sd-card-title sd-font-weight-bold docutils">
-Models</div>
-<p class="sd-card-text">Released source/sink model families: ASHPB, GSHPB, and
-WSHPB for DHW; ASHP and GSHP for space heating/cooling.</p>
-</div>
-<a class="sd-stretched-link sd-hide-link-text reference internal" href="models/index.html"><span class="doc">Models</span></a></div>
-</div>
-<div class="sd-col sd-d-flex-row docutils">
-<div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
-<div class="sd-card-body docutils">
-<div class="sd-card-title sd-font-weight-bold docutils">
-Tutorials</div>
-<p class="sd-card-text">Focused walkthroughs — swap refrigerants, drive realistic
-schedules, compose PV / STC / ESS subsystems.</p>
-</div>
-<a class="sd-stretched-link sd-hide-link-text reference internal" href="tutorials/index.html"><span class="doc">Tutorials</span></a></div>
-</div>
-<div class="sd-col sd-d-flex-row docutils">
-<div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
-<div class="sd-card-body docutils">
-<div class="sd-card-title sd-font-weight-bold docutils">
-Integrations</div>
-<p class="sd-card-text">Couple TMHP to EnergyPlus Python Plugins or export the
-current ASHPB reference adapter as FMI 2.0 / FMI 3.0
-co-simulation FMUs.</p>
-</div>
-<a class="sd-stretched-link sd-hide-link-text reference internal" href="integrations/index.html"><span class="doc">Integrations</span></a></div>
-</div>
-<div class="sd-col sd-d-flex-row docutils">
-<div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
-<div class="sd-card-body docutils">
-<div class="sd-card-title sd-font-weight-bold docutils">
-API Reference</div>
-<p class="sd-card-text">Every model, support module, optional integration adapter,
-and helper exposed by the TMHP package, with full type
-signatures.</p>
-</div>
-<a class="sd-stretched-link sd-hide-link-text reference internal" href="api/index.html"><span class="doc">API Reference</span></a></div>
-</div>
-<div class="sd-col sd-d-flex-row docutils">
-<div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
-<div class="sd-card-body docutils">
-<div class="sd-card-title sd-font-weight-bold docutils">
-Validation</div>
-<p class="sd-card-text">Shipped defaults run against registered manufacturer
-catalogues (17 units registered, 15 adopted; air-to-water and
-air-to-air) — parity plot, per-unit table, reproducibility.</p>
-</div>
-<a class="sd-stretched-link sd-hide-link-text reference internal" href="validation/index.html"><span class="doc">Validation</span></a></div>
-</div>
-<div class="sd-col sd-d-flex-row docutils">
-<div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
-<div class="sd-card-body docutils">
-<div class="sd-card-title sd-font-weight-bold docutils">
-Visualize</div>
-<p class="sd-card-text">Plot a solved refrigerant cycle on a P–h chart using
-only CoolProp and Matplotlib.</p>
-</div>
-<a class="sd-stretched-link sd-hide-link-text reference internal" href="tutorials/visualize-the-cycle.html"><span class="doc">Visualize thermodynamic cycle</span></a></div>
-</div>
-</div>
-</div>
+<p class="point-note">Python 3.11–3.14 · <a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/LICENSE">MIT license</a> ·
+<a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub</a> ·
+Refrigerant properties from <a class="reference external" href="https://coolprop.org/">CoolProp</a></p>
 <div class="toctree-wrapper compound">
 </div>
 <div class="toctree-wrapper compound">
 </div>
+</section>
 </section>
 
         </article><button class="back-to-top" type="button">
@@ -344,10 +299,11 @@ only CoolProp and Matplotlib.</p>
       <script src="_static/design-tabs.js?v=f930bc37"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="_static/shibuya.js?v=cac61aee"></script>
-      <script defer="defer" src="_static/js/core/glossary.js?v=a0048c4a"></script>
-      <script defer="defer" src="_static/js/core/cmdk.js?v=907986a4"></script>
+      <script defer="defer" src="_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="_static/js/core/cmdk.js?v=74c134ee"></script>
       <script defer="defer" src="_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="_static/js/core/global.js?v=4865e9a9"></script>
-      <script defer="defer" src="_static/js/widgets/integration-diagrams.js?v=a010399f"></script></body>
+      <script defer="defer" src="_static/js/core/global.js?v=ba5b22ad"></script>
+      <script defer="defer" src="_static/js/core/reference.js?v=d89c266b"></script>
+      <script defer="defer" src="_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

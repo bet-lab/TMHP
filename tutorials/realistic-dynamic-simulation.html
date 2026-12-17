@@ -12,8 +12,8 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=4ea1e3a9" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=b297bf1e" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=a4d635a4" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=8df3c1c4" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/realistic-dynamic-simulation.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Your first dynamic simulation runs analyze_dynamic with flat schedules — a clean sanity check, but real runs almost never look like that. This tutorial assembles a more representative 24-hour scena..." />
+<meta property="og:description" content="Run an air-source heat pump boiler (ASHPB) for one day. The tank starts at 55 °C and supplies 100 L of domestic hot water (DHW) in two draws. The compressor starts four times. Why does it sometimes..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Your first dynamic simulation runs analyze_dynamic with flat schedules — a clean sanity check, but real runs almost never look like that. This tutorial assembles a more representative 24-hour scena..." />
+<meta name="description" content="Run an air-source heat pump boiler (ASHPB) for one day. The tank starts at 55 °C and supplies 100 L of domestic hot water (DHW) in two draws. The compressor starts four times. Why does it sometimes..." />
 
-    <meta property="article:modified_time" content="2026-12-16T05:22:52+00:00" />
+    <meta property="article:modified_time" content="2026-12-17T17:10:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -44,7 +44,7 @@
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Start</a></li><li class="link"><a href="../concepts/index.html">Concepts</a></li><li class="link"><a href="../models/index.html">Models</a></li><li class="link"><a href="index.html">Tutorials</a></li><li class="link"><a href="../integrations/index.html">Integrations</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../validation/index.html">Validation</a></li></ul></nav>
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/quickstart.html">Start</a></li><li class="link"><a href="../concepts/index.html">Concepts</a></li><li class="link"><a href="../models/index.html">Models</a></li><li class="link"><a href="index.html">Tutorials</a></li><li class="link"><a href="../integrations/index.html">Integrations</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../validation/index.html">Validation</a></li></ul></nav>
       <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
   <input type="text" name="q" placeholder="Search" />
   <kbd>/</kbd>
@@ -150,7 +150,7 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#what-a-real-day-looks-like">What a real day looks like</a></li>
+<li><a class="reference internal" href="#follow-the-tank-through-the-day">Follow the tank through the day</a></li>
 <li><a class="reference internal" href="#the-schedule-arrays">The schedule arrays</a></li>
 <li><a class="reference internal" href="#running-and-saving">Running and saving</a></li>
 <li><a class="reference internal" href="#inspecting-the-run">Inspecting the run</a></li>
@@ -191,30 +191,67 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="realistic-dynamic-simulation">
 <h1>Realistic dynamic simulation<a class="headerlink" href="#realistic-dynamic-simulation" title="Link to this heading">¶</a></h1>
-<p><a class="reference internal" href="../getting-started/first-dynamic-simulation.html"><span class="doc">Your first dynamic simulation</span></a> runs
-<code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> with flat schedules — a clean sanity check, but
-real runs almost never look like that.</p>
-<p>This tutorial assembles a more representative 24-hour scenario:</p>
-<ul class="simple">
-<li><p>a domestic-hot-water draw profile with morning and evening peaks;</p></li>
-<li><p>a sinusoidal outdoor-temperature schedule (overnight low,
-mid-afternoon high);</p></li>
-<li><p>and CSV output for downstream analysis.</p></li>
-</ul>
-<section id="what-a-real-day-looks-like">
-<h2>What a real day looks like<a class="headerlink" href="#what-a-real-day-looks-like" title="Link to this heading">¶</a></h2>
-<figure class="align-center" id="id1">
-<a class="reference internal image-reference" href="../_images/dynamic_24h_timeseries.svg"><img alt="24-hour dynamic simulation of the ASHPB. Three stacked panels — tank temperature with its upper/lower bounds, condenser heat rate and compressor electrical power, and instantaneous + running-mean system COP." src="../_images/dynamic_24h_timeseries.svg" style="width: 100%;" />
+<p>Run an air-source heat pump boiler (ASHPB) for one day. The tank
+starts at 55 °C and supplies 100 L of domestic hot water (DHW) in
+two draws. The compressor starts four times. Why does it sometimes
+reduce its output even though every draw is met?</p>
+<section id="follow-the-tank-through-the-day">
+<h2>Follow the tank through the day<a class="headerlink" href="#follow-the-tank-through-the-day" title="Link to this heading">¶</a></h2>
+<link rel="stylesheet" href="../_static/css/day-explorer.css">
+<div id="day-explorer" class="tmhp-day" role="region" aria-label="24-hour simulation" hidden>
+  <div class="day-controls">
+    <label for="day-profile">Draw profile</label>
+    <select id="day-profile">
+      <option value="tutorial">100 L · 07:00 and 19:00</option>
+      <option value="heavy">High demand · 1,293 L</option>
+    </select>
+    <button type="button" id="day-jump">Next start</button>
+  </div>
+  <div class="day-note" id="day-settings"></div>
+  <div class="day-row day-scrubber">
+    <label for="day-minute">Minute <strong id="day-time"></strong></label>
+    <div>
+      <input id="day-minute" type="range" min="0" max="1439" step="1" value="375" aria-describedby="day-hint">
+      <div class="day-scale" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+    </div>
+  </div>
+  <div class="day-plot"></div>
+  <div class="day-current">
+    <strong id="day-limit"></strong>
+    <span id="day-cumulative"></span>
+    <span id="day-demand"></span>
+  </div>
+  <div class="day-totals">
+    <strong>24 h totals</strong>
+    <span id="day-energy"></span>
+    <span id="day-diagnostics"></span>
+  </div>
+  <div class="day-note" id="day-hint">Drag across the plots or use the slider’s arrow keys. Tank readings are at the end of each minute. COP dots mark running cycles and the line shows the cumulative ratio.</div>
+</div>
+<div id="day-error" role="status" hidden></div>
+<script src="../_static/js/widgets/day-explorer.js" defer></script>
+<figure class="day-static align-center" id="id1">
+<a class="reference internal image-reference" href="../_images/dynamic_24h_timeseries.svg"><img alt="Two draw peaks at 07:00 and 19:00, four bursts of heating between 53 and 58 °C, and cumulative system COP ending at 2.38." src="../_images/dynamic_24h_timeseries.svg" style="width: 100%;" />
 </a>
 <figcaption>
-<p><span class="caption-text">24-hour run of the ASHPB reference case with two DHW draws
-(07:00 and 20:00) and a sinusoidal outdoor temperature. The model is
-built with <code class="docutils literal notranslate"><span class="pre">ref=&quot;R32&quot;</span></code> and the defaults otherwise; the R32
-condensing-temperature limit stops the heat pump at 60 °C, so the
-tank runs between 55 and 60 °C. Generated by
-<code class="docutils literal notranslate"><span class="pre">scripts/visualization/dynamic_24h_timeseries.py</span></code>.</span><a class="headerlink" href="#id1" title="Link to this image">¶</a></p>
+<p><span class="caption-text">The R32 ASHPB uses its default controls, including frost and defrost.
+Dashed lines mark the effective thermostat bounds. Cumulative system
+COP divides heat delivered to the tank by total electricity since
+midnight.</span><a class="headerlink" href="#id1" title="Link to this image">¶</a></p>
 </figcaption>
 </figure>
+<p>At <strong>06:15</strong> the condensing temperature limit reduces the heat rate.
+The boiler still delivers 14.92 kW and the tank continues to warm.
+At <strong>07:00</strong> the morning draw peaks, but the tank can supply it with
+the compressor off. The first evening start is at <strong>18:11</strong>. The warmer
+outdoor air lets the boiler deliver similar heat with less electricity.</p>
+<p>The default thermostat requests 60–65 °C. For R32 the 65 °C condensing
+limit and the 7.01 K heat exchanger approach shift the effective tank
+band to <strong>53–58 °C</strong>. The constructor warns about this adjustment.
+See <a class="reference internal" href="../getting-started/first-dynamic-simulation.html#time-step-and-thermostat"><span class="std std-ref">Time step and the thermostat</span></a> for the controls.</p>
+<p>The code below reproduces the 100 L day. The <strong>High demand</strong> comparison
+uses peaks of 12 and 8 L/min at 07:00 and 20:00. It starts at 50 °C
+and the air ranges from 1 to 13 °C.</p>
 </section>
 <section id="the-schedule-arrays">
 <h2>The schedule arrays<a class="headerlink" href="#the-schedule-arrays" title="Link to this heading">¶</a></h2>
@@ -275,31 +312,31 @@ into pandas / Excel without re-running the simulation.</p>
 </span><span data-line="5"><span class="n">cop_sys_day</span> <span class="o">=</span> <span class="n">Q_cond_kWh</span> <span class="o">/</span> <span class="n">E_tot_kWh</span>
 </span><span data-line="6">
 </span><span data-line="7"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Total compressor energy  : </span><span class="si">{</span><span class="n">E_cmp_kWh</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2"> kWh&quot;</span><span class="p">)</span>
-</span><span data-line="8"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Total condenser duty     : </span><span class="si">{</span><span class="n">Q_cond_kWh</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2"> kWh&quot;</span><span class="p">)</span>
-</span><span data-line="9"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Daily COP_sys            : </span><span class="si">{</span><span class="n">cop_sys_day</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</span><span data-line="10"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Compressor run time      : </span><span class="si">{</span><span class="n">df</span><span class="p">[</span><span class="s1">&#39;runtime_fraction [-]&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">dt_s</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">3600</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2"> h, &quot;</span>
-</span><span data-line="11">      <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s1">&#39;hp_starts [-]&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span><span class="si">}</span><span class="s2"> starts&quot;</span><span class="p">)</span>
-</span><span data-line="12">
-</span><span data-line="13"><span class="c1"># When did the heat pump struggle?</span>
-</span><span data-line="14"><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
-</span><span data-line="15"><span class="nb">print</span><span class="p">(</span><span class="n">Counter</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">&quot;failure_reason&quot;</span><span class="p">]))</span>
+</span><span data-line="8"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Total electricity        : </span><span class="si">{</span><span class="n">E_tot_kWh</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2"> kWh&quot;</span><span class="p">)</span>
+</span><span data-line="9"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Heat delivered to tank   : </span><span class="si">{</span><span class="n">Q_cond_kWh</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2"> kWh&quot;</span><span class="p">)</span>
+</span><span data-line="10"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Daily COP_sys            : </span><span class="si">{</span><span class="n">cop_sys_day</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="11"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Compressor run time      : </span><span class="si">{</span><span class="n">df</span><span class="p">[</span><span class="s1">&#39;runtime_fraction [-]&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">dt_s</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">3600</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2"> h, &quot;</span>
+</span><span data-line="12">      <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s1">&#39;hp_starts [-]&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span><span class="si">}</span><span class="s2"> starts&quot;</span><span class="p">)</span>
+</span><span data-line="13">
+</span><span data-line="14"><span class="c1"># When did the heat pump struggle?</span>
+</span><span data-line="15"><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
+</span><span data-line="16"><span class="nb">print</span><span class="p">(</span><span class="n">Counter</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">&quot;failure_reason&quot;</span><span class="p">]))</span>
+</span><span data-line="17"><span class="n">limits</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s2">&quot;operating_limits&quot;</span><span class="p">]</span>
+</span><span data-line="18"><span class="nb">print</span><span class="p">(</span><span class="n">limits</span><span class="p">[</span><span class="s2">&quot;limited_steps [-]&quot;</span><span class="p">],</span> <span class="n">limits</span><span class="p">[</span><span class="s2">&quot;limited_bindings&quot;</span><span class="p">])</span>
+</span><span data-line="19"><span class="nb">print</span><span class="p">(</span><span class="n">limits</span><span class="p">[</span><span class="s2">&quot;Q_dhw_unmet [kWh]&quot;</span><span class="p">])</span>
 </span></pre></div>
 </div>
-<p>Heat and power columns are averages over each step (the running cycle
-times <code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code>), so summing them times <code class="docutils literal notranslate"><span class="pre">dt_s</span></code> gives
-energy, and the daily COP is the ratio of the sums; <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> on a
-row is the COP of the cycle while it ran. See
-<a class="reference internal" href="../getting-started/first-dynamic-simulation.html#time-step-and-thermostat"><span class="std std-ref">Time step and the thermostat</span></a> for how the compressor’s run time inside
-a step is found.</p>
-<p>The <code class="docutils literal notranslate"><span class="pre">Counter</span></code> gives a quick view of how many steps hit each
-diagnostic. <code class="docutils literal notranslate"><span class="pre">none</span></code> marks a step on which the heat pump ran or was not
-called; any other value marks a step on which it was called but its
-cycle could not be solved, so the row carries no heat or power. With the
-default R32 machine every step of this run is <code class="docutils literal notranslate"><span class="pre">none</span></code>. A machine pushed
-outside what its cycle can reach — a tank set point that would need
-condensing above the refrigerant’s critical point, for instance — shows
-its failed steps here. See <a class="reference internal" href="../concepts/failure-reason-semantics.html"><span class="doc">failure_reason semantics</span></a>
-for what each value means.</p>
+<p>The 100 L day delivers <strong>3.65 kWh</strong> to the tank and uses <strong>1.53 kWh</strong>
+of electricity for a <strong>system COP of 2.38</strong>. Each heat and power value
+already includes the fraction of the minute the compressor ran. Multiply
+the sum by the step duration once. A row’s <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> is defined
+only while the compressor runs. The cumulative ratio stays constant
+while the unit is off and is undefined before the first start.</p>
+<p>All 1,440 rows report <code class="docutils literal notranslate"><span class="pre">failure_reason=&quot;none&quot;</span></code>. During four minutes the
+compressor runs at reduced duty because it reaches its condensing
+temperature limit. The tank still meets the entire hot-water request,
+so unmet DHW heat is 0 kWh. Compare <a class="reference internal" href="../getting-started/first-dynamic-simulation.html#hot-water-service"><span class="std std-ref">Was the hot water delivered?</span></a> and
+<a class="reference internal" href="../concepts/failure-reason-semantics.html"><span class="doc">failure_reason semantics</span></a> for these two diagnostics.</p>
 </section>
 <section id="where-to-go-next">
 <h2>Where to go next<a class="headerlink" href="#where-to-go-next" title="Link to this heading">¶</a></h2>
@@ -315,7 +352,7 @@ passing the longer <code class="docutils literal notranslate"><span class="pre">
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 16, 2026
+  Last updated Dec 17, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -372,10 +409,11 @@ passing the longer <code class="docutils literal notranslate"><span class="pre">
       <script src="../_static/design-tabs.js?v=f930bc37"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=cac61aee"></script>
-      <script defer="defer" src="../_static/js/core/glossary.js?v=a0048c4a"></script>
-      <script defer="defer" src="../_static/js/core/cmdk.js?v=907986a4"></script>
+      <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../_static/js/core/cmdk.js?v=74c134ee"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=4865e9a9"></script>
-      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=a010399f"></script></body>
+      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=d89c266b"></script>
+      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

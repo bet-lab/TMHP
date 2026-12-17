@@ -12,8 +12,9 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=4ea1e3a9" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=b297bf1e" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=a4d635a4" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=8df3c1c4" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/validation-explorer.css?v=23d25974" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -28,12 +29,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/validation/index.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="A physics-based model is only useful if its first-principles answers land close to the real machines it is meant to describe. This page is that check. The harder question is whether it keeps landin..." />
+<meta property="og:description" content="Compare the shipped models with 757 catalogue operating points. The adopted units contribute 505 usable points. Another 244 come from two held catalogues with a different rating standard. Eight poi..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="A physics-based model is only useful if its first-principles answers land close to the real machines it is meant to describe. This page is that check. The harder question is whether it keeps landin..." />
+<meta name="description" content="Compare the shipped models with 757 catalogue operating points. The adopted units contribute 505 usable points. Another 244 come from two held catalogues with a different rating standard. Eight poi..." />
 
-    <meta property="article:modified_time" content="2026-12-16T05:22:52+00:00" />
+    <meta property="article:modified_time" content="2026-12-17T17:10:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -44,7 +45,7 @@
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Start</a></li><li class="link"><a href="../concepts/index.html">Concepts</a></li><li class="link"><a href="../models/index.html">Models</a></li><li class="link"><a href="../tutorials/index.html">Tutorials</a></li><li class="link"><a href="../integrations/index.html">Integrations</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="#">Validation</a></li></ul></nav>
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/quickstart.html">Start</a></li><li class="link"><a href="../concepts/index.html">Concepts</a></li><li class="link"><a href="../models/index.html">Models</a></li><li class="link"><a href="../tutorials/index.html">Tutorials</a></li><li class="link"><a href="../integrations/index.html">Integrations</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="#">Validation</a></li></ul></nav>
       <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
   <input type="text" name="q" placeholder="Search" />
   <kbd>/</kbd>
@@ -151,7 +152,6 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#parity">Parity</a></li>
-<li><a class="reference internal" href="#per-unit-results">Per-unit results</a></li>
 <li><a class="reference internal" href="#reading-the-residuals">Reading the residuals</a></li>
 <li><a class="reference internal" href="#capacity">Capacity</a></li>
 <li><a class="reference internal" href="#cooling-and-latent-load">Cooling and latent load</a></li>
@@ -192,37 +192,87 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="validation">
 <h1>Validation<a class="headerlink" href="#validation" title="Link to this heading">¶</a></h1>
-<p>A physics-based model is only useful if its first-principles answers land close
-to the real machines it is meant to describe. This page is that check.</p>
-<p>The harder question is whether it keeps landing close when the machine changes.
-A model tuned to one unit will match that unit; what tells you something is
-whether the same defaults, unchanged, follow a different refrigerant, a
-different size, and a different equipment architecture.</p>
-<div class="important admonition">
-<p class="admonition-title">How to read these numbers</p>
-<p><strong>Nothing here is fitted to anything here.</strong> Every unit is run with the
-library defaults exactly as shipped. The only per-unit inputs are values the
-manufacturer publishes about the machine itself — nameplate capacity,
-refrigerant, and, where the manufacturer publishes them at all, compressor
-displacement and rated air flow. Those have the same status as the
-nameplate: specification, not tuning. Where the evidence for a default came
-from is a separate page, <a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>.</p>
-<p><strong>Points the model could not evaluate are reported, not dropped.</strong> The
-counts below distinguish points attempted from points evaluated, and the
-interactive table shows each unevaluated point with its reason. A point at
-which the model runs but delivers more than 1 % less than the published
-duty (a capacity ceiling) is not scored either, with the reason
-<code class="docutils literal notranslate"><span class="pre">capacity_short</span></code>: its COP belongs to a different operating point. The
-same holds at the other end: a published duty below the smallest one the
-model runs continuously is the unit off (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span>
-<span class="pre">&quot;compressor_min_speed&quot;</span></code>), and is left out with that reason. No point of
-the present catalogues is in that case.</p>
-</div>
+<p>Compare the shipped models with 757 catalogue operating points.
+The adopted units contribute 505 usable points. Another 244 come
+from two held catalogues with a different rating standard. Eight
+points fall short of the published capacity and have no comparable COP.</p>
 <div class="toctree-wrapper compound">
 </div>
 <section id="parity">
 <h2>Parity<a class="headerlink" href="#parity" title="Link to this heading">¶</a></h2>
-<figure class="align-center" id="id1">
+<div id="per-unit-results">
+  <div id="validation-table-mount" class="tmhp-validation" role="region" aria-label="Validation explorer" hidden>
+    <div id="vt-family" role="radiogroup" aria-label="Heat pump type">
+      <label><input type="radio" name="vt-family" value="all" checked>All</label>
+      <label><input type="radio" name="vt-family" value="ASHP">Air-to-air</label>
+      <label><input type="radio" name="vt-family" value="ASHPB">Air-to-water</label>
+    </div>
+    <details class="vt-options">
+      <summary id="vt-unit-summary">Unit filters</summary>
+      <div class="vt-filters">
+        <label for="vt-manufacturer">Manufacturer<select id="vt-manufacturer"></select></label>
+        <label for="vt-refrigerant">Refrigerant<select id="vt-refrigerant"></select></label>
+        <label for="vt-capacity">Rated capacity<select id="vt-capacity"></select></label>
+        <button type="button" id="vt-clear">Clear unit filters</button>
+      </div>
+    </details>
+    <div class="vt-heading">
+      <label for="vt-unit">Catalogue / unit</label>
+      <select id="vt-unit" aria-describedby="vt-matches"></select>
+      <span id="vt-matches" role="status"></span>
+    </div>
+    <details class="vt-options">
+      <summary id="vt-summary">Point filters and search</summary>
+      <div class="vt-filters">
+        <label for="vt-status">Status<select id="vt-status"></select></label>
+        <label for="vt-mode">Mode<select id="vt-mode"></select></label>
+        <label for="vt-source">Source air<select id="vt-source"></select></label>
+        <label for="vt-search">Search<input type="search" id="vt-search" placeholder="Unit or condition"></label>
+      </div>
+      <button type="button" id="vt-reset">Reset point filters</button>
+    </details>
+    <div id="vt-count" role="status"></div>
+    <div class="vt-comparison">
+      <div id="vt-plots">
+        <svg id="vt-parity" role="img" aria-label="Predicted versus catalogue COP"></svg>
+      </div>
+      <div class="vt-inspection">
+        <div id="vt-guide">
+          <div class="vt-key">
+            <span class="vt-water">Air-to-water</span>
+            <span class="vt-air">Air-to-air</span>
+            <span class="vt-held">Held (unscored)</span>
+          </div>
+          <div class="vt-caption">The dashed line marks equal COP. Shading shows ±10% of catalogue COP. Select a point or table row to inspect it.</div>
+        </div>
+        <div id="vt-detail" aria-live="polite"></div>
+      </div>
+    </div>
+    <div id="vt-list">
+      <div class="vt-paging">
+        <label for="vt-sort">Sort by</label>
+        <select id="vt-sort"></select>
+        <button type="button" id="vt-order">Ascending</button>
+        <span id="vt-page"></span>
+      </div>
+      <table aria-label="Operating points">
+        <thead>
+          <tr>
+            <th scope="col">Unit</th><th scope="col">Air / sink<br>°C</th>
+            <th scope="col">COP<br>catalogue</th><th scope="col">COP<br>model</th>
+            <th scope="col">Error<br>%</th>
+          </tr>
+        </thead>
+        <tbody id="vt-results"></tbody>
+      </table>
+      <div class="vt-nav">
+        <button type="button" id="vt-prev">Previous</button>
+        <button type="button" id="vt-next">Next</button>
+      </div>
+    </div>
+  </div>
+  <div id="vt-error" role="status" hidden></div>
+</div><figure class="validation-static align-center" id="id1">
 <a class="reference internal image-reference" href="../_images/validation_parity.svg"><img alt="Predicted against published COP for every catalogue point, split into air-to-water and air-to-air panels, coloured by refrigerant and sized by nominal capacity, with ±10 % and ±20 % bands. Units on hold are hollow grey rings." src="../_images/validation_parity.svg" style="width: 100%;" />
 </a>
 <figcaption>
@@ -274,13 +324,23 @@ hollow grey rings and not scored.</span><a class="headerlink" href="#id1" title=
 </tbody>
 </table>
 </div>
-</section>
-<section id="per-unit-results">
-<h2>Per-unit results<a class="headerlink" href="#per-unit-results" title="Link to this heading">¶</a></h2>
-<div id="validation-table-mount"></div>
-<script src="../_static/js/plots/_plot-common.js"></script>
-<script src="../_static/js/widgets/validation-table.js"></script><p>Sort by any column, filter by unit, refrigerant or mode. The numbers come from
-<code class="docutils literal notranslate"><span class="pre">validation/results/</span></code>, which the parity harness writes.</p>
+<div class="important admonition">
+<p class="admonition-title">How to read these numbers</p>
+<p><strong>Nothing here is fitted to anything here.</strong> Every unit is run with the
+library defaults exactly as shipped. The only per-unit inputs are values the
+manufacturer publishes about the machine itself — nameplate capacity,
+refrigerant, and, where the manufacturer publishes them at all, compressor
+displacement and rated air flow. Those have the same status as the
+nameplate: specification, not tuning. Where the evidence for a default came
+from is a separate page, <a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>.</p>
+<p><strong>The explorer lists every attempted point.</strong> If the model delivers more
+than 1 % less than the published duty, its COP describes a different
+operating point. The comparison excludes that point and records
+<code class="docutils literal notranslate"><span class="pre">capacity_short</span></code>. Below the minimum continuous duty, the model switches
+the unit off and reports <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code>.
+These points are also excluded from scoring. None of the current
+catalogue points falls below that minimum.</p>
+</div>
 </section>
 <section id="reading-the-residuals">
 <h2>Reading the residuals<a class="headerlink" href="#reading-the-residuals" title="Link to this heading">¶</a></h2>
@@ -1608,7 +1668,7 @@ catalogues</em> (2025).</p></li>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 16, 2026
+  Last updated Dec 17, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -1665,10 +1725,13 @@ catalogues</em> (2025).</p></li>
       <script src="../_static/design-tabs.js?v=f930bc37"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=cac61aee"></script>
-      <script defer="defer" src="../_static/js/core/glossary.js?v=a0048c4a"></script>
-      <script defer="defer" src="../_static/js/core/cmdk.js?v=907986a4"></script>
+      <script defer="defer" src="../_static/js/lib/d3.v7.custom.min.js?v=7bf30acd"></script>
+      <script defer="defer" src="../_static/js/widgets/validation-table.js?v=b21722b8"></script>
+      <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../_static/js/core/cmdk.js?v=74c134ee"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=4865e9a9"></script>
-      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=a010399f"></script></body>
+      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=d89c266b"></script>
+      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

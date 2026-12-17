@@ -12,8 +12,8 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=4ea1e3a9" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=b297bf1e" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=a4d635a4" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=8df3c1c4" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/getting-started/quickstart.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="This page walks through a single steady-state evaluation of the AirSourceHeatPumpBoiler model — the cheapest call you can make against the library, and the fastest way to confirm your install works..." />
+<meta property="og:description" content="Trace R32 through an air-source heat pump boiler, then change the tank heat exchanger. Keep the outdoor air at 5 °C, the tank at 55 °C and the heating request at 8 kW. Install TMHP with uv and Pyth..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="This page walks through a single steady-state evaluation of the AirSourceHeatPumpBoiler model — the cheapest call you can make against the library, and the fastest way to confirm your install works..." />
+<meta name="description" content="Trace R32 through an air-source heat pump boiler, then change the tank heat exchanger. Keep the outdoor air at 5 °C, the tank at 55 °C and the heating request at 8 kW. Install TMHP with uv and Pyth..." />
 
-    <meta property="article:modified_time" content="2026-11-15T06:11:23+00:00" />
+    <meta property="article:modified_time" content="2026-12-17T17:10:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -44,7 +44,7 @@
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="index.html">Start</a></li><li class="link"><a href="../concepts/index.html">Concepts</a></li><li class="link"><a href="../models/index.html">Models</a></li><li class="link"><a href="../tutorials/index.html">Tutorials</a></li><li class="link"><a href="../integrations/index.html">Integrations</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../validation/index.html">Validation</a></li></ul></nav>
+      <nav class="sy-head-links"><ul><li class="link"><a href="#">Start</a></li><li class="link"><a href="../concepts/index.html">Concepts</a></li><li class="link"><a href="../models/index.html">Models</a></li><li class="link"><a href="../tutorials/index.html">Tutorials</a></li><li class="link"><a href="../integrations/index.html">Integrations</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../validation/index.html">Validation</a></li></ul></nav>
       <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
   <input type="text" name="q" placeholder="Search" />
   <kbd>/</kbd>
@@ -150,7 +150,13 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#a-single-steady-state-operating-point">A single steady-state operating point</a></li>
+<li><a class="reference internal" href="#run-the-example">Run the example</a></li>
+<li><a class="reference internal" href="#follow-the-seven-refrigerant-states">Follow the seven refrigerant states</a><ul>
+<li><a class="reference internal" href="#check-the-heat-delivered-to-the-tank">Check the heat delivered to the tank</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#change-the-tank-heat-exchanger">Change the tank heat exchanger</a></li>
+<li><a class="reference internal" href="#why-you-see-a-warning">Why you see a warning</a></li>
 <li><a class="reference internal" href="#swapping-the-refrigerant">Swapping the refrigerant</a></li>
 <li><a class="reference internal" href="#next-steps">Next steps</a></li>
 </ul>
@@ -189,53 +195,164 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="quick-start">
 <h1>Quick start<a class="headerlink" href="#quick-start" title="Link to this heading">¶</a></h1>
-<p>This page walks through a single steady-state evaluation of the
-<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> model — the cheapest call you can make
-against the library, and the fastest way to confirm your install
-works. Once this runs, move on to the time-stepping flow in
-<a class="reference internal" href="first-dynamic-simulation.html"><span class="doc">Your first dynamic simulation</span></a>.</p>
-<p>The example uses ASHPB because it is the validated reference case and
-its inputs are easy to inspect: tank temperature, outdoor air
-temperature, and condenser duty. The same refrigerant argument, COP
-fields, and diagnostic semantics carry over to the other cycle-resolved
-source/sink model families. The load inputs and heat-duty output names
-are model-specific: boilers use tank charge, while ASHP/GSHP use the
-indoor-unit load <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code>.</p>
-<section id="a-single-steady-state-operating-point">
-<h2>A single steady-state operating point<a class="headerlink" href="#a-single-steady-state-operating-point" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> evaluates the refrigerant cycle at one fixed
-operating point — tank water at 55 °C, outdoor air at 5 °C, target
-condenser duty 8 kW — without solving the tank energy balance.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
-</span><span data-line="2">
-</span><span data-line="3"><span class="n">ashpb</span> <span class="o">=</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R32&quot;</span><span class="p">)</span>
-</span><span data-line="4"><span class="n">result</span> <span class="o">=</span> <span class="n">ashpb</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span>
-</span><span data-line="5">    <span class="n">T_tank_w</span><span class="o">=</span><span class="mf">55.0</span><span class="p">,</span>
-</span><span data-line="6">    <span class="n">T0</span><span class="o">=</span><span class="mf">5.0</span><span class="p">,</span>
-</span><span data-line="7">    <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mf">8_000.0</span><span class="p">,</span>
-</span><span data-line="8"><span class="p">)</span>
-</span><span data-line="9">
-</span><span data-line="10"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;COP (refrigerant) : </span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="s1">&#39;cop_ref [-]&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</span><span data-line="11"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;COP (system)      : </span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="s1">&#39;cop_sys [-]&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</span><span data-line="12"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Heating capacity  : </span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="s1">&#39;Q_ref_tank [W]&#39;</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e3</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> kW&quot;</span><span class="p">)</span>
-</span><span data-line="13"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Compressor power  : </span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="s1">&#39;E_cmp [W]&#39;</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e3</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> kW&quot;</span><span class="p">)</span>
-</span><span data-line="14"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Evap. sat. temp.  : </span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="s1">&#39;T_ref_evap_sat [°C]&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> °C&quot;</span><span class="p">)</span>
-</span><span data-line="15"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Cond. sat. temp.  : </span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="s1">&#39;T_ref_cond_sat_v [°C]&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> °C&quot;</span><span class="p">)</span>
+<p>Trace R32 through an air-source heat pump boiler, then change the tank
+heat exchanger. Keep the outdoor air at 5 °C, the tank at 55 °C and
+the heating request at 8 kW.</p>
+<div class="setup-command docutils container">
+<p><strong>Install TMHP</strong> with <a class="reference internal" href="installation.html"><span class="doc">uv and Python 3.11–3.14</span></a>.
+Skip this step if you already have the repository and its dependencies.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">git<span class="w"> </span>clone<span class="w"> </span>https://github.com/bet-lab/TMHP.git
+</span><span data-line="2"><span class="nb">cd</span><span class="w"> </span>TMHP
+</span><span data-line="3">uv<span class="w"> </span>sync<span class="w"> </span>--locked
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> returns a flat <code class="docutils literal notranslate"><span class="pre">dict</span></code> whose keys carry their
-units in brackets (for example <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span></code>). Pass
-<code class="docutils literal notranslate"><span class="pre">return_dict=False</span></code> to get a single-row <code class="docutils literal notranslate"><span class="pre">pandas.DataFrame</span></code> with
-the same columns instead.</p>
+</div>
+<section id="run-the-example">
+<span id="a-single-steady-state-operating-point"></span><h2>Run the example<a class="headerlink" href="#run-the-example" title="Link to this heading">¶</a></h2>
+<p>Save this as <code class="docutils literal notranslate"><span class="pre">first.py</span></code> in the TMHP directory and run <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">first.py</span></code>.
+Temperatures are in °C and heat rates in watts.
+The <a class="reference internal" href="#first-cycle-warning"><span class="std std-ref">R32 thermostat warning</span></a> is expected.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">model</span> <span class="o">=</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span>
+</span><span data-line="4">    <span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R32&quot;</span>
+</span><span data-line="5"><span class="p">)</span>
+</span><span data-line="6"><span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span>
+</span><span data-line="7">    <span class="n">T0</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">T_tank_w</span><span class="o">=</span><span class="mi">55</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8_000</span>
+</span><span data-line="8"><span class="p">)</span>
+</span><span data-line="9"><span class="n">suction</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;T_ref_cmp_in [°C]&quot;</span><span class="p">]</span>
+</span><span data-line="10"><span class="n">discharge</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;T_ref_cmp_out [°C]&quot;</span><span class="p">]</span>
+</span><span data-line="11"><span class="n">cop</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;cop_sys [-]&quot;</span><span class="p">]</span>
+</span><span data-line="12"><span class="n">heat</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;Q_ref_tank [W]&quot;</span><span class="p">]</span> <span class="o">/</span> <span class="mi">1_000</span>
+</span><span data-line="13"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Suction </span><span class="si">{</span><span class="n">suction</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> °C&quot;</span><span class="p">)</span>
+</span><span data-line="14"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Discharge </span><span class="si">{</span><span class="n">discharge</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> °C&quot;</span><span class="p">)</span>
+</span><span data-line="15"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;System COP </span><span class="si">{</span><span class="n">cop</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="16"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Heat to tank </span><span class="si">{</span><span class="n">heat</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> kW&quot;</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p><strong>Expected output</strong></p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">Suction 4.50 °C
+</span><span data-line="2">Discharge 125.24 °C
+</span><span data-line="3">System COP 2.41
+</span><span data-line="4">Heat to tank 8.00 kW
+</span></pre></div>
+</div>
+<p>R32 leaves the compressor hot enough to heat the tank. The compressor
+and outdoor fan draw <strong>3.32 kW</strong> together (<code class="docutils literal notranslate"><span class="pre">result[&quot;E_tot</span> <span class="pre">[W]&quot;]</span></code> in watts).
+System COP is the heat delivered to the tank divided by that electrical
+input. Both rates include the effects of frost and defrost by default.
+For compressor power alone, read <code class="docutils literal notranslate"><span class="pre">result[&quot;E_cmp</span> <span class="pre">[W]&quot;]</span></code>.
+The ratio of tank heat to compressor power is <code class="docutils literal notranslate"><span class="pre">result[&quot;cop_ref</span> <span class="pre">[-]&quot;]</span></code>.</p>
+</section>
+<section id="follow-the-seven-refrigerant-states">
+<span id="first-cycle-states"></span><h2>Follow the seven refrigerant states<a class="headerlink" href="#follow-the-seven-refrigerant-states" title="Link to this heading">¶</a></h2>
+<p>Read down the rows from compressor suction to discharge, through the
+condenser and expansion valve, then back through the evaporator.
+The columns give temperature <strong>T</strong> (°C), pressure <strong>P</strong> (MPa), specific
+enthalpy <strong>h</strong> (kJ/kg) and specific entropy <strong>s</strong> (kJ/(kg·K)).</p>
+<div class="cycle-state-output highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">Point          T     P      h     s
+</span><span data-line="2">Suction     4.50 0.838 519.86 2.167
+</span><span data-line="3">Discharge 125.24 3.884 610.21 2.231
+</span><span data-line="4">Cond. vap  59.42 3.884 498.16 1.920
+</span><span data-line="5">Cond. liq  59.42 3.884 320.42 1.385
+</span><span data-line="6">Valve in   55.50 3.884 309.60 1.353
+</span><span data-line="7">Valve out   0.94 0.838 309.60 1.400
+</span><span data-line="8">Evap. vap   0.94 0.838 515.47 2.151
+</span></pre></div>
+</div>
+<p>The condenser rows mark saturated vapour and saturated liquid. The last
+row marks saturated vapour in the evaporator. Across the expansion valve,
+pressure falls from <strong>3.884 to 0.838 MPa</strong> while enthalpy stays at
+<strong>309.60 kJ/kg</strong>. This is isenthalpic expansion.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Print all seven states from the same result</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Append this to <code class="docutils literal notranslate"><span class="pre">first.py</span></code>. The <a class="reference internal" href="../concepts/result-keys.html"><span class="doc">result keys</span></a>
+include units. Convert Pa to MPa and joules to kilojoules for display.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">points</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="2">    <span class="s2">&quot;Suction&quot;</span><span class="p">:</span> <span class="s2">&quot;cmp_in&quot;</span><span class="p">,</span>
+</span><span data-line="3">    <span class="s2">&quot;Discharge&quot;</span><span class="p">:</span> <span class="s2">&quot;cmp_out&quot;</span><span class="p">,</span>
+</span><span data-line="4">    <span class="s2">&quot;Cond. vap&quot;</span><span class="p">:</span> <span class="s2">&quot;cond_sat_v&quot;</span><span class="p">,</span>
+</span><span data-line="5">    <span class="s2">&quot;Cond. liq&quot;</span><span class="p">:</span> <span class="s2">&quot;cond_sat_l&quot;</span><span class="p">,</span>
+</span><span data-line="6">    <span class="s2">&quot;Valve in&quot;</span><span class="p">:</span> <span class="s2">&quot;exp_in&quot;</span><span class="p">,</span>
+</span><span data-line="7">    <span class="s2">&quot;Valve out&quot;</span><span class="p">:</span> <span class="s2">&quot;exp_out&quot;</span><span class="p">,</span>
+</span><span data-line="8">    <span class="s2">&quot;Evap. vap&quot;</span><span class="p">:</span> <span class="s2">&quot;evap_sat&quot;</span><span class="p">,</span>
+</span><span data-line="9"><span class="p">}</span>
+</span><span data-line="10"><span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Point          T     P      h     s&quot;</span><span class="p">)</span>
+</span><span data-line="11"><span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">points</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="12">    <span class="n">t</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;T_ref_</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> [°C]&quot;</span><span class="p">]</span>
+</span><span data-line="13">    <span class="n">p</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;P_ref_</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> [Pa]&quot;</span><span class="p">]</span>
+</span><span data-line="14">    <span class="n">h</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;h_ref_</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> [J/kg]&quot;</span><span class="p">]</span>
+</span><span data-line="15">    <span class="n">s</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="sa">f</span><span class="s2">&quot;s_ref_</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> [J/(kg·K)]&quot;</span><span class="p">]</span>
+</span><span data-line="16">    <span class="nb">print</span><span class="p">(</span>
+</span><span data-line="17">        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">label</span><span class="si">:</span><span class="s2">9</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">t</span><span class="si">:</span><span class="s2">6.2f</span><span class="si">}</span><span class="s2"> &quot;</span>
+</span><span data-line="18">        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">p</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e6</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">h</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e3</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> &quot;</span>
+</span><span data-line="19">        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">s</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e3</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span>
+</span><span data-line="20">    <span class="p">)</span>
+</span></pre></div>
+</div>
+</div>
+</details><section id="check-the-heat-delivered-to-the-tank">
+<h3>Check the heat delivered to the tank<a class="headerlink" href="#check-the-heat-delivered-to-the-tank" title="Link to this heading">¶</a></h3>
+<p>Multiply refrigerant mass flow by the enthalpy drop from compressor
+discharge to valve inlet. Append these lines to <code class="docutils literal notranslate"><span class="pre">first.py</span></code> to compare
+the result with the reported tank heat rate, using unrounded values.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">flow</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;m_dot_ref [kg/s]&quot;</span><span class="p">]</span>
+</span><span data-line="2"><span class="n">h2</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;h_ref_cmp_out [J/kg]&quot;</span><span class="p">]</span>
+</span><span data-line="3"><span class="n">h3</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;h_ref_exp_in [J/kg]&quot;</span><span class="p">]</span>
+</span><span data-line="4"><span class="n">tank</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;Q_ref_tank [W]&quot;</span><span class="p">]</span>
+</span><span data-line="5"><span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">flow</span> <span class="o">*</span> <span class="p">(</span><span class="n">h2</span> <span class="o">-</span> <span class="n">h3</span><span class="p">)),</span> <span class="s2">&quot;W&quot;</span><span class="p">)</span>
+</span><span data-line="6"><span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">tank</span><span class="p">),</span> <span class="s2">&quot;W&quot;</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>Both lines print <strong>8000 W</strong> here. The <a class="reference internal" href="../models/ashpb.html"><span class="doc">boiler</span></a> reports
+states for the heating cycle and scales the mass flow to the mean heat
+delivered over frosting and defrost.</p>
+</section>
+</section>
+<section id="change-the-tank-heat-exchanger">
+<span id="first-cycle-tuning"></span><h2>Change the tank heat exchanger<a class="headerlink" href="#change-the-tank-heat-exchanger" title="Link to this heading">¶</a></h2>
+<p>Lower the tank heat exchanger conductance from about 3,749 to 3,000 W/K.
+Append this to <code class="docutils literal notranslate"><span class="pre">first.py</span></code> to repeat the 8 kW request with just this change.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">smaller</span> <span class="o">=</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span>
+</span><span data-line="2">    <span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R32&quot;</span><span class="p">,</span> <span class="n">UA_tank_hx</span><span class="o">=</span><span class="mi">3_000</span>
+</span><span data-line="3"><span class="p">)</span>
+</span><span data-line="4"><span class="n">trial</span> <span class="o">=</span> <span class="n">smaller</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span>
+</span><span data-line="5">    <span class="n">T0</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">T_tank_w</span><span class="o">=</span><span class="mi">55</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8_000</span>
+</span><span data-line="6"><span class="p">)</span>
+</span><span data-line="7"><span class="n">temp</span> <span class="o">=</span> <span class="n">trial</span><span class="p">[</span><span class="s2">&quot;T_ref_cmp_out [°C]&quot;</span><span class="p">]</span>
+</span><span data-line="8"><span class="n">trial_cop</span> <span class="o">=</span> <span class="n">trial</span><span class="p">[</span><span class="s2">&quot;cop_sys [-]&quot;</span><span class="p">]</span>
+</span><span data-line="9"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Discharge </span><span class="si">{</span><span class="n">temp</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> °C&quot;</span><span class="p">)</span>
+</span><span data-line="10"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;System COP </span><span class="si">{</span><span class="n">trial_cop</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>At lower conductance the exchanger needs a larger temperature difference
+to deliver the same heat. Discharge temperature rises to <strong>126.37 °C</strong>
+and system COP falls to <strong>2.39</strong>.</p>
+</section>
+<section id="why-you-see-a-warning">
+<span id="first-cycle-warning"></span><h2>Why you see a warning<a class="headerlink" href="#why-you-see-a-warning" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code> appears when you create either R32 model.
+At rated duty the default heat exchanger needs a 7 K temperature
+difference. The compressor’s 65 °C condensing limit leaves about 58 °C
+for the tank. TMHP shifts the default thermostat range from 60–65 °C
+to about <strong>53–58 °C</strong>. With the smaller exchanger it shifts to <strong>52.1–57.1 °C</strong>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> holds the water at the specified 55 °C. At this point
+the compressor runs and meets the full request. When you try other
+conditions, check <code class="docutils literal notranslate"><span class="pre">result[&quot;failure_reason&quot;]</span></code> and
+<code class="docutils literal notranslate"><span class="pre">result[&quot;capacity_clamped&quot;]</span></code> before comparing efficiencies.
+See <a class="reference internal" href="../concepts/result-keys.html"><span class="doc">Result keys</span></a> for the units and meaning of each output.</p>
+<p>By default the result is a dictionary. Pass <code class="docutils literal notranslate"><span class="pre">return_dict=False</span></code> to
+<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> for a single-row <code class="docutils literal notranslate"><span class="pre">pandas.DataFrame</span></code> with the same keys
+as column names.</p>
 </section>
 <section id="swapping-the-refrigerant">
 <h2>Swapping the refrigerant<a class="headerlink" href="#swapping-the-refrigerant" title="Link to this heading">¶</a></h2>
-<p>The refrigerant is just a constructor argument; no recalibration is
-required. Any CoolProp pure or pseudo-pure refrigerant whose cycle stays
-subcritical works, and the compressor’s rated speed is re-solved for it at
-the model’s rating condition (<a class="reference internal" href="../models/reference-state.html"><span class="doc">Compressor reference state</span></a>). R744 and
+<p>Change the refrigerant in the constructor. TMHP recalculates the rated
+compressor speed for the new fluid. Any CoolProp pure or pseudo-pure refrigerant whose cycle stays
+subcritical works at a suitable <a class="reference internal" href="../models/reference-state.html"><span class="doc">rating condition</span></a>. R744 and
 user-defined <code class="docutils literal notranslate"><span class="pre">HEOS::</span></code> mixtures are not supported
-(<a class="reference internal" href="../concepts/refrigerant-and-coolprop.html"><span class="doc">Refrigerants and CoolProp</span></a>):</p>
+(<a class="reference internal" href="../concepts/refrigerant-and-coolprop.html"><span class="doc">Refrigerants and CoolProp</span></a>).</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R290&quot;</span><span class="p">)</span>     <span class="c1"># propane</span>
@@ -247,16 +364,18 @@ user-defined <code class="docutils literal notranslate"><span class="pre">HEOS::
 <section id="next-steps">
 <h2>Next steps<a class="headerlink" href="#next-steps" title="Link to this heading">¶</a></h2>
 <div class="next-steps docutils container">
-<p><a class="reference internal" href="first-dynamic-simulation.html"><span class="doc">Run a 24-hour dynamic simulation</span></a> — step <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> through outdoor and demand schedules over a full day.</p>
-<p><a class="reference internal" href="minimal-input.html"><span class="doc">See what each family needs from you</span></a> — capacity, refrigerant and source/sink type; every other default follows.</p>
-<p><a class="reference internal" href="../concepts/result-keys.html"><span class="doc">Look up a result key</span></a> — meaning, unit and sign of every key a result carries.</p>
-<p><a class="reference internal" href="../api/index.html"><span class="doc">Browse the full API</span></a> — every model class, subsystem, and helper module documented in one place.</p>
+<p><a class="reference internal" href="first-dynamic-simulation.html"><span class="doc">Run a 24-hour simulation</span></a> to follow the tank temperature through a day of hot-water use.</p>
+<p>Reuse the air-source boiler in the <a class="reference internal" href="../integrations/energyplus-python.html"><span class="doc">EnergyPlus plant plugin</span></a>
+for steady calls with an EnergyPlus tank. For FMI co-simulation,
+<a class="reference internal" href="../integrations/fmu.html"><span class="doc">export an FMU</span></a> that advances its own tank temperature.</p>
+<p><a class="reference internal" href="../models/index.html"><span class="doc">Choose a model</span></a> for a different source or demand and check its <a class="reference internal" href="minimal-input.html"><span class="doc">required inputs</span></a>.</p>
+<p><a class="reference internal" href="../api/index.html"><span class="doc">Browse the API</span></a> for class signatures, subsystems and helpers.</p>
 </div>
 </section>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Nov 15, 2026
+  Last updated Dec 17, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -313,10 +432,11 @@ user-defined <code class="docutils literal notranslate"><span class="pre">HEOS::
       <script src="../_static/design-tabs.js?v=f930bc37"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=cac61aee"></script>
-      <script defer="defer" src="../_static/js/core/glossary.js?v=a0048c4a"></script>
-      <script defer="defer" src="../_static/js/core/cmdk.js?v=907986a4"></script>
+      <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../_static/js/core/cmdk.js?v=74c134ee"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=4865e9a9"></script>
-      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=a010399f"></script></body>
+      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=d89c266b"></script>
+      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

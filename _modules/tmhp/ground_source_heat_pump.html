@@ -12,8 +12,8 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=4ea1e3a9" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=b297bf1e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=a4d635a4" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=8df3c1c4" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -34,7 +34,7 @@
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="../../getting-started/index.html">Start</a></li><li class="link"><a href="../../concepts/index.html">Concepts</a></li><li class="link"><a href="../../models/index.html">Models</a></li><li class="link"><a href="../../tutorials/index.html">Tutorials</a></li><li class="link"><a href="../../integrations/index.html">Integrations</a></li><li class="link"><a href="../../api/index.html">API</a></li><li class="link"><a href="../../validation/index.html">Validation</a></li></ul></nav>
+      <nav class="sy-head-links"><ul><li class="link"><a href="../../getting-started/quickstart.html">Start</a></li><li class="link"><a href="../../concepts/index.html">Concepts</a></li><li class="link"><a href="../../models/index.html">Models</a></li><li class="link"><a href="../../tutorials/index.html">Tutorials</a></li><li class="link"><a href="../../integrations/index.html">Integrations</a></li><li class="link"><a href="../../api/index.html">API</a></li><li class="link"><a href="../../validation/index.html">Validation</a></li></ul></nav>
       <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
   <input type="text" name="q" placeholder="Search" />
   <kbd>/</kbd>
@@ -2998,34 +2998,33 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="2807">    <span class="k">def</span><span class="w"> </span><span class="nf">operating_range</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">conditions</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">StandardCondition</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
 </span><span data-line="2808"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Solve standard rating conditions and tabulate whether the heat pump runs at each.</span>
 </span><span data-line="2809">
-</span><span data-line="2810"><span class="sd">        A check to call before a simulation; it is not made at construction</span>
-</span><span data-line="2811"><span class="sd">        because it solves the cycle at every condition. One row per</span>
-</span><span data-line="2812"><span class="sd">        condition: whether the compressor runs, delivers the request or a</span>
-</span><span data-line="2813"><span class="sd">        reduced duty, or cycles on and off, its ``failure_reason``,</span>
-</span><span data-line="2814"><span class="sd">        ``cop_sys [-]``, and the limit in words. No</span>
-</span><span data-line="2815"><span class="sd">        :class:`~tmhp.OperatingLimitWarning` is issued and the model is not</span>
-</span><span data-line="2816"><span class="sd">        changed.</span>
-</span><span data-line="2817">
-</span><span data-line="2818"><span class="sd">        The model has no argument for the brine entering it: a condition is</span>
-</span><span data-line="2819"><span class="sd">        solved on a shallow copy whose borefield-outlet fluid</span>
-</span><span data-line="2820"><span class="sd">        (``T_bhe_f_out``) is at the condition&#39;s brine temperature. With</span>
-</span><span data-line="2821"><span class="sd">        ground-flow control the source is solved from the borehole wall and</span>
-</span><span data-line="2822"><span class="sd">        no brine temperature can be imposed, so the call raises</span>
-</span><span data-line="2823"><span class="sd">        ``ValueError``.</span>
-</span><span data-line="2824">
-</span><span data-line="2825"><span class="sd">        Parameters</span>
-</span><span data-line="2826"><span class="sd">        ----------</span>
-</span><span data-line="2827"><span class="sd">        conditions : iterable of StandardCondition, optional</span>
-</span><span data-line="2828"><span class="sd">            Conditions to solve; :data:`tmhp.standard_conditions.BRINE_TO_AIR`</span>
-</span><span data-line="2829"><span class="sd">            (B0/20 and B25/27 at the nameplate duty) when omitted.</span>
-</span><span data-line="2830">
-</span><span data-line="2831"><span class="sd">        Returns</span>
-</span><span data-line="2832"><span class="sd">        -------</span>
-</span><span data-line="2833"><span class="sd">        pd.DataFrame</span>
-</span><span data-line="2834"><span class="sd">            Columns :data:`tmhp.standard_conditions.COLUMNS`; see</span>
-</span><span data-line="2835"><span class="sd">            :func:`tmhp.standard_conditions.operating_range`.</span>
-</span><span data-line="2836"><span class="sd">        &quot;&quot;&quot;</span>
-</span><span data-line="2837">        <span class="k">return</span> <span class="n">_operating_range</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;brine_to_air&quot;</span><span class="p">,</span> <span class="n">conditions</span><span class="p">)</span></div>
+</span><span data-line="2810"><span class="sd">        Call this before a simulation to solve the cycle at each condition.</span>
+</span><span data-line="2811"><span class="sd">        Each row shows whether the compressor runs and meets the request,</span>
+</span><span data-line="2812"><span class="sd">        delivers a reduced duty or stays off. It includes ``failure_reason``,</span>
+</span><span data-line="2813"><span class="sd">        ``cop_sys [-]`` and a description of the limit. No</span>
+</span><span data-line="2814"><span class="sd">        :class:`~tmhp.OperatingLimitWarning` is issued and the model is not</span>
+</span><span data-line="2815"><span class="sd">        changed.</span>
+</span><span data-line="2816">
+</span><span data-line="2817"><span class="sd">        The model has no argument for the brine entering it: a condition is</span>
+</span><span data-line="2818"><span class="sd">        solved on a shallow copy whose borefield-outlet fluid</span>
+</span><span data-line="2819"><span class="sd">        (``T_bhe_f_out``) is at the condition&#39;s brine temperature. With</span>
+</span><span data-line="2820"><span class="sd">        ground-flow control the source is solved from the borehole wall and</span>
+</span><span data-line="2821"><span class="sd">        no brine temperature can be imposed, so the call raises</span>
+</span><span data-line="2822"><span class="sd">        ``ValueError``.</span>
+</span><span data-line="2823">
+</span><span data-line="2824"><span class="sd">        Parameters</span>
+</span><span data-line="2825"><span class="sd">        ----------</span>
+</span><span data-line="2826"><span class="sd">        conditions : iterable of StandardCondition, optional</span>
+</span><span data-line="2827"><span class="sd">            Conditions to solve; :data:`tmhp.standard_conditions.BRINE_TO_AIR`</span>
+</span><span data-line="2828"><span class="sd">            (B0/20 and B25/27 at the nameplate duty) when omitted.</span>
+</span><span data-line="2829">
+</span><span data-line="2830"><span class="sd">        Returns</span>
+</span><span data-line="2831"><span class="sd">        -------</span>
+</span><span data-line="2832"><span class="sd">        pd.DataFrame</span>
+</span><span data-line="2833"><span class="sd">            Columns :data:`tmhp.standard_conditions.COLUMNS`; see</span>
+</span><span data-line="2834"><span class="sd">            :func:`tmhp.standard_conditions.operating_range`.</span>
+</span><span data-line="2835"><span class="sd">        &quot;&quot;&quot;</span>
+</span><span data-line="2836">        <span class="k">return</span> <span class="n">_operating_range</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;brine_to_air&quot;</span><span class="p">,</span> <span class="n">conditions</span><span class="p">)</span></div>
 </div>
 
 </span></pre></div>
@@ -3506,10 +3505,11 @@ mermaid.initialize(
 
 window.addEventListener("load", load);
 window.runMermaid = runMermaid;</script>
-      <script defer="defer" src="../../_static/js/core/glossary.js?v=a0048c4a"></script>
-      <script defer="defer" src="../../_static/js/core/cmdk.js?v=907986a4"></script>
+      <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../../_static/js/core/cmdk.js?v=74c134ee"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../../_static/js/core/global.js?v=4865e9a9"></script>
-      <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=a010399f"></script></body>
+      <script defer="defer" src="../../_static/js/core/global.js?v=ba5b22ad"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=d89c266b"></script>
+      <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

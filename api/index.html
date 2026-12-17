@@ -12,8 +12,8 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=4ea1e3a9" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=b297bf1e" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=a4d635a4" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=8df3c1c4" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/api/index.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Reference for the TMHP package’s support modules — the lower-level building blocks the system models compose internally. For the system-level models you instantiate directly (ASHPB, GSHPB, WSHPB, A..." />
+<meta property="og:description" content="Open a model’s class reference for constructor parameters, return types and simulation methods. To start with an example, choose a model. Hot water · Air (ASHPB) · Ground (GSHPB) · Water (WSHPB) Sp..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Reference for the TMHP package’s support modules — the lower-level building blocks the system models compose internally. For the system-level models you instantiate directly (ASHPB, GSHPB, WSHPB, A..." />
+<meta name="description" content="Open a model’s class reference for constructor parameters, return types and simulation methods. To start with an example, choose a model. Hot water · Air (ASHPB) · Ground (GSHPB) · Water (WSHPB) Sp..." />
 
-    <meta property="article:modified_time" content="2026-11-30T04:04:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-17T17:10:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -44,7 +44,7 @@
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Start</a></li><li class="link"><a href="../concepts/index.html">Concepts</a></li><li class="link"><a href="../models/index.html">Models</a></li><li class="link"><a href="../tutorials/index.html">Tutorials</a></li><li class="link"><a href="../integrations/index.html">Integrations</a></li><li class="link"><a href="#">API</a></li><li class="link"><a href="../validation/index.html">Validation</a></li></ul></nav>
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/quickstart.html">Start</a></li><li class="link"><a href="../concepts/index.html">Concepts</a></li><li class="link"><a href="../models/index.html">Models</a></li><li class="link"><a href="../tutorials/index.html">Tutorials</a></li><li class="link"><a href="../integrations/index.html">Integrations</a></li><li class="link"><a href="#">API</a></li><li class="link"><a href="../validation/index.html">Validation</a></li></ul></nav>
       <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
   <input type="text" name="q" placeholder="Search" />
   <kbd>/</kbd>
@@ -183,15 +183,19 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="api-reference">
 <h1>API Reference<a class="headerlink" href="#api-reference" title="Link to this heading">¶</a></h1>
-<p>Reference for the TMHP package’s support modules — the
-lower-level building blocks the system models compose internally.
-For the system-level models you instantiate directly (ASHPB, GSHPB,
-WSHPB, ASHP, GSHP), see <a class="reference internal" href="../models/index.html"><span class="doc">Models</span></a>.</p>
+<p>Open a model’s class reference for constructor parameters, return
+types and simulation methods. To start with an example,
+<a class="reference internal" href="../models/index.html"><span class="doc">choose a model</span></a>.</p>
+<div class="next-steps docutils container">
+<p><strong>Hot water</strong> · <a class="reference internal" href="../models/ashpb.html#ashpb-api"><span class="std std-ref">Air (ASHPB)</span></a> · <a class="reference internal" href="../models/gshpb.html#gshpb-api"><span class="std std-ref">Ground (GSHPB)</span></a> · <a class="reference internal" href="../models/wshpb.html#wshpb-api"><span class="std std-ref">Water (WSHPB)</span></a></p>
+<p><strong>Space conditioning</strong> · <a class="reference internal" href="../models/ashp.html#ashp-api"><span class="std std-ref">Air (ASHP)</span></a> · <a class="reference internal" href="../models/gshp.html#gshp-api"><span class="std std-ref">Ground (GSHP)</span></a></p>
+<p><strong>Outputs</strong> · <a class="reference internal" href="../concepts/result-keys.html"><span class="doc">Result keys</span></a> · <a class="reference internal" href="../concepts/failure-reason-semantics.html"><span class="doc">Failure reasons</span></a></p>
+</div>
 <section id="support-modules">
 <h2>Support modules<a class="headerlink" href="#support-modules" title="Link to this heading">¶</a></h2>
 <p>Lower-level building blocks used by the system models.</p>
 <div class="sd-container-fluid sd-sphinx-override sd-mb-4 docutils">
-<div class="sd-row sd-row-cols-2 sd-row-cols-xs-2 sd-row-cols-sm-2 sd-row-cols-md-2 sd-row-cols-lg-2 sd-g-3 sd-g-xs-3 sd-g-sm-3 sd-g-md-3 sd-g-lg-3 docutils">
+<div class="sd-row sd-row-cols-1 sd-row-cols-xs-1 sd-row-cols-sm-1 sd-row-cols-md-2 sd-row-cols-lg-2 sd-g-3 sd-g-xs-3 sd-g-sm-3 sd-g-md-3 sd-g-lg-3 docutils">
 <div class="sd-col sd-d-flex-row docutils">
 <div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
 <div class="sd-card-body docutils">
@@ -280,7 +284,7 @@ Utilities &amp; constants</div>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Nov 30, 2026
+  Last updated Dec 17, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -337,10 +341,11 @@ Utilities &amp; constants</div>
       <script src="../_static/design-tabs.js?v=f930bc37"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=cac61aee"></script>
-      <script defer="defer" src="../_static/js/core/glossary.js?v=a0048c4a"></script>
-      <script defer="defer" src="../_static/js/core/cmdk.js?v=907986a4"></script>
+      <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../_static/js/core/cmdk.js?v=74c134ee"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=4865e9a9"></script>
-      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=a010399f"></script></body>
+      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=d89c266b"></script>
+      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

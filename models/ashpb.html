@@ -12,8 +12,8 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=4ea1e3a9" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=b297bf1e" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=a4d635a4" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=8df3c1c4" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -28,13 +28,13 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/models/ashpb.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="The ASHPB family pairs the shared refrigerant cycle with an outdoor-coil source side and a DHW tank sink side. This is the validated reference example used by the Getting Started flow. Overview: so..." />
+<meta property="og:description" content="Use an air-source boiler to heat a domestic hot-water tank. This is the model used in the quick start. Overview Base usage Physics API reference Result keys Overview: solves the closed refrigerant ..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_images/system_schematic.png" />
 <meta property="og:image:alt" content="Reference ASHPB instantiation with outdoor unit,
 refrigerant loop, hot-water tank, and mixing valve." />
-<meta name="description" content="The ASHPB family pairs the shared refrigerant cycle with an outdoor-coil source side and a DHW tank sink side. This is the validated reference example used by the Getting Started flow. Overview: so..." />
+<meta name="description" content="Use an air-source boiler to heat a domestic hot-water tank. This is the model used in the quick start. Overview Base usage Physics API reference Result keys Overview: solves the closed refrigerant ..." />
 
-    <meta property="article:modified_time" content="2026-12-16T05:22:52+00:00" />
+    <meta property="article:modified_time" content="2026-12-17T17:10:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -45,7 +45,7 @@ refrigerant loop, hot-water tank, and mixing valve." />
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Start</a></li><li class="link"><a href="../concepts/index.html">Concepts</a></li><li class="link"><a href="index.html">Models</a></li><li class="link"><a href="../tutorials/index.html">Tutorials</a></li><li class="link"><a href="../integrations/index.html">Integrations</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../validation/index.html">Validation</a></li></ul></nav>
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/quickstart.html">Start</a></li><li class="link"><a href="../concepts/index.html">Concepts</a></li><li class="link"><a href="index.html">Models</a></li><li class="link"><a href="../tutorials/index.html">Tutorials</a></li><li class="link"><a href="../integrations/index.html">Integrations</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../validation/index.html">Validation</a></li></ul></nav>
       <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
   <input type="text" name="q" placeholder="Search" />
   <kbd>/</kbd>
@@ -289,9 +289,15 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="air-source-heat-pump-boiler-ashpb">
 <h1>Air-source heat pump boiler (ASHPB)<a class="headerlink" href="#air-source-heat-pump-boiler-ashpb" title="Link to this heading">¶</a></h1>
-<p>The <code class="docutils literal notranslate"><span class="pre">ASHPB</span></code> family pairs the shared refrigerant cycle with an
-outdoor-coil source side and a DHW tank sink side. This is the
-validated reference example used by the Getting Started flow.</p>
+<p>Use an air-source boiler to heat a domestic hot-water tank. This is the
+model used in the <a class="reference internal" href="../getting-started/quickstart.html"><span class="doc">quick start</span></a>.</p>
+<div class="model-navigation docutils container">
+<p><a class="reference internal" href="#overview">Overview</a>
+<a class="reference internal" href="#base-usage">Base usage</a>
+<a class="reference internal" href="#source-side-mechanics">Physics</a>
+<a class="reference internal" href="#api-reference">API reference</a>
+<a class="reference internal" href="../concepts/result-keys.html"><span class="doc">Result keys</span></a></p>
+</div>
 <section id="overview">
 <h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">¶</a></h2>
 <p><span class="glossary" data-term="ashpb">ASHPB</span> solves the closed refrigerant cycle every step against an
@@ -330,13 +336,19 @@ source and demand-side families.</span><a class="headerlink" href="#id2" title="
 </span><span data-line="9">    <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8_000</span><span class="p">,</span> <span class="c1"># target condenser duty [W]</span>
 </span><span data-line="10"><span class="p">)</span>
 </span><span data-line="11">
-</span><span data-line="12"><span class="c1"># Time-stepping dynamic run — see Getting Started for full schedule</span>
-</span><span data-line="13"><span class="c1"># construction.</span>
-</span><span data-line="14"><span class="c1"># df = ashpb.analyze_dynamic(...)</span>
+</span><span data-line="12"><span class="n">t1</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;T_ref_cmp_in [°C]&quot;</span><span class="p">]</span>
+</span><span data-line="13"><span class="n">t2</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;T_ref_cmp_out [°C]&quot;</span><span class="p">]</span>
+</span><span data-line="14"><span class="n">cop</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;cop_sys [-]&quot;</span><span class="p">]</span>
+</span><span data-line="15"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;1 Suction </span><span class="si">{</span><span class="n">t1</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> °C&quot;</span><span class="p">)</span>
+</span><span data-line="16"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;2 Discharge </span><span class="si">{</span><span class="n">t2</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> °C&quot;</span><span class="p">)</span>
+</span><span data-line="17"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;System COP </span><span class="si">{</span><span class="n">cop</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 </span></pre></div>
 </div>
+<p>The quick start shows how to print <a class="reference internal" href="../getting-started/quickstart.html#first-cycle-states"><span class="std std-ref">all seven refrigerant states</span></a> from the same result.</p>
+<p>The <a class="reference internal" href="../getting-started/quickstart.html#first-cycle-warning"><span class="std std-ref">R32 thermostat warning</span></a> is expected.
+To simulate a changing demand, follow the <a class="reference internal" href="../getting-started/first-dynamic-simulation.html"><span class="doc">24-hour example</span></a>.</p>
 <p>In a dynamic run the compressor cycles between <code class="docutils literal notranslate"><span class="pre">T_tank_w_lower_bound</span></code>
-and <code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound</span></code> (60 / 65 °C). The thermostat is followed
+and <code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound</span></code> (requested defaults of 60 / 65 °C). The thermostat is followed
 inside each step, so a step reports the fraction of it the compressor ran
 (<code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code>), its starts (<code class="docutils literal notranslate"><span class="pre">hp_starts</span> <span class="pre">[-]</span></code>) and heat and
 power averaged over the step; <code class="docutils literal notranslate"><span class="pre">min_on_time_s</span></code> / <code class="docutils literal notranslate"><span class="pre">min_off_time_s</span></code>
@@ -345,25 +357,24 @@ power averaged over the step; <code class="docutils literal notranslate"><span c
 <p>The upper set point has to lie inside the compressor envelope of the
 refrigerant: the cycle condenses at the tank temperature plus the condenser
 approach, and the envelope ends at <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> (R134a 80 °C, R290 75 °C;
-R410A, R32 and R407C 65 °C, which reach about 60 °C in the tank; see
-<a class="reference internal" href="../developer/reference-operating-limits.html"><span class="doc">Reference points and operating limits</span></a>). A band above that is capped at
-construction with a <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code> – the default 60–65 °C becomes
-55–60 °C with R32 or R410A – and the thermostat stops the heat pump at the
-cap. <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> against a hotter tank returns a reduced duty
+R410A, R32 and R407C 65 °C, see <a class="reference internal" href="../developer/reference-operating-limits.html"><span class="doc">Reference points and operating limits</span></a>).
+With the default <code class="docutils literal notranslate"><span class="pre">condensing_limit_control=&quot;stop&quot;</span></code>, the constructor lowers
+a band above the limit and issues a <code class="docutils literal notranslate"><span class="pre">tmhp.OperatingLimitWarning</span></code>.
+For R32 and R410A, the requested 60–65 °C becomes approximately 53–58 °C.
+<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> against a hotter tank returns a reduced duty
 (<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;condensing_temperature&quot;</span></code>) or the off state with
 <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_temp_above_max&quot;</span></code>.</p>
-<p>That cap is the <em>envelope stop</em> (<code class="docutils literal notranslate"><span class="pre">T_cond_max</span> <span class="pre">−</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code> at
-the condensing-limit pressure), and the in-step thermostat stops the
+<p>The <em>envelope stop</em> is the saturation temperature at the condensing-limit
+pressure (the bubble point for a blend) less <code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code>.
+The in-step thermostat stops the
 compressor there whatever <code class="docutils literal notranslate"><span class="pre">min_on_time_s</span></code> says, as in <a class="reference internal" href="gshpb.html"><span class="doc">Ground-source heat pump boiler (GSHPB)</span></a> and
 <a class="reference internal" href="wshpb.html"><span class="doc">Water-source heat pump boiler (WSHPB)</span></a>: a protection stop outranks the minimum run time. The step is a
 normal one (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code>) with <code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span> <span class="pre">==</span>
 <span class="pre">&quot;condensing_limit&quot;</span></code>; <code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span></code> is on every dynamic row and <code class="docutils literal notranslate"><span class="pre">None</span></code>
-elsewhere. Before, a minimum run time carried the tank past the stop by an
-amount that depended on the step, and the run ended in a
-<code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code> step: R32 with <code class="docutils literal notranslate"><span class="pre">min_on_time_s=1800</span></code> peaked at
-62.6 °C with 60 s steps and at 65.1 °C with 600 s steps (1.51 against
-1.95 kWh of heat in 2 h); it now stops at 60.0 °C with both (1.055 kWh).
-Runs without a minimum run time are unchanged. <code class="docutils literal notranslate"><span class="pre">ASHPB_PV_ESS</span></code>,
+elsewhere. With R32 and <code class="docutils literal notranslate"><span class="pre">min_on_time_s=1800</span></code>, the tank stops heating
+near 57.99 °C with both 60 s and 600 s steps in the
+<a class="reference internal" href="../getting-started/first-dynamic-simulation.html"><span class="doc">two-hour example</span></a>.
+<code class="docutils literal notranslate"><span class="pre">ASHPB_PV_ESS</span></code>,
 <code class="docutils literal notranslate"><span class="pre">ASHPB_STC_preheat</span></code> and <code class="docutils literal notranslate"><span class="pre">ASHPB_STC_tank</span></code> inherit the step and behave the
 same (a collector may still heat the tank beyond the stop, up to its own
 storage limit).</p>
@@ -1524,7 +1535,7 @@ run on the same model reproduces it.</p>
 </section>
 </section>
 <section id="module-tmhp.air_source_heat_pump_boiler">
-<span id="api-reference"></span><h2>API reference<a class="headerlink" href="#module-tmhp.air_source_heat_pump_boiler" title="Link to this heading">¶</a></h2>
+<span id="api-reference"></span><span id="ashpb-api"></span><h2>API reference<a class="headerlink" href="#module-tmhp.air_source_heat_pump_boiler" title="Link to this heading">¶</a></h2>
 <p>Integrated System Model: Air Source Heat Pump Boiler (ASHPB).</p>
 <p>This system class orchestrates the dynamic interaction between distinct thermodynamic
 sub-components to simulate the overall heating performance. While implemented as an
@@ -2400,11 +2411,10 @@ limit and what they left unserved. The totals are in
 <dt class="sig sig-object py" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.operating_range">
 <span class="sig-name descname"><span class="pre">operating_range</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">conditions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">sink_offset_K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/air_source_heat_pump_boiler.html#AirSourceHeatPumpBoiler.operating_range"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.operating_range" title="Link to this definition">¶</a></dt>
 <dd><p>Solve standard rating conditions and tabulate whether the heat pump runs at each.</p>
-<p>A check to call before a simulation; it is not made at construction
-because it solves the cycle at every condition. One row per
-condition: whether the compressor runs, delivers the request or a
-reduced duty, or cycles on and off, its <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>,
-<code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code>, and the limit in words. No
+<p>Call this before a simulation to solve the cycle at each condition.
+Each row shows whether the compressor runs and meets the request,
+delivers a reduced duty or stays off. It includes <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>,
+<code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> and a description of the limit. No
 <code class="xref py py-class docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code> is issued and the model is not
 changed.</p>
 <dl class="field-list simple">
@@ -2604,7 +2614,7 @@ parity plot, per-unit results and the held catalogues.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 16, 2026
+  Last updated Dec 17, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -2663,10 +2673,11 @@ parity plot, per-unit results and the held catalogues.</p>
       <script src="../_static/shibuya.js?v=cac61aee"></script>
       <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
       <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
-      <script defer="defer" src="../_static/js/core/glossary.js?v=a0048c4a"></script>
-      <script defer="defer" src="../_static/js/core/cmdk.js?v=907986a4"></script>
+      <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../_static/js/core/cmdk.js?v=74c134ee"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=4865e9a9"></script>
-      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=a010399f"></script></body>
+      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=d89c266b"></script>
+      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

@@ -91,6 +91,20 @@ def figure_zoom(page: Page) -> None:
         expect(scale).to_have_text(f"{factor}×")
     expect(zoom_in).to_be_disabled()
     expect(zoom_out).to_be_enabled()
+    size = page.viewport_size
+    if size and size["width"] < size["height"]:
+        # The browser can clamp scrollLeft before the resize handler sees the old position.
+        viewport.evaluate("el => el.scrollLeft = el.scrollWidth")
+        settle = "() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))"
+        page.evaluate(settle)
+        try:
+            page.set_viewport_size({"width": size["height"], "height": size["width"]})
+            page.evaluate(settle)
+            remaining = viewport.evaluate("el => el.scrollWidth - el.clientWidth - el.scrollLeft")
+            assert abs(remaining) <= 1, remaining
+        finally:
+            page.set_viewport_size(size)
+            page.evaluate(settle)
     viewport.evaluate("el => el.scrollTo(100, 100)")
     dialog.get_by_role("button", name="Fit").click()
     expect(scale).to_have_text("1×")

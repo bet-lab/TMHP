@@ -52,7 +52,23 @@
     document.body.appendChild(dialog);
 
     let zoom = 1;
-    let previous;
+    let centerX = 0.5, centerY = 0.5;
+    let layout;
+
+    /** Keep the user's focal point even when rotation temporarily clamps a scroll offset. */
+    function rememberPan() {
+      if (!layout) return;
+      const { clientWidth, clientHeight, scrollLeft, scrollTop, scrollWidth, scrollHeight } = viewport;
+      // Layout may have changed before ResizeObserver runs. Ignore those scroll events
+      // and the ones caused by our own clamped scrollTo below.
+      if (clientWidth !== layout.width || clientHeight !== layout.height) return;
+      if (scrollLeft !== layout.left) centerX = (scrollLeft + clientWidth / 2) / scrollWidth;
+      if (scrollTop !== layout.top) centerY = (scrollTop + clientHeight / 2) / scrollHeight;
+      layout.left = scrollLeft;
+      layout.top = scrollTop;
+    }
+    viewport.addEventListener("scroll", rememberPan);
+
     /** Scale from the full, scrollbar-free viewport and keep the same point in view. */
     function resize() {
       const source = image.naturalWidth ? image : target;
@@ -61,21 +77,19 @@
       if (!width || !height) return;
       const fit = Math.min(width / source.naturalWidth, height / source.naturalHeight);
 
-      // On a centered axis without overflow the visible center is always halfway.
-      const x = previous ? (viewport.scrollLeft + previous.clientWidth / 2) / previous.scrollWidth : 0.5;
-      const y = previous ? (viewport.scrollTop + previous.clientHeight / 2) / previous.scrollHeight : 0.5;
       target.style.width = source.naturalWidth * fit * zoom + "px";
       target.style.height = source.naturalHeight * fit * zoom + "px";
 
       // Read after layout so classic scrollbars count against the visible area.
       const { clientWidth, clientHeight, scrollWidth, scrollHeight } = viewport;
-      previous = { clientWidth, clientHeight, scrollWidth, scrollHeight };
-      if (zoom === 1) viewport.scrollTo(0, 0);
-      else viewport.scrollTo(x * scrollWidth - clientWidth / 2, y * scrollHeight - clientHeight / 2);
+      viewport.scrollTo(centerX * scrollWidth - clientWidth / 2, centerY * scrollHeight - clientHeight / 2);
+      layout = { width: clientWidth, height: clientHeight, left: viewport.scrollLeft, top: viewport.scrollTop };
     }
 
     /** Apply a half-step between 1× and 4×, announcing only user-driven changes. */
     function setZoom(value) {
+      rememberPan();
+      if (value === 1) centerX = centerY = 0.5;
       zoom = value;
       scale.value = zoom + "×";
       zoomIn.disabled = zoom >= 4;

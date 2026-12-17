@@ -103,9 +103,9 @@ Host and path matrix
      - L1, L2
      - Verified with EnergyPlus 24.2.0, 25.2.0 and 26.2.0 (design-day
        smoke run): L1 passes, and the three releases give the same
-       design-day energy and peak power. L2 passes: native TMHP repeats the first 40 solves
-       the embedded interpreter ran (``[replay]`` lines of the plugin log)
-       within the comparator's tolerance.
+       design-day energy and peak power. L2 passes: native TMHP repeats
+       the first 40 solves the embedded interpreter ran (``[replay]`` lines
+       of the plugin log) within the comparator's tolerance.
    * - EnergyPlus FMU import
      - FMU import (``ExternalInterface``)
      - L0

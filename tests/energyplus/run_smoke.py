@@ -16,6 +16,8 @@ from tempfile import TemporaryDirectory
 
 from tests.energyplus.replay import check_replay, plugin_model_kwargs
 
+from tmhp.integrations.energyplus_plugin import REPLAY_LOG_LIMIT
+
 
 def hourly_values(db: sqlite3.Connection, key: str, units: str, aggregation: str) -> list[float]:
     """Require one finite, nonnegative plugin observation in each design-day hour."""
@@ -100,6 +102,9 @@ def check_plugin_log(log: Path) -> None:
     """Check the model humidity of the logged calls and repeat the logged solves in native TMHP."""
     check_humidity_log(log)
     count = check_replay(log, model_kwargs=plugin_model_kwargs())
+    if count < REPLAY_LOG_LIMIT:
+        # The design day makes far more cache misses than the limit, so a full run logs the limit.
+        raise ValueError(f"The plugin logged {count} of {REPLAY_LOG_LIMIT} [replay] solves in {log}")
     print(f"replay entries verified: {count}")
 
 

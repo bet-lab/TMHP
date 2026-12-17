@@ -79,21 +79,39 @@ SUMMARY = (
 
 
 @pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED)
-def test_smoke_replays_the_logged_solves_natively(tmp_path, capsys):
-    """The plugin log passes when its humidity holds and native TMHP repeats every [replay] solve."""
+def _replay_log(tmp_path, count: int):
+    """A plugin log with ``count`` native ``[replay]`` solves, a model-humidity call line and the RH summary."""
     from tests.energyplus.replay import plugin_model_kwargs
 
     from tmhp import AirSourceHeatPumpBoiler
     from tmhp.integrations.energyplus_plugin import replay_line
 
-    args = {"T_tank_w": 50.0, "T0": 7.0, "Q_ref_tank": 8000.0, "m_dot_w": 0.3, "RH_out": 1.0}
-    line = replay_line(args, AirSourceHeatPumpBoiler(**plugin_model_kwargs()).analyze_steady(**args))
+    hp = AirSourceHeatPumpBoiler(**plugin_model_kwargs())
+    lines = []
+    for i in range(count):
+        args = {"T_tank_w": 50.0, "T0": 7.0, "Q_ref_tank": 6000.0 + 50.0 * i, "m_dot_w": 0.3, "RH_out": 1.0}
+        lines.append(replay_line(args, hp.analyze_steady(**args)))
     log = tmp_path / "plugin.log"
-    log.write_text(f"{line}\n[call    3] T0=  7.00C RH_out=100.00% Qreq=  8000.0W -> converged=True\n{SUMMARY}")
+    call = "[call    3] T0=  7.00C RH_out=100.00% Qreq=  8000.0W -> converged=True"
+    log.write_text("\n".join([*lines, call]) + f"\n{SUMMARY}")
+    return log
 
-    run_smoke.check_plugin_log(log)
 
-    assert "replay entries verified: 1" in capsys.readouterr().out
+def test_smoke_replays_the_logged_solves_natively(tmp_path, capsys):
+    """The plugin log passes when its humidity holds and native TMHP repeats every [replay] solve."""
+    from tmhp.integrations.energyplus_plugin import REPLAY_LOG_LIMIT
+
+    run_smoke.check_plugin_log(_replay_log(tmp_path, REPLAY_LOG_LIMIT))
+
+    assert f"replay entries verified: {REPLAY_LOG_LIMIT}" in capsys.readouterr().out
+
+
+def test_smoke_fails_a_log_with_fewer_replay_lines_than_the_limit(tmp_path):
+    """The design day makes more cache misses than the limit, so a shorter replay log fails."""
+    from tmhp.integrations.energyplus_plugin import REPLAY_LOG_LIMIT
+
+    with pytest.raises(ValueError, match=f"{REPLAY_LOG_LIMIT - 1} of {REPLAY_LOG_LIMIT}"):
+        run_smoke.check_plugin_log(_replay_log(tmp_path, REPLAY_LOG_LIMIT - 1))
 
 
 def test_smoke_fails_a_log_without_replay_lines(tmp_path):

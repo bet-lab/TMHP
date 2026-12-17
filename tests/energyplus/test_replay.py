@@ -59,6 +59,18 @@ def test_replay_line_round_trips_full_precision(capsys):
     assert entry["result"]["E_tot [W]"] == 0.30000000000000004
 
 
+def test_replay_line_keeps_numpy_flags_and_numbers():
+    """A NumPy flag is logged as a flag and a NumPy number as a float, as native Python values are."""
+    import numpy as np
+
+    result = {"E_tot [W]": np.float64(2000.5), "converged": np.bool_(True), "failure_reason": "none"}
+    (entry,) = parse_replay([replay_line({"T_tank_w": np.float64(50.0)}, result)])
+
+    assert entry["args"] == {"T_tank_w": 50.0}
+    assert entry["result"]["converged"] is True
+    assert entry["result"]["E_tot [W]"] == 2000.5
+
+
 def test_check_replay_accepts_native_results(tmp_path):
     """Lines whose results native TMHP reproduces pass, and the count of checked lines is returned."""
     log = tmp_path / "plugin.log"

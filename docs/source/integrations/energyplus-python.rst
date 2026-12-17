@@ -261,8 +261,8 @@ variables:
        arguments and the results the plugin uses (``E_tot [W]``,
        ``E_cmp [W]``, ``Q_ref_tank [W]``, ``converged``,
        ``failure_reason``), each float at full precision. The CI's smoke run
-       repeats them in native TMHP and requires the same answers
-       (``tests/energyplus/replay.py``).
+       requires all 40, repeats them in native TMHP and requires the same
+       answers (``tests/energyplus/replay.py``).
 
 .. _ep-metered-power:
 

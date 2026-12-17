@@ -94,6 +94,8 @@ import uuid
 from collections.abc import Mapping
 from typing import Any
 
+import numpy as np
+
 try:
     from pyenergyplus.plugin import EnergyPlusPlugin
 except ModuleNotFoundError:  # pragma: no cover - exercised where EnergyPlus is absent
@@ -238,7 +240,7 @@ def _replay_value(value: Any) -> bool | float | str | None:
     """A JSON value for one argument or result: a flag stays a flag, a number becomes a float."""
     if value is None or isinstance(value, str):
         return value
-    if isinstance(value, bool) or type(value).__name__ == "bool_":
+    if isinstance(value, (bool, np.bool_)):
         return bool(value)
     try:
         return float(value)
@@ -428,7 +430,13 @@ class TmhpPlantSurrogate(EnergyPlusPlugin):
         key = (round(t_in, 1), round(t0, 1), round(q_target, 0), round(m_dot, 4), rh_bin)
         res = self._cache.get(key)
         if res is None:
-            args = {"T_tank_w": t_in, "T0": t0, "Q_ref_tank": q_target, "m_dot_w": m_dot, "RH_out": rh_bin}
+            args: dict[str, Any] = {
+                "T_tank_w": t_in,
+                "T0": t0,
+                "Q_ref_tank": q_target,
+                "m_dot_w": m_dot,
+                "RH_out": rh_bin,
+            }
             res = self.hp.analyze_steady(**args)
             self._cache[key] = res
             if self._nreplay < REPLAY_LOG_LIMIT:

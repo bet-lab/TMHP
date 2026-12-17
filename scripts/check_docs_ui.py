@@ -117,6 +117,25 @@ def integrations(page: Page) -> None:
             expect(outputs).not_to_have_text(overview, use_inner_text=True)
             for term in terms:
                 expect(outputs).to_contain_text(term, ignore_case=True, use_inner_text=True)
+        if lane == "ep":
+            viewport = page.viewport_size
+            assert viewport
+            branch = diagram.locator('.tid-wires [data-route="ep"] .tid-branch')
+            wire = diagram.locator(".tid-wires [data-route].tid-active")
+            expect(wire).to_have_attribute("data-route", lane)
+            for width in (390 if viewport["width"] >= 600 else 1440, viewport["width"]):
+                previous = branch.get_attribute("d")
+                assert previous
+                page.set_viewport_size({"width": width, "height": viewport["height"]})
+                # ResizeObserver rebuilds the SVG asynchronously when the flow changes direction.
+                expect(branch).not_to_have_attribute("d", previous)
+                expect(button).to_have_attribute("aria-pressed", "true")
+                expect(wire).to_have_attribute("data-route", lane)
+                assert branch.evaluate("""path => {
+                    const end = path.getPointAtLength(path.getTotalLength());
+                    const entry = path.ownerSVGElement.querySelector('.tid-entry').getPointAtLength(0);
+                    return Math.hypot(end.x - entry.x, end.y - entry.y) <= 1;
+                }"""), width
 
 
 def architecture(page: Page, root: Path) -> None:

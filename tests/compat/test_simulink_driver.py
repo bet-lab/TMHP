@@ -406,6 +406,8 @@ def test_judge_fails_a_run_whose_results_matlab_did_not_finish_writing(tmp_path,
         _discard_log("fmi2").rstrip("\n") + " fmi2DoStep returned fmi2Discard at 12600 s\n" + _terminated_line(),
         _discard_log("fmi2") + _terminated_line().rstrip("\n") + " Another fmi2Discard from '12600'.\n",
         _discard_log("fmi2") + _terminated_line().replace("'fmi2Terminated'", "'fmi3Terminated'"),
+        _discard_log("fmi2")
+        + _terminated_line().replace("'tmhpCompat/FMU'", "'tmhpCompat/FMU fmi3Discard at 12600 s'"),
     ],
     ids=[
         "other-fmi-version",
@@ -419,6 +421,7 @@ def test_judge_fails_a_run_whose_results_matlab_did_not_finish_writing(tmp_path,
         "more-on-the-fmu-line",
         "more-on-the-simulink-line",
         "simulink-names-another-flag",
+        "simulink-names-another-block",
     ],
 )
 def test_l3_fails_when_the_log_shows_another_refusal(tmp_path, monkeypatch, log):

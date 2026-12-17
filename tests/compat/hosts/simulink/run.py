@@ -60,9 +60,10 @@ _REFUSAL = re.compile(
     r"Log from FMU: \[category:logStatusDiscard, status:(?P<fmi>fmi[23])Discard\] "
     r"doStep at t = (?P<time>\S+) s rejected: (?P<reason>.*)"
 )
-#: Simulink's own diagnostic when it ends an FMI 2.0 run on the refusal, a whole line.
+#: Simulink's own diagnostic when it ends an FMI 2.0 run on the refusal, a whole line; ``tmhpCompat/FMU`` is the
+#: block ``run_scenario.m`` builds.
 _HOST_REFUSAL = re.compile(
-    r"'(?P<flag>fmi[23])Terminated' flag was set to true for FMU '[^']*' after '(?P<fmi>fmi[23])DoStep' function "
+    r"'(?P<flag>fmi[23])Terminated' flag was set to true for FMU 'tmhpCompat/FMU' after '(?P<fmi>fmi[23])DoStep' function "
     r"returns '(?P<status>fmi[23])Discard' during a step started from '(?P<time>[^']*)'\. "
     r"Simulation will stop after the current time step\."
 )

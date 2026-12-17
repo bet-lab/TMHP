@@ -255,7 +255,14 @@ variables:
        Python API. The line names its run with a random id
        (``run <12 hex digits> (pid <process> #<n>)``), so several runs in one
        process or appended to one log file can be told apart. A zone timestep in which any call fell back to the default
-       counts as ``default``.
+       counts as ``default``. The first 40 solves the model actually runs
+       (not answered from the plugin's cache) are also written as
+       ``[replay]`` lines: a JSON object with the ``analyze_steady``
+       arguments and the results the plugin uses (``E_tot [W]``,
+       ``E_cmp [W]``, ``Q_ref_tank [W]``, ``converged``,
+       ``failure_reason``), each float at full precision. The CI's smoke run
+       repeats them in native TMHP and requires the same answers
+       (``tests/energyplus/replay.py``).
 
 .. _ep-metered-power:
 

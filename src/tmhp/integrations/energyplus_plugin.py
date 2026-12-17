@@ -79,7 +79,7 @@ an energy sink for older IDFs.
 
 API strings (actuator component type ``"Plant Connection 1"``; internal
 variables ``"... for Plant Connection 1"``) are verified against EnergyPlus
-24.2.0; reconfirm them for other releases.
+24.2.0, 25.2.0 and 26.2.0; reconfirm them for other releases.
 """
 
 from __future__ import annotations

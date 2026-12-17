@@ -52,6 +52,8 @@ def check_results(database: Path) -> None:
     total, peak = math.fsum(energies), max(powers)
     # Stock 24.2.0-e7ecb2d53b on Linux x86-64 and macOS ARM64 agreed within
     # 0.001 J/day and 1e-6 W. Allow 0.01% for differences in native libraries.
+    # Stock 25.2.0-cf7368216c and 26.2.0-4bd7a1f26f on Linux x86-64 gave the
+    # same total and peak as 24.2.0 to the printed digits (CI run 50042004860).
     # Values without the on/off cycling model (#278), read from the Linux x86-64
     # CI run of PR #305; macOS was not rerun for them. A request below the
     # smallest continuous duty is now an off row with no supply and no metered

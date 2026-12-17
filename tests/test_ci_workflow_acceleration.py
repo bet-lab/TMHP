@@ -72,9 +72,11 @@ def _runner_labels(job: dict[str, Any]) -> list[Any]:
     runs_on = job["runs-on"]
     if isinstance(runs_on, str) and runs_on.startswith("${{ matrix.") and runs_on.endswith("}}"):
         key = runs_on.removeprefix("${{ matrix.").removesuffix("}}").strip()
-        if key.isidentifier():  # a nested key (matrix.target.os) is not expanded
-            matrix = job["strategy"]["matrix"]
-            included = [entry[key] for entry in matrix.get("include", []) if key in entry]
+        matrix = job["strategy"]["matrix"]
+        include = matrix.get("include", []) if isinstance(matrix, dict) else None
+        # A nested key (matrix.target.os), a computed matrix or a computed include is not expanded.
+        if key.isidentifier() and isinstance(include, list):
+            included = [entry[key] for entry in include if isinstance(entry, dict) and key in entry]
             labels = [*_as_list(matrix.get(key, [])), *included]
             if labels:
                 return labels
@@ -104,7 +106,12 @@ def test_runner_guard_fails_on_a_runner_expression_it_cannot_expand() -> None:
         "strategy": {"matrix": {"include": [{"target": {"os": "self-hosted"}}]}},
     }
     computed = {"runs-on": "${{ inputs.runner }}"}
-    for job in (nested, computed):
+    dynamic_include = {
+        "runs-on": "${{ matrix.os }}",
+        "strategy": {"matrix": {"os": ["ubuntu-24.04"], "include": "${{ fromJSON(needs.plan.outputs.extra) }}"}},
+    }
+    dynamic_matrix = {"runs-on": "${{ matrix.os }}", "strategy": {"matrix": "${{ fromJSON(needs.plan.outputs.m) }}"}}
+    for job in (nested, computed, dynamic_include, dynamic_matrix):
         labels = _runner_labels(job)
         assert labels, job
         assert not all(_is_hosted(label) for label in labels), job

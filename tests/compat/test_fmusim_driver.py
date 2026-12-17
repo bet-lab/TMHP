@@ -152,3 +152,28 @@ def test_driver_removes_an_earlier_receipt_before_anything_can_fail(tmp_path, mo
     with pytest.raises(RuntimeError):
         run.main(["--fmusim", str(tmp_path / "fmusim"), "--fmi", "fmi2", "--scenario", "S1", "--out", str(out)])
     assert not earlier.exists()
+
+
+def test_driver_deletes_the_earlier_receipt_first(tmp_path, monkeypatch):
+    """If deleting an earlier output fails (a file held open on Windows), the earlier receipt is gone already."""
+    import pytest
+
+    from .hosts.fmusim import run
+
+    out = tmp_path / "out"
+    out.mkdir()
+    stem = f"fmusim-{run.os_tag()}-fmi2-S1"
+    earlier = out / f"receipt-{stem}.json"
+    earlier.write_text('{"levels": {"L2": "pass"}}')
+    (out / f"{stem}.csv").write_text("time\n0\n")
+    real_unlink = Path.unlink
+
+    def held_open(self, missing_ok=False):
+        if self.suffix == ".csv":
+            raise PermissionError(f"{self} is open in another process")
+        real_unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", held_open)
+    with pytest.raises(PermissionError):
+        run.main(["--fmusim", str(tmp_path / "fmusim"), "--fmi", "fmi2", "--scenario", "S1", "--out", str(out)])
+    assert not earlier.exists()

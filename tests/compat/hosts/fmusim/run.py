@@ -169,7 +169,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     stem = f"fmusim-{os_tag()}-{args.fmi}-{scenario.id}"
     output = out / f"{stem}.csv"
     receipt = out / f"receipt-{stem}.json"
-    for stale in (output, fmi_log_path(output), receipt):  # an earlier run's files must not be judged
+    for stale in (receipt, output, fmi_log_path(output)):  # an earlier run's files must not be judged
         stale.unlink(missing_ok=True)
     fmu = build_fmu_for(args.fmi, out / "fmu")
     if os.name == "nt":

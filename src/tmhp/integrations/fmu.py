@@ -26,12 +26,28 @@ importing master.
    artifact, not a hermetic binary — the importing environment must provide
    ``tmhp`` and its native dependencies for the chosen (OS, arch, Python-ABI).
    No save-state/rollback at this scope (single-pass co-sim only).
+
+.. note::
+   Run as an FMU, this script sets ``OPENBLAS_NUM_THREADS=1`` in the host
+   process before numpy loads, unless the environment already sets it: the
+   step solves scalar equations, and OMSimulator aborted at exit in about one
+   run in 220 with OpenBLAS worker threads and one in 3000 without (#315).
 """
 
 from __future__ import annotations
 
+import os
+import sys
 from typing import Any, cast
 from xml.etree.ElementTree import Element, SubElement
+
+# PythonFMU runs this file inside the importing tool's process before numpy is loaded there. numpy's and scipy's
+# OpenBLAS would then start worker threads, which the FMU's scalar solves do not use. With them, about one OMSimulator
+# run in 220 aborted at exit on a corrupted heap, mostly while OpenBLAS joined them; with one thread, one run in 3000
+# did (#315). Ask for one thread unless the environment already sets it; an ordinary import of this module comes after
+# numpy and changes nothing.
+if "numpy" not in sys.modules:
+    os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 from pythonfmu import (
     Boolean,

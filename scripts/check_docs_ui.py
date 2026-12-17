@@ -415,6 +415,7 @@ def explore(page: Page) -> None:
     results = page.locator(".key-matches details")
     expect(results).to_have_count(1)
     results.get_by_role("link", name="View in table").click()
+    expect(page.locator("tr:target td:first-child code")).to_have_text("cop_sys [-]")
     page.locator('.key-lookup button[type="reset"]').press("Enter")
     expect(results).to_have_count(0)
     expect(page).to_have_url(keys)

@@ -19,6 +19,11 @@ FMI 3.0 archives, which the receipt records as ``blocked`` with OMSimulator's me
 So does a host that never ran: OMSimulator missing (its ``apt`` install failed) or answering ``--version`` with
 nothing, or for the Buildings run a weather FMU omc did not export. Those receipts quote the end of each
 ``--setup-log``.
+
+The Buildings run (``--buildings``) has OMSimulator write its ``.mat`` result instead of CSV: the CSV writer
+rounds to 12 significant digits, and the inputs the FMU received, which L2 replays the reference on, must be
+read as the FMU got them. The driver decodes the ``.mat`` (:func:`read_mat_result`) to ``<stem>.csv`` with
+every value at full precision, and L1, L2, the replay and L4 read that file.
 """
 
 from __future__ import annotations
@@ -34,7 +39,9 @@ import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
+import scipy.io
 
 from ... import __main__ as compat_cli
 from ...compare import TIME_TOL, read_host_csv
@@ -106,13 +113,13 @@ def _fill(template: str, fields: Mapping[str, str]) -> str:
     return script
 
 
-def _grid(scenario: Scenario, model_name: str, fmu: Path, inputs_csv: Path, result_csv: Path) -> dict[str, str]:
+def _grid(scenario: Scenario, model_name: str, fmu: Path, inputs_csv: Path, result_file: Path) -> dict[str, str]:
     return {
         "TEMP": "./temp/",
         "MODEL": model_name,
         "FMU": fmu.as_posix(),
         "INPUTS": inputs_csv.as_posix(),
-        "RESULT": result_csv.as_posix(),
+        "RESULT": result_file.as_posix(),
         "PARAMETERS": _setters(scenario, model_name),
         "STOP": number_text(scenario.stop_s),
         "STEP": number_text(scenario.step_s),
@@ -120,10 +127,10 @@ def _grid(scenario: Scenario, model_name: str, fmu: Path, inputs_csv: Path, resu
 
 
 def render_script(
-    template: str, *, fmu: Path, model_name: str, scenario: Scenario, inputs_csv: Path, result_csv: Path
+    template: str, *, fmu: Path, model_name: str, scenario: Scenario, inputs_csv: Path, result_file: Path
 ) -> str:
     """The Lua script of one run: ``template`` with every ``@PLACEHOLDER@`` filled for ``scenario``."""
-    fields = _grid(scenario, model_name, fmu, inputs_csv, result_csv)
+    fields = _grid(scenario, model_name, fmu, inputs_csv, result_file)
     fields["CONNECTIONS"] = _connections(model_name, [(f"inp.{name}", f"fmu.{name}") for name in INPUTS])
     return _fill(template, fields)
 
@@ -149,10 +156,13 @@ def render_coupled_script(
     model_name: str,
     scenario: Scenario,
     inputs_csv: Path,
-    result_csv: Path,
+    result_file: Path,
 ) -> str:
-    """The Lua script of the Buildings run: the FMU, the weather reader ``wea`` and the table, on ``scenario``'s grid."""
-    fields = _grid(scenario, model_name, fmu, inputs_csv, result_csv)
+    """The Lua script of the Buildings run: the FMU, the weather reader ``wea`` and the table, on ``scenario``'s grid.
+
+    ``result_file`` ending in ``.mat`` makes OMSimulator write OpenModelica's MAT v4 result (full precision).
+    """
+    fields = _grid(scenario, model_name, fmu, inputs_csv, result_file)
     fields["WEATHER"] = weather_fmu.as_posix()
     fields["CONNECTIONS"] = _connections(model_name, COUPLED_CONNECTIONS)
     return _fill(template, fields)
@@ -235,6 +245,60 @@ def read_result(path: Path, column_map: Mapping[str, str] | None = None) -> pd.D
     if table.empty or bool(times.isna().any()):
         return None
     return table.assign(time=times.astype(float))
+
+
+#: The ``Aclass`` rows of OpenModelica's result file as OMSimulator writes it: a transposed binary trajectory.
+MAT_CLASS = ("Atrajectory", "1.1", "", "binTrans")
+
+
+def _strings(chars: np.ndarray) -> list[str]:
+    return ["".join(row).rstrip("\x00 ") for row in chars]
+
+
+def read_mat_result(path: Path) -> pd.DataFrame | None:
+    """Every variable of an OMSimulator ``.mat`` result at full precision, one column per variable.
+
+    OpenModelica's MAT v4 layout: ``name`` holds one variable name per column, and ``dataInfo`` says where
+    each variable is. Matrix 2 (``data_2``, one row per signal and one column per time) holds the signals and
+    matrix 0 the time; matrix 1 (``data_1``) holds the parameters, one value for the whole run. A negative row
+    number means the variable is that row negated (an alias). ``None`` when the file is missing, empty,
+    unreadable, not in this layout, or names a variable twice.
+    """
+    try:
+        return _decode_mat(path)
+    except Exception:  # noqa: BLE001 - scipy and numpy raise several types for a damaged file; any is no result
+        return None
+
+
+def _decode_mat(path: Path) -> pd.DataFrame | None:
+    if not path.exists() or path.stat().st_size == 0:
+        return None
+    raw = scipy.io.loadmat(path, chars_as_strings=False)
+    aclass = tuple(_strings(raw["Aclass"]))
+    names = _strings(raw["name"].T)
+    info = np.asarray(raw["dataInfo"], dtype=np.int64)
+    signals = np.asarray(raw["data_2"], dtype=np.float64)
+    parameters = np.asarray(raw["data_1"], dtype=np.float64) if "data_1" in raw else None
+    if aclass != MAT_CLASS or signals.ndim != 2 or info.shape != (4, len(names)) or len(set(names)) != len(names):
+        return None
+    if parameters is not None and (parameters.ndim != 2 or parameters.shape[1] == 0):
+        return None
+    columns: dict[str, np.ndarray] = {}
+    for name, matrix, row in zip(names, info[0], info[1], strict=True):
+        source = parameters if matrix == 1 else signals
+        if source is None or matrix not in (0, 1, 2) or not 1 <= abs(row) <= source.shape[0]:
+            return None
+        values = source[abs(row) - 1] * (1.0 if row > 0 else -1.0)
+        columns[name] = np.full(signals.shape[1], values[0]) if matrix == 1 else values
+    if "time" not in columns:
+        return None
+    table = pd.DataFrame(columns)
+    return table[["time", *(name for name in table.columns if name != "time")]]
+
+
+def write_full_precision_csv(table: pd.DataFrame, path: Path) -> None:
+    """``table`` as CSV with every float as its shortest round-trip repr, so reading it back loses nothing."""
+    table.to_csv(path, index=False, float_format=lambda v: repr(float(v)))
 
 
 def l0_status(console: str) -> str:
@@ -405,7 +469,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             model_name=MODEL,
             scenario=scenario,
             inputs_csv=inputs.relative_to(out),
-            result_csv=result.relative_to(out),
+            result_file=result.relative_to(out),
         ),
         encoding="utf-8",
     )
@@ -491,9 +555,10 @@ def _run_buildings(args: argparse.Namespace, scenario: Scenario, out: Path) -> i
     """
     stem = f"omsimulator-buildings-fmi2-{scenario.id}"
     receipt = out / f"receipt-{stem}.json"
-    result = out / f"{stem}.csv"
+    mat = out / f"{stem}.mat"  # what OMSimulator writes
+    result = out / f"{stem}.csv"  # the .mat decoded at full precision: what L1, L2, the replay and L4 read
     replay = out / f"{stem}.delivered-inputs.csv"
-    for stale in (receipt, result, replay):  # an earlier run's files must not be judged
+    for stale in (receipt, mat, result, replay):  # an earlier run's files must not be judged
         stale.unlink(missing_ok=True)
     fmu = build_fmu_for("fmi2", out / "fmu")
     version, problem = omsimulator_version(args.omsimulator, out)
@@ -522,12 +587,15 @@ def _run_buildings(args: argparse.Namespace, scenario: Scenario, out: Path) -> i
             model_name=MODEL,
             scenario=scenario,
             inputs_csv=inputs.relative_to(out),
-            result_csv=result.relative_to(out),
+            result_file=mat.relative_to(out),
         ),
         encoding="utf-8",
     )
     calls = script_calls(script.read_text(encoding="utf-8"))
     done = _run([str(args.omsimulator), script.name], cwd=out, env=python_env(os.environ))
+    decoded = read_mat_result(mat)
+    if decoded is not None:
+        write_full_precision_csv(decoded, result)
     console = f"{done.stdout}\n{done.stderr}"
     (out / f"{stem}.console.txt").write_text(f"$ returncode {done.returncode}\n{console}", encoding="utf-8")
     column_map = {**COLUMN_MAP, f"{MODEL}.root.wea.E_el": "E_el"}
@@ -541,7 +609,7 @@ def _run_buildings(args: argparse.Namespace, scenario: Scenario, out: Path) -> i
     if table is not None and all(name in table.columns for name in INPUTS):
         # The replay is written whenever the inputs were recorded: L2 on this path is judged on them alone.
         delivered = delivered_inputs(table, scenario)
-        delivered.to_csv(replay, index=False, float_format=lambda v: repr(float(v)))
+        write_full_precision_csv(delivered, replay)
         problems = check_delivered_inputs(delivered)
         unusable = replay_problem(delivered, scenario)  # a non-number, a missing step, a step off the grid
         if unusable is not None:

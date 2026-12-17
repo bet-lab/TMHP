@@ -188,12 +188,18 @@ def test_compat_jobs_keep_red_by_design_apart(job_name: str) -> None:
         if "S3" in entry["scenarios"] and (job_name, entry["fmi"]) not in blocked_together:
             assert entry["scenarios"] == ["S3"], entry
     assert len({(entry["fmi"], entry["part"]) for entry in entries}) == len(entries)
+    names = [step["name"] for step in job["steps"] if "name" in step]
+    assert len(names) == len(set(names)), names
     commands = "\n".join(step.get("run", "") for step in job["steps"])
     assert "S1 S2-60" not in commands, "a step lists the scenarios itself instead of taking the matrix entry's"
+    loops = [line.strip() for line in commands.splitlines() if line.strip().startswith("for scenario in")]
+    assert loops and all(line == "for scenario in ${{ join(matrix.scenarios, ' ') }}; do" for line in loops), loops
     takes_matrix = [step["name"] for step in job["steps"] if "join(matrix.scenarios, ' ')" in step.get("run", "")]
     expected = ["Prepare the scenarios", "Judge the runs"] if job_name == "simulink" else ["Run the scenarios"]
     assert takes_matrix == expected
     if job_name == "simulink":
+        prepare = next(step for step in job["steps"] if step.get("name") == "Prepare the scenarios")["run"]
+        assert prepare.rstrip().endswith("${{ join(matrix.scenarios, ' ') }}"), prepare
         runs = {step["name"]: step for step in job["steps"] if str(step.get("name", "")).startswith("Run S")}
         assert sorted(runs) == sorted(f"Run {scenario} in Simulink" for scenario in scenarios)
         for scenario in scenarios:

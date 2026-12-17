@@ -84,15 +84,28 @@ Host and path matrix
        four scenarios, and L3 passes (the refusal in S3, both S2 step
        sizes). Every receipt records a largest difference of 0 from the
        same-machine reference.
-   * - `OpenModelica <https://openmodelica.org/>`_ and OMSimulator
-     - FMI 2.0 Co-Simulation
-     - L1–L3
-     - Not yet verified.
+   * - `OpenModelica <https://openmodelica.org/>`_ 1.26.3 and its
+       co-simulation host OMSimulator 2.1.3
+     - FMI 2.0 Co-Simulation, Linux x86-64
+     - L0–L3
+     - Verified for FMI 2.0: L0–L2 pass in all four scenarios, and L3
+       passes. OMSimulator writes its result file with 12 significant
+       digits, so the receipts record a largest relative difference of
+       about 3e-12. It does not record String signals, so
+       ``failure_reason`` is not compared on this host. OMSimulator 2.1.3
+       refuses the FMI 3.0 archive ("Unsupported FMI version"); those
+       receipts say ``blocked``.
    * - `Modelica Buildings Library
        <https://simulationresearch.lbl.gov/modelica/>`_ 14.0.0
-     - TMHP FMU coupled to the Buildings weather reader
+     - TMHP FMU coupled to the Buildings weather reader in OMSimulator,
+       Linux x86-64
      - L4
-     - Not yet verified.
+     - Verified over S1 with the Chicago TMY3 weather: the inputs the FMU
+       received are in °C and as a fraction, the outputs equal the
+       reference replayed on those inputs (L2; largest relative difference
+       1.7e-10, because the result file gives the inputs to 12 significant
+       digits), and the electric energy Modelica integrates equals the
+       replayed reference within 1e-6 relative (L4).
    * - `Simulink FMU block
        <https://www.mathworks.com/help/simulink/ref_extras/fmu.html>`_
      - FMI 2.0 and 3.0 Co-Simulation
@@ -123,14 +136,15 @@ Host and path matrix
 
 The FMU adapter tests behind the FMPy row run in ``tests.yml`` on every
 pull request, and the EnergyPlus plugin row in ``energyplus.yml``. The
-fmusim row runs in the ``Host compatibility`` workflow (``compat.yml``): on
+fmusim, OpenModelica and Buildings rows run in the ``Host compatibility``
+workflow (``compat.yml``): on
 pull requests and ``main`` pushes that touch
 ``src/tmhp/integrations/``, ``tests/compat/``, the FMU build helper, the
 workflow, ``pyproject.toml`` or ``uv.lock``, and every Monday so a new host
 image or package release shows up. That workflow is informational, not a
 required check. A failing job is a finding about a host, and its receipts
-say which level failed. The OpenModelica, Buildings and Simulink rows have
-no job yet. The remaining rows are manual.
+say which level failed. The Simulink row has no job yet. The remaining rows
+are manual.
 
 Scenarios
 =========
@@ -232,13 +246,16 @@ Every host run writes one JSON receipt. Its ``protocol`` field is
      "levels": {"L0": "pass", "L1": "pass", "L2": "pass", "L3": "n/a", "L4": "n/a"},
      "max_error": {"E_tot": {"abs": 4.5e-13, "rel": 1.4e-16}},
      "blocked_reason": null,
+     "unrecorded_outputs": [],
      "run": "https://github.com/bet-lab/TMHP/actions/runs/<id>",
      "verdict": {"passed": true, "failures": []}
    }
 
-A receipt is invalid if its protocol is not ``tmhp-compat/1``, if a level
-is ``blocked`` without a ``blocked_reason``, or if L2 says ``pass`` without a
-verdict that passed with no failures. The CI uploads the receipts as
+``unrecorded_outputs`` names the outputs the host cannot write to its result
+file; they are left out of the comparison. A receipt is invalid if its
+protocol is not ``tmhp-compat/1``, if a level is ``blocked`` without a
+``blocked_reason``, if L2 says ``pass`` without a verdict that passed with no
+failures, or if ``unrecorded_outputs`` names something that is not an output. The CI uploads the receipts as
 artifacts and writes their summary table to the job summary; the summary
 refuses an invalid receipt. The status column above is edited by hand in a pull request, from
 those receipts.
@@ -263,8 +280,12 @@ and use the protocol's command line:
 receipt in both cases, replacing any receipt already at that path. A host
 table it cannot read (empty, malformed, or without a ``time`` column) fails
 L2 with an ``unreadable`` failure. ``--column-map map.json`` renames the host's columns
-(``{"m.root.fmu.E_tot": "E_tot", ...}``). ``python -m tests.compat summary
-receipt-*.json`` prints the table the CI shows.
+(``{"m.root.fmu.E_tot": "E_tot", ...}``). ``--unrecorded NAME`` leaves an
+output the host cannot record out of the comparison and names it in the
+receipt. ``--replay-inputs inputs.csv`` computes the reference on the inputs
+the host delivered (``time`` and the four inputs, one row per step) instead
+of the scenario's. ``python -m tests.compat summary receipt-*.json`` prints
+the table the CI shows.
 
 Running fmusim
 --------------
@@ -306,6 +327,61 @@ fmusim exits with 0. FMI 3.0 shows ``fmi3DoStep(...) -> fmi3Discard`` as the
 last step, and fmusim exits with 1. The job deletes the outputs, call log and
 receipt of an earlier run before it starts, and builds the FMU again when a
 ``tmhp`` source file, the builder version or the platform changed.
+
+Running OMSimulator
+-------------------
+
+OpenModelica's ``importFMU`` imports FMI 2.0 Model Exchange FMUs only, so
+the OpenModelica job runs the Co-Simulation FMU in OMSimulator, the
+co-simulation host that the ``openmodelica/openmodelica:v1.26.3-minimal``
+image installs as the ``omsimulator`` package. The job is
+``tests/compat/hosts/openmodelica/run.py``. It writes a Lua script
+(``simulate.lua.in``) that puts the FMU and the scenario table into a weakly
+coupled system on the scenario's grid, sets the four parameters and runs
+``OMSimulator script.lua``. On Linux the FMU needs the same ``LD_PRELOAD``
+and ``PYTHONPATH`` as under fmusim.
+
+OMSimulator interpolates a table linearly between its rows and refuses a
+time past the last row. The inputs change only at communication points,
+where the table holds its rows exactly, and the job repeats the last row at
+the stop time. The result file has two or more rows at each time; the last
+one holds the inputs of the step that starts there and counts in the
+comparison.
+
+On ``fmi2Discard`` OMSimulator 2.1.3 logs ``fmi2_doStep discarded``, ends the
+run at the end of the refused step and reports success. It still writes rows
+at that time (11700 s in S3). The reference ends at the refusal, so L2
+compares the rows up to 10800 s. L3 passes when the discard is logged, the
+run ends within the refused step, and the rows after 10800 s repeat the
+outputs of 10800 s: the refused step left the outputs unchanged. L0 passes
+when OMSimulator loads the archive without a complaint about its
+``modelDescription.xml``.
+
+Coupling with Modelica Buildings
+--------------------------------
+
+The Buildings job exports
+``tests/compat/hosts/openmodelica/TmhpBuildingsWeather.mo`` with omc as an
+FMI 2.0 Co-Simulation FMU (``export_weather.mos``, Buildings 14.0.0, which
+states it was tested with OpenModelica 1.26.3). The model reads the Chicago
+O'Hare TMY3 file that ships with Buildings through
+``Buildings.BoundaryConditions.WeatherData.ReaderTMY3``, converts the
+dry-bulb temperature from kelvin to °C for ``T0``, passes the relative
+humidity as ``RH_out``, and integrates the FMU's ``E_tot`` [W] into
+``E_el`` [J]. OMSimulator runs it with the TMHP FMU on the grid of S1
+(``coupled.lua.in``, started by ``run.py --buildings``); the hot-water draw
+and the mains temperature still come from the S1 table.
+
+- The inputs the FMU received are read from the result file, one row per
+  step. They must lie within −60 to 60 °C (``T0``) and 0 to 1.1
+  (``RH_out``), so a temperature passed in kelvin or a humidity in percent
+  fails.
+- L2 compares the outputs with the reference replayed on those inputs
+  (``check --replay-inputs``).
+- L4 also needs ``E_el`` at the end to equal ``step · Σ E_tot`` of the
+  replayed reference within 1e-6 relative. During each step the integrator
+  sees the ``E_tot`` the FMU reported at the start of the step, so the sum
+  leaves out the last row.
 
 Manual hosts
 ============

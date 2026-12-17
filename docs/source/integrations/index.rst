@@ -161,7 +161,7 @@ Examples of FMU host workflows
      - Use a Modelica plant and controls model around a TMHP heat-pump
        FMU, or compare TMHP against a Modelica heat-pump model in a
        district-energy study.
-     - Not yet
+     - Weather coupling (L4)
    * - `Spawn of EnergyPlus
        <https://www.energy.gov/cmei/buildings/articles/spawn-energyplus-spawn>`_
        and `EnergyPlusToFMU
@@ -182,7 +182,7 @@ Examples of FMU host workflows
        submodels.
      - Put TMHP's cycle-resolved ASHPB reference FMU next to Modelica hydronic loops,
        tanks, district plants, or controllers.
-     - Not yet
+     - OMSimulator, FMI 2.0
    * - `FMPy <https://github.com/CATIA-Systems/FMPy>`_
      - FMPy is a Python library and GUI for inspecting and simulating
        FMUs across FMI major versions, including Co-Simulation FMUs.

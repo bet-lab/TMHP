@@ -15,6 +15,7 @@ import pytest
 from .hosts._common import number_text
 from .hosts.simulink import run as simulink
 from .hosts.simulink.run import matlab_statement, matlab_string, port_names, simulink_env, work_dir
+from .receipt import validate_receipt
 from .scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, PARAMETERS, SCENARIOS, native_reference
 
 _DESCRIPTION = """<?xml version="1.0" encoding="UTF-8"?>
@@ -249,12 +250,34 @@ def test_judge_passes_a_run_that_matches_the_reference(tmp_path, monkeypatch):
     assert receipt["path"] == "fmi2-cs"
 
 
-def test_judge_fails_a_run_that_matlab_left_without_a_status(tmp_path, monkeypatch):
-    """MATLAB that crashed mid-batch writes nothing for the scenarios it did not reach."""
+def test_judge_blocks_a_scenario_matlab_never_reached(tmp_path, monkeypatch):
+    """No log and no status (a licence outage, MATLAB not starting): the host never ran, so blocked (spec §6)."""
     code, out, _, _ = _prepared(tmp_path, monkeypatch, scenarios=("S2-3600",))
     code, receipt = _judge(out)
     assert code == 1
+    assert validate_receipt(receipt) == []
+    assert receipt["levels"] == {"L0": "blocked", "L1": "blocked", "L2": "blocked", "L3": "blocked", "L4": "n/a"}
+    assert "MATLAB did not run S2-3600" in receipt["blocked_reason"]
+    assert (receipt["host"]["name"], receipt["host"]["version"]) == ("Simulink", "unknown")
+
+
+@pytest.mark.parametrize("log", ["", "  \n"])
+def test_judge_blocks_when_the_log_is_empty(tmp_path, monkeypatch, log):
+    """An empty log file is no sign that run_scenario started."""
+    code, out, _, _ = _prepared(tmp_path, monkeypatch, scenarios=("S2-3600",))
+    (out / "simulink-fmi2-S2-3600.log").write_text(log)
+    code, receipt = _judge(out)
+    assert receipt["levels"]["L0"] == "blocked"
+
+
+def test_judge_fails_a_run_that_matlab_died_in(tmp_path, monkeypatch):
+    """A log but no status: run_scenario started and MATLAB died before writing the status, which fails."""
+    code, out, _, _ = _prepared(tmp_path, monkeypatch, scenarios=("S2-3600",))
+    (out / "simulink-fmi2-S2-3600.log").write_text("Simulink is loading the FMU\n")
+    code, receipt = _judge(out)
+    assert code == 1
     assert [receipt["levels"][level] for level in ("L0", "L1", "L2")] == ["fail", "fail", "fail"]
+    assert receipt["blocked_reason"] is None
 
 
 @pytest.mark.parametrize(

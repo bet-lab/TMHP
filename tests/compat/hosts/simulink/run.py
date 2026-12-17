@@ -17,6 +17,10 @@ one MATLAB step per scenario
 ``python -m tests.compat.hosts.simulink.run judge --fmi fmi2|fmi3 --scenario ID --out DIR``
     turns them into ``DIR/receipt-simulink-<fmi>-<ID>.json``.
 
+A scenario MATLAB never reached (no command-window log and no status: MATLAB did not start, for a licence or
+setup failure) gets a receipt with L0–L3 ``blocked`` and the reason, and ``judge`` exits 1; one with a log but no
+status is a run MATLAB died in, judged ``fail``.
+
 Levels: L0 that the FMU block took the archive with every input and output port; L1 that ``sim`` completed
 without an error and the results were written whole; L2 the comparison with the same-commit reference (``python -m tests.compat
 check``); L3, for the scenario that must be refused (S3), that Simulink showed the FMU's refusal, ended the run
@@ -47,7 +51,7 @@ import pandas as pd
 from ... import __main__ as compat_cli
 from ...compare import TIME_TOL, read_host_csv
 from ...scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS, Scenario, write_inputs_csv
-from .._common import REPO_ROOT, build_fmu_for, libpython, number_text
+from .._common import REPO_ROOT, build_fmu_for, libpython, number_text, write_blocked_receipt
 
 #: The folder of ``run_scenario.m``, which the MATLAB command adds to the path.
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -331,11 +335,29 @@ def judge(fmi: str, scenario_id: str, out: Path) -> int:
     status = read_status(files["status"])
     table = read_result(files["result"])
     fmu = out / "fmu" / {"fmi2": "TmhpAshpbSlave.fmu", "fmi3": "TmhpAshpbFmi3Slave.fmu"}[fmi]
-    l0 = l0_status(status)
     try:
         log = files["log"].read_text(encoding="utf-8", errors="replace")
     except OSError:
         log = ""
+    if status is None and not log.strip():  # run_scenario opens the log first and writes the status last
+        reason = (
+            f"MATLAB did not run {scenario_id}: it wrote nothing to {files['log'].name} and no {files['status'].name}, "
+            "the command-window log run_scenario opens first and the status it writes last. MATLAB did not start "
+            "or did not reach run_scenario (a licence, installation or setup failure); the job log of this "
+            "scenario's MATLAB step says why."
+        )
+        write_blocked_receipt(
+            files["receipt"],
+            host={"name": "Simulink", "version": "unknown"},
+            path=f"{fmi}-cs",
+            scenario=scenario,
+            fmi=fmi,  # type: ignore[arg-type]
+            reason=reason,
+            artifact=fmu if fmu.is_file() else None,
+        )
+        print(f"Simulink {fmi} {scenario_id}: blocked\n  {reason}", file=sys.stderr)
+        return 1
+    l0 = l0_status(status)
     l3 = l3_status(scenario, status, table, log, fmi)
     # An error fails L1 even at the refusal: the rows cannot tell whether it came in a later step.
     completed = status is not None and status.get("simulated") is True

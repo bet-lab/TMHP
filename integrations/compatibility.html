@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP’s FMUs and its EnergyPlus plugin run inside other programs: an FMI importer, a Modelica tool, Simulink, EnergyPlus. Whether they work there is a property of the host as much as of TMHP. The FM..." />
 
-    <meta property="article:modified_time" content="2026-12-17T14:32:01+00:00" />
+    <meta property="article:modified_time" content="2026-12-17T15:19:12+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -553,8 +553,13 @@ runs <code class="docutils literal notranslate"><span class="pre">fmusim</span> 
 <p>A process that has no Python loaded needs help to load the FMU’s embedded
 interpreter:</p>
 <ul class="simple">
-<li><p><strong>Linux.</strong> The export library of PythonFMU and PythonFMU3 does not list
-<code class="docutils literal notranslate"><span class="pre">libpython</span></code> among its dependencies. Preload it, and point the embedded
+<li><p><strong>Linux.</strong> The export library of PythonFMU does not list <code class="docutils literal notranslate"><span class="pre">libpython</span></code>
+among its dependencies. The PythonFMU3 1.x library opens it itself
+(<code class="docutils literal notranslate"><span class="pre">PYTHONFMU_PYTHON_LIBRARY</span></code>, then the path recorded at build time in
+<code class="docutils literal notranslate"><span class="pre">resources/pythonfmu_libpython.txt</span></code>, then common names) unless the
+process already has one. Preload it for the FMI 2.0 FMU; a preload also
+decides which Python the FMI 3.0 FMU runs, so preload the <code class="docutils literal notranslate"><span class="pre">libpython</span></code> of
+the Python whose packages <code class="docutils literal notranslate"><span class="pre">PYTHONPATH</span></code> names. Point the embedded
 interpreter at TMHP and its packages:
 <code class="docutils literal notranslate"><span class="pre">LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libpython3.12.so.1.0</span></code>
 <code class="docutils literal notranslate"><span class="pre">PYTHONPATH=&lt;checkout&gt;/src:&lt;venv&gt;/lib/python3.12/site-packages</span></code>. The

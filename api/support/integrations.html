@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Optional adapters for coupling TMHP to building-energy simulators and co-simulation masters. These modules are intentionally kept out of the top-level package import path so the core package remain..." />
 
-    <meta property="article:modified_time" content="2026-12-17T13:23:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-17T15:19:12+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -292,7 +292,7 @@ EnergyPlus installation and is not a PyPI dependency.</p>
 <section id="interoperability-contracts">
 <h2>Interoperability contracts<a class="headerlink" href="#interoperability-contracts" title="Link to this heading">¶</a></h2>
 <p>FMI co-simulation is exposed through separate FMI 2.0 and FMI 3.0 adapters.
-FMI 2.0 uses PythonFMU; FMI 3.0 uses PythonFMU3. The generated FMUs are
+FMI 2.0 uses PythonFMU; FMI 3.0 uses PythonFMU3 1.x. The generated FMUs are
 tool-coupling artifacts: Python, TMHP, CoolProp, NumPy, and SciPy must be
 available in the importing environment. The FMU model descriptions are validated
 with FMPy in tests. The XML declares units for power, temperature, DHW draw, and

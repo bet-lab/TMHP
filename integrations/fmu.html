@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP’s current FMU adapter wraps AirSourceHeatPumpBoiler as an FMI Co-Simulation component. The FMI master owns the communication schedule; the FMU owns the ASHPB reference dynamic state and advanc..." />
 
-    <meta property="article:modified_time" content="2026-12-17T14:32:01+00:00" />
+    <meta property="article:modified_time" content="2026-12-17T15:19:12+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -274,7 +274,7 @@ stays in the tool that models it best.</p>
 <p>This installs:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">pythonfmu</span></code> for building the FMI 2.0 co-simulation FMU.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pythonfmu3</span></code> for building the FMI 3.0 co-simulation FMU.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pythonfmu3</span></code> (1.x) for building the FMI 3.0 co-simulation FMU.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">fmpy</span></code> for model-description validation and local smoke simulation.</p></li>
 </ul>
 </section>
@@ -290,7 +290,16 @@ directory.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>run<span class="w"> </span>pythonfmu3<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>src/tmhp/integrations/fmu3.py<span class="w"> </span>.
 </span></pre></div>
 </div>
-<p>PythonFMU3 writes <code class="docutils literal notranslate"><span class="pre">TmhpAshpbFmi3Slave.fmu</span></code>. A local smoke test can then
+<p>PythonFMU3 writes <code class="docutils literal notranslate"><span class="pre">TmhpAshpbFmi3Slave.fmu</span></code>. Its archive carries export
+libraries for Linux and Windows (x86-64) and macOS (x86-64 and arm64); the
+FMI 2.0 archive carries Linux and Windows only. On Linux and macOS the
+library named after the model loads <code class="docutils literal notranslate"><span class="pre">libpythonfmu-backend</span></code> from the same
+folder, so keep the two together when unpacking or repackaging. When the
+importer has no Python loaded, it opens <code class="docutils literal notranslate"><span class="pre">libpython</span></code> itself and tries, in
+order, the <code class="docutils literal notranslate"><span class="pre">PYTHONFMU_PYTHON_LIBRARY</span></code> environment variable (a full path),
+<code class="docutils literal notranslate"><span class="pre">resources/pythonfmu_libpython.txt</span></code> (the shared <code class="docutils literal notranslate"><span class="pre">libpython</span></code> of the Python
+that built the FMU, written when that Python has one), and common library
+names. A local smoke test can then
 validate and simulate either FMU through FMPy, as long as the importer
 supports the FMU’s FMI major version:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">fmpy</span><span class="w"> </span><span class="kn">import</span> <span class="n">simulate_fmu</span>
@@ -584,8 +593,9 @@ from. FMPy’s <code class="docutils literal notranslate"><span class="pre">simu
 without raising; the log line gives the reason. PythonFMU has no
 <code class="docutils literal notranslate"><span class="pre">fmi2Error</span></code> path (it maps <code class="docutils literal notranslate"><span class="pre">False</span></code> to <code class="docutils literal notranslate"><span class="pre">fmi2Discard</span></code> and a Python
 exception to <code class="docutils literal notranslate"><span class="pre">fmi2Fatal</span></code>), so an illegal step size is discarded as well.</p>
-<p>PythonFMU3 does not write the <code class="docutils literal notranslate"><span class="pre">earlyReturn</span></code> and <code class="docutils literal notranslate"><span class="pre">eventHandlingNeeded</span></code>
-arguments of <code class="docutils literal notranslate"><span class="pre">fmi3DoStep</span></code>. After a refused step it sets
+<p>PythonFMU3 (1.x) sets the <code class="docutils literal notranslate"><span class="pre">earlyReturn</span></code>, <code class="docutils literal notranslate"><span class="pre">eventHandlingNeeded</span></code> and
+<code class="docutils literal notranslate"><span class="pre">terminateSimulation</span></code> arguments of <code class="docutils literal notranslate"><span class="pre">fmi3DoStep</span></code> to false for every step,
+refused or not. After a refused step it sets
 <code class="docutils literal notranslate"><span class="pre">lastSuccessfulTime</span></code> to the communication point the step started from; FMI
 leaves that value undefined after a discard or an error, so an importer
 should rely on the returned status instead.

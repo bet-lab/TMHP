@@ -1,0 +1,348 @@
+=====================
+Compatibility testing
+=====================
+
+TMHP's FMUs and its EnergyPlus plugin run inside other programs: an FMI
+importer, a Modelica tool, Simulink, EnergyPlus. Whether they work there is a
+property of the host as much as of TMHP. The FMU embeds CPython and needs
+the host machine's Python runtime (see :ref:`fmu-runtime-contract`), and each
+host steps, logs and stops the FMU in its own way. This page defines how a
+host is judged, records which hosts have been verified and how, and gives the
+procedure for hosts that the CI cannot run.
+
+The protocol has one rule for every host. The host runs a common scenario
+and writes its outputs to a CSV file. A comparator judges that file against
+a reference that the same TMHP commit computes in-process, and the run
+leaves a receipt.
+
+Compatibility levels
+====================
+
+.. list-table::
+   :header-rows: 1
+   :widths: 8 20 72
+
+   * - Level
+     - Name
+     - What passes
+   * - L0
+     - Static conformance
+     - The artifact is in a form the host accepts: FMI version, interface
+       type (Co-Simulation), a binary for the platform, a valid
+       ``modelDescription.xml``. For EnergyPlus, the IDF objects and the
+       Python ABI of the embedded interpreter.
+   * - L1
+     - Load and run
+     - The host loads the artifact, initializes it with the scenario's
+       parameters and runs the scenario to its end without an error.
+   * - L2
+     - Numerical equivalence
+     - The host's outputs equal the same-commit reference within the
+       comparator's tolerance (below).
+   * - L3
+     - Contract behaviour
+     - The refusal contract of :ref:`fmu-invalid-inputs` is visible in the
+       host (scenario S3), and L2 holds at other communication step sizes
+       (scenarios S2-60 and S2-3600). A host passes L3 when S3's L3 and the
+       L2 of both S2 runs pass.
+   * - L4
+     - Coupled system
+     - Connected to another component of the host (a Modelica Buildings
+       weather reader, an EnergyPlus plant loop), the signals arrive in the
+       right units and the outputs still equal the reference computed from
+       the inputs the host actually passed.
+
+Each level of each run is ``pass``, ``fail``, ``blocked`` (the host cannot
+run that level; the receipt gives the evidence) or ``n/a``. A level that was
+not run is never reported as ``pass``.
+
+Host and path matrix
+====================
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 24 10 46
+
+   * - Host
+     - Path
+     - Levels
+     - Status
+   * - `FMPy <https://github.com/CATIA-Systems/FMPy>`_
+     - FMI 2.0 and 3.0 Co-Simulation
+     - L0–L3
+     - Verified by the FMU adapter tests: outputs against
+       ``analyze_dynamic()`` at a relative tolerance of 1e-9, and refused
+       steps.
+   * - `fmusim <https://github.com/modelica/fmusim>`__ 0.18.0, the
+       Modelica Association's reference importer
+     - FMI 2.0 and 3.0 Co-Simulation, Linux x86-64 and Windows x86-64
+     - L0–L3
+     - Verified: L0–L3 pass on both platforms for both FMI versions, in all
+       four scenarios. The outputs equal the same-machine reference bit for
+       bit.
+   * - `OpenModelica <https://openmodelica.org/>`_ and OMSimulator
+     - FMI 2.0 Co-Simulation
+     - L1–L3
+     - Not yet verified.
+   * - `Modelica Buildings Library
+       <https://simulationresearch.lbl.gov/modelica/>`_ 14.0.0
+     - TMHP FMU coupled to the Buildings weather reader
+     - L4
+     - Not yet verified.
+   * - `Simulink FMU block
+       <https://www.mathworks.com/help/simulink/ref_extras/fmu.html>`_
+     - FMI 2.0 and 3.0 Co-Simulation
+     - L1–L3
+     - Not yet verified.
+   * - EnergyPlus Python Plugin
+     - ``PlantComponent:UserDefined`` (:doc:`energyplus-python`)
+     - L1, L2
+     - L1 verified with EnergyPlus 24.2.0 (design-day smoke run). L2 not
+       yet verified.
+   * - EnergyPlus FMU import
+     - FMU import (``ExternalInterface``)
+     - L0
+     - Not supported. EnergyPlus imports FMI 1.0 FMUs only; TMHP ships
+       FMI 2.0 and 3.0 FMUs. Use the Python Plugin instead.
+   * - MATLAB ``pyenv``
+     - ``py.tmhp`` called from MATLAB
+     - L1, L2
+     - Not yet verified (manual procedure below).
+   * - TRNSYS 18
+     - Python-calling Types (Type 169, Type 3157)
+     - L0
+     - No TMHP adapter. TRNSYS has no official FMU import.
+   * - Dymola
+     - FMU import
+     - L1, L2
+     - Not yet verified (manual procedure below).
+
+The FMPy row runs in ``tests.yml`` on every pull request, and the
+EnergyPlus plugin row in ``energyplus.yml``. The fmusim, OpenModelica,
+Buildings and Simulink rows run in the ``Host compatibility`` workflow
+(``compat.yml``): on pull requests and ``main`` pushes that touch
+``src/tmhp/integrations/``, ``tests/compat/``, the FMU build helper, the
+workflow, ``pyproject.toml`` or ``uv.lock``, and every Monday so a new host
+image or package release shows up. That workflow is informational, not a
+required check. A failing job is a finding about a host, and its receipts
+say which level failed. The remaining rows are manual.
+
+Scenarios
+=========
+
+Every FMU host runs the same scenarios, defined in
+``tests/compat/scenarios.py``. Inputs are piecewise constant over each
+communication step: the row at time ``t`` holds the inputs of the step that
+starts at ``t``. All scenarios set the parameters ``ref = "R32"``,
+``hp_capacity = 15000`` W, ``T_tank_w_init = 55`` °C and ``T_sur = 20`` °C.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 50 38
+
+   * - Scenario
+     - Inputs
+     - What it exercises
+   * - S1
+     - 48 h at 900 s steps. Outdoor air
+       ``T0 = 2.5 + 7.5 sin(2π (h − 9) / 24)`` °C (−5 to 10 °C),
+       ``RH_out = 0.8 + 0.15 sin(2π (h − 3) / 24)`` (0.65 to 0.95), a
+       hot-water draw of 5e-5 m³/s in the hour around 07:00 and 20:00,
+       mains water at 10 °C; ``h`` is the clock hour.
+     - On and off switching, the frost correction and idle steps (L1, L2).
+   * - S2-60, S2-3600
+     - 04:00 to 10:00 of the S1 day at 60 s and at 3600 s steps.
+     - L2 at other step sizes (L3). The window holds the 07:00 draw, so the
+       heat pump runs at both step sizes; 00:00 to 06:00 holds no draw.
+   * - S3
+     - The first 6 h of S1 with ``RH_out = 1.5`` in the step that starts at
+       10800 s.
+     - The refusal contract (L3). FMI 2.0 answers ``fmi2Discard`` and the
+       importer ends the run (``fmi2Terminated``); FMI 3.0 answers
+       ``fmi3Discard``. Outputs up to 10800 s must still pass L2.
+
+Oracle and tolerances
+=====================
+
+The reference is computed in the host job, from the same commit, by the
+class the FMU wraps (``TmhpAshpbSlave`` or ``TmhpAshpbFmi3Slave``) running in
+the job's own Python process. Its rows are the outputs right after
+initialization (``t = 0``) and at the end of every step. No fixed baseline
+is stored in the repository, so a change to the model physics never needs a
+baseline update here. The host and the reference run the same model code;
+what differs is the process that loads it.
+
+The reference runs on the host's machine because the platforms differ in the
+last digits: the fmusim outputs on Linux and on Windows differ by up to
+2e-10 relative (``E_cmp``), while each equals its own machine's reference
+exactly.
+
+When a host computes some inputs itself (a weather reader in L4), the
+reference replays the inputs the host recorded instead of the scenario's.
+That separates a host's interpolation or unit conversion from TMHP's
+outputs. The inputs themselves are checked separately, so a temperature
+passed in kelvin instead of °C is caught as an input error.
+
+The comparator (``tests/compat/compare.py``) applies these rules:
+
+- Real outputs (``E_cmp``, ``E_tot``, ``Q_ref_tank``, ``cop_sys``,
+  ``T_tank_w``) pass when ``|host − reference| ≤ atol + rtol · |reference|``
+  with ``rtol = 1e-9`` and ``atol = 1e-9``, the tolerance of the FMU adapter
+  tests.
+- Booleans (``hp_is_on``, ``converged``) and the string ``failure_reason``
+  must be equal. ``0``/``1``, ``0.0``/``1.0`` and ``true``/``false`` in any
+  case read as the same Booleans.
+- Rows are aligned by time within 1e-6 s. A ``t = 0`` row is optional. When
+  a host writes several rows at one time (event iterations), the last one
+  counts.
+- A missing column, a missing or extra time, and a non-finite value are
+  separate failure kinds, each reported with its first time.
+
+The receipt's ``max_error`` gives, per real output, the largest absolute
+error and the largest relative error ``|host − reference| / max(|reference|,
+atol / rtol)``. Below ``|reference| = 1`` the relative error is therefore
+the absolute error, so an output that is zero while the heat pump is off
+does not turn the ratio into infinity.
+
+A host that passes values at a lower precision than this tolerance needs
+a wider tolerance. That value and the reason go into the matrix above as
+that host's row; the comparator has no per-host exceptions.
+
+Receipts
+========
+
+Every host run writes one JSON receipt. Its ``protocol`` field is
+``tmhp-compat/1``:
+
+.. code-block:: json
+
+   {
+     "protocol": "tmhp-compat/1",
+     "host": {"os": "linux", "arch": "x86_64", "name": "fmusim", "version": "0.18.0"},
+     "path": "fmi2-cs",
+     "tmhp": {"commit": "<commit>", "version": "0.1.0"},
+     "artifact": {"file": "TmhpAshpbSlave.fmu", "sha256": "<hex>", "fmiVersion": "2.0"},
+     "python_runtime": "3.12.3",
+     "scenario": "S1",
+     "levels": {"L0": "pass", "L1": "pass", "L2": "pass", "L3": "n/a", "L4": "n/a"},
+     "max_error": {"E_tot": {"abs": 4.5e-13, "rel": 1.4e-16}},
+     "blocked_reason": null,
+     "run": "https://github.com/bet-lab/TMHP/actions/runs/<id>",
+     "verdict": {"passed": true, "failures": []}
+   }
+
+A receipt is invalid if a level is ``blocked`` without a
+``blocked_reason``, or if L2 says ``pass`` while the verdict failed. The CI
+uploads the receipts as artifacts and writes their summary table to the job
+summary. The status column above is edited by hand in a pull request, from
+those receipts.
+
+Running the tests
+=================
+
+The comparator, scenarios and receipts are tested by the ordinary test
+suite. To run a host locally, install the environment with the FMU builders
+and use the protocol's command line:
+
+.. code-block:: bash
+
+   uv sync --locked --extra integrations
+   uv run python -m tests.compat inputs --scenario S1 --out in-S1.csv
+   uv run python -m tests.compat reference --scenario S1 --fmi fmi2 --out reference-S1.csv
+   # ... run the host with in-S1.csv, write its outputs to host.csv ...
+   uv run python -m tests.compat check --scenario S1 --fmi fmi2 --host-csv host.csv \
+       --host <name> --host-version <version> --path fmi2-cs --receipt receipt.json
+
+``check`` exits with 0 when L2 passes and 1 when it does not, and writes the
+receipt in both cases. ``--column-map map.json`` renames the host's columns
+(``{"m.root.fmu.E_tot": "E_tot", ...}``). ``python -m tests.compat summary
+receipt-*.json`` prints the table the CI shows.
+
+Running fmusim
+--------------
+
+The fmusim job is ``tests/compat/hosts/fmusim/run.py``. It builds the FMU,
+runs ``fmusim validate`` (L0) and then:
+
+.. code-block:: bash
+
+   fmusim simulate --interface-type cs --start-time 0 --stop-time 172800 \
+       --output-interval 900 --log-fmi-calls --log-file out.fmi.log \
+       --input-file in-S1.csv --output-file out.csv \
+       --start-value ref=R32 --start-value hp_capacity=15000 \
+       --start-value T_tank_w_init=55 --start-value T_sur=20 TmhpAshpbSlave.fmu
+
+A process that has no Python loaded needs help to load the FMU's embedded
+interpreter:
+
+- **Linux.** The export library of PythonFMU and PythonFMU3 does not list
+  ``libpython`` among its dependencies. Preload it, and point the embedded
+  interpreter at TMHP and its packages:
+  ``LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libpython3.12.so.1.0``
+  ``PYTHONPATH=<checkout>/src:<venv>/lib/python3.12/site-packages``. The
+  path of ``libpython`` is ``sysconfig.get_config_var("LIBDIR")`` joined with
+  ``INSTSONAME``.
+- **Windows.** The export library links ``python3.dll``. fmusim does not
+  search ``PATH`` for it, so copy ``python3.dll`` and ``python312.dll`` from
+  the Python installation next to ``fmusim.exe``, and set ``PYTHONPATH`` as
+  above.
+
+Do not pass ``--logging-on`` to fmusim 0.18.0 with the FMI 2.0 FMU. When the
+FMU logs a refused step, fmusim crashes (segmentation fault on Linux,
+access violation on Windows). Accepted steps log nothing, so only S3 is
+affected. The job reads the refusal from the FMI call log
+(``--log-fmi-calls``): FMI 2.0 shows ``fmi2DoStep(...) -> fmi2Discard``
+followed by ``fmi2GetBooleanStatus(s=fmi2Terminated, value=1)``, and fmusim
+exits with 0. FMI 3.0 shows ``fmi3DoStep(...) -> fmi3Discard``, and fmusim
+exits with 1.
+
+Manual hosts
+============
+
+TRNSYS, Dymola and MATLAB's ``pyenv`` cannot run in the public CI: they need
+a license or an interface the free CI license excludes. Their results use the
+same scenarios and the same ``check`` command, with ``--run "<who>, <date>"``
+in place of a CI URL.
+
+**TRNSYS.** TRNSYS 18 has no official FMI import; the IEA EBC Annex 60 final
+report lists it as a tool without FMI support, and FMU import exists only as
+research demonstrations. Python code enters TRNSYS through the standard
+Type 169 or through Type 3157, a CFFI-based Type that can import external
+packages such as NumPy. TMHP ships no Type adapter yet, so TRNSYS is judged at
+L0 only. A TRNSYS 17 model can also go the other way: the FMI++ TRNSYS FMU
+Export Utility (Type 6139) exports it as an FMU that an FMI master then runs
+next to the TMHP FMU.
+
+**Dymola.** Import ``TmhpAshpbSlave.fmu`` as a Co-Simulation FMU, set the
+four parameters, drive the four inputs from a table of ``in-S1.csv`` with
+zero-order hold, simulate 0 to 172 800 s with a 900 s output interval, and
+export the eight outputs to CSV. The host machine needs the Python runtime of
+:ref:`fmu-runtime-contract`.
+
+**MATLAB pyenv.** Point ``pyenv`` at an environment where ``tmhp`` is
+installed, with ``ExecutionMode="OutOfProcess"``. ``import tmhp`` loads h5py
+(through pvlib), and h5py's HDF5 library clashes with the HDF5 library that
+MATLAB already holds in its own process. Then step
+``py.tmhp.integrations.fmu.TmhpAshpbSlave`` over ``in-S1.csv`` as
+``tests/compat/scenarios.py`` does, and write the outputs with
+``writetable``. This path calls TMHP in a Python process that MATLAB
+starts, not through the FMU.
+
+References
+==========
+
+- FMI Cross-Check rules, the model this protocol follows:
+  `modelica/fmi-cross-check <https://github.com/modelica/fmi-cross-check>`_.
+- fmusim, the Modelica Association's reference importer:
+  `modelica/fmusim <https://github.com/modelica/fmusim>`_.
+- PythonFMU's note on loading ``libpython`` in non-Python hosts:
+  `NTNU-IHB/PythonFMU <https://github.com/NTNU-IHB/PythonFMU>`_.
+- TRNSYS and FMI: `IEA EBC Annex 60 final report, Activity 1.2
+  <https://simulationresearch.lbl.gov/iea-annex60/finalReport/activity_1_2.html>`_;
+  the FMI++ TRNSYS FMU Export Utility, `fmipp/trnsys-fmu
+  <https://github.com/fmipp/trnsys-fmu>`_; Type 3157,
+  `Zenodo 6523104 <https://zenodo.org/records/6523104>`_.
+- EnergyPlus FMU import accepts FMI 1.0 only:
+  ``ExternalInterface:FunctionalMockupUnitImport`` in the
+  `EnergyPlus source <https://github.com/NatLabRockies/EnergyPlus>`_
+  (``src/EnergyPlus/ExternalInterface.cc``).

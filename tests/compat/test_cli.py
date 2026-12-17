@@ -265,3 +265,15 @@ def test_cli_check_names_an_unreadable_table_when_the_replay_is_missing_too(tmp_
     receipt = json.loads(receipt_path.read_text())
     assert [f["kind"] for f in receipt["verdict"]["failures"]] == ["unreadable", "invalid_replay"]
     assert validate_receipt(receipt) == []
+
+
+def test_cli_check_writes_each_note_into_the_receipt(tmp_path):
+    """``--note`` (repeatable) puts the driver's notes in the receipt without changing any level."""
+    reference = tmp_path / "reference.csv"
+    assert _cli("reference", "--scenario", "S2-3600", "--fmi", "fmi2", "--out", str(reference)).returncode == 0
+    receipt_path = tmp_path / "receipt.json"
+    checked = _cli(*_check_args(reference, receipt_path), "--note", "first", "--note", "second")
+    assert checked.returncode == 0, checked.stdout + checked.stderr
+    receipt = json.loads(receipt_path.read_text())
+    assert receipt["notes"] == ["first", "second"]
+    assert receipt["levels"]["L2"] == "pass"

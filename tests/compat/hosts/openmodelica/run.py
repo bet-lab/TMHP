@@ -8,7 +8,8 @@ OpenModelica's own ``importFMU`` takes FMI 2.0 Model Exchange only, so OMSimulat
 for these Co-Simulation FMUs.
 
 Levels: L0 that OMSimulator loads the archive without complaining about its ``modelDescription.xml``; L1 that
-the run reached ``oms_simulate`` with status ok and wrote results; L2 the comparison with the same-commit
+the run reached ``oms_simulate`` with status ok, wrote results and exited cleanly (a signal after every call
+returned ok is the known exit crash of issue #315, noted in the receipt); L2 the comparison with the same-commit
 reference (``python -m tests.compat check``), leaving out ``failure_reason``, a String output OMSimulator does
 not record; L3, for S3, that OMSimulator logged the discard, ended the run at the refused step, and recorded the
 outputs unchanged there. OMSimulator writes result rows at the end of the refused step, which the reference does
@@ -23,6 +24,7 @@ import json
 import math
 import os
 import re
+import signal
 import subprocess
 import sys
 from collections.abc import Mapping, Sequence
@@ -165,12 +167,37 @@ def simulate_status(console: str) -> int | None:
     return call_status(console, "simulate")
 
 
+def exit_crash_note(console: str, returncode: int) -> str | None:
+    """The receipt note for OMSimulator dying of a signal after the script's last call, else ``None``.
+
+    With the TMHP FMU loaded, OMSimulator 2.1.3 sometimes dies at process exit (about one run in sixteen),
+    after ``oms_delete`` returned ok and the result file was closed: PythonFMU finalizes Python from an exit
+    handler, the garbage collector then writes into a type object scipy's ``_uarray`` module has already
+    freed, and PythonFMU reads instance memory an earlier exit handler deleted (valgrind; issue #315). Only a
+    signal after every call of the script returned ok, ``oms_delete`` included, is that crash.
+    """
+    statuses = [int(match["status"]) for match in _STATUS.finditer(console)]
+    if returncode >= 0 or call_status(console, "delete") != 0 or any(statuses):
+        return None
+    try:
+        name = signal.Signals(-returncode).name
+    except ValueError:
+        name = f"signal {-returncode}"
+    return (
+        f"OMSimulator exited with {name} after every call of the script returned ok, oms_delete included: "
+        "the known use-after-free at process exit (PythonFMU finalizing Python, scipy _uarray), after the "
+        "result file was closed; see https://github.com/bet-lab/TMHP/issues/315"
+    )
+
+
 def l1_status(console: str, *, returncode: int, produced: bool) -> str:
     """Pass when results were written, ``oms_simulate`` and ``oms_terminate`` returned ok and OMSimulator exited 0.
 
-    The script stops at the first call that does not return ok, and OMSimulator then exits with 1.
+    The script stops at the first call that does not return ok, and OMSimulator then exits with 1. A signal
+    after every call returned ok (:func:`exit_crash_note`) counts as a clean exit.
     """
-    clean = returncode == 0 and simulate_status(console) == 0 and call_status(console, "terminate") == 0
+    exited = returncode == 0 or exit_crash_note(console, returncode) is not None
+    clean = exited and simulate_status(console) == 0 and call_status(console, "terminate") == 0
     return "pass" if produced and clean else "fail"
 
 
@@ -404,6 +431,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     ]
     for name in UNRECORDED:
         check += ["--unrecorded", name]
+    if (note := exit_crash_note(console, done.returncode)) is not None:
+        check += ["--note", note]
     if l3 != "n/a":
         check += ["--level-l3", l3]
     compared = compat_cli.main(check)
@@ -505,6 +534,8 @@ def _run_buildings(args: argparse.Namespace, scenario: Scenario, out: Path) -> i
     check += ["--replay-inputs", str(replay)]  # a replay that could not be written fails L2 as invalid_replay
     for name in UNRECORDED:
         check += ["--unrecorded", name]
+    if (note := exit_crash_note(console, done.returncode)) is not None:
+        check += ["--note", note]
     compared = compat_cli.main(check)
     return 0 if compared == 0 and l0 == l1 == l4 == "pass" else 1
 

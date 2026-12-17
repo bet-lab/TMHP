@@ -61,6 +61,8 @@ def parse_replay(lines: Iterable[str]) -> list[dict[str, Any]]:
             or not isinstance(time, dict)
             or sorted(time) != sorted(TIME_KEYS)
             or not all(type(value) is int for value in time.values())
+            or not 0 <= time["hour"] <= 23  # the API hour
+            or time["zone_timestep"] < 1
         ):
             raise ValueError(f"replay line {number} is not an object with time, args, result and delivered: {line}")
         missing = [key for key in energyplus_plugin.REPLAY_RESULT_KEYS if key not in entry["result"]]

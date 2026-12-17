@@ -502,6 +502,38 @@ def test_smoke_loop_balance_fails_a_missing_clock_value_with_a_receipt(tmp_path,
     assert json.loads(receipt.read_text())["levels"]["L4"] == "fail"
 
 
+def test_smoke_loop_balance_fails_a_clock_time_that_is_not_a_number(tmp_path, solves):
+    """A minute SQLite would read as 0 at a full hour is still not a clock time."""
+    import sqlite3
+
+    exe, out = _fake_energyplus(tmp_path, powers=_powers(), replay_lines=_replay_lines(solves, RUNNING_HOURS))
+    db = sqlite3.connect(tmp_path / "canned" / "eplusout.sql")
+    db.execute("UPDATE Time SET Minute = 'bad' WHERE TimeIndex = 6")  # ends at 01:00
+    db.commit()
+    db.close()
+
+    with pytest.raises(ValueError, match="clock time or length"):
+        run_smoke.run(exe, out)
+
+
+@pytest.mark.parametrize("time_index", [10, HOURS * STEPS + 3], ids=["zone-timestep", "hourly"])
+def test_smoke_fails_an_observation_that_is_not_a_number_with_a_receipt(tmp_path, solves, time_index):
+    """A text value in the SQL output fails L4, and the receipt is still written."""
+    import json
+    import sqlite3
+
+    exe, out = _fake_energyplus(tmp_path, powers=_powers(), replay_lines=_replay_lines(solves, RUNNING_HOURS))
+    db = sqlite3.connect(tmp_path / "canned" / "eplusout.sql")
+    db.execute("UPDATE ReportData SET Value = 'x' WHERE TimeIndex = ?", (time_index,))
+    db.commit()
+    db.close()
+    receipt = tmp_path / "receipt.json"
+
+    with pytest.raises(ValueError, match="L4"):
+        run_smoke.run(exe, out, receipt=receipt)
+    assert json.loads(receipt.read_text())["levels"]["L4"] == "fail"
+
+
 def test_smoke_loop_balance_needs_the_whole_day(tmp_path, solves):
     """A timestep missing from every loop series is not a balanced day."""
     error, receipt = _smoke(tmp_path, powers=_powers(), replay_lines=_replay_lines(solves, RUNNING_HOURS), drop_step=70)

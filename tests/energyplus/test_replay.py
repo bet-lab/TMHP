@@ -237,9 +237,27 @@ def test_compare_replay_requires_finite_loop_heat(tmp_path):
         '[replay] {"time": {"environment": 1, "day_of_year": 21, "hour": 1, "zone_timestep": 1}, '
         '"args": {}, "result": {}}',
     ],
-    ids=["not-json", "no-result", "not-an-object", "no-time", "partial-time", "fractional-hour", "no-delivered"],
+    ids=[
+        "not-json",
+        "no-result",
+        "not-an-object",
+        "no-time",
+        "partial-time",
+        "fractional-hour",
+        "no-delivered",
+    ],
 )
 def test_parse_replay_rejects_malformed_lines(line):
     """A damaged ``[replay]`` line is an error, not a line to skip."""
     with pytest.raises(ValueError, match="replay line 1"):
         parse_replay([line])
+
+
+@pytest.mark.parametrize(("key", "value"), [("hour", 24), ("hour", -1), ("zone_timestep", 0)])
+def test_parse_replay_rejects_a_time_outside_the_day(key, value):
+    """The API hour runs 0–23 and the zone timestep from 1: a sample outside them is a damaged line."""
+    entry = json.loads(_native_lines()[0].removeprefix("[replay] "))
+    entry["time"][key] = value
+
+    with pytest.raises(ValueError, match="replay line 1"):
+        parse_replay(["[replay] " + json.dumps(entry)])

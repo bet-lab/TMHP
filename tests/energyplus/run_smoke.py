@@ -75,9 +75,14 @@ def hourly_values(db: sqlite3.Connection, key: str, units: str, aggregation: str
     if [hour for hour, _ in rows] != list(range(1, 25)):
         raise ValueError(f"Expected hours 1–24 for {key} [{units}] ({aggregation}), got {rows}")
     values = [value for _, value in rows]
-    if any(value is None or not math.isfinite(value) or value < 0 for value in values):
+    if any(not _is_number(value) or not math.isfinite(value) or value < 0 for value in values):
         raise ValueError(f"Invalid {key} [{units}] observations: {values}")
     return values
+
+
+def _is_number(value: Any) -> bool:
+    """An int or float value of the SQL output (SQLite keeps text or NULL as it was written)."""
+    return type(value) in (int, float)
 
 
 def check_results(database: Path) -> tuple[list[float], list[float]]:
@@ -128,7 +133,7 @@ def loop_heat(database: Path) -> dict[str, float]:
         for field, (key, name) in LOOP_VARIABLES.items():
             rows = db.execute(
                 """
-                SELECT d.TimeIndex, t.Interval, 60 * t.Hour + t.Minute, d.Value
+                SELECT d.TimeIndex, t.Interval, t.Hour, t.Minute, d.Value
                   FROM ReportData AS d
                   JOIN ReportDataDictionary AS v USING (ReportDataDictionaryIndex)
                   JOIN Time AS t USING (TimeIndex)
@@ -137,15 +142,16 @@ def loop_heat(database: Path) -> dict[str, float]:
                 """,
                 (key, name),
             ).fetchall()
-            if not rows or any(value is None or not math.isfinite(value) for *_, value in rows):
+            if not rows or any(not _is_number(value) or not math.isfinite(value) for *_, value in rows):
                 raise ValueError(f"No finite zone-timestep {name} of {key} for the loop energy balance")
-            series[field] = rows
-    if any(
-        type(interval) is not int or type(clock) is not int
-        for rows in series.values()
-        for _, interval, clock, _ in rows
-    ):
-        raise ValueError("A loop balance timestep has no clock time or length")
+            if any(
+                type(interval) is not int or type(hour) is not int or type(minute) is not int or not 0 <= minute < 60
+                for _, interval, hour, minute, _ in rows
+            ):
+                raise ValueError("A loop balance timestep has no clock time or length")
+            series[field] = [
+                (index, interval, 60 * hour + minute, value) for index, interval, hour, minute, value in rows
+            ]
     times = [[tuple(row[:3]) for row in rows] for rows in series.values()]
     if any(t != times[0] for t in times):
         raise ValueError("The loop balance variables are not reported at the same timesteps")

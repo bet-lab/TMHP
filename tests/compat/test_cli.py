@@ -174,9 +174,9 @@ def test_cli_check_replays_the_inputs_the_host_delivered(tmp_path):
     assert json.loads(receipt_path.read_text())["levels"]["L2"] == "pass"
 
 
-@pytest.mark.parametrize("change", ["refused", "truncated", "missing_column", "non_numeric"])
+@pytest.mark.parametrize("change", ["refused", "truncated", "missing_column", "non_numeric", "rejected_value"])
 def test_cli_check_fails_an_invalid_replay_in_its_receipt(tmp_path, change):
-    """A replay table off the scenario's grid, incomplete, or one the model refuses fails L2; it never passes."""
+    """A replay table off the scenario's grid, incomplete, or with values the model refuses or rejects fails L2."""
     from .scenarios import INPUTS, SCENARIOS, native_reference
 
     scenario = SCENARIOS["S2-3600"]
@@ -187,6 +187,8 @@ def test_cli_check_fails_an_invalid_replay_in_its_receipt(tmp_path, change):
         delivered = delivered.iloc[:1]  # one step of six
     elif change == "missing_column":
         delivered = delivered.drop(columns="T_sup_w")
+    elif change == "rejected_value":
+        delivered.loc[2, "T_sup_w"] = 283.15  # a mains temperature in kelvin, which the model's input check rejects
     else:
         delivered["T0"] = delivered["T0"].astype(object)
         delivered.loc[1, "T0"] = "warm"

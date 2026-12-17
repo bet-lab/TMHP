@@ -350,13 +350,17 @@ def test_buildings_driver_judges_a_damaged_result_in_its_receipt(tmp_path, monke
     assert _receipt(out, "omsimulator-buildings-fmi2-S2-3600")["levels"][failed] == "fail"
 
 
-@pytest.mark.parametrize("column", ["T_sup_w", "dhw_draw"])
-def test_buildings_driver_judges_a_malformed_water_input_in_its_receipt(tmp_path, monkeypatch, column):
-    """A delivered water input that is not a number fails L2 (invalid replay) and L4 in a receipt, not a crash."""
+@pytest.mark.parametrize(
+    ("column", "value"),
+    [("T_sup_w", "x"), ("dhw_draw", "x"), ("T_sup_w", 283.15), ("dhw_draw", 1.0)],
+)
+def test_buildings_driver_judges_a_malformed_water_input_in_its_receipt(tmp_path, monkeypatch, column, value):
+    """A delivered water input that is not a number, or one the model rejects (kelvin, a draw that empties the
+    tank in a second), fails L2 (invalid replay) and L4 in a receipt instead of crashing the driver."""
     table = _omsimulator_table(SCENARIOS["S2-3600"], buildings=True)
     name = f"{MODEL}.root.fmu.{column}"
     table[name] = table[name].astype(object)
-    table.loc[2, name] = "x"
+    table.loc[2, name] = value
     out = tmp_path / "out"
     _fake_omsimulator(monkeypatch, out, console=CLEAN, returncode=0, result=table.to_csv(index=False))
     assert _buildings_main(out) == 1
@@ -376,8 +380,10 @@ def test_buildings_driver_replays_the_delivered_inputs_without_the_energy(tmp_pa
     out = tmp_path / "out"
     _fake_omsimulator(monkeypatch, out, console=CLEAN, returncode=0, result=table.to_csv(index=False))
     assert _buildings_main(out) == 1
-    levels = _receipt(out, "omsimulator-buildings-fmi2-S2-3600")["levels"]
-    assert (levels["L2"], levels["L4"]) == ("fail", "fail")
+    receipt = _receipt(out, "omsimulator-buildings-fmi2-S2-3600")
+    assert (receipt["levels"]["L2"], receipt["levels"]["L4"]) == ("fail", "fail")
+    kinds = {f["kind"] for f in receipt["verdict"]["failures"]}
+    assert "mismatch" in kinds and "invalid_replay" not in kinds  # judged on the replay, not refused for lack of one
 
 
 def test_energy_is_read_at_the_stop_time():

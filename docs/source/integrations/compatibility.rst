@@ -286,9 +286,10 @@ output the host cannot record out of the comparison and names it in the
 receipt. ``--replay-inputs inputs.csv`` computes the reference on the inputs
 the host delivered (``time`` and the four inputs, one row per step) instead
 of the scenario's. A replay table that is off the scenario's grid, lacks an
-input, holds a value that is not a finite number, or makes the model refuse a
-step the scenario does not refuse (or keeps it from refusing the one it does)
-fails L2 with an ``invalid_replay`` failure; a host table that cannot be read
+input, holds a value that is not a finite number or that the model rejects
+(a water temperature in kelvin), or makes the model refuse a step the scenario
+does not refuse (or keeps it from refusing the one it does) fails L2 with an
+``invalid_replay`` failure; a host table that cannot be read
 is named first. ``python -m tests.compat summary receipt-*.json`` prints the
 table the CI shows.
 

@@ -467,7 +467,7 @@ def _run_buildings(args: argparse.Namespace, scenario: Scenario, out: Path) -> i
             try:
                 replayed = native_reference(scenario, "fmi2", inputs=delivered.astype(float))
                 expected = expected_energy(replayed, scenario.step_s)
-            except RuntimeError as error:  # the replayed run refused a step the host ran
+            except (RuntimeError, ValueError) as error:  # a refused step, or an input value the model rejects
                 problems.append(str(error))
         l4 = l4_status(problems, energy=energy, expected=expected)
         print(f"Buildings coupling: E_el = {energy!r} J, expected {expected!r} J; inputs: {problems or 'in range'}")

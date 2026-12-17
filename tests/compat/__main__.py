@@ -84,7 +84,7 @@ def _reference(scenario: Scenario, fmi: Fmi, replay: Path | None) -> tuple[pd.Da
         return None, f"{replay}: {problem}"
     try:
         return native_reference(scenario, fmi, inputs=replayed[["time", *INPUTS]].astype(float)), None
-    except RuntimeError as error:  # the model refused a step of the replayed run
+    except (RuntimeError, ValueError) as error:  # the model refused a step, or rejected an input value
         return None, f"{replay}: {error}"
 
 

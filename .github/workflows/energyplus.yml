@@ -6,6 +6,7 @@ on:
       - ".github/workflows/energyplus.yml"
       - "src/tmhp/**"
       - "tests/energyplus/**"
+      - "tests/compat/*.py" # the receipt format the smoke run writes
       - "tests/test_energyplus_plugin.py"
       - "pyproject.toml"
       - "uv.lock"
@@ -18,6 +19,7 @@ on:
       - ".github/workflows/energyplus.yml"
       - "src/tmhp/**"
       - "tests/energyplus/**"
+      - "tests/compat/*.py" # the receipt format the smoke run writes
       - "tests/test_energyplus_plugin.py"
       - "pyproject.toml"
       - "uv.lock"
@@ -82,7 +84,23 @@ jobs:
           tar -xzf energyplus.tar.gz
           "$RELEASE/energyplus" --version
 
-      - name: Run the plant, verify 24 hourly J/W readings and replay the plugin's solves natively
+      - name: Run the design day and judge the plugin (L0, L1, L2 replay, L4 plant loop)
         run: |
           .venv/bin/python -m tests.energyplus.run_smoke "$RUNNER_TEMP/$RELEASE/energyplus" \
-            --idf-version "${{ matrix.version }}"
+            --idf-version "${{ matrix.version }}" --receipt "compat-out/receipt-energyplus-${{ matrix.version }}.json"
+
+      - name: Summarize the receipt
+        if: always()
+        run: |
+          shopt -s nullglob
+          receipts=(compat-out/receipt-*.json)
+          if (( ${#receipts[@]} )); then
+            .venv/bin/python -m tests.compat summary "${receipts[@]}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: compat-energyplus-${{ matrix.version }}
+          path: compat-out/
+          if-no-files-found: warn

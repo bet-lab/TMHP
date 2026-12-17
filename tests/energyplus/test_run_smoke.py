@@ -6,6 +6,8 @@ import pytest
 from tests._expected_warnings import ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
 from tests.energyplus import run_smoke
 
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED)
+
 
 def test_smoke_accepts_model_humidity_from_the_saturated_design_day(tmp_path):
     """A saturated model reading is accepted even with unrelated log messages."""
@@ -78,49 +80,295 @@ SUMMARY = (
 )
 
 
-@pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED)
-def _replay_log(tmp_path, count: int):
-    """A plugin log with ``count`` native ``[replay]`` solves, a model-humidity call line and the RH summary."""
+HOURS = 24
+STEPS = 6  # zone timesteps per hour in plant.idf
+CP = 4180.0
+#: The cycle a running hour of the canned design day replays: a converged, running solve.
+RUNNING_ARGS = {"T_tank_w": 39.0, "T0": 7.0, "Q_ref_tank": 7000.0, "m_dot_w": 2.0, "RH_out": 1.0}
+#: A request below the smallest continuous duty: the off row (``compressor_min_speed``).
+OFF_ARGS = {**RUNNING_ARGS, "Q_ref_tank": 500.0}
+
+
+@pytest.fixture(scope="module")
+def solves():
+    """The native results of ``RUNNING_ARGS`` and ``OFF_ARGS`` (solved once for the module)."""
+    import warnings
+
     from tests.energyplus.replay import plugin_model_kwargs
 
     from tmhp import AirSourceHeatPumpBoiler
-    from tmhp.integrations.energyplus_plugin import replay_line
 
     hp = AirSourceHeatPumpBoiler(**plugin_model_kwargs())
-    lines = []
-    for i in range(count):
-        args = {"T_tank_w": 50.0, "T0": 7.0, "Q_ref_tank": 6000.0 + 50.0 * i, "m_dot_w": 0.3, "RH_out": 1.0}
-        lines.append(replay_line(args, hp.analyze_steady(**args)))
-    log = tmp_path / "plugin.log"
-    call = "[call    3] T0=  7.00C RH_out=100.00% Qreq=  8000.0W -> converged=True"
-    log.write_text("\n".join([*lines, call]) + f"\n{SUMMARY}")
-    return log
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return {"running": hp.analyze_steady(**RUNNING_ARGS), "off": hp.analyze_steady(**OFF_ARGS)}
 
 
-def test_smoke_replays_the_logged_solves_natively(tmp_path, capsys):
-    """The plugin log passes when its humidity holds and native TMHP repeats every [replay] solve."""
-    from tmhp.integrations.energyplus_plugin import REPLAY_LOG_LIMIT
+def _replay_lines(solves, hours, *, kind="running"):
+    """One ``[replay]`` line per hour (0-based) of the canned design day, as the plugin writes it."""
+    from tmhp.integrations.energyplus_plugin import metered_heat_and_power, replay_line
 
-    run_smoke.check_plugin_log(_replay_log(tmp_path, REPLAY_LOG_LIMIT))
+    args = RUNNING_ARGS if kind == "running" else OFF_ARGS
+    res = solves[kind]
+    delivered_args = {"q_request": args["Q_ref_tank"], "t_in": args["T_tank_w"], "m_dot": args["m_dot_w"], "cp": CP}
+    delivered = metered_heat_and_power(res, **delivered_args)
+    return [
+        replay_line(
+            args,
+            res,
+            time={"environment": 1, "day_of_year": 21, "hour": hour, "zone_timestep": 1},
+            delivered_args=delivered_args,
+            delivered=delivered,
+        )
+        for hour in hours
+    ]
 
-    assert f"replay entries verified: {REPLAY_LOG_LIMIT}" in capsys.readouterr().out
+
+def _plugin_log(replay_lines):
+    call = "[call    3] T_in= 39.00C T0=  7.00C RH_out=100.00% Qreq=  7000.0W -> converged=True"
+    handles = "[TmhpSurrogate handles] t_in=1, mdot=2, cp=5, load=3, t0=0, rh_out=1, e_cmp_j=0, e_cmp_w=1"
+    return "\n".join([handles, call, *replay_lines]) + f"\n{SUMMARY}"
 
 
-def test_smoke_fails_a_log_with_fewer_replay_lines_than_the_limit(tmp_path):
-    """The design day makes more cache misses than the limit, so a shorter replay log fails."""
-    from tmhp.integrations.energyplus_plugin import REPLAY_LOG_LIMIT
+def _write_sql(path, *, powers, q_tmhp, q_pump=800.0, q_load=8000.0):
+    """An EnergyPlus SQLite subset: the plugin's hourly J and W, and the loop's zone-timestep rates."""
+    import sqlite3
 
-    with pytest.raises(ValueError, match=f"{REPLAY_LOG_LIMIT - 1} of {REPLAY_LOG_LIMIT}"):
-        run_smoke.check_plugin_log(_replay_log(tmp_path, REPLAY_LOG_LIMIT - 1))
+    db = sqlite3.connect(path)
+    db.executescript(
+        """
+        CREATE TABLE Time (TimeIndex INTEGER PRIMARY KEY, Hour INTEGER, Minute INTEGER, Interval INTEGER);
+        CREATE TABLE ReportDataDictionary (ReportDataDictionaryIndex INTEGER PRIMARY KEY, KeyValue TEXT,
+            Name TEXT, Units TEXT, Type TEXT, ReportingFrequency TEXT);
+        CREATE TABLE ReportData (ReportDataIndex INTEGER PRIMARY KEY, TimeIndex INTEGER,
+            ReportDataDictionaryIndex INTEGER, Value REAL);
+        """
+    )
+    variables = {
+        ("TMHP Energy", "PythonPlugin:OutputVariable", "J", "Sum", "Hourly"): [p * 3600 for p in powers],
+        ("TMHP Power", "PythonPlugin:OutputVariable", "W", "Avg", "Hourly"): list(powers),
+    }
+    t_in, m_dot = 39.0, 2.0
+    steps = HOURS * STEPS
+    variables.update(
+        {
+            ("SUPPLY HEATING INLET NODE", "System Node Temperature", "C", "Avg", "Zone Timestep"): [t_in] * steps,
+            ("SUPPLY HEATING OUTLET NODE", "System Node Temperature", "C", "Avg", "Zone Timestep"): [
+                t_in + q_tmhp / (m_dot * CP)
+            ]
+            * steps,
+            ("SUPPLY HEATING OUTLET NODE", "System Node Mass Flow Rate", "kg/s", "Avg", "Zone Timestep"): [m_dot]
+            * steps,
+            ("SUPPLY HEATING OUTLET NODE", "System Node Specific Heat", "J/kg-K", "Avg", "Zone Timestep"): [CP] * steps,
+            ("PUMP", "Pump Fluid Heat Gain Rate", "W", "Avg", "Zone Timestep"): [q_pump] * steps,
+            ("LOAD PROFILE 1", "Plant Load Profile Heat Transfer Rate", "W", "Avg", "Zone Timestep"): [q_load] * steps,
+        }
+    )
+    for step in range(steps):
+        db.execute("INSERT INTO Time VALUES (?, ?, ?, 10)", (step + 1, step // STEPS, 10 * (step % STEPS + 1)))
+    for hour in range(HOURS):
+        db.execute("INSERT INTO Time VALUES (?, ?, 0, 60)", (steps + hour + 1, hour + 1))
+    for index, ((key, name, units, kind, frequency), values) in enumerate(variables.items(), 1):
+        db.execute(
+            "INSERT INTO ReportDataDictionary VALUES (?, ?, ?, ?, ?, ?)", (index, key, name, units, kind, frequency)
+        )
+        first = 1 if frequency == "Zone Timestep" else steps + 1
+        db.executemany(
+            "INSERT INTO ReportData (TimeIndex, ReportDataDictionaryIndex, Value) VALUES (?, ?, ?)",
+            [(first + i, index, value) for i, value in enumerate(values)],
+        )
+    db.commit()
+    db.close()
 
 
-def test_smoke_fails_a_log_without_replay_lines(tmp_path):
-    """A run whose plugin logged no solve to repeat fails the smoke test."""
-    log = tmp_path / "plugin.log"
-    log.write_text(f"[call    3] T0=  7.00C RH_out=100.00% Qreq=  8000.0W -> converged=True\n{SUMMARY}")
+FAKE_ENERGYPLUS = """\
+import os, shutil, sys
+from pathlib import Path
 
-    with pytest.raises(ValueError, match="No \\[replay\\] lines"):
-        run_smoke.check_plugin_log(log)
+canned = Path({canned!r})
+if sys.argv[1:] == ["--version"]:
+    print("EnergyPlus, Version 24.2.0-fake")
+    sys.exit(0)
+output = Path(sys.argv[sys.argv.index("-d") + 1])
+for name in ("eplusout.sql", "eplusout.end", "eplusout.err"):
+    if (canned / name).exists():
+        shutil.copy(canned / name, output / name)
+if (canned / "plugin.log").exists():
+    shutil.copy(canned / "plugin.log", os.environ["TMHP_PLUGIN_LOG"])
+sys.exit(int((canned / "returncode").read_text()))
+"""
+
+
+def _fake_energyplus(tmp_path, *, powers, replay_lines, q_tmhp=7200.0, returncode=0, end=None):
+    """An ``energyplus`` stand-in that writes a canned design day: SQL, end summary and plugin log."""
+    import stat
+    import sys
+
+    canned = tmp_path / "canned"
+    canned.mkdir()
+    _write_sql(canned / "eplusout.sql", powers=powers, q_tmhp=q_tmhp)
+    (canned / "eplusout.end").write_text(
+        end or "EnergyPlus Completed Successfully-- 0 Warning; 0 Severe Errors; Elapsed Time=00hr 00min  1.75sec\n"
+    )
+    (canned / "eplusout.err").write_text("Program Version,EnergyPlus, Version 24.2.0-fake\n")
+    (canned / "plugin.log").write_text(_plugin_log(replay_lines))
+    (canned / "returncode").write_text(str(returncode))
+    exe = tmp_path / "energyplus"
+    exe.write_text(f"#!{sys.executable}\n" + FAKE_ENERGYPLUS.format(canned=str(canned)))
+    exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
+    out = tmp_path / "out"
+    out.mkdir()
+    return exe, out
+
+
+RUNNING_HOURS = (0, 1, 12, 23)
+
+
+def _powers(watts=2000.0, hours=RUNNING_HOURS):
+    return [watts if hour in hours else 0.0 for hour in range(HOURS)]
+
+
+def _smoke(tmp_path, **kwargs):
+    """Run the smoke against the fake host; return (error or None, receipt)."""
+    import json
+
+    exe, out = _fake_energyplus(tmp_path, **kwargs)
+    receipt = tmp_path / "receipt.json"
+    try:
+        run_smoke.run(exe, out, receipt=receipt)
+    except ValueError as err:
+        return err, json.loads(receipt.read_text())
+    return None, json.loads(receipt.read_text())
+
+
+@pytest.mark.parametrize("watts", [600.0, 2000.0, 4000.0])
+def test_smoke_passes_whatever_the_design_day_totals_and_writes_a_receipt(tmp_path, capsys, solves, watts):
+    """No fixed design-day total or peak: any plausible output passes, and the values are printed.
+
+    The receipt (``tmhp-compat/1``) records L0, L1, L2 and L4 as passed and the replay's largest errors.
+    """
+    from tests.compat.receipt import validate_receipt
+
+    error, receipt = _smoke(tmp_path, powers=_powers(watts), replay_lines=_replay_lines(solves, RUNNING_HOURS))
+
+    assert error is None
+    out = capsys.readouterr().out
+    assert f"total {watts * 3600 * len(RUNNING_HOURS):.3f} J, peak {watts:.6f} W (printed, not judged)" in out
+    assert "replay samples verified: 4 in hours 1–24, 4 converged and running" in out
+    assert validate_receipt(receipt) == []
+    assert receipt["levels"] == {"L0": "pass", "L1": "pass", "L2": "pass", "L3": "n/a", "L4": "pass"}
+    assert receipt["host"]["name"] == "EnergyPlus" and receipt["host"]["version"] == "24.2.0-fake"
+    assert (receipt["path"], receipt["scenario"]) == ("python-plugin", "design-day")
+    assert receipt["artifact"]["file"] == "plant.idf" and len(receipt["artifact"]["sha256"]) == 64
+    assert set(receipt["max_error"]) >= {"E_tot [W]", "Q_loop [W]", "E_meter [W]"}
+    assert receipt["verdict"] == {"passed": True, "failures": []}
+
+
+def test_smoke_fails_when_the_plant_never_runs(tmp_path, solves):
+    """A plant that is dispatched but delivers nothing all day fails, whatever the replay says."""
+    error, receipt = _smoke(
+        tmp_path, powers=[0.0] * HOURS, replay_lines=_replay_lines(solves, range(HOURS), kind="off"), q_tmhp=0.0
+    )
+
+    assert error is not None and "never ran" in str(error)
+    assert receipt["levels"]["L4"] == "fail"
+    assert receipt["levels"]["L2"] == "fail"  # no converged, running call among the samples
+    assert any("never ran" in note for note in receipt["notes"])
+
+
+def test_smoke_fails_a_replay_mismatch(tmp_path, solves):
+    """A sampled solve whose logged result native TMHP does not reproduce fails L2, with the difference."""
+    import json
+
+    lines = _replay_lines(solves, RUNNING_HOURS)
+    entry = json.loads(lines[2].removeprefix("[replay] "))
+    entry["result"]["E_tot [W]"] *= 1 + 1e-6
+    lines[2] = "[replay] " + json.dumps(entry)
+
+    error, receipt = _smoke(tmp_path, powers=_powers(), replay_lines=lines)
+
+    assert error is not None and "replay entry 3" in str(error)
+    assert receipt["levels"]["L2"] == "fail"
+    (failure,) = receipt["verdict"]["failures"]
+    assert (failure["kind"], failure["column"], failure["time"]) == ("mismatch", "E_tot [W]", 12 * 3600.0)
+
+
+def test_smoke_fails_loop_heat_that_does_not_follow_from_the_call(tmp_path, solves):
+    """Logged loop heat that native ``delivered_heat_and_power`` does not give fails L4, not L2."""
+    import json
+
+    lines = _replay_lines(solves, RUNNING_HOURS)
+    entry = json.loads(lines[1].removeprefix("[replay] "))
+    entry["delivered"]["result"]["Q_loop [W]"] *= 0.5
+    lines[1] = "[replay] " + json.dumps(entry)
+
+    error, receipt = _smoke(tmp_path, powers=_powers(), replay_lines=lines)
+
+    assert error is not None and "Q_loop" in str(error)
+    assert (receipt["levels"]["L2"], receipt["levels"]["L4"]) == ("pass", "fail")
+    assert any("Q_loop" in note for note in receipt["notes"])
+
+
+def test_smoke_fails_an_hour_the_plant_ran_without_a_sample(tmp_path, solves):
+    """Every hour with metered electricity has a replayed sample: the samples span the day."""
+    error, receipt = _smoke(tmp_path, powers=_powers(), replay_lines=_replay_lines(solves, RUNNING_HOURS[:-1]))
+
+    assert error is not None and "hours [24]" in str(error)
+    assert receipt["levels"]["L4"] == "fail"
+
+
+def test_smoke_fails_without_a_converged_running_sample(tmp_path, solves):
+    """Replayed off rows alone do not show the cycle in the embedded interpreter: L2 needs a running one."""
+    error, receipt = _smoke(tmp_path, powers=_powers(), replay_lines=_replay_lines(solves, RUNNING_HOURS, kind="off"))
+
+    assert error is not None and "converged, running" in str(error)
+    assert receipt["levels"]["L2"] == "fail"
+
+
+def test_smoke_fails_a_peak_above_the_nameplate_electric_input(tmp_path, solves):
+    """A metered peak above what the machine draws at its rating point is not plausible."""
+    error, receipt = _smoke(tmp_path, powers=_powers(9000.0), replay_lines=_replay_lines(solves, RUNNING_HOURS))
+
+    assert error is not None and "nameplate electric input" in str(error)
+    assert receipt["levels"]["L4"] == "fail"
+
+
+@pytest.mark.parametrize("q_tmhp", [0.0, 3600.0, 7400.0])
+def test_smoke_fails_a_loop_whose_heat_does_not_balance(tmp_path, solves, q_tmhp):
+    """The heat EnergyPlus records across the TMHP component plus the pump's must equal the load's."""
+    error, receipt = _smoke(
+        tmp_path, powers=_powers(), replay_lines=_replay_lines(solves, RUNNING_HOURS), q_tmhp=q_tmhp
+    )
+
+    assert error is not None and "loop energy balance" in str(error)
+    assert receipt["levels"]["L4"] == "fail"
+
+
+def test_smoke_judges_nothing_more_when_energyplus_fails(tmp_path, solves):
+    """A run EnergyPlus ends with an error fails L1; the levels it did not reach are not passed."""
+    error, receipt = _smoke(
+        tmp_path,
+        powers=_powers(),
+        replay_lines=_replay_lines(solves, RUNNING_HOURS),
+        returncode=1,
+        end="EnergyPlus Terminated--Fatal Error Detected. 0 Warning; 1 Severe Errors\n",
+    )
+
+    assert error is not None and "exited with 1" in str(error)
+    assert receipt["levels"] == {"L0": "pass", "L1": "fail", "L2": "fail", "L3": "n/a", "L4": "fail"}
+
+
+def test_smoke_fails_a_warning(tmp_path, solves):
+    """The design day must finish without a single EnergyPlus warning."""
+    error, receipt = _smoke(
+        tmp_path,
+        powers=_powers(),
+        replay_lines=_replay_lines(solves, RUNNING_HOURS),
+        end="EnergyPlus Completed Successfully-- 1 Warning; 0 Severe Errors; Elapsed Time=00hr 00min  1.75sec\n",
+    )
+
+    assert error is not None and "1 Warning" in str(error)
+    assert receipt["levels"]["L1"] == "fail"
 
 
 @pytest.mark.parametrize("version", ["24.2", "25.2", "26.2"])

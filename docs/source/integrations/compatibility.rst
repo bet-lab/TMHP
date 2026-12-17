@@ -334,10 +334,11 @@ interpreter:
 - **Linux.** The export library of PythonFMU does not list ``libpython``
   among its dependencies. The PythonFMU3 1.x library opens it itself
   (``PYTHONFMU_PYTHON_LIBRARY``, then the path recorded at build time in
-  ``resources/pythonfmu_libpython.txt``, then common names), and a preload
-  does no harm.
-  Preload it for the FMI 2.0 FMU, and point the embedded interpreter at TMHP
-  and its packages:
+  ``resources/pythonfmu_libpython.txt``, then common names) unless the
+  process already has one. Preload it for the FMI 2.0 FMU; a preload also
+  decides which Python the FMI 3.0 FMU runs, so preload the ``libpython`` of
+  the Python whose packages ``PYTHONPATH`` names. Point the embedded
+  interpreter at TMHP and its packages:
   ``LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libpython3.12.so.1.0``
   ``PYTHONPATH=<checkout>/src:<venv>/lib/python3.12/site-packages``. The
   path of ``libpython`` is ``sysconfig.get_config_var("LIBDIR")`` joined with

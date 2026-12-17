@@ -569,6 +569,8 @@ def test_fmu3_importer_receives_discard_then_error_for_rejected_steps(fmu3_file,
                     byref(last),
                 )
                 # The adapter never signals a refusal through these (FMI 3.0.2 sec. 4.2.1).
+                # FMI leaves them undefined after a discard or an error (sec. 2.2.4);
+                # PythonFMU3 1.x writes false regardless, and the test holds it to that.
                 assert (event.value, terminate.value, early.value) == (False, False, False)
                 return int(status)  # lastSuccessfulTime is undefined after a refusal
 

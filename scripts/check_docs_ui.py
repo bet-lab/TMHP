@@ -79,13 +79,14 @@ def integrations(page: Page) -> None:
 
     def positions() -> list[list[float]]:
         """Use local coordinates because focusing a control may scroll the page."""
-        return diagram.evaluate("""view => {
+        coordinates: list[list[float]] = diagram.evaluate("""view => {
             const frame = view.getBoundingClientRect();
             return [...view.querySelectorAll('.tid-lanes [data-lane], .tid-core')].map(item => {
                 const rect = item.getBoundingClientRect();
                 return [rect.x - frame.x, rect.y - frame.y];
             });
         }""")
+        return coordinates
 
     initial = positions()
     for lane, terms in (
@@ -229,13 +230,14 @@ def communication_steps(page: Page, sequence: Locator, mobile: bool, *, direct: 
 
     def positions() -> list[float]:
         """Measure each step relative to its diagram, ignoring page scrolling."""
-        return sequence.evaluate("""view => {
+        coordinates: list[float] = sequence.evaluate("""view => {
             const frame = view.getBoundingClientRect();
             return [...view.querySelectorAll('.tid-msg')].flatMap(item => {
                 const rect = item.getBoundingClientRect();
                 return [rect.x - frame.x, rect.y - frame.y];
             });
         }""")
+        return coordinates
 
     initial = positions()
     advance = sequence.locator('[data-act="step"]')
@@ -285,7 +287,7 @@ def architecture(page: Page, root: Path) -> None:
 
     def centers() -> dict[str, list[float]]:
         """Measure within the diagram so scrolling to a focused button cannot look like a layout shift."""
-        return viewport.evaluate("""view => {
+        coordinates: dict[str, list[float]] = viewport.evaluate("""view => {
             const frame = view.getBoundingClientRect();
             return Object.fromEntries([...view.querySelectorAll('button[data-component], .cy-state circle')].map(el => {
                 const key = el.dataset.component ||
@@ -294,6 +296,7 @@ def architecture(page: Page, root: Path) -> None:
                 return [key, [rect.x + rect.width / 2 - frame.x, rect.y + rect.height / 2 - frame.y]];
             }));
         }""")
+        return coordinates
 
     nodes = centers()
     top, bottom = nodes["compressor"], nodes["valve"]
@@ -438,6 +441,57 @@ def explore(page: Page) -> None:
     page.locator("#day-profile").select_option("heavy")
     expect(energy).not_to_have_text(before)
     expect(page.locator("#day-time")).to_have_text("00:00")
+
+
+def failure_reasons(page: Page) -> None:
+    """Keep the reason, explanation and both source links in sync with browser history."""
+    from playwright.sync_api import expect
+
+    url = BASE + "concepts/failure-reason-semantics.html?via=docs"
+    speed = url + "&reason=compressor_min_speed"
+    selector = page.locator(".reason-lookup select")
+    result = page.locator(".reason-result")
+    definition = result.get_by_role("link", name="Full definition")
+    limit = result.get_by_role("link", name="Operating limit")
+    target = page.locator(".reason-index tr:target td:first-child code")
+    page.goto(speed)
+    definition.click()
+    expect(target).to_have_text("compressor_min_speed")
+    selector.select_option("none")
+    expect(page).to_have_url(url + "&reason=none")
+    page.go_back()
+    expect(page).to_have_url(speed)
+    expect(selector).to_have_value("compressor_min_speed")
+    expect(result).to_contain_text("Q_min [W]")
+    expect(limit).to_be_visible()
+    page.go_forward()
+    expect(page).to_have_url(url + "&reason=none")
+    expect(selector).to_have_value("none")
+    expect(result).to_contain_text("No failure")
+    expect(limit).to_have_count(0)
+
+    page.goto(url)
+    expect(selector).to_have_value("none")
+    expect(result).to_contain_text("No failure")
+    names = page.locator(".reason-index tbody tr td:first-child code").all_text_contents()
+    assert len(set(names)) == 16
+    expect(selector.locator("option")).to_have_text(names)
+    for name in reversed(names):
+        selector.select_option(name)
+        expect(page).to_have_url(url + "&reason=" + name)
+        definition.press("Enter")
+        expect(target).to_have_text(name)
+        if name != "none":
+            limit.press("Enter")
+            expect(page.locator(".limit-index tr:target td:first-child code").first).to_have_text(name)
+
+    page.goto(url + "&reason=unknown")
+    expect(selector).to_have_value("")
+    expect(result).to_contain_text("Unknown")
+    expect(result.locator("dl, a")).to_have_count(0)
+    selector.select_option("none")
+    expect(selector.locator("option")).to_have_text(names)
+    expect(result).to_contain_text("No failure")
 
 
 def square_parity(page: Page) -> None:
@@ -681,6 +735,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         architecture(page, root)
         cycle(page, root)
         explore(page)
+        failure_reasons(page)
         validation(page, root)
         catalogue_filters(page)
         assert not errors, "\n".join(errors)

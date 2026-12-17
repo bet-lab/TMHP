@@ -149,13 +149,29 @@
       reasons.set(name, row);
       selector.add(new Option(name, name));
     }
-    const requested = new URLSearchParams(location.search).get("reason");
-    selector.value = reasons.has(requested) ? requested : "cycle_invalid";
+    const prompt = new Option("Choose a value", "");
+    prompt.disabled = true;
+    prompt.hidden = true;
+    let displayed;
+
+    /** Restore the selection without replacing focused links on same-reason anchor jumps. */
+    function restore() {
+      const requested = new URLSearchParams(location.search).get("reason") ?? "none";
+      if (!reasons.has(requested) && !prompt.parentNode) selector.prepend(prompt);
+      selector.value = reasons.has(requested) ? requested : "";
+      if (selector.value !== displayed) show();
+    }
 
     /** Explain differences between stopped, limited and successfully solved rows. */
     function show() {
       const name = selector.value;
+      displayed = name;
       const row = reasons.get(name);
+      if (!row) {
+        result.textContent = "Unknown failure_reason. Choose a value from the list.";
+        return;
+      }
+      prompt.remove();
       const limit = limits.get(name);
       const details = document.createElement("dl");
       const fields = [
@@ -182,7 +198,9 @@
       url.hash = "";
       history.replaceState(history.state, "", url);
     });
-    show();
+    // Let the browser finish restoring form values before reading the new history entry.
+    window.addEventListener("popstate", () => setTimeout(restore, 0));
+    restore();
     panel.hidden = false;
   }
 

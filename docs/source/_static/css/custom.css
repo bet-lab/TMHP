@@ -1317,6 +1317,20 @@ nav.toc a.is-active,
         font-weight: 600;
         color: var(--rx-ink-muted);
     }
+    /* Keep the longest reason clear of the native select arrow. */
+    #failure-reason-semantics #reason-name { font-size: clamp(.8125rem, 5.1cqi, 1rem); }
+    #failure-reason-semantics h1 { line-height: 1.35; }
+    #failure-reason-semantics :is(table.reason-index, table.limit-index) td > p:only-child {
+        margin: 0;
+    }
+    #failure-reason-semantics :is(table.reason-index, table.limit-index) td:not(:first-child)::before {
+        display: inline;
+        margin-right: .5rem;
+    }
+    #failure-reason-semantics :is(table.reason-index, table.limit-index) td:not(:first-child) > p:only-child {
+        display: inline;
+    }
+
     /* Group each key with its model scope above the definition. */
     #result-keys .stackable-table tr:has(> td[data-column="Where"]) {
         display: flex;

@@ -204,11 +204,18 @@ def fmu(page: Page, mobile: bool) -> None:
 
     sequence = page.locator('[data-diagram="fmu-seq"]')
     messages = sequence.locator(".tid-msg")
-    store, outputs = messages.nth(4), messages.nth(5)
-    expect(store).to_have_attribute("data-direction", "self")
-    expect(store).to_have_accessible_name(re.compile(r"^5\. FMU adapter\."))
-    expect(outputs).to_have_attribute("data-direction", "left")
-    expect(outputs).to_have_accessible_name(re.compile(r"^6\. FMU adapter to FMI master\."))
+    exchanges = (
+        ("right", "FMI master to FMU adapter"),
+        ("right", "FMI master to FMU adapter"),
+        ("right", "FMU adapter to TMHP"),
+        ("left", "TMHP to FMU adapter"),
+        ("self", "FMU adapter"),
+        ("left", "FMU adapter to FMI master"),
+    )
+    for i, (direction, exchange) in enumerate(exchanges):
+        message = messages.nth(i)
+        expect(message).to_have_attribute("data-direction", direction)
+        expect(message).to_have_accessible_name(re.compile(rf"^{i + 1}\. {re.escape(exchange)}\."))
     communication_steps(page, sequence, mobile, direct=True)
 
 

@@ -1,0 +1,218 @@
+/* The explorer and static figure share one place in the parity section. */
+#per-unit-results { scroll-margin-top: 5rem; }
+.vt-ready .validation-static, .tmhp-validation[hidden], .tmhp-validation [hidden] { display: none; }
+.tmhp-validation {
+    --vt-blue: #16699c;
+    --vt-iris: #5448b9;
+    --vt-held: #62676d;
+    container-type: inline-size;
+    margin-block: 1rem 1.5rem;
+    padding: clamp(12px, 2vw, 20px);
+    border: 1px solid var(--gray-6);
+    border-radius: 8px;
+    color: var(--sy-c-text);
+    background-color: var(--sy-c-background);
+    font: 14px/1.45 var(--rx-font-sans, sans-serif);
+    font-variant-numeric: tabular-nums;
+}
+html.dark .tmhp-validation {
+    --vt-blue: #82cdf9;
+    --vt-iris: #bcb6ff;
+    --vt-held: #bdc2c7;
+}
+.tmhp-validation *, .tmhp-validation { box-sizing: border-box; }
+.tmhp-validation .vt-heading, .tmhp-validation .vt-paging,
+.tmhp-validation .vt-key, .tmhp-validation .vt-nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+}
+.tmhp-validation .vt-nav { justify-content: space-between; }
+.tmhp-validation #vt-family {
+    display: grid;
+    grid-template-columns: 0.65fr 1fr 1.25fr;
+    gap: 5px;
+    max-width: 420px;
+}
+.tmhp-validation #vt-family label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    border: 1px solid var(--gray-6);
+    border-radius: 5px;
+    font-size: clamp(12px, 4.6cqi, 14px);
+    font-weight: 500;
+    color: var(--sy-c-text);
+}
+.tmhp-validation #vt-family input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+.tmhp-validation #vt-family label:has(:checked) {
+    background: var(--iris-3);
+    color: var(--vt-iris);
+    border-color: var(--vt-iris);
+    font-weight: 650;
+}
+.tmhp-validation #vt-family label:hover { border-color: var(--vt-iris); }
+.tmhp-validation #vt-family label:has(:focus-visible) { outline: 2px solid var(--vt-iris); outline-offset: 2px; }
+.tmhp-validation #vt-clear { align-self: end; }
+.tmhp-validation #vt-matches { color: var(--gray-11); font-size: 13px; margin-left: auto; }
+.tmhp-validation .vt-heading label { font-size: 16px; font-weight: 600; color: var(--sy-c-text); }
+.tmhp-validation #vt-unit { flex: 1 1 290px; width: 100%; font-size: 15px; font-weight: 600; }
+.tmhp-validation .vt-options { margin: 6px 0; }
+.tmhp-validation .vt-options summary {
+    width: fit-content;
+    padding-block: 8px;
+    color: var(--vt-iris);
+    cursor: pointer;
+}
+.tmhp-validation .vt-options summary:hover { text-decoration: underline; }
+.tmhp-validation #vt-reset { margin-bottom: 8px; }
+.tmhp-validation :is(button,select,input) {
+    min-width: 0;
+    min-height: 38px;
+    padding: 4px 9px;
+    font: 500 13px/1.4 var(--rx-font-sans, sans-serif);
+    border: 1px solid var(--gray-6);
+    border-radius: 5px;
+    background: var(--sy-c-background);
+    color: var(--sy-c-text);
+    cursor: pointer;
+}
+.tmhp-validation button { color: var(--vt-iris); }
+.tmhp-validation button[aria-pressed=true] { border-color: var(--iris-7); background: var(--iris-3); }
+.tmhp-validation button:disabled { opacity: .55; cursor: default; }
+.tmhp-validation :is(input,button:not(:disabled),select):hover { border-color: var(--vt-iris); }
+.tmhp-validation :focus-visible { outline: 2px solid var(--vt-iris); outline-offset: 2px; }
+.tmhp-validation .vt-filters {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: 8px 12px;
+    margin-block: 4px 10px;
+}
+.tmhp-validation label, .tmhp-validation .vt-caption, .tmhp-validation .vt-key,
+.tmhp-validation #vt-page { font-size: 13px; color: var(--gray-11); }
+.tmhp-validation .vt-filters :is(select,input) { display: block; margin-top: 4px; width: 100%; }
+.tmhp-validation input { cursor: text; }
+.tmhp-validation #vt-count { font-weight: 600; }
+.tmhp-validation .vt-key { margin-bottom: 6px; gap: 6px 15px; }
+.tmhp-validation .vt-water { --series: var(--vt-blue); }
+.tmhp-validation .vt-air { --series: var(--vt-iris); }
+.tmhp-validation .vt-held { --series: var(--vt-held); }
+.tmhp-validation .vt-key span::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--series);
+    border: 1px solid var(--series);
+    margin-right: 5px;
+}
+.tmhp-validation .vt-key .vt-held::before { background-color: transparent; }
+.tmhp-validation .vt-comparison {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-block: 12px 16px;
+}
+.tmhp-validation #vt-plots { width: min(52%, 380px); }
+.tmhp-validation .vt-inspection { flex: 1; min-width: 0; }
+.tmhp-validation #vt-guide { margin-bottom: 12px; }
+.tmhp-validation svg { width: 100%; height: auto; display: block; cursor: crosshair; }
+.tmhp-validation svg text { fill: var(--sy-c-text); font: 12px var(--rx-font-sans, sans-serif); }
+.tmhp-validation svg .tick text { fill: var(--gray-11); }
+.tmhp-validation svg .domain, .tmhp-validation svg .tick line { stroke: var(--gray-8); }
+.tmhp-validation .vt-band { fill: var(--iris-3); }
+.tmhp-validation .vt-reference { fill: none; stroke: var(--gray-11); stroke-dasharray: 4 3; }
+.tmhp-validation circle { fill: var(--series); fill-opacity: .64; }
+.tmhp-validation circle.vt-held { fill: none; stroke: var(--vt-held); stroke-opacity: .64; }
+.tmhp-validation circle.vt-cursor {
+    stroke: var(--sy-c-text);
+    stroke-width: 2;
+    fill: none;
+}
+.tmhp-validation #vt-detail {
+    padding: 12px;
+    border-radius: 6px;
+    background: var(--gray-3);
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+.tmhp-validation #vt-detail strong { display: block; color: var(--vt-iris); font-size: 14px; }
+.tmhp-validation #vt-detail div + div { margin-top: 6px; }
+.tmhp-validation #vt-page { margin-left: auto; }
+.tmhp-validation table {
+    display: table;
+    width: 100%;
+    margin: 8px 0;
+    border-collapse: collapse;
+    border-spacing: 0;
+    font-size: 13px;
+    line-height: 1.35;
+}
+.tmhp-validation table :is(th,td) {
+    text-align: right;
+    padding: 7px 6px;
+    vertical-align: middle;
+    border: 0;
+    border-bottom: 1px solid var(--gray-5);
+    white-space: nowrap;
+}
+.tmhp-validation table :is(th,td):first-child {
+    white-space: normal;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+.tmhp-validation table th { font-weight: 500; color: var(--gray-11); }
+.tmhp-validation table tr { cursor: pointer; background-color: transparent; }
+.tmhp-validation table thead tr { cursor: auto; }
+.tmhp-validation table tbody tr:hover { background-color: var(--gray-3); }
+.tmhp-validation table tbody tr:has([aria-pressed=true]) { background-color: var(--iris-3); }
+.tmhp-validation table tr button {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    text-align: left;
+    color: var(--vt-iris);
+    overflow-wrap: anywhere;
+}
+.tmhp-validation table tr button:hover { text-decoration: underline; }
+.tmhp-validation table td span { color: var(--gray-11); font-size: 12px; }
+@container (max-width: 570px) {
+    .tmhp-validation #vt-family label { min-height: 42px; }
+    .tmhp-validation #vt-unit { order: 1; flex-basis: 100%; }
+    .tmhp-validation .vt-filters { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 10px; }
+    .tmhp-validation .vt-comparison { display: block; }
+    .tmhp-validation #vt-plots { width: min(100%, 360px); margin: 0 auto 12px; }
+    .tmhp-validation :is(select,input,button) { min-height: 42px; }
+    .tmhp-validation #vt-page { flex-basis: 100%; }
+    .tmhp-validation table :is(th,td) { padding: 6px 4px; }
+    .tmhp-validation table :is(th,td):is(:nth-child(3),:nth-child(4)) { display: none; }
+}
+@container (max-width: 330px) {
+    .tmhp-validation #vt-family { gap: 3px; }
+    .tmhp-validation #vt-family label { letter-spacing: -.025em; }
+    .tmhp-validation #vt-unit {
+        font-size: clamp(12px, 4.75cqi, 15px);
+        letter-spacing: -.04em;
+        padding-inline: 2px;
+    }
+}
+@media print {
+    .tmhp-validation, #vt-error { display: none; }
+    .vt-ready .validation-static { display: block; }
+}

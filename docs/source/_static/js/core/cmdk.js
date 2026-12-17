@@ -1,139 +1,152 @@
-/**
- * ⑧ Command palette (Cmd+K / Ctrl+K).
- *
- * Reads page titles + URLs from Sphinx's _static/searchindex.js. Opens
- * a modal with a fuzzy filter; ↑ ↓ navigate, Enter opens, Esc closes.
- */
+/** Page search alongside Shibuya's full-text search. Uses the built Sphinx index. */
 (function () {
   "use strict";
 
-  const STATE = { items: null, modal: null, input: null, list: null, focusIdx: 0 };
+  // A URL relative to this script works on directory and nested 404 pages too.
+  const root = new URL("../../../", document.currentScript.src);
+  let pages;
+  let active = 0;
 
-  function staticDir() {
-    const parts = window.location.pathname.replace(/\/$/, "").split("/").filter(Boolean);
-    return parts.length ? "../".repeat(parts.length - 1) + "_static" : "_static";
-  }
-  function docRootUrl() {
-    const parts = window.location.pathname.replace(/\/$/, "").split("/").filter(Boolean);
-    return parts.length ? "../".repeat(parts.length - 1) : "./";
+  /** Read Sphinx's JSON payload without replacing Search on the full-text results page. */
+  async function loadPages() {
+    const response = await fetch(new URL("searchindex.js", root));
+    if (!response.ok) throw new Error(response.statusText);
+    const text = await response.text();
+    const match = /^Search\.setIndex\(([\s\S]+)\);?$/.exec(text.trim());
+    if (!match) throw new Error("Unexpected Sphinx index format");
+    const { docnames, titles } = JSON.parse(match[1]);
+    return docnames.map((name, i) => ({
+      url: new URL(name + ".html", root).href,
+      title: titles[i] || name,
+      name,
+    }));
   }
 
-  function loadIndex() {
-    if (STATE.items) return Promise.resolve(STATE.items);
-    return new Promise((resolve, reject) => {
-      const prev = window.Search;
-      window.Search = {
-        setIndex(idx) {
-          const docs = idx.docnames || [];
-          const titles = idx.titles || [];
-          STATE.items = docs.map((d, i) => ({
-            url: docRootUrl() + d + ".html",
-            title: titles[i] || d,
-            doc: d,
-          }));
-          window.Search = prev;
-          resolve(STATE.items);
-        },
-      };
-      const s = document.createElement("script");
-      // Sphinx places searchindex.js at the build root, not under _static/.
-      s.src = `${docRootUrl()}searchindex.js`;
-      s.onerror = () => reject(new Error("searchindex.js failed to load"));
-      document.head.appendChild(s);
+  const modal = document.createElement("dialog");
+  modal.className = "cmdk-modal";
+  modal.setAttribute("aria-label", "Find a page");
+  modal.innerHTML = `
+    <div class="cmdk-controls">
+      <input class="cmdk-input" placeholder="Find a page" autofocus autocomplete="off"
+        aria-label="Find a page" role="combobox" aria-controls="cmdk-list"
+        aria-expanded="true" aria-autocomplete="list">
+      <button type="button" class="cmdk-close">Close</button>
+    </div>
+    <ul class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Pages"></ul>
+    <p class="cmdk-empty" role="status"></p>
+  `;
+  document.body.appendChild(modal);
+  const input = modal.querySelector("input");
+  const list = modal.querySelector("ul");
+  const status = modal.querySelector("p");
+
+  /** Keep the highlighted option, keyboard selection and screen reader in sync. */
+  function select(index) {
+    active = index;
+    Array.from(list.children).forEach((item, i) => {
+      item.classList.toggle("active", i === active);
+      item.setAttribute("aria-selected", String(i === active));
     });
+    const item = list.children[active];
+    if (item) {
+      input.setAttribute("aria-activedescendant", item.id);
+      item.scrollIntoView({ block: "nearest" });
+    } else {
+      input.removeAttribute("aria-activedescendant");
+    }
   }
 
-  function ensureModal() {
-    if (STATE.modal) return STATE.modal;
-    const wrap = document.createElement("div");
-    wrap.className = "cmdk-overlay";
-    wrap.innerHTML = `
-      <div class="cmdk-modal" role="dialog" aria-label="Command palette">
-        <input class="cmdk-input" type="text" placeholder="Search pages…" autocomplete="off">
-        <ul class="cmdk-list" role="listbox"></ul>
-      </div>
-    `;
-    document.body.appendChild(wrap);
-    STATE.modal = wrap;
-    STATE.input = wrap.querySelector(".cmdk-input");
-    STATE.list = wrap.querySelector(".cmdk-list");
-
-    wrap.addEventListener("click", (e) => { if (e.target === wrap) close(); });
-    STATE.input.addEventListener("input", render);
-    STATE.input.addEventListener("keydown", onKey);
-    return wrap;
+  /** Filter the page list and initially select its first match for Enter. */
+  function render(items) {
+    const query = input.value.trim().toLowerCase();
+    const matches = items.filter(({ title, name }) =>
+      title.toLowerCase().includes(query) || name.toLowerCase().includes(query)
+    );
+    list.replaceChildren();
+    for (const [i, page] of matches.entries()) {
+      const option = document.createElement("li");
+      option.className = "cmdk-item";
+      option.id = "cmdk-" + i;
+      option.setAttribute("role", "option");
+      option.textContent = page.title;
+      const path = document.createElement("span");
+      path.className = "cmdk-doc";
+      path.textContent = page.name;
+      option.appendChild(path);
+      option.addEventListener("pointermove", () => { if (i !== active) select(i); });
+      option.addEventListener("click", () => location.assign(page.url));
+      list.appendChild(option);
+    }
+    status.textContent = matches.length ? "" : "No pages match “" + query + "”.";
+    select(0);
   }
 
+  /** Share the index request across keystrokes. A failed load retries on reopen. */
+  async function search() {
+    try {
+      pages ??= loadPages();
+      render(await pages);
+    } catch {
+      pages = null;
+      status.textContent = "Page list unavailable. ";
+      const fallback = document.createElement("a");
+      const target = new URL("search.html", root);
+      target.searchParams.set("q", input.value);
+      fallback.href = target.href;
+      fallback.textContent = "Use full-text search";
+      status.appendChild(fallback);
+    }
+  }
+
+  /** Show a fresh list and let the native dialog handle focus restoration and Escape. */
   function open() {
-    ensureModal();
-    STATE.modal.classList.add("open");
-    STATE.input.value = "";
-    STATE.focusIdx = 0;
-    loadIndex()
-      .then(render)
-      .catch(err => {
-        console.error("cmdk: failed to load searchindex.js", err);
-        STATE.list.innerHTML =
-          `<li class="cmdk-empty">Search index failed to load. Try the search box in the header.</li>`;
-      });
-    setTimeout(() => STATE.input.focus(), 10);
+    if (modal.open) return;
+    input.value = "";
+    status.textContent = "Loading pages…";
+    modal.showModal();
+    search();
   }
 
+  /** Dismiss the palette without navigating. */
   function close() {
-    if (STATE.modal) STATE.modal.classList.remove("open");
+    modal.close();
   }
 
-  function render() {
-    if (!STATE.items) return;
-    const q = STATE.input.value.trim().toLowerCase();
-    const items = !q ? STATE.items.slice(0, 12)
-      : STATE.items.filter(it =>
-          it.title.toLowerCase().includes(q) || it.doc.toLowerCase().includes(q)
-        ).slice(0, 12);
-    if (!items.length) {
-      STATE.list.innerHTML = `<li class="cmdk-empty">No pages match “${q}”.</li>`;
-      return;
+  input.addEventListener("input", search);
+  input.addEventListener("keydown", (event) => {
+    const count = list.children.length;
+    if (!count) return;
+    if (event.key === "Enter") {
+      list.children[active].click();
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      select((active + (event.key === "ArrowDown" ? 1 : -1) + count) % count);
     }
-    STATE.list.innerHTML = items.map((it, i) =>
-      `<li role="option" class="cmdk-item${i === STATE.focusIdx ? " active" : ""}"
-           data-url="${it.url}">${it.title}<span class="cmdk-doc">${it.doc}</span></li>`
-    ).join("");
-    STATE.list.querySelectorAll("li.cmdk-item").forEach((li, i) => {
-      li.addEventListener("mouseenter", () => { STATE.focusIdx = i; updateFocus(); });
-      li.addEventListener("click", () => { window.location = li.dataset.url; });
-    });
-  }
-
-  function updateFocus() {
-    const items = STATE.list.querySelectorAll("li.cmdk-item");
-    items.forEach((li, i) => li.classList.toggle("active", i === STATE.focusIdx));
-    const cur = STATE.list.querySelector("li.cmdk-item.active");
-    if (cur) cur.scrollIntoView({ block: "nearest" });
-  }
-
-  function onKey(e) {
-    const items = STATE.list.querySelectorAll("li.cmdk-item");
-    const n = items.length;
-    if (e.key === "Escape") { close(); }
-    else if (e.key === "Enter") {
-      const cur = STATE.list.querySelector("li.cmdk-item.active");
-      if (cur) window.location = cur.dataset.url;
+  });
+  modal.querySelector("button").addEventListener("click", close);
+  modal.addEventListener("click", (event) => { if (event.target === modal) close(); });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && modal.open) {
+      event.preventDefault();
+      close();
+    } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k"
+        && !document.querySelector("dialog[open]")) {
+      event.preventDefault();
+      open();
     }
-    else if (e.key === "ArrowDown" && n > 0) {
-      e.preventDefault();
-      STATE.focusIdx = (STATE.focusIdx + 1) % n; updateFocus();
-    }
-    else if (e.key === "ArrowUp" && n > 0) {
-      e.preventDefault();
-      STATE.focusIdx = (STATE.focusIdx - 1 + n) % n; updateFocus();
-    }
-  }
-
-  document.addEventListener("keydown", (e) => {
-    const isMac = navigator.platform.toLowerCase().includes("mac");
-    const trigger = (isMac && e.metaKey) || (!isMac && e.ctrlKey);
-    if (trigger && (e.key === "k" || e.key === "K")) { e.preventDefault(); open(); }
   });
 
+  const box = document.querySelector(".searchbox");
+  if (box) {
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "cmdk-trigger";
+    trigger.textContent = /mac/i.test(navigator.platform) ? "⌘ K" : "Ctrl K";
+    trigger.title = "Find a page";
+    trigger.setAttribute("aria-label", "Find a page");
+    trigger.setAttribute("aria-haspopup", "dialog");
+    trigger.addEventListener("click", open);
+    box.after(trigger);
+  }
   window.tmhpCmdK = { open, close };
 })();

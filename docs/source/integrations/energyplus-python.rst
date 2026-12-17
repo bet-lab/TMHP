@@ -84,26 +84,61 @@ What this enables
    * - Preserve EnergyPlus reporting
      - Leave EnergyPlus responsible for meters, schedules, plant loop
        iteration, and custom output variables while TMHP exposes
-       compressor energy, power, convergence, and failure diagnostics.
+       system energy, power, convergence and failure diagnostics.
 
-The payoff is concrete: the whole EnergyPlus building stays exactly as it is,
-and the empirical catalogue curve in the plant slot is replaced by the current
-ASHPB refrigerant-cycle solve — so you can compare refrigerants in the same
-building and dispatch without re-fitting a performance curve for each
-candidate.
+Compare refrigerants at one operating point
+-------------------------------------------
+
+Set ``TMHP_ASHPB_REF`` before each run to change the refrigerant while
+EnergyPlus keeps the same building and storage tank. The plugin uses
+the 15 kW ASHPB reference model with each refrigerant's default settings.
+
+With outdoor air at 5 °C and 84% relative humidity and inlet water at
+55 °C flowing at 3 kg/s, all four configurations deliver the requested
+8 kW. System COP divides that heat rate by the combined compressor and
+outdoor fan power. These steady values do not predict seasonal performance.
 
 .. raw:: html
 
    <div class="tmhp-diagram" data-diagram="ep-example"></div>
 
+.. list-table::
+   :class: ep-point-data
+   :header-rows: 1
+
+   * - Refrigerant
+     - Compressor (W)
+     - Outdoor fan (W)
+     - System power (W)
+     - System COP
+   * - R32
+     - 3139.9
+     - 118.6
+     - 3258.5
+     - 2.46
+   * - R290
+     - 3058.1
+     - 113.7
+     - 3171.8
+     - 2.52
+   * - R410A
+     - 3291.8
+     - 117.6
+     - 3409.4
+     - 2.35
+   * - R1234yf
+     - 3218.4
+     - 117.5
+     - 3335.9
+     - 2.40
+
 How one plant call works
 ========================
 
-EnergyPlus owns the plant loop, the storage tank, and the timestep. On each
-plant-solver call it hands the plugin the loop boundary values, and the plugin
-answers with a single steady cycle solve. (A one-shot sizing call runs once
-before the simulation to size the plant connection.) Walk through one call
-step by step:
+Before the run, ``TmhpPlantInit`` sets the design flow and capacity
+limits. EnergyPlus then advances the plant loop and storage tank.
+Step through one heating request to see how the plugin translates a
+steady cycle result into actuator values and metered electricity.
 
 .. raw:: html
 
@@ -139,7 +174,7 @@ Python plugin managers:
        reads loop boundary values, solves TMHP, and writes actuators.
    * - ``PythonPlugin:Variables``
      - Declare ``tmhp_E_cmp_J`` for timestep energy. Optionally declare
-       ``tmhp_E_cmp_W`` for instantaneous compressor power.
+       ``tmhp_E_cmp_W`` for system power in watts.
 
 Declare the two weather variables as ``Output:Variable`` objects so the
 EnergyPlus CLI exposes their handles to the plugin. The plugin requests both
@@ -211,7 +246,7 @@ as 100%, and with the default, so a run shows how much of it fell back to
        fan, ``E_tot``) in joules. The name is historical.
    * - TMHP -> EnergyPlus
      - ``tmhp_E_cmp_W``
-     - Optional instantaneous system electricity (``E_tot``) in watts.
+     - Optional system power in watts, scaled to the delivered heat.
 
 Configuration
 =============
@@ -238,7 +273,7 @@ variables:
      - Plugin global receiving the timestep system electricity (``E_tot``) in
        joules. Default ``tmhp_E_cmp_J``.
    * - ``TMHP_EPLUS_ECMP_POWER_GLOBAL``
-     - Optional plugin global receiving the instantaneous system electricity
+     - Optional plugin global receiving the delivered system power
        in watts. Default ``tmhp_E_cmp_W``.
    * - ``TMHP_PLUGIN_LOG``
      - Optional path for per-call and convergence-tally logging. Each logged

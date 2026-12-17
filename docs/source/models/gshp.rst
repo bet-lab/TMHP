@@ -6,14 +6,24 @@ Ground-source heat pump (GSHP — space conditioning)
 
    <span class="glossary" data-term="gshp">GSHP</span>
 
-|gshp| conditions a building zone, drawing or rejecting heat through
-the same g-function borehole heat exchanger as GSHPB.
+|gshp| heats or cools a room using a borehole field. Specify a negative
+load for heating and a positive load for cooling.
+
+.. container:: model-navigation
+
+   `Overview`_
+   `Base usage`_
+   `Physics <Source-side mechanics_>`__
+   `API reference`_
+   :doc:`Result keys </concepts/result-keys>`
 
 Overview
 ========
 
-The class is :class:`tmhp.GroundSourceHeatPump`. Use it when the heat
-pump's job is space conditioning rather than DHW production.
+``GroundSourceHeatPump`` solves the refrigerant cycle and the response
+of the ground loop. Use ``Q_r_iu`` for the requested heat rate in watts.
+``T0`` is the outdoor air temperature in °C. The ground temperature
+defaults to 16 °C.
 
 For quick parametric studies that do not need the full refrigerant
 cycle, :class:`tmhp.GroundSourceHeatPumpEmpirical` provides a simpler
@@ -33,8 +43,17 @@ Base usage
        H_b=150.0,
    )
 
-   # See API reference below for the full constructor and
-   # analyze_steady / analyze_dynamic signatures.
+   result = gshp.analyze_steady(
+       Q_r_iu=-3_000, T0=7, T_a_room=20
+   )
+   t1 = result["T_ref_cmp_in [°C]"]
+   t2 = result["T_ref_cmp_out [°C]"]
+   cop = result["cop_sys [-]"]
+   print(f"1 Suction {t1:.2f} °C")
+   print(f"2 Discharge {t2:.2f} °C")
+   print(f"System COP {cop:.2f}")
+
+The quick start shows how to print :ref:`all seven refrigerant states <first-cycle-states>` from the same result.
 
 Defaults that follow the capacity
 =================================
@@ -349,6 +368,8 @@ at the initial ground temperature ``T_g`` (1.14 mPa s at 15 °C).
     :members:
     :show-inheritance:
     :no-index:
+
+.. _gshp-api:
 
 API reference
 =============

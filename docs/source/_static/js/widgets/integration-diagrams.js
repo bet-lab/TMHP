@@ -1,321 +1,447 @@
-/**
- * TMHP integration diagrams — geometry engine + figure definitions.
- *
- * Renders the integration-page diagrams into any `.tmhp-diagram[data-diagram]`
- * container present on the page. Hybrid design: a static, dark-mode-aware SVG
- * base (styles in css/integration-diagrams.css) with light, optional motion
- * and interaction (lane focus on the hero, a step-through on the sequences).
- * Connectors are computed from box geometry so every line leaves an edge centre.
- *
- * Loaded with `defer`; renders on DOMContentLoaded. Honors prefers-reduced-motion
- * via CSS. No dark-mode JS — the stylesheet flips tokens for OS preference and
- * Shibuya's manual toggle.
- */
-(function () {
+/** Responsive maps of TMHP's native, EnergyPlus and FMI integration boundaries. */
+(() => {
   "use strict";
 
-  /* ----------------------------- geometry SSOT ---------------------------- */
-  var TOK = { R: 12, lh: 15.8, baseShift: 3.6, arrow: 10 };
-  var esc = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
-  // edge-centre anchor: side in l/r/t/b
-  var A = function (b, s) {
-    return s === "r" ? [b.x + b.w, b.y + b.h / 2]
-      : s === "l" ? [b.x, b.y + b.h / 2]
-      : s === "t" ? [b.x + b.w / 2, b.y]
-      : [b.x + b.w / 2, b.y + b.h];
-  };
-  function box(b) {
-    var cx = b.x + b.w / 2, cy = b.y + b.h / 2, n = b.lines.length, top = cy - (n - 1) * TOK.lh / 2, t = "";
-    b.lines.forEach(function (ln, i) {
-      t += '<text class="bx-' + (ln.k || "ttl") + '" x="' + cx + '" y="' + (top + i * TOK.lh + TOK.baseShift).toFixed(1) + '" text-anchor="middle">' + esc(ln.t) + "</text>";
-    });
-    return '<g class="node n-' + b.role + '"><rect class="nb" x="' + b.x + '" y="' + b.y + '" width="' + b.w + '" height="' + b.h + '" rx="' + (b.r || TOK.R) + '"/>' + t + "</g>";
-  }
-  function arrowDefs() {
-    return '<defs>'
-      + '<marker id="tid-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--edge)"/></marker>'
-      + '<marker id="tid-arrD" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--edge-dash)"/></marker>'
-      + "</defs>";
-  }
-  function edge(d, o) {
-    o = o || {};
-    var arrow = o.arrow === false ? "" : ' marker-end="url(#' + (o.dash ? "tid-arrD" : "tid-arr") + ')"';
-    return '<path class="edge' + (o.dash ? " dash" : "") + (o.cls ? " " + o.cls : "") + '" d="' + d + '"' + arrow + "/>";
-  }
-  function lbl(x, y, t) { return '<text class="elab mono" x="' + x + '" y="' + y + '" text-anchor="middle">' + esc(t) + "</text>"; }
-  function glab(x, y, t) { return '<text class="glab" x="' + x + '" y="' + y + '">' + esc(t) + "</text>"; }
-  function hLink(a, b, o) { var p = A(a, "r"), q = A(b, "l"); return edge("M" + p[0] + " " + p[1] + " L" + q[0] + " " + q[1], o); }
-  function vDown(a, b, o) { var p = A(a, "b"); return edge("M" + p[0] + " " + p[1] + " L" + p[0] + " " + b.y, o); }
-  // orthogonal polyline through waypoints with rounded corners (~box radius)
-  function roundPath(pts, r) {
-    var p = [];
-    pts.forEach(function (q) { var l = p[p.length - 1]; if (!l || l[0] !== q[0] || l[1] !== q[1]) p.push(q); });
-    if (p.length < 3) return "M" + p.map(function (q) { return q[0] + " " + q[1]; }).join(" L");
-    var d = "M" + p[0][0] + " " + p[0][1];
-    for (var i = 1; i < p.length - 1; i++) {
-      var a = p[i - 1], b = p[i], c = p[i + 1];
-      var v1 = [b[0] - a[0], b[1] - a[1]], v2 = [c[0] - b[0], c[1] - b[1]];
-      var l1 = Math.hypot(v1[0], v1[1]) || 1, l2 = Math.hypot(v2[0], v2[1]) || 1, rr = Math.min(r, l1 / 2, l2 / 2);
-      var p1 = [b[0] - v1[0] / l1 * rr, b[1] - v1[1] / l1 * rr], p2 = [b[0] + v2[0] / l2 * rr, b[1] + v2[1] / l2 * rr];
-      d += " L" + p1[0].toFixed(2) + " " + p1[1].toFixed(2) + " Q " + b[0] + " " + b[1] + " " + p2[0].toFixed(2) + " " + p2[1].toFixed(2);
-    }
-    var z = p[p.length - 1];
-    return d + " L" + z[0] + " " + z[1];
-  }
-  function mergeTo(srcs, P, busDX, o) {
-    var bx = P[0] - busDX, s = "";
-    srcs.forEach(function (q) { s += edge(roundPath([[q[0], q[1]], [bx, q[1]], [bx, P[1]], [P[0], P[1]]], TOK.R), o); });
-    return s;
-  }
-  // hero merge: 3 seams converge at busX (placed OUTSIDE the package container), then ONE line enters the core
-  function heroMerge(srcs, P, busX) {
-    var s = "";
-    srcs.forEach(function (q) { s += edge(roundPath([[q[0], q[1]], [busX, q[1]], [busX, P[1]]], TOK.R), { dash: true, arrow: false }); });
-    return s + edge("M" + busX + " " + P[1] + " L" + P[0] + " " + P[1], { dash: true });
-  }
-  function svg(W, H, title, desc, inner) {
-    return '<svg viewBox="0 0 ' + W + " " + H + '" role="img"><title>' + esc(title) + "</title><desc>" + esc(desc) + "</desc>" + arrowDefs() + inner + "</svg>";
+  /** Use explicit text nodes for technical labels so they reflow with the content column. */
+  function node(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text) el.textContent = text;
+    return el;
   }
 
-  /* ------------------------------- #1 hero -------------------------------- */
-  function hero(el) {
-    var W = 1000, H = 300, hostW = 150, varW = 150, seamW = 168, Hb = 50;
-    var colHost = 44, colVar = 229, colSeam = 414, coreX = 637, retX = 827, coreW = 150, retW = 150;
-    var rows = { py: 78, ep: 160, fm: 242 }, cy = function (r) { return rows[r] + Hb / 2; };
-    var core = { x: coreX, y: cy("ep") - 72, w: coreW, h: 144, role: "core" };
-    var ret = { x: retX, y: cy("ep") - 72, w: retW, h: 144, role: "out" };
-    var B = {
-      pyH: { x: colHost, y: rows.py, w: hostW, h: Hb, role: "host", lines: [{ t: "Python study" }, { t: "you own the loop", k: "sub" }] },
-      pyS: { x: colSeam, y: rows.py, w: seamW, h: Hb, role: "seam", lines: [{ t: "analyze_steady()", k: "mono" }, { t: "analyze_dynamic()", k: "mono" }] },
-      epH: { x: colHost, y: rows.ep, w: hostW, h: Hb, role: "host", lines: [{ t: "EnergyPlus" }, { t: "owns loop·tank·meters", k: "sub" }] },
-      epV: { x: colVar, y: rows.ep, w: varW, h: Hb, role: "vars", lines: [{ t: "T_in, mdot, cp", k: "mono" }, { t: "load, T0, RH_out", k: "mono" }] },
-      epS: { x: colSeam, y: rows.ep, w: seamW, h: Hb, role: "seam", lines: [{ t: "analyze_steady()", k: "mono" }, { t: "steady surrogate", k: "note" }] },
-      fmH: { x: colHost, y: rows.fm, w: hostW, h: Hb, role: "host", lines: [{ t: "FMI master" }, { t: "FMPy·OMS·Dymola", k: "sub" }] },
-      fmV: { x: colVar, y: rows.fm, w: varW, h: Hb, role: "vars", lines: [{ t: "T0, dhw_draw", k: "mono" }, { t: "T_sup_w, RH_out", k: "mono" }] },
-      fmS: { x: colSeam, y: rows.fm, w: seamW, h: Hb, role: "seam", lines: [{ t: "step()", k: "mono" }, { t: "FMU owns state", k: "note" }] }
-    };
-    var P = A(core, "l");
-    var group = '<rect class="grect" x="623" y="78" width="368" height="214" rx="14"/>' + glab(639, 98, "TMHP PACKAGE");
-    var conn = [
-      hLink(B.pyH, B.pyS), hLink(B.epH, B.epV), hLink(B.epV, B.epS), hLink(B.fmH, B.fmV), hLink(B.fmV, B.fmS),
-      heroMerge([A(B.pyS, "r"), A(B.epS, "r"), A(B.fmS, "r")], P, 600), hLink(core, ret)
-    ].join("");
-    var lane = function (k, parts) { return '<g class="lane" data-lane="' + k + '">' + parts + "</g>"; };
-    var lanes = lane("py", box(B.pyH) + box(B.pyS)) + lane("ep", box(B.epH) + box(B.epV) + box(B.epS)) + lane("fm", box(B.fmH) + box(B.fmV) + box(B.fmS));
-    var core2 = box({ x: core.x, y: core.y, w: core.w, h: core.h, role: "core", lines: [{ t: "TMHP cycle core" }, { t: "ASHPB adapter boundary", k: "sub" }, { t: "broader families native", k: "note" }] });
-    var ret2 = box({ x: ret.x, y: ret.y, w: ret.w, h: ret.h, role: "out", lines: [{ t: "Returns" }, { t: "E_cmp · E_tot", k: "mono" }, { t: "Q_ref_tank", k: "mono" }, { t: "cop_sys · T_tank_w", k: "mono" }, { t: "+ diagnostics", k: "note" }] });
-    var ctl = '<div class="tid-ctl">'
-      + '<button data-lane="all" class="on">All paths</button>'
-      + '<button data-lane="py">Python</button>'
-      + '<button data-lane="ep">EnergyPlus</button>'
-      + '<button data-lane="fm">FMI master</button></div>';
-    el.innerHTML = ctl
-      + svg(W, H, "TMHP integration dataflow", "Native Python uses model-family APIs; EnergyPlus and FMI currently wrap the ASHPB reference boundary.",
-        group + conn + lanes + core2 + ret2)
-      + '<p class="tid-cap">Native Python exposes the released model families. EnergyPlus and FMI currently expose the ASHPB reference boundary through different public seams.</p>';
-    var s = el.querySelector("svg");
-    el.querySelectorAll(".tid-ctl button[data-lane]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        el.querySelectorAll(".tid-ctl button[data-lane]").forEach(function (b) { b.classList.toggle("on", b === btn); });
-        var lane = btn.getAttribute("data-lane");
-        if (lane === "all") { s.classList.remove("has-sel"); s.querySelectorAll(".lane").forEach(function (l) { l.classList.remove("sel"); }); return; }
-        s.classList.add("has-sel");
-        s.querySelectorAll(".lane").forEach(function (l) { l.classList.toggle("sel", l.getAttribute("data-lane") === lane); });
-      });
-    });
+  /** Give each diagram its own named region, with controls scoped to this instance. */
+  function heading(el, title) {
+    el.setAttribute("role", "region");
+    el.setAttribute("aria-label", title);
+    el.append(node("strong", "tid-title", title));
   }
 
-  /* --------------------------- sequences (#2 #5) -------------------------- */
-  function sequence(el, opt) {
-    var W = 1000, cx = opt.actors.map(function (a) { return a.x + a.w / 2; });
-    var aBoxes = opt.actors.map(box).join("");
-    var llTop = Math.max.apply(null, opt.actors.map(function (a) { return a.y + a.h; }));
-    var pitch = 52, y0 = llTop + (opt.banner ? 80 : 52);
-    var rowY = function (i) { return y0 + i * pitch; };
-    var lastY = rowY(opt.steps.length - 1), llBot = lastY + 30, H = llBot + 16;
-    var lines = cx.map(function (x) { return '<line class="lifeline" x1="' + x + '" y1="' + llTop + '" x2="' + x + '" y2="' + llBot + '"/>'; }).join("");
-    var bn = "";
-    if (opt.banner) {
-      var bb = opt.banner;
-      bn = '<rect class="grect" x="' + bb.x + '" y="' + bb.y + '" width="' + bb.w + '" height="26" rx="8"/><text class="bx-note" x="' + (bb.x + bb.w / 2) + '" y="' + (bb.y + 16.5) + '" text-anchor="middle" fill="var(--muted)">' + esc(bb.text) + "</text>";
+  /** Keep identifiers intact except at the prefix boundary on narrow screens. */
+  function stage(role, lines) {
+    const box = node("div", "tid-stage tid-" + role);
+    for (const text of lines) {
+      const label = node("span", text.includes("_") || text.endsWith("()") ? "tid-code" : "", text);
+      if (text.startsWith("analyze_")) label.replaceChildren("analyze_", node("wbr"), text.slice(8));
+      box.append(label);
     }
-    var ph = "", gi = 0, lx = 18;
-    while (gi < opt.steps.length) {
-      var gj = gi;
-      while (gj + 1 < opt.steps.length && opt.steps[gj + 1].phase === opt.steps[gi].phase) gj++;
-      ph += '<line x1="' + lx + '" y1="' + (rowY(gi) - 15) + '" x2="' + lx + '" y2="' + (rowY(gj) + 15) + '" stroke="var(--core-stroke)" stroke-width="1.6" opacity="0.45" stroke-linecap="round"/>';
-      ph += '<text class="phaselab" x="' + (lx + 8) + '" y="' + (rowY(gi) - 5) + '" text-anchor="start">' + esc(opt.steps[gi].phase || "") + "</text>";
-      gi = gj + 1;
-    }
-    var numNode = function (x, y, n) { return '<g class="numnode"><circle cx="' + x + '" cy="' + y + '" r="9.5"/><text x="' + x + '" y="' + (y + 3.6) + '" text-anchor="middle">' + n + "</text></g>"; };
-    var mg = "";
-    opt.steps.forEach(function (st, i) {
-      var y = rowY(i), n = i + 1;
-      if (st.kind === "self") {
-        var x = cx[st.at];
-        var loop = edge("M" + x + " " + (y - 7) + " C " + (x + 46) + " " + (y - 11) + " " + (x + 46) + " " + (y + 11) + " " + (x + 3) + " " + (y + 7), { dash: st.dash });
-        var cap = '<text class="bx-note" x="' + (x + 58) + '" y="' + (y - 1) + '" text-anchor="start" fill="var(--muted)">' + esc(st.t) + "</text>"
-          + (st.t2 ? '<text class="bx-note" x="' + (x + 58) + '" y="' + (y + 12) + '" text-anchor="start" fill="var(--muted)">' + esc(st.t2) + "</text>" : "");
-        mg += '<g class="msg">' + loop + cap + numNode(x, y - 7, n) + "</g>";
-      } else {
-        var x1 = cx[st.from], x2 = cx[st.to];
-        var arrow = edge("M" + x1 + " " + y + " L" + x2 + " " + y, { dash: st.dash });
-        mg += '<g class="msg">' + arrow + lbl((x1 + x2) / 2, y - 9, st.t) + numNode(x1, y, n) + "</g>";
+    return box;
+  }
+
+  /** Trace the actual grid after reflow, transposing both axes for vertical lanes. */
+  function connectPaths(map, rows, core, returns) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("aria-hidden", "true");
+    svg.classList.add("tid-wires");
+    map.append(svg);
+
+    /** Use local coordinates along and across the flow so the elbow radius stays constant. */
+    function draw() {
+      const bounds = map.getBoundingClientRect();
+      const vertical = getComputedStyle(map).flexDirection === "column";
+      const extent = element => {
+        const rect = element.getBoundingClientRect();
+        const x = rect.left - bounds.left, y = rect.top - bounds.top;
+        return vertical ? { start: y, end: y + rect.height, center: x + rect.width / 2 }
+          : { start: x, end: x + rect.width, center: y + rect.height / 2 };
+      };
+      const point = (along, across) => vertical ? `${across} ${along}` : `${along} ${across}`;
+      const path = (className, d) => {
+        const line = document.createElementNS(svg.namespaceURI, "path");
+        line.setAttribute("class", className);
+        line.setAttribute("d", d);
+        return line;
+      };
+      const arrow = (from, to) => {
+        const x = to.start, y = to.center;
+        return path("tid-arrow", `M${point(from, y)} L${point(x - 7, y)}
+          M${point(x - 7, y - 3.5)} L${point(x, y)} L${point(x - 7, y + 3.5)} Z`);
+      };
+      const target = extent(core);
+      const wires = [];
+      const bus = (extent(rows[0].lastElementChild).end + target.start) / 2;
+      for (const row of rows) {
+        const [host, inputs, api] = [...row.children].map(extent);
+        const y = api.center;
+        const radius = Math.sign(target.center - y) * 9;
+        let d = `M${point(api.end, y)} L${point(bus, y)}`;
+        if (Math.abs(y - target.center) > 1) {
+          d = `M${point(api.end, y)} L${point(bus - 9, y)}
+            Q${point(bus, y)} ${point(bus, y + radius)} L${point(bus, target.center)}`;
+        }
+        const branch = document.createElementNS(svg.namespaceURI, "g");
+        branch.dataset.route = row.dataset.lane;
+        branch.classList.toggle("tid-active", row.classList.contains("tid-active"));
+        branch.append(arrow(host.end, inputs), arrow(inputs.end, api), path("tid-branch", d));
+        wires.push(branch);
       }
-    });
-    var n = opt.steps.length;
-    var ctl = '<div class="tid-ctl">'
-      + '<button data-act="play">▶ play</button>'
-      + '<button data-act="step">step ▸</button>'
-      + '<button data-act="back">◂ back</button>'
-      + '<button data-act="reset">reset</button>'
-      + '<span class="tid-sp"></span><span class="tid-hint">rest · ' + n + " steps</span></div>";
-    el.innerHTML = ctl + svg(W, H, opt.title, opt.desc || opt.title, bn + ph + aBoxes + lines + mg)
-      + (opt.caption ? '<p class="tid-cap">' + esc(opt.caption) + "</p>" : "");
-    var s = el.querySelector("svg"), hint = el.querySelector(".tid-hint"), msgs = s.querySelectorAll(".msg");
-    var cur = 0, timer = null;
-    function render() {
-      msgs.forEach(function (g, i) { g.classList.toggle("active", cur > 0 && i + 1 === cur); g.classList.toggle("dim", cur > 0 && i + 1 !== cur); });
-      hint.textContent = cur === 0 ? ("rest · " + n + " steps") : ("step " + cur + " / " + n);
+      const entry = arrow(bus, target);
+      entry.classList.add("tid-entry");
+      const junction = document.createElementNS(svg.namespaceURI, "circle");
+      junction.setAttribute("cx", vertical ? target.center : bus);
+      junction.setAttribute("cy", vertical ? bus : target.center);
+      junction.setAttribute("r", 3);
+      svg.replaceChildren(...wires, entry, junction, arrow(target.end, extent(returns)));
     }
-    function stop() { if (timer) { clearInterval(timer); timer = null; } var b = el.querySelector('[data-act="play"]'); b.textContent = "▶ play"; b.classList.remove("on"); }
-    el.querySelector('[data-act="step"]').addEventListener("click", function () { cur = Math.min(n, cur + 1); render(); });
-    el.querySelector('[data-act="back"]').addEventListener("click", function () { cur = Math.max(0, cur - 1); render(); });
-    el.querySelector('[data-act="reset"]').addEventListener("click", function () { stop(); cur = 0; render(); });
-    el.querySelector('[data-act="play"]').addEventListener("click", function () {
-      var b = this;
-      if (timer) { stop(); return; }
-      if (cur >= n) cur = 0;
-      b.textContent = "⏸ pause"; b.classList.add("on");
-      timer = setInterval(function () { if (cur >= n) { stop(); return; } cur++; render(); }, 950);
+    const observer = new ResizeObserver(draw);
+    observer.observe(map);
+    rows.forEach(row => observer.observe(row));
+    observer.observe(core);
+  }
+
+  /** Preserve all three paths while following one host through the shared cycle. */
+  function hero(el) {
+    el.setAttribute("role", "region");
+    el.setAttribute("aria-label", "TMHP integration paths");
+    const lanes = {
+      py: {
+        host: ["Python", "Runs the study"],
+        inputs: ["Operating point", "or schedule"],
+        api: ["analyze_steady()", "analyze_dynamic()"],
+        solver: ["Native models", "Steady or dynamic"],
+        outputs: ["State points", "Time series"],
+      },
+      ep: {
+        host: ["EnergyPlus", "Owns the tank"],
+        inputs: ["T_in, mdot, cp", "load, T0, RH_out"],
+        api: ["analyze_steady()", "ASHPB plugin"],
+        solver: ["ASHPB", "Steady solve"],
+        outputs: ["Outlet temp.", "Mass flow", "Electricity"],
+      },
+      fm: {
+        host: ["FMI master", "Schedules steps"],
+        inputs: ["T0, RH_out", "dhw_draw, T_sup_w"],
+        api: ["step()", "FMU owns the tank"],
+        solver: ["ASHPB", "Dynamic step"],
+        outputs: ["E_tot", "Q_ref_tank", "T_tank_w"],
+      },
+    };
+    const controls = node("div", "tid-ctl");
+    controls.setAttribute("role", "group");
+    controls.setAttribute("aria-label", "Highlight an integration path");
+    const map = node("div", "tid-map");
+    const rows = node("div", "tid-lanes");
+    for (const [id, data] of Object.entries(lanes)) {
+      const lane = node("div", "tid-lane");
+      lane.dataset.lane = id;
+      lane.append(stage("host", data.host), stage("input", data.inputs), stage("api", data.api));
+      rows.append(lane);
+    }
+    const shared = node("div", "tid-package");
+    const overview = {
+      solver: ["Native models", "ASHPB adapters"],
+      outputs: ["Study results", "Plant response", "Step results"],
+    };
+    const core = stage("core", ["TMHP cycle core", ...overview.solver]);
+    const returns = stage("returns", ["Returns", ...overview.outputs]);
+    returns.setAttribute("role", "status");
+    shared.append(core, returns);
+    map.append(rows, shared);
+    el.append(controls, map);
+    connectPaths(map, [...rows.children], core, returns);
+    for (const [id, data] of Object.entries({ all: overview, ...lanes })) {
+      const control = node("button", "", data.host?.[0] ?? "All paths");
+      control.type = "button";
+      control.dataset.lane = id;
+      control.setAttribute("aria-pressed", String(id === "all"));
+      control.addEventListener("click", () => {
+        for (const item of controls.children) item.setAttribute("aria-pressed", String(item === control));
+        map.classList.toggle("tid-focused", id !== "all");
+        for (const row of rows.children) row.classList.toggle("tid-active", row.dataset.lane === id);
+        for (const wire of map.querySelectorAll("[data-route]")) wire.classList.toggle("tid-active", wire.dataset.route === id);
+        core.replaceChildren(...stage("core", ["TMHP cycle core", ...data.solver]).childNodes);
+        // Repeat the full method where the narrow API columns break at the underscore.
+        for (const method of data.api ?? []) {
+          if (method.startsWith("analyze_")) core.append(node("span", "tid-method tid-code", method));
+        }
+        returns.replaceChildren(...stage("returns", ["Returns", ...data.outputs]).childNodes);
+      });
+      controls.append(control);
+    }
+  }
+
+  /** Overlay the notes in one grid cell, reserving room for the longest translation or value. */
+  function notes(container, descriptions) {
+    container.classList.add("tid-notes");
+    container.setAttribute("role", "status");
+    container.setAttribute("aria-atomic", "true");
+    const entries = descriptions.map(([title, text]) => {
+      const entry = node("div");
+      entry.append(node("strong", "", title), " ", text);
+      container.append(entry);
+      return entry;
     });
+    return index => entries.forEach((entry, i) => entry.setAttribute("aria-hidden", String(i !== index)));
+  }
+
+  /** Keep the selected block and its explanation in sync. */
+  function selectExample(buttons, detail, descriptions, initial) {
+    const show = notes(detail, descriptions);
+    const select = index => {
+      buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+      show(index);
+    };
+    buttons.forEach((button, index) => button.addEventListener("click", () => select(index)));
+    select(initial);
+  }
+
+  /** Use the published table for both the bar heights and the power readout. */
+  function epExample(el) {
+    const table = document.querySelector("table.ep-point-data");
+    if (!table?.tBodies.length) return;
+    const data = Array.from(table.tBodies[0].rows, row => Array.from(row.cells, cell => cell.textContent.trim()));
+    if (data.length !== 4 || data.some(row => row.length !== 5 || !row[0] ||
+      row.slice(1).some(value => !Number.isFinite(Number(value)) || Number(value) <= 0))) return;
+
+    el.setAttribute("role", "region");
+    el.setAttribute("aria-label", "EnergyPlus plant connection and refrigerant comparison");
+    const panels = node("div", "tid-point");
+    const plant = node("div", "tid-panel");
+    const plot = node("div", "tid-panel");
+    heading(plant, "EnergyPlus · fixed inputs");
+    heading(plot, "System COP · one operating point");
+    const flow = node("div", "tid-plant");
+    const bars = node("div", "tid-bars");
+    const detail = node("div", "tid-detail");
+    const descriptions = [
+      ["Building loads.", "EnergyPlus uses the same weather file, building envelope and schedules to determine the heat demand."],
+      ["Plant loop.", "EnergyPlus supplies the load and inlet conditions. The plugin sets outlet temperature and flow, and reports electricity including the fan."],
+      ["TMHP heat pump.", "Set TMHP_ASHPB_REF before each run to change the refrigerant. Select a bar to inspect compressor and outdoor fan power."],
+    ];
+    const buttons = [];
+    for (const [topic, role, title, subtitle] of [
+      ["building", "host", "Building loads", "Schedules"],
+      ["loop", "host", "Plant loop", "Storage tank"],
+      ["plugin", "core", "TMHP", "Heat pump"],
+    ]) {
+      const button = node("button", "tid-stage tid-" + role);
+      button.type = "button";
+      button.dataset.topic = topic;
+      button.append(node("span", "", title), node("span", "", subtitle));
+      flow.append(button);
+      buttons.push(button);
+    }
+    // Two equal tracks with a 16px gap. Only the height of the wire scales with the tracks.
+    const wires = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    wires.setAttribute("viewBox", "0 0 40 144");
+    wires.setAttribute("preserveAspectRatio", "none");
+    wires.setAttribute("aria-hidden", "true");
+    wires.innerHTML = `<path fill="none" stroke="currentColor" stroke-width="1.4"
+      d="M0 32 H12 Q20 32 20 40 V64 Q20 72 28 72 H34 M0 112 H12 Q20 112 20 104 V80 Q20 72 28 72"/>
+      <path fill="currentColor" d="M33 68 L40 72 L33 76 Z"/>`;
+    flow.append(wires);
+
+    const maximum = Math.max(...data.map(row => Number(row[4])));
+    for (const [ref, compressor, fan, total, cop] of data) {
+      const button = node("button", "tid-bar");
+      button.type = "button";
+      button.dataset.ref = ref;
+      button.setAttribute("aria-label", `${ref}, system COP ${cop}, ${total} W including the outdoor fan`);
+      const bar = node("span", "tid-column");
+      bar.style.height = (100 * Number(cop) / maximum) + "%";
+      bar.append(node("span", "", cop));
+      button.append(bar, node("span", "tid-ref", ref));
+      bars.append(button);
+      buttons.push(button);
+      descriptions.push([`${ref} · System COP ${cop}.`, `System power is ${total} W, including ${compressor} W for the compressor and ${fan} W for the outdoor fan.`]);
+    }
+    selectExample(buttons, detail, descriptions, 2);
+    plant.append(flow);
+    plot.append(bars);
+    panels.append(plant, plot);
+    el.append(panels, detail);
+    (table.closest(".table-wrapper") || table).hidden = true;
+  }
+
+  /** Draw a connector in the space between blocks, outside the selectable area. */
+  function flowArrow() {
+    const arrow = node("span", "tid-flow-arrow");
+    arrow.setAttribute("aria-hidden", "true");
+    return arrow;
+  }
+
+  /** Only the FMU carries state from one communication step to the next. */
+  function fmuExample(el) {
+    heading(el, "One co-simulation interval");
+    const flow = node("div", "tid-interval");
+    const detail = node("div", "tid-detail");
+    const buttons = [];
+    for (const [topic, role, name, description, ...variables] of [
+      ["inputs", "host", "FMI master", "Weather and draw", "T0, RH_out", "dhw_draw, T_sup_w"],
+      ["boiler", "core", "Boiler FMU", "Tank and cycle", "step()"],
+      ["outputs", "api", "Host model", "Step results", "E_tot, Q_ref_tank", "T_tank_w, cop_sys"],
+    ]) {
+      const button = node("button", "tid-stage tid-" + role);
+      button.type = "button";
+      button.dataset.topic = topic;
+      button.append(node("strong", "", name), node("em", "", description));
+      for (const text of variables) button.append(node("span", "tid-code", text));
+      if (buttons.length) flow.append(flowArrow());
+      flow.append(button);
+      buttons.push(button);
+    }
+    flow.append(node("span", "tid-carry", "Next state"));
+    selectExample(buttons, detail, [
+      ["Inputs.", "The master sets outdoor temperature and humidity, hot-water draw and mains water temperature."],
+      ["Boiler FMU.", "The FMU advances the boiler once per interval and keeps the new tank state for the next step."],
+      ["Outputs.", "The host reads power, heat, temperature and COP, plus E_cmp, hp_is_on, converged and failure_reason."],
+    ], 1);
+    el.append(flow, detail);
+  }
+
+  /** Compare the adapter contracts and name the common model underneath both. */
+  function fmiCompare(el) {
+    heading(el, "Two FMI adapters, one boiler");
+    const versions = node("div", "tid-versions");
+    for (const [version, tool, scalar, result] of [
+      ["FMI 2.0", "pythonfmu", "Real", "bool"],
+      ["FMI 3.0", "pythonfmu3", "Float64", "Fmi3StepResult"],
+    ]) {
+      const adapter = node("div", "tid-stage tid-host");
+      const title = node("strong", "tid-api", version);
+      title.append(node("span", "tid-code", tool));
+      adapter.append(title, node("span", "tid-attr", "Numeric type"), node("span", "tid-code", scalar),
+        node("span", "tid-attr", "do_step result"), node("span", "tid-code", result), flowArrow());
+      versions.append(adapter);
+    }
+    el.append(versions, stage("core", ["AirSourceHeatPumpBoiler.step()", "7 parameters · 4 inputs · 8 outputs"]));
+  }
+
+  /** Run one finite sequence. Manual navigation, leaving the page and hiding the tab pause it. */
+  function sequence(el, title, actors, steps, lifelines, overview) {
+    heading(el, title);
+    const toolbar = node("div", "tid-ctl");
+    toolbar.setAttribute("role", "group");
+    toolbar.setAttribute("aria-label", "Sequence controls");
+    const actions = {};
+    for (const [key, label] of Object.entries({ play: "Play", back: "Back", step: "Step", reset: "Reset" })) {
+      const button = node("button", "", label);
+      button.type = "button";
+      button.dataset.act = key;
+      actions[key] = button;
+      toolbar.append(button);
+    }
+    const hint = node("span", "tid-hint");
+    toolbar.append(hint);
+    const participants = actors.map((name, i) => stage(lifelines[i][0], [name, lifelines[i][1]]));
+    const route = node("div", "tid-heads");
+    route.append(...participants);
+    route.setAttribute("aria-hidden", "true");
+    const detail = node("div", "tid-detail");
+    const list = node("div", "tid-steps");
+    const exchange = (from, to) => actors[from] + (from === to ? "" : " to " + actors[to]);
+    const showNote = notes(detail, [
+      overview,
+      ...steps.map(([from, to, , , text], i) => [`Step ${i + 1} · ${exchange(from, to)}.`, text]),
+    ]);
+    let current = -1;
+    let timer = null;
+
+    /** Announce step changes and show the sender and receiver on the route. */
+    function render() {
+      const step = steps[current];
+      const position = step ? "Step " + (current + 1) + " of " + steps.length : steps.length + " steps";
+      hint.textContent = position;
+      actions.play.textContent = timer === null ? "Play" : "Pause";
+      actions.play.setAttribute("aria-pressed", String(timer !== null));
+      actions.back.disabled = current < 0;
+      actions.step.disabled = current === steps.length - 1;
+      for (const [i, button] of [...list.children].entries()) {
+        if (current === i) button.setAttribute("aria-current", "step");
+        else button.removeAttribute("aria-current");
+      }
+      participants.forEach((actor, i) => {
+        actor.classList.toggle("tid-active", !!step && (step[0] === i || step[1] === i));
+      });
+      showNote(current + 1);
+    }
+
+    /** Clear playback before user navigation, including a reset to the overview. */
+    function pause() {
+      if (timer !== null) clearInterval(timer);
+      timer = null;
+    }
+
+    /** Select an existing exchange or the overview, without wrapping at the boundaries. */
+    function select(i) {
+      pause();
+      current = i;
+      render();
+    }
+
+    /** Keep the final step visible until the reader resets or replays the sequence. */
+    function advance() {
+      current++;
+      if (current === steps.length - 1) pause();
+      render();
+    }
+
+    steps.forEach(([from, to, label, message], i) => {
+      const button = node("button", "tid-msg");
+      button.type = "button";
+      button.append(node("span", "tid-no", String(i + 1)), node("span", "tid-name", label), node("span", "tid-code", message));
+      button.setAttribute("aria-label", `${i + 1}. ${exchange(from, to)}. ${label}. ${message}`);
+      button.dataset.direction = from === to ? "self" : from < to ? "right" : "left";
+      button.style.setProperty("--tid-source", from + 2);
+      button.style.setProperty("--tid-track", Math.min(from, to) + 2);
+      button.append(node("span", "tid-signal"));
+      button.addEventListener("click", () => select(i));
+      list.append(button);
+    });
+    actions.step.addEventListener("click", () => select(current + 1));
+    actions.back.addEventListener("click", () => select(current - 1));
+    actions.reset.addEventListener("click", () => select(-1));
+    actions.play.addEventListener("click", () => {
+      if (timer !== null) {
+        select(current);
+        return;
+      }
+      if (current === steps.length - 1) current = -1;
+      timer = setInterval(advance, 4500);
+      advance();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && timer !== null) select(current);
+    });
+    window.addEventListener("pagehide", () => select(current));
+    const trace = node("div", "tid-trace");
+    for (let i = 0; i < actors.length; i++) trace.append(node("span", "tid-lifeline"));
+    trace.append(list);
+    el.append(toolbar, route, trace, detail);
     render();
   }
 
-  function fmuSeq(el) {
-    sequence(el, {
-      title: "FMU do_step protocol",
-      desc: "Messages between the FMI master, the FMU adapter and the TMHP core across one communication step.",
-      actors: [
-        { x: 20, y: 20, w: 240, h: 53, role: "host", lines: [{ t: "FMI master" }] },
-        { x: 380, y: 20, w: 240, h: 53, role: "seam", lines: [{ t: "FMU adapter" }, { t: "TmhpAshpbSlave", k: "note" }] },
-        { x: 740, y: 20, w: 240, h: 53, role: "core", lines: [{ t: "TMHP core · step()" }] }
-      ],
-      steps: [
-        { kind: "msg", from: 0, to: 1, t: "setReal(T0, dhw_draw, T_sup_w, RH_out)", phase: "SET INPUTS" },
-        { kind: "msg", from: 0, to: 1, t: "do_step(t, dt)", phase: "ADVANCE ONE dt" },
-        { kind: "msg", from: 1, to: 2, t: "step(state, inputs, dt)", dash: true, phase: "ADVANCE ONE dt" },
-        { kind: "msg", from: 2, to: 1, t: "(new_state, res)", phase: "ADVANCE ONE dt" },
-        { kind: "self", at: 1, t: "carry DynamicState;", t2: "sanitize NaN / inf", phase: "ADVANCE ONE dt" },
-        { kind: "msg", from: 1, to: 0, t: "getReal(E_cmp, E_tot, Q_ref_tank, cop_sys, T_tank_w)", phase: "READ OUTPUTS" }
-      ],
-      caption: "The loop runs every communication step. The FMU owns the DynamicState; step() is the only TMHP call per step."
-    });
+  /** Describe a valid step common to the two FMI Co-Simulation adapters. */
+  function fmuSequence(el) {
+    sequence(el, "FMU communication step", ["FMI master", "FMU adapter", "TMHP"], [
+      [0, 1, "Set inputs", "T0, RH_out, dhw_draw, T_sup_w", "The master sets outdoor conditions, water draw and supply temperature."],
+      [0, 1, "Request", "do_step(current_time, step_size)", "The adapter checks time, step size and inputs before advancing."],
+      [1, 2, "Advance", "step(state, inputs, dt_s)", "The adapter maps dhw_draw to dV_mix_w_out and supplies the previous state."],
+      [2, 1, "Results", "new_state, res", "The model returns the next tank state and results for this interval."],
+      [1, 1, "Store", "DynamicState", "The adapter retains the new state and replaces nonfinite numeric outputs with zero."],
+      [1, 0, "Outputs", "E_tot, Q_ref_tank, T_tank_w", "The master reads power, heat, tank temperature and diagnostics such as failure_reason."],
+    ], [["host", "Schedule"], ["api", "do_step()"], ["core", "step()"]],
+      ["Communication step.", "The master schedules the exchange. The FMU keeps the tank state between calls to the boiler model."]);
   }
 
-  function epSeq(el) {
-    sequence(el, {
-      title: "EnergyPlus plant callback",
-      desc: "Messages between the EnergyPlus plant solver, the TMHP plugin and analyze_steady on one plant-solver call.",
-      actors: [
-        { x: 9, y: 20, w: 252, h: 53, role: "host", lines: [{ t: "EnergyPlus plant solver" }, { t: "owns loop·tank·timestep", k: "note" }] },
-        { x: 374, y: 20, w: 252, h: 53, role: "seam", lines: [{ t: "TMHP plugin" }, { t: "TmhpPlantSurrogate", k: "note" }] },
-        { x: 739, y: 20, w: 252, h: 53, role: "core", lines: [{ t: "TMHP core" }, { t: "analyze_steady()", k: "note" }] }
-      ],
-      steps: [
-        { kind: "msg", from: 0, to: 1, t: "T_in, mdot, cp, load, T0, RH_out (%)", phase: "READ INPUTS" },
-        { kind: "msg", from: 1, to: 2, t: "analyze_steady(T_in, T0, Q_target, …, RH_out=rh)", dash: true, phase: "STEADY SOLVE" },
-        { kind: "msg", from: 2, to: 1, t: "res {E_cmp, Q_ref_tank, converged, failure_reason}", phase: "STEADY SOLVE" },
-        { kind: "self", at: 1, t: "memoize on rounded inputs;", t2: "T_out = T_in + Q_ref_tank/(mdot·cp)", phase: "STEADY SOLVE" },
-        { kind: "msg", from: 1, to: 0, t: "actuators: T_out, mdot", phase: "ACTUATE + METER" },
-        { kind: "msg", from: 1, to: 0, t: "globals: tmhp_E_cmp_J (metered), _W", phase: "ACTUATE + METER" }
-      ],
-      banner: { x: 30, y: 78, w: 940, text: "Once before the run · TmhpPlantInit sizes the plant connection — design flow, min/max capacity" },
-      caption: "EnergyPlus owns the loop, tank and timestep; TMHP only answers a steady cycle solve and meters compressor energy."
-    });
+  /** Trace a heating dispatch through the actual actuator and electricity boundaries. */
+  function epSequence(el) {
+    sequence(el, "EnergyPlus heating call", ["EnergyPlus", "Plugin", "TMHP"], [
+      [0, 1, "Inputs", "T_in, mdot, cp, load, T0, RH_out", "The plugin reads the loop and weather inputs, converting outdoor humidity from percent to a fraction."],
+      [1, 2, "Cycle solve", "analyze_steady()", "The plugin solves the requested duty up to nominal capacity. Repeated rounded inputs reuse a stored result."],
+      [2, 1, "Results", "Q_ref_tank, E_tot, failure_reason", "TMHP supplies the heating rate, system power and diagnostics for the requested conditions."],
+      [1, 1, "Scaling", "E_tot × q_loop / Q_cycle", "The plugin scales power to the heat delivered within the load and outlet limits. Below minimum duty, both heat and power are zero."],
+      [1, 0, "Actuators", "T_out, mdot", "The plugin sets water flow and raises the inlet temperature by the delivered heat rate divided by mass flow and specific heat."],
+      [1, 0, "Electricity", "tmhp_E_cmp_J, tmhp_E_cmp_W", "Despite their historical names, these variables record system energy in joules and optional power in watts. Both include the outdoor fan."],
+    ], [["host", "Plant solver"], ["api", "TmhpPlantSurrogate"], ["core", "analyze_steady()"]],
+      ["Plant solver.", "EnergyPlus advances the loop and tank. Follow each exchange to see how the plugin returns a steady heat pump response."]);
   }
 
-  /* ------------------------ #3 FMI 2.0 vs 3.0 ----------------------------- */
-  function fmiCompare(el) {
-    var W = 1000, H = 348, colW = 300, lc = 130, rc = 570, card = { y: 54, h: 154 }, th = 30;
-    var kernel = { x: 130, y: 290, w: 740, h: 56 };
-    function adapterCard(x, title, lines) {
-      var w = colW, y = card.y, h = card.h, cxx = x + w / 2, r = TOK.R;
-      var cardEl = '<g class="n-host"><rect class="nb" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + r + '"/></g>';
-      var titleBg = '<path d="M' + x + " " + (y + th) + " L" + x + " " + (y + r) + " Q " + x + " " + y + " " + (x + r) + " " + y + " L " + (x + w - r) + " " + y + " Q " + (x + w) + " " + y + " " + (x + w) + " " + (y + r) + " L " + (x + w) + " " + (y + th) + ' Z" fill="var(--seam-fill)" stroke="var(--seam-stroke)" stroke-width="0.75"/>';
-      var titleEl = '<g class="n-seam"><text class="bx-ttl" x="' + cxx + '" y="' + (y + th / 2 + 4) + '" text-anchor="middle">' + esc(title) + "</text></g>";
-      var bcy = (y + th + y + h) / 2, n = lines.length, top = bcy - (n - 1) * TOK.lh / 2, bl = '<g class="n-host">';
-      lines.forEach(function (ln, i) { bl += '<text class="bx-' + (ln.k || "mono") + '" x="' + cxx + '" y="' + (top + i * TOK.lh + TOK.baseShift).toFixed(1) + '" text-anchor="middle">' + esc(ln.t) + "</text>"; });
-      bl += "</g>";
-      return cardEl + titleBg + titleEl + bl;
-    }
-    var L = adapterCard(lc, "FMI 2.0 adapter · pythonfmu", [{ t: "type: Real" }, { t: "do_step → bool" }, { t: "units patched in XML" }, { t: "InitialUnknowns patch" }, { t: "broadest importer reach", k: "note" }]);
-    var R = adapterCard(rc, "FMI 3.0 adapter · pythonfmu3", [{ t: "type: Float64" }, { t: "do_step → Fmi3StepResult" }, { t: "(ok · discard · error)" }, { t: "inline unit= · explicit time" }, { t: "modern major version", k: "note" }]);
-    var lb = lc + colW / 2, rb = rc + colW / 2, cbY = card.y + card.h, midY = (cbY + kernel.y) / 2;
-    var conn = edge("M" + lb + " " + cbY + " L" + lb + " " + kernel.y, { dash: true }) + edge("M" + rb + " " + cbY + " L" + rb + " " + kernel.y, { dash: true })
-      + '<text class="elab" x="' + lb + '" y="' + (midY + 3) + '" text-anchor="middle">wraps</text><text class="elab" x="' + rb + '" y="' + (midY + 3) + '" text-anchor="middle">wraps</text>';
-    var kbox = box({ x: kernel.x, y: kernel.y, w: kernel.w, h: kernel.h, role: "core", lines: [{ t: "Current FMU kernel - AirSourceHeatPumpBoiler.step()" }, { t: "same 7 params · 4 inputs · 8 outputs · identical input mapping", k: "sub" }] });
-    el.innerHTML = svg(W, H, "FMI 2.0 vs 3.0 adapters", "Two FMI adapters wrapping one TMHP step kernel.", conn + L + R + '<g class="pulse">' + kbox + "</g>")
-      + '<p class="tid-cap">Pick FMI 2.0 for reach, FMI 3.0 for the modern major version. Both adapters wrap the same current ASHPB reference boundary.</p>';
-  }
-
-  /* ---------------------- #4 composite co-simulation ---------------------- */
-  function fmuExample(el) {
-    var W = 1000, H = 300;
-    var env = { x: 84, y: 90, w: 196, h: 120, role: "host", lines: [{ t: "Building envelope" }, { t: "EnergyPlus → FMU", k: "sub" }, { t: "loads · zone temps", k: "note" }] };
-    var hp = { x: 402, y: 75, w: 196, h: 150, role: "core", lines: [{ t: "TMHP reference HP" }, { t: "cycle-resolved FMU", k: "sub" }, { t: "E_cmp · Q_ref_tank · cop_sys", k: "note" }] };
-    var ctl = { x: 720, y: 90, w: 196, h: 120, role: "seam", lines: [{ t: "Supervisory controller" }, { t: "Modelica / Simulink", k: "sub" }, { t: "setpoints · on/off", k: "note" }] };
-    var e1 = A(env, "r"), h1 = A(hp, "l"), h2 = A(hp, "r"), c1 = A(ctl, "l");
-    var cb = A(ctl, "b"), hb = A(hp, "b"), yb = Math.max(cb[1], hb[1]) + 28;
-    var gTop = 75 - 30, gBot = yb + 30;
-    var group = '<rect class="grect" x="40" y="' + gTop + '" width="920" height="' + (gBot - gTop) + '" rx="16"/>' + glab(58, gTop + 20, "FMI MASTER orchestrates the time loop");
-    var link1 = '<path id="tid-cp1" class="edge" d="M' + e1[0] + " " + e1[1] + " L" + h1[0] + " " + h1[1] + '" marker-end="url(#tid-arr)"/>';
-    var link2 = '<path id="tid-cp2" class="edge" d="M' + h2[0] + " " + h2[1] + " L" + c1[0] + " " + c1[1] + '" marker-end="url(#tid-arr)"/>';
-    var sp = edge(roundPath([cb, [cb[0], yb], [hb[0], yb], hb], TOK.R), { dash: true });
-    var labs = lbl((e1[0] + h1[0]) / 2, e1[1] - 8, "heat demand") + lbl((h2[0] + c1[0]) / 2, h2[1] - 8, "COP · power") + lbl((cb[0] + hb[0]) / 2, yb + 14, "setpoint");
-    var dots = '<circle class="flowdot" r="3.6"><animateMotion dur="2s" repeatCount="indefinite"><mpath href="#tid-cp1"/></animateMotion></circle><circle class="flowdot" r="3.6"><animateMotion dur="2s" begin="-1s" repeatCount="indefinite"><mpath href="#tid-cp2"/></animateMotion></circle>';
-    el.innerHTML = svg(W, H, "Composite co-simulation example", "Envelope, heat pump and controller coupled through an FMI master.",
-      group + link1 + link2 + sp + box(env) + box(hp) + box(ctl) + labs + dots)
-      + '<p class="tid-cap">You get the current ASHPB reference boundary inside a multi-tool study, with the refrigerant-cycle physics kept in TMHP.</p>';
-  }
-
-  /* ------------------------ #6 cycle-resolved swap-in --------------------- */
-  function epExample(el) {
-    var W = 1000, H = 300;
-    var bl = { x: 60, y: 96, w: 180, h: 64, role: "host", lines: [{ t: "Envelope + loads" }, { t: "IDF · schedules", k: "sub" }] };
-    var pl = { x: 60, y: 184, w: 180, h: 64, role: "host", lines: [{ t: "Plant loop + tank" }, { t: "WaterHeater:Mixed", k: "sub" }] };
-    var hp = { x: 300, y: 140, w: 170, h: 64, role: "core", lines: [{ t: "HP component" }, { t: "was catalogue curve", k: "sub" }, { t: "now: TMHP cycle solve", k: "note" }] };
-    var gL = '<rect class="grect" x="30" y="40" width="468" height="232" rx="16"/>' + glab(48, 62, "ENERGYPLUS BUILDING (unchanged)");
-    var gR = '<rect class="grect" x="528" y="40" width="442" height="232" rx="16"/>' + glab(546, 62, "NOW YOU CAN ASK: which refrigerant?");
-    var P = A(hp, "l");
-    var conn = mergeTo([A(bl, "r"), A(pl, "r")], P, 18, {});
-    var pcx = (528 + 970) / 2;
-    var cops = [{ l: "R32", v: 3.9, c: "core" }, { l: "R290", v: 4.3, c: "ok" }, { l: "R410A", v: 3.2, c: "out" }, { l: "R1234yf", v: 3.6, c: "host" }];
-    var bw = 56, gap = 34, base = 252, maxh = 118, vmax = 4.3, sc = maxh / vmax, rTop = 6;
-    var blockW = cops.length * bw + (cops.length - 1) * gap, x0 = pcx - blockW / 2;
-    var barTop = function (x, h) { var y = base - h; return "M" + x + " " + base + " L" + x + " " + (y + rTop) + " Q " + x + " " + y + " " + (x + rTop) + " " + y + " L " + (x + bw - rTop) + " " + y + " Q " + (x + bw) + " " + y + " " + (x + bw) + " " + (y + rTop) + " L " + (x + bw) + " " + base + " Z"; };
-    var bars = '<line class="edge" x1="' + (x0 - 22) + '" y1="' + base + '" x2="' + (x0 + blockW + 22) + '" y2="' + base + '"/>'
-      + '<text class="bx-note" x="' + pcx + '" y="94" text-anchor="middle" fill="var(--muted)">same building · same dispatch · seasonal COP</text>';
-    cops.forEach(function (c, i) {
-      var x = x0 + i * (bw + gap), h = c.v * sc, ccx = x + bw / 2;
-      bars += '<g class="n-' + c.c + '"><path class="nb" d="' + barTop(x, h) + '"/></g>'
-        + '<text class="bx-ttl" x="' + ccx + '" y="' + (base - h - 8) + '" text-anchor="middle" fill="var(--ink)" style="font-size:12.5px">' + c.v.toFixed(1) + "</text>"
-        + '<text class="bx-note" x="' + ccx + '" y="' + (base + 16) + '" text-anchor="middle" fill="var(--muted)">' + c.l + "</text>";
-    });
-    el.innerHTML = svg(W, H, "Cycle-resolved swap-in example", "EnergyPlus building with the heat-pump plant component replaced by a TMHP cycle solve.",
-      gL + gR + conn + box(bl) + box(pl) + box(hp) + bars)
-      + '<p class="tid-cap">You get catalogue-free refrigerant studies through the current ASHPB reference adapter, without re-fitting a performance curve per candidate.</p>';
-  }
-
-  var DIAGRAMS = { hero: hero, "fmu-seq": fmuSeq, "ep-seq": epSeq, "fmi-compare": fmiCompare, "fmu-example": fmuExample, "ep-example": epExample };
-
-  function init() {
-    var nodes = document.querySelectorAll(".tmhp-diagram[data-diagram]");
-    nodes.forEach(function (el) {
-      var fn = DIAGRAMS[el.getAttribute("data-diagram")];
-      if (fn) { try { fn(el); } catch (e) { if (window.console) console.error("tmhp-diagram render failed:", el.getAttribute("data-diagram"), e); } }
-    });
-  }
-  if (document.readyState !== "loading") init();
-  else document.addEventListener("DOMContentLoaded", init);
+  const diagrams = {
+    hero, "ep-example": epExample, "ep-seq": epSequence,
+    "fmi-compare": fmiCompare, "fmu-example": fmuExample, "fmu-seq": fmuSequence,
+  };
+  document.querySelectorAll(".tmhp-diagram[data-diagram]").forEach(el => {
+    diagrams[el.dataset.diagram]?.(el);
+  });
 })();

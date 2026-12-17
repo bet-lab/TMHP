@@ -2,26 +2,18 @@
 Refrigerants and CoolProp
 =========================
 
-"Refrigerant-agnostic" is one of the headline properties of
-TMHP — and this is the page that makes it concrete. The
-refrigerant is a constructor argument on every released
-cycle-resolved model family (``ref="<name>"``); state queries route through
-`CoolProp <http://www.coolprop.org>`_, which carries the
-equation-of-state heavy lifting. Below: which refrigerants work
-out of the box, where the cycle assumptions break, and how to read
-CoolProp-related failures.
+Choose a working fluid with the ``ref`` constructor argument. TMHP
+uses `CoolProp <https://www.coolprop.org>`_ to calculate the
+refrigerant properties at each state point.
+
+To compare fluids, start with the :ref:`cycle explorer <cycle-explorer>`.
+Choose **P–h** and compare R32 with R290 at the same source and sink
+temperatures. Read the discharge pressure at point 2, then switch to
+**T–s** to compare discharge temperatures. For a complete boiler
+calculation, follow :doc:`../tutorials/swap-refrigerant`.
 
 The contract
 ============
-
-.. raw:: html
-
-   <div id="ph-chart-mount"
-        data-refrigerants="R32,R290,R134a,R1234yf"
-        data-default="R32"></div>
-   <script src="../_static/js/lib/d3.v7.custom.min.js"></script>
-   <script src="../_static/js/plots/_plot-common.js"></script>
-   <script src="../_static/js/plots/ph-chart.js"></script>
 
 A CoolProp pure or pseudo-pure refrigerant whose cycle stays subcritical
 (condensing temperature below the critical temperature) is usable out of

@@ -2,12 +2,39 @@
 Result keys
 ===========
 
-``analyze_steady`` returns a flat ``dict`` and ``analyze_dynamic`` a
-``pandas.DataFrame`` whose columns are the same keys, one row per time step.
-This page lists every key the five released families return with their
-default options: what it means, its unit and sign, and which family carries
-it. The model pages explain the physics behind a group of keys; this page is
-the index.
+Look up a dictionary key from ``analyze_steady`` or a column from
+``analyze_dynamic``. The letters **(s)** and **(d)** mark keys that appear only
+in steady results or only in dynamic runs.
+
+.. raw:: html
+
+   <form class="reference-lookup key-lookup" hidden>
+     <div class="key-filters">
+       <label>Key or unit
+         <input type="search" id="key-name" name="key" placeholder="cop_sys, [W], …" autocomplete="off">
+       </label>
+       <label>Model
+         <select id="key-family" name="model">
+           <option value="">All models</option>
+           <option>ASHP</option><option>GSHP</option>
+           <option>ASHPB</option><option>GSHPB</option><option>WSHPB</option>
+         </select>
+       </label>
+       <label>Unit
+         <select id="key-unit" name="unit"><option value="">All units</option></select>
+       </label>
+       <button type="reset">Reset</button>
+     </div>
+     <output></output>
+     <div class="key-matches"></div>
+   </form>
+
+.. container:: reference-links
+
+   `Status and flags`_
+   `Electrical power and COP`_
+   `Renamed keys`_
+   :doc:`Diagnose a failure <failure-reason-semantics>`
 
 How to read a result
 ====================
@@ -24,23 +51,20 @@ How to read a result
 - **The request is signed, the result is not.** ``Q_r_iu < 0`` asks for
   heating and ``Q_r_iu > 0`` for cooling; ``Q_request [W]`` repeats it as
   given, ``Q_ref_iu [W]`` is the magnitude delivered.
-- **Off is 0, undefined is NaN.** An off or failed row has ``hp_is_on ==
+- **Off is 0, undefined is NaN.** An off row has ``hp_is_on ==
   False``, zero heat and power, and NaN for what does not exist without a
   running cycle (COP, refrigerant states, efficiencies).
   ``failure_reason`` separates "not asked to run" (``"none"``) from "could not
   run" (:doc:`failure-reason-semantics`).
-- **A request without an operating point is the unit off.** There is no
-  minimum output set beforehand: each request is searched for an operating
-  point that delivers it. Where none does, the row is the off row with the
-  reason in ``failure_reason``; where the compressor at its minimum speed
-  delivers more than the request at every point tried, that is
-  ``"compressor_min_speed"``, with ``capacity_clamped == "min"`` and the
-  least of those deliveries in ``Q_min [W]``, a diagnostic
-  (:mod:`tmhp.min_capacity`).
-- **A boiler's dynamic row can be a time average.** A boiler's dynamic step is
-  the mean over a step in which the tank thermostat may have switched the
-  compressor. ``runtime_fraction [-]`` is below 1 on such rows: rates are
-  means, temperatures, pressures and speed are those of the running machine.
+- **Below the minimum speed the unit stays off.** If the compressor at
+  ``rps_min`` delivers more than requested at every point tried, the row has
+  ``failure_reason == "compressor_min_speed"`` and ``capacity_clamped == "min"``.
+  The search reports the least delivery it found in ``Q_min [W]``. This
+  diagnostic depends on the request (:mod:`tmhp.min_capacity`).
+- **A boiler can run for part of a step.** In a dynamic row,
+  ``runtime_fraction [-]`` gives the share of the step the tank thermostat
+  kept the compressor on. Rates are step averages. Temperatures, pressures
+  and speed describe the running machine.
 
 In the *Where* column a family name alone means the key is in both
 ``analyze_steady`` and ``analyze_dynamic``; ``(s)`` marks steady only, ``(d)``
@@ -70,6 +94,7 @@ Keys without a unit bracket are flags or names. Read these first: they say wheth
 are an operating point, a reduced one, a time average, or placeholders.
 
 .. list-table::
+    :class: key-index
     :header-rows: 1
     :widths: 30 24 46
 
@@ -90,13 +115,13 @@ are an operating point, a reduced one, a time average, or placeholders.
       - The compressor-speed solve met the duty inside ``rps_min`` … ``rps_max``.
     * - ``failure_reason``
       - all
-      - ``"none"`` or why a requested point has no operating point; the row then holds off-state placeholders. Values: :doc:`failure-reason-semantics`.
+      - ``"none"`` or the reason a requested operating point could not be solved. A failed request returns an off row. See :doc:`failure-reason-semantics`.
     * - ``capacity_clamped``
       - all
-      - ``None`` when the request was met (and on an off or failed row); ``"min"`` when the compressor at its minimum speed delivered more than the request at every operating point tried and the unit is off for it (``failure_reason == "compressor_min_speed"``, ``Q_min [W]``; see *Request, capacity and part load*); ``"max"`` when the unit delivers less than asked.
+      - ``"min"`` when the unit stays off because the compressor delivers too much at its minimum speed (``failure_reason == "compressor_min_speed"``, ``Q_min [W]``). ``"max"`` when the request exceeds the available duty. ``None`` when the request is met or the unit is off for another reason.
     * - ``capacity_binding``
       - all
-      - On a ``"max"`` row, the limit the next larger duty runs into: ``"compressor"`` (``rps_max``), ``"discharge_temperature"``, ``"condensing_temperature"``, ``"pressure_ratio"``, ``"cycle"`` (ASHP, GSHP: a coil at the edge of the approach search), ``"outdoor_coil"`` (ASHPB), ``"source_heat_exchanger"`` (GSHPB, WSHPB), ``"source_fluid_freezing"`` (GSHP, GSHPB, WSHPB: the loop liquid at its freezing limit). ``None`` on every other row.
+      - On a ``"min"`` row, ``"compressor"`` (``rps_min``). On a ``"max"`` row, the limit the next larger duty runs into: ``"compressor"`` (``rps_max``), ``"discharge_temperature"``, ``"condensing_temperature"``, ``"pressure_ratio"``, ``"cycle"`` (ASHP, GSHP: a coil at the edge of the approach search), ``"outdoor_coil"`` (ASHPB), ``"source_heat_exchanger"`` (GSHPB, WSHPB), ``"source_fluid_freezing"`` (GSHP, GSHPB, WSHPB: the loop liquid at its freezing limit). ``None`` when no limit applies.
     * - ``efficiency_extrapolated``
       - ASHP, GSHP (s), ASHPB (s), GSHPB (s), WSHPB (s)
       - A default compressor efficiency is evaluated outside the data of its maps at this point: the speeds 30–110 rev/s and the convex hull of the measured points in pressure ratio and evaporating saturation temperature (``T_ref_evap_sat [°C]``), which spans PR 1.44–12.67 and −30.2 to 25.1 °C. Outside it the maps are followed as they are, nothing is held, so the flag is common at ordinary points: every speed below 30 rev/s, which is most of part load with the 15 rev/s floor, and every speed above 110 rev/s. With shape factors in ``compressor_scale`` the overall-efficiency map is checked at the transformed speed and pressure ratio.
@@ -129,6 +154,7 @@ What was asked for, what was delivered, and how a request outside the modulation
 ``runtime_fraction [-]`` (boiler dynamic steps) tells a time-averaged row from a continuous one.
 
 .. list-table::
+    :class: key-index
     :header-rows: 1
     :widths: 30 24 46
 
@@ -184,6 +210,7 @@ indoor unit or tank is the condenser, in cooling the indoor unit is the evaporat
 temperature of the row and can be negative; only their differences are heat rates.
 
 .. list-table::
+    :class: key-index
     :header-rows: 1
     :widths: 30 24 46
 
@@ -260,6 +287,7 @@ Electrical power and COP
 All ``E_*`` are electrical input, ≥ 0, and 0 on an off row. COPs are NaN on an off or failed row, never 0.
 
 .. list-table::
+    :class: key-index
     :header-rows: 1
     :widths: 30 24 46
 
@@ -306,6 +334,7 @@ Frost and defrost (ASHP, ASHPB)
 Present on every ASHP and ASHPB row; neutral (0 or 1) in cooling, above the frosting limit and with ``defrost=False``. In an ASHPB dynamic frame ``E_defrost``, ``Q_defrost`` and the two frost-free rates are step averages like the other rates. See :doc:`/models/ashp` and :doc:`/models/ashpb`.
 
 .. list-table::
+    :class: key-index
     :header-rows: 1
     :widths: 30 24 46
 
@@ -349,6 +378,7 @@ Compressor and cycle
 Values of the running machine. On an off row speeds and flows are 0 and efficiencies NaN.
 
 .. list-table::
+    :class: key-index
     :header-rows: 1
     :widths: 30 24 46
 
@@ -392,6 +422,7 @@ Air side
 ``T0`` is the outdoor (dead-state) temperature of the row.
 
 .. list-table::
+    :class: key-index
     :header-rows: 1
     :widths: 30 24 46
 
@@ -497,6 +528,7 @@ pump (the coldest fluid in heating); ``T_bhe_f_out`` leaves the borehole and ent
 reuses these names for its source-water coil.
 
 .. list-table::
+    :class: key-index
     :header-rows: 1
     :widths: 30 24 46
 
@@ -628,6 +660,7 @@ boilers alike: on a step without a draw ``dV_mix_w_out``, ``Q_mix_w_out`` and ``
 as the temperature.)
 
 .. list-table::
+    :class: key-index
     :header-rows: 1
     :widths: 30 24 46
 
@@ -684,6 +717,7 @@ Every dynamic frame carries the time of its rows; the index stays the step numbe
 ``i·dt_s`` to ``(i+1)·dt_s``.
 
 .. list-table::
+    :class: key-index
     :header-rows: 1
     :widths: 30 24 46
 
@@ -712,6 +746,7 @@ evaporating pressure, the pressure the cycle is fixed at; a blend enters the eva
 (``T_ref_exp_out``), by the part of the glide it still has to evaporate through.
 
 .. list-table::
+    :class: state-index
     :header-rows: 1
     :widths: 24 19 19 19 19
 
@@ -767,6 +802,7 @@ Exergy columns are added by post-processing, with the row's ``T0 [°C]`` as the 
 without a running cycle carry NaN or 0.
 
 .. list-table::
+    :class: key-index
     :header-rows: 1
     :widths: 30 24 46
 
@@ -810,7 +846,7 @@ without a running cycle carry NaN or 0.
       - GSHP (d)
       - Exergy of ``E_cmp_ref [W]`` (electricity is pure exergy: the same number).
     * - ``X_defrost [W]``
-      - ASHP
+      - ASHP, ASHPB (d)
       - Exergy of ``E_defrost [W]`` (electricity is pure exergy: the same number).
     * - ``X_eff_bhe_hx [-]``
       - GSHP (d)
@@ -957,7 +993,7 @@ without a running cycle carry NaN or 0.
       - ASHP, GSHP (d), ASHPB (d), GSHPB (d), WSHPB (d)
       - Exergy of ``E_tot [W]`` (electricity is pure exergy: the same number).
     * - ``X_tot_frost_free [W]``
-      - ASHP
+      - ASHP, ASHPB (d)
       - Exergy of ``E_tot_frost_free [W]`` (electricity is pure exergy: the same number).
     * - ``Xc_bhe_hx [W]``
       - GSHP (d)
@@ -1023,7 +1059,7 @@ and :doc:`/models/gshpb`.
 
 A result has the same keys on every row and in every run of the same machine,
 in every family: what does not apply to a row is ``None`` or NaN
-(``capacity_binding`` and ``Q_max [W]`` away from a ceiling, the compressor
+(``capacity_binding`` when no limit applies, ``Q_max [W]`` away from a ceiling, the compressor
 efficiencies of an off row, GSHP's approach keys of a point that was not
 solved). In a dynamic frame a name that does not apply reads as missing
 (``isna()``). Two things still depend on how the result was asked for, not on
@@ -1033,6 +1069,7 @@ the diagnostics of GSHP's coupled ground-flow solver are on that solver's rows
 only (below).
 
 .. list-table::
+    :class: key-index
     :header-rows: 1
     :widths: 30 24 46
 
@@ -1040,14 +1077,14 @@ only (below).
       - Appears when
       - Meaning
     * - ``failure_detail``
-      - a boiler ``analyze_steady`` (``None`` unless it fails with
+      - ASHPB (s), GSHPB (s), WSHPB (s) and GSHP. A boiler returns ``None`` unless it fails with
         ``cycle_invalid``, ASHPB with ``hx_not_converged``, or GSHPB and WSHPB
-        with ``source_fluid_freezing``), not in the boilers' dynamic frames;
-        every GSHP row, steady and dynamic (``None`` unless it fails with
-        ``source_fluid_freezing``).
+        with ``source_fluid_freezing``. GSHP returns ``None`` unless it fails with
+        ``source_fluid_freezing``.
       - Which check rejected the point; see :doc:`failure-reason-semantics`.
     * - ``dV_mix_w_out_unmet [m3/s]``
-      - the tank level varies (``tank_always_full=False``), dynamic
+      - ASHPB, GSHPB, WSHPB when the tank level varies
+        (``tank_always_full=False`` or ``prevent_simultaneous_flow=True``), dynamic
       - Scheduled hot-water flow the tank could not supply at its lowest
         level.
     * - ``T_tank_w_top [°C]``, ``T_tank_w_bottom [°C]``, ``T_tank_w_out [°C]``
@@ -1082,6 +1119,7 @@ missing column (a frame). Validation results (``validation/results/``) and
 the step goldens use the new column names; their values are unchanged.
 
 .. list-table::
+    :class: former-index
     :header-rows: 1
     :widths: 32 28 40
 
@@ -1103,7 +1141,10 @@ the step goldens use the new column names; their values are unchanged.
     * - ``pr_clamped`` (ASHPB)
       - ``pr_floor_active``
       - GSHP's name for the same condition.
-    * - ``Q_ref_tank_request [W]`` (ASHPB), ``Q_tank_load [W]`` (GSHPB, WSHPB)
+    * - ``Q_ref_tank_request [W]`` (ASHPB)
+      - ``Q_request [W]``
+      - The duty requested, including on failed rows.
+    * - ``Q_tank_load [W]`` (GSHPB, WSHPB)
       - ``Q_request [W]``
       - Already on every row. The dynamic ``Q_tank_load [W]`` was a step mean:
         ``Q_request [W]`` times ``runtime_fraction [-]``. A steady row that
@@ -1121,8 +1162,13 @@ the step goldens use the new column names; their values are unchanged.
     * - ``T_cond [°C]`` (GSHPB, WSHPB)
       - ``T_ref_cond_sat_l [°C]``
       - Always the same value.
-    * - ``err_Q_evap [W]`` (GSHP), ``err_Q_ground [W]`` (GSHPB),
-        ``err_Q_water [W]`` (WSHPB)
+    * - ``err_Q_evap [W]`` (GSHP)
+      - ``source_hx_residual [W]``
+      - Source heat-exchanger residual.
+    * - ``err_Q_ground [W]`` (GSHPB)
+      - ``source_hx_residual [W]``
+      - The pair of ``tank_hx_residual [W]``.
+    * - ``err_Q_water [W]`` (WSHPB)
       - ``source_hx_residual [W]``
       - The pair of ``tank_hx_residual [W]``.
     * - ``X_bhe_in [W]``, ``X_bhe_out [W]`` (GSHPB, WSHPB)
@@ -1134,14 +1180,17 @@ the step goldens use the new column names; their values are unchanged.
       - ASHP's name: the same control volume (refrigerant and outdoor air
         through the outdoor coil) and the same formula.
 
-    * - ``capacity_ratio [-]``, ``part_load_factor [-]``, ``E_cycling_loss [W]``,
-        ``X_cycling_loss [W]`` (ASHP, GSHP, boilers' ``analyze_steady``)
+    * - ``capacity_ratio [-]``, ``part_load_factor [-]``, ``E_cycling_loss [W]``
+        (ASHP, GSHP, ASHPB (s), GSHPB (s), WSHPB (s))
       - removed
       - The on/off cycling mean at the speed floor was removed (#278): a
         request without an operating point is the off row (``failure_reason
         == "compressor_min_speed"`` below the minimum speed), so there is no
         capacity ratio, part-load factor or cycling loss to report.
-    * - ``runtime_fraction [-]`` (ASHP, GSHP, boilers' ``analyze_steady``)
+    * - ``X_cycling_loss [W]`` (ASHP, GSHP (d))
+      - removed
+      - Removed with the electrical loss ``E_cycling_loss [W]`` in #278.
+    * - ``runtime_fraction [-]`` (ASHP, GSHP, ASHPB (s), GSHPB (s), WSHPB (s))
       - removed
       - Was 1 on every continuous row and below 1 only on the cycling mean
         (#278). A boiler's dynamic step keeps it: the share of the step the tank
@@ -1157,9 +1206,12 @@ Checking a result in code
    below_range = df["failure_reason"] == "compressor_min_speed"   # off: the speed floor delivers more
    electricity_kWh = (df["E_tot [W]"] * dt_s).sum() / 3.6e6
 
-These columns are in every frame of every family. A row that delivered
-less than asked has ``capacity_clamped == "max"``, in a steady result and in a
-dynamic frame of every family.
+These columns are in every frame of every family. Check ``hp_is_on``
+alongside ``capacity_clamped``. A running unit delivering a reduced duty
+reports ``"max"``. When the compressor at its minimum speed would deliver
+more than requested, the unit stays off and reports ``"min"`` with
+``failure_reason == "compressor_min_speed"``. Other failures can also
+leave demand unmet. See :doc:`failure-reason-semantics` for the reasons.
 
 A new key added to a model has to be added here as well:
 ``tests/test_docs_alignment.py`` runs each family and fails when a result

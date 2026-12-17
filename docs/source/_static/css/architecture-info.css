@@ -1,0 +1,57 @@
+/* Keep the code and equations on the same dark surface in both page themes. */
+#cy-arch-info {
+    margin-top: 14px;
+    padding: clamp(12px, 3cqi, 20px);
+    color: #dce5f3;
+    background: #111b2e;
+    border: 1px solid #2c3b54;
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+}
+#cy-arch-info strong {
+    display: block;
+    margin-bottom: 5px;
+    color: #f2f6ff;
+    font-size: 17px;
+    line-height: 1.35;
+}
+#cy-arch-info code {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: #b5deff;
+    font: 13px/1.45 var(--rx-font-mono, monospace);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+#cy-arch-info .cy-equations {
+    display: grid;
+    gap: 3px;
+    margin: 8px 0 4px;
+}
+#cy-arch-info .cy-equations code {
+    padding-left: 1.5em;
+    text-indent: -1.5em;
+}
+#cy-arch-info .cy-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+}
+#cy-arch-info a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 0;
+    border: 0;
+    color: #c1caff;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    font-size: 13px;
+    font-weight: 600;
+}
+#cy-arch-info a:is(:hover, :focus-visible) { color: #fff; }
+#cy-arch-info a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}

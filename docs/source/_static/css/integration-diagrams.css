@@ -1,97 +1,667 @@
-/* ===========================================================================
-   TMHP integration diagrams — shared styles (rendered by integration-diagrams.js)
-   ---------------------------------------------------------------------------
-   Design-token SSOT. Colours mirror the hand-authored cycle-architecture.svg
-   (indigo = shared core, violet = public seam/API, amber = external host).
-   Dark mode is handled in CSS only (no JS): both the OS preference
-   (prefers-color-scheme) and Shibuya's manual toggle (html[data-color-mode]).
-   All vars are scoped under .tmhp-diagram so they never collide with the
-   theme's --sy-* or the site's --rx-* tokens.
-   =========================================================================== */
-
+/* Diagrams follow the article width. Labels keep their type size at every breakpoint. */
 .tmhp-diagram {
-  /* roles */
-  --host-fill:#fef3c7; --host-stroke:#b45309; --host-text:#78350f;
-  --vars-fill:#e8f1ff; --vars-stroke:#2563eb; --vars-text:#1e3a8a;
-  --seam-fill:#f5f3ff; --seam-stroke:#8b5cf6; --seam-text:#4c1d95;
-  --core-fill:#eef2ff; --core-stroke:#6366f1; --core-text:#1e1b4b;
-  --out-fill:#f1f5f9;  --out-stroke:#64748b;  --out-text:#334155;
-  --ok-fill:#dcfce7;   --ok-stroke:#16a34a;   --ok-text:#166534;
-  --edge:#64748b; --edge-dash:#8b5cf6; --label:#374151;
-  --group-wash:rgba(99,102,241,0.055); --group-line:rgba(99,102,241,0.28);
-  --halo:#ffffff; --muted:#6b7280; --flow:#6366f1; --flow-glow:rgba(99,102,241,.45);
-  --card-brd:#e6e8ee; --card-bg:#fbfdff; --ink:#1f2937;
-  margin:1.4em auto;
+    --tid-bg: var(--sy-c-background, white);
+    --tid-text: var(--sy-c-text, #1c2024);
+    --tid-muted: var(--gray-11, #505968);
+    --tid-edge: var(--gray-6, #d9d9e0);
+    --tid-tint: var(--gray-3, #f1f2f4);
+    --tid-ink: #4540ad;
+    --tid-wash: #f0f1ff;
+    --tid-wire: #64748b;
+    --tid-join: #8151d5;
+    --tid-host: #78350f;
+    --tid-input: #1e3a8a;
+    --tid-api: #4c1d95;
+    container-type: inline-size;
+    margin: 1.5rem 0;
+    background: var(--tid-bg);
+    color: var(--tid-text);
+    font: 14px/1.5 var(--rx-font-sans, sans-serif);
+    overflow-wrap: anywhere;
 }
-/* dark values, shared by the OS-preference and the manual-toggle selectors */
-@media (prefers-color-scheme: dark){
-  html:not([data-color-mode="light"]) .tmhp-diagram{
-    --host-fill:#3a2a06; --host-stroke:#fbbf24; --host-text:#fde68a;
-    --vars-fill:#10243f; --vars-stroke:#60a5fa; --vars-text:#dbeafe;
-    --seam-fill:#2a1d4a; --seam-stroke:#c4b5fd; --seam-text:#ede9fe;
-    --core-fill:#1a1f3a; --core-stroke:#818cf8; --core-text:#e0e7ff;
-    --out-fill:#1e293b;  --out-stroke:#94a3b8;  --out-text:#e2e8f0;
-    --ok-fill:#0f2e1a;   --ok-stroke:#4ade80;   --ok-text:#bbf7d0;
-    --edge:#8b97a8; --edge-dash:#c4b5fd; --label:#cbd5e1;
-    --group-wash:rgba(129,140,248,0.09); --group-line:rgba(129,140,248,0.34);
-    --halo:#0d1117; --muted:#9aa7b8; --flow:#a5b4fc; --flow-glow:rgba(129,140,248,.55);
-    --card-brd:#222c3c; --card-bg:#131a26; --ink:#e6ecf5;
-  }
+html.dark .tmhp-diagram {
+    --tid-ink: #c0baff;
+    --tid-wash: #242346;
+    --tid-wire: #a6b3c5;
+    --tid-join: #b69aff;
+    --tid-host: #fcd584;
+    --tid-input: #a5cfff;
+    --tid-api: #d7beff;
 }
-html[data-color-mode="dark"] .tmhp-diagram{
-  --host-fill:#3a2a06; --host-stroke:#fbbf24; --host-text:#fde68a;
-  --vars-fill:#10243f; --vars-stroke:#60a5fa; --vars-text:#dbeafe;
-  --seam-fill:#2a1d4a; --seam-stroke:#c4b5fd; --seam-text:#ede9fe;
-  --core-fill:#1a1f3a; --core-stroke:#818cf8; --core-text:#e0e7ff;
-  --out-fill:#1e293b;  --out-stroke:#94a3b8;  --out-text:#e2e8f0;
-  --ok-fill:#0f2e1a;   --ok-stroke:#4ade80;   --ok-text:#bbf7d0;
-  --edge:#8b97a8; --edge-dash:#c4b5fd; --label:#cbd5e1;
-  --group-wash:rgba(129,140,248,0.09); --group-line:rgba(129,140,248,0.34);
-  --halo:#0d1117; --muted:#9aa7b8; --flow:#a5b4fc; --flow-glow:rgba(129,140,248,.55);
-  --card-brd:#222c3c; --card-bg:#131a26; --ink:#e6ecf5;
+.tmhp-diagram [hidden] { display: none; }
+.tmhp-diagram .tid-title {
+    display: block;
+    margin-bottom: 12px;
+    font-size: 16px;
+    color: inherit;
+}
+.tmhp-diagram button {
+    font: inherit;
+    color: inherit;
+    padding: 8px 10px;
+    cursor: pointer;
+    background: var(--tid-bg);
+    border: 1px solid var(--tid-edge);
+    border-radius: 6px;
+    min-height: 44px;
+    min-width: 0;
+}
+.tmhp-diagram button:enabled:hover { border-color: var(--tid-ink); }
+.tmhp-diagram button:focus-visible {
+    outline: 2px solid var(--tid-ink);
+    outline-offset: 2px;
+}
+.tmhp-diagram button:disabled {
+    color: var(--tid-muted);
+    border-color: transparent;
+    cursor: default;
+}
+.tmhp-diagram .tid-ctl {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+.tmhp-diagram .tid-ctl button { font-weight: 600; }
+.tmhp-diagram .tid-ctl button[aria-pressed="true"] {
+    background: #4e46bf;
+    border-color: #4e46bf;
+    color: white;
+}
+.tmhp-diagram .tid-hint {
+    color: var(--tid-muted);
+    font-size: 13px;
+    margin-inline-start: auto;
+    font-variant-numeric: tabular-nums;
+}
+.tmhp-diagram[data-diagram="hero"] .tid-ctl button {
+    font-size: 13px;
+    font-weight: 550;
+}
+.tmhp-diagram[data-diagram="hero"] .tid-ctl button[aria-pressed="true"] {
+    background: var(--tid-wash);
+    border-color: var(--tid-ink);
+    color: var(--tid-ink);
+}
+.tid-map {
+    display: flex;
+    position: relative;
+    gap: 44px;
+    font-size: 13px;
+    line-height: 1.35;
+    text-align: center;
+}
+.tid-lanes {
+    display: grid;
+    flex: 1;
+    grid-template-rows: repeat(3, 1fr);
+    gap: 18px;
+}
+.tid-lane {
+    display: grid;
+    grid-template-columns: minmax(108px, 1fr) minmax(144px, 1.2fr) minmax(150px, 1.3fr);
+    gap: 24px;
+}
+.tid-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 66px;
+    min-width: 0;
+    gap: 3px;
+    padding: 6px 4px;
+    border: 1px solid var(--tid-border);
+    border-radius: 10px;
+    background: var(--tid-fill);
+    color: var(--tid-color);
+}
+.tmhp-diagram .tid-stage .tid-code { line-height: inherit; }
+.tid-stage span { max-width: 100%; text-wrap: balance; }
+.tid-core .tid-method { display: none; }
+.tid-stage:not(.tid-input, .tid-api) span:first-child { font-size: 14px; font-weight: 650; }
+.tid-host {
+    --tid-color: var(--tid-host);
+    --tid-border: #bf792b;
+    --tid-fill: #fef3ce;
+}
+.tid-host > span:last-child:not(.tid-code) { font-style: italic; }
+.tid-input {
+    --tid-color: var(--tid-input);
+    --tid-border: #5984d7;
+    --tid-fill: #e8f1ff;
+}
+.tid-api {
+    --tid-color: var(--tid-api);
+    --tid-border: var(--tid-join);
+    --tid-fill: #f5f3ff;
+    border-style: dashed;
+}
+html.dark :is(.tid-lane, .tid-plant, .tid-heads, .tid-interval, .tid-versions) .tid-stage,
+html.dark .tid-versions .tid-api {
+    --tid-fill: color-mix(in srgb, var(--tid-color) 12%, var(--tid-bg));
+    --tid-border: color-mix(in srgb, var(--tid-color) 72%, var(--tid-bg));
+}
+.tid-package {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    width: max(34%, 252px);
+    padding: 11px;
+    background: color-mix(in srgb, var(--tid-wash) 56%, var(--tid-bg));
+    border: 1px solid color-mix(in srgb, var(--tid-ink) 22%, var(--tid-bg));
+    border-radius: 14px;
+}
+.tid-package .tid-stage { height: 154px; }
+.tid-core {
+    --tid-color: var(--tid-ink);
+    --tid-border: #7974e3;
+    --tid-fill: var(--tid-wash);
+}
+.tid-returns {
+    --tid-color: var(--tid-text);
+    --tid-border: var(--tid-wire);
+    --tid-fill: var(--tid-bg);
+}
+.tid-package span:first-child { margin-bottom: 5px; }
+.tid-wires {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    color: var(--tid-wire);
+}
+.tid-arrow { stroke: currentColor; fill: currentColor; stroke-width: 1.4; }
+.tid-branch { stroke: var(--tid-join); stroke-width: 1.6; stroke-dasharray: 4 3; fill: none; }
+.tid-entry { color: var(--tid-join); }
+.tid-wires circle { fill: var(--tid-join); }
+.tid-focused .tid-lane:not(.tid-active) .tid-stage {
+    background: var(--tid-bg);
+    color: var(--tid-muted);
+    border-color: var(--tid-edge);
+}
+.tid-focused .tid-wires g:not(.tid-active) { opacity: .45; }
+.tid-focused .tid-wires .tid-active { color: var(--tid-join); }
+.tid-focused .tid-active .tid-branch { stroke-width: 2.5; stroke-dasharray: none; }
+.tid-lane.tid-active .tid-stage { box-shadow: inset 0 0 0 1px var(--tid-border); }
+@container (max-width: 751px) {
+    .tid-map { gap: 32px; }
+    .tid-lane { grid-template-columns: 1fr 140px 144px; gap: 18px; }
+    .tid-lane .tid-stage { padding-inline: 2px; }
+    .tid-package { width: 232px; gap: 18px; padding: 9px; }
+}
+@container (max-width: 683px) {
+    .tid-map { flex-direction: column; gap: 36px; }
+    .tid-lanes {
+        flex: auto;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: repeat(3, auto);
+        gap: 22px clamp(6px, 3cqi, 18px);
+    }
+    .tid-lane {
+        grid-row: span 3;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: subgrid;
+        gap: inherit;
+    }
+    .tid-package { width: 100%; grid-template-columns: 1fr; gap: 22px; }
+    .tid-package span:first-child { margin: 0; width: 100%; }
+    .tid-package .tid-stage {
+        height: auto;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-content: center;
+        gap: 3px 14px;
+    }
+    .tid-package .tid-returns { min-height: 74px; }
+}
+@container (max-width: 459px) {
+    .tid-package .tid-core { min-height: 74px; }
+    .tid-core:has(.tid-method) span:not(:first-child, .tid-method) { display: none; }
+    .tid-core .tid-method { display: inline; }
+}
+@container (max-width: 359px) {
+    .tid-lanes { column-gap: 6px; }
+    .tid-stage:not(.tid-input, .tid-api) span:first-child { font-size: 13px; }
+}
+.tmhp-diagram .tid-name { font-weight: 600; }
+.tmhp-diagram .tid-detail {
+    display: grid;
+    gap: 3px;
+    background: var(--tid-tint);
+    padding: 12px 14px;
+    border-radius: 8px;
+    margin-top: 12px;
+}
+.tmhp-diagram .tid-detail strong { color: var(--tid-ink); }
+.tmhp-diagram .tid-code { font: 13px/1.5 var(--rx-font-mono, monospace); }
+.tmhp-diagram .tid-steps { display: grid; }
+.tmhp-diagram .tid-msg {
+    display: grid;
+    align-items: center;
+    text-align: left;
+}
+.tmhp-diagram .tid-no {
+    display: grid;
+    place-content: center;
+    border-radius: 50%;
+    font-weight: 600;
+}
+.tmhp-diagram .tid-msg[aria-current="step"] .tid-no {
+    background: #4e46bf;
+    color: white;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .tmhp-diagram button {
+        transition: background-color 140ms, border-color 140ms;
+    }
+}
+@container (max-width: 535px) {
+    .tmhp-diagram .tid-ctl { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .tmhp-diagram .tid-ctl button { padding: 6px 3px; }
+    .tmhp-diagram[data-diagram="hero"] .tid-ctl { grid-template-columns: 1fr 1fr 1.35fr 1.35fr; }
+    .tmhp-diagram .tid-hint { grid-column: 1 / -1; margin: 0; }
+}
+@container (max-width: 306px) {
+    .tmhp-diagram[data-diagram="hero"] .tid-ctl { grid-template-columns: 1fr 1fr; }
 }
 
-.tmhp-diagram svg{width:100%;height:auto;display:block}
-.tmhp-diagram svg text{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+/* EnergyPlus. A fixed plant and a common zero baseline for the four operating points. */
+.tid-notes > div { grid-area: 1 / 1; }
+.tid-notes [aria-hidden="true"] { visibility: hidden; }
+.tid-point {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(12px, 2cqi, 20px);
+}
+.tid-panel {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    padding: 14px clamp(8px, 2cqi, 18px) 16px;
+    background: color-mix(in srgb, var(--tid-wash) 56%, var(--tid-bg));
+    border: 1px solid color-mix(in srgb, var(--tid-ink) 22%, var(--tid-bg));
+    border-radius: 14px;
+}
+.tmhp-diagram .tid-panel .tid-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--tid-ink);
+    margin-bottom: 16px;
+}
+.tid-plant {
+    display: grid;
+    grid-template-columns: 1.1fr 40px 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 16px 0;
+    align-items: center;
+}
+.tmhp-diagram :is(.tid-plant, .tid-interval) button {
+    color: var(--tid-color);
+    border-color: var(--tid-border);
+    background: var(--tid-fill);
+    min-height: 64px;
+    padding: 4px;
+    font-size: 13px;
+    border-radius: 10px;
+}
+:is(.tid-plant, .tid-interval) button[aria-pressed="true"], .tid-heads .tid-active {
+    border-style: solid;
+    box-shadow: inset 0 0 0 1px var(--tid-border);
+}
+.tid-plant .tid-host { grid-column: 1; }
+.tid-plant .tid-core { grid-area: 1 / 3 / 3; }
+.tid-plant svg {
+    grid-area: 1 / 2 / 3;
+    width: 100%;
+    height: 100%;
+    color: var(--tid-wire);
+}
+.tid-bars {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    position: relative;
+    font-variant-numeric: tabular-nums;
+    min-height: 144px;
+}
+.tid-bars::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 24px;
+    border-bottom: 1px solid var(--tid-wire);
+    pointer-events: none;
+}
+.tmhp-diagram .tid-bars .tid-bar {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: end;
+    padding: 24px 0 25px;
+    font-size: 13px;
+    background: none;
+    border: none;
+}
+.tid-bar:nth-child(1) { --bar: #6366df; }
+.tid-bar:nth-child(2) { --bar: #20965d; }
+.tid-bar:nth-child(3) { --bar: #64748b; }
+.tid-bar:nth-child(4) { --bar: #be7914; }
+.tid-column {
+    display: block;
+    position: relative;
+    width: 62%;
+    border-radius: 6px 6px 0 0;
+    background: color-mix(in srgb, var(--bar) 15%, var(--tid-bg));
+    border: 1px solid var(--bar);
+    border-bottom: none;
+}
+html.dark .tid-column { border-color: color-mix(in srgb, var(--bar) 70%, white); }
+.tid-column span {
+    position: absolute;
+    bottom: calc(100% + 3px);
+    inset-inline: 0;
+    font-size: 14px;
+    font-weight: 650;
+}
+.tid-ref { position: absolute; bottom: 0; }
+.tid-bar:is(:hover, [aria-pressed="true"]) .tid-column {
+    background: color-mix(in srgb, var(--bar) 36%, var(--tid-bg));
+    box-shadow: inset 0 0 0 1px var(--bar);
+}
+.tid-bar[aria-pressed="true"] .tid-ref { text-decoration: underline; text-underline-offset: 3px; }
+@container (max-width: 670px) {
+    .tmhp-diagram .tid-panel .tid-title,
+    .tid-plant .tid-stage span:first-child { font-size: 13px; }
+}
+@container (max-width: 535px) {
+    .tid-point { grid-template-columns: 1fr; }
+    .tid-panel { padding-inline: clamp(10px, 4cqi, 18px); }
+}
 
-/* boxes (outlines deliberately thin so the labels read first) */
-.tmhp-diagram .nb{stroke-width:0.75}
-.tmhp-diagram .n-host .nb{fill:var(--host-fill);stroke:var(--host-stroke)} .tmhp-diagram .n-host text{fill:var(--host-text)}
-.tmhp-diagram .n-vars .nb{fill:var(--vars-fill);stroke:var(--vars-stroke)} .tmhp-diagram .n-vars text{fill:var(--vars-text)}
-.tmhp-diagram .n-seam .nb{fill:var(--seam-fill);stroke:var(--seam-stroke);stroke-dasharray:4 3} .tmhp-diagram .n-seam text{fill:var(--seam-text)}
-.tmhp-diagram .n-core .nb{fill:var(--core-fill);stroke:var(--core-stroke);stroke-width:0.9} .tmhp-diagram .n-core text{fill:var(--core-text)}
-.tmhp-diagram .n-out  .nb{fill:var(--out-fill); stroke:var(--out-stroke)} .tmhp-diagram .n-out text{fill:var(--out-text)}
-.tmhp-diagram .n-ok   .nb{fill:var(--ok-fill);  stroke:var(--ok-stroke)} .tmhp-diagram .n-ok text{fill:var(--ok-text)}
-.tmhp-diagram .bx-ttl{font-weight:650;font-size:13.5px} .tmhp-diagram .bx-sub{font-size:11.3px;font-style:italic;opacity:.92}
-.tmhp-diagram .bx-mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11.3px} .tmhp-diagram .bx-note{font-size:10.6px;opacity:.85}
+/* FMI adapters. Each arrow starts at the center of its adapter and ends at the shared core. */
+.tid-versions {
+    --drop: 34px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(8px, 4cqi, 36px);
+    margin-bottom: var(--drop);
+    font-size: 13px;
+}
+.tid-versions .tid-stage {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    padding: 0 0 12px;
+    gap: 6px;
+}
+.tid-versions .tid-api {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0 10px;
+    grid-column: 1 / -1;
+    font-size: 14px;
+    margin: -1px -1px 6px;
+    padding: 8px 4px;
+    color: var(--tid-color);
+    background: var(--tid-fill);
+    border: 1px solid var(--tid-border);
+    border-radius: 10px 10px 0 0;
+}
+.tid-versions .tid-attr { padding-left: clamp(10px, 3cqi, 26px); }
+.tid-versions .tid-stage > .tid-code { text-align: right; padding-right: clamp(10px, 3cqi, 26px); }
+.tid-versions + .tid-core { text-align: center; font-size: 13px; }
+.tid-flow-arrow {
+    display: grid;
+    place-items: center;
+    color: var(--tid-wire);
+}
+.tid-flow-arrow::before, .tid-flow-arrow::after {
+    content: "";
+    grid-area: 1 / 1;
+    background: currentColor;
+}
+.tid-flow-arrow::before { height: 1.5px; width: calc(100% - 7px); justify-self: start; }
+.tid-flow-arrow::after {
+    width: 8px;
+    height: 8px;
+    justify-self: end;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.tid-versions .tid-flow-arrow {
+    position: absolute;
+    top: calc(100% + 1px);
+    left: 50%;
+    transform: translateX(-50%) rotate(90deg);
+    color: var(--tid-join);
+    width: var(--drop);
+    height: var(--drop);
+}
+@container (max-width: 535px) {
+    .tid-versions .tid-stage { grid-template-columns: 1fr; text-align: center; gap: 0; }
+    .tid-versions .tid-api { flex-direction: column; align-items: center; margin-bottom: 2px; }
+    .tid-versions .tid-attr { padding: 6px 0 0; }
+    .tid-versions .tid-stage > .tid-code { padding: 0; text-align: center; }
+}
 
-/* connectors */
-.tmhp-diagram .edge{fill:none;stroke:var(--edge);stroke-width:1.6}
-.tmhp-diagram .edge.dash{stroke:var(--edge-dash);stroke-dasharray:5 4;stroke-width:1.6}
-.tmhp-diagram .elab{font-size:11.3px;fill:var(--label);paint-order:stroke;stroke:var(--halo);stroke-width:2.9;stroke-linejoin:round}
-.tmhp-diagram .elab.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
-.tmhp-diagram .glab{font-size:11px;letter-spacing:.06em;fill:var(--muted);font-weight:600}
-.tmhp-diagram .phaselab{font-size:10px;letter-spacing:.07em;fill:var(--muted);font-weight:700}
-.tmhp-diagram .grect{fill:var(--group-wash);stroke:var(--group-line);stroke-width:1}
-.tmhp-diagram .motion{fill:none;stroke:none}
-.tmhp-diagram .flowdot{fill:var(--flow);filter:drop-shadow(0 0 4px var(--flow-glow))}
-.tmhp-diagram .lifeline{stroke:var(--card-brd);stroke-width:1.4;stroke-dasharray:3 4}
-.tmhp-diagram .numnode circle{fill:var(--core-fill);stroke:var(--core-stroke);stroke-width:0.9}
-.tmhp-diagram .numnode text{fill:var(--core-text);font-weight:700;font-size:10px;font-family:"JetBrains Mono",ui-monospace,monospace}
+/* One interval. The return path belongs to the boiler, never to the host. */
+.tid-interval {
+    --gap: clamp(24px, 6cqi, 54px);
+    display: grid;
+    grid-template-columns: 1fr var(--gap) .9fr var(--gap) 1fr;
+    align-items: center;
+    padding: 18px clamp(10px, 2cqi, 20px) 12px;
+    background: color-mix(in srgb, var(--tid-wash) 52%, var(--tid-bg));
+    border: 1px solid color-mix(in srgb, var(--tid-ink) 22%, var(--tid-bg));
+    border-radius: 14px;
+}
+.tmhp-diagram .tid-interval button { padding-block: 10px; }
+.tmhp-diagram .tid-interval .tid-core { align-self: stretch; min-height: 128px; }
+.tid-interval strong { font-size: 14px; }
+.tid-interval :is(strong, em) { color: inherit; }
+.tid-interval em { margin-bottom: 4px; }
+.tid-interval .tid-api:not([aria-pressed="true"]) { border-style: dashed; }
+.tid-carry {
+    grid-column: 3;
+    text-align: center;
+    color: var(--tid-api);
+    position: relative;
+    font-size: 13px;
+    padding-top: 24px;
+}
+.tid-carry::before, .tid-carry::after {
+    content: "";
+    position: absolute;
+    left: 20%;
+}
+.tid-carry::before {
+    inset: 0 20% auto;
+    height: 20px;
+    border: 1.5px dashed var(--tid-join);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+}
+.tid-carry::after {
+    top: 0;
+    transform: translateX(-3.5px);
+    border-inline: 4px solid transparent;
+    border-bottom: 8px solid var(--tid-join);
+}
+@container (max-width: 560px) {
+    .tid-interval { grid-template-columns: 68px 1fr 68px; }
+    .tid-interval :is(.tid-host, .tid-api) { grid-column: 1 / -1; }
+    .tid-interval .tid-flow-arrow {
+        grid-column: 1 / -1;
+        justify-self: center;
+        height: var(--gap);
+        width: var(--gap);
+        transform: rotate(90deg);
+    }
+    .tmhp-diagram .tid-interval .tid-core { grid-column: 2; min-height: 92px; }
+    .tid-carry { grid-area: 3 / 3; padding: 0 0 0 24px; align-self: stretch; align-content: center; }
+    .tid-carry::before {
+        inset: 20% auto 20% 0;
+        height: auto;
+        width: 18px;
+        border: 1.5px dashed var(--tid-join);
+        border-left: none;
+        border-radius: 0 8px 8px 0;
+    }
+    .tid-carry::after { top: 20%; left: 0; transform: translateY(-3.5px) rotate(-90deg); }
+}
 
-/* interaction states */
-.tmhp-diagram .lane{transition:opacity .25s} .tmhp-diagram svg.has-sel .lane:not(.sel){opacity:.14}
-.tmhp-diagram .msg{transition:opacity .25s} .tmhp-diagram .msg.dim{opacity:.16}
-.tmhp-diagram .pulse{animation:tid-pulse 2.8s ease-in-out infinite}
-@keyframes tid-pulse{0%,100%{opacity:1}50%{opacity:.6}}
-@media (prefers-reduced-motion: reduce){.tmhp-diagram .flowdot{display:none}.tmhp-diagram .pulse{animation:none}}
+/* Communication steps. The same grid aligns each message with the actors' lifelines. */
+.tmhp-diagram [data-act="play"] { min-width: 69px; }
+.tid-heads, .tid-trace {
+    --tid-margin: max(88px, 14%);
+    --tid-axis: var(--tid-margin) 1fr 1fr var(--tid-margin);
+}
+.tid-heads {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    text-align: center;
+}
+.tid-heads .tid-stage { width: calc(2 * var(--tid-margin)); min-height: 56px; }
+.tid-heads .tid-api span:first-child { font-size: 14px; font-weight: 650; }
+.tid-trace {
+    display: grid;
+    grid-template-columns: var(--tid-axis);
+    position: relative;
+}
+.tid-lifeline {
+    grid-row: 1;
+    justify-self: start;
+    border-left: 1px dashed color-mix(in srgb, var(--tid-wire) 64%, transparent);
+}
+.tid-lifeline:nth-child(1) { grid-column: 2; }
+.tid-lifeline:nth-child(2) { grid-column: 3; }
+.tid-lifeline:nth-child(3) { grid-column: 4; }
+.tmhp-diagram .tid-trace .tid-steps {
+    grid-area: 1 / 1 / 2 / -1;
+    gap: 0;
+    margin: 6px 0;
+}
+.tmhp-diagram .tid-trace .tid-msg {
+    position: relative;
+    grid-template-columns: var(--tid-axis);
+    gap: 0;
+    padding: 0;
+    min-height: 56px;
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    --line: var(--tid-wire);
+}
+.tmhp-diagram .tid-trace .tid-msg:is(:hover, [aria-current]) {
+    color: var(--tid-ink);
+    background: color-mix(in srgb, var(--tid-wash) 72%, transparent);
+    --line: var(--tid-ink);
+}
+.tid-trace .tid-name { grid-area: 1 / 1; padding: 0 12px 0 2px; }
+.tid-trace .tid-code {
+    grid-area: 1 / var(--tid-track);
+    text-align: center;
+    padding: 5px 8px 22px;
+}
+.tid-trace .tid-no {
+    grid-area: 1 / var(--tid-source);
+    transform: translate(-50%, 50%);
+    align-self: end;
+    margin-bottom: 14px;
+    width: 23px;
+    height: 23px;
+    color: var(--tid-ink);
+    border: 1px solid var(--tid-ink);
+    background: var(--tid-wash);
+    z-index: 1;
+}
+.tid-signal {
+    grid-area: 1 / var(--tid-track);
+    align-self: end;
+    margin-bottom: 14px;
+    border-bottom: 1.5px solid var(--line);
+    position: relative;
+}
+.tid-signal::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: -4.5px;
+    border-block: 4px solid transparent;
+    border-left: 8px solid var(--line);
+}
+.tid-msg:not([data-direction="right"]) .tid-signal::after {
+    left: 0;
+    right: auto;
+    transform: rotate(180deg);
+}
+.tid-msg[data-direction="self"] .tid-signal {
+    border: 1.5px solid var(--line);
+    border-left: none;
+    border-radius: 0 8px 8px 0;
+    margin: 0 0 6px;
+    height: 27px;
+    width: 40px;
+}
+.tid-msg[data-direction="self"] .tid-code { padding: 5px 8px 5px 48px; }
+.tid-msg[data-direction="self"] .tid-no { margin-bottom: 32px; }
 
-/* control bar (rendered by the engine for interactive diagrams) */
-.tmhp-diagram .tid-ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
-.tmhp-diagram .tid-ctl button{background:var(--card-bg);color:var(--ink);border:1px solid var(--card-brd);border-radius:8px;
-  padding:6px 12px;font-size:12px;cursor:pointer;font-family:inherit;line-height:1.1}
-.tmhp-diagram .tid-ctl button:hover{border-color:var(--core-stroke)}
-.tmhp-diagram .tid-ctl button.on{background:var(--core-fill);color:var(--core-text);border-color:var(--core-stroke)}
-.tmhp-diagram .tid-ctl .tid-sp{flex:1}
-.tmhp-diagram .tid-ctl .tid-hint{font-size:11px;color:var(--muted)}
-.tmhp-diagram .tid-cap{color:var(--muted);font-size:11.5px;font-style:italic;text-align:center;margin:12px 0 0}
+@container (max-width: 560px) {
+    .tid-heads, .tid-trace { --tid-margin: max(42px, 14%); }
+    .tid-heads .tid-stage { min-height: 44px; padding-inline: 1px; }
+    .tid-heads .tid-stage span:first-child { font-size: 13px; }
+    .tid-heads .tid-stage span:last-child { display: none; }
+    .tmhp-diagram .tid-trace .tid-msg {
+        grid-template-rows: minmax(40px, auto) auto;
+        justify-items: center;
+        text-align: center;
+    }
+    .tid-trace .tid-no { justify-self: start; margin-bottom: 6px; }
+    .tid-trace .tid-name {
+        grid-area: 1 / var(--tid-track);
+        padding: 0 2px 12px;
+    }
+    .tid-trace .tid-signal { justify-self: stretch; margin-bottom: 6px; }
+    .tid-trace .tid-msg .tid-code {
+        grid-area: 2 / 1 / 3 / -1;
+        padding: 6px 4px 4px;
+        background: var(--tid-bg);
+    }
+    .tid-trace .tid-msg:is([aria-current], :hover) .tid-code {
+        background: color-mix(in srgb, var(--tid-wash) 72%, var(--tid-bg));
+    }
+    .tid-msg[data-direction="self"] .tid-name { grid-column: 2; padding: 0 8px; }
+    .tid-msg[data-direction="self"] .tid-no { margin-bottom: 30px; }
+}
+
+/* The FMI variable names must stay intact, even beside the navigation sidebar. */
+#fmi-fmu-export #input-output-boundary > .table-wrapper { container-type: inline-size; }
+#fmi-fmu-export #input-output-boundary td code { font-size: 13px; }
+#fmi-fmu-export #input-output-boundary td:nth-child(2) .pre { white-space: nowrap; }
+@container (max-width: 40rem) {
+    #fmi-fmu-export #input-output-boundary {
+        & table, & tbody { display: block; }
+        & colgroup { display: none; }
+        & thead {
+            position: absolute;
+            clip-path: inset(50%);
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+        }
+        & tbody tr {
+            display: grid;
+            grid-template-columns: 6rem 1fr;
+            align-items: baseline;
+            gap: 4px;
+            padding: 10px 12px;
+        }
+        & td { padding: 0; border: 0; }
+        & td:first-child { font-weight: 600; }
+        & td:last-child { grid-column: 1 / -1; }
+        & td p { margin: 0; line-height: 1.5; }
+    }
+}

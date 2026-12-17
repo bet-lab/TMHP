@@ -171,6 +171,42 @@ def test_compat_workflow_triggers_and_pins() -> None:
                 assert len(ref) == 40 and all(c in "0123456789abcdef" for c in ref), (name, step["uses"])
 
 
+@pytest.mark.parametrize("job_name", ["openmodelica", "simulink"])
+def test_compat_jobs_keep_red_by_design_apart(job_name: str) -> None:
+    """S3 runs in a matrix entry of its own, so a red that is there by design (Simulink FMI 3.0 fails L3 in
+    S3) never hides a new S1 or S2 failure; only the OMSimulator FMI 3.0 entry, blocked in every scenario,
+    keeps them together. Every FMI version runs every scenario exactly once, and each Simulink run step
+    runs only in the entries that hold its scenario.
+    """
+    job = yaml.safe_load(_read(".github/workflows/compat.yml"))["jobs"][job_name]
+    entries = job["strategy"]["matrix"]["include"]
+    scenarios = ["S1", "S2-60", "S2-3600", "S3"]
+    runs = [(entry["fmi"], scenario) for entry in entries for scenario in entry["scenarios"]]
+    assert sorted(runs) == sorted((fmi, s) for fmi in ("fmi2", "fmi3") for s in scenarios)
+    blocked_together = {("openmodelica", "fmi3")}
+    for entry in entries:
+        if "S3" in entry["scenarios"] and (job_name, entry["fmi"]) not in blocked_together:
+            assert entry["scenarios"] == ["S3"], entry
+    assert len({(entry["fmi"], entry["part"]) for entry in entries}) == len(entries)
+    names = [step["name"] for step in job["steps"] if "name" in step]
+    assert len(names) == len(set(names)), names
+    commands = "\n".join(step.get("run", "") for step in job["steps"])
+    assert "S1 S2-60" not in commands, "a step lists the scenarios itself instead of taking the matrix entry's"
+    loops = [line.strip() for line in commands.splitlines() if line.strip().startswith("for scenario in")]
+    assert loops and all(line == "for scenario in ${{ join(matrix.scenarios, ' ') }}; do" for line in loops), loops
+    takes_matrix = [step["name"] for step in job["steps"] if "join(matrix.scenarios, ' ')" in step.get("run", "")]
+    expected = ["Prepare the scenarios", "Judge the runs"] if job_name == "simulink" else ["Run the scenarios"]
+    assert takes_matrix == expected
+    if job_name == "simulink":
+        prepare = next(step for step in job["steps"] if step.get("name") == "Prepare the scenarios")["run"]
+        assert prepare.rstrip().endswith("${{ join(matrix.scenarios, ' ') }}"), prepare
+        runs = {step["name"]: step for step in job["steps"] if str(step.get("name", "")).startswith("Run S")}
+        assert sorted(runs) == sorted(f"Run {scenario} in Simulink" for scenario in scenarios)
+        for scenario in scenarios:
+            condition = runs[f"Run {scenario} in Simulink"]["if"]
+            assert f"contains(matrix.scenarios, '{scenario}')" in condition, condition
+
+
 def test_static_analysis_runs_once_outside_python_test_matrix() -> None:
     lint, test = _job("lint-type"), _job("test")
 

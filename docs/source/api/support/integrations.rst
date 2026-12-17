@@ -24,7 +24,7 @@ Interoperability contracts
 ==========================
 
 FMI co-simulation is exposed through separate FMI 2.0 and FMI 3.0 adapters.
-FMI 2.0 uses PythonFMU; FMI 3.0 uses PythonFMU3. The generated FMUs are
+FMI 2.0 uses PythonFMU; FMI 3.0 uses PythonFMU3 1.x. The generated FMUs are
 tool-coupling artifacts: Python, TMHP, CoolProp, NumPy, and SciPy must be
 available in the importing environment. The FMU model descriptions are validated
 with FMPy in tests. The XML declares units for power, temperature, DHW draw, and

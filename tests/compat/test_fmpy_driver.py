@@ -87,8 +87,10 @@ def test_l3_needs_every_step_up_to_the_refusal(fmi):
         history[:5] + history[6:],
         [*history[:5], f"{fmi}DoStep(currentCommunicationPoint=4500.0, comm", *history[6:]],
         [line.replace("communicationStepSize=900.0", "communicationStepSize=1.0") for line in history],
+        [line.replace("communicationStepSize=900.0", "communicationStepSize=nan") for line in history],
     ):
         assert l3_status(fmi, s3, ended=DISCARDED, calls=_run_log(fmi, broken), table=_table()) == "fail"
+    assert l3_status(fmi, s3, ended=DISCARDED, calls=_run_log(fmi, refused_at=float("nan")), table=_table()) == "fail"
 
 
 @pytest.mark.parametrize("fmi", ["fmi2", "fmi3"])
@@ -158,29 +160,33 @@ class _Recorder:
         return np.array([(10800.0,)], dtype=[("time", np.float64)])
 
 
-def _fake_fmpy(tmp_path: Path, monkeypatch, simulate_fmu) -> tuple[_Instance, Path]:
+def _fake_fmpy(monkeypatch, simulate_fmu, failure: str) -> tuple[_Instance, list[Path]]:
     import fmpy
     import fmpy.model_description
     import fmpy.simulation
 
-    unzipdir = tmp_path / "unzipped"
+    made: list[Path] = []
     instance = _Instance()
 
-    def extract(filename):
-        unzipdir.mkdir()
-        return str(unzipdir)
+    def extract(filename, unzipdir=None):
+        if failure == "extract":
+            raise OSError("the archive is damaged")
+        made.append(Path(unzipdir))
+        return unzipdir
 
     monkeypatch.setattr(fmpy, "extract", extract)
     monkeypatch.setattr(fmpy.model_description, "read_model_description", lambda path: object())
     monkeypatch.setattr(fmpy.simulation, "instantiate_fmu", lambda *args, **kwargs: instance)
     monkeypatch.setattr(fmpy, "simulate_fmu", simulate_fmu)
-    return instance, unzipdir
+    return instance, made
 
 
-@pytest.mark.parametrize("failure", ["load", "sample after the refusal"])
+@pytest.mark.parametrize("failure", ["extract", "load", "sample after the refusal"])
 def test_simulate_releases_the_fmu_however_fmpy_fails(tmp_path, monkeypatch, failure):
-    """An error from FMPy, or from recording after an FMI 3.0 refusal, frees the instance once, removes the
-    extracted archive, and comes back as an error rather than an exception."""
+    """An error from FMPy, or from recording after an FMI 3.0 refusal, frees the instance it made once, removes
+    the extraction directory, and comes back as an error rather than an exception."""
+    import tempfile
+
     from fmpy.fmi1 import FMICallException
 
     from .hosts.fmpy import run
@@ -191,11 +197,12 @@ def test_simulate_releases_the_fmu_however_fmpy_fails(tmp_path, monkeypatch, fai
         kwargs["step_finished"](10800.0, _Recorder())
         raise FMICallException("fmi3DoStep", 2)
 
-    instance, unzipdir = _fake_fmpy(tmp_path, monkeypatch, simulate_fmu)
+    instance, made = _fake_fmpy(monkeypatch, simulate_fmu, failure)
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     table, ended = run.simulate(tmp_path / "x.fmu", SCENARIOS["S3"], [])
     assert ended.startswith("error: ")
-    assert instance.freed == 1
-    assert not unzipdir.exists()
+    assert instance.freed == (0 if failure == "extract" else 1)
+    assert list(tmp_path.iterdir()) == []  # the extraction directory is gone, even when extraction failed
 
 
 def _fake_fmu(tmp_path: Path, monkeypatch) -> Path:

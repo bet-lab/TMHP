@@ -20,6 +20,7 @@ import argparse
 import re
 import shutil
 import sys
+import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -80,7 +81,8 @@ def simulate(fmu: Path, scenario: Scenario, calls: list[str]) -> tuple[pd.DataFr
     unzipdir: str | None = None
     instance: Any = None
     try:
-        unzipdir = fmpy.extract(str(fmu))
+        unzipdir = tempfile.mkdtemp(prefix="tmhp-fmpy-")  # made here, so a failed extraction leaves nothing
+        fmpy.extract(str(fmu), unzipdir=unzipdir)
         description = read_model_description(unzipdir)
         instance = instantiate_fmu(unzipdir, description, "CoSimulation", fmi_call_logger=calls.append)
         try:

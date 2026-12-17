@@ -80,8 +80,10 @@ def test_l3_needs_every_step_up_to_the_refusal(fmi):
     assert l3_status(fmi, s3, returncode=returncode, fmi_log=_run_log(fmi, history=history[:5] + history[6:])) == "fail"
     garbled = [*history[:5], f"[FMI] {fmi}DoStep(currentCommunicationPoint=4500.0, comm", *history[6:]]
     assert l3_status(fmi, s3, returncode=returncode, fmi_log=_run_log(fmi, history=garbled)) == "fail"
-    resized = [line.replace("communicationStepSize=900.0", "communicationStepSize=1.0") for line in history]
-    assert l3_status(fmi, s3, returncode=returncode, fmi_log=_run_log(fmi, history=resized)) == "fail"
+    for size in ("1.0", "nan"):
+        resized = [line.replace("communicationStepSize=900.0", f"communicationStepSize={size}") for line in history]
+        assert l3_status(fmi, s3, returncode=returncode, fmi_log=_run_log(fmi, history=resized)) == "fail"
+    assert l3_status(fmi, s3, returncode=returncode, fmi_log=_run_log(fmi, refused_at="nan")) == "fail"
 
 
 def test_l3_reads_the_communication_point_as_a_number():

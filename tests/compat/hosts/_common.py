@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -143,10 +144,12 @@ def call_argument(arguments: str, name: str) -> str | None:
 
 
 def _number(text: str | None) -> float | None:
+    """``text`` as a finite number, or ``None`` (``nan`` and ``inf`` included: no time compares with them)."""
     try:
-        return None if text is None else float(text)
+        value = None if text is None else float(text)
     except ValueError:
         return None
+    return value if value is not None and math.isfinite(value) else None
 
 
 def refused_run_ok(

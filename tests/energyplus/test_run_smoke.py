@@ -1,6 +1,9 @@
-"""Check the smoke runner's humidity assertion without the EnergyPlus CLI."""
+"""Check the smoke runner's assertions without the EnergyPlus CLI."""
+
+import re
 
 import pytest
+from tests._expected_warnings import ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
 from tests.energyplus import run_smoke
 
 
@@ -67,3 +70,53 @@ def test_smoke_rejects_missing_or_wrong_humidity_summary(tmp_path, summary):
 
     with pytest.raises(ValueError, match="humidity summary"):
         run_smoke.check_humidity_log(log)
+
+
+SUMMARY = (
+    "[outdoor RH final] run 3f9a1c2b7d4e (pid 4242 #1): zone timesteps with a heating dispatch, warmup days excluded: "
+    "weather=20 clipped_to_100=4 default=0\n"
+)
+
+
+@pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED)
+def test_smoke_replays_the_logged_solves_natively(tmp_path, capsys):
+    """The plugin log passes when its humidity holds and native TMHP repeats every [replay] solve."""
+    from tests.energyplus.replay import plugin_model_kwargs
+
+    from tmhp import AirSourceHeatPumpBoiler
+    from tmhp.integrations.energyplus_plugin import replay_line
+
+    args = {"T_tank_w": 50.0, "T0": 7.0, "Q_ref_tank": 8000.0, "m_dot_w": 0.3, "RH_out": 1.0}
+    line = replay_line(args, AirSourceHeatPumpBoiler(**plugin_model_kwargs()).analyze_steady(**args))
+    log = tmp_path / "plugin.log"
+    log.write_text(f"{line}\n[call    3] T0=  7.00C RH_out=100.00% Qreq=  8000.0W -> converged=True\n{SUMMARY}")
+
+    run_smoke.check_plugin_log(log)
+
+    assert "replay entries verified: 1" in capsys.readouterr().out
+
+
+def test_smoke_fails_a_log_without_replay_lines(tmp_path):
+    """A run whose plugin logged no solve to repeat fails the smoke test."""
+    log = tmp_path / "plugin.log"
+    log.write_text(f"[call    3] T0=  7.00C RH_out=100.00% Qreq=  8000.0W -> converged=True\n{SUMMARY}")
+
+    with pytest.raises(ValueError, match="No \\[replay\\] lines"):
+        run_smoke.check_plugin_log(log)
+
+
+@pytest.mark.parametrize("version", ["24.2", "25.2", "26.2"])
+def test_smoke_model_names_the_release_it_runs_on(version):
+    """The plant model states the EnergyPlus version it runs on and the wheel's site-packages."""
+    text = run_smoke.model_text(version, site_packages="/opt/venv/site-packages")
+
+    assert re.search(r"^Version, (\S+);$", text, flags=re.MULTILINE)[1] == version
+    assert "@SITE_PACKAGES@" not in text
+    assert "/opt/venv/site-packages" in text
+
+
+@pytest.mark.parametrize("version", ["24", "24.2.0", "v25.2", "25.2;"])
+def test_smoke_model_refuses_a_malformed_version(version):
+    """Only a major.minor version can go into the IDF's Version object."""
+    with pytest.raises(ValueError, match="major.minor"):
+        run_smoke.model_text(version, site_packages="/opt/venv/site-packages")

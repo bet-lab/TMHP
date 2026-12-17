@@ -87,9 +87,11 @@ from __future__ import annotations
 import atexit
 import contextlib
 import itertools
+import json
 import math
 import os
 import uuid
+from collections.abc import Mapping
 from typing import Any
 
 try:
@@ -125,6 +127,9 @@ MDOT_FLOOR = 0.05  # kg/s — below this the inlet flow is treated as "off"
 TOUT_MAX = 95.0  # °C — clamp inside the liquid-water property range
 RHO_WATER = 1000.0  # kg/m³ — sizing only
 GUARD_WARNING_LIMIT = 5  # repeated warnings per failure reason before suppression
+REPLAY_LOG_LIMIT = 40  # cache misses logged as [replay] lines per plugin instance
+#: The results a [replay] line keeps: what the plugin acts on.
+REPLAY_RESULT_KEYS = ("E_tot [W]", "E_cmp [W]", "Q_ref_tank [W]", "converged", "failure_reason")
 # The EPW data dictionary accepts relative humidity from 0 to 110 %, and
 # EnergyPlus 24.2 passes such readings to Site Outdoor Air Relative Humidity
 # unclipped. A reading from 100 to 110 % is saturated air and is used as 100 %.
@@ -227,6 +232,30 @@ def delivered_heat_and_power(
     headroom = max(0.0, m_dot * cp * (TOUT_MAX - t_in))
     q_loop = min(q_cycle, q_request, headroom)
     return q_loop, e_cycle * (q_loop / q_cycle)
+
+
+def _replay_value(value: Any) -> bool | float | str | None:
+    """A JSON value for one argument or result: a flag stays a flag, a number becomes a float."""
+    if value is None or isinstance(value, str):
+        return value
+    if isinstance(value, bool) or type(value).__name__ == "bool_":
+        return bool(value)
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def replay_line(args: Mapping[str, Any], res: Mapping[str, Any]) -> str:
+    """The ``[replay]`` log line of one solve: its ``analyze_steady`` arguments and the results the plugin uses.
+
+    ``json.dumps`` writes each float at full precision, so the line replays the very solve.
+    """
+    entry = {
+        "args": {name: _replay_value(value) for name, value in args.items()},
+        "result": {key: _replay_value(res.get(key)) for key in REPLAY_RESULT_KEYS},
+    }
+    return "[replay] " + json.dumps(entry)
 
 
 def _issue_severe(api: Any, state: Any, msg: str) -> None:
@@ -365,6 +394,7 @@ class TmhpPlantSurrogate(EnergyPlusPlugin):
         self.h: dict[str, int] = {}
         self._ncall = 0
         self._nlog = 0
+        self._nreplay = 0
         # The plant solver re-calls with identical inputs many times per timestep,
         # so memoize on rounded inputs to avoid recomputing the CoolProp-heavy cycle.
         self._cache: dict[tuple[float, float, float, float, float | None], dict[str, Any]] = {}
@@ -398,14 +428,13 @@ class TmhpPlantSurrogate(EnergyPlusPlugin):
         key = (round(t_in, 1), round(t0, 1), round(q_target, 0), round(m_dot, 4), rh_bin)
         res = self._cache.get(key)
         if res is None:
-            res = self.hp.analyze_steady(
-                T_tank_w=t_in,
-                T0=t0,
-                Q_ref_tank=q_target,
-                m_dot_w=m_dot,
-                RH_out=rh_bin,
-            )
+            args = {"T_tank_w": t_in, "T0": t0, "Q_ref_tank": q_target, "m_dot_w": m_dot, "RH_out": rh_bin}
+            res = self.hp.analyze_steady(**args)
             self._cache[key] = res
+            if self._nreplay < REPLAY_LOG_LIMIT:
+                # The first solves of the run, so a check outside EnergyPlus can repeat them natively.
+                self._nreplay += 1
+                _log(replay_line(args, res))
         return res
 
     def _read_outdoor_humidity(self, state: Any) -> float | None:

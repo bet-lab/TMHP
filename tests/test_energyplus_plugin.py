@@ -873,6 +873,16 @@ def test_documented_refrigerant_comparison(monkeypatch):
     rows = [row.strip().split("\n     - ") for row in table.split("   * - ")[2:]]
     assert [row[0] for row in rows] == ["R32", "R290", "R410A", "R1234yf"]
 
+    analyze_steady = AirSourceHeatPumpBoiler.analyze_steady
+    solves = []
+
+    def record_solve(hp, **kwargs):
+        """Capture the real cycle result that supplies the plugin's meter."""
+        result = analyze_steady(hp, **kwargs)
+        solves.append((kwargs, result))
+        return result
+
+    monkeypatch.setattr(AirSourceHeatPumpBoiler, "analyze_steady", record_solve)
     monkeypatch.setattr(plugin, "HP_CAPACITY", 15000.0)
     monkeypatch.setattr(plugin, "PRESET", "")
     monkeypatch.setattr(plugin, "V_CMP_DISP_CC", 0.0)
@@ -880,8 +890,10 @@ def test_documented_refrigerant_comparison(monkeypatch):
     for ref, *values in rows:
         monkeypatch.setattr(plugin, "REF", ref)
         plant = _real_surrogate(t_in=55.0, t0=5.0, load=8000.0, mdot=3.0)
+        solves.clear()
         assert plant.on_user_defined_component_model(object()) == 0
-        result = plant._cache[55.0, 5.0, 8000.0, 3.0, 0.84]
+        point, result = solves[-1]
+        assert point == {"T_tank_w": 55.0, "T0": 5.0, "Q_ref_tank": 8000.0, "m_dot_w": 3.0, "RH_out": 0.84}
         assert result["converged"]
         compressor = result["E_cmp [W]"]
         fan = result["E_ou_fan [W]"]

@@ -43,7 +43,7 @@ def test_import_does_not_load_pvlib_or_h5py(module):
 
 
 def test_irradiance_functions_load_pvlib_on_demand():
-    """The pvlib-backed weather functions still work, importing pvlib on their first call."""
+    """The pvlib-backed weather functions still work, importing pvlib when a calculation needs it."""
     out = _run(
         "import sys, tmhp\n"
         "from tmhp.weather import plane_of_array_irradiance\n"

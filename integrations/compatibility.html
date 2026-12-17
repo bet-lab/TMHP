@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP’s FMUs and its EnergyPlus plugin run inside other programs: an FMI importer, a Modelica tool, Simulink, EnergyPlus. Whether they work there is a property of the host as much as of TMHP. The FM..." />
 
-    <meta property="article:modified_time" content="2026-12-17T13:23:07+00:00" />
+    <meta property="article:modified_time" content="2026-12-17T14:32:01+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -159,6 +159,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#running-fmusim">Running fmusim</a></li>
 <li><a class="reference internal" href="#running-omsimulator">Running OMSimulator</a></li>
 <li><a class="reference internal" href="#coupling-with-modelica-buildings">Coupling with Modelica Buildings</a></li>
+<li><a class="reference internal" href="#running-simulink">Running Simulink</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#manual-hosts">Manual hosts</a></li>
@@ -309,7 +310,9 @@ co-simulation host OMSimulator 2.1.3</p></td>
 passes. OMSimulator writes its result file with 12 significant
 digits, so the receipts record a largest relative difference of
 about 3e-12. It does not record String signals, so
-<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> is not compared on this host. OMSimulator 2.1.3
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> is not compared on this host. <code class="docutils literal notranslate"><span class="pre">ref</span></code> reaches the
+FMU only when it is set after <code class="docutils literal notranslate"><span class="pre">oms_instantiate</span></code> (see Running
+OMSimulator). OMSimulator 2.1.3
 refuses the FMI 3.0 archive (“Unsupported FMI version”); those
 receipts say <code class="docutils literal notranslate"><span class="pre">blocked</span></code>. About one run in sixteen dies at process
 exit after a complete run; the receipt notes it (see Running
@@ -322,14 +325,20 @@ Linux x86-64</p></td>
 <td><p>Verified over S1 with the Chicago TMY3 weather: the inputs the FMU
 received are in °C and as a fraction, the outputs equal the
 reference replayed on those inputs (L2; largest relative difference
-1.7e-10, because the result file gives the inputs to 12 significant
+1.2e-10, because the result file gives the inputs to 12 significant
 digits), and the electric energy Modelica integrates equals the
 replayed reference within 1e-6 relative (L4).</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference external" href="https://www.mathworks.com/help/simulink/ref_extras/fmu.html">Simulink FMU block</a></p></td>
-<td><p>FMI 2.0 and 3.0 Co-Simulation</p></td>
-<td><p>L1–L3</p></td>
-<td><p>Not yet verified.</p></td>
+<td><p>FMI 2.0 and 3.0 Co-Simulation, Simulink R2026b Update 3, Linux
+x86-64</p></td>
+<td><p>L0–L3</p></td>
+<td><p>Verified for both FMI versions: L0–L2 pass in all four scenarios.
+The inputs reach the FMU bit for bit, and the outputs differ from
+the reference by up to 2.6e-10 relative (<code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>); where that
+difference arises has not been traced. L3 passes for FMI 2.0. It
+fails for FMI 3.0: Simulink shows the FMU’s refusal in S3 and runs
+on to the stop time (see Running Simulink).</p></td>
 </tr>
 <tr class="row-odd"><td><p>EnergyPlus Python Plugin</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">PlantComponent:UserDefined</span></code> (<a class="reference internal" href="energyplus-python.html"><span class="doc">EnergyPlus Python Plugin</span></a>)</p></td>
@@ -366,23 +375,27 @@ FMI 2.0 and 3.0 FMUs. Use the Python Plugin instead.</p></td>
 </div>
 <p>The FMU adapter tests behind the FMPy row run in <code class="docutils literal notranslate"><span class="pre">tests.yml</span></code> on every
 pull request, and the EnergyPlus plugin row in <code class="docutils literal notranslate"><span class="pre">energyplus.yml</span></code> (one job
-per EnergyPlus release). The fmusim, OpenModelica and Buildings rows run in
-the <code class="docutils literal notranslate"><span class="pre">Host</span> <span class="pre">compatibility</span></code> workflow (<code class="docutils literal notranslate"><span class="pre">compat.yml</span></code>): on
+per EnergyPlus release). The fmusim, OpenModelica, Buildings and Simulink
+rows run in the <code class="docutils literal notranslate"><span class="pre">Host</span> <span class="pre">compatibility</span></code> workflow (<code class="docutils literal notranslate"><span class="pre">compat.yml</span></code>): on
 pull requests and <code class="docutils literal notranslate"><span class="pre">main</span></code> pushes that touch
 <code class="docutils literal notranslate"><span class="pre">src/tmhp/integrations/</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/compat/</span></code>, the FMU build helper, the
 workflow, <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> or <code class="docutils literal notranslate"><span class="pre">uv.lock</span></code>, and every Monday so a new host
 image or package release shows up. That workflow is informational, not a
 required check. A failing job is a finding about a host, and its receipts
-say which level failed. The Simulink row has no job yet. The remaining rows
-are manual.</p>
+say which level failed or was blocked; the Simulink FMI 3.0 job fails L3
+until Simulink ends the run on a refused step, and the OMSimulator FMI 3.0
+job is blocked until OMSimulator loads FMI 3.0. The remaining rows are
+manual.</p>
 </section>
 <section id="scenarios">
 <h2>Scenarios<a class="headerlink" href="#scenarios" title="Link to this heading">¶</a></h2>
 <p>Every FMU host runs the same scenarios, defined in
 <code class="docutils literal notranslate"><span class="pre">tests/compat/scenarios.py</span></code>. Inputs are piecewise constant over each
 communication step: the row at time <code class="docutils literal notranslate"><span class="pre">t</span></code> holds the inputs of the step that
-starts at <code class="docutils literal notranslate"><span class="pre">t</span></code>. All scenarios set the parameters <code class="docutils literal notranslate"><span class="pre">ref</span> <span class="pre">=</span> <span class="pre">&quot;R32&quot;</span></code>,
-<code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">=</span> <span class="pre">15000</span></code> W, <code class="docutils literal notranslate"><span class="pre">T_tank_w_init</span> <span class="pre">=</span> <span class="pre">55</span></code> °C and <code class="docutils literal notranslate"><span class="pre">T_sur</span> <span class="pre">=</span> <span class="pre">20</span></code> °C.</p>
+starts at <code class="docutils literal notranslate"><span class="pre">t</span></code>. All scenarios set the parameters <code class="docutils literal notranslate"><span class="pre">ref</span> <span class="pre">=</span> <span class="pre">&quot;R290&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">=</span> <span class="pre">12000</span></code> W, <code class="docutils literal notranslate"><span class="pre">T_tank_w_init</span> <span class="pre">=</span> <span class="pre">50</span></code> °C and <code class="docutils literal notranslate"><span class="pre">T_sur</span> <span class="pre">=</span> <span class="pre">15</span></code> °C.
+None of them is the FMU’s start value, so a host that does not pass a
+parameter runs another model and fails L2.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -432,7 +445,7 @@ baseline update here. The host and the reference run the same model code;
 what differs is the process that loads it.</p>
 <p>The reference runs on the host’s machine because the platforms differ in the
 last digits: the fmusim outputs on Linux and on Windows differ by up to
-2e-10 relative (<code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>), while each equals its own machine’s reference
+1.7e-10 relative (<code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>), while each equals its own machine’s reference
 exactly.</p>
 <p>When a host computes some inputs itself (a weather reader in L4), the
 reference replays the inputs the host recorded instead of the scenario’s.
@@ -533,8 +546,8 @@ runs <code class="docutils literal notranslate"><span class="pre">fmusim</span> 
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">fmusim<span class="w"> </span>simulate<span class="w"> </span>--interface-type<span class="w"> </span>cs<span class="w"> </span>--start-time<span class="w"> </span><span class="m">0</span><span class="w"> </span>--stop-time<span class="w"> </span><span class="m">172800</span><span class="w"> </span><span class="se">\</span>
 </span><span data-line="2"><span class="w">    </span>--output-interval<span class="w"> </span><span class="m">900</span><span class="w"> </span>--log-fmi-calls<span class="w"> </span>--log-file<span class="w"> </span>out.fmi.log<span class="w"> </span><span class="se">\</span>
 </span><span data-line="3"><span class="w">    </span>--input-file<span class="w"> </span><span class="k">in</span>-S1.csv<span class="w"> </span>--output-file<span class="w"> </span>out.csv<span class="w"> </span><span class="se">\</span>
-</span><span data-line="4"><span class="w">    </span>--start-value<span class="w"> </span><span class="nv">ref</span><span class="o">=</span>R32<span class="w"> </span>--start-value<span class="w"> </span><span class="nv">hp_capacity</span><span class="o">=</span><span class="m">15000</span><span class="w"> </span><span class="se">\</span>
-</span><span data-line="5"><span class="w">    </span>--start-value<span class="w"> </span><span class="nv">T_tank_w_init</span><span class="o">=</span><span class="m">55</span><span class="w"> </span>--start-value<span class="w"> </span><span class="nv">T_sur</span><span class="o">=</span><span class="m">20</span><span class="w"> </span>TmhpAshpbSlave.fmu
+</span><span data-line="4"><span class="w">    </span>--start-value<span class="w"> </span><span class="nv">ref</span><span class="o">=</span>R290<span class="w"> </span>--start-value<span class="w"> </span><span class="nv">hp_capacity</span><span class="o">=</span><span class="m">12000</span><span class="w"> </span><span class="se">\</span>
+</span><span data-line="5"><span class="w">    </span>--start-value<span class="w"> </span><span class="nv">T_tank_w_init</span><span class="o">=</span><span class="m">50</span><span class="w"> </span>--start-value<span class="w"> </span><span class="nv">T_sur</span><span class="o">=</span><span class="m">15</span><span class="w"> </span>TmhpAshpbSlave.fmu
 </span></pre></div>
 </div>
 <p>A process that has no Python loaded needs help to load the FMU’s embedded
@@ -572,9 +585,13 @@ co-simulation host that the <code class="docutils literal notranslate"><span cla
 image installs as the <code class="docutils literal notranslate"><span class="pre">omsimulator</span></code> package. The job is
 <code class="docutils literal notranslate"><span class="pre">tests/compat/hosts/openmodelica/run.py</span></code>. It writes a Lua script
 (<code class="docutils literal notranslate"><span class="pre">simulate.lua.in</span></code>) that puts the FMU and the scenario table into a weakly
-coupled system on the scenario’s grid, sets the four parameters and runs
-<code class="docutils literal notranslate"><span class="pre">OMSimulator</span> <span class="pre">script.lua</span></code>. On Linux the FMU needs the same <code class="docutils literal notranslate"><span class="pre">LD_PRELOAD</span></code>
-and <code class="docutils literal notranslate"><span class="pre">PYTHONPATH</span></code> as under fmusim.</p>
+coupled system on the scenario’s grid, sets the four parameters after
+<code class="docutils literal notranslate"><span class="pre">oms_instantiate</span></code> and runs <code class="docutils literal notranslate"><span class="pre">OMSimulator</span> <span class="pre">script.lua</span></code>. On Linux the FMU
+needs the same <code class="docutils literal notranslate"><span class="pre">LD_PRELOAD</span></code> and <code class="docutils literal notranslate"><span class="pre">PYTHONPATH</span></code> as under fmusim.</p>
+<p>Set the parameters after <code class="docutils literal notranslate"><span class="pre">oms_instantiate</span></code>. OMSimulator 2.1.3 returns OK
+for <code class="docutils literal notranslate"><span class="pre">oms_setString</span></code> on <code class="docutils literal notranslate"><span class="pre">ref</span></code> before <code class="docutils literal notranslate"><span class="pre">oms_instantiate</span></code> but leaves the
+FMU at its start value <code class="docutils literal notranslate"><span class="pre">R32</span></code>, while the numeric parameters reach the FMU
+either way. Set after <code class="docutils literal notranslate"><span class="pre">oms_instantiate</span></code>, <code class="docutils literal notranslate"><span class="pre">ref</span></code> reaches it.</p>
 <p>OMSimulator interpolates a table linearly between its rows and refuses a
 time past the last row. The inputs change only at communication points,
 where the table holds its rows exactly, and the job repeats the last row at
@@ -600,8 +617,9 @@ compares the rows up to 10800 s. L3 passes when the discard is logged, the
 run ends within the refused step, and the rows after 10800 s repeat the
 outputs of 10800 s: the refused step left the outputs unchanged. L0 passes
 when OMSimulator loads the archive without a complaint about its
-<code class="docutils literal notranslate"><span class="pre">modelDescription.xml</span></code>. A refused FMI 3.0 archive gives <code class="docutils literal notranslate"><span class="pre">blocked</span></code>
-receipts and the job goes on; a refused FMI 2.0 archive fails the job.</p>
+<code class="docutils literal notranslate"><span class="pre">modelDescription.xml</span></code>. A refused archive gives <code class="docutils literal notranslate"><span class="pre">blocked</span></code> receipts and
+fails the job, so the OMSimulator FMI 3.0 job is red while OMSimulator
+cannot load FMI 3.0.</p>
 </section>
 <section id="coupling-with-modelica-buildings">
 <h3>Coupling with Modelica Buildings<a class="headerlink" href="#coupling-with-modelica-buildings" title="Link to this heading">¶</a></h3>
@@ -628,6 +646,55 @@ replayed reference within 1e-6 relative. During each step the integrator
 sees the <code class="docutils literal notranslate"><span class="pre">E_tot</span></code> the FMU reported at the start of the step, so the sum
 leaves out the last row.</p></li>
 </ul>
+</section>
+<section id="running-simulink">
+<h3>Running Simulink<a class="headerlink" href="#running-simulink" title="Link to this heading">¶</a></h3>
+<p>MATLAB is licensed on a public repository’s CI only inside the
+<code class="docutils literal notranslate"><span class="pre">matlab-actions/run-command</span></code> steps, so the Simulink job
+(<code class="docutils literal notranslate"><span class="pre">tests/compat/hosts/simulink/run.py</span></code>) has three parts. <code class="docutils literal notranslate"><span class="pre">run.py</span> <span class="pre">prepare</span></code>
+builds the FMU and writes, per scenario, the inputs as raw float64 rows and
+the MATLAB command that runs them. Each scenario then runs in a MATLAB
+session of its own, and <code class="docutils literal notranslate"><span class="pre">run.py</span> <span class="pre">judge</span></code> turns each run into a receipt. One
+session runs one scenario because PythonFMU finalizes the embedded Python
+when Simulink unloads the FMU after a simulation, and a second simulation in
+the same session crashes MATLAB in <code class="docutils literal notranslate"><span class="pre">fmi2Instantiate</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">run_scenario.m</span></code> builds the model in code: a <code class="docutils literal notranslate"><span class="pre">From</span> <span class="pre">Workspace</span></code> block per
+input without interpolation, the FMU block in co-simulation mode with the
+scenario’s step as its sample time, a fixed-step discrete solver, and a root
+outport for every input and output, so the result file holds the inputs the
+block received next to its outputs. The inputs enter the model workspace as
+doubles read from the binary file: <code class="docutils literal notranslate"><span class="pre">readmatrix</span></code> reads some decimals back
+one unit in the last place off. The four parameters are set as block
+parameters and read back into the run’s status file. The FMU’s debug log
+goes to the MATLAB command window, which the script keeps in a log file.</p>
+<p>On Linux MATLAB needs three variables to start the FMU’s embedded Python:
+<code class="docutils literal notranslate"><span class="pre">PYTHONPATH</span></code> as under fmusim; <code class="docutils literal notranslate"><span class="pre">PYTHONHOME</span></code> set to the interpreter’s
+prefix, because MATLAB is not a Python executable from which the library
+could find the standard library; and <code class="docutils literal notranslate"><span class="pre">LD_PRELOAD</span></code> with <code class="docutils literal notranslate"><span class="pre">libpython</span></code>
+followed by the HDF5 libraries that h5py bundles. <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">tmhp</span></code> loads h5py
+through pvlib, and without the preload h5py’s HDF5 symbols resolve to the
+older HDF5 library MATLAB already holds.</p>
+<p>L0 passes when the block took the archive and shows one port per input and
+per output. L1 passes when the block reads back each of the four parameters
+as the script set it, <code class="docutils literal notranslate"><span class="pre">sim</span></code> completed without an error and the script
+finished writing the results (it writes them to a side file and moves it
+into place, so a write that fails leaves none). A run that ended with an
+error fails L1 even in S3, because the rows cannot tell whether the error
+came in the refused step or in a later one.</p>
+<p>On the refused step Simulink R2026b Update 3 shows the FMU’s message
+(<code class="docutils literal notranslate"><span class="pre">[status:fmi2Discard]</span> <span class="pre">doStep</span> <span class="pre">at</span> <span class="pre">t</span> <span class="pre">=</span> <span class="pre">10800.0</span> <span class="pre">s</span> <span class="pre">rejected:</span> <span class="pre">...</span></code>). With
+FMI 2.0 it then sets <code class="docutils literal notranslate"><span class="pre">fmi2Terminated</span></code>, says so in a line of its own
+(<code class="docutils literal notranslate"><span class="pre">...</span> <span class="pre">returns</span> <span class="pre">'fmi2Discard'</span> <span class="pre">during</span> <span class="pre">a</span> <span class="pre">step</span> <span class="pre">started</span> <span class="pre">from</span> <span class="pre">'10800'</span></code>) and
+ends the run after the current step: the result file ends with a row at
+11700 s that repeats the outputs of 10800 s. With FMI 3.0 it shows the same
+message for <code class="docutils literal notranslate"><span class="pre">fmi3Discard</span></code> and runs on to the stop time, although an
+importer that does not repeat the step must end the run
+(<a class="reference internal" href="fmu.html#fmu-invalid-inputs"><span class="std std-ref">Invalid importer inputs</span></a>). L3 passes when the results were written whole,
+the log shows the FMU’s refusal, every line of the log that mentions a
+discard is, as a whole, one of these two lines and names only the run’s FMI
+version and 10800 s, the results end within the refused step, and every row
+after 10800 s repeats the outputs of 10800 s. L2 compares the rows up to
+10800 s, so the FMI 3.0 run fails L3 only.</p>
 </section>
 </section>
 <section id="manual-hosts">

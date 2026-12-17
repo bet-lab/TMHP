@@ -23,14 +23,15 @@
     form.hidden = false;
   }
 
-  /** Open a scalable copy of a local SVG, leaving the original link and caption intact. */
-  function expandFigure(image) {
+  /** Show a scalable copy of the article SVG and return focus to its opener on close. */
+  function expandFigure(image, opener) {
     const dialog = document.createElement("dialog");
     dialog.className = "figure-viewer";
     dialog.setAttribute("aria-label", "Expanded figure");
     dialog.innerHTML = `
       <div class="figure-controls">
         <button type="button" class="zoom-out">Zoom out</button>
+        <output class="figure-scale" aria-label="Zoom level" aria-live="polite">1×</output>
         <button type="button" class="zoom-in">Zoom in</button>
         <button type="button" class="zoom-fit">Fit</button>
         <a download>Download SVG</a>
@@ -44,24 +45,46 @@
     const viewport = dialog.querySelector(".figure-scroll");
     const zoomIn = dialog.querySelector(".zoom-in");
     const zoomOut = dialog.querySelector(".zoom-out");
+    const scale = dialog.querySelector(".figure-scale");
     target.src = image.src;
     target.alt = image.alt;
     dialog.querySelector("a").href = image.src;
     document.body.appendChild(dialog);
 
     let zoom = 1;
-    /** At fit, constrain both dimensions. Larger settings allow panning on either axis. */
-    function resize(value) {
+    let previous;
+    /** Scale from the full, scrollbar-free viewport and keep the same point in view. */
+    function resize() {
+      const source = image.naturalWidth ? image : target;
+      if (!dialog.open || !source.naturalWidth || !source.naturalHeight) return;
+      const { width, height } = viewport.getBoundingClientRect();
+      if (!width || !height) return;
+      const fit = Math.min(width / source.naturalWidth, height / source.naturalHeight);
+
+      // On a centered axis without overflow the visible center is always halfway.
+      const x = previous ? (viewport.scrollLeft + previous.clientWidth / 2) / previous.scrollWidth : 0.5;
+      const y = previous ? (viewport.scrollTop + previous.clientHeight / 2) / previous.scrollHeight : 0.5;
+      target.style.width = source.naturalWidth * fit * zoom + "px";
+      target.style.height = source.naturalHeight * fit * zoom + "px";
+
+      // Read after layout so classic scrollbars count against the visible area.
+      const { clientWidth, clientHeight, scrollWidth, scrollHeight } = viewport;
+      previous = { clientWidth, clientHeight, scrollWidth, scrollHeight };
+      if (zoom === 1) viewport.scrollTo(0, 0);
+      else viewport.scrollTo(x * scrollWidth - clientWidth / 2, y * scrollHeight - clientHeight / 2);
+    }
+
+    /** Apply a half-step between 1× and 4×, announcing only user-driven changes. */
+    function setZoom(value) {
       zoom = value;
-      target.style.width = zoom * 100 + "%";
-      target.style.maxHeight = zoom === 1 ? "100%" : "none";
+      scale.value = zoom + "×";
       zoomIn.disabled = zoom >= 4;
       zoomOut.disabled = zoom <= 1;
-      if (zoom === 1) viewport.scrollTo(0, 0);
+      resize();
     }
-    zoomIn.addEventListener("click", () => resize(zoom + 0.5));
-    zoomOut.addEventListener("click", () => resize(zoom - 0.5));
-    dialog.querySelector(".zoom-fit").addEventListener("click", () => resize(1));
+    zoomIn.addEventListener("click", () => setZoom(zoom + 0.5));
+    zoomOut.addEventListener("click", () => setZoom(zoom - 0.5));
+    dialog.querySelector(".zoom-fit").addEventListener("click", () => setZoom(1));
     dialog.querySelector(".dismiss").addEventListener("click", () => dialog.close());
     dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
     // Some WebKit builds leave the dialog open when a zoom control has focus.
@@ -72,12 +95,17 @@
         dialog.close();
       }
     }, { signal: listener.signal });
+    const observer = new ResizeObserver(resize);
     dialog.addEventListener("close", () => {
+      observer.disconnect();
       listener.abort();
       dialog.remove();
+      opener.focus({ preventScroll: true });
     });
-    resize(1);
+    if (!image.naturalWidth) target.addEventListener("load", resize, { once: true, signal: listener.signal });
     dialog.showModal();
+    setZoom(1);
+    observer.observe(viewport, { box: "border-box" });
   }
 
   /** Give each standalone Sphinx figure explicit controls, preserving normal link gestures. */
@@ -88,14 +116,13 @@
     controls.className = "figure-controls";
     controls.innerHTML = '<button type="button" aria-haspopup="dialog">Expand figure</button><a download>Download SVG</a>';
     controls.querySelector("a").href = image.src;
-    controls.querySelector("button").addEventListener("click", () => expandFigure(image));
-    if (link) {
-      link.addEventListener("click", (event) => {
-        if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-        event.preventDefault();
-        expandFigure(image);
-      });
-    }
+    const expand = controls.querySelector("button");
+    expand.addEventListener("click", () => expandFigure(image, expand));
+    (link || image).addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      expandFigure(image, link || expand);
+    });
     (link || image).after(controls);
   }
 

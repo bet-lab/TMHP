@@ -713,7 +713,8 @@ figure img,
 
 /* The SVG files use dark axes and labels on a light plotting surface. */
 .yue figure img[src$=".svg"] { background: white; }
-.yue figure .image-reference { cursor: zoom-in; }
+.yue figure .image-reference,
+.yue figure > img[src$=".svg"] { cursor: zoom-in; }
 .figure-controls {
     display: flex;
     align-items: center;
@@ -730,9 +731,22 @@ figure img,
     padding: .5rem .15rem;
     border-bottom: 0;
 }
-.figure-controls button:disabled { cursor: default; color: var(--rx-ink-muted); }
+.figure-controls :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    white-space: nowrap;
+    border-radius: var(--rx-radius-3);
+}
+.figure-controls button:disabled { cursor: default; color: var(--rx-gray-11); }
 .figure-controls button:enabled:hover, .figure-controls a:hover,
 .cmdk-close:hover { text-decoration: underline; }
+.figure-controls :focus-visible {
+    outline: 2px solid var(--rx-accent-11);
+    outline-offset: 2px;
+}
 .figure-viewer, .cmdk-modal {
     background: var(--rx-gray-1);
     color: var(--rx-ink);
@@ -746,15 +760,58 @@ figure img,
     display: flex;
     flex-direction: column;
     width: min(96vw, 108rem);
-    height: 92vh;
-    height: 92dvh;
+    max-width: none;
+    max-height: 92vh;
+    max-height: 92dvh;
     margin: auto;
 }
-.figure-viewer .figure-controls { padding: .35rem .5rem; gap: .2rem .9rem; }
-.figure-scroll { flex: 1; overflow: auto; background: white; overscroll-behavior: contain; }
-.figure-scroll img { display: block; max-width: none; object-fit: contain; margin: auto; }
+.figure-viewer .figure-controls {
+    display: grid;
+    grid-template-columns: auto 3rem auto auto 1fr auto;
+    flex: none;
+    padding: var(--rx-space-2);
+    gap: var(--rx-space-1);
+    border-bottom: 1px solid var(--rx-hairline);
+}
+.figure-viewer .figure-scale {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--rx-fw-semibold);
+}
+.figure-viewer :is(button, a) { padding-inline: var(--rx-space-3); }
+.figure-viewer a[download] { justify-self: end; }
+.figure-viewer button { background: var(--rx-gray-3); }
+.figure-viewer :is(button:enabled, a):hover { background: var(--rx-accent-3); }
+@media (max-width: 34rem) {
+    .figure-viewer .figure-controls {
+        grid-template-columns: 1fr 3rem 1fr .8fr;
+    }
+    .figure-viewer :is(button, a) { padding-inline: var(--rx-space-1); }
+    .figure-viewer a[download] {
+        grid-column: span 3;
+        justify-self: stretch;
+    }
+}
+.figure-scroll {
+    display: flex;
+    /* Reserve a square on tall screens. Shrink only the plot on short screens. */
+    height: 96vw;
+    min-height: 0;
+    overflow: auto;
+    background: white;
+    overscroll-behavior: contain;
+}
+.figure-scroll:focus-visible { outline: 2px solid var(--rx-accent-9); outline-offset: -2px; }
+.figure-scroll > img {
+    display: block;
+    flex: none;
+    margin: auto;
+    max-width: none;
+    max-height: none;
+    object-fit: contain;
+}
 body:has(.figure-viewer[open], .cmdk-modal[open]) { overflow: hidden; }
-@media print { .figure-controls { display: none; } }
+@media print { .figure-controls, .figure-viewer[open] { display: none; } }
 
 /* Dropdowns use a uniform border and background for each severity. */
 /* The validation per-point table sits inside a dropdown — give it room. */

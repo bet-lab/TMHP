@@ -57,6 +57,48 @@ def models(page: Page) -> None:
     expect(expand).to_be_focused()
 
 
+def figure_zoom(page: Page) -> None:
+    """Zoom relative to the fitted SVG on either limiting axis, then restore its position."""
+    from playwright.sync_api import expect
+
+    page.goto(BASE + "tutorials/swap-refrigerant.html")
+    figure = page.locator("figure#id1")
+    source = figure.locator("img").evaluate("img => img.src")
+    figure.get_by_role("button", name="Expand figure").click()
+    dialog = page.get_by_role("dialog", name="Expanded figure")
+    image = dialog.locator("img")
+    image.evaluate("img => img.decode()")
+    viewport = dialog.get_by_role("region", name="Scrollable figure")
+    bounds = viewport.bounding_box()
+    assert bounds
+    ratio = image.evaluate("img => img.naturalWidth / img.naturalHeight")
+    fitted = min(bounds["width"], bounds["height"] * ratio)
+    initial = image.bounding_box()
+    assert initial and abs(initial["width"] - fitted) <= 1
+    assert abs(initial["height"] - fitted / ratio) <= 1
+    download = dialog.get_by_role("link", name="Download SVG")
+    expect(download).to_have_js_property("href", source)
+    assert download.get_attribute("download") is not None
+    zoom_in = dialog.get_by_role("button", name="Zoom in")
+    zoom_out = dialog.get_by_role("button", name="Zoom out")
+    scale = dialog.locator("output.figure-scale")
+    expect(zoom_out).to_be_disabled()
+    for factor in (1.5, 2, 2.5, 3, 3.5, 4):
+        zoom_in.click()
+        box = image.bounding_box()
+        assert box and abs(box["width"] - initial["width"] * factor) <= 1, (factor, initial, box)
+        assert abs(box["height"] - initial["height"] * factor) <= 1, (factor, initial, box)
+        expect(scale).to_have_text(f"{factor}×")
+    expect(zoom_in).to_be_disabled()
+    expect(zoom_out).to_be_enabled()
+    viewport.evaluate("el => el.scrollTo(100, 100)")
+    dialog.get_by_role("button", name="Fit").click()
+    expect(scale).to_have_text("1×")
+    expect(zoom_out).to_be_disabled()
+    expect(zoom_in).to_be_enabled()
+    assert image.bounding_box() == initial
+
+
 def integrations(page: Page) -> None:
     """Keyboard selection changes the return values while all three routes stay in place."""
     from playwright.sync_api import expect
@@ -745,6 +787,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         search(page, "")
         search(page, "concepts/why-physics-based.html")
         models(page)
+        figure_zoom(page)
         integrations(page)
         energyplus(page, mobile)
         fmu(page, mobile)

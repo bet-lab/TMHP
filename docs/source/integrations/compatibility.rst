@@ -107,7 +107,7 @@ Host and path matrix
      - Verified over S1 with the Chicago TMY3 weather: the inputs the FMU
        received are in °C and as a fraction, the outputs equal the
        reference replayed on those inputs (L2; largest relative difference
-       1.7e-10, because the result file gives the inputs to 12 significant
+       1.2e-10, because the result file gives the inputs to 12 significant
        digits), and the electric energy Modelica integrates equals the
        replayed reference within 1e-6 relative (L4).
    * - `Simulink FMU block
@@ -117,7 +117,7 @@ Host and path matrix
      - L0–L3
      - Verified for both FMI versions: L0–L2 pass in all four scenarios.
        The inputs reach the FMU bit for bit, and the outputs differ from
-       the reference by up to 2.5e-10 relative (``E_cmp``); where that
+       the reference by up to 2.6e-10 relative (``E_cmp``); where that
        difference arises has not been traced. L3 passes for FMI 2.0. It
        fails for FMI 3.0: Simulink shows the FMU's refusal in S3 and runs
        on to the stop time (see Running Simulink).
@@ -210,7 +210,7 @@ what differs is the process that loads it.
 
 The reference runs on the host's machine because the platforms differ in the
 last digits: the fmusim outputs on Linux and on Windows differ by up to
-2e-10 relative (``E_cmp``), while each equals its own machine's reference
+1.7e-10 relative (``E_cmp``), while each equals its own machine's reference
 exactly.
 
 When a host computes some inputs itself (a weather reader in L4), the

@@ -42,34 +42,144 @@
     return row;
   }
 
-  /** Filter entire routes instead of muting labels below readable contrast. */
+  /** Keep identifiers intact except at the prefix boundary on narrow screens. */
+  function stage(role, lines) {
+    const box = node("div", "tid-stage tid-" + role);
+    for (const text of lines) {
+      const label = node("span", text.includes("_") || text.endsWith("()") ? "tid-code" : "", text);
+      if (text.startsWith("analyze_")) label.replaceChildren("analyze_", node("wbr"), text.slice(8));
+      box.append(label);
+    }
+    return box;
+  }
+
+  /** Trace the actual grid after reflow, transposing both axes for vertical lanes. */
+  function connectPaths(map, rows, core, returns) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("aria-hidden", "true");
+    svg.classList.add("tid-wires");
+    map.append(svg);
+
+    /** Use local coordinates along and across the flow so the elbow radius stays constant. */
+    function draw() {
+      const bounds = map.getBoundingClientRect();
+      const vertical = getComputedStyle(map).flexDirection === "column";
+      const extent = element => {
+        const rect = element.getBoundingClientRect();
+        const x = rect.left - bounds.left, y = rect.top - bounds.top;
+        return vertical ? { start: y, end: y + rect.height, center: x + rect.width / 2 }
+          : { start: x, end: x + rect.width, center: y + rect.height / 2 };
+      };
+      const point = (along, across) => vertical ? `${across} ${along}` : `${along} ${across}`;
+      const path = (className, d) => {
+        const line = document.createElementNS(svg.namespaceURI, "path");
+        line.setAttribute("class", className);
+        line.setAttribute("d", d);
+        return line;
+      };
+      const arrow = (from, to) => {
+        const x = to.start, y = to.center;
+        return path("tid-arrow", `M${point(from, y)} L${point(x - 7, y)}
+          M${point(x - 7, y - 3.5)} L${point(x, y)} L${point(x - 7, y + 3.5)} Z`);
+      };
+      const target = extent(core);
+      const wires = [];
+      const bus = (extent(rows[0].lastElementChild).end + target.start) / 2;
+      for (const row of rows) {
+        const [host, inputs, api] = [...row.children].map(extent);
+        const y = api.center;
+        const radius = Math.sign(target.center - y) * 9;
+        let d = `M${point(api.end, y)} L${point(bus, y)}`;
+        if (Math.abs(y - target.center) > 1) {
+          d = `M${point(api.end, y)} L${point(bus - 9, y)}
+            Q${point(bus, y)} ${point(bus, y + radius)} L${point(bus, target.center)}`;
+        }
+        const branch = document.createElementNS(svg.namespaceURI, "g");
+        branch.dataset.route = row.dataset.lane;
+        branch.classList.toggle("tid-active", row.classList.contains("tid-active"));
+        branch.append(arrow(host.end, inputs), arrow(inputs.end, api), path("tid-branch", d));
+        wires.push(branch);
+      }
+      const entry = arrow(bus, target);
+      entry.classList.add("tid-entry");
+      const junction = document.createElementNS(svg.namespaceURI, "circle");
+      junction.setAttribute("cx", vertical ? target.center : bus);
+      junction.setAttribute("cy", vertical ? bus : target.center);
+      junction.setAttribute("r", 3);
+      svg.replaceChildren(...wires, entry, junction, arrow(target.end, extent(returns)));
+    }
+    const observer = new ResizeObserver(draw);
+    observer.observe(map);
+    rows.forEach(row => observer.observe(row));
+    observer.observe(core);
+  }
+
+  /** Preserve all three paths while following one host through the shared cycle. */
   function hero(el) {
-    heading(el, "Choose an integration path");
+    el.setAttribute("role", "region");
+    el.setAttribute("aria-label", "TMHP integration paths");
     const lanes = {
-      py: [["Python", "Operating points or schedules"], ["Native model", "analyze_steady() or analyze_dynamic()"], ["Study results", "State points or time series"]],
-      ep: [["EnergyPlus", "Loop conditions and load"], ["ASHPB plugin", "analyze_steady()"], ["Plant response", "Outlet, flow and electricity"]],
-      fm: [["FMI master", "Weather and water draws"], ["ASHPB FMU", "step()"], ["Step results", "Tank state, power and heat"]],
+      py: {
+        host: ["Python", "Runs the study"],
+        inputs: ["Operating point", "or schedule"],
+        api: ["analyze_steady()", "analyze_dynamic()"],
+        solver: ["Native models", "Steady or dynamic"],
+        outputs: ["State points", "Time series"],
+      },
+      ep: {
+        host: ["EnergyPlus", "Owns the tank"],
+        inputs: ["T_in, mdot, cp", "load, T0, RH_out"],
+        api: ["analyze_steady()", "ASHPB plugin"],
+        solver: ["ASHPB", "Steady solve"],
+        outputs: ["Outlet temp.", "Mass flow", "Electricity"],
+      },
+      fm: {
+        host: ["FMI master", "Schedules steps"],
+        inputs: ["T0, RH_out", "dhw_draw, T_sup_w"],
+        api: ["step()", "FMU owns the tank"],
+        solver: ["ASHPB", "Dynamic step"],
+        outputs: ["E_tot", "Q_ref_tank", "T_tank_w"],
+      },
     };
     const controls = node("div", "tid-ctl");
     controls.setAttribute("role", "group");
-    controls.setAttribute("aria-label", "Show integration paths");
-    el.append(controls);
+    controls.setAttribute("aria-label", "Highlight an integration path");
+    const map = node("div", "tid-map");
     const rows = node("div", "tid-lanes");
-    rows.setAttribute("aria-live", "polite");
-    for (const [id, stages] of Object.entries(lanes)) {
-      const lane = path(stages.map(([title, desc]) => block(title, desc)));
+    for (const [id, data] of Object.entries(lanes)) {
+      const lane = node("div", "tid-lane");
       lane.dataset.lane = id;
+      lane.append(stage("host", data.host), stage("input", data.inputs), stage("api", data.api));
       rows.append(lane);
     }
-    el.append(rows);
-    for (const [id, title] of Object.entries({ all: "All paths", py: "Python", ep: "EnergyPlus", fm: "FMI master" })) {
-      const control = node("button", "", title);
+    const shared = node("div", "tid-package");
+    const overview = {
+      solver: ["Native models", "ASHPB adapters"],
+      outputs: ["Study results", "Plant response", "Step results"],
+    };
+    const core = stage("core", ["TMHP cycle core", ...overview.solver]);
+    const returns = stage("returns", ["Returns", ...overview.outputs]);
+    returns.setAttribute("role", "status");
+    shared.append(core, returns);
+    map.append(rows, shared);
+    el.append(controls, map);
+    connectPaths(map, [...rows.children], core, returns);
+    for (const [id, data] of Object.entries({ all: overview, ...lanes })) {
+      const control = node("button", "", data.host?.[0] ?? "All paths");
       control.type = "button";
       control.dataset.lane = id;
       control.setAttribute("aria-pressed", String(id === "all"));
       control.addEventListener("click", () => {
         for (const item of controls.children) item.setAttribute("aria-pressed", String(item === control));
-        for (const row of rows.children) row.hidden = id !== "all" && row.dataset.lane !== id;
+        map.classList.toggle("tid-focused", id !== "all");
+        for (const row of rows.children) row.classList.toggle("tid-active", row.dataset.lane === id);
+        for (const wire of map.querySelectorAll("[data-route]")) wire.classList.toggle("tid-active", wire.dataset.route === id);
+        core.replaceChildren(...stage("core", ["TMHP cycle core", ...data.solver]).childNodes);
+        // Repeat the full method where the narrow API columns break at the underscore.
+        for (const method of data.api ?? []) {
+          if (method.startsWith("analyze_")) core.append(node("span", "tid-method tid-code", method));
+        }
+        returns.replaceChildren(...stage("returns", ["Returns", ...data.outputs]).childNodes);
       });
       controls.append(control);
     }

@@ -57,6 +57,68 @@ def models(page: Page) -> None:
     expect(expand).to_be_focused()
 
 
+def integrations(page: Page) -> None:
+    """Keyboard selection changes the return values while all three routes stay in place."""
+    from playwright.sync_api import expect
+
+    page.goto(BASE + "integrations/")
+    diagram = page.locator('[data-diagram="hero"]')
+    controls = diagram.locator(".tid-ctl button[data-lane]")
+    routes = diagram.locator(".tid-lanes [data-lane]")
+    active = diagram.locator(".tid-lanes .tid-active")
+    outputs = diagram.locator(".tid-returns")
+    expect(controls).to_have_count(4)
+    expect(diagram.locator('.tid-ctl [data-lane="all"]')).to_have_attribute("aria-pressed", "true")
+    expect(routes).to_have_count(3)
+    expect(outputs).to_be_visible()
+    page.evaluate("document.fonts.ready")
+    expect(diagram.locator(".tid-wires .tid-branch")).to_have_count(3)
+    expect(diagram.locator(".tid-wires .tid-entry")).to_have_count(1)
+    overview = outputs.inner_text()
+    assert overview.strip()
+
+    def positions() -> list[list[float]]:
+        """Use local coordinates because focusing a control may scroll the page."""
+        return diagram.evaluate("""view => {
+            const frame = view.getBoundingClientRect();
+            return [...view.querySelectorAll('.tid-lanes [data-lane], .tid-core')].map(item => {
+                const rect = item.getBoundingClientRect();
+                return [rect.x - frame.x, rect.y - frame.y];
+            });
+        }""")
+
+    initial = positions()
+    for lane, terms in (
+        ("py", ("state points", "time series")),
+        ("ep", ("outlet", "flow", "electricity")),
+        ("fm", ("E_tot", "Q_ref_tank", "T_tank_w")),
+        ("all", ()),
+    ):
+        button = diagram.locator(f'.tid-ctl button[data-lane="{lane}"]')
+        button.press("Enter")
+        expect(button).to_be_focused()
+        expect(button).to_have_attribute("aria-pressed", "true")
+        expect(diagram.locator('.tid-ctl [aria-pressed="false"]')).to_have_count(3)
+        expect(diagram.locator(".tid-core")).to_be_visible()
+        assert routes.evaluate_all("""rows => rows.length === 3 && rows.every(row =>
+            ['.tid-host', '.tid-input', '.tid-api'].every(selector => {
+                const label = row.querySelector(selector);
+                return label?.checkVisibility({visibilityProperty: true, opacityProperty: true}) &&
+                    label.innerText.trim() && parseFloat(getComputedStyle(label).fontSize) >= 13;
+            })
+        )"""), lane
+        for before, after in zip(initial, positions(), strict=True):
+            assert all(abs(a - b) <= 1 for a, b in zip(before, after, strict=True)), (lane, before, after)
+        if lane == "all":
+            expect(active).to_have_count(0)
+            expect(outputs).to_have_text(overview, use_inner_text=True)
+        else:
+            expect(active).to_have_attribute("data-lane", lane)
+            expect(outputs).not_to_have_text(overview, use_inner_text=True)
+            for term in terms:
+                expect(outputs).to_contain_text(term, ignore_case=True, use_inner_text=True)
+
+
 def architecture(page: Page, root: Path) -> None:
     """The cycle stays aligned during selection, opens matching references and pans when zoomed."""
     from playwright.sync_api import expect
@@ -475,6 +537,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         search(page, "")
         search(page, "concepts/why-physics-based.html")
         models(page)
+        integrations(page)
         architecture(page, root)
         cycle(page, root)
         explore(page)

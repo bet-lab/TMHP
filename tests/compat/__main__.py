@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .compare import compare, read_host_csv
+from .compare import Failure, Verdict, compare, read_host_csv
 from .receipt import STATUSES, build_receipt, default_run, summary_markdown, validate_receipt
 from .scenarios import OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS, native_reference, write_inputs_csv
 
@@ -68,17 +68,26 @@ def main(argv: Sequence[str] | None = None) -> int:
         _write_table(native_reference(SCENARIOS[args.scenario], args.fmi), args.out)
         return 0
     if args.command == "summary":
-        text = summary_markdown([json.loads(p.read_text()) for p in args.receipts])
+        try:
+            text = summary_markdown([json.loads(p.read_text()) for p in args.receipts])
+        except ValueError as error:
+            print(error, file=sys.stderr)
+            return 2
         if args.out:
             args.out.write_text(text)
         else:
             sys.stdout.write(text)
         return 0
 
+    args.receipt.unlink(missing_ok=True)  # a receipt from an earlier run must not outlive this check
     column_map = json.loads(args.column_map.read_text()) if args.column_map else None
     reference = native_reference(SCENARIOS[args.scenario], args.fmi)
-    candidate = read_host_csv(args.host_csv, column_map)
-    verdict = compare(reference, candidate, real_columns=OUTPUTS_REAL, exact_columns=OUTPUTS_EXACT)
+    try:
+        candidate = read_host_csv(args.host_csv, column_map)
+    except (OSError, ValueError) as error:  # missing, empty, malformed or timeless table
+        verdict = Verdict(False, (Failure("unreadable", None, None, None, f"{args.host_csv}: {error}"),), {})
+    else:
+        verdict = compare(reference, candidate, real_columns=OUTPUTS_REAL, exact_columns=OUTPUTS_EXACT)
     levels = {"L2": "pass" if verdict.passed else "fail"}
     for level in ("l0", "l1", "l3", "l4"):
         status = getattr(args, f"level_{level}")

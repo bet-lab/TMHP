@@ -129,14 +129,29 @@ def validate_receipt(receipt: Mapping[str, Any]) -> list[str]:
             problems.append(f"{level} has status {status!r}, not one of {STATUSES}")
     if any(levels.get(level) == "blocked" for level in LEVELS) and not receipt.get("blocked_reason"):
         problems.append("a level is blocked but blocked_reason is empty")
+    if receipt.get("protocol") != PROTOCOL:
+        problems.append(f"protocol is {receipt.get('protocol')!r}, not {PROTOCOL!r}")
     verdict = receipt.get("verdict")
-    if verdict is not None and not verdict.get("passed") and levels.get("L2") == "pass":
-        problems.append("L2 is pass but the comparison failed")
+    if levels.get("L2") == "pass":
+        if not isinstance(verdict, Mapping):
+            problems.append("L2 is pass but the receipt has no verdict")
+        elif verdict.get("passed") is not True or verdict.get("failures") != []:
+            problems.append("L2 is pass but the verdict is not a clean pass")
     return problems
 
 
 def summary_markdown(receipts: Sequence[Mapping[str, Any]]) -> str:
-    """A Markdown table, one row per receipt: host, version, path, scenario, L0–L4, largest relative error."""
+    """A Markdown table, one row per receipt: host, version, path, scenario, L0–L4, largest relative error.
+
+    Every receipt is validated first; an invalid one raises ``ValueError`` naming it and its problems.
+    """
+    invalid = [
+        f"{r.get('host', {}).get('name')} {r.get('path')} {r.get('scenario')}: {'; '.join(problems)}"
+        for r in receipts
+        if (problems := validate_receipt(r))
+    ]
+    if invalid:
+        raise ValueError("invalid receipts: " + " | ".join(invalid))
     lines = [
         "| host | version | path | scenario | " + " | ".join(LEVELS) + " | max rel err |",
         "|" + "---|" * (5 + len(LEVELS)),

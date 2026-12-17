@@ -9,6 +9,7 @@ environment's packages. These recipes come from the spike runs recorded in the p
 
 from __future__ import annotations
 
+import hashlib
 import os
 import shutil
 import sys
@@ -23,12 +24,21 @@ FMU_SCRIPTS = {"fmi2": "src/tmhp/integrations/fmu.py", "fmi3": "src/tmhp/integra
 FMU_NAMES = {"fmi2": "TmhpAshpbSlave.fmu", "fmi3": "TmhpAshpbFmi3Slave.fmu"}
 
 
-def build_fmu_for(fmi: Fmi, dest: Path) -> Path:
-    """Build (or reuse, if already in ``dest``) the FMU of the requested FMI version from this checkout."""
-    existing = dest / FMU_NAMES[fmi]
-    if existing.is_file():
-        return existing
-    dest.mkdir(parents=True, exist_ok=True)
+def fmu_fingerprint(fmi: Fmi) -> str:
+    """What an archive of ``fmi`` is built from: the adapter script, the builder's version, the platform.
+
+    The archive wraps only the adapter script; ``tmhp`` itself is read from this checkout at run time
+    (``PYTHONPATH``), so these three decide whether an archive still matches the checkout.
+    """
+    from importlib.metadata import version
+
+    builder = {"fmi2": "pythonfmu", "fmi3": "pythonfmu3"}[fmi]
+    script = (REPO_ROOT / FMU_SCRIPTS[fmi]).read_bytes()
+    parts = [hashlib.sha256(script).hexdigest(), f"{builder}=={version(builder)}", sysconfig.get_platform()]
+    return " ".join(parts)
+
+
+def _build(fmi: Fmi, dest: Path) -> Path:
     from ..._fmu_build import build_fmu
 
     if fmi == "fmi2":
@@ -36,6 +46,26 @@ def build_fmu_for(fmi: Fmi, dest: Path) -> Path:
     else:
         from pythonfmu3.builder import FmuBuilder  # type: ignore[no-redef]
     return build_fmu(FmuBuilder, str(REPO_ROOT / FMU_SCRIPTS[fmi]), dest)
+
+
+def build_fmu_for(fmi: Fmi, dest: Path) -> Path:
+    """The FMU of the requested FMI version from this checkout, built into ``dest``.
+
+    An archive already in ``dest`` is reused only when the fingerprint written beside it at build time
+    (``<archive>.fingerprint``) equals :func:`fmu_fingerprint` now, so the scenarios of one job share one
+    build and a changed adapter is never judged by an older archive.
+    """
+    dest.mkdir(parents=True, exist_ok=True)
+    fingerprint = fmu_fingerprint(fmi)
+    existing = dest / FMU_NAMES[fmi]
+    stamp = existing.with_name(existing.name + ".fingerprint")
+    if existing.is_file() and stamp.is_file() and stamp.read_text(encoding="utf-8") == fingerprint:
+        return existing
+    stamp.unlink(missing_ok=True)
+    existing.unlink(missing_ok=True)
+    archive = _build(fmi, dest)
+    stamp.write_text(fingerprint, encoding="utf-8")
+    return archive
 
 
 def libpython() -> Path | None:

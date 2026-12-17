@@ -70,16 +70,19 @@ Host and path matrix
    * - `FMPy <https://github.com/CATIA-Systems/FMPy>`_
      - FMI 2.0 and 3.0 Co-Simulation
      - L0–L3
-     - Verified by the FMU adapter tests: outputs against
-       ``analyze_dynamic()`` at a relative tolerance of 1e-9, and refused
-       steps.
+     - Partly verified by the FMU adapter tests: the archives validate
+       (L0), a run with 600 s steps matches ``analyze_dynamic()`` within a
+       relative 1e-9 (L1, L2), and a refused step reaches FMPy as a discard.
+       The protocol scenarios have not been run through FMPy, so step-size
+       independence (the rest of L3) is not shown for this host.
    * - `fmusim <https://github.com/modelica/fmusim>`__ 0.18.0, the
        Modelica Association's reference importer
      - FMI 2.0 and 3.0 Co-Simulation, Linux x86-64 and Windows x86-64
      - L0–L3
-     - Verified: L0–L3 pass on both platforms for both FMI versions, in all
-       four scenarios. The outputs equal the same-machine reference bit for
-       bit.
+     - Verified on both platforms for both FMI versions: L0–L2 pass in all
+       four scenarios, and L3 passes (the refusal in S3, both S2 step
+       sizes). Every receipt records a largest difference of 0 from the
+       same-machine reference.
    * - `OpenModelica <https://openmodelica.org/>`_ and OMSimulator
      - FMI 2.0 Co-Simulation
      - L1–L3
@@ -117,15 +120,16 @@ Host and path matrix
      - L1, L2
      - Not yet verified (manual procedure below).
 
-The FMPy row runs in ``tests.yml`` on every pull request, and the
-EnergyPlus plugin row in ``energyplus.yml``. The fmusim, OpenModelica,
-Buildings and Simulink rows run in the ``Host compatibility`` workflow
-(``compat.yml``): on pull requests and ``main`` pushes that touch
+The FMU adapter tests behind the FMPy row run in ``tests.yml`` on every
+pull request, and the EnergyPlus plugin row in ``energyplus.yml``. The
+fmusim row runs in the ``Host compatibility`` workflow (``compat.yml``): on
+pull requests and ``main`` pushes that touch
 ``src/tmhp/integrations/``, ``tests/compat/``, the FMU build helper, the
 workflow, ``pyproject.toml`` or ``uv.lock``, and every Monday so a new host
 image or package release shows up. That workflow is informational, not a
 required check. A failing job is a finding about a host, and its receipts
-say which level failed. The remaining rows are manual.
+say which level failed. The OpenModelica, Buildings and Simulink rows have
+no job yet. The remaining rows are manual.
 
 Scenarios
 =========
@@ -231,10 +235,11 @@ Every host run writes one JSON receipt. Its ``protocol`` field is
      "verdict": {"passed": true, "failures": []}
    }
 
-A receipt is invalid if a level is ``blocked`` without a
-``blocked_reason``, or if L2 says ``pass`` while the verdict failed. The CI
-uploads the receipts as artifacts and writes their summary table to the job
-summary. The status column above is edited by hand in a pull request, from
+A receipt is invalid if its protocol is not ``tmhp-compat/1``, if a level
+is ``blocked`` without a ``blocked_reason``, or if L2 says ``pass`` without a
+verdict that passed with no failures. The CI uploads the receipts as
+artifacts and writes their summary table to the job summary; the summary
+refuses an invalid receipt. The status column above is edited by hand in a pull request, from
 those receipts.
 
 Running the tests
@@ -254,7 +259,9 @@ and use the protocol's command line:
        --host <name> --host-version <version> --path fmi2-cs --receipt receipt.json
 
 ``check`` exits with 0 when L2 passes and 1 when it does not, and writes the
-receipt in both cases. ``--column-map map.json`` renames the host's columns
+receipt in both cases, replacing any receipt already at that path. A host
+table it cannot read (empty, malformed, or without a ``time`` column) fails
+L2 with an ``unreadable`` failure. ``--column-map map.json`` renames the host's columns
 (``{"m.root.fmu.E_tot": "E_tot", ...}``). ``python -m tests.compat summary
 receipt-*.json`` prints the table the CI shows.
 
@@ -291,10 +298,13 @@ Do not pass ``--logging-on`` to fmusim 0.18.0 with the FMI 2.0 FMU. When the
 FMU logs a refused step, fmusim crashes (segmentation fault on Linux,
 access violation on Windows). Accepted steps log nothing, so only S3 is
 affected. The job reads the refusal from the FMI call log
-(``--log-fmi-calls``): FMI 2.0 shows ``fmi2DoStep(...) -> fmi2Discard``
-followed by ``fmi2GetBooleanStatus(s=fmi2Terminated, value=1)``, and fmusim
-exits with 0. FMI 3.0 shows ``fmi3DoStep(...) -> fmi3Discard``, and fmusim
-exits with 1.
+(``--log-fmi-calls``). L3 passes when every step before 10800 s returned
+OK, the step at 10800 s is discarded, and no step follows it. FMI 2.0 then
+shows ``fmi2GetBooleanStatus(s=fmi2Terminated, value=1) -> fmi2OK``, and
+fmusim exits with 0. FMI 3.0 shows ``fmi3DoStep(...) -> fmi3Discard`` as the
+last step, and fmusim exits with 1. The job deletes the outputs, call log and
+receipt of an earlier run before it starts, and builds the FMU again when
+the adapter script, the builder version or the platform changed.
 
 Manual hosts
 ============

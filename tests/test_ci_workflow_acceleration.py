@@ -64,17 +64,33 @@ HOSTED_RUNNER_LABELS = {"ubuntu-24.04", "windows-2025"}
 
 
 def _runner_labels(job: dict[str, Any]) -> list[Any]:
-    """The runner labels a job can land on, expanding ``${{ matrix.<key> }}`` over the job's matrix."""
+    """The runner labels a job can land on, expanding ``${{ matrix.<key> }}`` over the job's matrix.
+
+    The values come from the matrix list of that key and from every ``include`` entry that sets it.
+    """
     runs_on = job["runs-on"]
     if isinstance(runs_on, str) and runs_on.startswith("${{ matrix.") and runs_on.endswith("}}"):
         key = runs_on.removeprefix("${{ matrix.").removesuffix("}}").strip()
-        return list(job["strategy"]["matrix"][key])
+        matrix = job["strategy"]["matrix"]
+        included = [entry[key] for entry in matrix.get("include", []) if key in entry]
+        return [*_as_list(matrix.get(key, [])), *included]
     return [runs_on]
 
 
 def _is_hosted(label: Any) -> bool:
     """A single hosted image label; label lists (self-hosted selection) and other names are not."""
     return isinstance(label, str) and label in HOSTED_RUNNER_LABELS
+
+
+def test_runner_guard_reads_labels_added_by_matrix_include() -> None:
+    """``matrix.include`` can add a runner the matrix list does not name; the guard must see it."""
+    added = {
+        "runs-on": "${{ matrix.os }}",
+        "strategy": {"matrix": {"os": ["ubuntu-24.04"], "include": [{"os": "self-hosted"}]}},
+    }
+    only_include = {"runs-on": "${{ matrix.os }}", "strategy": {"matrix": {"include": [{"os": "self-hosted"}]}}}
+    assert "self-hosted" in _runner_labels(added)
+    assert "self-hosted" in _runner_labels(only_include)
 
 
 def test_workflow_jobs_use_only_hosted_runner_labels() -> None:

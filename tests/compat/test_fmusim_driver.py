@@ -48,3 +48,73 @@ def test_l3_reads_refusal_from_fmi_call_log():
     assert l3_status("fmi2", s3, returncode=0, fmi_log="") == "fail"  # never refused
     assert l3_status("fmi2", s3, returncode=-11, fmi_log=at_s3["fmi2"]) == "fail"  # host crashed
     assert l3_status("fmi2", SCENARIOS["S1"], returncode=0, fmi_log="") == "n/a"
+
+
+def _at(log: str, time: str) -> str:
+    return log.replace("1800.0", time)
+
+
+def test_l3_reads_the_communication_point_as_a_number():
+    """A refusal at 10800.01 s is not the scenario's refusal at 10800 s, though its text starts the same."""
+    s3 = SCENARIOS["S3"]
+    assert l3_status("fmi2", s3, returncode=0, fmi_log=_at(FMI2_REFUSED, "10800.01")) == "fail"
+    assert l3_status("fmi3", s3, returncode=1, fmi_log=_at(FMI3_REFUSED, "10800.01")) == "fail"
+    assert l3_status("fmi2", s3, returncode=0, fmi_log=_at(FMI2_REFUSED, "1.08e4")) == "pass"
+
+
+def test_l3_fmi2_needs_a_successful_terminated_query_after_the_discard():
+    """FMI 2 ends the run by asking ``fmi2Terminated`` after the discard and getting 1 with ``fmi2OK``."""
+    s3 = SCENARIOS["S3"]
+    discard, last_time, terminated = _at(FMI2_REFUSED, "10800.0").splitlines()
+    assert l3_status("fmi2", s3, returncode=0, fmi_log="\n".join([terminated, discard, last_time])) == "fail"
+    errored = terminated.replace("-> fmi2OK", "-> fmi2Error")
+    assert l3_status("fmi2", s3, returncode=0, fmi_log="\n".join([discard, last_time, errored])) == "fail"
+    not_terminated = terminated.replace("value=1", "value=0")
+    assert l3_status("fmi2", s3, returncode=0, fmi_log="\n".join([discard, last_time, not_terminated])) == "fail"
+
+
+def test_l3_fails_when_the_importer_steps_past_the_refusal():
+    """The refused step is the last one: an importer that keeps stepping has not honoured the refusal."""
+    s3 = SCENARIOS["S3"]
+    later_fmi2 = _at(FMI2_REFUSED, "11700.0").splitlines()[0].replace("fmi2Discard", "fmi2OK")
+    later_fmi3 = _at(FMI3_REFUSED, "11700.0").replace("fmi3Discard", "fmi3OK")
+    assert l3_status("fmi2", s3, returncode=0, fmi_log=_at(FMI2_REFUSED, "10800.0") + later_fmi2) == "fail"
+    assert l3_status("fmi3", s3, returncode=1, fmi_log=_at(FMI3_REFUSED, "10800.0") + later_fmi3) == "fail"
+
+
+def test_l3_fails_when_an_earlier_step_was_refused():
+    """A discard before the scenario's refusal time means the FMU refused a step it should have taken."""
+    s3 = SCENARIOS["S3"]
+    early = FMI3_REFUSED  # 1800 s
+    assert l3_status("fmi3", s3, returncode=1, fmi_log=early + _at(FMI3_REFUSED, "10800.0")) == "fail"
+
+
+def test_driver_ignores_a_call_log_left_by_an_earlier_run(tmp_path, monkeypatch):
+    """A stale call log and receipt in ``--out`` are removed before fmusim runs, so they cannot pass L3."""
+    import json
+
+    from .hosts.fmusim import run
+
+    out = tmp_path / "out"
+    out.mkdir()
+    stem = f"fmusim-{run.os_tag()}-fmi3-S3"
+    output = out / f"{stem}.csv"
+    run.fmi_log_path(output).write_text(_at(FMI3_REFUSED, "10800.0"))
+    (out / f"receipt-{stem}.json").write_text("{}")
+    fmu = tmp_path / "TmhpAshpbFmi3Slave.fmu"
+    fmu.write_bytes(b"")
+
+    def fake_run(command, env=None):
+        import subprocess
+
+        if command[1] == "simulate":  # writes outputs, exits 1 for a reason of its own, writes no call log
+            Path(command[command.index("--output-file") + 1]).write_text("time,E_cmp\n0,0\n")
+            return subprocess.CompletedProcess(command, 1, "", "unrelated failure")
+        return subprocess.CompletedProcess(command, 0, "fmusim 0.18.0\n", "")
+
+    monkeypatch.setattr(run, "build_fmu_for", lambda fmi, dest: fmu)
+    monkeypatch.setattr(run, "_run", fake_run)
+    code = run.main(["--fmusim", str(tmp_path / "fmusim"), "--fmi", "fmi3", "--scenario", "S3", "--out", str(out)])
+    receipt = json.loads((out / f"receipt-{stem}.json").read_text())
+    assert receipt["levels"]["L3"] == "fail"
+    assert code == 1

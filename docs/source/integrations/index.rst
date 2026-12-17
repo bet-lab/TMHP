@@ -188,7 +188,7 @@ Examples of FMU host workflows
        FMUs across FMI major versions, including Co-Simulation FMUs.
      - Run local smoke tests, parameter sweeps, notebooks, and regression
        comparisons between FMU output and native TMHP Python output.
-     - FMI 2.0 and 3.0
+     - Adapter tests
    * - `Simulink FMU block
        <https://www.mathworks.com/help/simulink/ref_extras/fmu.html>`_
      - Simulink can import FMUs and run Co-Simulation FMUs as external

@@ -90,3 +90,28 @@ def test_summary_lists_one_row_per_receipt():
     assert len(lines) == 4
     assert lines[2].startswith("| fmusim | 0.18.0 | fmi2-cs | S1 | pass | pass | pass | n/a | n/a |")
     assert lines[3].startswith("| OMSimulator | 2.1 | fmi2-cs | S3 |")
+
+
+def test_l2_pass_needs_a_passing_boolean_verdict():
+    """L2 pass stands only on a verdict that says ``passed: true`` with no failures."""
+    for verdict in (None, {"passed": "false", "failures": []}, {"passed": True, "failures": [{"kind": "x"}]}):
+        receipt = _receipt()
+        receipt["verdict"] = verdict
+        assert validate_receipt(receipt), verdict
+
+
+def test_receipt_needs_this_protocol():
+    """A receipt of another protocol version is not one this table can read."""
+    receipt = _receipt()
+    receipt["protocol"] = "tmhp-compat/0"
+    assert validate_receipt(receipt)
+
+
+def test_summary_refuses_an_invalid_receipt():
+    """The summary names the bad receipt instead of putting its claims in the table."""
+    import pytest
+
+    bad = _receipt()
+    bad["verdict"] = None
+    with pytest.raises(ValueError, match="S1"):
+        summary_markdown([_receipt(), bad])

@@ -26,7 +26,7 @@ DEFAULT_ATOL = 1e-9
 #: Two times closer than this are one communication point [s].
 TIME_TOL = 1e-6
 
-FailureKind = Literal["missing_column", "missing_times", "extra_times", "non_finite", "mismatch"]
+FailureKind = Literal["unreadable", "missing_column", "missing_times", "extra_times", "non_finite", "mismatch"]
 
 
 @dataclass(frozen=True)
@@ -34,7 +34,8 @@ class Failure:
     """One reason a candidate table fails.
 
     For ``missing_times`` and ``extra_times``, ``time`` is the first such time and ``reference`` or
-    ``candidate`` holds how many there are; for the value kinds they hold the two values at ``time``.
+    ``candidate`` holds how many there are; for the value kinds they hold the two values at ``time``. An
+    ``unreadable`` failure (the host's table could not be read at all) carries the reason in ``candidate``.
     """
 
     kind: FailureKind

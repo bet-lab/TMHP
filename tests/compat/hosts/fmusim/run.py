@@ -24,6 +24,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from ... import __main__ as compat_cli
+from ...compare import TIME_TOL
 from ...receipt import build_receipt, default_run
 from ...scenarios import SCENARIOS, Fmi, Scenario, write_inputs_csv
 from .._common import build_fmu_for, os_tag, place_python_dlls, python_env
@@ -73,20 +74,51 @@ def host_env(base: Mapping[str, str]) -> dict[str, str]:
     return python_env(base)
 
 
+_CALL = re.compile(r"^\[FMI\] (?P<function>fmi[23]\w+)\((?P<arguments>.*)\)(?: -> (?P<status>\w+))?\s*$")
+
+
+def _calls(fmi_log: str) -> list[tuple[str, str, str | None]]:
+    """``(function, arguments, status)`` of every FMI call in the log, in order."""
+    found = (_CALL.match(line.strip()) for line in fmi_log.splitlines())
+    return [(m["function"], m["arguments"], m["status"]) for m in found if m]
+
+
+def _argument(arguments: str, name: str) -> str | None:
+    match = re.search(rf"(?:^|, ){name}=([^,]*)", arguments)
+    return None if match is None else match.group(1).strip()
+
+
 def l3_status(fmi: Fmi, scenario: Scenario, *, returncode: int, fmi_log: str) -> str:
-    """``n/a`` without a refusal in the scenario; else whether fmusim saw it at the right time and ended right."""
+    """``n/a`` without a refusal in the scenario; else whether fmusim saw it at the right time and ended right.
+
+    Pass needs, in the call log: every step accepted up to the scenario's refusal time, the step there
+    discarded and no step after it; then, for FMI 2, an ``fmi2Terminated`` query after the discard answered
+    1 with ``fmi2OK`` and exit code 0, and for FMI 3 exit code 1 (fmusim stops on ``fmi3Discard``).
+    """
     if scenario.reject_at_s is None:
         return "n/a"
-    at = f"currentCommunicationPoint={float(scenario.reject_at_s)!r}"
-    refused = [line for line in fmi_log.splitlines() if f"{fmi}DoStep(" in line and at in line]
+    calls = _calls(fmi_log)
+    steps = [(k, args, status) for k, (function, args, status) in enumerate(calls) if function == f"{fmi}DoStep"]
+    if not steps:
+        return "fail"
+    last, arguments, status = steps[-1]
+    point = _argument(arguments, "currentCommunicationPoint")
+    try:
+        at_refusal = point is not None and abs(float(point) - scenario.reject_at_s) <= TIME_TOL
+    except ValueError:
+        at_refusal = False
+    ok = at_refusal and status == f"{fmi}Discard" and all(earlier == f"{fmi}OK" for _, _, earlier in steps[:-1])
     if fmi == "fmi2":
-        ok = (
-            returncode == 0
-            and any(line.rstrip().endswith("-> fmi2Discard") for line in refused)
-            and re.search(r"fmi2GetBooleanStatus\(s=fmi2Terminated, value=1\)", fmi_log) is not None
+        terminated = any(
+            function == "fmi2GetBooleanStatus"
+            and _argument(args, "s") == "fmi2Terminated"
+            and _argument(args, "value") == "1"
+            and query == "fmi2OK"
+            for function, args, query in calls[last + 1 :]
         )
+        ok = ok and terminated and returncode == 0
     else:
-        ok = returncode == 1 and any(line.rstrip().endswith("-> fmi3Discard") for line in refused)
+        ok = ok and returncode == 1
     return "pass" if ok else "fail"
 
 
@@ -127,7 +159,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     inputs = out / f"in-{scenario.id}.csv"
     write_inputs_csv(scenario, inputs)
     output = out / f"{stem}.csv"
-    output.unlink(missing_ok=True)
+    receipt = out / f"receipt-{stem}.json"
+    for stale in (output, fmi_log_path(output), receipt):  # an earlier run's files must not be judged
+        stale.unlink(missing_ok=True)
     done = _run(fmusim_command(fmusim, fmu, scenario, inputs, output), env=host_env(os.environ))
     (out / f"{stem}.console.txt").write_text(
         f"$ returncode {done.returncode}\n--- validate\n{validated.stdout}{validated.stderr}"
@@ -139,7 +173,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     l3 = l3_status(args.fmi, scenario, returncode=done.returncode, fmi_log=fmi_log)
     produced = output.exists() and output.stat().st_size > 0
     l1 = "pass" if produced and (done.returncode == 0 or l3 == "pass") else "fail"
-    receipt = out / f"receipt-{stem}.json"
     print(f"fmusim {version} {args.fmi} {scenario.id}: rc={done.returncode} L0={l0} L1={l1} L3={l3}")
     if not produced:
         print(done.stderr[-4000:], file=sys.stderr)

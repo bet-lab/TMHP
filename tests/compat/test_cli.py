@@ -76,3 +76,32 @@ def test_cli_check_fails_on_perturbed_copy(tmp_path):
     assert receipt["levels"]["L2"] == "fail"
     assert receipt["verdict"]["failures"][0]["column"] == "E_tot"
     assert "E_tot" in checked.stdout
+
+
+@pytest.mark.parametrize("text", ["", "E_tot\n1.0\n", 'time,E_tot\n0,"1\n'])
+def test_cli_check_writes_a_failed_receipt_for_an_unreadable_csv(tmp_path, text):
+    """An empty, timeless or broken CSV fails L2 in a fresh receipt; an earlier passing one does not survive."""
+    host = tmp_path / "host.csv"
+    host.write_text(text)
+    receipt_path = tmp_path / "receipt.json"
+    receipt_path.write_text(json.dumps({"levels": {"L2": "pass"}}))
+    checked = _check(host, receipt_path)
+    assert checked.returncode == 1, checked.stdout + checked.stderr
+    receipt = json.loads(receipt_path.read_text())
+    assert receipt["levels"]["L2"] == "fail"
+    assert receipt["verdict"]["failures"][0]["kind"] == "unreadable"
+    assert validate_receipt(receipt) == []
+
+
+def test_cli_summary_exits_nonzero_on_an_invalid_receipt(tmp_path):
+    """``summary`` refuses a receipt whose L2 pass has no verdict behind it."""
+    reference = tmp_path / "reference.csv"
+    assert _cli("reference", "--scenario", "S2-3600", "--fmi", "fmi2", "--out", str(reference)).returncode == 0
+    receipt_path = tmp_path / "receipt.json"
+    assert _check(reference, receipt_path).returncode == 0
+    receipt = json.loads(receipt_path.read_text())
+    receipt["verdict"] = None
+    receipt_path.write_text(json.dumps(receipt))
+    summarized = _cli("summary", str(receipt_path))
+    assert summarized.returncode != 0
+    assert "verdict" in summarized.stderr

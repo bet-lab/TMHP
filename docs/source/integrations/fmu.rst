@@ -247,7 +247,7 @@ well-established ecosystems:
        inspecting and simulating FMUs across FMI 1.0, 2.0, and 3.0.
      - Validate the exported FMU, run local smoke simulations, and keep
        regression tests aligned with native TMHP Python simulations.
-     - FMI 2.0 and 3.0
+     - Adapter tests
    * - `Simulink FMU block
        <https://www.mathworks.com/help/simulink/ref_extras/fmu.html>`_
      - Simulink can import FMUs; its Co-Simulation mode integrates FMUs
@@ -257,9 +257,9 @@ well-established ecosystems:
        heat-pump FMU interface.
      - Not yet
 
-The *Verified* column follows the receipts of :doc:`compatibility`, which
-also covers fmusim, the Modelica Association's reference importer (verified
-on Linux and Windows for both FMI versions).
+The *Verified* column summarizes :doc:`compatibility`, which also covers
+fmusim, the Modelica Association's reference importer (verified on Linux and
+Windows for both FMI versions).
 
 EnergyPlus itself cannot import these FMUs.
 ``ExternalInterface:FunctionalMockupUnitImport`` accepts FMI 1.0 FMUs only,

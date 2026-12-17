@@ -238,56 +238,146 @@ def _replay_lines(text: str) -> list[str]:
     return [line for line in text.splitlines() if line.startswith("[replay] ")]
 
 
-def test_surrogate_logs_replay_on_cache_miss_only(capsys):
-    """Each solve the model actually runs is logged once with its arguments; a cache hit is not."""
+_STUB_CYCLE = {
+    "E_tot [W]": 2000.0,
+    "E_cmp [W]": 1900.0,
+    "Q_ref_tank [W]": 8000.0,
+    "converged": True,
+    "failure_reason": "none",
+}
+
+
+def _sampling_surrogate(monkeypatch, *, t_in=50.0, load=6000.0, mdot=1.25):
+    """A surrogate on the fake API whose cycle always returns ``_STUB_CYCLE``; also returns the solves it ran."""
+    plant = _real_surrogate(t_in, 7.0, load, mdot=mdot)
+    plant.api.exchange.values[10] = 100.0
+    solves = []
+
+    def analyze_steady(**kwargs):
+        solves.append(kwargs)
+        return dict(_STUB_CYCLE)
+
+    monkeypatch.setattr(plant.hp, "analyze_steady", analyze_steady)
+    return plant, solves
+
+
+def _dispatch(plant, *, warmup=False, day=21, hour=0, step=1, t_in=None):
+    ex = plant.api.exchange
+    ex.warmup, ex.day, ex.hour_value, ex.zone_step = warmup, day, hour, step
+    if t_in is not None:
+        ex.values[1] = t_in
+    assert plant.on_user_defined_component_model(object()) == 0
+
+
+def test_surrogate_samples_the_first_dispatch_of_each_hour_outside_warmup(monkeypatch, capsys):
+    """One ``[replay]`` line per simulated hour, from its first dispatched call; warmup days are not sampled.
+
+    The line holds the simulation time, the ``analyze_steady`` arguments and results, and the arguments
+    and answer of the heat and electricity the plugin handed the loop for that call.
+    """
     import json
 
-    from tmhp.integrations.energyplus_plugin import TmhpPlantSurrogate
-
-    class _StubHp:
-        def analyze_steady(self, **kwargs):
-            return {"E_tot [W]": 2000.0, "E_cmp [W]": 1900.0, "Q_ref_tank [W]": 8000.0, "converged": True}
-
-    plant = TmhpPlantSurrogate()
-    plant.hp = _StubHp()
+    plant, _ = _sampling_surrogate(monkeypatch)
     capsys.readouterr()
 
-    plant._solve(50.0, 7.0, 8000.0, 1.25, rh_out=1.0)
-    plant._solve(50.0, 7.0, 8000.0, 1.25, rh_out=1.0)
+    _dispatch(plant, warmup=True, hour=0, t_in=45.0)
+    _dispatch(plant, warmup=True, hour=1, t_in=45.0)
+    assert _replay_lines(capsys.readouterr().out) == []
 
-    (line,) = _replay_lines(capsys.readouterr().out)
-    entry = json.loads(line.removeprefix("[replay] "))
-    assert entry == {
-        "args": {"T_tank_w": 50.0, "T0": 7.0, "Q_ref_tank": 8000.0, "m_dot_w": 1.25, "RH_out": 1.0},
-        "result": {
-            "E_tot [W]": 2000.0,
-            "E_cmp [W]": 1900.0,
-            "Q_ref_tank [W]": 8000.0,
-            "converged": True,
-            "failure_reason": None,
+    _dispatch(plant, hour=0, step=1, t_in=50.0)
+    _dispatch(plant, hour=0, step=1, t_in=52.0)
+    _dispatch(plant, hour=0, step=2, t_in=52.0)
+    _dispatch(plant, hour=1, step=1, t_in=50.0)
+
+    lines = _replay_lines(capsys.readouterr().out)
+    assert len(lines) == 2
+    first = json.loads(lines[0].removeprefix("[replay] "))
+    assert first == {
+        "time": {"environment": 1, "day_of_year": 21, "hour": 0, "zone_timestep": 1},
+        "args": {"T_tank_w": 50.0, "T0": 7.0, "Q_ref_tank": 6000.0, "m_dot_w": 1.25, "RH_out": 1.0},
+        "result": _STUB_CYCLE,
+        "delivered": {
+            "args": {"q_request": 6000.0, "t_in": 50.0, "m_dot": 1.25, "cp": CP_WATER},
+            "result": {"Q_loop [W]": 6000.0, "E_meter [W]": 1500.0},
         },
     }
+    assert json.loads(lines[1].removeprefix("[replay] "))["time"]["hour"] == 1
+    # The [replay] lines report exactly what the plugin metered.
+    assert plant.api.exchange.globals[9] == 1500.0
 
 
-def test_surrogate_logs_at_most_the_replay_limit(capsys):
-    """Only the first ``REPLAY_LOG_LIMIT`` cache misses of a plugin instance are logged."""
-    from tmhp.integrations.energyplus_plugin import REPLAY_LOG_LIMIT, TmhpPlantSurrogate
+def test_surrogate_sample_of_a_cache_hit_logs_the_solve_it_reuses(monkeypatch, capsys):
+    """A call answered from the cache is sampled with the arguments of the solve that made the answer.
 
-    class _StubHp:
-        def analyze_steady(self, **kwargs):
-            return {"E_tot [W]": 2000.0, "converged": True}
+    The loop part keeps the call's own inlet temperature, so the replay checks what EnergyPlus handed in.
+    """
+    import json
 
-    plant = TmhpPlantSurrogate()
-    plant.hp = _StubHp()
+    plant, solves = _sampling_surrogate(monkeypatch)
     capsys.readouterr()
 
-    for i in range(REPLAY_LOG_LIMIT + 5):
-        plant._solve(50.0, 7.0, 1000.0 + i, 1.25)
+    _dispatch(plant, hour=0, t_in=50.0)
+    _dispatch(plant, hour=1, t_in=45.0)
+    _dispatch(plant, hour=2, t_in=50.04)  # rounds to the cached 50.0 °C, after another solve
 
-    assert REPLAY_LOG_LIMIT == 40
+    assert [solve["T_tank_w"] for solve in solves] == [50.0, 45.0]
+    entry = json.loads(_replay_lines(capsys.readouterr().out)[2].removeprefix("[replay] "))
+    assert entry["args"]["T_tank_w"] == 50.0
+    assert entry["delivered"]["args"]["t_in"] == 50.04
+
+
+def test_surrogate_samples_at_most_the_replay_limit_hours(monkeypatch, capsys):
+    """A plugin instance logs ``REPLAY_LOG_LIMIT`` hours: one design day."""
+    import json
+
+    from tmhp.integrations.energyplus_plugin import REPLAY_LOG_LIMIT
+
+    plant, _ = _sampling_surrogate(monkeypatch)
+    capsys.readouterr()
+
+    for hour in range(REPLAY_LOG_LIMIT + 6):
+        _dispatch(plant, day=21 + hour // 24, hour=hour % 24)
+
+    assert REPLAY_LOG_LIMIT == 24
     lines = _replay_lines(capsys.readouterr().out)
     assert len(lines) == REPLAY_LOG_LIMIT
-    assert '"Q_ref_tank": 1039.0' in lines[-1]
+    assert [json.loads(line.removeprefix("[replay] "))["time"]["hour"] for line in lines] == list(range(24))
+
+
+def test_surrogate_with_no_flow_and_nothing_delivered_keeps_the_inlet_temperature(monkeypatch):
+    """With no design flow and no inlet flow, a call that delivers nothing returns the inlet temperature
+    (no 0/0 from the outlet-temperature step)."""
+    from tmhp.integrations import energyplus_plugin
+
+    monkeypatch.setattr(energyplus_plugin, "LOOP_DESIGN_VDOT", 0.0)
+    off = {**_STUB_CYCLE, "Q_ref_tank [W]": 0.0, "converged": False, "failure_reason": "compressor_min_speed"}
+
+    plant, ex = _run_surrogate(monkeypatch, off, t_in=41.5, mdot=0.0)
+
+    assert ex.actuators[5] == 41.5
+    assert ex.globals[9] == 0.0
+
+
+@pytest.mark.parametrize(
+    ("result", "expected"),
+    [
+        (_STUB_CYCLE, (6000.0, 1500.0)),
+        ({**_STUB_CYCLE, "failure_reason": "t_cond_below_t_in"}, (0.0, 0.0)),
+        ({**_STUB_CYCLE, "E_tot [W]": 0.0, "E_cmp [W]": 0.0}, (0.0, 0.0)),
+        ({**_STUB_CYCLE, "Q_ref_tank [W]": 0.0, "converged": False, "failure_reason": "compressor_min_speed"}, (0, 0)),
+    ],
+    ids=["running", "guard-trip", "no-power", "off-row"],
+)
+def test_metered_heat_and_power_is_what_the_plugin_actuates(monkeypatch, result, expected):
+    """The loop heat and metered power of one call: the delivered share, or nothing on a guard trip or an
+    unusable result. The plugin actuates and meters exactly this, so a replay of it checks the plugin."""
+    from tmhp.integrations.energyplus_plugin import metered_heat_and_power
+
+    assert metered_heat_and_power(result, q_request=6000.0, t_in=50.0, m_dot=1.25, cp=CP_WATER) == expected
+
+    plant, ex = _run_surrogate(monkeypatch, result, load=6000.0, mdot=1.25)
+    assert ex.globals[9] == expected[1]
+    assert ex.actuators[5] == pytest.approx(50.0 + expected[0] / (1.25 * CP_WATER), rel=1e-15)
 
 
 @pytest.mark.parametrize(

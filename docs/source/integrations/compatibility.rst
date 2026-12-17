@@ -130,12 +130,21 @@ Host and path matrix
        on to the stop time (see Running Simulink).
    * - EnergyPlus Python Plugin
      - ``PlantComponent:UserDefined`` (:doc:`energyplus-python`)
-     - L1, L2
+     - L0, L1, L2, L4
      - Verified with EnergyPlus 24.2.0, 25.2.0 and 26.2.0 (design-day
-       smoke run): L1 passes, and the three releases give the same
-       design-day energy and peak power. L2 passes: native TMHP repeats
-       the first 40 solves the embedded interpreter ran (``[replay]`` lines
-       of the plugin log) within the comparator's tolerance.
+       smoke run): L0 and L1 pass. L2 passes: native TMHP repeats the
+       solve the embedded interpreter used for the first call of each
+       simulated hour (``[replay]`` lines of the plugin log) within the
+       comparator's tolerance, and at least one
+       of them is a converged, running cycle. L4 passes: the heat and
+       electricity the plugin handed the loop follow natively from the
+       inputs the plugin used (the capped load request, inlet
+       temperature, flow and specific heat), every hour the plant ran
+       has a sample, and over the day the heat across the TMHP component
+       and the pump equals the heat the load takes out within 1 % (0.06 %
+       measured). The design-day energy
+       and peak power are printed, not compared with fixed values; the
+       peak must lie between 0 and the model's nameplate electric input.
    * - EnergyPlus FMU import
      - FMU import (``ExternalInterface``)
      - L0
@@ -156,17 +165,22 @@ Host and path matrix
 
 The FMU adapter tests behind the FMPy row run in ``tests.yml`` on every
 pull request, and the EnergyPlus plugin row in ``energyplus.yml`` (one job
-per EnergyPlus release). The fmusim, OpenModelica, Buildings and Simulink
-rows run in the ``Host compatibility`` workflow (``compat.yml``): on
+per EnergyPlus release, each leaving a receipt). The fmusim, OpenModelica,
+Buildings and Simulink rows run in the ``Host compatibility`` workflow
+(``compat.yml``): on
 pull requests and ``main`` pushes that touch
 ``src/tmhp/integrations/``, ``tests/compat/``, the FMU build helper, the
 workflow, ``pyproject.toml`` or ``uv.lock``, and every Monday so a new host
 image or package release shows up. That workflow is informational, not a
 required check. A failing job is a finding about a host, and its receipts
-say which level failed or was blocked; the Simulink FMI 3.0 job fails L3
-until Simulink ends the run on a refused step, and the OMSimulator FMI 3.0
-job is blocked until OMSimulator loads FMI 3.0. The remaining rows are
-manual.
+say which level failed or was blocked. Two jobs are red by design: the
+Simulink FMI 3.0 S3 job fails L3 until Simulink ends the run on a refused
+step, and the OMSimulator FMI 3.0 job is blocked until OMSimulator loads
+FMI 3.0. So that they never hide a new failure, each FMI version of
+Simulink and the FMI 2.0 OMSimulator runs put S3 in a job of its own, apart
+from S1 and both S2 runs. The OMSimulator FMI 3.0 job keeps all four
+scenarios together, as every one of them is blocked. Any other red job is a
+regression. The remaining rows are manual.
 
 Scenarios
 =========

@@ -45,6 +45,13 @@ Output:SQLite, Simple;
 ! Keep both weather variables available to the simulation plugin.
 Output:Variable, *, Site Outdoor Air Drybulb Temperature, Hourly;
 Output:Variable, Environment, Site Outdoor Air Relative Humidity, Hourly;
+! The loop's energy balance over the design day: heat across the TMHP component, from the pump, to the load.
+Output:Variable, Supply Heating Inlet Node, System Node Temperature, Timestep;
+Output:Variable, Supply Heating Outlet Node, System Node Temperature, Timestep;
+Output:Variable, Supply Heating Outlet Node, System Node Mass Flow Rate, Timestep;
+Output:Variable, Supply Heating Outlet Node, System Node Specific Heat, Timestep;
+Output:Variable, Pump, Pump Fluid Heat Gain Rate, Timestep;
+Output:Variable, Load Profile 1, Plant Load Profile Heat Transfer Rate, Timestep;
 PythonPlugin:Instance, TMHP Init, Yes, tmhp.integrations.energyplus_plugin, TmhpPlantInit;
 PythonPlugin:Instance, TMHP Sim, Yes, tmhp.integrations.energyplus_plugin, TmhpPlantSurrogate;
 PythonPlugin:SearchPaths, TMHP paths, No, No, No, @SITE_PACKAGES@;

@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP’s current EnergyPlus adapter exposes AirSourceHeatPumpBoiler as a PlantComponent:UserDefined surrogate. EnergyPlus still owns the plant loop, timestep, load dispatch, and storage-tank objects;..." />
 
-    <meta property="article:modified_time" content="2026-12-16T05:22:52+00:00" />
+    <meta property="article:modified_time" content="2026-12-17T13:23:07+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -477,7 +477,14 @@ exit of the host program for a run started through the EnergyPlus
 Python API. The line names its run with a random id
 (<code class="docutils literal notranslate"><span class="pre">run</span> <span class="pre">&lt;12</span> <span class="pre">hex</span> <span class="pre">digits&gt;</span> <span class="pre">(pid</span> <span class="pre">&lt;process&gt;</span> <span class="pre">#&lt;n&gt;)</span></code>), so several runs in one
 process or appended to one log file can be told apart. A zone timestep in which any call fell back to the default
-counts as <code class="docutils literal notranslate"><span class="pre">default</span></code>.</p></td>
+counts as <code class="docutils literal notranslate"><span class="pre">default</span></code>. The first 40 solves the model actually runs
+(not answered from the plugin’s cache) are also written as
+<code class="docutils literal notranslate"><span class="pre">[replay]</span></code> lines: a JSON object with the <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>
+arguments and the results the plugin uses (<code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code>,
+<code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">converged</span></code>,
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>), each float at full precision. The CI’s smoke run
+requires all 40, repeats them in native TMHP and requires the same
+answers (<code class="docutils literal notranslate"><span class="pre">tests/energyplus/replay.py</span></code>).</p></td>
 </tr>
 </tbody>
 </table>
@@ -537,7 +544,7 @@ prevents EnergyPlus tank state and FMU tank state from being mixed.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 16, 2026
+  Last updated Dec 17, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

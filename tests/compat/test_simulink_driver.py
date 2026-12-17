@@ -270,10 +270,19 @@ def test_judge_blocks_when_the_log_is_empty(tmp_path, monkeypatch, log):
     assert receipt["levels"]["L0"] == "blocked"
 
 
-def test_judge_fails_a_run_that_matlab_died_in(tmp_path, monkeypatch):
-    """A log but no status: run_scenario started and MATLAB died before writing the status, which fails."""
+@pytest.mark.parametrize(
+    ("trace", "content"),
+    [
+        ("log", "Simulink is loading the FMU\n"),
+        ("started", "25.2.0\n"),  # a crash while loading the FMU, before the diary was flushed
+        ("csv", "time,T_a_room\n0.0,20.0\n"),
+        ("status.json", "{"),  # cut short
+    ],
+)
+def test_judge_fails_a_run_that_matlab_died_in(tmp_path, monkeypatch, trace, content):
+    """Any trace of run_scenario without a status it finished writing is a run MATLAB died in, which fails."""
     code, out, _, _ = _prepared(tmp_path, monkeypatch, scenarios=("S2-3600",))
-    (out / "simulink-fmi2-S2-3600.log").write_text("Simulink is loading the FMU\n")
+    (out / f"simulink-fmi2-S2-3600.{trace}").write_text(content)
     code, receipt = _judge(out)
     assert code == 1
     assert [receipt["levels"][level] for level in ("L0", "L1", "L2")] == ["fail", "fail", "fail"]

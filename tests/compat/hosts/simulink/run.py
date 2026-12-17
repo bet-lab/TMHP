@@ -17,9 +17,10 @@ one MATLAB step per scenario
 ``python -m tests.compat.hosts.simulink.run judge --fmi fmi2|fmi3 --scenario ID --out DIR``
     turns them into ``DIR/receipt-simulink-<fmi>-<ID>.json``.
 
-A scenario MATLAB never reached (no command-window log and no status: MATLAB did not start, for a licence or
-setup failure) gets a receipt with L0–L3 ``blocked`` and the reason, and ``judge`` exits 1; one with a log but no
-status is a run MATLAB died in, judged ``fail``.
+``run_scenario`` first writes and closes ``simulink-<fmi>-<ID>.started``. A scenario that left no trace (no
+``.started``, status or result, and an empty or missing log: MATLAB did not start, for a licence or setup failure)
+gets a receipt with L0–L3 ``blocked`` and the reason, and ``judge`` exits 1; any trace makes it a run MATLAB
+died in, judged ``fail``.
 
 Levels: L0 that the FMU block took the archive with every input and output port; L1 that ``sim`` completed
 without an error and the results were written whole; L2 the comparison with the same-commit reference (``python -m tests.compat
@@ -176,6 +177,7 @@ def _run_files(out: Path, fmi: str, scenario_id: str) -> dict[str, Path]:
         "result": out / f"{name}.csv",
         "status": out / f"{name}.status.json",
         "log": out / f"{name}.log",
+        "started": out / f"{name}.started",
         "judged": out / f"{name}.until-refusal.csv",
         "receipt": out / f"receipt-{name}.json",
         "statement": out / f"{name}.m",
@@ -339,12 +341,15 @@ def judge(fmi: str, scenario_id: str, out: Path) -> int:
         log = files["log"].read_text(encoding="utf-8", errors="replace")
     except OSError:
         log = ""
-    if status is None and not log.strip():  # run_scenario opens the log first and writes the status last
+    # run_scenario writes and closes <stem>.started before anything else; with no trace of the run at all,
+    # MATLAB never reached it, and a run that crashed (in loading the FMU, say) still fails
+    traces = [files[name] for name in ("started", "status", "result")]
+    if not any(path.exists() for path in traces) and not log.strip():
         reason = (
-            f"MATLAB did not run {scenario_id}: it wrote nothing to {files['log'].name} and no {files['status'].name}, "
-            "the command-window log run_scenario opens first and the status it writes last. MATLAB did not start "
-            "or did not reach run_scenario (a licence, installation or setup failure); the job log of this "
-            "scenario's MATLAB step says why."
+            f"MATLAB did not run {scenario_id}: run_scenario left none of {', '.join(path.name for path in traces)}, "
+            f"and {files['log'].name} is missing or empty. run_scenario writes {files['started'].name} before it "
+            "does anything else, so MATLAB did not start or did not reach it (a licence, installation or setup "
+            "failure); the job log of this scenario's MATLAB step says why."
         )
         write_blocked_receipt(
             files["receipt"],

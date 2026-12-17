@@ -4,12 +4,17 @@ function run_scenario(inBin, fmuPath, outCsv, statusJson, step, stop, params, in
 %   the FMU block in co-simulation mode on the scenario's grid, and a root outport for every input the
 %   block receives and every output it gives. The results go to outCsv (time, inputs, outputs, in that
 %   order, at full precision) and what happened to statusJson; the command window goes to <stem>.log.
+%   <stem>.started is written first, so the judge can tell a scenario MATLAB never reached.
 %   INBIN holds raw little-endian float64 rows: time, then the inputs in INNAMES order. PARAMS is a cell
 %   array of {name, value} rows; INNAMES and OUTNAMES are the FMU's ports in order. Run one scenario per
 %   MATLAB session: the FMU's embedded Python does not survive a second simulation in the same process.
 
 status = struct('release', version, 'loaded', false, 'inports', 0, 'outports', 0, 'simulated', false, 'written', false, ...
     'error_id', '', 'error_message', '', 'parameters', struct(), 'block_parameters', {{}}, 'notes', {{}});
+startedFile = regexprep(statusJson, '\.status\.json$', '.started');
+fid = fopen(startedFile, 'w');  % written and closed before anything can crash: a run MATLAB died in is not one it never reached
+fprintf(fid, '%s\n', version);
+fclose(fid);
 logFile = regexprep(statusJson, '\.status\.json$', '.log');
 if exist(logFile, 'file'), delete(logFile); end
 diary(logFile);

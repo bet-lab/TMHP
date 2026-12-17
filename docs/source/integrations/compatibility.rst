@@ -58,8 +58,9 @@ not run is never reported as ``pass``. A host that could not be installed or
 started (a download or package install that failed, a program that prints no
 version) leaves a receipt per scenario with every level it would have judged
 ``blocked``, the reason and the end of the setup log, and its job fails.
-A Simulink scenario that MATLAB never reached (it wrote no command-window
-log and no status, as when MATLAB does not start for a licence or setup
+A Simulink scenario that MATLAB never reached (no trace of the run: no
+start marker, which the run writes first, no status, no result and no
+command-window output, as when MATLAB does not start for a licence or setup
 failure) gets the same blocked receipt; one MATLAB started and died in fails.
 
 Host and path matrix

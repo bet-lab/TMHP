@@ -448,17 +448,21 @@ through pvlib, and without the preload h5py's HDF5 symbols resolve to the
 older HDF5 library MATLAB already holds.
 
 L0 passes when the block took the archive and shows one port per input and
-per output. L1 passes when ``sim`` completed and wrote results, or when the
-run ended at the refusal of S3 and L3 passed. On the refused step Simulink
+per output. L1 passes when ``sim`` completed and the script finished
+writing the results (it writes them to a side file and moves it into place,
+so a write that fails leaves none), or, in S3, when ``sim`` ended with an
+error that names the refusal and L3 passed. On the refused step Simulink
 R2026b Update 3 shows the FMU's message
 (``[status:fmi2Discard] doStep at t = 10800.0 s rejected: ...``). With FMI
 2.0 it then sets ``fmi2Terminated`` and ends the run after the current step:
 the result file ends with a row at 11700 s that repeats the outputs of
 10800 s. With FMI 3.0 it shows the same message for ``fmi3Discard`` and runs
 on to the stop time, although an importer that does not repeat the step must
-end the run (:ref:`fmu-invalid-inputs`). L3 passes when the refusal is in
-the log, the results end within the refused step, and every row after
-10800 s repeats the outputs of 10800 s. L2 compares the rows up to 10800 s,
+end the run (:ref:`fmu-invalid-inputs`). L3 passes when the results were
+written whole, the log shows the refusal of the run's FMI version at
+10800 s and no other refusal, the results end within the refused step, and
+every row after 10800 s repeats the outputs of 10800 s. L2 compares the rows
+up to 10800 s,
 so the FMI 3.0 run fails L3 only.
 
 Manual hosts

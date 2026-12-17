@@ -8,7 +8,7 @@ function run_scenario(inBin, fmuPath, outCsv, statusJson, step, stop, params, in
 %   array of {name, value} rows; INNAMES and OUTNAMES are the FMU's ports in order. Run one scenario per
 %   MATLAB session: the FMU's embedded Python does not survive a second simulation in the same process.
 
-status = struct('release', version, 'loaded', false, 'inports', 0, 'outports', 0, 'simulated', false, ...
+status = struct('release', version, 'loaded', false, 'inports', 0, 'outports', 0, 'simulated', false, 'written', false, ...
     'error_id', '', 'error_message', '', 'parameters', struct(), 'block_parameters', {{}}, 'notes', {{}});
 logFile = regexprep(statusJson, '\.status\.json$', '.log');
 if exist(logFile, 'file'), delete(logFile); end
@@ -66,7 +66,7 @@ try
         catch
         end
     end
-    writeResults(out.get('yout'), [inNames(:)', outNames(:)'], outCsv);
+    status.written = writeResults(out.get('yout'), [inNames(:)', outNames(:)'], outCsv);
 catch e
     status.error_id = e.identifier;
     status.error_message = getReport(e, 'extended', 'hyperlinks', 'off');
@@ -106,8 +106,10 @@ for i = 1:size(params, 1)
 end
 end
 
-function writeResults(yout, names, outCsv)
+function done = writeResults(yout, names, outCsv)
 % Root outports in port order: the inputs first, then the outputs. Text at full precision; strings quoted.
+% The rows go to a side file that is moved into place when complete: a write that fails leaves no result file.
+done = false;
 if isempty(yout) || yout.numElements == 0
     return;
 end
@@ -120,7 +122,8 @@ for i = 1:yout.numElements
     end
     columns{i} = squeeze(values.Data);
 end
-fid = fopen(outCsv, 'w');
+part = [outCsv '.part'];
+fid = fopen(part, 'w');
 fprintf(fid, '%s\n', strjoin(['time', names], ','));
 for k = 1:numel(t)
     cells = cell(1, numel(columns) + 1);
@@ -131,6 +134,8 @@ for k = 1:numel(t)
     fprintf(fid, '%s\n', strjoin(cells, ','));
 end
 fclose(fid);
+movefile(part, outCsv, 'f');
+done = true;
 end
 
 function text = cellText(column, k)

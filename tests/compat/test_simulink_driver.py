@@ -192,6 +192,7 @@ def _status(**fields):
         "inports": len(INPUTS),
         "outports": len(OUTPUTS_REAL) + len(OUTPUTS_EXACT),
         "simulated": True,
+        "written": True,
         "error_id": "",
         "error_message": "",
     }
@@ -351,3 +352,47 @@ def test_l3_passes_a_run_that_sim_ended_with_an_error_at_the_refusal(tmp_path, m
     code, receipt = _judge_s3(tmp_path, monkeypatch, table=table, log=_discard_log("fmi2"), status=status)
     assert [receipt["levels"][level] for level in ("L1", "L2", "L3")] == ["pass", "pass", "pass"]
     assert code == 0
+
+
+def test_l1_fails_an_s3_run_that_sim_ended_with_an_error_other_than_the_refusal(tmp_path, monkeypatch):
+    """An error that does not name the refusal is a failure of the run, even when the rows look honoured."""
+    status = _status(simulated=False, error_id="Simulink:Engine:SolverError", error_message="Solver error at 12600")
+    code, receipt = _judge_s3(tmp_path, monkeypatch, log=_discard_log("fmi2"), status=status)
+    assert receipt["levels"]["L1"] == "fail"
+    assert code == 1
+
+
+@pytest.mark.parametrize(
+    ("scenario", "fmi"),
+    [("S2-3600", "fmi2"), ("S3", "fmi3")],
+    ids=["S2-3600", "S3-fmi3-cut-at-refusal"],
+)
+def test_judge_fails_a_run_whose_results_matlab_did_not_finish_writing(tmp_path, monkeypatch, scenario, fmi):
+    """A result file cut short by a failed write is not a run: it can end where an honoured refusal would."""
+    _, out, _, _ = _prepared(tmp_path, monkeypatch, scenarios=(scenario,))
+    _host_table(scenario, fmi).to_csv(out / f"simulink-{fmi}-{scenario}.csv", index=False)
+    status = _status(written=False, error_id="MATLAB:badfid", error_message="writeResults failed")
+    (out / f"simulink-{fmi}-{scenario}.status.json").write_text(json.dumps(status))
+    (out / f"simulink-{fmi}-{scenario}.log").write_text(_discard_log(fmi))
+    code, receipt = _judge(out, scenario, fmi)
+    assert receipt["levels"]["L1"] == "fail"
+    if scenario == "S3":
+        assert receipt["levels"]["L3"] == "fail"
+    assert code == 1
+
+
+@pytest.mark.parametrize(
+    "log",
+    [
+        _discard_log("fmi3"),
+        _discard_log("fmi2") + _discard_log("fmi2", at="12600.0"),
+        _discard_log("fmi2") + _discard_log("fmi3"),
+        _discard_log("fmi2") + _discard_log("fmi2", at="nan"),
+    ],
+    ids=["other-fmi-version", "a-later-refusal", "both-versions", "a-refusal-at-no-time"],
+)
+def test_l3_fails_when_the_log_shows_another_refusal(tmp_path, monkeypatch, log):
+    """Every refusal in the log must be this FMI version's, at the refusal time: any other is another step."""
+    code, receipt = _judge_s3(tmp_path, monkeypatch, log=log)
+    assert receipt["levels"]["L3"] == "fail"
+    assert code == 1

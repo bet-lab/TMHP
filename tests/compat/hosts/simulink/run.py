@@ -18,7 +18,7 @@ one MATLAB step per scenario
     turns them into ``DIR/receipt-simulink-<fmi>-<ID>.json``.
 
 Levels: L0 that the FMU block took the archive with every input and output port; L1 that ``sim`` completed
-and the results were written; L2 the comparison with the same-commit reference (``python -m tests.compat
+(or, in S3, ended on the refusal) and the results were written whole; L2 the comparison with the same-commit reference (``python -m tests.compat
 check``); L3, for the scenario that must be refused (S3), that Simulink showed the FMU's refusal, ended the run
 within the refused step and kept the outputs there (see :func:`l3_status`).
 
@@ -55,7 +55,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 #: Prefix of the variables ``prepare`` writes for the MATLAB step.
 ENV_PREFIX = "TMHP_SIMULINK_"
 #: The FMU's refusal as Simulink displays it (FMU debug logging redirected to the MATLAB command window).
-_REFUSAL = re.compile(r"status:fmi[23]Discard\] doStep at t = (?P<time>\S+) s rejected")
+_REFUSAL = re.compile(r"status:(?P<fmi>fmi[23])Discard\] doStep at t = (?P<time>\S+) s rejected")
 
 
 def matlab_string(text: str) -> str:
@@ -237,31 +237,50 @@ def read_result(path: Path) -> pd.DataFrame | None:
     return None if table.empty else table
 
 
-def refusal_logged(log: str, at: float) -> bool:
-    """Whether the MATLAB log shows the FMU refusing the step that starts at ``at`` seconds."""
+def written(status: Mapping[str, Any] | None) -> bool:
+    """Whether ``run_scenario`` finished writing the result file: one cut short by an error is not a run."""
+    return status is not None and status.get("written") is True
+
+
+def refusal_logged(log: str, at: float, fmi: str) -> bool:
+    """Whether the MATLAB log shows the FMU refusing the step that starts at ``at`` seconds, and no other.
+
+    Every refusal in the log must be this FMI version's at ``at``: a refusal at another time means Simulink
+    stepped again, and one of the other version or at no readable time contradicts the run.
+    """
+    found = False
     for match in _REFUSAL.finditer(log):
         try:
             time = float(match["time"])
         except ValueError:
-            continue
-        if math.isfinite(time) and abs(time - at) <= TIME_TOL:
-            return True
-    return False
+            return False
+        if match["fmi"] != fmi or not math.isfinite(time) or abs(time - at) > TIME_TOL:
+            return False
+        found = True
+    return found
 
 
-def l3_status(scenario: Scenario, status: Mapping[str, Any] | None, table: pd.DataFrame | None, log: str = "") -> str:
+def ended_on_refusal(status: Mapping[str, Any] | None, fmi: str) -> bool:
+    """Whether ``sim`` ended with an error that names the FMU's refusal (``fmi2Discard``, ``fmi3Discard``)."""
+    return status is not None and f"{fmi}Discard" in str(status.get("error_message") or "")
+
+
+def l3_status(
+    scenario: Scenario, status: Mapping[str, Any] | None, table: pd.DataFrame | None, log: str, fmi: str
+) -> str:
     """``n/a`` without a refusal in the scenario; else whether Simulink honoured it.
 
     Simulink R2026b shows the FMU's refusal in the log. With FMI 2.0 it then sets ``fmi2Terminated`` and ends
     the run after the current step without an error, writing one more row at the end of the refused step;
-    with FMI 3.0 it runs on to the stop time. Pass needs a status file, the refusal in the log at the
-    refusal time, results that end within the refused step, and every row after the refusal repeating the
-    outputs of the last row at it: the refused step left the outputs as they were.
+    with FMI 3.0 it runs on to the stop time. Pass needs results written whole, this version's refusal in
+    the log at the refusal time and no other (:func:`refusal_logged`), results that end within the refused
+    step, and every row after the refusal repeating the outputs of the last row at it: the refused step left
+    the outputs as they were.
     """
     if scenario.reject_at_s is None:
         return "n/a"
     reject = scenario.reject_at_s
-    if status is None or table is None or not refusal_logged(log, reject):
+    if not written(status) or table is None or not refusal_logged(log, reject, fmi):
         return "fail"
     times = table["time"].astype(float)
     if not reject - TIME_TOL <= float(times.max()) <= reject + scenario.step_s + TIME_TOL:
@@ -289,9 +308,10 @@ def judge(fmi: str, scenario_id: str, out: Path) -> int:
         log = files["log"].read_text(encoding="utf-8", errors="replace")
     except OSError:
         log = ""
-    l3 = l3_status(scenario, status, table, log)
+    l3 = l3_status(scenario, status, table, log, fmi)
     completed = status is not None and status.get("simulated") is True
-    l1 = "pass" if table is not None and (completed or l3 == "pass") else "fail"
+    refused = l3 == "pass" and ended_on_refusal(status, fmi)
+    l1 = "pass" if table is not None and written(status) and (completed or refused) else "fail"
     version = str((status or {}).get("release") or "unknown")
     print(f"Simulink {version} {fmi} {scenario_id}: L0={l0} L1={l1} L3={l3}")
     if status is not None and status.get("error_message"):

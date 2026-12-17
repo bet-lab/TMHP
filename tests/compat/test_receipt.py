@@ -147,3 +147,33 @@ def test_receipt_refuses_notes_that_are_not_text():
     assert validate_receipt(receipt)
     receipt["notes"] = [1]
     assert validate_receipt(receipt)
+
+
+def test_receipt_records_the_pull_request_head(tmp_path, monkeypatch):
+    """In a ``pull_request`` run the checked-out commit is GitHub's merge commit; the PR head is kept beside it."""
+    import json
+
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"pull_request": {"head": {"sha": "a" * 40}}}))
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event))
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+    assert _receipt()["tmhp"]["pull_request_head"] == "a" * 40
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "push")
+    assert _receipt()["tmhp"]["pull_request_head"] is None
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+    event.write_text("not json")
+    assert _receipt()["tmhp"]["pull_request_head"] is None
+    monkeypatch.delenv("GITHUB_EVENT_PATH")
+    assert _receipt()["tmhp"]["pull_request_head"] is None
+
+
+def test_summary_lists_why_a_run_was_blocked():
+    """A blocked receipt's reason is listed under the table, first line only, so the job summary says why."""
+    blocked = _receipt(
+        host={"name": "fmusim", "version": "unknown"},
+        levels={"L0": "blocked", "L1": "blocked", "L2": "blocked", "L3": "blocked"},
+        verdict=None,
+        blocked_reason="fmusim did not start\nsetup log: curl: (22) 404",
+    )
+    _, _, notes = summary_markdown([_receipt(), blocked]).partition("\n\n")
+    assert notes.strip().splitlines() == ["- fmusim unknown fmi2-cs S1: blocked: fmusim did not start"]

@@ -277,3 +277,43 @@ def test_cli_check_writes_each_note_into_the_receipt(tmp_path):
     receipt = json.loads(receipt_path.read_text())
     assert receipt["notes"] == ["first", "second"]
     assert receipt["levels"]["L2"] == "pass"
+
+
+def test_cli_check_reads_a_table_written_with_comma_space_separators(tmp_path):
+    """A manual host that writes ``", "`` between cells passes: no cell is judged by its leading space."""
+    reference = tmp_path / "reference.csv"
+    assert _cli("reference", "--scenario", "S2-3600", "--fmi", "fmi2", "--out", str(reference)).returncode == 0
+    host = tmp_path / "host.csv"
+    host.write_text(reference.read_text().replace(",", ", "))
+    receipt_path = tmp_path / "receipt.json"
+    checked = _check(host, receipt_path)
+    assert checked.returncode == 0, checked.stdout + checked.stderr
+    assert json.loads(receipt_path.read_text())["levels"]["L2"] == "pass"
+
+
+def test_cli_check_allows_extra_times_only_when_asked(tmp_path):
+    """The row a host writes at the end of S3's refused step (11700 s) fails unless ``--allow-extra-times``.
+
+    The receipt says when extra rows were allowed, so a pass on those terms reads as such.
+    """
+    reference = tmp_path / "reference.csv"
+    assert _cli("reference", "--scenario", "S3", "--fmi", "fmi2", "--out", str(reference)).returncode == 0
+    table = pd.read_csv(reference, float_precision="round_trip", keep_default_na=False)
+    host = tmp_path / "host.csv"
+    pd.concat([table, table.iloc[[-1]].assign(time=11700.0)]).to_csv(
+        host, index=False, float_format=lambda v: repr(float(v))
+    )
+    receipt_path = tmp_path / "receipt.json"
+    args = list(_check_args(host, receipt_path))
+    args[args.index("--scenario") + 1] = "S3"
+    strict = _cli(*args)
+    assert strict.returncode == 1, strict.stdout + strict.stderr
+    receipt = json.loads(receipt_path.read_text())
+    assert [f["kind"] for f in receipt["verdict"]["failures"]] == ["extra_times"]
+    assert receipt["verdict"]["extra_times_allowed"] is False
+    allowed = _cli(*args, "--allow-extra-times")
+    assert allowed.returncode == 0, allowed.stdout + allowed.stderr
+    receipt = json.loads(receipt_path.read_text())
+    assert receipt["levels"]["L2"] == "pass"
+    assert receipt["verdict"]["extra_times_allowed"] is True
+    assert validate_receipt(receipt) == []

@@ -27,6 +27,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # The omsimulator build in the image's OpenModelica 1.26.3 apt repository (OMSimulator 2.1.3). Pinned so a
+  # repository change shows up as a failed install, which the receipts record as blocked, not as another host.
+  OMSIMULATOR_APT: "1.26.3-1"
+
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('compat-pr-{0}', github.event.pull_request.number) || format('compat-run-{0}', github.run_id) }}
   cancel-in-progress: true
@@ -54,28 +59,35 @@ jobs:
       - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
 
       - name: Install the locked environment with the FMU builders
+        id: sync
         run: uv sync --locked --no-dev --extra integrations
 
       - name: Fetch and verify fmusim
+        # The log feeds the blocked receipts the next step writes when fmusim is missing.
         run: |
-          case "$RUNNER_OS" in
-            Linux) asset=fmusim-x86_64-linux.zip; sha=8754bfb0ba590487740617501f836c68b5c05d2cf63ff64d30de10155c53bff3; exe=fmusim ;;
-            Windows) asset=fmusim-x86_64-windows.zip; sha=a00850af244972102b7c2325171d343501b19849d6ddfab424737a727bf8c557; exe=fmusim.exe ;;
-          esac
           mkdir -p .fmusim
-          curl --fail --location --silent --show-error --retry 2 --output .fmusim/fmusim.zip \
-            "https://github.com/modelica/fmusim/releases/download/$FMUSIM_RELEASE/$asset"
-          echo "$sha  .fmusim/fmusim.zip" | sha256sum --check
-          uv run --no-sync python -m zipfile -e .fmusim/fmusim.zip .fmusim
-          chmod +x ".fmusim/$exe"
-          echo "FMUSIM=.fmusim/$exe" >> "$GITHUB_ENV"
+          {
+            case "$RUNNER_OS" in
+              Linux) asset=fmusim-x86_64-linux.zip; sha=8754bfb0ba590487740617501f836c68b5c05d2cf63ff64d30de10155c53bff3; exe=fmusim ;;
+              Windows) asset=fmusim-x86_64-windows.zip; sha=a00850af244972102b7c2325171d343501b19849d6ddfab424737a727bf8c557; exe=fmusim.exe ;;
+            esac
+            curl --fail --location --silent --show-error --retry 2 --output .fmusim/fmusim.zip \
+              "https://github.com/modelica/fmusim/releases/download/$FMUSIM_RELEASE/$asset"
+            echo "$sha  .fmusim/fmusim.zip" | sha256sum --check
+            uv run --no-sync python -m zipfile -e .fmusim/fmusim.zip .fmusim
+            chmod +x ".fmusim/$exe"
+          } 2>&1 | tee .fmusim/fetch.log
 
       - name: Run the scenarios
+        # Runs when fetching fmusim failed too, so every scenario leaves a receipt (blocked, spec §6).
+        if: ${{ !cancelled() && steps.sync.outcome == 'success' }}
         run: |
+          fmusim=.fmusim/fmusim
+          if [[ "$RUNNER_OS" == Windows ]]; then fmusim=.fmusim/fmusim.exe; fi
           status=0
           for scenario in S1 S2-60 S2-3600 S3; do
-            uv run --no-sync python -m tests.compat.hosts.fmusim.run \
-              --fmusim "$FMUSIM" --fmi "${{ matrix.fmi }}" --scenario "$scenario" --out compat-out || status=1
+            uv run --no-sync python -m tests.compat.hosts.fmusim.run --fmusim "$fmusim" --fmi "${{ matrix.fmi }}" \
+              --scenario "$scenario" --out compat-out --setup-log .fmusim/fetch.log || status=1
           done
           exit "$status"
 
@@ -113,27 +125,38 @@ jobs:
       run:
         shell: bash
     steps:
-      - name: Install git and OMSimulator from the image's OpenModelica repository
+      - name: Install git
         run: |
           apt-get update -qq
-          apt-get install -y -qq --no-install-recommends git ca-certificates omsimulator > /dev/null
-          OMSimulator --version
+          apt-get install -y -qq --no-install-recommends git ca-certificates > /dev/null
 
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
       - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
 
       - name: Install the locked environment with the FMU builders
+        id: sync
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           uv sync --locked --no-dev --extra integrations
 
+      - name: Install OMSimulator from the image's OpenModelica repository
+        # The log feeds the blocked receipts the next step writes when OMSimulator is missing.
+        run: |
+          mkdir -p compat-out
+          apt-get install -y --no-install-recommends "omsimulator=$OMSIMULATOR_APT" > compat-out/omsimulator-apt.log 2>&1 \
+            || { tail -n 40 compat-out/omsimulator-apt.log; exit 1; }
+          OMSimulator --version
+
       - name: Run the scenarios
+        # Runs when the install failed too, so every scenario leaves a receipt (blocked, spec §6).
+        if: ${{ !cancelled() && steps.sync.outcome == 'success' }}
         run: |
           status=0
           for scenario in S1 S2-60 S2-3600 S3; do
-            uv run --no-sync python -m tests.compat.hosts.openmodelica.run \
-              --omsimulator OMSimulator --fmi "${{ matrix.fmi }}" --scenario "$scenario" --out compat-out || status=1
+            uv run --no-sync python -m tests.compat.hosts.openmodelica.run --omsimulator OMSimulator \
+              --fmi "${{ matrix.fmi }}" --scenario "$scenario" --out compat-out \
+              --setup-log compat-out/omsimulator-apt.log || status=1
           done
           exit "$status"
 
@@ -274,11 +297,10 @@ jobs:
       run:
         shell: bash
     steps:
-      - name: Install git and OMSimulator from the image's OpenModelica repository
+      - name: Install git
         run: |
           apt-get update -qq
-          apt-get install -y -qq --no-install-recommends git ca-certificates omsimulator > /dev/null
-          OMSimulator --version
+          apt-get install -y -qq --no-install-recommends git ca-certificates > /dev/null
           omc --version
 
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -286,9 +308,17 @@ jobs:
       - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
 
       - name: Install the locked environment with the FMU builders
+        id: sync
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           uv sync --locked --no-dev --extra integrations
+
+      - name: Install OMSimulator from the image's OpenModelica repository
+        run: |
+          mkdir -p compat-out
+          apt-get install -y --no-install-recommends "omsimulator=$OMSIMULATOR_APT" > compat-out/omsimulator-apt.log 2>&1 \
+            || { tail -n 40 compat-out/omsimulator-apt.log; exit 1; }
+          OMSimulator --version
 
       - name: Cache the Modelica libraries omc installs
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -297,6 +327,7 @@ jobs:
           key: omlibraries-buildings-14.0.0-om-1.26.3
 
       - name: Export the weather reader as an FMU
+        if: ${{ !cancelled() && steps.sync.outcome == 'success' }}
         run: |
           mkdir -p compat-out/weather
           cp tests/compat/hosts/openmodelica/TmhpBuildingsWeather.mo compat-out/weather/
@@ -305,9 +336,12 @@ jobs:
           test -s TmhpBuildingsWeather.fmu
 
       - name: Run S1 with the Buildings weather
+        # Runs when an install or the export failed too, so the run leaves a receipt (blocked, spec §6).
+        if: ${{ !cancelled() && steps.sync.outcome == 'success' }}
         run: |
           uv run --no-sync python -m tests.compat.hosts.openmodelica.run --omsimulator OMSimulator \
-            --fmi fmi2 --scenario S1 --out compat-out --buildings compat-out/weather/TmhpBuildingsWeather.fmu
+            --fmi fmi2 --scenario S1 --out compat-out --buildings compat-out/weather/TmhpBuildingsWeather.fmu \
+            --setup-log compat-out/omsimulator-apt.log --setup-log compat-out/weather/export.log
 
       - name: Summarize the receipts
         if: always()

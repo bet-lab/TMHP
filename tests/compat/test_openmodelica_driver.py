@@ -421,7 +421,9 @@ def test_driver_fails_when_omsimulator_refuses_the_archive(tmp_path, monkeypatch
 def _buildings_main(out: Path) -> int:
     from .hosts.openmodelica import run
 
-    weather = str(out / "TmhpBuildingsWeather.fmu")
+    weather = out / "TmhpBuildingsWeather.fmu"
+    weather.parent.mkdir(parents=True, exist_ok=True)
+    weather.write_bytes(b"not an archive")
     return run.main(
         [
             "--omsimulator",
@@ -433,7 +435,7 @@ def _buildings_main(out: Path) -> int:
             "--out",
             str(out),
             "--buildings",
-            weather,
+            str(weather),
         ]
     )
 
@@ -514,3 +516,77 @@ def test_energy_is_read_at_the_stop_time():
     table = pd.DataFrame({"time": [0.0, 900.0, s1.stop_s, s1.stop_s], "E_el": [0.0, 5.0, 7.0, 8.0]})
     assert energy_at_stop(table, s1) == 8.0
     assert energy_at_stop(table.iloc[:2], s1) is None  # idle last steps would leave the same number earlier
+
+
+def _blocked(receipt: dict[str, Any], levels: tuple[str, ...]) -> str:
+    from .receipt import LEVELS, validate_receipt
+
+    assert validate_receipt(receipt) == []
+    assert receipt["levels"] == {level: "blocked" if level in levels else "n/a" for level in LEVELS}
+    reason: str = receipt["blocked_reason"]
+    return reason
+
+
+@pytest.mark.parametrize("buildings", [False, True], ids=["fmu", "buildings"])
+def test_driver_blocks_when_omsimulator_did_not_install(tmp_path, monkeypatch, buildings):
+    """An ``apt`` install that failed leaves no OMSimulator: blocked receipts quoting the install log, and exit 1."""
+    from .hosts.openmodelica import run
+
+    out = tmp_path / "out"
+    _fake_omsimulator(monkeypatch, out, console=None, returncode=0, result=None)
+
+    def no_host(command, *, cwd, env=None):
+        raise FileNotFoundError(2, "No such file or directory", command[0])
+
+    monkeypatch.setattr(run, "_run", no_host)
+    setup = tmp_path / "apt.log"
+    setup.write_text("E: Version '1.26.3-1' for 'omsimulator' was not found\n")
+    if buildings:
+        weather = out / "TmhpBuildingsWeather.fmu"
+        weather.write_bytes(b"not an archive")
+        extra = ["--buildings", str(weather)]
+        stem, levels = "omsimulator-buildings-fmi2-S2-3600", ("L0", "L1", "L2", "L4")
+    else:
+        extra, stem, levels = [], "omsimulator-fmi2-S2-3600", ("L0", "L1", "L2", "L3")
+    args = ["--omsimulator", "OMSimulator", "--fmi", "fmi2", "--scenario", "S2-3600", "--out", str(out)]
+    assert run.main([*args, *extra, "--setup-log", str(setup)]) == 1
+    reason = _blocked(_receipt(out, stem), levels)
+    assert "OMSimulator did not start" in reason
+    assert "'omsimulator' was not found" in reason
+
+
+def test_driver_blocks_when_omsimulator_prints_no_version(tmp_path, monkeypatch):
+    """An OMSimulator that answers ``--version`` with nothing is blocked, and no script runs."""
+    import subprocess
+
+    from .hosts.openmodelica import run
+
+    out = tmp_path / "out"
+    _fake_omsimulator(monkeypatch, out, console=None, returncode=0, result=None)
+
+    def silent(command, *, cwd, env=None):
+        assert "--version" in command, "nothing but the version query may run on a host that did not start"
+        return subprocess.CompletedProcess(command, 127, "", "libOMSimulator.so: cannot open shared object file")
+
+    monkeypatch.setattr(run, "_run", silent)
+    args = ["--omsimulator", "OMSimulator", "--fmi", "fmi2", "--scenario", "S3", "--out", str(out)]
+    assert run.main(args) == 1
+    reason = _blocked(_receipt(out, "omsimulator-fmi2-S3"), ("L0", "L1", "L2", "L3"))
+    assert "exit code 127" in reason
+    assert "cannot open shared object file" in reason
+
+
+def test_buildings_driver_blocks_without_the_weather_fmu(tmp_path, monkeypatch):
+    """When omc did not export the weather reader, the coupled run never ran: blocked, quoting the export log."""
+    from .hosts.openmodelica import run
+
+    out = tmp_path / "out"
+    _fake_omsimulator(monkeypatch, out, console=None, returncode=0, result=None)
+    export = tmp_path / "export.log"
+    export.write_text('Error: Failed to load package Buildings (14.0.0) using MODELICAPATH\n')
+    args = ["--omsimulator", "OMSimulator", "--fmi", "fmi2", "--scenario", "S2-3600", "--out", str(out)]
+    missing = out / "weather" / "TmhpBuildingsWeather.fmu"
+    assert run.main([*args, "--buildings", str(missing), "--setup-log", str(export)]) == 1
+    reason = _blocked(_receipt(out, "omsimulator-buildings-fmi2-S2-3600"), ("L0", "L1", "L2", "L4"))
+    assert "TmhpBuildingsWeather.fmu" in reason
+    assert "Failed to load package Buildings" in reason

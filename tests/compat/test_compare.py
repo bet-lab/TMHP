@@ -164,3 +164,18 @@ def test_read_host_csv_renames_and_requires_time(tmp_path):
     with pytest.raises(ValueError, match="time"):
         read_host_csv(path)
     assert TIME_TOL == 1e-6
+
+
+def test_strings_ignore_the_spaces_around_them(tmp_path):
+    """A CSV written with ``", "`` separators gives ``" none"``; like a header or a Boolean it reads as ``none``."""
+    reference = _table()
+    path = tmp_path / "host.csv"
+    reference.to_csv(path, index=False, sep=",", float_format=lambda v: repr(float(v)))
+    path.write_text(path.read_text().replace(",", ", "))
+    candidate = read_host_csv(path)
+    assert candidate["failure_reason"].iloc[0] == " none"
+    assert _compare(reference, candidate).passed
+    assert normalize_exact(" none ") == "none"
+    assert normalize_exact(" a, b ") == "a, b"
+    wrong = reference.assign(failure_reason=[" other"] * len(reference))
+    assert [f.kind for f in _compare(reference, wrong).failures] == ["mismatch"]

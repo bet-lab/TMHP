@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from .hosts.fmusim.run import fmusim_command, l3_status
 from .scenarios import SCENARIOS
 
@@ -177,3 +179,68 @@ def test_driver_deletes_the_earlier_receipt_first(tmp_path, monkeypatch):
     with pytest.raises(PermissionError):
         run.main(["--fmusim", str(tmp_path / "fmusim"), "--fmi", "fmi2", "--scenario", "S1", "--out", str(out)])
     assert not earlier.exists()
+
+
+def _blocked_receipt(out: Path, stem: str) -> dict:
+    import json
+
+    from .receipt import validate_receipt
+
+    receipt: dict = json.loads((out / f"receipt-{stem}.json").read_text())
+    assert validate_receipt(receipt) == []
+    assert receipt["levels"] == {"L0": "blocked", "L1": "blocked", "L2": "blocked", "L3": "blocked", "L4": "n/a"}
+    return receipt
+
+
+def test_driver_blocks_when_fmusim_is_missing(tmp_path, monkeypatch):
+    """A download that failed leaves no fmusim: the receipts say ``blocked`` with the setup log's end, and the run fails."""
+    from .hosts.fmusim import run
+
+    out = tmp_path / "out"
+    fmu = tmp_path / "TmhpAshpbSlave.fmu"
+    fmu.write_bytes(b"")
+    monkeypatch.setattr(run, "build_fmu_for", lambda fmi, dest: fmu)
+    setup = tmp_path / "fetch.log"
+    setup.write_text("curl: (22) The requested URL returned error: 404\n")
+    missing = tmp_path / "never-fetched" / "fmusim"
+    args = ["--fmusim", str(missing), "--fmi", "fmi2", "--scenario", "S1", "--out", str(out), "--setup-log", str(setup)]
+    assert run.main(args) == 1
+    receipt = _blocked_receipt(out, f"fmusim-{run.os_tag()}-fmi2-S1")
+    assert "fmusim did not start" in receipt["blocked_reason"]
+    assert "returned error: 404" in receipt["blocked_reason"]
+    assert receipt["host"]["version"] == "unknown"
+
+
+@pytest.mark.parametrize(("stdout", "returncode"), [("", 0), ("\n  \n", 0), ("fmusim 0.18.0\n", 1)])
+def test_driver_blocks_when_fmusim_prints_no_version(tmp_path, monkeypatch, stdout, returncode):
+    """``fmusim --version`` that prints nothing or fails is a host that did not run, not an ``IndexError``."""
+    import subprocess
+
+    from .hosts.fmusim import run
+
+    out = tmp_path / "out"
+    fmu = tmp_path / "TmhpAshpbSlave.fmu"
+    fmu.write_bytes(b"")
+
+    def fake_run(command, env=None):
+        assert command[1] == "--version", "nothing but the version query may run on a host that did not start"
+        return subprocess.CompletedProcess(command, returncode, stdout, "error while loading shared libraries")
+
+    monkeypatch.setattr(run, "build_fmu_for", lambda fmi, dest: fmu)
+    monkeypatch.setattr(run, "_run", fake_run)
+    args = ["--fmusim", str(tmp_path / "fmusim"), "--fmi", "fmi3", "--scenario", "S3", "--out", str(out)]
+    assert run.main(args) == 1
+    receipt = _blocked_receipt(out, f"fmusim-{run.os_tag()}-fmi3-S3")
+    assert f"exit code {returncode}" in receipt["blocked_reason"]
+    assert "error while loading shared libraries" in receipt["blocked_reason"]
+
+
+def test_fmusim_version_is_the_last_word_of_a_clean_answer():
+    """The version is the last word ``fmusim --version`` prints, and only when it exits 0."""
+    import subprocess
+
+    from .hosts.fmusim.run import fmusim_version
+
+    assert fmusim_version(subprocess.CompletedProcess([], 0, "fmusim 0.18.0\n", "")) == "0.18.0"
+    assert fmusim_version(subprocess.CompletedProcess([], 0, "", "")) is None
+    assert fmusim_version(subprocess.CompletedProcess([], 2, "fmusim 0.18.0\n", "")) is None

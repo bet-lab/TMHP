@@ -52,6 +52,12 @@ def _parser() -> argparse.ArgumentParser:
         check.add_argument(f"--level-{level}", choices=STATUSES, help=f"status of {level.upper()} from the driver")
     check.add_argument("--blocked-reason")
     check.add_argument(
+        "--allow-extra-times",
+        action="store_true",
+        help="let rows at times the reference does not have through (a host's row at the end of S3's refused "
+        "step); the receipt records that they were allowed",
+    )
+    check.add_argument(
         "--unrecorded",
         action="append",
         default=[],
@@ -138,6 +144,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             candidate,
             real_columns=[c for c in OUTPUTS_REAL if c not in args.unrecorded],
             exact_columns=[c for c in OUTPUTS_EXACT if c not in args.unrecorded],
+            allow_extra_times=args.allow_extra_times,
         )
     levels = {"L2": "pass" if verdict.passed else "fail"}
     for level in ("l0", "l1", "l3", "l4"):
@@ -156,6 +163,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         blocked_reason=args.blocked_reason,
         unrecorded_outputs=args.unrecorded,
         notes=args.note,
+        extra_times_allowed=args.allow_extra_times,
     )
     args.receipt.parent.mkdir(parents=True, exist_ok=True)
     args.receipt.write_text(json.dumps(receipt, indent=2, allow_nan=False) + "\n")  # standard JSON only

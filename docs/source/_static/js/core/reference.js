@@ -69,14 +69,22 @@
     for (const unit of [...new Set(entries.map(entry => entry.unit))].sort()) {
       units.add(new Option(unit, unit));
     }
-    const params = new URLSearchParams(location.search);
-    for (const field of [query, family, units]) {
-      field.value = params.get(field.name) || "";
-      if (field.selectedIndex === -1) field.selectedIndex = 0;
+    const fields = [query, family, units];
+    let displayed = [];
+
+    /** Restore the URL filters without closing details or scrolling the list on anchor jumps. */
+    function restore() {
+      const params = new URLSearchParams(location.search);
+      for (const field of fields) {
+        field.value = params.get(field.name) || "";
+        if (field.selectedIndex === -1) field.selectedIndex = 0;
+      }
+      if (fields.some((field, i) => field.value !== displayed[i])) filter();
     }
 
     /** Reuse details so the source table and search results share their links and terminology. */
     function filter() {
+      displayed = fields.map(field => field.value);
       const needle = query.value.trim().toLowerCase();
       const searching = needle || family.value || units.value;
       const matches = entries.filter(({ name, models, unit }) =>
@@ -102,7 +110,7 @@
     function update() {
       filter();
       const url = new URL(location.href);
-      for (const field of [query, family, units]) {
+      for (const field of fields) {
         if (field.value) url.searchParams.set(field.name, field.value);
         else url.searchParams.delete(field.name);
       }
@@ -114,9 +122,16 @@
       event.preventDefault();
       list.querySelector("summary")?.focus();
     });
-    // The native reset finishes after the event and its microtasks.
-    form.addEventListener("reset", () => setTimeout(update, 0));
-    filter();
+    let pending;
+
+    /** Wait for native form changes, letting a quick reset supersede a pending anchor jump. */
+    function defer(action) {
+      clearTimeout(pending);
+      pending = setTimeout(action, 0);
+    }
+    form.addEventListener("reset", () => defer(update));
+    window.addEventListener("popstate", () => defer(restore));
+    restore();
     form.hidden = false;
   }
 

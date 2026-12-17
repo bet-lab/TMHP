@@ -406,16 +406,28 @@ def cycle(page: Page, root: Path) -> None:
 
 
 def explore(page: Page) -> None:
-    """Check result key reset and retained time across profiles."""
+    """Check key search history across a table jump and reset, and retained time across profiles."""
     from playwright.sync_api import expect
 
     keys = BASE + "concepts/result-keys.html?via=docs"
-    page.goto(keys + "&key=cop_sys&model=ASHP&unit=-")
+    search_url = keys + "&key=cop_sys&model=ASHP&unit=-"
+    page.goto(search_url)
     results = page.locator(".key-matches details")
     expect(results).to_have_count(1)
+    results.get_by_role("link", name="View in table").click()
     page.locator('.key-lookup button[type="reset"]').press("Enter")
     expect(results).to_have_count(0)
     expect(page).to_have_url(keys)
+    page.go_back()
+    expect(page).to_have_url(search_url)
+    expect(page.locator("#key-name")).to_have_value("cop_sys")
+    expect(page.locator("#key-family")).to_have_value("ASHP")
+    expect(page.locator("#key-unit")).to_have_value("-")
+    expect(results.locator("summary")).to_have_text("cop_sys [-]")
+    page.go_forward()
+    expect(page).to_have_url(keys)
+    expect(page.locator("#key-name")).to_have_value("")
+    expect(results).to_have_count(0)
 
     page.goto(BASE + "tutorials/realistic-dynamic-simulation.html")
     page.locator("#day-minute").press("Home")

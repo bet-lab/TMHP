@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP’s FMUs and its EnergyPlus plugin run inside other programs: an FMI importer, a Modelica tool, Simulink, EnergyPlus. Whether they work there is a property of the host as much as of TMHP. The FM..." />
 
-    <meta property="article:modified_time" content="2026-12-17T15:19:12+00:00" />
+    <meta property="article:modified_time" content="2026-12-17T15:44:24+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -675,10 +675,12 @@ goes to the MATLAB command window, which the script keeps in a log file.</p>
 <p>On Linux MATLAB needs three variables to start the FMU’s embedded Python:
 <code class="docutils literal notranslate"><span class="pre">PYTHONPATH</span></code> as under fmusim; <code class="docutils literal notranslate"><span class="pre">PYTHONHOME</span></code> set to the interpreter’s
 prefix, because MATLAB is not a Python executable from which the library
-could find the standard library; and <code class="docutils literal notranslate"><span class="pre">LD_PRELOAD</span></code> with <code class="docutils literal notranslate"><span class="pre">libpython</span></code>
-followed by the HDF5 libraries that h5py bundles. <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">tmhp</span></code> loads h5py
-through pvlib, and without the preload h5py’s HDF5 symbols resolve to the
-older HDF5 library MATLAB already holds.</p>
+could find the standard library; and <code class="docutils literal notranslate"><span class="pre">LD_PRELOAD</span></code> with <code class="docutils literal notranslate"><span class="pre">libpython</span></code>.
+MATLAB holds its own HDF5 library in the process, so the FMU must not load
+h5py, whose HDF5 symbols would resolve to that older library. <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">tmhp</span></code>
+does not load pvlib, which loads h5py: the irradiance functions of
+<code class="docutils literal notranslate"><span class="pre">tmhp.weather</span></code> import it when a calculation needs it, and the FMU calls none
+of them.</p>
 <p>L0 passes when the block took the archive and shows one port per input and
 per output. L1 passes when the block reads back each of the four parameters
 as the script set it, <code class="docutils literal notranslate"><span class="pre">sim</span></code> completed without an error and the script
@@ -722,9 +724,11 @@ zero-order hold, simulate 0 to 172 800 s with a 900 s output interval, and
 export the eight outputs to CSV. The host machine needs the Python runtime of
 <a class="reference internal" href="fmu.html#fmu-runtime-contract"><span class="std std-ref">Runtime contract</span></a>.</p>
 <p><strong>MATLAB pyenv.</strong> Point <code class="docutils literal notranslate"><span class="pre">pyenv</span></code> at an environment where <code class="docutils literal notranslate"><span class="pre">tmhp</span></code> is
-installed, with <code class="docutils literal notranslate"><span class="pre">ExecutionMode=&quot;OutOfProcess&quot;</span></code>. <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">tmhp</span></code> loads h5py
-(through pvlib), and h5py’s HDF5 library clashes with the HDF5 library that
-MATLAB already holds in its own process. Then step
+installed, with <code class="docutils literal notranslate"><span class="pre">ExecutionMode=&quot;OutOfProcess&quot;</span></code>, which keeps Python’s
+libraries out of MATLAB’s process. <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">tmhp</span></code> does not load h5py, but
+the irradiance functions of <code class="docutils literal notranslate"><span class="pre">tmhp.weather</span></code> do (through pvlib) when a
+calculation needs pvlib, and h5py’s HDF5 library clashes with the one MATLAB
+holds in its own process. Then step
 <code class="docutils literal notranslate"><span class="pre">py.tmhp.integrations.fmu.TmhpAshpbSlave</span></code> over <code class="docutils literal notranslate"><span class="pre">in-S1.csv</span></code> as
 <code class="docutils literal notranslate"><span class="pre">tests/compat/scenarios.py</span></code> does, and write the outputs with
 <code class="docutils literal notranslate"><span class="pre">writetable</span></code>. This path calls TMHP in a Python process that MATLAB

@@ -36,7 +36,13 @@ Base usage
    result = ashp.analyze_steady(
        Q_r_iu=-3_000, T0=7, T_a_room=20
    )
-   print(result["cop_sys [-]"])
+   t1 = result["T_ref_cmp_in [°C]"]
+   t2 = result["T_ref_cmp_out [°C]"]
+   print(f"1 Suction {t1:.2f} °C")
+   print(f"2 Discharge {t2:.2f} °C")
+   print(f"System COP {result['cop_sys [-]']:.2f}")
+
+The quick start shows how to print :ref:`all seven refrigerant states <first-cycle-states>` from the same result.
 
 Source-side mechanics
 =====================

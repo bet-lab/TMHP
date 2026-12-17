@@ -59,9 +59,15 @@ Base usage
        Q_ref_tank=8_000, # target condenser duty [W]
    )
 
-   print(result["cop_sys [-]"])
+   t1 = result["T_ref_cmp_in [°C]"]
+   t2 = result["T_ref_cmp_out [°C]"]
+   print(f"1 Suction {t1:.2f} °C")
+   print(f"2 Discharge {t2:.2f} °C")
+   print(f"System COP {result['cop_sys [-]']:.2f}")
 
-For the R32 thermostat warning, see the :doc:`quick start </getting-started/quickstart>`.
+The quick start shows how to print :ref:`all seven refrigerant states <first-cycle-states>` from the same result.
+
+The :ref:`R32 thermostat warning <first-cycle-warning>` is expected.
 To simulate a changing demand, follow the :doc:`24-hour example </getting-started/first-dynamic-simulation>`.
 
 In a dynamic run the compressor cycles between ``T_tank_w_lower_bound``

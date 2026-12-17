@@ -188,10 +188,17 @@ def test_compat_jobs_keep_red_by_design_apart(job_name: str) -> None:
         if "S3" in entry["scenarios"] and (job_name, entry["fmi"]) not in blocked_together:
             assert entry["scenarios"] == ["S3"], entry
     assert len({(entry["fmi"], entry["part"]) for entry in entries}) == len(entries)
-    for step in job["steps"]:
-        if str(step.get("name", "")).startswith("Run S") and job_name == "simulink":
-            scenario = step["name"].split()[1]
-            assert f"contains(matrix.scenarios, '{scenario}')" in step["if"], step["name"]
+    commands = "\n".join(step.get("run", "") for step in job["steps"])
+    assert "S1 S2-60" not in commands, "a step lists the scenarios itself instead of taking the matrix entry's"
+    takes_matrix = [step["name"] for step in job["steps"] if "join(matrix.scenarios, ' ')" in step.get("run", "")]
+    expected = ["Prepare the scenarios", "Judge the runs"] if job_name == "simulink" else ["Run the scenarios"]
+    assert takes_matrix == expected
+    if job_name == "simulink":
+        runs = {step["name"]: step for step in job["steps"] if str(step.get("name", "")).startswith("Run S")}
+        assert sorted(runs) == sorted(f"Run {scenario} in Simulink" for scenario in scenarios)
+        for scenario in scenarios:
+            condition = runs[f"Run {scenario} in Simulink"]["if"]
+            assert f"contains(matrix.scenarios, '{scenario}')" in condition, condition
 
 
 def test_static_analysis_runs_once_outside_python_test_matrix() -> None:

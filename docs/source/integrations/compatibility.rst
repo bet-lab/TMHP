@@ -162,9 +162,10 @@ required check. A failing job is a finding about a host, and its receipts
 say which level failed or was blocked. Two jobs are red by design: the
 Simulink FMI 3.0 S3 job fails L3 until Simulink ends the run on a refused
 step, and the OMSimulator FMI 3.0 job is blocked until OMSimulator loads
-FMI 3.0. So that they never hide a new failure, the OMSimulator and Simulink
-jobs run S3 in a job of their own, apart from S1 and both S2 runs, and the
-blocked OMSimulator FMI 3.0 run has a job to itself; any other red job is a
+FMI 3.0. So that they never hide a new failure, each FMI version of
+Simulink and the FMI 2.0 OMSimulator runs put S3 in a job of its own, apart
+from S1 and both S2 runs. The OMSimulator FMI 3.0 job keeps all four
+scenarios together, as every one of them is blocked. Any other red job is a
 regression. The remaining rows are manual.
 
 Scenarios

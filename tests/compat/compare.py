@@ -13,7 +13,6 @@ Rules (spec §5.4):
 
 from __future__ import annotations
 
-import csv
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -81,12 +80,14 @@ def normalize_exact(value: object) -> bool | str:
 def doubled_columns(path: Path, column_map: Mapping[str, str] | None = None) -> list[str]:
     """The names that head more than one column of the CSV at ``path``, after stripping and ``column_map``.
 
-    pandas renames a repeated header (``time``, ``time.1``), so the header is read here as it was written.
+    pandas renames a repeated header (``time``, ``time.1``), so the header row is read here as data, by the
+    same parser (blank lines skipped, no field limit), and an empty cell gets pandas' name ``Unnamed: i``.
     """
-    with path.open(newline="", encoding="utf-8-sig") as handle:
-        header = next(csv.reader(handle), [])
+    first = pd.read_csv(path, header=None, nrows=1, dtype=str, keep_default_na=False)
+    cells = [str(cell) for cell in first.iloc[0]] if len(first) else []
     rename = dict(column_map or {})
-    names = [rename.get(name.strip(), name.strip()) for name in header]
+    names = [(cell or f"Unnamed: {i}").strip() for i, cell in enumerate(cells)]
+    names = [rename.get(name, name) for name in names]
     return sorted({name for name in names if names.count(name) > 1})
 
 
@@ -102,7 +103,9 @@ def read_host_csv(path: Path, column_map: Mapping[str, str] | None = None) -> pd
     table.columns = [str(c).strip() for c in table.columns]
     if column_map:
         table = table.rename(columns=dict(column_map))
-    doubled = doubled_columns(path, column_map)
+    doubled = sorted(
+        set(doubled_columns(path, column_map)) | {str(c) for c in table.columns[table.columns.duplicated()]}
+    )
     if doubled:
         raise ValueError(f"{path}: more than one column named {', '.join(doubled)}")
     if "time" not in table.columns:

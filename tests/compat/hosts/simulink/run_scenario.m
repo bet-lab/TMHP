@@ -16,7 +16,9 @@ fid = fopen(startedFile, 'w');  % written and closed before anything can crash: 
 if fid >= 0
     fprintf(fid, '%s\n', version);
     fclose(fid);
-end  % if it cannot be opened, the run goes on: its log, status or result still show it ran
+else  % the run goes on: its log, status or result still show it ran, and the job log says why there is no marker
+    fprintf(2, 'run_scenario: cannot write %s; a crash before the log is written will read as a run never started\n', startedFile);
+end
 logFile = regexprep(statusJson, '\.status\.json$', '.log');
 if exist(logFile, 'file'), delete(logFile); end
 diary(logFile);

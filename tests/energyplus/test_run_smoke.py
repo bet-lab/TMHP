@@ -484,6 +484,24 @@ def test_smoke_loop_balance_needs_distinct_clock_times(tmp_path, solves, monkeyp
         run_smoke.run(exe, out)
 
 
+@pytest.mark.parametrize("column", ["Hour", "Minute", "Interval"])
+def test_smoke_loop_balance_fails_a_missing_clock_value_with_a_receipt(tmp_path, solves, column):
+    """A timestep without its clock time or length fails L4, and the receipt is still written."""
+    import json
+    import sqlite3
+
+    exe, out = _fake_energyplus(tmp_path, powers=_powers(), replay_lines=_replay_lines(solves, RUNNING_HOURS))
+    db = sqlite3.connect(tmp_path / "canned" / "eplusout.sql")
+    db.execute(f"UPDATE Time SET {column} = NULL WHERE TimeIndex = 30")
+    db.commit()
+    db.close()
+    receipt = tmp_path / "receipt.json"
+
+    with pytest.raises(ValueError, match="clock time or length"):
+        run_smoke.run(exe, out, receipt=receipt)
+    assert json.loads(receipt.read_text())["levels"]["L4"] == "fail"
+
+
 def test_smoke_loop_balance_needs_the_whole_day(tmp_path, solves):
     """A timestep missing from every loop series is not a balanced day."""
     error, receipt = _smoke(tmp_path, powers=_powers(), replay_lines=_replay_lines(solves, RUNNING_HOURS), drop_step=70)
@@ -550,9 +568,17 @@ def test_smoke_fails_a_sample_without_its_loop_heat_in_l4_only(tmp_path, solves)
 
 def test_running_needs_finite_heat_and_electricity():
     """An infinite heat or electricity is no running cycle, even when native TMHP gives the same."""
-    entry = {"result": {"converged": True, "failure_reason": "none", "Q_ref_tank [W]": 7000.0, "E_tot [W]": 1600.0}}
+    entry = {
+        "result": {
+            "converged": True,
+            "failure_reason": "none",
+            "Q_ref_tank [W]": 7000.0,
+            "E_tot [W]": 1600.0,
+            "E_cmp [W]": 1500.0,
+        }
+    }
     assert run_smoke._is_running(entry)
-    for key in ("Q_ref_tank [W]", "E_tot [W]"):
+    for key in ("Q_ref_tank [W]", "E_tot [W]", "E_cmp [W]"):
         for value in (float("inf"), float("nan"), 0.0):
             assert not run_smoke._is_running({"result": {**entry["result"], key: value}})
 

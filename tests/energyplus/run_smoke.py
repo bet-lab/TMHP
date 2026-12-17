@@ -9,8 +9,9 @@ judged by what holds whatever the model computes (#321).
 * L0, L1: EnergyPlus loads the plugin and finishes the design day with no warning.
 * L2: native TMHP repeats the ``analyze_steady`` solves the embedded interpreter ran, sampled once per
   simulated hour (``[replay]`` lines), and at least one of them is a converged, running cycle.
-* L4: in the plant loop, the plugin's loop heat and metered electricity follow natively from what
-  EnergyPlus handed it (``delivered_heat_and_power``); every hour the plant ran has a sample; the model
+* L4: in the plant loop, the plugin's loop heat and metered electricity follow natively from the inputs
+  the plugin used (``delivered_heat_and_power``: the load request capped at the nominal capacity, the
+  inlet temperature, the flow it requested and the specific heat); every hour the plant ran has a sample; the model
   saw the design day's humidity in percent; the hourly J equal W × 3600 s; the plant ran and its peak is
   within its nameplate electric input; and the heat EnergyPlus records across the TMHP component and the
   pump equals the heat the load takes out over the day.
@@ -139,6 +140,12 @@ def loop_heat(database: Path) -> dict[str, float]:
             if not rows or any(value is None or not math.isfinite(value) for *_, value in rows):
                 raise ValueError(f"No finite zone-timestep {name} of {key} for the loop energy balance")
             series[field] = rows
+    if any(
+        type(interval) is not int or type(clock) is not int
+        for rows in series.values()
+        for _, interval, clock, _ in rows
+    ):
+        raise ValueError("A loop balance timestep has no clock time or length")
     times = [[tuple(row[:3]) for row in rows] for rows in series.values()]
     if any(t != times[0] for t in times):
         raise ValueError("The loop balance variables are not reported at the same timesteps")
@@ -194,7 +201,7 @@ def _is_running(entry: dict[str, Any]) -> bool:
         and result["failure_reason"] == "none"
         and all(
             isinstance(result[key], float) and math.isfinite(result[key]) and result[key] > 0
-            for key in ("Q_ref_tank [W]", "E_tot [W]")
+            for key in ("Q_ref_tank [W]", "E_tot [W]", "E_cmp [W]")
         )
     )
 

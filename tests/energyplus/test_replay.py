@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 from tests._expected_warnings import ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
+from tests.energyplus import replay as replay_module
 from tests.energyplus.replay import DELIVERED_KEYS, check_replay, compare_replay, parse_replay
 
 from tmhp import AirSourceHeatPumpBoiler
@@ -176,6 +177,51 @@ def test_compare_replay_reports_a_missing_loop_heat_result(tmp_path):
     replay = compare_replay(log, model_kwargs=MODEL_KWARGS)
 
     assert [(d.key, d.logged) for d in replay.differences] == [("E_meter [W]", None)]
+
+
+@pytest.mark.parametrize(
+    ("key", "source", "target"),
+    [
+        ("Q_loop [W]", ("delivered", "result"), ("result",)),
+        ("E_tot [W]", ("result",), ("delivered", "result")),
+    ],
+    ids=["loop-heat-in-the-steady-result", "steady-result-in-the-loop-heat"],
+)
+def test_compare_replay_reads_each_result_from_its_own_part(tmp_path, key, source, target):
+    """A result logged in the wrong part does not stand in for the one that belongs there."""
+    entry = json.loads(_native_lines()[0].removeprefix("[replay] "))
+
+    def part(path):
+        node = entry
+        for name in path:
+            node = node[name]
+        return node
+
+    value = part(source)[key]
+    if key in DELIVERED_KEYS:
+        part(source).pop(key)
+    else:
+        part(source)[key] = value + 1000.0  # wrong where it belongs, right where it does not
+    part(target)[key] = value
+    log = tmp_path / "plugin.log"
+    log.write_text("[replay] " + json.dumps(entry) + "\n")
+
+    replay = compare_replay(log, model_kwargs=MODEL_KWARGS)
+
+    assert [d.key for d in replay.differences] == [key]
+
+
+def test_compare_replay_requires_finite_loop_heat(tmp_path):
+    """The plugin hands the loop finite numbers: a non-finite loop heat differs even from the same native value."""
+    entry = json.loads(_native_lines()[0].removeprefix("[replay] "))
+    entry["delivered"]["result"]["Q_loop [W]"] = float("nan")
+    log = tmp_path / "plugin.log"
+    log.write_text("[replay] " + json.dumps(entry) + "\n")
+
+    replay = compare_replay(log, model_kwargs=MODEL_KWARGS)
+
+    assert [d.key for d in replay.differences] == ["Q_loop [W]"]
+    assert replay_module._same_loop_value(float("nan"), float("nan")) is False
 
 
 @pytest.mark.parametrize(

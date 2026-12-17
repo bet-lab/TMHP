@@ -97,17 +97,22 @@ class Replay:
 def _same(logged: Any, native: Any) -> bool:
     """The comparator's rule ``|logged − native| ≤ atol + rtol·|native|`` for floats, equality otherwise.
 
-    Native TMHP is the reference here, so a non-finite result passes only when native TMHP gives the same
-    (NaN for NaN, the same infinity). Unlike the compatibility comparator, which fails any non-finite output,
-    this keeps such a result: a solve that does not run can report one, and the plugin then delivers nothing
-    (:func:`~tmhp.integrations.energyplus_plugin.metered_heat_and_power`). A sample with one does not count as
-    a running cycle (``run_smoke._is_running``).
+    Native TMHP is the reference here, so a non-finite steady result passes only when native TMHP gives the
+    same (NaN for NaN, the same infinity). The compatibility comparator fails any non-finite output; this one
+    keeps them in the steady result, which a solve that does not run can report, because what reaches
+    EnergyPlus is the loop heat, and that must be finite (:func:`_same_loop_value`). A sample with a
+    non-finite heat or electricity does not count as a running cycle (``run_smoke._is_running``).
     """
     if isinstance(logged, float) and isinstance(native, float):
         if not (math.isfinite(logged) and math.isfinite(native)):
             return logged == native or (math.isnan(logged) and math.isnan(native))
         return abs(logged - native) <= TOLERANCE + TOLERANCE * abs(native)
     return type(logged) is type(native) and logged == native
+
+
+def _same_loop_value(logged: Any, native: Any) -> bool:
+    """:func:`_same` for a loop heat or metered electricity, which the plugin hands EnergyPlus: finite only."""
+    return isinstance(logged, float) and math.isfinite(logged) and _same(logged, native)
 
 
 def _float_or_none(value: Any) -> float | None:
@@ -141,9 +146,12 @@ def compare_replay(log: Path, *, model_kwargs: Mapping[str, Any]) -> Replay:
             native.update(dict.fromkeys(DELIVERED_KEYS, f"not computed: {err}"))
         else:
             native.update(zip(DELIVERED_KEYS, (float(q_loop), float(e_meter)), strict=True))
-        logged = {**entry["result"], **entry["delivered"]["result"]}
         for key, value in native.items():
-            if key not in logged or not _same(logged[key], value):
+            # Each result is read from its own part: a loop heat logged as a steady result does not count.
+            loop = key in DELIVERED_KEYS
+            logged = entry["delivered"]["result"] if loop else entry["result"]
+            same = _same_loop_value if loop else _same
+            if key not in logged or not same(logged[key], value):
                 differences.append(Difference(number, key, logged.get(key), value, entry["time"]))
             logged_float, native_float = _float_or_none(logged.get(key)), _float_or_none(value)
             if logged_float is not None and native_float is not None:

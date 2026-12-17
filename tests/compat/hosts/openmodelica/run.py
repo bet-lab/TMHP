@@ -16,6 +16,9 @@ not record; L3, for S3, that OMSimulator logged the discard, ended the run at th
 outputs unchanged there. OMSimulator writes result rows at the end of the refused step, which the reference does
 not have: L2 compares the rows up to the refusal time (``<stem>.until-refusal.csv``). OMSimulator 2.1.3 refuses
 FMI 3.0 archives, which the receipt records as ``blocked`` with OMSimulator's message; a blocked run exits 1.
+So does a host that never ran: OMSimulator missing (its ``apt`` install failed) or answering ``--version`` with
+nothing, or for the Buildings run a weather FMU omc did not export. Those receipts quote the end of each
+``--setup-log``.
 """
 
 from __future__ import annotations
@@ -38,7 +41,17 @@ from ...compare import TIME_TOL, read_host_csv
 from ...inputs_check import check_delivered_inputs, replay_problem
 from ...receipt import LEVELS, build_receipt, default_run
 from ...scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS, Scenario, native_reference
-from .._common import build_fmu_for, number_text, python_env
+from .._common import (
+    BLOCKED_COUPLED_LEVELS,
+    VERSION_TIMEOUT_S,
+    Probe,
+    build_fmu_for,
+    did_not_start,
+    number_text,
+    python_env,
+    with_setup_logs,
+    write_blocked_receipt,
+)
 
 TEMPLATE = Path(__file__).with_name("simulate.lua.in")
 #: The script that couples the FMU with the Buildings weather reader (level L4).
@@ -311,7 +324,7 @@ def blocked_reason(console: str) -> str | None:
 
 
 def _run(
-    command: Sequence[str], *, cwd: Path, env: Mapping[str, str] | None = None
+    command: Sequence[str], *, cwd: Path, env: Mapping[str, str] | None = None, timeout: float = 3600
 ) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         list(command),
@@ -322,8 +335,19 @@ def _run(
         encoding="utf-8",
         errors="replace",
         check=False,
-        timeout=3600,
+        timeout=timeout,
     )
+
+
+def omsimulator_version(omsimulator: Path, cwd: Path) -> tuple[str, None] | tuple[None, str]:
+    """``(version, None)`` from ``OMSimulator --version``, or ``(None, why it counts as not started)``."""
+    try:
+        probe: Probe = _run([str(omsimulator), "--version"], cwd=cwd, timeout=VERSION_TIMEOUT_S)
+    except (OSError, subprocess.TimeoutExpired) as error:  # not installed, not runnable, or hung
+        probe = error
+    if not isinstance(probe, subprocess.CompletedProcess) or probe.returncode != 0 or not probe.stdout.strip():
+        return None, did_not_start("OMSimulator", probe)
+    return probe.stdout.strip().removeprefix("OMSimulator ").strip(), None
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -343,6 +367,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="couple the FMU with this export of TmhpBuildingsWeather.mo instead of the scenario's weather (L4)",
     )
     parser.add_argument("--buildings-version", default="14.0.0", help="the Buildings release the FMU was built with")
+    parser.add_argument(
+        "--setup-log",
+        action="append",
+        default=[],
+        type=Path,
+        help="log of a step that installed the host (or exported the weather FMU); a blocked receipt quotes its "
+        "end (repeatable)",
+    )
     args = parser.parse_args(argv)
 
     scenario = SCENARIOS[args.scenario]
@@ -359,7 +391,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     for stale in (receipt, result, judged):  # an earlier run's files must not be judged
         stale.unlink(missing_ok=True)
     fmu = build_fmu_for(args.fmi, out / "fmu")
-    version = _run([str(args.omsimulator), "--version"], cwd=out).stdout.strip()
+    version, problem = omsimulator_version(args.omsimulator, out)
+    if version is None:
+        return _blocked(args, receipt, scenario=scenario, path=f"{args.fmi}-cs", fmu=fmu, problem=problem)
 
     inputs = out / f"table-{scenario.id}.csv"
     write_table_csv(scenario, inputs)
@@ -379,7 +413,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     done = _run([str(args.omsimulator), script.name], cwd=out, env=python_env(os.environ))
     console = f"{done.stdout}\n{done.stderr}"
     (out / f"{stem}.console.txt").write_text(f"$ returncode {done.returncode}\n{console}", encoding="utf-8")
-    host = {"name": "OMSimulator", "version": version.removeprefix("OMSimulator ").strip()}
+    host = {"name": "OMSimulator", "version": version}
     path = f"{args.fmi}-cs"
     fmi_version = {"fmi2": "2.0", "fmi3": "3.0"}[args.fmi]
 
@@ -462,7 +496,20 @@ def _run_buildings(args: argparse.Namespace, scenario: Scenario, out: Path) -> i
     for stale in (receipt, result, replay):  # an earlier run's files must not be judged
         stale.unlink(missing_ok=True)
     fmu = build_fmu_for("fmi2", out / "fmu")
-    version = _run([str(args.omsimulator), "--version"], cwd=out).stdout.strip()
+    version, problem = omsimulator_version(args.omsimulator, out)
+    if version is not None and not (args.buildings.is_file() and args.buildings.stat().st_size > 0):
+        problem = f"the Buildings weather reader was not exported: {args.buildings} is missing or empty"
+    if version is None or problem is not None:
+        return _blocked(
+            args,
+            receipt,
+            scenario=scenario,
+            path="fmi2-cs+buildings-weather",
+            fmu=fmu,
+            problem=problem,
+            levels=BLOCKED_COUPLED_LEVELS,
+            version=f"{version or 'unknown'} (Buildings {args.buildings_version})",
+        )
 
     inputs = out / f"table-buildings-{scenario.id}.csv"
     write_table_csv(scenario, inputs, COUPLED_TABLE_INPUTS)
@@ -514,7 +561,7 @@ def _run_buildings(args: argparse.Namespace, scenario: Scenario, out: Path) -> i
     print(f"OMSimulator {version} + Buildings {args.buildings_version} {scenario.id}: L0={l0} L1={l1} L4={l4}")
     if table is None:
         print(console[-4000:], file=sys.stderr)
-    host_version = f"{version.removeprefix('OMSimulator ').strip()} (Buildings {args.buildings_version})"
+    host_version = f"{version} (Buildings {args.buildings_version})"
     check = [
         "check",
         "--scenario",
@@ -549,6 +596,33 @@ def _run_buildings(args: argparse.Namespace, scenario: Scenario, out: Path) -> i
         check += ["--note", note]
     compared = compat_cli.main(check)
     return 0 if compared == 0 and l0 == l1 == l4 == "pass" else 1
+
+
+def _blocked(
+    args: argparse.Namespace,
+    receipt: Path,
+    *,
+    scenario: Scenario,
+    path: str,
+    fmu: Path,
+    problem: str | None,
+    levels: Sequence[str] = ("L0", "L1", "L2", "L3"),
+    version: str = "unknown",
+) -> int:
+    """Write the receipt of a run the host never did, with the setup logs' ends, and return 1 (spec §6)."""
+    reason = with_setup_logs(problem or "OMSimulator did not start", args.setup_log)
+    write_blocked_receipt(
+        receipt,
+        host={"name": "OMSimulator", "version": version},
+        path=path,
+        scenario=scenario,
+        fmi=args.fmi,
+        reason=reason,
+        levels=levels,
+        artifact=fmu,
+    )
+    print(f"OMSimulator {path} {scenario.id}: blocked\n{reason}", file=sys.stderr)
+    return 1
 
 
 if __name__ == "__main__":

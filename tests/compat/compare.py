@@ -7,7 +7,8 @@ Rules (spec §5.4):
   it is compared when present. Candidate rows at other times fail unless ``allow_extra_times``. When a host
   writes several rows at one time (event iterations), the last one counts.
 * A real value passes when ``|c - r| <= atol + rtol·|r|``. A non-finite candidate value fails as such.
-* Booleans and strings must be equal after :func:`normalize_exact`, which reads the spellings hosts use.
+* Booleans and strings must be equal after :func:`normalize_exact`, which reads the spellings hosts use and
+  ignores the spaces around a value.
 * Each column reports its first failure only, so one systematic error gives one line.
 """
 
@@ -63,7 +64,11 @@ _FALSE = {"0", "0.0", "false"}
 
 
 def normalize_exact(value: object) -> bool | str:
-    """Read a Boolean however a host spells it (``1``/``0``, ``true``/``false`` in any case); else the text."""
+    """Read a Boolean however a host spells it (``1``/``0``, ``true``/``false`` in any case); else the text.
+
+    Surrounding spaces never count, as in the headers: a CSV written with ``", "`` separators gives
+    ``" none"`` for the string ``none``.
+    """
     if isinstance(value, (bool, np.bool_)):
         return bool(value)
     if isinstance(value, (int, float, np.integer, np.floating)) and value in (0, 1):
@@ -74,7 +79,7 @@ def normalize_exact(value: object) -> bool | str:
         return True
     if folded in _FALSE:
         return False
-    return text
+    return text.strip()
 
 
 def doubled_columns(path: Path, column_map: Mapping[str, str] | None = None) -> list[str]:

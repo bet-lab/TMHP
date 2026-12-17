@@ -9,6 +9,7 @@ failed comparison carries its failures.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import platform
 import subprocess
@@ -51,6 +52,22 @@ def _commit() -> str:
         return os.environ.get("GITHUB_SHA", "unknown")
 
 
+def _pull_request_head() -> str | None:
+    """The head commit of the pull request in a ``pull_request`` run on GitHub Actions, else ``None``.
+
+    There the checkout is GitHub's merge of the head into the base, a commit nobody pushed, so the receipt
+    keeps the head as well (read from the event payload, ``GITHUB_EVENT_PATH``).
+    """
+    if os.environ.get("GITHUB_EVENT_NAME") not in ("pull_request", "pull_request_target"):
+        return None
+    try:
+        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+        sha = event["pull_request"]["head"]["sha"]
+    except (KeyError, OSError, TypeError, ValueError):
+        return None
+    return sha if isinstance(sha, str) else None
+
+
 def _tmhp_version() -> str:
     from importlib.metadata import PackageNotFoundError, version
 
@@ -82,19 +99,22 @@ def build_receipt(
     blocked_reason: str | None = None,
     unrecorded_outputs: Sequence[str] = (),
     notes: Sequence[str] = (),
+    extra_times_allowed: bool = False,
 ) -> dict[str, Any]:
     """Fill every key of spec §5.6. Levels not given are ``n/a``; ``host`` gains ``os`` and ``arch``.
 
-    Besides the spec keys, ``verdict`` records the comparison (``passed`` and each failure) or ``None``
-    when no comparison ran, ``unrecorded_outputs`` names the outputs the host cannot record (they
-    were left out of the comparison), and ``notes`` keeps what the driver observed beyond the levels (a
-    known host defect it excused, say).
+    Besides the spec keys, ``tmhp.pull_request_head`` names the pull request's head commit in a
+    ``pull_request`` run (``tmhp.commit`` is then GitHub's merge commit) and is ``None`` elsewhere;
+    ``verdict`` records the comparison (``passed``, each failure, and ``extra_times_allowed``: whether rows
+    at times the reference does not have were let through) or ``None`` when no comparison ran;
+    ``unrecorded_outputs`` names the outputs the host cannot record (they were left out of the comparison);
+    and ``notes`` keeps what the driver observed beyond the levels (a known host defect it excused, say).
     """
     return {
         "protocol": PROTOCOL,
         "host": {"os": platform.system().lower(), "arch": platform.machine().lower(), **host},
         "path": path,
-        "tmhp": {"commit": _commit(), "version": _tmhp_version()},
+        "tmhp": {"commit": _commit(), "version": _tmhp_version(), "pull_request_head": _pull_request_head()},
         "artifact": {
             "file": artifact.name if artifact else None,
             "sha256": hashlib.sha256(artifact.read_bytes()).hexdigest() if artifact else None,
@@ -112,6 +132,7 @@ def build_receipt(
         if verdict is None
         else {
             "passed": verdict.passed,
+            "extra_times_allowed": extra_times_allowed,
             "failures": [
                 {
                     "kind": f.kind,
@@ -156,6 +177,7 @@ def validate_receipt(receipt: Mapping[str, Any]) -> list[str]:
 def summary_markdown(receipts: Sequence[Mapping[str, Any]]) -> str:
     """A Markdown table, one row per receipt: host, version, path, scenario, L0–L4, largest relative error.
 
+    Under the table, one line per note and per blocked receipt (the first line of its ``blocked_reason``).
     Every receipt is validated first; an invalid one raises ``ValueError`` naming it and its problems.
     """
     invalid = [
@@ -183,7 +205,10 @@ def summary_markdown(receipts: Sequence[Mapping[str, Any]]) -> str:
     notes = [
         f"- {r['host'].get('name', '')} {r['host'].get('version', '')} {r['path']} {r['scenario']}: {note}"
         for r in receipts
-        for note in r.get("notes", [])
+        for note in [
+            *r.get("notes", []),
+            *([f"blocked: {r['blocked_reason'].splitlines()[0]}"] if r.get("blocked_reason") else []),
+        ]
     ]
     if notes:
         lines += ["", *notes]

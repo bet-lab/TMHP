@@ -10,14 +10,17 @@ environment's packages. These recipes come from the spike runs recorded in the p
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import shutil
+import subprocess
 import sys
 import sysconfig
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from ..scenarios import Fmi
+from ..receipt import build_receipt, default_run
+from ..scenarios import Fmi, Scenario
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 FMU_SCRIPTS = {"fmi2": "src/tmhp/integrations/fmu.py", "fmi3": "src/tmhp/integrations/fmu3.py"}
@@ -129,3 +132,81 @@ def number_text(value: float | str) -> str:
 def os_tag() -> str:
     """``linux``, ``windows`` or ``darwin`` for receipt and file names."""
     return {"win32": "windows"}.get(sys.platform, sys.platform.rstrip("0123456789"))
+
+
+#: How long a host may take to answer ``--version`` before it counts as not started [s].
+VERSION_TIMEOUT_S = 120
+#: How much of a log a blocked receipt quotes, at most [characters].
+EXCERPT_CHARS = 1500
+#: The levels a host that never ran leaves blocked: an FMU run, and the coupled Buildings run.
+BLOCKED_FMU_LEVELS = ("L0", "L1", "L2", "L3")
+BLOCKED_COUPLED_LEVELS = ("L0", "L1", "L2", "L4")
+
+
+def log_excerpt(text: str, limit: int = EXCERPT_CHARS) -> str:
+    """The end of ``text``, at most ``limit`` characters and starting at a line where it is cut; ``(no output)``."""
+    text = text.strip()
+    if not text:
+        return "(no output)"
+    if len(text) <= limit:
+        return text
+    tail = text[-limit:]
+    newline = tail.find("\n")
+    return "[...]\n" + (tail[newline + 1 :] if 0 <= newline < len(tail) - 1 else tail)
+
+
+#: What asking a host for its version can give: its answer, the error that kept it from starting, or a hang.
+Probe = subprocess.CompletedProcess[str] | OSError | subprocess.TimeoutExpired
+
+
+def _text(output: str | bytes | None) -> str:
+    return output.decode("utf-8", errors="replace") if isinstance(output, bytes) else output or ""
+
+
+def did_not_start(name: str, probe: Probe) -> str:
+    """Why the host ``name`` counts as not started: the error that kept it from starting, or what ``--version`` gave."""
+    if isinstance(probe, OSError):
+        return f"{name} did not start: {probe}"
+    output = log_excerpt(f"{_text(probe.stdout)}\n{_text(probe.stderr)}")
+    if isinstance(probe, subprocess.TimeoutExpired):
+        return f"{name} did not start: --version did not answer within {probe.timeout:g} s; it printed:\n{output}"
+    return f"{name} did not start: --version gave exit code {probe.returncode} and no version; it printed:\n{output}"
+
+
+def with_setup_logs(reason: str, logs: Sequence[Path]) -> str:
+    """``reason`` followed by the end of each log of the steps that installed the host (missing logs said so)."""
+    parts = [reason]
+    for log in logs:
+        try:
+            text = log.read_text(encoding="utf-8", errors="replace")
+        except OSError as error:
+            parts.append(f"setup log {log.name}: unreadable ({error})")
+            continue
+        parts.append(f"setup log {log.name} ends:\n{log_excerpt(text)}")
+    return "\n".join(parts)
+
+
+def write_blocked_receipt(
+    receipt: Path,
+    *,
+    host: Mapping[str, str],
+    path: str,
+    scenario: Scenario,
+    fmi: Fmi,
+    reason: str,
+    levels: Sequence[str] = BLOCKED_FMU_LEVELS,
+    artifact: Path | None = None,
+) -> None:
+    """The receipt of a run the host could not do (spec §6): ``levels`` blocked, the others ``n/a``, the reason kept."""
+    record = build_receipt(
+        host=host,
+        path=path,
+        scenario=scenario.id,
+        levels=dict.fromkeys(levels, "blocked"),
+        run=default_run(),
+        artifact=artifact,
+        fmi_version={"fmi2": "2.0", "fmi3": "3.0"}[fmi],
+        blocked_reason=reason,
+    )
+    receipt.parent.mkdir(parents=True, exist_ok=True)
+    receipt.write_text(json.dumps(record, indent=2) + "\n")

@@ -344,7 +344,7 @@ def _fake_omsimulator(monkeypatch, out: Path, *, console: str | None, returncode
     fmu.write_bytes(b"not an archive")
     monkeypatch.setattr(run, "build_fmu_for", lambda fmi, dest: fmu)
 
-    def fake_run(command, *, cwd, env=None):
+    def fake_run(command, *, cwd, env=None, timeout=None):
         if "--version" in command:
             return subprocess.CompletedProcess(command, 0, "OMSimulator 2.1.3\n", "")
         if result is not None:
@@ -421,7 +421,9 @@ def test_driver_fails_when_omsimulator_refuses_the_archive(tmp_path, monkeypatch
 def _buildings_main(out: Path) -> int:
     from .hosts.openmodelica import run
 
-    weather = str(out / "TmhpBuildingsWeather.fmu")
+    weather = out / "TmhpBuildingsWeather.fmu"
+    weather.parent.mkdir(parents=True, exist_ok=True)
+    weather.write_bytes(b"not an archive")
     return run.main(
         [
             "--omsimulator",
@@ -433,7 +435,7 @@ def _buildings_main(out: Path) -> int:
             "--out",
             str(out),
             "--buildings",
-            weather,
+            str(weather),
         ]
     )
 
@@ -514,3 +516,89 @@ def test_energy_is_read_at_the_stop_time():
     table = pd.DataFrame({"time": [0.0, 900.0, s1.stop_s, s1.stop_s], "E_el": [0.0, 5.0, 7.0, 8.0]})
     assert energy_at_stop(table, s1) == 8.0
     assert energy_at_stop(table.iloc[:2], s1) is None  # idle last steps would leave the same number earlier
+
+
+def _blocked(receipt: dict[str, Any], levels: tuple[str, ...]) -> str:
+    from .receipt import LEVELS, validate_receipt
+
+    assert validate_receipt(receipt) == []
+    assert receipt["levels"] == {level: "blocked" if level in levels else "n/a" for level in LEVELS}
+    reason: str = receipt["blocked_reason"]
+    return reason
+
+
+@pytest.mark.parametrize("buildings", [False, True], ids=["fmu", "buildings"])
+def test_driver_blocks_when_omsimulator_did_not_install(tmp_path, monkeypatch, buildings):
+    """An ``apt`` install that failed leaves no OMSimulator: blocked receipts quoting the install log, and exit 1."""
+    from .hosts.openmodelica import run
+
+    out = tmp_path / "out"
+    _fake_omsimulator(monkeypatch, out, console=None, returncode=0, result=None)
+
+    def no_host(command, *, cwd, env=None, timeout=None):
+        raise FileNotFoundError(2, "No such file or directory", command[0])
+
+    monkeypatch.setattr(run, "_run", no_host)
+    setup = tmp_path / "apt.log"
+    setup.write_text("E: Version '1.26.3-1' for 'omsimulator' was not found\n")
+    if buildings:
+        weather = out / "TmhpBuildingsWeather.fmu"
+        weather.write_bytes(b"not an archive")
+        extra = ["--buildings", str(weather)]
+        stem, levels = "omsimulator-buildings-fmi2-S2-3600", ("L0", "L1", "L2", "L4")
+    else:
+        extra, stem, levels = [], "omsimulator-fmi2-S2-3600", ("L0", "L1", "L2", "L3")
+    args = ["--omsimulator", "OMSimulator", "--fmi", "fmi2", "--scenario", "S2-3600", "--out", str(out)]
+    assert run.main([*args, *extra, "--setup-log", str(setup)]) == 1
+    reason = _blocked(_receipt(out, stem), levels)
+    assert "OMSimulator did not start" in reason
+    assert "'omsimulator' was not found" in reason
+
+
+@pytest.mark.parametrize(("stdout", "returncode"), [("", 0), (" \n", 0), ("OMSimulator 2.1.3\n", 127), ("", "hang")])
+def test_driver_blocks_when_omsimulator_gives_no_version(tmp_path, monkeypatch, stdout, returncode):
+    """An OMSimulator that answers ``--version`` with nothing, fails, or hangs is blocked, and no script runs."""
+    import subprocess
+
+    from .hosts.openmodelica import run
+
+    out = tmp_path / "out"
+    _fake_omsimulator(monkeypatch, out, console=None, returncode=0, result=None)
+
+    def silent(command, *, cwd, env=None, timeout=None):
+        assert "--version" in command, "nothing but the version query may run on a host that did not start"
+        assert timeout is not None and timeout <= 600, "the version query must not wait as long as a run"
+        if returncode == "hang":
+            raise subprocess.TimeoutExpired(command, timeout, output=b"loading", stderr=None)
+        return subprocess.CompletedProcess(command, returncode, stdout, "libOMSimulator.so: cannot open shared object")
+
+    monkeypatch.setattr(run, "_run", silent)
+    args = ["--omsimulator", "OMSimulator", "--fmi", "fmi2", "--scenario", "S3", "--out", str(out)]
+    assert run.main(args) == 1
+    reason = _blocked(_receipt(out, "omsimulator-fmi2-S3"), ("L0", "L1", "L2", "L3"))
+    if returncode == "hang":
+        assert "did not answer within" in reason
+        assert "loading" in reason
+    else:
+        assert f"exit code {returncode}" in reason
+        assert "cannot open shared object" in reason
+
+
+@pytest.mark.parametrize("empty", [False, True], ids=["missing", "empty"])
+def test_buildings_driver_blocks_without_the_weather_fmu(tmp_path, monkeypatch, empty):
+    """When omc did not export the weather reader, the coupled run never ran: blocked, quoting the export log."""
+    from .hosts.openmodelica import run
+
+    out = tmp_path / "out"
+    _fake_omsimulator(monkeypatch, out, console=None, returncode=0, result=None)
+    export = tmp_path / "export.log"
+    export.write_text("Error: Failed to load package Buildings (14.0.0) using MODELICAPATH\n")
+    args = ["--omsimulator", "OMSimulator", "--fmi", "fmi2", "--scenario", "S2-3600", "--out", str(out)]
+    missing = out / "weather" / "TmhpBuildingsWeather.fmu"
+    if empty:
+        missing.parent.mkdir(parents=True)
+        missing.write_bytes(b"")
+    assert run.main([*args, "--buildings", str(missing), "--setup-log", str(export)]) == 1
+    reason = _blocked(_receipt(out, "omsimulator-buildings-fmi2-S2-3600"), ("L0", "L1", "L2", "L4"))
+    assert "TmhpBuildingsWeather.fmu" in reason
+    assert "Failed to load package Buildings" in reason

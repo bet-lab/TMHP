@@ -48,3 +48,22 @@ def test_protocol_doc_states_the_scenario_parameters(text: str) -> None:
 def test_protocol_doc_names_receipt_protocol(text: str) -> None:
     """The page names the receipt protocol identifier the receipts carry."""
     assert f"``{PROTOCOL}``" in text
+
+
+def test_omsimulator_package_is_pinned_where_the_page_says(text: str) -> None:
+    """Every ``apt-get install`` of omsimulator in the workflow takes ``OMSIMULATOR_APT``, the build the page names."""
+    import yaml
+
+    workflow = DOC.parents[3] / ".github" / "workflows" / "compat.yml"
+    loaded = yaml.safe_load(workflow.read_text(encoding="utf-8"))
+    pin = loaded["env"]["OMSIMULATOR_APT"]
+    assert f"pinned to ``{pin}``" in text
+    installs = [
+        line
+        for job in loaded["jobs"].values()
+        for step in job["steps"]
+        for line in step.get("run", "").splitlines()
+        if "apt-get install" in line and "omsimulator" in line.lower()
+    ]
+    assert installs, "no job installs omsimulator"
+    assert all('"omsimulator=$OMSIMULATOR_APT"' in line for line in installs), installs

@@ -8,6 +8,9 @@ must be refused (S3), that the FMI call log shows the refusal at the scenario's 
 the FMI version prescribes: FMI 2 queries ``fmi2Terminated`` and stops cleanly, FMI 3 stops with an error
 naming ``fmi3Discard``.
 
+A host that never ran (fmusim missing because its download failed, or answering ``--version`` with no
+version) leaves receipts with L0–L3 ``blocked``, the reason and the end of each ``--setup-log``, and exits 1.
+
 fmusim runs without ``--logging-on``: with it, fmusim 0.18.0 crashes when the FMI 2 FMU logs the refused
 step (both Linux and Windows); the FMI call log (``--log-fmi-calls``) carries what L3 needs.
 """
@@ -27,7 +30,18 @@ from ... import __main__ as compat_cli
 from ...compare import TIME_TOL
 from ...receipt import build_receipt, default_run
 from ...scenarios import SCENARIOS, Fmi, Scenario, write_inputs_csv
-from .._common import build_fmu_for, number_text, os_tag, place_python_dlls, python_env
+from .._common import (
+    VERSION_TIMEOUT_S,
+    Probe,
+    build_fmu_for,
+    did_not_start,
+    number_text,
+    os_tag,
+    place_python_dlls,
+    python_env,
+    with_setup_logs,
+    write_blocked_receipt,
+)
 
 
 def fmi_log_path(output_csv: Path) -> Path:
@@ -133,7 +147,9 @@ def l3_status(fmi: Fmi, scenario: Scenario, *, returncode: int, fmi_log: str) ->
     return "pass" if ok else "fail"
 
 
-def _run(command: Sequence[str], env: Mapping[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+def _run(
+    command: Sequence[str], env: Mapping[str, str] | None = None, timeout: float = 3600
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         list(command),
         env=None if env is None else dict(env),
@@ -142,8 +158,14 @@ def _run(command: Sequence[str], env: Mapping[str, str] | None = None) -> subpro
         encoding="utf-8",
         errors="replace",  # fmusim on Windows writes the FMU's descriptions in the console code page
         check=False,
-        timeout=3600,
+        timeout=timeout,
     )
+
+
+def fmusim_version(probe: subprocess.CompletedProcess[str]) -> str | None:
+    """The version ``fmusim --version`` printed (its last word), or ``None`` when it printed none or failed."""
+    words = probe.stdout.split()
+    return words[-1] if probe.returncode == 0 and words else None
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -153,6 +175,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--fmi", required=True, choices=("fmi2", "fmi3"))
     parser.add_argument("--scenario", required=True, choices=sorted(SCENARIOS))
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument(
+        "--setup-log",
+        action="append",
+        default=[],
+        type=Path,
+        help="log of a step that installed fmusim; a blocked receipt quotes its end (repeatable)",
+    )
     args = parser.parse_args(argv)
 
     scenario = SCENARIOS[args.scenario]
@@ -165,9 +194,26 @@ def main(argv: Sequence[str] | None = None) -> int:
     for stale in (receipt, output, fmi_log_path(output)):  # an earlier run's files must not be judged
         stale.unlink(missing_ok=True)
     fmu = build_fmu_for(args.fmi, out / "fmu")
+    try:
+        probe: Probe = _run([str(fmusim), "--version"], timeout=VERSION_TIMEOUT_S)
+    except (OSError, subprocess.TimeoutExpired) as error:  # not there (download failed), not runnable, or hung
+        probe = error
+    version = fmusim_version(probe) if isinstance(probe, subprocess.CompletedProcess) else None
+    if version is None:
+        reason = with_setup_logs(did_not_start("fmusim", probe), args.setup_log)
+        write_blocked_receipt(
+            receipt,
+            host={"name": "fmusim", "version": "unknown"},
+            path=f"{args.fmi}-cs",
+            scenario=scenario,
+            fmi=args.fmi,
+            reason=reason,
+            artifact=fmu,
+        )
+        print(f"fmusim {args.fmi} {scenario.id}: blocked\n{reason}", file=sys.stderr)
+        return 1  # a host that did not run fails the job (spec §6)
     if os.name == "nt":
         place_python_dlls(fmusim.parent)
-    version = _run([str(fmusim), "--version"]).stdout.split()[-1]
     validated = _run([str(fmusim), "validate", str(fmu)])
     l0 = "pass" if validated.returncode == 0 else "fail"
 

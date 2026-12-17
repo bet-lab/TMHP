@@ -54,7 +54,10 @@ Compatibility levels
 
 Each level of each run is ``pass``, ``fail``, ``blocked`` (the host cannot
 run that level; the receipt gives the evidence) or ``n/a``. A level that was
-not run is never reported as ``pass``.
+not run is never reported as ``pass``. A host that could not be installed or
+started (a download or package install that failed, a program that prints no
+version) leaves a receipt per scenario with every level it would have judged
+``blocked``, the reason and the end of the setup log, and its job fails.
 
 Host and path matrix
 ====================
@@ -227,7 +230,8 @@ The comparator (``tests/compat/compare.py``) applies these rules:
   tests.
 - Booleans (``hp_is_on``, ``converged``) and the string ``failure_reason``
   must be equal. ``0``/``1``, ``0.0``/``1.0`` and ``true``/``false`` in any
-  case read as the same Booleans.
+  case read as the same Booleans. Spaces around a value or a header do not
+  count, so a CSV written with ``", "`` between its cells reads the same.
 - Rows are aligned by time within 1e-6 s. A ``t = 0`` row is optional. When
   a host writes several rows at one time (event iterations), the last one
   counts.
@@ -256,7 +260,7 @@ Every host run writes one JSON receipt. Its ``protocol`` field is
      "protocol": "tmhp-compat/1",
      "host": {"os": "linux", "arch": "x86_64", "name": "fmusim", "version": "0.18.0"},
      "path": "fmi2-cs",
-     "tmhp": {"commit": "<commit>", "version": "0.1.0"},
+     "tmhp": {"commit": "<commit>", "version": "0.1.0", "pull_request_head": null},
      "artifact": {"file": "TmhpAshpbSlave.fmu", "sha256": "<hex>", "fmiVersion": "2.0"},
      "python_runtime": "3.12.3",
      "scenario": "S1",
@@ -266,11 +270,16 @@ Every host run writes one JSON receipt. Its ``protocol`` field is
      "unrecorded_outputs": [],
      "notes": [],
      "run": "https://github.com/bet-lab/TMHP/actions/runs/<id>",
-     "verdict": {"passed": true, "failures": []}
+     "verdict": {"passed": true, "extra_times_allowed": false, "failures": []}
    }
 
-``unrecorded_outputs`` names the outputs the host cannot write to its result
-file; they are left out of the comparison. ``notes`` keeps what a driver
+``tmhp.commit`` is the commit the job checked out. In a pull request run
+that is GitHub's merge of the pull request into its base, so
+``tmhp.pull_request_head`` names the pull request's own head commit; it is
+``null`` in other runs. ``verdict.extra_times_allowed`` says whether rows at
+times the reference does not have were let through (``check
+--allow-extra-times``). ``unrecorded_outputs`` names the outputs the host
+cannot write to its result file; they are left out of the comparison. ``notes`` keeps what a driver
 observed beyond the levels, such as a known host defect it excused (``check
 --note``). A receipt is invalid if its
 protocol is not ``tmhp-compat/1``, if a level is ``blocked`` without a
@@ -278,7 +287,8 @@ protocol is not ``tmhp-compat/1``, if a level is ``blocked`` without a
 failures, if ``unrecorded_outputs`` names something that is not an output, or
 if ``notes`` is not a list of strings. The CI uploads the receipts as
 artifacts and writes their summary table to the job summary, with the notes
-listed under it; the summary refuses an invalid receipt. The status column above is edited by hand in a pull request, from
+and the first line of each blocked receipt's reason listed under it; the
+summary refuses an invalid receipt. The status column above is edited by hand in a pull request, from
 those receipts.
 
 Running the tests
@@ -304,7 +314,10 @@ columns of one name, or with a time that is not a finite number) fails L2
 with an ``unreadable`` failure. ``--column-map map.json`` renames the host's columns
 (``{"m.root.fmu.E_tot": "E_tot", ...}``). ``--unrecorded NAME`` leaves an
 output the host cannot record out of the comparison and names it in the
-receipt. ``--replay-inputs inputs.csv`` computes the reference on the inputs
+receipt. ``--allow-extra-times`` lets rows at times the reference does not
+have pass, such as the row OMSimulator and Simulink write at the end of S3's
+refused step (11700 s), and records that in the receipt; without it they fail
+as ``extra_times``. ``--replay-inputs inputs.csv`` computes the reference on the inputs
 the host delivered (``time`` and the four inputs, one row per step) instead
 of the scenario's. A replay table that is off the scenario's grid, lacks an
 input or names one twice, holds a value that is not a finite number, gives a
@@ -366,7 +379,8 @@ Running OMSimulator
 OpenModelica's ``importFMU`` imports FMI 2.0 Model Exchange FMUs only, so
 the OpenModelica job runs the Co-Simulation FMU in OMSimulator, the
 co-simulation host that the ``openmodelica/openmodelica:v1.26.3-minimal``
-image installs as the ``omsimulator`` package. The job is
+image installs as the ``omsimulator`` package, pinned to ``1.26.3-1``, the
+build in the image's OpenModelica 1.26.3 repository. The job is
 ``tests/compat/hosts/openmodelica/run.py``. It writes a Lua script
 (``simulate.lua.in``) that puts the FMU and the scenario table into a weakly
 coupled system on the scenario's grid, sets the four parameters after

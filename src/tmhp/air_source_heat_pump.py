@@ -65,7 +65,7 @@ from .compressor_speed import (
     CAPACITY_CLAMPED_MIN,
     solve_compressor_speed,
 )
-from .default_inputs import kept_hx_UA
+from .default_inputs import OUTDOOR_CONDENSING_STRATUM, OUTDOOR_EVAPORATING_STRATUM, WALL_INDOOR_STRATUM
 from .defrost import (
     DEFROST_FRACTION_KEY,
     FROST_COIL_TEMPERATURE_KEY,
@@ -100,7 +100,7 @@ from .min_capacity import (
     zero_rates,
 )
 from .operating_limits import dynamic_notice, note_refusal, steady_notice
-from .reference_state import RATING_STANDARDS, HXSide, RatingCondition, ReferenceStateMixin
+from .reference_state import ExchangerInput, HXSide, RatingCondition, ReferenceStateMixin
 from .refrigerant import (
     _props,
     calc_ref_state,
@@ -345,17 +345,6 @@ def _exergy_row(result: dict, ref: str) -> dict:
 #: Cassette and ducted units are not covered: give their ``dV_iu_fan_a_rated``.
 INDOOR_UNIT_TYPES: tuple[str, ...] = ("wall_mounted", "floor_standing")
 
-#: Default indoor-coil conductance per watt of nameplate [W/K per W]: the earlier rule, kept (provisional).
-INDOOR_UA_PER_CAPACITY = 0.16
-#: Why the indoor coil keeps that rule instead of an approach-temperature estimate (recorded in
-#: ``default_input_estimates["UA_iu_rated"]``; archive ``validation/default_inputs/hx_approach``).
-INDOOR_UA_KEPT_REASON = (
-    "kept at the previous rule. The archive's wall-mounted indoor-coil rows come from one manufacturer "
-    "(Mitsubishi Electric, 6 product lines): their leaving approach is 6.8 K on the declared duty but 3.6 K on "
-    "the printed discharge-air temperature, and a second manufacturer's pipe temperatures suggest about 3.3 K, so "
-    "the evidence does not settle the value and no estimate is issued (shipping gate: 2 manufacturers)."
-)
-
 
 def _check_room_humidity(value: float) -> float:
     """``RH_room`` as a float, or ``ValueError``: a real number in 0-1, not a boolean (as ``RH_out``)."""
@@ -400,6 +389,22 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     2-D optimiser minimises total electrical input
     (``E_cmp + E_iu_fan + E_ou_fan``) over the evaporator
     and condenser approach temperatures.
+
+    **Heat exchangers from their rating-point LMTD (#311).** Each coil is
+    given by an LMTD at the rating point [K], and its conductance at the
+    rated airflow is ``UA = hp_capacity / LMTD``: ``LMTD_ou_cond_rated`` and
+    ``LMTD_ou_evap_rated`` for the outdoor coil as a condenser (cooling) and
+    as an evaporator (heating), ``LMTD_iu_rated`` for the indoor coil. The
+    duty in the ratio is the nameplate for every coil, so equal inputs give
+    equal conductances; the coil's LMTD at a rating point is its input times
+    the duty it carries there per watt of nameplate (about 1.24 for the
+    outdoor coil as a condenser, 0.84 as an evaporator, per watt of cooling
+    nameplate). A value given for only one outdoor role serves both. Left
+    out, they are the defaults of
+    :func:`tmhp.default_inputs.estimate_rated_LMTD` (5.0, 6.5 and 6.5 K),
+    recorded in ``default_input_estimates``. ``UA_ou_rated``,
+    ``UA_ou_evap_rated`` and ``UA_iu_rated`` remain readable as the computed
+    conductances; giving them is deprecated.
 
     When the requested duty has no operating point -- the compressor runs
     out of speed, or the compressor envelope or a coil binds first -- the unit
@@ -566,8 +571,17 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         rps_rated: float | None = None,
         m_dot_ref_rated: float | None = None,
         rated_condition: Mapping[str, Any] | RatingCondition | None = None,
-        # Effective outdoor-coil conductance as an evaporator (heating) [W/K];
-        # None: the approach-temperature default, or UA_ou_rated when that is given.
+        # Rating-point LMTD of each heat exchanger [K]; its conductance is
+        # UA = hp_capacity / LMTD (#311). The outdoor coil has one value as a
+        # condenser (cooling) and one as an evaporator (heating); a value given
+        # for only one role serves both. None: the default of
+        # tmhp.default_inputs.estimate_rated_LMTD.
+        LMTD_ou_cond_rated: float | None = None,
+        LMTD_ou_evap_rated: float | None = None,
+        LMTD_iu_rated: float | None = None,
+        # Deprecated: the outdoor-coil conductance as an evaporator [W/K]
+        # (give LMTD_ou_evap_rated; UA_ou_rated / UA_iu_rated above are
+        # deprecated as inputs too).
         UA_ou_evap_rated: float | None = None,
         dV_ou_fan_a_ref: float | None = None,  # deprecated alias for dV_ou_fan_a_rated
         dV_ou_fan_a_min: float | None = None,
@@ -953,7 +967,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # The rated airflow is the unit's largest: with none given it is the
         # largest fan step single-split outdoor units of this capacity publish
         # (tmhp.default_inputs), for the duty the nameplate names. The fan
-        # modulates below it; UA_ou_rated and the fan power are stated at it.
+        # modulates below it; the coil conductances and the fan power are stated at it.
         rating_mode = self._rating_mode(rated_condition)
         if dV_ou_fan_a_rated is None:
             self.dV_ou_fan_a_rated = self._default_max_airflow(
@@ -1048,66 +1062,32 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             "fan_rated_power": self.E_iu_fan_rated,
         }
 
-        # --- 2. Heat exchanger UA ---
-        # Stated at the rated (largest) airflows resolved above. A default is the
-        # effective conductance that reproduces the saturation temperature real
-        # machines print at their rating point (tmhp.default_inputs.estimate_hx_UA,
-        # leaving-end approach law), sized for the coil's own duty -- the outdoor
-        # coil rejects the nameplate plus the compressor work as a condenser and
-        # absorbs less than the nameplate as an evaporator
-        # (hx_duty_per_nameplate). The same coil therefore has one value as a
-        # condenser (cooling) and another as an evaporator (heating). A value
-        # the caller gives is used as given; a given UA_ou_rated without
-        # UA_ou_evap_rated serves both roles.
-        outdoor_condensing = "outdoor_coil|fin_tube|condensing"
-        outdoor_evaporating = "outdoor_coil|fin_tube|evaporating"
-        rating_temperatures = RATING_STANDARDS[self._RATING_FAMILY]
-        if UA_ou_rated is None:
-            # Air at the ISO 5151 T1 outdoor dry bulb (35 degC).
-            self.UA_ou_rated = self._default_hx_UA(
-                "UA_ou_rated",
-                outdoor_condensing,
+        # --- 2. Heat exchangers: rating-point LMTD -> UA = hp_capacity / LMTD (#311) ---
+        # Stated at the rated (largest) airflows resolved above. The outdoor
+        # coil rejects the nameplate plus the compressor work as a condenser
+        # and absorbs less than the nameplate as an evaporator, so the same
+        # coil has one value as a condenser (cooling) and another as an
+        # evaporator (heating); a value given for only one role serves both.
+        (self.LMTD_ou_cond_rated, self.UA_ou_rated), (self.LMTD_ou_evap_rated, self.UA_ou_evap_rated) = (
+            self._rated_conductance_roles(
+                ExchangerInput(
+                    "LMTD_ou_cond_rated", LMTD_ou_cond_rated, OUTDOOR_CONDENSING_STRATUM, "UA_ou_rated", UA_ou_rated
+                ),
+                ExchangerInput(
+                    "LMTD_ou_evap_rated",
+                    LMTD_ou_evap_rated,
+                    OUTDOOR_EVAPORATING_STRATUM,
+                    "UA_ou_evap_rated",
+                    UA_ou_evap_rated,
+                ),
                 nameplate=hp_capacity,
-                nameplate_mode=rating_mode,
-                heat_capacity_rate=air_heat_capacity_rate(
-                    self.dV_ou_fan_a_rated, rating_temperatures["cooling"].source_T_C
-                ),
             )
-        else:
-            self.UA_ou_rated = UA_ou_rated
-        if UA_ou_evap_rated is not None:
-            self.UA_ou_evap_rated = UA_ou_evap_rated
-        elif UA_ou_rated is not None:
-            # A coil value the caller gave is not silently split into two roles.
-            self.UA_ou_evap_rated = self.UA_ou_rated
-        else:
-            # Air at the ISO 5151 H1 outdoor dry bulb (7 degC).
-            self.UA_ou_evap_rated = self._default_hx_UA(
-                "UA_ou_evap_rated",
-                outdoor_evaporating,
-                nameplate=hp_capacity,
-                nameplate_mode=rating_mode,
-                heat_capacity_rate=air_heat_capacity_rate(
-                    self.dV_ou_fan_a_rated, rating_temperatures["heating"].source_T_C
-                ),
-            )
-
-        # The indoor coil keeps its earlier rule, 0.16 W/K per watt of nameplate,
-        # no longer tied to the outdoor coil: the archive issues no value for
-        # wall-mounted indoor coils (see INDOOR_UA_KEPT_REASON).
-        if UA_iu_rated is None:
-            self.UA_iu_rated = self._use_default_input(
-                "UA_iu_rated",
-                kept_hx_UA(
-                    "indoor_coil|wall_mounted|fin_tube|condensing",
-                    INDOOR_UA_PER_CAPACITY * hp_capacity,
-                    duty=hp_capacity,
-                    rule=f"UA_iu_rated = {INDOOR_UA_PER_CAPACITY:g} W/K per W of nameplate, the earlier rule, kept.",
-                    reason=INDOOR_UA_KEPT_REASON,
-                ),
-            )
-        else:
-            self.UA_iu_rated = UA_iu_rated
+        )
+        # The indoor coil: one value in both modes.
+        self.LMTD_iu_rated, self.UA_iu_rated = self._rated_conductance(
+            ExchangerInput("LMTD_iu_rated", LMTD_iu_rated, WALL_INDOOR_STRATUM, "UA_iu_rated", UA_iu_rated),
+            nameplate=hp_capacity,
+        )
 
         # --- 5. Room temperature ---
         self.T_a_room: float = T_a_room

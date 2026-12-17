@@ -19,7 +19,8 @@ integrated model, its physical calculations represent the behavior of:
 4. **Heat Exchangers (Condenser & Evaporator):**
 
    - **Condenser:** An external plate condenser the tank water is pumped through
-     (circulation flow ``m_dot_w_rated``, conductance ``UA_tank_hx``); the tank
+     (circulation flow ``m_dot_w_rated``, rating-point LMTD ``LMTD_tank_hx_rated``,
+     conductance ``UA_tank_hx = hp_capacity / LMTD_tank_hx_rated``); the tank
      temperature is the water entering it. ``m_dot_w_rated=0`` selects a coil
      without circulating water, ``UA_tank_hx`` working against the tank temperature.
    - **Evaporator:** Air-coupled outdoor unit, utilizing a dynamic overall heat transfer
@@ -115,6 +116,7 @@ from .compressor_envelope import (
 from .compressor_plots import CompressorMapPlotMixin
 from .compressor_speed import solve_compressor_speed
 from .constants import c_w, rho_w
+from .default_inputs import OUTDOOR_EVAPORATING_STRATUM
 from .defrost import (
     NO_FROST,
     DefrostModel,
@@ -161,13 +163,14 @@ from .heat_exchanger import (
     outdoor_coil_moisture_keys,
     resolve_fan_flow_limits,
     resolve_fan_rated_power,
+    tank_hx_input,
     tank_hx_rating_side,
 )
 from .heat_transfer import calc_simple_tank_UA
 from .hx_fan import SINGLE_ZONE_VAV_COEFFICIENTS, calc_fan_power_from_dV_fan, is_generic_fan_curve
 from .min_capacity import MIN_CAPACITY_KEY, is_below_min_capacity, steady_min_capacity
 from .operating_limits import dynamic_notice, note_refusal, steady_notice
-from .reference_state import RATING_STANDARDS, HXSide, RatingCondition, ReferenceStateMixin
+from .reference_state import ExchangerInput, HXSide, RatingCondition, ReferenceStateMixin
 from .refrigerant import (
     calc_ref_state,
     calc_ref_state_without_discharge,
@@ -390,13 +393,21 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     1-D optimiser (Brent's method) minimises total electrical
     input (``E_cmp + E_ou_fan``) over the evaporator approach.
 
-    **Default heat exchangers.** ``UA_tank_hx`` and ``UA_ou_rated`` left out
-    are the effective conductances that reproduce the approach temperatures
-    real air-to-water machines print at their rating point
-    (:func:`tmhp.default_inputs.estimate_hx_UA`): the plate condenser at the
-    rated circulation flow (``hp_capacity / (c_w dT_w_rated)``, 5 K rise by
-    default) and the outdoor coil as an evaporator at its rated airflow,
-    recorded in ``default_input_estimates``.
+    **Heat exchangers from their rating-point LMTD (#311).** Each exchanger
+    is given by its LMTD at the rating point [K], and its conductance is
+    ``UA = hp_capacity / LMTD``: ``LMTD_tank_hx_rated`` for the plate
+    condenser at the rated circulation flow (``hp_capacity / (c_w
+    dT_w_rated)``, 5 K rise by default) and ``LMTD_ou_rated`` for the outdoor
+    coil as an evaporator at its rated airflow. The condenser carries the
+    nameplate at the rating point, so its value is its LMTD there; the
+    outdoor coil absorbs less (the nameplate minus the compressor work), so
+    its LMTD at the rating point is smaller than its input by that ratio.
+    Left out, they are the defaults of
+    :func:`tmhp.default_inputs.estimate_rated_LMTD` (4.0 K and 6.5 K),
+    recorded in ``default_input_estimates``. ``UA_tank_hx`` and
+    ``UA_ou_rated`` remain readable as the computed conductances; giving
+    them (or ``UA_tank``, ``UA_cond_design``, ``UA_evap_design``) is
+    deprecated.
 
     **Compressor.** The compressor is described by the three maps of
     :mod:`tmhp.compressor_efficiency`, fitted to 134 measured points of one
@@ -579,7 +590,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # Compressor speed bounds [rev/s]; rps_max=None -> default_rps_max(rps_rated)
         rps_min: float = 15.0,
         rps_max: float | None = None,
-        # Deprecated compat arguments:
+        # Deprecated compat arguments (UA_tank_hx and UA_ou_rated above are
+        # deprecated as inputs too: give LMTD_tank_hx_rated / LMTD_ou_rated):
         V_disp_cmp: float | None = None,
         UA_tank: float | None = None,  # deprecated alias for UA_tank_hx
         UA_cond_design: float | None = None,
@@ -590,6 +602,11 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         eta_ou_fan_design: float | None = None,
         vsd_coeffs_ou: dict | None = None,
         *,
+        # Rating-point LMTD of each heat exchanger [K]; its conductance is
+        # UA = hp_capacity / LMTD (#311). None: the default of
+        # tmhp.default_inputs.estimate_rated_LMTD.
+        LMTD_tank_hx_rated: float | None = None,
+        LMTD_ou_rated: float | None = None,
         compressor_scale: CompressorMapScale | None = None,
         rps_rated: float | None = None,
         m_dot_ref_rated: float | None = None,
@@ -599,7 +616,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # across it at hp_capacity (EN 14511 30/35 degC rating), m_dot_w_rated
         # [kg/s] the circulation flow (None: hp_capacity / (c_w dT_w_rated);
         # 0.0: no flow, an immersed or wrapped coil working against the tank
-        # temperature, whose UA_tank_hx must then be given).
+        # temperature, whose LMTD_tank_hx_rated must then be given).
         dT_w_rated: float = 5.0,
         m_dot_w_rated: float | None = None,
         dV_fan_a_ref: float | None = None,  # deprecated alias for dV_fan_a_rated
@@ -978,6 +995,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             # No displacement given: the one a compressor catalogue gives for this capacity
             # and refrigerant (tmhp.default_inputs), recorded in default_input_estimates.
             V_cmp_ref = V_disp_cmp if V_disp_cmp is not None else self._default_displacement(hp_capacity, ref)
+        # Older aliases of the deprecated conductance inputs, folded into them
+        # (the warning names the argument the value now comes through).
         if UA_tank_hx is None:
             UA_tank_hx = UA_tank if UA_tank is not None else UA_cond_design
         if UA_ou_rated is None:
@@ -1038,8 +1057,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # The rated airflow is the unit's largest: with none given it is the
         # largest fan step air-to-water outdoor units of this heating capacity
         # publish (tmhp.default_inputs), recorded in default_input_estimates.
-        # The fan modulates below it; UA_ou_rated and the fan power are stated
-        # at it.
+        # The fan modulates below it; the outdoor coil's conductance and the
+        # fan power are stated at it.
         if dV_fan_a_rated is None:
             self.dV_fan_a_rated = self._default_max_airflow(
                 "dV_fan_a_rated",
@@ -1088,55 +1107,32 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             "fan_rated_power": self.E_fan_rated,
         }
 
-        # --- 2. Heat exchanger UA ---
-        # A default is the effective conductance that reproduces the saturation
-        # temperature real machines print at their rating point
-        # (tmhp.default_inputs.estimate_hx_UA, leaving-end approach law), stated
-        # at the rated flow of its fluid. A value the caller gives is used as given.
+        # --- 2. Heat exchangers: rating-point LMTD -> UA = hp_capacity / LMTD (#311) ---
+        # Each conductance is stated at the rated flow of its fluid.
         #
         # Tank side: an external plate condenser fed with tank water at the
-        # rated circulation flow (the water_condenser|bphe|condensing stratum of
-        # air-to-water units, duty = the heating nameplate). The tank water the
-        # pump draws enters the condenser, so the tank temperature is the
-        # condenser's water inlet; with m_dot_w_rated = 0 the earlier no-flow
-        # form (an immersed coil against the tank temperature) is used, for
-        # which the archive issues no value.
+        # rated circulation flow. The tank water the pump draws enters the
+        # condenser, so the tank temperature is the condenser's water inlet; it
+        # carries the heating nameplate at the rating point. With
+        # m_dot_w_rated = 0 the no-flow form (an immersed coil against the tank
+        # temperature) is used, whose LMTD depends on the installation: it has
+        # no default.
         # (dT_w_rated > 0 and m_dot_w_rated >= 0 are checked by validate_ctor.)
         self.dT_w_rated: float = float(dT_w_rated)
         self.m_dot_w_rated: float = float(
             hp_capacity / (c_w * self.dT_w_rated) if m_dot_w_rated is None else m_dot_w_rated
         )
-        if UA_tank_hx is not None:
-            self.UA_tank_hx = UA_tank_hx
-        elif self.m_dot_w_rated > 0:
-            self.UA_tank_hx = self._default_hx_UA(
-                "UA_tank_hx",
-                "water_condenser|bphe|condensing",
-                nameplate=hp_capacity,
-                nameplate_mode=None,
-                heat_capacity_rate=self.m_dot_w_rated * c_w,
-            )
-        else:
-            raise ValueError(
-                "m_dot_w_rated=0 selects a tank heat exchanger without circulating water (an immersed or wrapped "
-                "coil); the archive issues no conductance for one, so give its UA_tank_hx [W/K]"
-            )
+        self.LMTD_tank_hx_rated, self.UA_tank_hx = self._rated_conductance(
+            tank_hx_input(LMTD_tank_hx_rated, UA_tank_hx, self.m_dot_w_rated), nameplate=hp_capacity
+        )
 
-        # Outdoor coil: an evaporator, air at the EN 14511 A7 outdoor dry bulb
-        # (7 degC) at the rated airflow, sized for the duty it absorbs per watt
-        # of heating nameplate.
-        if UA_ou_rated is None:
-            self.UA_ou_rated = self._default_hx_UA(
-                "UA_ou_rated",
-                "outdoor_coil|fin_tube|evaporating",
-                nameplate=hp_capacity,
-                nameplate_mode=self._rating_mode(rated_condition),
-                heat_capacity_rate=air_heat_capacity_rate(
-                    self.dV_fan_a_rated, RATING_STANDARDS[self._RATING_FAMILY]["heating"].source_T_C
-                ),
-            )
-        else:
-            self.UA_ou_rated = UA_ou_rated
+        # Outdoor coil: an evaporator at the rated airflow; it absorbs less than
+        # the heating nameplate at the rating point (the nameplate minus the
+        # compressor work).
+        self.LMTD_ou_rated, self.UA_ou_rated = self._rated_conductance(
+            ExchangerInput("LMTD_ou_rated", LMTD_ou_rated, OUTDOOR_EVAPORATING_STRATUM, "UA_ou_rated", UA_ou_rated),
+            nameplate=hp_capacity,
+        )
 
         # --- Compressor reference state (rated speed, rated mass flow) ---
         self._initialize_reference_state(

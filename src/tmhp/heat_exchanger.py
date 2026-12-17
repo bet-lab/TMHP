@@ -13,8 +13,10 @@ from ._hx_conductance import calc_UA_from_inlet_difference as calc_UA_from_inlet
 from ._hx_conductance import calc_UA_from_leaving_approach as calc_UA_from_leaving_approach
 from .air_properties import air_density
 from .constants import P0_PA, c_a, c_w, rho_a, rho_w
+from .default_inputs import TANK_HX_STRATUM
 from .defrost import saturation_humidity_ratio
 from .reference_state import (
+    ExchangerInput,
     Fluid,  # noqa: F401 -- named by the annotations AirCoilSide inherits; the docs build resolves them here
     HXSide,
 )
@@ -160,6 +162,27 @@ def tank_hx_rating_side(T_out_C: float, UA: float, m_dot_w: float, Q_rated: floa
     if m_dot_w > 0:
         return HXSide("water", T_out_C - Q_rated / (m_dot_w * c_w), UA, m_dot_w / rho_w)
     return HXSide("tank", T_out_C, UA)
+
+
+def tank_hx_input(LMTD_rated: float | None, UA: float | None, m_dot_w_rated: float) -> ExchangerInput:
+    """A boiler's tank heat exchanger as its constructor received it (``LMTD_tank_hx_rated``, #311).
+
+    ``LMTD_rated`` [K] is the ``LMTD_tank_hx_rated`` argument and ``UA`` [W/K]
+    the deprecated ``UA_tank_hx`` (``None``: not given). With circulating
+    water (``m_dot_w_rated`` [kg/s] > 0) the plate condenser's default stands
+    in when neither is given; the no-flow coil (``m_dot_w_rated = 0``) has
+    none, because its LMTD (condensing minus tank temperature at the nameplate)
+    depends on the installation.
+    """
+    return ExchangerInput(
+        "LMTD_tank_hx_rated",
+        LMTD_rated,
+        TANK_HX_STRATUM if m_dot_w_rated > 0 else None,
+        "UA_tank_hx",
+        UA,
+        missing="m_dot_w_rated=0 selects a tank heat exchanger without circulating water (an immersed or wrapped "
+        "coil), whose LMTD (condensing minus tank temperature at hp_capacity) has no default",
+    )
 
 
 def resolve_fan_flow_limits(

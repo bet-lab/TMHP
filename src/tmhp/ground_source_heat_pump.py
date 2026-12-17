@@ -68,6 +68,11 @@ from .compressor_envelope import (
 )
 from .compressor_plots import CompressorMapPlotMixin
 from .compressor_speed import CAPACITY_CLAMPED_MAX, solve_compressor_speed
+from .default_inputs import (
+    LIQUID_SOURCE_CONDENSING_STRATUM,
+    LIQUID_SOURCE_EVAPORATING_STRATUM,
+    WATER_TO_AIR_INDOOR_STRATUM,
+)
 from .enex_functions import (
     calc_energy_flow,
     calc_exergy_flow,
@@ -101,7 +106,6 @@ from .ground_loop import (
 )
 from .heat_exchanger import (
     AirCoilSide,
-    calc_ground_hx_UA_from_capacity,
     calc_phase_change_hx_effectiveness,
     resolve_fan_flow_limits,
     resolve_fan_rated_power,
@@ -116,7 +120,7 @@ from .min_capacity import (
 )
 from .operating_limits import dynamic_notice, note_refusal, steady_notice
 from .pump import default_ground_pump_power, resolve_aux_pressure_drop
-from .reference_state import RATING_STANDARDS, HXSide, RatingCondition, ReferenceStateMixin
+from .reference_state import ExchangerInput, HXSide, RatingCondition, ReferenceStateMixin
 from .refrigerant import (
     calc_ref_state,
     calc_ref_state_without_discharge,
@@ -325,15 +329,21 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     - rated indoor airflow ``dV_iu_fan_a_rated``: the largest blower airflow
       water-to-air units of this capacity publish
       (:func:`~tmhp.default_inputs.estimate_max_airflow`);
-    - heat-exchanger conductances: the effective ``UA`` that reproduces the
-      leaving-end approach water-to-air units print at their rating point
-      (:func:`~tmhp.default_inputs.estimate_hx_UA`) -- the coaxial ground
+    - heat exchangers, each given by its rating-point LMTD [K] with the
+      conductance ``UA = hp_capacity / LMTD`` (#311): the coaxial ground
       exchanger at the rated loop flow, one value as a condenser
-      (``UA_ground_rated``, cooling) and one as an evaporator
-      (``UA_ground_evap_rated``, heating), and the indoor coil at the rated
-      airflow (``UA_iu_rated``, both modes). ``ground_hx_ua_per_capacity``
-      selects the proportional rule ``coefficient * hp_capacity`` for the
-      ground exchanger instead.
+      (``LMTD_ground_cond_rated``, cooling, 5.0 K) and one as an evaporator
+      (``LMTD_ground_evap_rated``, heating, 6.5 K; a value given for only one
+      role serves both), and the indoor coil at the rated airflow
+      (``LMTD_iu_rated``, both modes, 7.5 K) -- the defaults of
+      :func:`~tmhp.default_inputs.estimate_rated_LMTD`. The duty in the ratio
+      is the nameplate for every exchanger, so an exchanger's LMTD at a rating
+      point is its input times the duty it carries there per watt of
+      nameplate. ``UA_ground_rated``, ``UA_ground_evap_rated`` and
+      ``UA_iu_rated`` remain readable as the computed conductances; giving
+      them, or ``ground_hx_ua_per_capacity`` (the proportional rule
+      ``coefficient * hp_capacity``, an LMTD of ``1 / coefficient``), is
+      deprecated.
 
     A supplied value always replaces its default. Two sizing slips are
     reported with a ``UserWarning`` instead of being solved silently: a
@@ -438,12 +448,20 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         eta_iu_fan_design: float | None = None,
         *,
         compressor_scale: CompressorMapScale | None = None,
+        # Rating-point LMTD of each heat exchanger [K]; its conductance is
+        # UA = hp_capacity / LMTD (#311). The ground exchanger has one value as
+        # a condenser (cooling) and one as an evaporator (heating); a value
+        # given for only one role serves both. None: the default of
+        # tmhp.default_inputs.estimate_rated_LMTD.
+        LMTD_ground_cond_rated: float | None = None,
+        LMTD_ground_evap_rated: float | None = None,
+        LMTD_iu_rated: float | None = None,
+        # Deprecated: the ground exchanger's conductance as a condenser and as
+        # an evaporator [W/K], the proportional rule (conductance per watt of
+        # capacity [1/K], both roles: an LMTD of 1 / coefficient) and the
+        # indoor coil's conductance [W/K]. Give the LMTD inputs above.
         UA_ground_rated: float | None = None,
-        # Effective ground heat-exchanger conductance as an evaporator (heating)
-        # [W/K]; None: the approach-temperature default, or UA_ground_rated when given.
         UA_ground_evap_rated: float | None = None,
-        # Conductance per watt of capacity [1/K] for both refrigerant roles of the
-        # ground heat exchanger (the proportional rule); None: the approach defaults.
         ground_hx_ua_per_capacity: float | None = None,
         UA_iu_rated: float | None = None,
         indoor_approach_min_K: float = 1.0,
@@ -1014,64 +1032,52 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             "fan_rated_power": self.E_iu_fan_rated,
         }
 
-        # --- 2. Physical heat exchangers ---
-        # A default is the effective conductance that reproduces the saturation
-        # temperature water-to-air units print at their rating point
-        # (tmhp.default_inputs.estimate_hx_UA, leaving-end approach law), stated
-        # at the rated flow of its fluid and sized for the exchanger's own duty
-        # per watt of the nameplate (the duty the rating condition names: cooling
-        # by default). A value the caller gives is used as given.
+        # --- 2. Physical heat exchangers: rating-point LMTD -> UA = hp_capacity / LMTD (#311) ---
+        # Each conductance is stated at the rated flow of its fluid. The duty in
+        # the ratio is the nameplate for every exchanger.
         #
         # Ground heat exchanger (coaxial liquid-to-refrigerant, at the rated loop
         # flow of the loop liquid): one value as a condenser (cooling) and another
-        # as an evaporator (heating); a given UA_ground_rated without
-        # UA_ground_evap_rated serves both. ground_hx_ua_per_capacity keeps the
-        # proportional rule (UA = coefficient * hp_capacity) for both roles.
-        rating_mode = self._rating_mode(rated_condition)
-        C_ground = dV_b_f_lpm / 60000 * fluid.rho * fluid.cp
-        if UA_ground_rated is not None:
-            self.UA_ground_rated = UA_ground_rated
-        elif ground_hx_ua_per_capacity is not None:
-            self.UA_ground_rated = calc_ground_hx_UA_from_capacity(hp_capacity, ground_hx_ua_per_capacity)
-        else:
-            self.UA_ground_rated = self._default_hx_UA(
+        # as an evaporator (heating); a value given for only one role serves both.
+        # ground_hx_ua_per_capacity (deprecated) is the proportional rule
+        # UA = coefficient * hp_capacity, an LMTD of 1 / coefficient for both roles.
+        if ground_hx_ua_per_capacity is not None:
+            warnings.warn(
+                "ground_hx_ua_per_capacity is deprecated: give the rating-point LMTD LMTD_ground_cond_rated [K] "
+                "(= 1 / ground_hx_ua_per_capacity) instead; the conductance is UA = hp_capacity / LMTD (#311).",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            if LMTD_ground_cond_rated is None and UA_ground_rated is None:
+                LMTD_ground_cond_rated = 1.0 / ground_hx_ua_per_capacity
+        (
+            (self.LMTD_ground_cond_rated, self.UA_ground_rated),
+            (self.LMTD_ground_evap_rated, self.UA_ground_evap_rated),
+        ) = self._rated_conductance_roles(
+            ExchangerInput(
+                "LMTD_ground_cond_rated",
+                LMTD_ground_cond_rated,
+                LIQUID_SOURCE_CONDENSING_STRATUM,
                 "UA_ground_rated",
-                "liquid_source_hx|water_to_air|coaxial|condensing",
-                nameplate=hp_capacity,
-                nameplate_mode=rating_mode,
-                heat_capacity_rate=C_ground,
-            )
-        if UA_ground_evap_rated is not None:
-            self.UA_ground_evap_rated = UA_ground_evap_rated
-        elif UA_ground_rated is not None or ground_hx_ua_per_capacity is not None:
-            # A given value, or the proportional rule, is not split into two roles.
-            self.UA_ground_evap_rated = self.UA_ground_rated
-        else:
-            self.UA_ground_evap_rated = self._default_hx_UA(
+                UA_ground_rated,
+            ),
+            ExchangerInput(
+                "LMTD_ground_evap_rated",
+                LMTD_ground_evap_rated,
+                LIQUID_SOURCE_EVAPORATING_STRATUM,
                 "UA_ground_evap_rated",
-                "liquid_source_hx|water_to_air|coaxial|evaporating",
-                nameplate=hp_capacity,
-                nameplate_mode=rating_mode,
-                heat_capacity_rate=C_ground,
-            )
+                UA_ground_evap_rated,
+            ),
+            nameplate=hp_capacity,
+        )
         self.ground_hx_ua_per_capacity = ground_hx_ua_per_capacity
-        # Indoor coil of a water-to-air unit, room air at the ISO 13256-1 heating
-        # indoor dry bulb (20 degC) at the rated airflow. Its sources print no
-        # nameplate per coil, and the model asks the nameplate of it in either
-        # mode, so the duty is the nameplate. One value in both modes: the
-        # sources' cooling coils run wet, so there is no dry evaporating stratum.
-        if UA_iu_rated is None:
-            self.UA_iu_rated = self._default_hx_UA(
-                "UA_iu_rated",
-                "indoor_coil|water_to_air|fin_tube|condensing",
-                nameplate=hp_capacity,
-                nameplate_mode=None,
-                heat_capacity_rate=air_heat_capacity_rate(
-                    self.dV_iu_fan_a_rated, RATING_STANDARDS[self._RATING_FAMILY]["heating"].load_T_C
-                ),
-            )
-        else:
-            self.UA_iu_rated = UA_iu_rated
+        # Indoor coil of a water-to-air unit at the rated airflow: one value in
+        # both modes (the sources' cooling coils run wet, so there is no dry
+        # evaporating stratum).
+        self.LMTD_iu_rated, self.UA_iu_rated = self._rated_conductance(
+            ExchangerInput("LMTD_iu_rated", LMTD_iu_rated, WATER_TO_AIR_INDOOR_STRATUM, "UA_iu_rated", UA_iu_rated),
+            nameplate=hp_capacity,
+        )
         rated = (self.UA_ground_rated, self.UA_ground_evap_rated, self.UA_iu_rated)
         if not all(np.isfinite(v) and v > 0 for v in rated):
             raise ValueError("Physical heat exchanger rated UA values must be positive and finite")

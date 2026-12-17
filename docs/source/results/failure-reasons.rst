@@ -609,7 +609,7 @@ named by ``capacity_binding`` (the quoted values marked *binding*).
       - The outdoor coil is short of the evaporator duty at the fan's largest
         airflow.
       - Reduce the request, or give the outdoor coil and fan of the actual
-        unit (UA_ou_rated, dV_fan_a_max).
+        unit (LMTD_ou_rated, dV_fan_a_max).
     * - ``"source_heat_exchanger"`` (binding)
       - The source heat exchanger cannot absorb the evaporator duty at the
         approach temperatures the search admits.

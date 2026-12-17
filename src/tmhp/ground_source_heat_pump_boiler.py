@@ -19,7 +19,8 @@ integrated model, its physical calculations represent the behavior of:
 4. **Heat Exchangers (Condenser & Evaporator):**
 
    - **Condenser:** An external plate condenser the tank water is pumped through
-     (circulation flow ``m_dot_w_rated``, conductance ``UA_tank_hx``); the tank
+     (circulation flow ``m_dot_w_rated``, rating-point LMTD ``LMTD_tank_hx_rated``,
+     conductance ``UA_tank_hx = hp_capacity / LMTD_tank_hx_rated``); the tank
      temperature is the water entering it. ``m_dot_w_rated=0`` selects a coil
      without circulating water, ``UA_tank_hx`` working against the tank temperature.
    - **Evaporator:** Coupled to a borehole heat exchanger (BHE) fluid loop, acting as
@@ -72,8 +73,6 @@ from ._source_boiler import (
     default_borehole_grid,
     default_pump_power,
     default_source_flow_lpm,
-    default_source_hx_UA,
-    default_tank_hx_UA,
     rated_circulation_flow,
     rated_source_heat,
     warn_if_field_overloaded,
@@ -126,6 +125,7 @@ from .compressor_envelope import (
 from .compressor_plots import CompressorMapPlotMixin
 from .compressor_speed import solve_compressor_speed
 from .constants import c_w, rho_w
+from .default_inputs import LIQUID_SOURCE_EVAPORATING_STRATUM
 from .dhw import dhw_service_columns, warn_if_dhw_unmet
 from .dynamic_context import (
     REDUCED_DUTY_FRACTION_KEY,
@@ -177,13 +177,18 @@ from .ground_loop import (
     ground_result_diagnostics,
     resolve_ground_flow_rates,
 )
-from .heat_exchanger import calc_phase_change_hx_effectiveness, calc_tank_hx_conductance, tank_hx_rating_side
+from .heat_exchanger import (
+    calc_phase_change_hx_effectiveness,
+    calc_tank_hx_conductance,
+    tank_hx_input,
+    tank_hx_rating_side,
+)
 from .heat_transfer import calc_simple_tank_UA
 from .hybrid_tank import HybridStratifiedTank
 from .min_capacity import MIN_CAPACITY_KEY, is_below_min_capacity, steady_min_capacity, steady_part_load
 from .operating_limits import dynamic_notice, note_refusal, steady_notice
 from .pump import resolve_aux_pressure_drop
-from .reference_state import HXSide, RatingCondition, ReferenceStateMixin
+from .reference_state import ExchangerInput, HXSide, RatingCondition, ReferenceStateMixin
 from .refrigerant import (
     calc_ref_state,
     calc_ref_state_without_discharge,
@@ -269,13 +274,15 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     as ``None`` follow the capacity (:mod:`tmhp._source_boiler`), so the rated
     cycle is the same at every capacity:
 
-    - ``UA_tank_hx``: a plate condenser at the rated circulation flow
-      ``m_dot_w_rated = hp_capacity / (c_w dT_w_rated)`` (5 K rise), the tank
-      water entering it, sized to the leaving-end approach of real plate
-      condensers (:func:`tmhp.default_inputs.estimate_hx_UA`);
-    - ``UA_ground``: the leaving-end approach of real brine-to-refrigerant
-      evaporators at the rated loop flow (both recorded in
-      ``default_input_estimates``);
+    - ``LMTD_tank_hx_rated`` (4.0 K): a plate condenser at the rated
+      circulation flow ``m_dot_w_rated = hp_capacity / (c_w dT_w_rated)`` (5 K
+      rise), the tank water entering it, ``UA_tank_hx = hp_capacity /
+      LMTD_tank_hx_rated`` (:func:`tmhp.default_inputs.estimate_rated_LMTD`,
+      #311);
+    - ``LMTD_ground_rated`` (6.5 K): the brine-to-refrigerant evaporator at the
+      rated loop flow, ``UA_ground = hp_capacity / LMTD_ground_rated`` (both
+      recorded in ``default_input_estimates``; giving ``UA_tank_hx`` or
+      ``UA_ground`` instead is deprecated);
     - source-loop flow ``ground_flow_ref_lpm = 0.75 * hp_capacity / (rho c * 3 K)``
       (3.84 L/min per kW of the default glycol, 3.58 of water);
     - ``E_pmp = 75 W/ton * hp_capacity`` (21.3 W per kW, ASHRAE pumping grade B
@@ -468,6 +475,12 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         rps_min: float = 15.0,
         rps_max: float | None = None,
         *,
+        # Rating-point LMTD of each heat exchanger [K]; its conductance is
+        # UA = hp_capacity / LMTD (#311). None: the default of
+        # tmhp.default_inputs.estimate_rated_LMTD. Giving UA_tank_hx /
+        # UA_ground (positional above) instead is deprecated.
+        LMTD_tank_hx_rated: float | None = None,
+        LMTD_ground_rated: float | None = None,
         compressor_scale: CompressorMapScale | None = None,
         rps_rated: float | None = None,
         T_dis_max: float | Literal["auto"] | None = "auto",
@@ -509,7 +522,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # across it at hp_capacity (EN 14511 30/35 degC rating), m_dot_w_rated
         # [kg/s] the circulation flow (None: hp_capacity / (c_w dT_w_rated);
         # 0.0: no flow, a coil working against the tank temperature, whose
-        # UA_tank_hx must then be given).
+        # LMTD_tank_hx_rated must then be given).
         dT_w_rated: float = 5.0,
         m_dot_w_rated: float | None = None,
         ground_hx_fluid_fraction: float = 0.5,
@@ -1092,20 +1105,26 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             # No displacement given: the one a compressor catalogue gives for this capacity
             # and refrigerant (tmhp.default_inputs), recorded in default_input_estimates.
             V_cmp_ref = V_disp_cmp if V_disp_cmp is not None else self._default_displacement(hp_capacity, ref)
+        # Older aliases of the deprecated conductance inputs, folded into them.
         if UA_tank_hx is None:
             UA_tank_hx = UA_tank if UA_tank is not None else UA_cond_design
-        # Tank heat exchanger: the plate condenser at the rated circulation flow
-        # (tmhp._source_boiler); the tank water entering it is the tank temperature.
-        self.dT_w_rated: float = float(dT_w_rated)
-        self.m_dot_w_rated: float = rated_circulation_flow(hp_capacity, self.dT_w_rated, m_dot_w_rated)
-        if UA_tank_hx is None:
-            UA_tank_hx = self._use_default_input("UA_tank_hx", default_tank_hx_UA(hp_capacity, self.m_dot_w_rated))
         if UA_ground is None:
             UA_ground = UA_evap_design
-        if UA_ground is None:
-            # The source evaporator at the rated loop flow of the loop liquid.
-            C_source = dV_b_f_lpm / 60000 * fluid.rho * fluid.cp
-            UA_ground = self._use_default_input("UA_ground", default_source_hx_UA(hp_capacity, C_source))
+        # Heat exchangers from their rating-point LMTD, UA = hp_capacity / LMTD
+        # (#311). Tank: the plate condenser at the rated circulation flow
+        # (tmhp._source_boiler); the tank water entering it is the tank
+        # temperature. Source: the evaporator at the rated loop flow.
+        self.dT_w_rated: float = float(dT_w_rated)
+        self.m_dot_w_rated: float = rated_circulation_flow(hp_capacity, self.dT_w_rated, m_dot_w_rated)
+        self.LMTD_tank_hx_rated, UA_tank_hx = self._rated_conductance(
+            tank_hx_input(LMTD_tank_hx_rated, UA_tank_hx, self.m_dot_w_rated), nameplate=hp_capacity
+        )
+        self.LMTD_ground_rated, UA_ground = self._rated_conductance(
+            ExchangerInput(
+                "LMTD_ground_rated", LMTD_ground_rated, LIQUID_SOURCE_EVAPORATING_STRATUM, "UA_ground", UA_ground
+            ),
+            nameplate=hp_capacity,
+        )
 
         self.tank_physical = {
             "r0": r0,

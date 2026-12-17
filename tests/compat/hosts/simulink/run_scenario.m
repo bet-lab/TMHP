@@ -124,6 +124,9 @@ for i = 1:yout.numElements
 end
 part = [outCsv '.part'];
 fid = fopen(part, 'w');
+if fid < 0
+    error('tmhp:compat:write', 'cannot open %s for writing', part);
+end
 fprintf(fid, '%s\n', strjoin(['time', names], ','));
 for k = 1:numel(t)
     cells = cell(1, numel(columns) + 1);
@@ -133,8 +136,11 @@ for k = 1:numel(t)
     end
     fprintf(fid, '%s\n', strjoin(cells, ','));
 end
-fclose(fid);
-movefile(part, outCsv, 'f');
+[message, code] = ferror(fid);  % a full disk shows here or when fclose flushes the buffer
+if fclose(fid) ~= 0 || code ~= 0
+    error('tmhp:compat:write', 'writing %s failed: %s', part, message);
+end
+movefile(part, outCsv, 'f');  % without output arguments movefile raises on failure
 done = true;
 end
 

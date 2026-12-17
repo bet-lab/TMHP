@@ -110,7 +110,9 @@ def test_simulink_env_preloads_libpython_alone_and_sets_pythonhome(monkeypatch, 
     (tmp_path / "h5py.libs" / "libhdf5-1.so").touch()
     h5py = importlib.machinery.ModuleSpec("h5py", None, origin=str(tmp_path / "h5py" / "__init__.py"))
     find_spec = importlib.util.find_spec
-    monkeypatch.setattr(importlib.util, "find_spec", lambda name, *a: h5py if name == "h5py" else find_spec(name, *a))
+    monkeypatch.setattr(
+        importlib.util, "find_spec", lambda name, *a, **k: h5py if name == "h5py" else find_spec(name, *a, **k)
+    )
     monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setattr(simulink, "libpython", lambda: lib)
     env = simulink_env({"PATH": "/bin"})

@@ -1,10 +1,12 @@
-function run_scenario(inCsv, fmuPath, outCsv, statusJson, step, stop, params, inNames, outNames)
+function run_scenario(inBin, fmuPath, outCsv, statusJson, step, stop, params, inNames, outNames)
 %RUN_SCENARIO Run one compatibility scenario through the Simulink FMU block.
 %   The model is built in code: one From Workspace block per input (held over each communication step),
 %   the FMU block in co-simulation mode on the scenario's grid, and a root outport for every input the
 %   block receives and every output it gives. The results go to outCsv (time, inputs, outputs, in that
 %   order, at full precision) and what happened to statusJson; the command window goes to <stem>.log.
-%   PARAMS is a cell array of {name, value} rows; INNAMES and OUTNAMES are the FMU's ports in order.
+%   INBIN holds raw little-endian float64 rows: time, then the inputs in INNAMES order. PARAMS is a cell
+%   array of {name, value} rows; INNAMES and OUTNAMES are the FMU's ports in order. Run one scenario per
+%   MATLAB session: the FMU's embedded Python does not survive a second simulation in the same process.
 
 status = struct('release', version, 'loaded', false, 'inports', 0, 'outports', 0, 'simulated', false, ...
     'error_id', '', 'error_message', '', 'parameters', struct(), 'block_parameters', {{}}, 'notes', {{}});
@@ -33,13 +35,15 @@ try
     status.outports = numel(ph.Outport);
     [status.parameters, status.block_parameters] = setParameters(blk, params);
 
-    data = readmatrix(inCsv, 'NumHeaderLines', 1);
-    header = strsplit(strtrim(fileread_first_line(inCsv)), ',');
+    fid = fopen(inBin, 'r', 'ieee-le');
+    data = fread(fid, [1 + numel(inNames), Inf], 'double')';
+    fclose(fid);
+    hws = get_param(mdl, 'ModelWorkspace');  % the values go in as doubles, never through text
     for i = 1:numel(inNames)
-        column = find(strcmp(header, inNames{i}), 1);
         src = sprintf('in_%d', i);
+        assignin(hws, sprintf('u_%d', i), [data(:, 1), data(:, 1 + i)]);
         add_block('simulink/Sources/From Workspace', [mdl '/' src], ...
-            'VariableName', mat2str([data(:, 1), data(:, column)], 17), 'Interpolate', 'off', ...
+            'VariableName', sprintf('u_%d', i), 'Interpolate', 'off', ...
             'SampleTime', num(step), 'OutputAfterFinalValue', 'Holding final value');
         add_line(mdl, [src '/1'], sprintf('FMU/%d', i));
         add_block('simulink/Sinks/Out1', sprintf('%s/u_%d', mdl, i));
@@ -79,12 +83,6 @@ end
 
 function text = num(value)
 text = sprintf('%.17g', value);
-end
-
-function line = fileread_first_line(path)
-fid = fopen(path, 'r');
-line = fgetl(fid);
-fclose(fid);
 end
 
 function [applied, dialog] = setParameters(blk, params)

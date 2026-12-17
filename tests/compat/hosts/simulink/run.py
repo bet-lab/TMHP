@@ -4,13 +4,16 @@ MATLAB is licensed on a public repository's CI only inside the ``matlab-actions/
 driver run has three parts:
 
 ``python -m tests.compat.hosts.simulink.run prepare --fmi fmi2|fmi3 --out DIR --env-file FILE ID...``
-    builds the FMU, writes each scenario's inputs, and writes ``DIR/simulink_<fmi>.m``, one
-    ``run_scenario(...)`` call per scenario (``run_scenario.m`` builds the model in code). It appends to
-    ``FILE`` (``$GITHUB_ENV``) the MATLAB command and the environment the MATLAB step must run with.
-the MATLAB step
-    runs ``TMHP_SIMULINK_COMMAND`` with ``LD_PRELOAD``, ``PYTHONPATH`` and ``PYTHONHOME`` set from
-    ``TMHP_SIMULINK_*``; each ``run_scenario`` writes ``simulink-<fmi>-<ID>.csv`` (time, the inputs the
-    block received, its outputs) and ``simulink-<fmi>-<ID>.status.json``.
+    builds the FMU and writes, per scenario, its inputs (``in-<ID>.csv``, and ``in-<ID>.bin`` as raw float64
+    rows for MATLAB) and ``simulink-<fmi>-<ID>.m``, the one ``run_scenario(...)`` call that runs it
+    (``run_scenario.m`` builds the model in code). It appends to ``FILE`` (``$GITHUB_ENV``) the environment
+    the MATLAB steps must run with and the command that puts MATLAB in ``DIR``.
+one MATLAB step per scenario
+    runs ``TMHP_SIMULINK_SETUP eval(fileread('simulink-<fmi>-<ID>.m'))`` with ``LD_PRELOAD``, ``PYTHONPATH``
+    and ``PYTHONHOME`` set from ``TMHP_SIMULINK_*``. A session runs one scenario: PythonFMU finalizes the
+    embedded Python when Simulink unloads the FMU after a simulation, and a second simulation in the same
+    session crashes MATLAB in ``fmi2Instantiate``. ``run_scenario`` writes ``simulink-<fmi>-<ID>.csv``
+    (time, the inputs the block received, its outputs) and ``simulink-<fmi>-<ID>.status.json``.
 ``python -m tests.compat.hosts.simulink.run judge --fmi fmi2|fmi3 --scenario ID --out DIR``
     turns them into ``DIR/receipt-simulink-<fmi>-<ID>.json``.
 
@@ -65,7 +68,7 @@ def _matlab_names(names: Sequence[str]) -> str:
 
 def matlab_statement(
     *,
-    inputs_csv: Path,
+    inputs_bin: Path,
     fmu: Path,
     result_csv: Path,
     status_json: Path,
@@ -73,10 +76,13 @@ def matlab_statement(
     inputs: Sequence[str],
     outputs: Sequence[str],
 ) -> str:
-    """The ``run_scenario`` call of one scenario: files, grid, parameters and the block's port names in order."""
+    """The ``run_scenario`` call of one scenario: files, grid, parameters and the block's port names in order.
+
+    ``inputs_bin`` holds the scenario's inputs as raw little-endian float64 rows: time, then ``inputs``.
+    """
     parameters = "; ".join(f"{matlab_string(name)}, {_matlab_value(v)}" for name, v in scenario.parameters.items())
     arguments = [
-        *(matlab_string(str(path)) for path in (inputs_csv, fmu, result_csv, status_json)),
+        *(matlab_string(str(path)) for path in (inputs_bin, fmu, result_csv, status_json)),
         number_text(scenario.step_s),
         number_text(scenario.stop_s),
         "{" + parameters + "}",
@@ -141,6 +147,15 @@ def simulink_env(base: Mapping[str, str]) -> dict[str, str]:
     return env
 
 
+def write_inputs_bin(scenario: Scenario, inputs: Sequence[str], path: Path) -> None:
+    """The scenario's ``time`` and ``inputs`` columns as raw little-endian float64 rows, for MATLAB's ``fread``.
+
+    ``readmatrix`` does not always read a decimal back to the same double (one unit in the last place off),
+    and the outputs move by far more than that; binary rows carry the values bit for bit.
+    """
+    scenario.inputs[["time", *inputs]].to_numpy(dtype="<f8").tofile(path)
+
+
 def stem(fmi: str, scenario_id: str) -> str:
     return f"simulink-{fmi}-{scenario_id}"
 
@@ -153,44 +168,41 @@ def _run_files(out: Path, fmi: str, scenario_id: str) -> dict[str, Path]:
         "log": out / f"{name}.log",
         "judged": out / f"{name}.until-refusal.csv",
         "receipt": out / f"receipt-{name}.json",
+        "statement": out / f"{name}.m",
     }
 
 
 def prepare(fmi: str, scenario_ids: Sequence[str], out: Path, env_file: Path) -> int:
-    """Write the inputs, the MATLAB batch ``simulink_<fmi>.m`` and the MATLAB step's variables; 0 when done."""
+    """Write each scenario's inputs and MATLAB statement, and the MATLAB steps' variables; 0 when done."""
     out.mkdir(parents=True, exist_ok=True)
     for scenario_id in scenario_ids:  # an earlier run's files must not be judged
         for path in _run_files(out, fmi, scenario_id).values():
             path.unlink(missing_ok=True)
     fmu = build_fmu_for(fmi, out / "fmu")  # type: ignore[arg-type]
     inputs, outputs = port_names(fmu)
-    lines = []
     for scenario_id in scenario_ids:
         scenario = SCENARIOS[scenario_id]
         files = _run_files(out, fmi, scenario_id)
-        table = out / f"in-{scenario_id}.csv"
-        write_inputs_csv(scenario, table)
-        lines.append(
-            matlab_statement(
-                inputs_csv=table,
-                fmu=fmu,
-                result_csv=files["result"],
-                status_json=files["status"],
-                scenario=scenario,
-                inputs=inputs,
-                outputs=outputs,
-            )
+        write_inputs_csv(scenario, out / f"in-{scenario_id}.csv")
+        rows = out / f"in-{scenario_id}.bin"
+        write_inputs_bin(scenario, inputs, rows)
+        statement = matlab_statement(
+            inputs_bin=rows,
+            fmu=fmu,
+            result_csv=files["result"],
+            status_json=files["status"],
+            scenario=scenario,
+            inputs=inputs,
+            outputs=outputs,
         )
-    batch = out / f"simulink_{fmi}.m"
-    batch.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        files["statement"].write_text(statement + "\n", encoding="utf-8")
     env = simulink_env(os.environ)
-    command = f"addpath({matlab_string(str(SCRIPT_DIR))}); cd({matlab_string(str(out))}); {batch.stem}"
     variables = {name: env.get(name, "") for name in ("LD_PRELOAD", "PYTHONPATH", "PYTHONHOME")}
-    variables["COMMAND"] = command
+    variables["SETUP"] = f"addpath({matlab_string(str(SCRIPT_DIR))}); cd({matlab_string(str(out))});"
     with env_file.open("a", encoding="utf-8") as handle:
         for name, value in variables.items():
             handle.write(f"{ENV_PREFIX}{name}={value}\n")
-    print(f"prepared {len(lines)} Simulink run(s) of {fmu.name} in {batch}")
+    print(f"prepared {len(scenario_ids)} Simulink run(s) of {fmu.name} in {out}")
     return 0
 
 

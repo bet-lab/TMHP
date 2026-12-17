@@ -155,7 +155,9 @@ jobs:
 
   simulink:
     # MATLAB is licensed automatically on a public repository only inside the matlab-actions run steps, so the
-    # driver prepares the runs, MATLAB runs them in one session, and the driver judges each afterwards.
+    # driver prepares the runs, MATLAB runs each scenario in a session of its own, and the driver judges each
+    # afterwards. One session per scenario: PythonFMU finalizes Python when the FMU library unloads, and a second
+    # simulation in the same session crashes in fmi2Instantiate.
     name: Simulink ${{ matrix.fmi }}
     strategy:
       fail-fast: false
@@ -187,16 +189,47 @@ jobs:
           release: R2026b
           products: Simulink
 
-      - name: Run the scenarios in Simulink
-        # run_scenario catches MATLAB errors into its status file, so this step fails only when MATLAB itself
-        # dies; the judge step still writes a receipt for every scenario.
+      - name: Run S1 in Simulink
+        # run_scenario catches MATLAB errors into its status file, so a step fails only when MATLAB itself
+        # dies; the later scenarios still run and the judge step writes a receipt for every scenario.
+        if: ${{ !cancelled() }}
         uses: matlab-actions/run-command@6ae2bf9f18a9a17cac2dea4f3b7c57b15ab36fde # v3.4.1
         env:
           LD_PRELOAD: ${{ env.TMHP_SIMULINK_LD_PRELOAD }}
           PYTHONPATH: ${{ env.TMHP_SIMULINK_PYTHONPATH }}
           PYTHONHOME: ${{ env.TMHP_SIMULINK_PYTHONHOME }}
         with:
-          command: ${{ env.TMHP_SIMULINK_COMMAND }}
+          command: ${{ env.TMHP_SIMULINK_SETUP }} eval(fileread('simulink-${{ matrix.fmi }}-S1.m'))
+
+      - name: Run S2-60 in Simulink
+        if: ${{ !cancelled() }}
+        uses: matlab-actions/run-command@6ae2bf9f18a9a17cac2dea4f3b7c57b15ab36fde # v3.4.1
+        env:
+          LD_PRELOAD: ${{ env.TMHP_SIMULINK_LD_PRELOAD }}
+          PYTHONPATH: ${{ env.TMHP_SIMULINK_PYTHONPATH }}
+          PYTHONHOME: ${{ env.TMHP_SIMULINK_PYTHONHOME }}
+        with:
+          command: ${{ env.TMHP_SIMULINK_SETUP }} eval(fileread('simulink-${{ matrix.fmi }}-S2-60.m'))
+
+      - name: Run S2-3600 in Simulink
+        if: ${{ !cancelled() }}
+        uses: matlab-actions/run-command@6ae2bf9f18a9a17cac2dea4f3b7c57b15ab36fde # v3.4.1
+        env:
+          LD_PRELOAD: ${{ env.TMHP_SIMULINK_LD_PRELOAD }}
+          PYTHONPATH: ${{ env.TMHP_SIMULINK_PYTHONPATH }}
+          PYTHONHOME: ${{ env.TMHP_SIMULINK_PYTHONHOME }}
+        with:
+          command: ${{ env.TMHP_SIMULINK_SETUP }} eval(fileread('simulink-${{ matrix.fmi }}-S2-3600.m'))
+
+      - name: Run S3 in Simulink
+        if: ${{ !cancelled() }}
+        uses: matlab-actions/run-command@6ae2bf9f18a9a17cac2dea4f3b7c57b15ab36fde # v3.4.1
+        env:
+          LD_PRELOAD: ${{ env.TMHP_SIMULINK_LD_PRELOAD }}
+          PYTHONPATH: ${{ env.TMHP_SIMULINK_PYTHONPATH }}
+          PYTHONHOME: ${{ env.TMHP_SIMULINK_PYTHONHOME }}
+        with:
+          command: ${{ env.TMHP_SIMULINK_SETUP }} eval(fileread('simulink-${{ matrix.fmi }}-S3.m'))
 
       - name: Judge the runs
         if: always()

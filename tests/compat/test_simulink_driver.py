@@ -7,6 +7,7 @@ import sys
 import zipfile
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from .hosts.simulink import run as simulink
@@ -36,7 +37,7 @@ def _archive(path: Path, description: str = _DESCRIPTION) -> Path:
 def test_matlab_statement_passes_grid_and_paths():
     """One ``run_scenario`` call carries the files, the scenario's grid, its parameters and the port names."""
     statement = matlab_statement(
-        inputs_csv=Path("/w/out/in-S1.csv"),
+        inputs_bin=Path("/w/out/in-S1.bin"),
         fmu=Path("/w/out/fmu/TmhpAshpbSlave.fmu"),
         result_csv=Path("/w/out/simulink-fmi2-S1.csv"),
         status_json=Path("/w/out/simulink-fmi2-S1.status.json"),
@@ -45,7 +46,7 @@ def test_matlab_statement_passes_grid_and_paths():
         outputs=("E_tot", "converged"),
     )
     assert statement == (
-        "run_scenario('/w/out/in-S1.csv', '/w/out/fmu/TmhpAshpbSlave.fmu', '/w/out/simulink-fmi2-S1.csv', "
+        "run_scenario('/w/out/in-S1.bin', '/w/out/fmu/TmhpAshpbSlave.fmu', '/w/out/simulink-fmi2-S1.csv', "
         "'/w/out/simulink-fmi2-S1.status.json', 900, 172800, "
         "{'ref', 'R32'; 'hp_capacity', 15000; 'T_tank_w_init', 55; 'T_sur', 20}, "
         "{'T0', 'RH_out'}, {'E_tot', 'converged'});"
@@ -55,7 +56,7 @@ def test_matlab_statement_passes_grid_and_paths():
 def test_matlab_statement_doubles_an_apostrophe_in_a_path():
     """A MATLAB character vector escapes ``'`` by doubling it; nothing else in a path needs escaping."""
     statement = matlab_statement(
-        inputs_csv=Path("/w/o'k/in.csv"),
+        inputs_bin=Path("/w/o'k/in.bin"),
         fmu=Path("/w/o'k/a.fmu"),
         result_csv=Path("/w/o'k/out.csv"),
         status_json=Path("/w/o'k/s.json"),
@@ -63,7 +64,7 @@ def test_matlab_statement_doubles_an_apostrophe_in_a_path():
         inputs=("T0",),
         outputs=("E_tot",),
     )
-    assert "'/w/o''k/in.csv'" in statement
+    assert "'/w/o''k/in.bin'" in statement
     assert "'/w/o''k/a.fmu'" in statement
     assert ", 900, 21600, " in statement
 
@@ -128,22 +129,38 @@ def _prepared(tmp_path, monkeypatch, scenarios=("S2-3600", "S3")):
 
 
 def test_prepare_writes_the_inputs_the_batch_and_the_matlab_environment(tmp_path, monkeypatch):
-    """``prepare`` leaves one MATLAB script that runs every scenario, and the variables the MATLAB step maps."""
+    """``prepare`` leaves one MATLAB statement per scenario, and the variables the MATLAB steps map.
+
+    Each scenario runs in a MATLAB session of its own: PythonFMU finalizes the embedded Python when Simulink
+    unloads the FMU after a simulation, and a second simulation in that session crashes in ``fmi2Instantiate``.
+    """
     code, out, fmu, env_file = _prepared(tmp_path, monkeypatch)
     assert code == 0
     for scenario in ("S2-3600", "S3"):
         table = (out / f"in-{scenario}.csv").read_text().splitlines()
         assert table[0] == "time," + ",".join(INPUTS)
         assert len(table) == 1 + len(SCENARIOS[scenario].inputs)
-    batch = (out / "simulink_fmi2.m").read_text().splitlines()
-    assert [line.split("(")[0] for line in batch] == ["run_scenario", "run_scenario"]
-    assert f"'{out / 'in-S2-3600.csv'}'" in batch[0] and f"'{fmu}'" in batch[0]
-    assert f"'{out / 'simulink-fmi2-S3.status.json'}'" in batch[1]
+        (statement,) = (out / f"simulink-fmi2-{scenario}.m").read_text().splitlines()
+        assert statement.startswith(f"run_scenario('{out / f'in-{scenario}.bin'}', '{fmu}', ")
+        assert f"'{out / f'simulink-fmi2-{scenario}.status.json'}'" in statement
     variables = dict(line.split("=", 1) for line in env_file.read_text().splitlines())
     assert variables["TMHP_SIMULINK_LD_PRELOAD"] == "a b"
     assert variables["TMHP_SIMULINK_PYTHONPATH"] == "p"
     assert variables["TMHP_SIMULINK_PYTHONHOME"] == "h"
-    assert variables["TMHP_SIMULINK_COMMAND"] == (f"addpath('{simulink.SCRIPT_DIR}'); cd('{out}'); simulink_fmi2")
+    assert variables["TMHP_SIMULINK_SETUP"] == f"addpath('{simulink.SCRIPT_DIR}'); cd('{out}');"
+
+
+def test_prepare_writes_the_inputs_as_the_doubles_they_are(tmp_path, monkeypatch):
+    """MATLAB reads the inputs from raw float64 rows (time, then the block's inputs in port order).
+
+    ``readmatrix`` read a CSV value one unit in the last place off (spike: T0 by 4.4e-16), which moved the
+    outputs by 1e-10 relative; binary rows carry the values bit for bit.
+    """
+    _, out, fmu, _ = _prepared(tmp_path, monkeypatch, scenarios=("S2-3600",))
+    ports, _ = port_names(fmu)
+    rows = np.fromfile(out / "in-S2-3600.bin", dtype="<f8").reshape(-1, 1 + len(ports))
+    expected = SCENARIOS["S2-3600"].inputs[["time", *ports]].to_numpy(dtype=float)
+    assert np.array_equal(rows, expected)
 
 
 def test_prepare_deletes_the_files_of_an_earlier_run(tmp_path, monkeypatch):

@@ -130,10 +130,23 @@ def _plugin_log(replay_lines):
     return "\n".join([handles, call, *replay_lines]) + f"\n{SUMMARY}"
 
 
-def _write_sql(path, *, powers, q_tmhp, q_pump=800.0, q_load=8000.0):
-    """An EnergyPlus SQLite subset: the plugin's hourly J and W, and the loop's zone-timestep rates."""
+def _per_step(value, steps):
+    return list(value) if isinstance(value, (list, tuple)) else [value] * steps
+
+
+def _write_sql(
+    path, *, powers, q_tmhp, q_pump=800.0, q_load=8000.0, intervals=None, drop_step=None, energy_error_hour=None
+):
+    """An EnergyPlus SQLite subset: the plugin's hourly J and W, and the loop's zone-timestep rates.
+
+    ``q_tmhp`` and ``q_load`` are a rate [W] or one per zone timestep; ``intervals`` the timestep lengths
+    [min] (10 each by default); ``drop_step`` leaves one timestep out of every loop series; and
+    ``energy_error_hour`` (1–24) puts 1 J too many in one hourly energy.
+    """
     import sqlite3
 
+    steps = HOURS * STEPS
+    intervals = intervals or [10] * steps
     db = sqlite3.connect(path)
     db.executescript(
         """
@@ -144,38 +157,37 @@ def _write_sql(path, *, powers, q_tmhp, q_pump=800.0, q_load=8000.0):
             ReportDataDictionaryIndex INTEGER, Value REAL);
         """
     )
+    energies = [p * 3600 + (1.0 if hour == energy_error_hour else 0.0) for hour, p in enumerate(powers, 1)]
     variables = {
-        ("TMHP Energy", "PythonPlugin:OutputVariable", "J", "Sum", "Hourly"): [p * 3600 for p in powers],
+        ("TMHP Energy", "PythonPlugin:OutputVariable", "J", "Sum", "Hourly"): energies,
         ("TMHP Power", "PythonPlugin:OutputVariable", "W", "Avg", "Hourly"): list(powers),
     }
     t_in, m_dot = 39.0, 2.0
-    steps = HOURS * STEPS
+    zone = "Zone Timestep"
     variables.update(
         {
-            ("SUPPLY HEATING INLET NODE", "System Node Temperature", "C", "Avg", "Zone Timestep"): [t_in] * steps,
-            ("SUPPLY HEATING OUTLET NODE", "System Node Temperature", "C", "Avg", "Zone Timestep"): [
-                t_in + q_tmhp / (m_dot * CP)
-            ]
-            * steps,
-            ("SUPPLY HEATING OUTLET NODE", "System Node Mass Flow Rate", "kg/s", "Avg", "Zone Timestep"): [m_dot]
-            * steps,
-            ("SUPPLY HEATING OUTLET NODE", "System Node Specific Heat", "J/kg-K", "Avg", "Zone Timestep"): [CP] * steps,
-            ("PUMP", "Pump Fluid Heat Gain Rate", "W", "Avg", "Zone Timestep"): [q_pump] * steps,
-            ("LOAD PROFILE 1", "Plant Load Profile Heat Transfer Rate", "W", "Avg", "Zone Timestep"): [q_load] * steps,
+            ("SUPPLY HEATING INLET NODE", "System Node Temperature", "C", "Avg", zone): [t_in] * steps,
+            ("SUPPLY HEATING OUTLET NODE", "System Node Temperature", "C", "Avg", zone): [
+                t_in + q / (m_dot * CP) for q in _per_step(q_tmhp, steps)
+            ],
+            ("SUPPLY HEATING OUTLET NODE", "System Node Mass Flow Rate", "kg/s", "Avg", zone): [m_dot] * steps,
+            ("SUPPLY HEATING OUTLET NODE", "System Node Specific Heat", "J/kg-K", "Avg", zone): [CP] * steps,
+            ("PUMP", "Pump Fluid Heat Gain Rate", "W", "Avg", zone): _per_step(q_pump, steps),
+            ("LOAD PROFILE 1", "Plant Load Profile Heat Transfer Rate", "W", "Avg", zone): _per_step(q_load, steps),
         }
     )
     for step in range(steps):
-        db.execute("INSERT INTO Time VALUES (?, ?, ?, 10)", (step + 1, step // STEPS, 10 * (step % STEPS + 1)))
+        db.execute("INSERT INTO Time VALUES (?, ?, ?, ?)", (step + 1, step // STEPS, 0, intervals[step]))
     for hour in range(HOURS):
         db.execute("INSERT INTO Time VALUES (?, ?, 0, 60)", (steps + hour + 1, hour + 1))
     for index, ((key, name, units, kind, frequency), values) in enumerate(variables.items(), 1):
         db.execute(
             "INSERT INTO ReportDataDictionary VALUES (?, ?, ?, ?, ?, ?)", (index, key, name, units, kind, frequency)
         )
-        first = 1 if frequency == "Zone Timestep" else steps + 1
+        first = 1 if frequency == zone else steps + 1
         db.executemany(
             "INSERT INTO ReportData (TimeIndex, ReportDataDictionaryIndex, Value) VALUES (?, ?, ?)",
-            [(first + i, index, value) for i, value in enumerate(values)],
+            [(first + i, index, value) for i, value in enumerate(values) if frequency != zone or i != drop_step],
         )
     db.commit()
     db.close()
@@ -199,20 +211,25 @@ sys.exit(int((canned / "returncode").read_text()))
 """
 
 
-def _fake_energyplus(tmp_path, *, powers, replay_lines, q_tmhp=7200.0, returncode=0, end=None):
-    """An ``energyplus`` stand-in that writes a canned design day: SQL, end summary and plugin log."""
+def _fake_energyplus(tmp_path, *, powers, replay_lines, q_tmhp=7200.0, returncode=0, end=None, skip=(), **sql):
+    """An ``energyplus`` stand-in that writes a canned design day: SQL, end summary and plugin log.
+
+    ``skip`` names files it leaves out (``eplusout.sql``, ``plugin.log``); ``sql`` goes to ``_write_sql``.
+    """
     import stat
     import sys
 
     canned = tmp_path / "canned"
     canned.mkdir()
-    _write_sql(canned / "eplusout.sql", powers=powers, q_tmhp=q_tmhp)
+    _write_sql(canned / "eplusout.sql", powers=powers, q_tmhp=q_tmhp, **sql)
     (canned / "eplusout.end").write_text(
         end or "EnergyPlus Completed Successfully-- 0 Warning; 0 Severe Errors; Elapsed Time=00hr 00min  1.75sec\n"
     )
     (canned / "eplusout.err").write_text("Program Version,EnergyPlus, Version 24.2.0-fake\n")
     (canned / "plugin.log").write_text(_plugin_log(replay_lines))
     (canned / "returncode").write_text(str(returncode))
+    for name in skip:
+        (canned / name).unlink()
     exe = tmp_path / "energyplus"
     exe.write_text(f"#!{sys.executable}\n" + FAKE_ENERGYPLUS.format(canned=str(canned)))
     exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
@@ -232,7 +249,10 @@ def _smoke(tmp_path, **kwargs):
     """Run the smoke against the fake host; return (error or None, receipt)."""
     import json
 
+    missing_host = kwargs.pop("missing_host", False)
     exe, out = _fake_energyplus(tmp_path, **kwargs)
+    if missing_host:
+        exe = tmp_path / "no-such-energyplus"
     receipt = tmp_path / "receipt.json"
     try:
         run_smoke.run(exe, out, receipt=receipt)
@@ -386,3 +406,120 @@ def test_smoke_model_refuses_a_malformed_version(version):
     """Only a major.minor version can go into the IDF's Version object."""
     with pytest.raises(ValueError, match="major.minor"):
         run_smoke.model_text(version, site_packages="/opt/venv/site-packages")
+
+
+def test_smoke_fails_hourly_joules_that_are_not_watts_times_an_hour(tmp_path, solves):
+    """The summed J and the averaged W of each hour must agree (J = W × 3600 s)."""
+    error, receipt = _smoke(
+        tmp_path, powers=_powers(), replay_lines=_replay_lines(solves, RUNNING_HOURS), energy_error_hour=13
+    )
+
+    assert error is not None and "Hour 13" in str(error)
+    assert receipt["levels"]["L4"] == "fail"
+
+
+@pytest.mark.parametrize(("imbalance", "passes"), [(0.009, True), (-0.009, True), (0.011, False), (-0.011, False)])
+def test_smoke_loop_balance_tolerance_is_one_percent_of_the_load(tmp_path, solves, imbalance, passes):
+    """The loop balance passes within ±1 % of the day's load and fails outside it."""
+    error, receipt = _smoke(
+        tmp_path,
+        powers=_powers(),
+        replay_lines=_replay_lines(solves, RUNNING_HOURS),
+        q_tmhp=7200.0 + 8000.0 * imbalance,
+    )
+
+    assert (error is None) == passes
+    assert receipt["levels"]["L4"] == ("pass" if passes else "fail")
+
+
+def test_smoke_loop_balance_weights_each_timestep_by_its_length(tmp_path, solves):
+    """Steps of 5 and 15 minutes: the heat balances in joules though the rates alone would not (±2.5 %)."""
+    steps = HOURS * STEPS
+    intervals = [15 if step % 2 == 0 else 5 for step in range(steps)]
+    # 200 W short in the long steps, 600 W over in the short ones: 0 J over the day.
+    q_tmhp = [7200.0 - 200.0 if step % 2 == 0 else 7200.0 + 600.0 for step in range(steps)]
+
+    error, receipt = _smoke(
+        tmp_path,
+        powers=_powers(),
+        replay_lines=_replay_lines(solves, RUNNING_HOURS),
+        q_tmhp=q_tmhp,
+        intervals=intervals,
+    )
+
+    assert error is None
+    assert any("(+0.000%)" in note for note in receipt["notes"])
+
+
+def test_smoke_loop_balance_needs_the_whole_day(tmp_path, solves):
+    """A timestep missing from every loop series is not a balanced day."""
+    error, receipt = _smoke(tmp_path, powers=_powers(), replay_lines=_replay_lines(solves, RUNNING_HOURS), drop_step=70)
+
+    assert error is not None and "86400" in str(error)
+    assert receipt["levels"]["L4"] == "fail"
+
+
+@pytest.mark.parametrize(
+    ("skip", "failed"),
+    [(("eplusout.sql",), {"L4"}), (("plugin.log",), {"L0", "L2", "L4"})],
+    ids=["no-sql", "no-plugin-log"],
+)
+def test_smoke_writes_a_receipt_when_an_output_is_missing(tmp_path, solves, skip, failed):
+    """A missing SQL output or plugin log fails its levels and still leaves a receipt."""
+    error, receipt = _smoke(tmp_path, powers=_powers(), replay_lines=_replay_lines(solves, RUNNING_HOURS), skip=skip)
+
+    assert error is not None
+    assert {level for level, status in receipt["levels"].items() if status == "fail"} == failed
+
+
+def test_smoke_writes_a_receipt_when_energyplus_cannot_start(tmp_path, solves):
+    """An executable that does not start fails L1 and the levels after it, with a receipt."""
+    error, receipt = _smoke(
+        tmp_path, powers=_powers(), replay_lines=_replay_lines(solves, RUNNING_HOURS), missing_host=True
+    )
+
+    assert error is not None and "could not start" in str(error)
+    assert receipt["levels"] == {"L0": "fail", "L1": "fail", "L2": "fail", "L3": "n/a", "L4": "fail"}
+    assert receipt["host"]["version"] == "unknown"
+
+
+@pytest.mark.parametrize("part", ["result", "delivered"])
+def test_smoke_fails_a_sample_without_a_result_key(tmp_path, solves, part):
+    """A ``[replay]`` line that lacks a result the plugin acts on is a damaged line: L2 fails, with a receipt."""
+    import json
+
+    lines = _replay_lines(solves, RUNNING_HOURS)
+    entry = json.loads(lines[0].removeprefix("[replay] "))
+    target = entry["result"] if part == "result" else entry["delivered"]["result"]
+    target.pop("converged" if part == "result" else "Q_loop [W]")
+    lines[0] = "[replay] " + json.dumps(entry)
+
+    error, receipt = _smoke(tmp_path, powers=_powers(), replay_lines=lines)
+
+    assert error is not None and "replay line 1" in str(error)
+    assert receipt["levels"]["L2"] == "fail"
+    assert receipt["verdict"] is None
+
+
+def test_smoke_judges_the_running_cycle_by_its_solve(tmp_path, solves):
+    """Corrupt loop heat on the only running sample fails L4; the steady solve still shows a running cycle (L2)."""
+    import json
+
+    lines = [*_replay_lines(solves, (0, 1, 12), kind="off"), *_replay_lines(solves, (23,))]
+    entry = json.loads(lines[3].removeprefix("[replay] "))
+    entry["delivered"]["result"]["Q_loop [W]"] = 0.0
+    lines[3] = "[replay] " + json.dumps(entry)
+
+    error, receipt = _smoke(tmp_path, powers=_powers(), replay_lines=lines)
+
+    assert error is not None
+    assert (receipt["levels"]["L2"], receipt["levels"]["L4"]) == ("pass", "fail")
+
+
+def test_smoke_receipt_has_no_verdict_without_samples(tmp_path, solves):
+    """No sample compared is no comparison: the receipt carries no passing verdict."""
+    error, receipt = _smoke(tmp_path, powers=_powers(), replay_lines=[])
+
+    assert error is not None and "No [replay] lines" in str(error)
+    assert receipt["levels"]["L2"] == "fail"
+    assert receipt["verdict"] is None

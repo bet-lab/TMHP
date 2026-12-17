@@ -62,6 +62,10 @@ def parse_replay(lines: Iterable[str]) -> list[dict[str, Any]]:
             or not all(type(value) is int for value in time.values())
         ):
             raise ValueError(f"replay line {number} is not an object with time, args, result and delivered: {line}")
+        missing = [key for key in energyplus_plugin.REPLAY_RESULT_KEYS if key not in entry["result"]]
+        missing += [key for key in DELIVERED_KEYS if key not in entry["delivered"]["result"]]
+        if missing:
+            raise ValueError(f"replay line {number} lacks the results {missing}: {line}")
         entries.append(entry)
     return entries
 
@@ -91,10 +95,15 @@ class Replay:
 
 
 def _same(logged: Any, native: Any) -> bool:
+    """The comparator's rule ``|logged − native| ≤ atol + rtol·|native|`` for floats, equality otherwise.
+
+    Native TMHP is the reference here, so a non-finite result passes only when native TMHP gives the same
+    (NaN for NaN, the same infinity).
+    """
     if isinstance(logged, float) and isinstance(native, float):
-        if math.isnan(logged) or math.isnan(native):
-            return math.isnan(logged) and math.isnan(native)
-        return math.isclose(logged, native, rel_tol=TOLERANCE, abs_tol=TOLERANCE)
+        if not (math.isfinite(logged) and math.isfinite(native)):
+            return logged == native or (math.isnan(logged) and math.isnan(native))
+        return abs(logged - native) <= TOLERANCE + TOLERANCE * abs(native)
     return type(logged) is type(native) and logged == native
 
 

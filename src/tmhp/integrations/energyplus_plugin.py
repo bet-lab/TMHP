@@ -728,7 +728,7 @@ class TmhpPlantSurrogate(EnergyPlusPlugin):
         guard_trip = reason == GUARD_TRIP_REASON
         delivered_args = {"q_request": q_target, "t_in": t_in, "m_dot": m_dot, "cp": cp}
         q, e_cmp = metered_heat_and_power(res, **delivered_args)
-        t_out = t_in + q / (m_dot * cp)
+        t_out = t_in + q / (m_dot * cp) if q > 0.0 else t_in
         energy_j = e_cmp * 3600.0 * timestep_h
         self._log_replay_sample(state, res, delivered_args, (q, e_cmp))
 

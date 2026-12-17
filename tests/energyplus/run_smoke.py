@@ -43,6 +43,8 @@ from tmhp import AirSourceHeatPumpBoiler
 #: differ from the heat the load takes out. Over a design day repeated until warmup converges, the loop
 #: ends near the temperature it started at; EnergyPlus 24.2.0 closes the balance within 0.06 %.
 LOOP_BALANCE_TOLERANCE = 0.01
+#: The design day the loop balance covers [s].
+DAY_SECONDS = 86400.0
 #: The zone-timestep rates of the loop balance: (node or component, variable).
 LOOP_VARIABLES = {
     "t_in": ("SUPPLY HEATING INLET NODE", "System Node Temperature"),
@@ -138,7 +140,13 @@ def loop_heat(database: Path) -> dict[str, float]:
     times = [[(index, interval) for index, interval, _ in rows] for rows in series.values()]
     if any(t != times[0] for t in times):
         raise ValueError("The loop balance variables are not reported at the same timesteps")
+    if len({index for index, _ in times[0]}) != len(times[0]) or any(interval <= 0 for _, interval in times[0]):
+        raise ValueError("The loop balance timesteps repeat or have no length")
     seconds = [60.0 * interval for _, interval in times[0]]
+    if not math.isclose(math.fsum(seconds), DAY_SECONDS):
+        raise ValueError(
+            f"The loop balance timesteps cover {math.fsum(seconds):.0f} s, not the day's {DAY_SECONDS:.0f} s"
+        )
     value = {field: [v for _, _, v in rows] for field, rows in series.items()}
     tmhp = zip(value["m_dot"], value["cp"], value["t_out"], value["t_in"], seconds, strict=True)
     return {
@@ -169,16 +177,17 @@ def check_loop_balance(database: Path) -> str:
 
 
 def _is_running(entry: dict[str, Any]) -> bool:
-    result, delivered = entry["result"], entry["delivered"]["result"]
+    """A converged solve with heat and electricity: the cycle ran (the loop heat it gave is L4's to check)."""
+    result = entry["result"]
     return (
         result["converged"] is True
         and result["failure_reason"] == "none"
-        and all(isinstance(delivered[key], float) and delivered[key] > 0 for key in DELIVERED_KEYS)
+        and all(isinstance(result[key], float) and result[key] > 0 for key in ("Q_ref_tank [W]", "E_tot [W]"))
     )
 
 
 def check_running_sample(replay: Replay) -> int:
-    """At least one replayed call is a converged cycle that delivered heat for metered electricity (L2)."""
+    """At least one replayed call is a converged cycle with positive heat and electricity (L2)."""
     running = sum(_is_running(entry) for entry in replay.entries)
     if not running:
         raise ValueError("No replayed sample is a converged, running cycle: the replay shows no solved cycle")
@@ -266,10 +275,11 @@ class _Levels:
         self.errors: list[str] = []
 
     def judge(self, level: str, check: Callable[[], Any]) -> Any:
-        """Run ``check``; a ``ValueError`` fails ``level``, else it passes unless it already failed."""
+        """Run ``check``; a failed check or an unreadable output fails ``level``, else it passes unless it
+        already failed."""
         try:
             value = check()
-        except ValueError as err:
+        except (ValueError, OSError, sqlite3.Error) as err:
             self.fail(level, str(err))
             return None
         if self.status[level] != "fail":
@@ -292,7 +302,7 @@ def _energyplus_version(energyplus: Path) -> str:
 
 def _replay_verdict(replay: Replay | None) -> Verdict | None:
     """The L2 comparison: the ``analyze_steady`` results; loop heat differences are L4 and go to the notes."""
-    if replay is None:
+    if replay is None or not replay.entries:
         return None
     failures = tuple(
         Failure("mismatch", d.key, 3600.0 * d.time["hour"], d.native, d.logged)
@@ -311,18 +321,24 @@ def run(energyplus: Path, output: Path, *, idf_version: str = "24.2", receipt: P
     model.write_text(model_text(idf_version, site_packages=sysconfig.get_path("purelib")))
     log = output / "tmhp-plugin.log"
     log.unlink(missing_ok=True)
-    result = subprocess.run(
-        [energyplus, "-D", "-d", output, model], cwd=output, env={**os.environ, "TMHP_PLUGIN_LOG": str(log)}
-    )
+    levels = _Levels()
+    notes: list[str] = []
+    replay: Replay | None = None
+    try:
+        returncode = subprocess.run(
+            [energyplus, "-D", "-d", output, model], cwd=output, env={**os.environ, "TMHP_PLUGIN_LOG": str(log)}
+        ).returncode
+    except OSError as err:
+        returncode = None
+        for level in ("L0", "L1"):
+            levels.fail(level, f"EnergyPlus could not start: {err}")
     error_file = output / "eplusout.err"
     if error_file.exists():
         print(error_file.read_text(), flush=True)
 
-    levels = _Levels()
-    notes: list[str] = []
-    replay: Replay | None = None
-    levels.judge("L0", lambda: check_plugin_loaded(log))
-    levels.judge("L1", lambda: check_completed(result.returncode, output / "eplusout.end"))
+    if returncode is not None:
+        levels.judge("L0", lambda: check_plugin_loaded(log))
+        levels.judge("L1", lambda: check_completed(returncode, output / "eplusout.end"))
     if levels.status["L1"] == "fail":
         for level in ("L2", "L4"):
             levels.fail(level, "not judged: EnergyPlus did not complete the design day")
@@ -332,8 +348,10 @@ def run(energyplus: Path, output: Path, *, idf_version: str = "24.2", receipt: P
         if hourly is not None:
             energies, powers = hourly
             notes.append(f"design day: total {math.fsum(energies):.3f} J, peak {max(powers):.6f} W (not judged)")
-            nameplate = nameplate_electric_input(plugin_model_kwargs())
-            running_hours = levels.judge("L4", lambda: check_operation(energies, powers, nameplate=nameplate))
+            running_hours = levels.judge(
+                "L4",
+                lambda: check_operation(energies, powers, nameplate=nameplate_electric_input(plugin_model_kwargs())),
+            )
         notes.extend(filter(None, [levels.judge("L4", lambda: check_loop_balance(output / "eplusout.sql"))]))
         levels.judge("L4", lambda: check_humidity_log(log))
         replay = levels.judge("L2", lambda: compare_replay(log, model_kwargs=plugin_model_kwargs()))

@@ -126,10 +126,10 @@ Host and path matrix
      - L0, L1, L2, L4
      - Verified with EnergyPlus 24.2.0, 25.2.0 and 26.2.0 (design-day
        smoke run): L0 and L1 pass. L2 passes: native TMHP repeats the
-       solve the embedded interpreter used for the first call of each of
-       the 24 hours (``[replay]`` lines of the plugin log) within the
-       comparator's tolerance, and at least one of them is a converged,
-       running cycle. L4 passes: the heat and electricity the plugin
+       solve the embedded interpreter used for the first call of each
+       simulated hour (``[replay]`` lines of the plugin log; all 24 hours
+       of the design day) within the comparator's tolerance, and at least
+       one of them is a converged, running cycle. L4 passes: the heat and electricity the plugin
        handed the loop follow natively from the load request, inlet
        temperature, flow and specific heat EnergyPlus passed, every hour the plant ran has a sample, and over the day the
        heat across the TMHP component and the pump equals the heat the

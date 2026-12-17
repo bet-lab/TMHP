@@ -280,12 +280,14 @@ def test_surrogate_samples_the_first_dispatch_of_each_hour_outside_warmup(monkey
     plant, _ = _sampling_surrogate(monkeypatch)
     capsys.readouterr()
 
-    _dispatch(plant, warmup=True, hour=0)
-    _dispatch(plant, warmup=True, hour=1)
-    _dispatch(plant, hour=0, step=1)
-    _dispatch(plant, hour=0, step=1)
-    _dispatch(plant, hour=0, step=2)
-    _dispatch(plant, hour=1, step=1)
+    _dispatch(plant, warmup=True, hour=0, t_in=45.0)
+    _dispatch(plant, warmup=True, hour=1, t_in=45.0)
+    assert _replay_lines(capsys.readouterr().out) == []
+
+    _dispatch(plant, hour=0, step=1, t_in=50.0)
+    _dispatch(plant, hour=0, step=1, t_in=52.0)
+    _dispatch(plant, hour=0, step=2, t_in=52.0)
+    _dispatch(plant, hour=1, step=1, t_in=50.0)
 
     lines = _replay_lines(capsys.readouterr().out)
     assert len(lines) == 2
@@ -315,10 +317,11 @@ def test_surrogate_sample_of_a_cache_hit_logs_the_solve_it_reuses(monkeypatch, c
     capsys.readouterr()
 
     _dispatch(plant, hour=0, t_in=50.0)
-    _dispatch(plant, hour=1, t_in=50.04)  # rounds to the cached 50.0 °C
+    _dispatch(plant, hour=1, t_in=45.0)
+    _dispatch(plant, hour=2, t_in=50.04)  # rounds to the cached 50.0 °C, after another solve
 
-    assert len(solves) == 1
-    entry = json.loads(_replay_lines(capsys.readouterr().out)[1].removeprefix("[replay] "))
+    assert [solve["T_tank_w"] for solve in solves] == [50.0, 45.0]
+    entry = json.loads(_replay_lines(capsys.readouterr().out)[2].removeprefix("[replay] "))
     assert entry["args"]["T_tank_w"] == 50.0
     assert entry["delivered"]["args"]["t_in"] == 50.04
 
@@ -339,6 +342,20 @@ def test_surrogate_samples_at_most_the_replay_limit_hours(monkeypatch, capsys):
     lines = _replay_lines(capsys.readouterr().out)
     assert len(lines) == REPLAY_LOG_LIMIT
     assert [json.loads(line.removeprefix("[replay] "))["time"]["hour"] for line in lines] == list(range(24))
+
+
+def test_surrogate_with_no_flow_and_nothing_delivered_keeps_the_inlet_temperature(monkeypatch):
+    """With no design flow and no inlet flow, a call that delivers nothing returns the inlet temperature
+    (no 0/0 from the outlet-temperature step)."""
+    from tmhp.integrations import energyplus_plugin
+
+    monkeypatch.setattr(energyplus_plugin, "LOOP_DESIGN_VDOT", 0.0)
+    off = {**_STUB_CYCLE, "Q_ref_tank [W]": 0.0, "converged": False, "failure_reason": "compressor_min_speed"}
+
+    plant, ex = _run_surrogate(monkeypatch, off, t_in=41.5, mdot=0.0)
+
+    assert ex.actuators[5] == 41.5
+    assert ex.globals[9] == 0.0
 
 
 @pytest.mark.parametrize(

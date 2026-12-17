@@ -112,16 +112,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     args.receipt.unlink(missing_ok=True)  # a receipt from an earlier run must not outlive this check
     column_map = json.loads(args.column_map.read_text()) if args.column_map else None
     scenario = SCENARIOS[args.scenario]
-    reference, problem = _reference(scenario, args.fmi, args.replay_inputs)
+    failures: list[Failure] = []
     candidate = None
+    try:
+        candidate = read_host_csv(args.host_csv, column_map)
+    except (OSError, ValueError) as error:  # missing, empty, malformed or timeless table
+        failures.append(Failure("unreadable", None, None, None, f"{args.host_csv}: {error}"))
+    reference, problem = _reference(scenario, args.fmi, args.replay_inputs)
     if problem is not None:
-        verdict = Verdict(False, (Failure("invalid_replay", None, None, None, problem),), {})
+        failures.append(Failure("invalid_replay", None, None, None, problem))
+    if reference is None or candidate is None:
+        verdict = Verdict(False, tuple(failures), {})
     else:
-        try:
-            candidate = read_host_csv(args.host_csv, column_map)
-        except (OSError, ValueError) as error:  # missing, empty, malformed or timeless table
-            verdict = Verdict(False, (Failure("unreadable", None, None, None, f"{args.host_csv}: {error}"),), {})
-    if reference is not None and candidate is not None:
         verdict = compare(
             reference,
             candidate,

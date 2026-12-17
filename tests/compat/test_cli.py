@@ -202,3 +202,15 @@ def test_cli_check_fails_an_invalid_replay_in_its_receipt(tmp_path, change):
     assert receipt["levels"]["L2"] == "fail"
     assert [f["kind"] for f in receipt["verdict"]["failures"]] == ["invalid_replay"]
     assert validate_receipt(receipt) == []
+
+
+def test_cli_check_names_an_unreadable_table_when_the_replay_is_missing_too(tmp_path):
+    """A host whose result cannot be read leaves no replay; the receipt names both, the table first."""
+    host = tmp_path / "host.csv"
+    host.write_text("time,E_tot\nx,1.0\n")
+    receipt_path = tmp_path / "receipt.json"
+    done = _cli(*_check_args(host, receipt_path), "--replay-inputs", str(tmp_path / "never-written.csv"))
+    assert done.returncode == 1, done.stdout + done.stderr
+    receipt = json.loads(receipt_path.read_text())
+    assert [f["kind"] for f in receipt["verdict"]["failures"]] == ["unreadable", "invalid_replay"]
+    assert validate_receipt(receipt) == []

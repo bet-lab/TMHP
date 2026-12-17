@@ -350,6 +350,36 @@ def test_buildings_driver_judges_a_damaged_result_in_its_receipt(tmp_path, monke
     assert _receipt(out, "omsimulator-buildings-fmi2-S2-3600")["levels"][failed] == "fail"
 
 
+@pytest.mark.parametrize("column", ["T_sup_w", "dhw_draw"])
+def test_buildings_driver_judges_a_malformed_water_input_in_its_receipt(tmp_path, monkeypatch, column):
+    """A delivered water input that is not a number fails L2 (invalid replay) and L4 in a receipt, not a crash."""
+    table = _omsimulator_table(SCENARIOS["S2-3600"], buildings=True)
+    name = f"{MODEL}.root.fmu.{column}"
+    table[name] = table[name].astype(object)
+    table.loc[2, name] = "x"
+    out = tmp_path / "out"
+    _fake_omsimulator(monkeypatch, out, console=CLEAN, returncode=0, result=table.to_csv(index=False))
+    assert _buildings_main(out) == 1
+    receipt = _receipt(out, "omsimulator-buildings-fmi2-S2-3600")
+    assert (receipt["levels"]["L2"], receipt["levels"]["L4"]) == ("fail", "fail")
+    assert [f["kind"] for f in receipt["verdict"]["failures"]] == ["invalid_replay"]
+
+
+def test_buildings_driver_replays_the_delivered_inputs_without_the_energy(tmp_path, monkeypatch):
+    """L2 judges against the inputs the FMU received even when Modelica's energy is missing.
+
+    The host's outputs are the scenario's, but the weather it delivered is 3 K colder: the outputs ignored the
+    inputs, so L2 fails, and L4 fails for the missing energy.
+    """
+    table = _omsimulator_table(SCENARIOS["S2-3600"], buildings=True).drop(columns=f"{MODEL}.root.wea.E_el")
+    table[f"{MODEL}.root.fmu.T0"] -= 3.0
+    out = tmp_path / "out"
+    _fake_omsimulator(monkeypatch, out, console=CLEAN, returncode=0, result=table.to_csv(index=False))
+    assert _buildings_main(out) == 1
+    levels = _receipt(out, "omsimulator-buildings-fmi2-S2-3600")["levels"]
+    assert (levels["L2"], levels["L4"]) == ("fail", "fail")
+
+
 def test_energy_is_read_at_the_stop_time():
     """L4 reads Modelica's integral at the stop time; a result that ends earlier has no such value."""
     from .hosts.openmodelica.run import energy_at_stop

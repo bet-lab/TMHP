@@ -32,7 +32,7 @@ import pandas as pd
 
 from ... import __main__ as compat_cli
 from ...compare import TIME_TOL, read_host_csv
-from ...inputs_check import check_delivered_inputs
+from ...inputs_check import check_delivered_inputs, replay_problem
 from ...receipt import LEVELS, build_receipt, default_run
 from ...scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS, Scenario, native_reference
 from .._common import build_fmu_for, number_text, python_env
@@ -451,21 +451,22 @@ def _run_buildings(args: argparse.Namespace, scenario: Scenario, out: Path) -> i
     l0 = l0_status(console)
     l1 = l1_status(console, returncode=done.returncode, produced=table is not None)
     l4 = "fail"
-    if table is not None and all(name in table.columns for name in ("E_el", "E_tot", *INPUTS)):
+    if table is not None and all(name in table.columns for name in INPUTS):
+        # The replay is written whenever the inputs were recorded: L2 on this path is judged on them alone.
         delivered = delivered_inputs(table, scenario)
         delivered.to_csv(replay, index=False, float_format=lambda v: repr(float(v)))
         problems = check_delivered_inputs(delivered)
-        grid = scenario.inputs["time"].to_numpy(dtype=float)
-        times = delivered["time"].to_numpy(dtype=float)
-        if len(times) != len(grid) or bool(abs(times - grid).max() > TIME_TOL):
-            problems.append(f"the FMU ran {len(times)} steps, the scenario has {len(grid)}")
-        energy = energy_at_stop(table, scenario)
+        unusable = replay_problem(delivered, scenario)  # a non-number, a missing step, a step off the grid
+        if unusable is not None:
+            problems.append(unusable)
+        energy = energy_at_stop(table, scenario) if "E_el" in table.columns else None
         if energy is None:
-            problems.append(f"the result has no row at the stop time {scenario.stop_s} s")
+            problems.append(f"the result has no E_el at the stop time {scenario.stop_s} s")
         expected = math.nan
         if not problems:
             try:
-                expected = expected_energy(native_reference(scenario, "fmi2", inputs=delivered), scenario.step_s)
+                replayed = native_reference(scenario, "fmi2", inputs=delivered.astype(float))
+                expected = expected_energy(replayed, scenario.step_s)
             except RuntimeError as error:  # the replayed run refused a step the host ran
                 problems.append(str(error))
         l4 = l4_status(problems, energy=energy, expected=expected)
@@ -501,8 +502,7 @@ def _run_buildings(args: argparse.Namespace, scenario: Scenario, out: Path) -> i
         "--level-l4",
         l4,
     ]
-    if replay.exists():
-        check += ["--replay-inputs", str(replay)]
+    check += ["--replay-inputs", str(replay)]  # a replay that could not be written fails L2 as invalid_replay
     for name in UNRECORDED:
         check += ["--unrecorded", name]
     compared = compat_cli.main(check)

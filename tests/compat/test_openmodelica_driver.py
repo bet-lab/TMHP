@@ -5,8 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 import pytest
+import scipy.io
 
 from .hosts.openmodelica.run import (
     COLUMN_MAP,
@@ -16,6 +18,7 @@ from .hosts.openmodelica.run import (
     blocked_reason,
     l0_status,
     l3_status,
+    read_mat_result,
     render_script,
     simulate_status,
     until_refusal,
@@ -31,7 +34,7 @@ def test_render_script_sets_grid_and_parameters():
         model_name=MODEL,
         scenario=SCENARIOS["S1"],
         inputs_csv=Path("in-S1.csv"),
-        result_csv=Path("out.csv"),
+        result_file=Path("out.csv"),
     )
     assert f'oms_setStopTime("{MODEL}", 172800)' in script
     assert f'oms_setFixedStepSize("{MODEL}.root", 900)' in script
@@ -143,7 +146,7 @@ def test_render_coupled_script_wires_the_weather_reader_both_ways():
         model_name=MODEL,
         scenario=SCENARIOS["S1"],
         inputs_csv=Path("table.csv"),
-        result_csv=Path("out.csv"),
+        result_file=Path("out.csv"),
     )
     root = f"{MODEL}.root"
     assert f'oms_addSubModel("{root}.wea", "TmhpBuildingsWeather.fmu")' in script
@@ -224,7 +227,7 @@ def test_script_calls_lists_every_call_of_the_rendered_script(coupled):
     from .hosts.openmodelica.run import COUPLED_TEMPLATE, render_coupled_script, script_calls
 
     common = {"fmu": Path("f.fmu"), "model_name": MODEL, "scenario": SCENARIOS["S1"]}
-    paths = {"inputs_csv": Path("in.csv"), "result_csv": Path("out.csv")}
+    paths = {"inputs_csv": Path("in.csv"), "result_file": Path("out.csv")}
     if coupled:
         script = render_coupled_script(COUPLED_TEMPLATE.read_text(), weather_fmu=Path("w.fmu"), **common, **paths)
     else:
@@ -242,7 +245,7 @@ def test_script_sets_the_parameters_between_instantiate_and_initialize(coupled):
     from .hosts.openmodelica.run import COUPLED_TEMPLATE, render_coupled_script, script_calls
 
     common = {"fmu": Path("f.fmu"), "model_name": MODEL, "scenario": SCENARIOS["S1"]}
-    paths = {"inputs_csv": Path("in.csv"), "result_csv": Path("out.csv")}
+    paths = {"inputs_csv": Path("in.csv"), "result_file": Path("out.csv")}
     if coupled:
         script = render_coupled_script(COUPLED_TEMPLATE.read_text(), weather_fmu=Path("w.fmu"), **common, **paths)
     else:
@@ -310,6 +313,85 @@ def test_l1_still_fails_a_crash_that_is_not_after_a_clean_run(console, returncod
         assert exit_crash_note(console, returncode, CALLS) is None
 
 
+def write_om_mat(
+    path: Path,
+    table: pd.DataFrame,
+    *,
+    parameters: dict[str, float] | None = None,
+    aliases: dict[str, str] | None = None,
+    aclass: tuple[str, ...] = ("Atrajectory", "1.1", "", "binTrans"),
+) -> None:
+    """``table`` (a ``time`` column first) as OpenModelica's MAT v4 result, laid out as OMSimulator 2.1.3 writes
+    it: names one per column, ``dataInfo`` 4 × n, parameters in ``data_1``, signals in ``data_2`` (one row per
+    signal), and each ``aliases`` name pointing at its signal negated."""
+    signals = [name for name in table.columns if name != "time"]
+    parameters = parameters or {}
+    aliases = aliases or {}
+    names = ["time", *signals, *parameters, *aliases]
+    width = max(len(name) for name in names)
+    chars = np.ascontiguousarray(np.array([list(name.ljust(width)) for name in names]).T)
+    info = np.zeros((4, len(names)), dtype=np.int32)
+    info[3] = -1
+    info[:2, 0] = (0, 1)
+    for k, _ in enumerate(signals, start=1):
+        info[:2, k] = (2, k + 1)
+    for k, _ in enumerate(parameters, start=1):
+        info[:2, len(signals) + k] = (1, k + 1)
+    for k, signal in enumerate(aliases.values(), start=1):
+        info[:2, len(signals) + len(parameters) + k] = (2, -(signals.index(signal) + 2))
+    times = table["time"].to_numpy(dtype=float)
+    span = [times[0], times[-1]] if len(times) else [0.0, 0.0]
+    data_1 = np.array([span, *([value, value] for value in parameters.values())], dtype=float)
+    data_2 = np.array([times, *(table[name].to_numpy(dtype=float) for name in signals)], dtype=float)
+    width_a = max(len(row) for row in aclass)
+    scipy.io.savemat(
+        path,
+        {
+            "Aclass": np.array([list(row.ljust(width_a)) for row in aclass]),
+            "name": chars,
+            "description": np.array([[" "] * len(names)]),
+            "dataInfo": info,
+            "data_1": data_1,
+            "data_2": data_2.reshape(len(names) - len(parameters) - len(aliases), len(times)),
+        },
+        format="4",
+    )
+
+
+def test_read_mat_result_decodes_signals_parameters_and_aliases(tmp_path):
+    """Signals at full precision, a parameter held over the run, and an alias as its signal negated."""
+    path = tmp_path / "r.mat"
+    table = pd.DataFrame({"time": [0.0, 900.0, 900.0], "m.root.fmu.T_tank_w": [50.0, 64.97948105756836, 0.1 + 0.2]})
+    write_om_mat(
+        path, table, parameters={"m.root.fmu.hp_capacity": 12000.0}, aliases={"m.root.wea.neg": "m.root.fmu.T_tank_w"}
+    )
+    decoded = read_mat_result(path)
+    assert decoded is not None
+    assert list(decoded.columns) == ["time", "m.root.fmu.T_tank_w", "m.root.fmu.hp_capacity", "m.root.wea.neg"]
+    assert decoded["m.root.fmu.T_tank_w"].tolist() == [50.0, 64.97948105756836, 0.1 + 0.2]
+    assert decoded["m.root.fmu.hp_capacity"].tolist() == [12000.0] * 3
+    assert decoded["m.root.wea.neg"].tolist() == [-50.0, -64.97948105756836, -(0.1 + 0.2)]
+
+
+@pytest.mark.parametrize("damage", ["missing", "empty", "not_mat", "other_class", "row_out_of_range"])
+def test_read_mat_result_gives_none_for_a_file_it_cannot_read(tmp_path, damage):
+    """No result rather than an exception: L1 then fails in a receipt."""
+    path = tmp_path / "r.mat"
+    table = pd.DataFrame({"time": [0.0, 900.0], "m.root.fmu.T_tank_w": [50.0, 51.0]})
+    if damage == "empty":
+        path.write_bytes(b"")
+    elif damage == "not_mat":
+        path.write_text("time,m.root.fmu.T_tank_w\n0,50\n")
+    elif damage == "other_class":
+        write_om_mat(path, table, aclass=("Atrajectory", "1.1", "", "binNormal"))
+    elif damage == "row_out_of_range":
+        write_om_mat(path, table, aliases={"m.root.wea.neg": "m.root.fmu.T_tank_w"})
+        raw = scipy.io.loadmat(path, chars_as_strings=False)
+        raw["dataInfo"][1, -1] = -9
+        scipy.io.savemat(path, {k: v for k, v in raw.items() if not k.startswith("__")}, format="4")
+    assert read_mat_result(path) is None
+
+
 def _omsimulator_table(scenario, *, buildings: bool) -> pd.DataFrame:
     """A faithful OMSimulator result for ``scenario``: the reference's outputs and the inputs of each step."""
     from .scenarios import native_reference
@@ -334,6 +416,7 @@ def _fake_omsimulator(monkeypatch, out: Path, *, console: str | None, returncode
 
     With ``console=None`` it echoes every call of the script with status 0, as a run where each returned ok.
     """
+    import io
     import re
     import subprocess
 
@@ -349,7 +432,11 @@ def _fake_omsimulator(monkeypatch, out: Path, *, console: str | None, returncode
             return subprocess.CompletedProcess(command, 0, "OMSimulator 2.1.3\n", "")
         if result is not None:
             target = re.search(r'oms_setResultFile\("m", "([^"]+)"\)', (cwd / command[-1]).read_text())[1]
-            (cwd / target).write_text(result)
+            if target.endswith(".mat"):  # the Buildings run: the same table, every cell a number or NaN
+                table = pd.read_csv(io.StringIO(result)).apply(pd.to_numeric, errors="coerce").astype(float)
+                write_om_mat(cwd / target, table)
+            else:
+                (cwd / target).write_text(result)
         script = (cwd / command[-1]).read_text()
         echoed = (
             console

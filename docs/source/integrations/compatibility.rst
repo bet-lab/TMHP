@@ -108,10 +108,10 @@ Host and path matrix
      - L4
      - Verified over S1 with the Chicago TMY3 weather: the inputs the FMU
        received are in °C and as a fraction, the outputs equal the
-       reference replayed on those inputs (L2; largest relative difference
-       1.2e-10, because the result file gives the inputs to 12 significant
-       digits), and the electric energy Modelica integrates equals the
-       replayed reference within 1e-6 relative (L4).
+       reference replayed on those inputs (L2; the run is read from
+       OMSimulator's ``.mat`` result at full precision, and the receipt
+       records a largest difference of 0), and the electric energy Modelica
+       integrates equals the replayed reference within 1e-6 relative (L4).
    * - `Simulink FMU block
        <https://www.mathworks.com/help/simulink/ref_extras/fmu.html>`_
      - FMI 2.0 and 3.0 Co-Simulation, Simulink R2026b Update 3, Linux
@@ -463,7 +463,14 @@ humidity as ``RH_out``, and integrates the FMU's ``E_tot`` [W] into
 (``coupled.lua.in``, started by ``run.py --buildings``); the hot-water draw
 and the mains temperature still come from the S1 table.
 
-- The inputs the FMU received are read from the result file, one row per
+- OMSimulator writes this run's result as a ``.mat`` file (OpenModelica's
+  MAT v4 layout), which keeps every value as a double; its CSV writer rounds
+  to 12 significant digits. The driver decodes the ``.mat`` into
+  ``<stem>.csv`` with every value written in full, and the steps below read
+  that file. With the CSV result the replayed reference differed from the
+  outputs by up to 1.2e-10 relative, because the inputs it was replayed on
+  were rounded.
+- The inputs the FMU received are read from the decoded result, one row per
   step. They must lie within −60 to 60 °C (``T0``) and 0 to 1.1
   (``RH_out``), so a temperature passed in kelvin or a humidity in percent
   fails.

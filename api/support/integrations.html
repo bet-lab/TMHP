@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Optional adapters for coupling TMHP to building-energy simulators and co-simulation masters. These modules are intentionally kept out of the top-level package import path so the core package remain..." />
 
-    <meta property="article:modified_time" content="2026-12-17T15:51:15+00:00" />
+    <meta property="article:modified_time" content="2026-12-17T16:06:31+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -208,8 +208,11 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li><a class="reference internal" href="#module-tmhp.integrations.energyplus_plugin">EnergyPlus Python Plugin</a><ul>
 <li><a class="reference internal" href="#metered-electricity-and-delivered-heat-what-crosses-the-energyplus-boundary">Metered electricity and delivered heat (what crosses the EnergyPlus boundary)</a></li>
+<li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.REPLAY_LOG_LIMIT"><code class="docutils literal notranslate"><span class="pre">REPLAY_LOG_LIMIT</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.REPLAY_RESULT_KEYS"><code class="docutils literal notranslate"><span class="pre">REPLAY_RESULT_KEYS</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.GUARD_TRIP_REASON"><code class="docutils literal notranslate"><span class="pre">GUARD_TRIP_REASON</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.delivered_heat_and_power"><code class="docutils literal notranslate"><span class="pre">delivered_heat_and_power()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.metered_heat_and_power"><code class="docutils literal notranslate"><span class="pre">metered_heat_and_power()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.replay_line"><code class="docutils literal notranslate"><span class="pre">replay_line()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.TmhpPlantInit"><code class="docutils literal notranslate"><span class="pre">TmhpPlantInit</span></code></a><ul>
 <li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.TmhpPlantInit.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
@@ -834,12 +837,35 @@ variables <code class="docutils literal notranslate"><span class="pre">&quot;...
 24.2.0, 25.2.0 and 26.2.0; reconfirm them for other releases.</p>
 </section>
 <dl class="py data">
+<dt class="sig sig-object py" id="tmhp.integrations.energyplus_plugin.REPLAY_LOG_LIMIT">
+<span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">REPLAY_LOG_LIMIT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">24</span></span><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.REPLAY_LOG_LIMIT" title="Link to this definition">¶</a></dt>
+<dd><p>the first dispatched call of each hour
+outside warmup, so one design day is sampled whole.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Simulated hours sampled as [replay] lines per plugin instance</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
 <dt class="sig sig-object py" id="tmhp.integrations.energyplus_plugin.REPLAY_RESULT_KEYS">
 <span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">REPLAY_RESULT_KEYS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('E_tot</span> <span class="pre">[W]',</span> <span class="pre">'E_cmp</span> <span class="pre">[W]',</span> <span class="pre">'Q_ref_tank</span> <span class="pre">[W]',</span> <span class="pre">'converged',</span> <span class="pre">'failure_reason')</span></span><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.REPLAY_RESULT_KEYS" title="Link to this definition">¶</a></dt>
 <dd><p>what the plugin acts on.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>The results a [replay] line keeps</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.integrations.energyplus_plugin.GUARD_TRIP_REASON">
+<span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">GUARD_TRIP_REASON</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'t_cond_below_t_in'</span></span><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.GUARD_TRIP_REASON" title="Link to this definition">¶</a></dt>
+<dd><p>the cycle would condense at or below the loop inlet, so the plugin stops the flow.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The condenser guard</p>
 </dd>
 </dl>
 </dd></dl>
@@ -871,15 +897,43 @@ continuous duty among them – gives <code class="docutils literal notranslate">
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="tmhp.integrations.energyplus_plugin.metered_heat_and_power">
+<span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">metered_heat_and_power</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">res</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">q_request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_in</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cp</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#metered_heat_and_power"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.metered_heat_and_power" title="Link to this definition">¶</a></dt>
+<dd><p>Heat the plugin hands the loop [W] and the electricity it meters [W] for one solved result.</p>
+<p><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.delivered_heat_and_power" title="tmhp.integrations.energyplus_plugin.delivered_heat_and_power"><code class="xref py py-func docutils literal notranslate"><span class="pre">delivered_heat_and_power()</span></code></a> of a usable cycle; nothing when the condenser guard trips or the
+result has no positive heat and electricity to act on.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>res</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>]</span>)</p></li>
+<li><p><strong>q_request</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>t_in</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>m_dot</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>cp</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="tmhp.integrations.energyplus_plugin.replay_line">
-<span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">replay_line</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">res</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#replay_line"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.replay_line" title="Link to this definition">¶</a></dt>
-<dd><p>The <code class="docutils literal notranslate"><span class="pre">[replay]</span></code> log line of one solve: its <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> arguments and the results the plugin uses.</p>
-<p><code class="docutils literal notranslate"><span class="pre">json.dumps</span></code> writes each float at full precision, so the line replays the very solve.</p>
+<span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">replay_line</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">res</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">time</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delivered_args</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delivered</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#replay_line"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.replay_line" title="Link to this definition">¶</a></dt>
+<dd><p>The <code class="docutils literal notranslate"><span class="pre">[replay]</span></code> log line of one dispatched call.</p>
+<p>It holds the simulation <code class="docutils literal notranslate"><span class="pre">time</span></code>, the <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> arguments and the results the plugin uses,
+and the arguments of <a class="reference internal" href="#tmhp.integrations.energyplus_plugin.metered_heat_and_power" title="tmhp.integrations.energyplus_plugin.metered_heat_and_power"><code class="xref py py-func docutils literal notranslate"><span class="pre">metered_heat_and_power()</span></code></a> with the heat and electricity the plugin handed
+the loop (<code class="docutils literal notranslate"><span class="pre">delivered</span></code>). <code class="docutils literal notranslate"><span class="pre">json.dumps</span></code> writes each float at full precision, so the line replays
+the very call.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>args</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>]</span>)</p></li>
 <li><p><strong>res</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>]</span>)</p></li>
+<li><p><strong>time</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>]</span>)</p></li>
+<li><p><strong>delivered_args</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>]</span>)</p></li>
+<li><p><strong>delivered</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>]</span>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>

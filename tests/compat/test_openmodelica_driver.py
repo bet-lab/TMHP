@@ -39,9 +39,9 @@ def test_render_script_sets_grid_and_parameters():
     assert f'oms_setResultFile("{MODEL}", "out.csv")' in script
     assert f'oms_addSubModel("{MODEL}.root.fmu", "TmhpAshpbSlave.fmu")' in script
     assert f'oms_addSubModel("{MODEL}.root.inp", "in-S1.csv")' in script
-    for name, value in (("hp_capacity", "15000"), ("T_tank_w_init", "55"), ("T_sur", "20")):
+    for name, value in (("hp_capacity", "12000"), ("T_tank_w_init", "50"), ("T_sur", "15")):
         assert f'oms_setReal("{MODEL}.root.fmu.{name}", {value})' in script
-    assert f'oms_setString("{MODEL}.root.fmu.ref", "R32")' in script
+    assert f'oms_setString("{MODEL}.root.fmu.ref", "R290")' in script
     for name in INPUTS:
         assert f'oms_addConnection("{MODEL}.root.inp.{name}", "{MODEL}.root.fmu.{name}")' in script
     assert script.index("oms_setReal") < script.index("oms_instantiate")

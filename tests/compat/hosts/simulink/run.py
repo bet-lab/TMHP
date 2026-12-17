@@ -253,6 +253,27 @@ def written(status: Mapping[str, Any] | None) -> bool:
     return status is not None and status.get("written") is True
 
 
+def parameters_taken(scenario: Scenario, status: Mapping[str, Any] | None) -> bool:
+    """Whether the block reads back every scenario parameter as ``run_scenario`` set it (``get_param`` text)."""
+    readback = (status or {}).get("parameters")
+    if not isinstance(readback, Mapping):
+        return False
+    for name, value in scenario.parameters.items():
+        text = readback.get(name)
+        if not isinstance(text, str):
+            return False
+        if isinstance(value, str):
+            if text != matlab_string(value):
+                return False
+            continue
+        try:
+            if float(text) != value:
+                return False
+        except ValueError:
+            return False
+    return True
+
+
 def refusal_logged(log: str, at: float, fmi: str) -> bool:
     """Whether the MATLAB log shows the FMU refusing the step that starts at ``at`` seconds, and no other.
 
@@ -328,11 +349,14 @@ def judge(fmi: str, scenario_id: str, out: Path) -> int:
     l3 = l3_status(scenario, status, table, log, fmi)
     # An error fails L1 even at the refusal: the rows cannot tell whether it came in a later step.
     completed = status is not None and status.get("simulated") is True
-    l1 = "pass" if table is not None and written(status) and completed else "fail"
+    taken = parameters_taken(scenario, status)
+    l1 = "pass" if table is not None and written(status) and completed and taken else "fail"
     version = str((status or {}).get("release") or "unknown")
     print(f"Simulink {version} {fmi} {scenario_id}: L0={l0} L1={l1} L3={l3}")
     if status is not None and status.get("error_message"):
         print(f"  MATLAB: {status.get('error_id', '')} {status['error_message']}", file=sys.stderr)
+    if status is not None and not taken:
+        print(f"  parameters read back: {status.get('parameters')!r}", file=sys.stderr)
     host_csv = files["result"]
     if table is not None and scenario.reject_at_s is not None:
         kept = table[table["time"].astype(float) <= scenario.reject_at_s + TIME_TOL]

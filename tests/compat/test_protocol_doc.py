@@ -8,8 +8,9 @@ from pathlib import Path
 import pytest
 
 from tests.compat.compare import DEFAULT_ATOL, DEFAULT_RTOL
+from tests.compat.hosts._common import number_text
 from tests.compat.receipt import LEVELS, PROTOCOL
-from tests.compat.scenarios import SCENARIOS
+from tests.compat.scenarios import PARAMETERS, SCENARIOS
 
 DOC = Path(__file__).resolve().parents[2] / "docs" / "source" / "integrations" / "compatibility.rst"
 
@@ -32,6 +33,16 @@ def test_protocol_doc_lists_every_level_and_scenario(text: str) -> None:
     """Every compatibility level and every scenario id appears on the page."""
     missing = [name for name in (*LEVELS, *SCENARIOS) if re.search(rf"\b{re.escape(name)}\b", text) is None]
     assert not missing, f"not on the protocol page: {missing}"
+
+
+def test_protocol_doc_states_the_scenario_parameters(text: str) -> None:
+    """The scenario paragraph and the fmusim example give each parameter's value, and no other value."""
+    for name, value in PARAMETERS.items():
+        shown = f'"{value}"' if isinstance(value, str) else number_text(value)
+        stated = re.findall(rf"``{name} = (\"[^\"]*\"|[0-9.]+)``", text)
+        assert stated == [shown], f"the scenario paragraph gives {name} = {stated}, the scenarios {shown}"
+        started = re.findall(rf"--start-value {name}=(\S+)", text)
+        assert started == [number_text(value)], f"the fmusim example sets {name}={started}, the scenarios {value}"
 
 
 def test_protocol_doc_names_receipt_protocol(text: str) -> None:

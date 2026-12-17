@@ -10,9 +10,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from .hosts._common import number_text
 from .hosts.simulink import run as simulink
-from .hosts.simulink.run import matlab_statement, port_names, simulink_env, work_dir
-from .scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS, native_reference
+from .hosts.simulink.run import matlab_statement, matlab_string, port_names, simulink_env, work_dir
+from .scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, PARAMETERS, SCENARIOS, native_reference
 
 _DESCRIPTION = """<?xml version="1.0" encoding="UTF-8"?>
 <fmiModelDescription fmiVersion="2.0" modelName="TmhpAshpbSlave">
@@ -48,7 +49,7 @@ def test_matlab_statement_passes_grid_and_paths():
     assert statement == (
         "run_scenario('/w/out/in-S1.bin', '/w/out/fmu/TmhpAshpbSlave.fmu', '/w/out/simulink-fmi2-S1.csv', "
         "'/w/out/simulink-fmi2-S1.status.json', 900, 172800, "
-        "{'ref', 'R32'; 'hp_capacity', 15000; 'T_tank_w_init', 55; 'T_sur', 20}, "
+        "{'ref', 'R290'; 'hp_capacity', 12000; 'T_tank_w_init', 50; 'T_sur', 15}, "
         "{'T0', 'RH_out'}, {'E_tot', 'converged'});"
     )
 
@@ -185,6 +186,11 @@ def test_prepare_refuses_a_work_folder_with_a_space(tmp_path, monkeypatch):
         simulink.main(["prepare", "--fmi", "fmi2", "--out", str(tmp_path / "a b"), "--env-file", "x", "S1"])
 
 
+def _readback(parameters=PARAMETERS):
+    """What ``get_param`` reads back from the block for each parameter ``run_scenario`` set."""
+    return {name: matlab_string(v) if isinstance(v, str) else number_text(v) for name, v in parameters.items()}
+
+
 def _status(**fields):
     status = {
         "release": "26.2.0.3476561 (R2026b) Update 3",
@@ -195,6 +201,7 @@ def _status(**fields):
         "written": True,
         "error_id": "",
         "error_message": "",
+        "parameters": _readback(),
     }
     status.update(fields)
     return status
@@ -306,6 +313,32 @@ def _s3_table(fmi: str, *, runs_on: bool = False, changed: bool = False):
     if changed:
         extra[0]["T_tank_w"] = last["T_tank_w"] + 1e-6
     return pd.concat([table, pd.DataFrame(extra)], ignore_index=True)
+
+
+@pytest.mark.parametrize(
+    "readback",
+    [
+        {**_readback(), "hp_capacity": "not set: Invalid setting in 'tmhpCompat/FMU' for parameter 'hp_capacity'"},
+        {name: text for name, text in _readback().items() if name != "T_sur"},
+        {**_readback(), "ref": "'R32'"},
+        {**_readback(), "T_tank_w_init": "55"},
+        {**_readback(), "hp_capacity": "capacity"},
+        {**_readback(), "ref": "R290"},
+        None,
+    ],
+    ids=["not-set", "missing", "another-string", "another-number", "not-a-number", "unquoted-string", "no-readback"],
+)
+def test_l1_fails_a_run_whose_block_did_not_take_the_scenario_parameters(tmp_path, monkeypatch, readback):
+    """L1 is a run initialized with the scenario's parameters, so the block must read each one back as set."""
+    _, out, _, _ = _prepared(tmp_path, monkeypatch, scenarios=("S2-3600",))
+    _host_table("S2-3600").to_csv(out / "simulink-fmi2-S2-3600.csv", index=False)
+    status = _status(parameters=readback) if readback is not None else _status()
+    if readback is None:
+        del status["parameters"]
+    (out / "simulink-fmi2-S2-3600.status.json").write_text(json.dumps(status))
+    code, receipt = _judge(out)
+    assert receipt["levels"]["L1"] == "fail"
+    assert code == 1
 
 
 def _judge_s3(tmp_path, monkeypatch, *, fmi="fmi2", table=None, log=None, status=None):

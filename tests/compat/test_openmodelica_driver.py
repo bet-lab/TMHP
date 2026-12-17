@@ -44,7 +44,6 @@ def test_render_script_sets_grid_and_parameters():
     assert f'oms_setString("{MODEL}.root.fmu.ref", "R290")' in script
     for name in INPUTS:
         assert f'oms_addConnection("{MODEL}.root.inp.{name}", "{MODEL}.root.fmu.{name}")' in script
-    assert script.index("oms_setReal") < script.index("oms_instantiate")
     assert "@" not in script  # every placeholder filled
 
 
@@ -235,6 +234,23 @@ def test_script_calls_lists_every_call_of_the_rendered_script(coupled):
     assert calls[-4:] == ("initialize", "simulate", "terminate", "delete")
     assert len(calls) == script.count("\nstep(")
     assert {"set T_sur", "addConnection fmu.T0"} <= set(calls)
+
+
+@pytest.mark.parametrize("coupled", [False, True], ids=["fmu", "buildings"])
+def test_script_sets_the_parameters_between_instantiate_and_initialize(coupled):
+    """OMSimulator 2.1.3 drops a String parameter set before ``oms_instantiate`` (status ok, start value kept)."""
+    from .hosts.openmodelica.run import COUPLED_TEMPLATE, render_coupled_script, script_calls
+
+    common = {"fmu": Path("f.fmu"), "model_name": MODEL, "scenario": SCENARIOS["S1"]}
+    paths = {"inputs_csv": Path("in.csv"), "result_csv": Path("out.csv")}
+    if coupled:
+        script = render_coupled_script(COUPLED_TEMPLATE.read_text(), weather_fmu=Path("w.fmu"), **common, **paths)
+    else:
+        script = render_script(TEMPLATE.read_text(), **common, **paths)
+    calls = script_calls(script)
+    for name in SCENARIOS["S1"].parameters:
+        assert calls.count(f"set {name}") == 1, name
+        assert calls.index("instantiate") < calls.index(f"set {name}") < calls.index("initialize"), name
 
 
 def test_l1_needs_every_call_ok_results_and_a_clean_exit():

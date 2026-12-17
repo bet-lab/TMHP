@@ -3,7 +3,8 @@
 ``python -m tests.compat.hosts.openmodelica.run --omsimulator PATH --fmi fmi2|fmi3 --scenario ID --out DIR``
 
 The driver writes a Lua script (``simulate.lua.in``) that puts the FMU and the scenario's input table into a
-weakly coupled system on the scenario's grid, sets every parameter, and records the FMU's inputs and outputs.
+weakly coupled system on the scenario's grid, sets every parameter after ``oms_instantiate`` (OMSimulator 2.1.3
+drops a String parameter set before it), and records the FMU's inputs and outputs.
 OpenModelica's own ``importFMU`` takes FMI 2.0 Model Exchange only, so OMSimulator is the OpenModelica host
 for these Co-Simulation FMUs.
 

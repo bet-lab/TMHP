@@ -92,7 +92,9 @@ Host and path matrix
        passes. OMSimulator writes its result file with 12 significant
        digits, so the receipts record a largest relative difference of
        about 3e-12. It does not record String signals, so
-       ``failure_reason`` is not compared on this host. OMSimulator 2.1.3
+       ``failure_reason`` is not compared on this host. ``ref`` reaches the
+       FMU only when it is set after ``oms_instantiate`` (see Running
+       OMSimulator). OMSimulator 2.1.3
        refuses the FMI 3.0 archive ("Unsupported FMI version"); those
        receipts say ``blocked``. About one run in sixteen dies at process
        exit after a complete run; the receipt notes it (see Running
@@ -362,9 +364,14 @@ co-simulation host that the ``openmodelica/openmodelica:v1.26.3-minimal``
 image installs as the ``omsimulator`` package. The job is
 ``tests/compat/hosts/openmodelica/run.py``. It writes a Lua script
 (``simulate.lua.in``) that puts the FMU and the scenario table into a weakly
-coupled system on the scenario's grid, sets the four parameters and runs
-``OMSimulator script.lua``. On Linux the FMU needs the same ``LD_PRELOAD``
-and ``PYTHONPATH`` as under fmusim.
+coupled system on the scenario's grid, sets the four parameters after
+``oms_instantiate`` and runs ``OMSimulator script.lua``. On Linux the FMU
+needs the same ``LD_PRELOAD`` and ``PYTHONPATH`` as under fmusim.
+
+Set the parameters after ``oms_instantiate``. OMSimulator 2.1.3 returns OK
+for ``oms_setString`` on ``ref`` before ``oms_instantiate`` but leaves the
+FMU at its start value ``R32``, while the numeric parameters reach the FMU
+either way. Set after ``oms_instantiate``, ``ref`` reaches it.
 
 OMSimulator interpolates a table linearly between its rows and refuses a
 time past the last row. The inputs change only at communication points,

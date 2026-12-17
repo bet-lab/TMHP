@@ -16,13 +16,15 @@ step("addSystem", oms_addSystem("@MODEL@.root", oms_system_wc))
 step("addSubModel fmu", oms_addSubModel("@MODEL@.root.fmu", "@FMU@"))
 step("addSubModel inp", oms_addSubModel("@MODEL@.root.inp", "@INPUTS@"))
 @CONNECTIONS@
-@PARAMETERS@
 step("setResultFile", oms_setResultFile("@MODEL@", "@RESULT@"))
 step("setStartTime", oms_setStartTime("@MODEL@", 0))
 step("setStopTime", oms_setStopTime("@MODEL@", @STOP@))
 step("setFixedStepSize", oms_setFixedStepSize("@MODEL@.root", @STEP@))
 step("setLoggingInterval", oms_setLoggingInterval("@MODEL@", @STEP@))
 step("instantiate", oms_instantiate("@MODEL@"))
+-- The parameters are set after oms_instantiate: OMSimulator 2.1.3 returns ok for a String parameter set
+-- before it but leaves the FMU at its start value.
+@PARAMETERS@
 step("initialize", oms_initialize("@MODEL@"))
 step("simulate", oms_simulate("@MODEL@"))
 step("terminate", oms_terminate("@MODEL@"))

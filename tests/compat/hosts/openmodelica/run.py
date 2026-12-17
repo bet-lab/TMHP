@@ -57,6 +57,8 @@ COLUMN_MAP: Mapping[str, str] = {
 }
 
 _STATUS = re.compile(r"^tmhp-compat (?P<call>.+) status (?P<status>-?\d+)\s*$", re.MULTILINE)
+#: A call of the Lua script, which echoes its status under this name.
+_CALL = re.compile(r'^step\("(?P<call>[^"]+)"', re.MULTILINE)
 _DISCARD = "fmi2_doStep discarded"
 _SCHEMA = "does not conform"
 _REFUSED_VERSION = re.compile(r"^.*upported FMI version.*$", re.MULTILINE)
@@ -167,38 +169,44 @@ def simulate_status(console: str) -> int | None:
     return call_status(console, "simulate")
 
 
-def exit_crash_note(console: str, returncode: int) -> str | None:
-    """The receipt note for OMSimulator dying of a signal after the script's last call, else ``None``.
+def script_calls(script: str) -> tuple[str, ...]:
+    """The calls of a rendered Lua script, in order, by the name each echoes with its status."""
+    return tuple(match["call"] for match in _CALL.finditer(script))
+
+
+def calls_ok(console: str, calls: Sequence[str]) -> bool:
+    """Whether the console echoes every one of ``calls``, in order and nothing else, each with status 0."""
+    echoed = [(match["call"], int(match["status"])) for match in _STATUS.finditer(console)]
+    return bool(calls) and echoed == [(call, 0) for call in calls]
+
+
+def exit_crash_note(console: str, returncode: int, calls: Sequence[str]) -> str | None:
+    """The receipt note for OMSimulator dying at exit after every call of its script returned ok, else ``None``.
 
     With the TMHP FMU loaded, OMSimulator 2.1.3 sometimes dies at process exit (about one run in sixteen),
     after ``oms_delete`` returned ok and the result file was closed: PythonFMU finalizes Python from an exit
     handler, the garbage collector then writes into a type object scipy's ``_uarray`` module has already
-    freed, and PythonFMU reads instance memory an earlier exit handler deleted (valgrind; issue #315). Only a
-    signal after every call of the script returned ok, ``oms_delete`` included, is that crash.
+    freed, and PythonFMU reads instance memory an earlier exit handler deleted (valgrind; issue #315). That
+    crash ends in SIGSEGV or in SIGABRT from glibc's heap checks. Only one of those two signals, after every
+    call of the script (``calls``, :func:`script_calls`) echoed ok, ``oms_delete`` included, is that crash.
     """
-    statuses = [int(match["status"]) for match in _STATUS.finditer(console)]
-    if returncode >= 0 or call_status(console, "delete") != 0 or any(statuses):
+    if returncode not in (-signal.SIGSEGV, -signal.SIGABRT) or not calls_ok(console, calls):
         return None
-    try:
-        name = signal.Signals(-returncode).name
-    except ValueError:
-        name = f"signal {-returncode}"
     return (
-        f"OMSimulator exited with {name} after every call of the script returned ok, oms_delete included: "
-        "the known use-after-free at process exit (PythonFMU finalizing Python, scipy _uarray), after the "
-        "result file was closed; see https://github.com/bet-lab/TMHP/issues/315"
+        f"OMSimulator exited with {signal.Signals(-returncode).name} after every call of the script returned ok, "
+        "oms_delete included: the known use-after-free at process exit (PythonFMU finalizing Python, scipy "
+        "_uarray), after the result file was closed; see https://github.com/bet-lab/TMHP/issues/315"
     )
 
 
-def l1_status(console: str, *, returncode: int, produced: bool) -> str:
-    """Pass when results were written, ``oms_simulate`` and ``oms_terminate`` returned ok and OMSimulator exited 0.
+def l1_status(console: str, *, returncode: int, produced: bool, calls: Sequence[str]) -> str:
+    """Pass when results were written, every call of the script echoed ok and OMSimulator exited 0.
 
-    The script stops at the first call that does not return ok, and OMSimulator then exits with 1. A signal
-    after every call returned ok (:func:`exit_crash_note`) counts as a clean exit.
+    The script stops at the first call that does not return ok, and OMSimulator then exits with 1. The known
+    crash at exit after every call returned ok (:func:`exit_crash_note`) counts as a clean exit.
     """
-    exited = returncode == 0 or exit_crash_note(console, returncode) is not None
-    clean = exited and simulate_status(console) == 0 and call_status(console, "terminate") == 0
-    return "pass" if produced and clean else "fail"
+    exited = returncode == 0 or exit_crash_note(console, returncode, calls) is not None
+    return "pass" if produced and exited and calls_ok(console, calls) else "fail"
 
 
 def read_result(path: Path, column_map: Mapping[str, str] | None = None) -> pd.DataFrame | None:
@@ -366,6 +374,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ),
         encoding="utf-8",
     )
+    calls = script_calls(script.read_text(encoding="utf-8"))
     done = _run([str(args.omsimulator), script.name], cwd=out, env=python_env(os.environ))
     console = f"{done.stdout}\n{done.stderr}"
     (out / f"{stem}.console.txt").write_text(f"$ returncode {done.returncode}\n{console}", encoding="utf-8")
@@ -398,7 +407,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     l0 = l0_status(console)
     standard = None if table is None else table.rename(columns=dict(COLUMN_MAP))
     l3 = l3_status(scenario, console=console, table=standard)
-    l1 = l1_status(console, returncode=done.returncode, produced=table is not None)
+    l1 = l1_status(console, returncode=done.returncode, produced=table is not None, calls=calls)
     print(f"OMSimulator {host['version']} {args.fmi} {scenario.id}: rc={done.returncode} L0={l0} L1={l1} L3={l3}")
     if table is None:
         print(console[-4000:], file=sys.stderr)
@@ -431,7 +440,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ]
     for name in UNRECORDED:
         check += ["--unrecorded", name]
-    if (note := exit_crash_note(console, done.returncode)) is not None:
+    if (note := exit_crash_note(console, done.returncode, calls)) is not None:
         check += ["--note", note]
     if l3 != "n/a":
         check += ["--level-l3", l3]
@@ -469,6 +478,7 @@ def _run_buildings(args: argparse.Namespace, scenario: Scenario, out: Path) -> i
         ),
         encoding="utf-8",
     )
+    calls = script_calls(script.read_text(encoding="utf-8"))
     done = _run([str(args.omsimulator), script.name], cwd=out, env=python_env(os.environ))
     console = f"{done.stdout}\n{done.stderr}"
     (out / f"{stem}.console.txt").write_text(f"$ returncode {done.returncode}\n{console}", encoding="utf-8")
@@ -478,7 +488,7 @@ def _run_buildings(args: argparse.Namespace, scenario: Scenario, out: Path) -> i
 
     table = read_result(result, column_map)
     l0 = l0_status(console)
-    l1 = l1_status(console, returncode=done.returncode, produced=table is not None)
+    l1 = l1_status(console, returncode=done.returncode, produced=table is not None, calls=calls)
     l4 = "fail"
     if table is not None and all(name in table.columns for name in INPUTS):
         # The replay is written whenever the inputs were recorded: L2 on this path is judged on them alone.
@@ -534,7 +544,7 @@ def _run_buildings(args: argparse.Namespace, scenario: Scenario, out: Path) -> i
     check += ["--replay-inputs", str(replay)]  # a replay that could not be written fails L2 as invalid_replay
     for name in UNRECORDED:
         check += ["--unrecorded", name]
-    if (note := exit_crash_note(console, done.returncode)) is not None:
+    if (note := exit_crash_note(console, done.returncode, calls)) is not None:
         check += ["--note", note]
     compared = compat_cli.main(check)
     return 0 if compared == 0 and l0 == l1 == l4 == "pass" else 1

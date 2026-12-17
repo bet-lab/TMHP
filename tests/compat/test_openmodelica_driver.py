@@ -207,28 +207,56 @@ def test_l4_needs_inputs_in_range_and_the_energy_of_the_integrator():
     assert l4_status([], energy=float("nan"), expected=expected) == "fail"
 
 
-CLEAN = SIMULATED + "tmhp-compat terminate status 0\ntmhp-compat delete status 0\n"
+#: The calls of a short script, by the names they echo.
+CALLS = ("addSubModel fmu", "initialize", "simulate", "terminate", "delete")
 
 
-def test_l1_needs_a_clean_exit_and_a_terminated_model():
-    """L1: results written, simulate and terminate returned ok, and OMSimulator exited with 0."""
+def _echo(calls: tuple[str, ...], failed: dict[str, int] | None = None) -> str:
+    """The console of a script whose ``calls`` echoed their status: 0, or the one ``failed`` gives."""
+    return "".join(f"tmhp-compat {call} status {(failed or {}).get(call, 0)}\n" for call in calls)
+
+
+CLEAN = _echo(CALLS)
+
+
+@pytest.mark.parametrize("coupled", [False, True], ids=["fmu", "buildings"])
+def test_script_calls_lists_every_call_of_the_rendered_script(coupled):
+    """The calls the driver expects to see echoed are read from the script it wrote, in order."""
+    from .hosts.openmodelica.run import COUPLED_TEMPLATE, render_coupled_script, script_calls
+
+    common = {"fmu": Path("f.fmu"), "model_name": MODEL, "scenario": SCENARIOS["S1"]}
+    paths = {"inputs_csv": Path("in.csv"), "result_csv": Path("out.csv")}
+    if coupled:
+        script = render_coupled_script(COUPLED_TEMPLATE.read_text(), weather_fmu=Path("w.fmu"), **common, **paths)
+    else:
+        script = render_script(TEMPLATE.read_text(), **common, **paths)
+    calls = script_calls(script)
+    assert calls[0] == "setCommandLineOption"
+    assert calls[-4:] == ("initialize", "simulate", "terminate", "delete")
+    assert len(calls) == script.count("\nstep(")
+    assert {"set T_sur", "addConnection fmu.T0"} <= set(calls)
+
+
+def test_l1_needs_every_call_ok_results_and_a_clean_exit():
+    """L1: results written, every call of the script echoed ok, and OMSimulator exited with 0."""
     from .hosts.openmodelica.run import l1_status
 
-    terminated = "tmhp-compat terminate status 0\n"
-    assert l1_status(SIMULATED + terminated, returncode=0, produced=True) == "pass"
-    assert l1_status(SIMULATED + terminated, returncode=1, produced=True) == "fail"
-    assert l1_status(SIMULATED + "tmhp-compat terminate status 3\n", returncode=0, produced=True) == "fail"
-    assert l1_status(SIMULATED, returncode=0, produced=True) == "fail"  # never terminated
-    assert l1_status(SIMULATED + terminated, returncode=0, produced=False) == "fail"
+    assert l1_status(CLEAN, returncode=0, produced=True, calls=CALLS) == "pass"
+    assert l1_status(CLEAN, returncode=1, produced=True, calls=CALLS) == "fail"
+    assert l1_status(_echo(CALLS, {"terminate": 3}), returncode=0, produced=True, calls=CALLS) == "fail"
+    assert l1_status(_echo(CALLS, {"delete": 3}), returncode=0, produced=True, calls=CALLS) == "fail"
+    assert l1_status(_echo(CALLS[:-2]), returncode=0, produced=True, calls=CALLS) == "fail"  # never terminated
+    assert l1_status(_echo(CALLS[:1] + CALLS[2:]), returncode=0, produced=True, calls=CALLS) == "fail"  # one silent
+    assert l1_status(CLEAN, returncode=0, produced=False, calls=CALLS) == "fail"
 
 
 @pytest.mark.parametrize("returncode", [-11, -6])
 def test_l1_excuses_a_crash_after_every_call_returned_ok(returncode):
-    """A signal after ``oms_delete`` returned ok is the known exit crash: L1 passes, and a note names it."""
+    """SIGSEGV or SIGABRT after every call echoed ok is the known exit crash: L1 passes, and a note names it."""
     from .hosts.openmodelica.run import exit_crash_note, l1_status
 
-    assert l1_status(CLEAN, returncode=returncode, produced=True) == "pass"
-    note = exit_crash_note(CLEAN, returncode)
+    assert l1_status(CLEAN, returncode=returncode, produced=True, calls=CALLS) == "pass"
+    note = exit_crash_note(CLEAN, returncode, CALLS)
     assert note is not None
     assert {-11: "SIGSEGV", -6: "SIGABRT"}[returncode] in note
     assert "oms_delete" in note
@@ -237,21 +265,33 @@ def test_l1_excuses_a_crash_after_every_call_returned_ok(returncode):
 @pytest.mark.parametrize(
     ("console", "returncode", "produced"),
     [
-        (SIMULATED + "tmhp-compat terminate status 0\n", -11, True),  # died before oms_delete returned
-        (SIMULATED + "tmhp-compat terminate status 0\ntmhp-compat delete status 3\n", -11, True),
-        (SIMULATED + "tmhp-compat terminate status 3\ntmhp-compat delete status 0\n", -11, True),
+        (_echo(CALLS[:-1]), -11, True),  # died before oms_delete returned
+        (_echo(CALLS, {"delete": 3}), -11, True),
+        (_echo(CALLS, {"terminate": 3}), -11, True),
+        (_echo(CALLS[:1] + CALLS[2:]), -11, True),  # initialize echoed nothing
+        (CLEAN, -9, True),  # killed (SIGKILL), not the exit crash
+        (CLEAN, -15, True),  # stopped (SIGTERM)
         (CLEAN, 1, True),  # an exit code, not a signal
         (CLEAN, -11, False),  # no results
     ],
-    ids=["before-delete", "delete-failed", "terminate-failed", "exit-code", "no-results"],
+    ids=[
+        "before-delete",
+        "delete-failed",
+        "terminate-failed",
+        "a-call-silent",
+        "sigkill",
+        "sigterm",
+        "exit-code",
+        "no-results",
+    ],
 )
 def test_l1_still_fails_a_crash_that_is_not_after_a_clean_run(console, returncode, produced):
-    """Only a signal after every call returned ok is excused; anything else still fails L1, without a note."""
+    """Only SIGSEGV or SIGABRT after every call echoed ok is excused; anything else still fails L1, without a note."""
     from .hosts.openmodelica.run import exit_crash_note, l1_status
 
-    assert l1_status(console, returncode=returncode, produced=produced) == "fail"
+    assert l1_status(console, returncode=returncode, produced=produced, calls=CALLS) == "fail"
     if produced:
-        assert exit_crash_note(console, returncode) is None
+        assert exit_crash_note(console, returncode, CALLS) is None
 
 
 def _omsimulator_table(scenario, *, buildings: bool) -> pd.DataFrame:
@@ -273,8 +313,11 @@ def _omsimulator_table(scenario, *, buildings: bool) -> pd.DataFrame:
     return table.rename(columns=names)
 
 
-def _fake_omsimulator(monkeypatch, out: Path, *, console: str, returncode: int, result: str | None):
-    """Replace the FMU build and OMSimulator; the fake host writes ``result`` to the script's result file."""
+def _fake_omsimulator(monkeypatch, out: Path, *, console: str | None, returncode: int, result: str | None):
+    """Replace the FMU build and OMSimulator; the fake host writes ``result`` to the script's result file.
+
+    With ``console=None`` it echoes every call of the script with status 0, as a run where each returned ok.
+    """
     import re
     import subprocess
 
@@ -291,7 +334,15 @@ def _fake_omsimulator(monkeypatch, out: Path, *, console: str, returncode: int, 
         if result is not None:
             target = re.search(r'oms_setResultFile\("m", "([^"]+)"\)', (cwd / command[-1]).read_text())[1]
             (cwd / target).write_text(result)
-        return subprocess.CompletedProcess(command, returncode, console, "")
+        script = (cwd / command[-1]).read_text()
+        echoed = (
+            console
+            if console is not None
+            else "".join(
+                f"tmhp-compat {name} status 0\n" for name in re.findall(r'^step\("([^"]+)"', script, re.MULTILINE)
+            )
+        )
+        return subprocess.CompletedProcess(command, returncode, echoed, "")
 
     monkeypatch.setattr(run, "_run", fake_run)
 
@@ -325,7 +376,7 @@ def test_driver_passes_a_run_that_crashes_after_every_call_and_notes_it(tmp_path
 
     out = tmp_path / "out"
     csv = _omsimulator_table(SCENARIOS["S2-3600"], buildings=buildings).to_csv(index=False)
-    _fake_omsimulator(monkeypatch, out, console=CLEAN, returncode=-11, result=csv)
+    _fake_omsimulator(monkeypatch, out, console=None, returncode=-11, result=csv)
     if buildings:
         code, stem = _buildings_main(out), "omsimulator-buildings-fmi2-S2-3600"
     else:
@@ -375,7 +426,7 @@ def test_buildings_driver_passes_a_faithful_host(tmp_path, monkeypatch):
     """A coupled run whose outputs, inputs and integral agree with the reference passes L0, L1, L2 and L4."""
     out = tmp_path / "out"
     csv = _omsimulator_table(SCENARIOS["S2-3600"], buildings=True).to_csv(index=False)
-    _fake_omsimulator(monkeypatch, out, console=CLEAN, returncode=0, result=csv)
+    _fake_omsimulator(monkeypatch, out, console=None, returncode=0, result=csv)
     assert _buildings_main(out) == 0
     levels = _receipt(out, "omsimulator-buildings-fmi2-S2-3600")["levels"]
     assert (levels["L0"], levels["L1"], levels["L2"], levels["L4"]) == ("pass", "pass", "pass", "pass")
@@ -398,7 +449,7 @@ def test_buildings_driver_judges_a_damaged_result_in_its_receipt(tmp_path, monke
         table[f"{MODEL}.root.wea.E_el"] = table[f"{MODEL}.root.wea.E_el"].astype(object)
         table.loc[len(table) - 1, f"{MODEL}.root.wea.E_el"] = "x"
     out = tmp_path / "out"
-    _fake_omsimulator(monkeypatch, out, console=CLEAN, returncode=0, result=table.to_csv(index=False))
+    _fake_omsimulator(monkeypatch, out, console=None, returncode=0, result=table.to_csv(index=False))
     assert _buildings_main(out) == 1
     assert _receipt(out, "omsimulator-buildings-fmi2-S2-3600")["levels"][failed] == "fail"
 
@@ -415,7 +466,7 @@ def test_buildings_driver_judges_a_malformed_water_input_in_its_receipt(tmp_path
     table[name] = table[name].astype(object)
     table.loc[2, name] = value
     out = tmp_path / "out"
-    _fake_omsimulator(monkeypatch, out, console=CLEAN, returncode=0, result=table.to_csv(index=False))
+    _fake_omsimulator(monkeypatch, out, console=None, returncode=0, result=table.to_csv(index=False))
     assert _buildings_main(out) == 1
     receipt = _receipt(out, "omsimulator-buildings-fmi2-S2-3600")
     assert (receipt["levels"]["L2"], receipt["levels"]["L4"]) == ("fail", "fail")
@@ -431,7 +482,7 @@ def test_buildings_driver_replays_the_delivered_inputs_without_the_energy(tmp_pa
     table = _omsimulator_table(SCENARIOS["S2-3600"], buildings=True).drop(columns=f"{MODEL}.root.wea.E_el")
     table[f"{MODEL}.root.fmu.T0"] -= 3.0
     out = tmp_path / "out"
-    _fake_omsimulator(monkeypatch, out, console=CLEAN, returncode=0, result=table.to_csv(index=False))
+    _fake_omsimulator(monkeypatch, out, console=None, returncode=0, result=table.to_csv(index=False))
     assert _buildings_main(out) == 1
     receipt = _receipt(out, "omsimulator-buildings-fmi2-S2-3600")
     assert (receipt["levels"]["L2"], receipt["levels"]["L4"]) == ("fail", "fail")

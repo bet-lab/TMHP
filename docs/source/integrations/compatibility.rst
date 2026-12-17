@@ -358,19 +358,21 @@ time past the last row. The inputs change only at communication points,
 where the table holds its rows exactly, and the job repeats the last row at
 the stop time. The result file has one row at ``t = 0`` and two or more at
 each later time; the last one holds the inputs of the step that starts there
-and counts in the comparison. L1 passes when OMSimulator wrote results,
-``oms_simulate`` and ``oms_terminate`` returned OK and the process exited
-with 0.
+and counts in the comparison. Every call of the script prints its status,
+and the script stops at the first call that does not return OK. L1 passes
+when OMSimulator wrote results, every call of the script printed OK and the
+process exited with 0.
 
 With the TMHP FMU loaded, OMSimulator 2.1.3 dies with SIGSEGV or SIGABRT at
 process exit in about one run in sixteen, after every call returned OK and
 the result file was closed (`issue #315
 <https://github.com/bet-lab/TMHP/issues/315>`_). PythonFMU finalizes Python
 from an exit handler, and that teardown writes into memory scipy has already
-freed. L1 counts such an exit as clean only when every call of the script,
-``oms_delete`` included, returned OK, and the receipt then carries a note
-naming the crash. A crash before that, a non-zero exit code or a missing
-result file still fails L1, and L2 compares every value either way.
+freed. L1 counts such an exit as clean only when the signal is SIGSEGV or
+SIGABRT and every call of the script, ``oms_delete`` included, printed OK; the
+receipt then carries a note naming the crash. Another signal, a crash before
+that, a non-zero exit code or a missing result file still fails L1, and L2
+compares every value either way.
 
 On ``fmi2Discard`` OMSimulator 2.1.3 logs ``fmi2_doStep discarded``, ends the
 run at the end of the refused step and reports success. It still writes rows

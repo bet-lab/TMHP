@@ -38,9 +38,7 @@ def test_import_does_not_load_pvlib_or_h5py(module):
 
     pvlib imports h5py, and a host that holds its own HDF5 library (MATLAB) cannot load h5py's (#317).
     """
-    out = _run(
-        f"import sys, {module}\nprint(sorted(m for m in sys.modules if m.split('.')[0] in ('pvlib', 'h5py')))"
-    )
+    out = _run(f"import sys, {module}\nprint(sorted(m for m in sys.modules if m.split('.')[0] in ('pvlib', 'h5py')))")
     assert out.strip() == "[]"
 
 

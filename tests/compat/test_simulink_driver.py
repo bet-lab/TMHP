@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import importlib.machinery
+import importlib.util
 import json
 import sys
 import zipfile
@@ -96,15 +98,24 @@ def test_port_names_of_both_built_fmus_cover_the_protocol(tmp_path):
         assert set(outputs) == {*OUTPUTS_REAL, *OUTPUTS_EXACT}
 
 
-def test_simulink_env_preloads_libhdf5_after_libpython_and_sets_pythonhome(monkeypatch, tmp_path):
-    """MATLAB has its own HDF5 in the process; h5py's bundled one must be loaded first (recipe of spike run 5)."""
+def test_simulink_env_preloads_libpython_alone_and_sets_pythonhome(monkeypatch, tmp_path):
+    """Only libpython is preloaded, ahead of the caller's preload: ``import tmhp`` loads no h5py (#317).
+
+    The environment here has an h5py wheel with its bundled HDF5 libraries; they stay out of the preload.
+    """
     lib = tmp_path / "libpython3.12.so.1.0"
-    hdf5 = [tmp_path / "h5py.libs" / "libhdf5-1.so", tmp_path / "h5py.libs" / "libhdf5_hl-2.so"]
+    (tmp_path / "h5py").mkdir()
+    (tmp_path / "h5py" / "__init__.py").touch()
+    (tmp_path / "h5py.libs").mkdir()
+    (tmp_path / "h5py.libs" / "libhdf5-1.so").touch()
+    h5py = importlib.machinery.ModuleSpec("h5py", None, origin=str(tmp_path / "h5py" / "__init__.py"))
+    find_spec = importlib.util.find_spec
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name, *a: h5py if name == "h5py" else find_spec(name, *a))
     monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setattr(simulink, "libpython", lambda: lib)
-    monkeypatch.setattr(simulink, "hdf5_libraries", lambda: hdf5)
     env = simulink_env({"PATH": "/bin"})
-    assert env["LD_PRELOAD"].split(":") == [str(lib), *map(str, hdf5)]
+    assert env["LD_PRELOAD"] == str(lib)
+    assert simulink_env({"LD_PRELOAD": "/opt/x.so"})["LD_PRELOAD"].split(":") == [str(lib), "/opt/x.so"]
     assert env["PYTHONHOME"] == sys.base_prefix
     assert env["PYTHONPATH"].split(":")[0].endswith("src")
     assert env["PATH"] == "/bin"

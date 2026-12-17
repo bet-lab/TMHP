@@ -67,3 +67,24 @@ def test_omsimulator_package_is_pinned_where_the_page_says(text: str) -> None:
     ]
     assert installs, "no job installs omsimulator"
     assert all('"omsimulator=$OMSIMULATOR_APT"' in line for line in installs), installs
+
+
+def _status_cells(text: str) -> list[str]:
+    """The Status cell of every row of the host table, as its source lines joined."""
+    after = text.split("Host and path matrix", 1)[1]
+    after = after[after.index(".. list-table::") :]
+    table = re.split(r"\n\n(?=\S)", after, maxsplit=1)[0]  # the table ends at the first unindented paragraph
+    rows = re.split(r"^   \* - ", table, flags=re.MULTILINE)[2:]  # [0] is the directive, [1] the header row
+    return [re.split(r"^     - ", row, flags=re.MULTILINE)[3] for row in rows]
+
+
+def test_every_verified_cell_gives_the_date_and_run_it_was_checked_in(text: str) -> None:
+    """A Verified status ends with the date of the CI run it was checked against and a link to that run."""
+    cells = _status_cells(text)
+    verified = [cell for cell in cells if cell.startswith("Verified")]
+    assert len(verified) >= 6
+    checked = re.compile(
+        r"\n\n       Checked on \d{4}-\d{2}-\d{2} \(`CI run <https://github\.com/bet-lab/TMHP/actions/runs/\d+>`__\)\.\s*$"
+    )
+    for cell in cells:
+        assert bool(checked.search(cell)) == cell.startswith("Verified"), cell[:60]

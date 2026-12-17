@@ -207,6 +207,9 @@ def test_l4_needs_inputs_in_range_and_the_energy_of_the_integrator():
     assert l4_status([], energy=float("nan"), expected=expected) == "fail"
 
 
+CLEAN = SIMULATED + "tmhp-compat terminate status 0\ntmhp-compat delete status 0\n"
+
+
 def test_l1_needs_a_clean_exit_and_a_terminated_model():
     """L1: results written, simulate and terminate returned ok, and OMSimulator exited with 0."""
     from .hosts.openmodelica.run import l1_status
@@ -217,6 +220,38 @@ def test_l1_needs_a_clean_exit_and_a_terminated_model():
     assert l1_status(SIMULATED + "tmhp-compat terminate status 3\n", returncode=0, produced=True) == "fail"
     assert l1_status(SIMULATED, returncode=0, produced=True) == "fail"  # never terminated
     assert l1_status(SIMULATED + terminated, returncode=0, produced=False) == "fail"
+
+
+@pytest.mark.parametrize("returncode", [-11, -6])
+def test_l1_excuses_a_crash_after_every_call_returned_ok(returncode):
+    """A signal after ``oms_delete`` returned ok is the known exit crash: L1 passes, and a note names it."""
+    from .hosts.openmodelica.run import exit_crash_note, l1_status
+
+    assert l1_status(CLEAN, returncode=returncode, produced=True) == "pass"
+    note = exit_crash_note(CLEAN, returncode)
+    assert note is not None
+    assert {-11: "SIGSEGV", -6: "SIGABRT"}[returncode] in note
+    assert "oms_delete" in note
+
+
+@pytest.mark.parametrize(
+    ("console", "returncode", "produced"),
+    [
+        (SIMULATED + "tmhp-compat terminate status 0\n", -11, True),  # died before oms_delete returned
+        (SIMULATED + "tmhp-compat terminate status 0\ntmhp-compat delete status 3\n", -11, True),
+        (SIMULATED + "tmhp-compat terminate status 3\ntmhp-compat delete status 0\n", -11, True),
+        (CLEAN, 1, True),  # an exit code, not a signal
+        (CLEAN, -11, False),  # no results
+    ],
+    ids=["before-delete", "delete-failed", "terminate-failed", "exit-code", "no-results"],
+)
+def test_l1_still_fails_a_crash_that_is_not_after_a_clean_run(console, returncode, produced):
+    """Only a signal after every call returned ok is excused; anything else still fails L1, without a note."""
+    from .hosts.openmodelica.run import exit_crash_note, l1_status
+
+    assert l1_status(console, returncode=returncode, produced=produced) == "fail"
+    if produced:
+        assert exit_crash_note(console, returncode) is None
 
 
 def _omsimulator_table(scenario, *, buildings: bool) -> pd.DataFrame:
@@ -236,9 +271,6 @@ def _omsimulator_table(scenario, *, buildings: bool) -> pd.DataFrame:
         table["E_el"] = energy
         names["E_el"] = f"{MODEL}.root.wea.E_el"
     return table.rename(columns=names)
-
-
-CLEAN = SIMULATED + "tmhp-compat terminate status 0\ntmhp-compat delete status 0\n"
 
 
 def _fake_omsimulator(monkeypatch, out: Path, *, console: str, returncode: int, result: str | None):
@@ -284,6 +316,27 @@ def test_driver_fails_a_run_that_exits_with_an_error_after_simulating(tmp_path, 
     assert receipt["levels"]["L2"] == "pass"
     assert receipt["levels"]["L1"] == "fail"
     assert code == 1
+
+
+@pytest.mark.parametrize("buildings", [False, True], ids=["fmu", "buildings"])
+def test_driver_passes_a_run_that_crashes_after_every_call_and_notes_it(tmp_path, monkeypatch, buildings):
+    """The known exit crash does not fail a run whose calls all returned ok; the receipt carries the note."""
+    from .hosts.openmodelica import run
+
+    out = tmp_path / "out"
+    csv = _omsimulator_table(SCENARIOS["S2-3600"], buildings=buildings).to_csv(index=False)
+    _fake_omsimulator(monkeypatch, out, console=CLEAN, returncode=-11, result=csv)
+    if buildings:
+        code, stem = _buildings_main(out), "omsimulator-buildings-fmi2-S2-3600"
+    else:
+        args = ["--omsimulator", "OMSimulator", "--fmi", "fmi2", "--scenario", "S2-3600", "--out", str(out)]
+        code, stem = run.main(args), "omsimulator-fmi2-S2-3600"
+    receipt = _receipt(out, stem)
+    assert receipt["levels"]["L1"] == "pass"
+    assert receipt["levels"]["L2"] == "pass"
+    (note,) = receipt["notes"]
+    assert "SIGSEGV" in note
+    assert code == 0
 
 
 def test_driver_fails_when_omsimulator_refuses_the_fmi2_archive(tmp_path, monkeypatch):

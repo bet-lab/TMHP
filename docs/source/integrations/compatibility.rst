@@ -94,7 +94,9 @@ Host and path matrix
        about 3e-12. It does not record String signals, so
        ``failure_reason`` is not compared on this host. OMSimulator 2.1.3
        refuses the FMI 3.0 archive ("Unsupported FMI version"); those
-       receipts say ``blocked``.
+       receipts say ``blocked``. About one run in sixteen dies at process
+       exit after a complete run; the receipt notes it (see Running
+       OMSimulator).
    * - `Modelica Buildings Library
        <https://simulationresearch.lbl.gov/modelica/>`_ 14.0.0
      - TMHP FMU coupled to the Buildings weather reader in OMSimulator,
@@ -247,17 +249,21 @@ Every host run writes one JSON receipt. Its ``protocol`` field is
      "max_error": {"E_tot": {"abs": 4.5e-13, "rel": 1.4e-16}},
      "blocked_reason": null,
      "unrecorded_outputs": [],
+     "notes": [],
      "run": "https://github.com/bet-lab/TMHP/actions/runs/<id>",
      "verdict": {"passed": true, "failures": []}
    }
 
 ``unrecorded_outputs`` names the outputs the host cannot write to its result
-file; they are left out of the comparison. A receipt is invalid if its
+file; they are left out of the comparison. ``notes`` keeps what a driver
+observed beyond the levels, such as a known host defect it excused (``check
+--note``). A receipt is invalid if its
 protocol is not ``tmhp-compat/1``, if a level is ``blocked`` without a
 ``blocked_reason``, if L2 says ``pass`` without a verdict that passed with no
-failures, or if ``unrecorded_outputs`` names something that is not an output. The CI uploads the receipts as
-artifacts and writes their summary table to the job summary; the summary
-refuses an invalid receipt. The status column above is edited by hand in a pull request, from
+failures, if ``unrecorded_outputs`` names something that is not an output, or
+if ``notes`` is not a list of strings. The CI uploads the receipts as
+artifacts and writes their summary table to the job summary, with the notes
+listed under it; the summary refuses an invalid receipt. The status column above is edited by hand in a pull request, from
 those receipts.
 
 Running the tests
@@ -355,6 +361,16 @@ each later time; the last one holds the inputs of the step that starts there
 and counts in the comparison. L1 passes when OMSimulator wrote results,
 ``oms_simulate`` and ``oms_terminate`` returned OK and the process exited
 with 0.
+
+With the TMHP FMU loaded, OMSimulator 2.1.3 dies with SIGSEGV or SIGABRT at
+process exit in about one run in sixteen, after every call returned OK and
+the result file was closed (`issue #315
+<https://github.com/bet-lab/TMHP/issues/315>`_). PythonFMU finalizes Python
+from an exit handler, and that teardown writes into memory scipy has already
+freed. L1 counts such an exit as clean only when every call of the script,
+``oms_delete`` included, returned OK, and the receipt then carries a note
+naming the crash. A crash before that, a non-zero exit code or a missing
+result file still fails L1, and L2 compares every value either way.
 
 On ``fmi2Discard`` OMSimulator 2.1.3 logs ``fmi2_doStep discarded``, ends the
 run at the end of the refused step and reports success. It still writes rows

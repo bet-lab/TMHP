@@ -58,6 +58,12 @@ def _parser() -> argparse.ArgumentParser:
         choices=(*OUTPUTS_REAL, *OUTPUTS_EXACT),
         help="an output the host cannot record; left out of L2 and named in the receipt (repeatable)",
     )
+    check.add_argument(
+        "--note",
+        action="append",
+        default=[],
+        help="what the driver observed beyond the levels, kept in the receipt (repeatable)",
+    )
     check.add_argument("--run", default=None, help="CI run URL or who ran it and when (default: CI URL or local)")
 
     summary = sub.add_parser("summary", help="Markdown table of receipts")
@@ -149,6 +155,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         verdict=verdict,
         blocked_reason=args.blocked_reason,
         unrecorded_outputs=args.unrecorded,
+        notes=args.note,
     )
     args.receipt.parent.mkdir(parents=True, exist_ok=True)
     args.receipt.write_text(json.dumps(receipt, indent=2, allow_nan=False) + "\n")  # standard JSON only

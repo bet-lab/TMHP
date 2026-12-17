@@ -255,14 +255,21 @@ variables:
        Python API. The line names its run with a random id
        (``run <12 hex digits> (pid <process> #<n>)``), so several runs in one
        process or appended to one log file can be told apart. A zone timestep in which any call fell back to the default
-       counts as ``default``. The first 40 solves the model actually runs
-       (not answered from the plugin's cache) are also written as
-       ``[replay]`` lines: a JSON object with the ``analyze_steady``
-       arguments and the results the plugin uses (``E_tot [W]``,
-       ``E_cmp [W]``, ``Q_ref_tank [W]``, ``converged``,
-       ``failure_reason``), each float at full precision. The CI's smoke run
-       requires all 40, repeats them in native TMHP and requires the same
-       answers (``tests/energyplus/replay.py``).
+       counts as ``default``. The first dispatched call of each simulated
+       hour outside warmup, for the first 24 such hours (one design day),
+       is also written as a ``[replay]`` line: a JSON object with the
+       simulation time, the ``analyze_steady`` arguments of the solve the
+       call used (on a cache hit, the solve that made the cached answer)
+       and the results the plugin uses (``E_tot [W]``, ``E_cmp [W]``,
+       ``Q_ref_tank [W]``, ``converged``, ``failure_reason``), and what
+       the plugin used to hand the loop heat -- the load request capped at
+       the nominal capacity, the inlet temperature, the flow it requested
+       (the design flow when the inlet flow is at or below 0.05 kg/s) and the
+       specific heat --
+       with the heat and electricity that came of it (``Q_loop [W]``,
+       ``E_meter [W]``; see :ref:`ep-metered-power`), each float at full
+       precision. The CI's smoke run repeats both steps in native TMHP and
+       requires the same answers (``tests/energyplus/replay.py``).
 
 .. _ep-metered-power:
 

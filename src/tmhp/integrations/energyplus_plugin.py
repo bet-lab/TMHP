@@ -129,9 +129,13 @@ MDOT_FLOOR = 0.05  # kg/s — below this the inlet flow is treated as "off"
 TOUT_MAX = 95.0  # °C — clamp inside the liquid-water property range
 RHO_WATER = 1000.0  # kg/m³ — sizing only
 GUARD_WARNING_LIMIT = 5  # repeated warnings per failure reason before suppression
-REPLAY_LOG_LIMIT = 40  # cache misses logged as [replay] lines per plugin instance
+#: Simulated hours sampled as [replay] lines per plugin instance: the first dispatched call of each hour
+#: outside warmup, so one design day is sampled whole.
+REPLAY_LOG_LIMIT = 24
 #: The results a [replay] line keeps: what the plugin acts on.
 REPLAY_RESULT_KEYS = ("E_tot [W]", "E_cmp [W]", "Q_ref_tank [W]", "converged", "failure_reason")
+#: The condenser guard: the cycle would condense at or below the loop inlet, so the plugin stops the flow.
+GUARD_TRIP_REASON = "t_cond_below_t_in"
 # The EPW data dictionary accepts relative humidity from 0 to 110 %, and
 # EnergyPlus 24.2 passes such readings to Site Outdoor Air Relative Humidity
 # unclipped. A reading from 100 to 110 % is saturated air and is used as 100 %.
@@ -236,6 +240,19 @@ def delivered_heat_and_power(
     return q_loop, e_cycle * (q_loop / q_cycle)
 
 
+def metered_heat_and_power(
+    res: dict[str, Any], *, q_request: float, t_in: float, m_dot: float, cp: float
+) -> tuple[float, float]:
+    """Heat the plugin hands the loop [W] and the electricity it meters [W] for one solved result.
+
+    :func:`delivered_heat_and_power` of a usable cycle; nothing when the condenser guard trips or the
+    result has no positive heat and electricity to act on.
+    """
+    if _normalize_failure_reason(res.get("failure_reason")) == GUARD_TRIP_REASON or not _has_usable_cycle_output(res):
+        return 0.0, 0.0
+    return delivered_heat_and_power(res, q_request=q_request, t_in=t_in, m_dot=m_dot, cp=cp)
+
+
 def _replay_value(value: Any) -> bool | float | str | None:
     """A JSON value for one argument or result: a flag stays a flag, a number becomes a float."""
     if value is None or isinstance(value, str):
@@ -248,14 +265,30 @@ def _replay_value(value: Any) -> bool | float | str | None:
         return str(value)
 
 
-def replay_line(args: Mapping[str, Any], res: Mapping[str, Any]) -> str:
-    """The ``[replay]`` log line of one solve: its ``analyze_steady`` arguments and the results the plugin uses.
+def replay_line(
+    args: Mapping[str, Any],
+    res: Mapping[str, Any],
+    *,
+    time: Mapping[str, int],
+    delivered_args: Mapping[str, Any],
+    delivered: tuple[float, float],
+) -> str:
+    """The ``[replay]`` log line of one dispatched call.
 
-    ``json.dumps`` writes each float at full precision, so the line replays the very solve.
+    It holds the simulation ``time``, the ``analyze_steady`` arguments and the results the plugin uses,
+    and the arguments of :func:`metered_heat_and_power` with the heat and electricity the plugin handed
+    the loop (``delivered``). ``json.dumps`` writes each float at full precision, so the line replays
+    the very call.
     """
+    q_loop, e_meter = delivered
     entry = {
+        "time": {name: int(value) for name, value in time.items()},
         "args": {name: _replay_value(value) for name, value in args.items()},
         "result": {key: _replay_value(res.get(key)) for key in REPLAY_RESULT_KEYS},
+        "delivered": {
+            "args": {name: _replay_value(value) for name, value in delivered_args.items()},
+            "result": {"Q_loop [W]": _replay_value(q_loop), "E_meter [W]": _replay_value(e_meter)},
+        },
     }
     return "[replay] " + json.dumps(entry)
 
@@ -397,9 +430,12 @@ class TmhpPlantSurrogate(EnergyPlusPlugin):
         self._ncall = 0
         self._nlog = 0
         self._nreplay = 0
+        self._replay_hours: set[tuple[int, int, int]] = set()
+        # The arguments of the solve whose result _solve returned last (the cached one on a hit).
+        self._solve_args: dict[str, Any] | None = None
         # The plant solver re-calls with identical inputs many times per timestep,
         # so memoize on rounded inputs to avoid recomputing the CoolProp-heavy cycle.
-        self._cache: dict[tuple[float, float, float, float, float | None], dict[str, Any]] = {}
+        self._cache: dict[tuple[float, float, float, float, float | None], tuple[dict[str, Any], dict[str, Any]]] = {}
         self._warned_humidity = False
         # Zone timesteps with a heating dispatch (warmup days excluded) by the
         # humidity the solve used: the weather reading, a reading above 100 %
@@ -428,8 +464,8 @@ class TmhpPlantSurrogate(EnergyPlusPlugin):
         # humidity input and retains sub-percent changes from weather interpolation.
         rh_bin = None if rh_out is None else round(rh_out, 4)
         key = (round(t_in, 1), round(t0, 1), round(q_target, 0), round(m_dot, 4), rh_bin)
-        res = self._cache.get(key)
-        if res is None:
+        cached = self._cache.get(key)
+        if cached is None:
             args: dict[str, Any] = {
                 "T_tank_w": t_in,
                 "T0": t0,
@@ -437,13 +473,35 @@ class TmhpPlantSurrogate(EnergyPlusPlugin):
                 "m_dot_w": m_dot,
                 "RH_out": rh_bin,
             }
-            res = self.hp.analyze_steady(**args)
-            self._cache[key] = res
-            if self._nreplay < REPLAY_LOG_LIMIT:
-                # The first solves of the run, so a check outside EnergyPlus can repeat them natively.
-                self._nreplay += 1
-                _log(replay_line(args, res))
+            cached = self._cache[key] = (args, self.hp.analyze_steady(**args))
+        self._solve_args, res = cached
         return res
+
+    def _log_replay_sample(
+        self, state: Any, res: dict[str, Any], delivered_args: dict[str, float], delivered: tuple[float, float]
+    ) -> None:
+        """Log the first dispatched call of each simulated hour outside warmup as a ``[replay]`` line.
+
+        At most ``REPLAY_LOG_LIMIT`` hours, so a check outside EnergyPlus can repeat the calls natively
+        over a whole design day without a long log.
+        """
+        if self._nreplay >= REPLAY_LOG_LIMIT or self._solve_args is None:
+            return
+        ex = self.api.exchange
+        if ex.warmup_flag(state):
+            return
+        hour = (ex.current_environment_num(state), ex.day_of_year(state), ex.hour(state))
+        if hour in self._replay_hours:
+            return
+        self._replay_hours.add(hour)
+        self._nreplay += 1
+        time = {
+            "environment": hour[0],
+            "day_of_year": hour[1],
+            "hour": hour[2],
+            "zone_timestep": ex.zone_time_step_number(state),
+        }
+        _log(replay_line(self._solve_args, res, time=time, delivered_args=delivered_args, delivered=delivered))
 
     def _read_outdoor_humidity(self, state: Any) -> float | None:
         """Read the weather percentage as a fraction, using the model default on bad data.
@@ -667,14 +725,12 @@ class TmhpPlantSurrogate(EnergyPlusPlugin):
                 f"outdoor_RH_timesteps={self._rh_timesteps} (heating-dispatch zone timesteps, warmup excluded)"
             )
 
-        guard_trip = reason == "t_cond_below_t_in"
-        if not guard_trip and _has_usable_cycle_output(res):
-            q, e_cmp = delivered_heat_and_power(res, q_request=q_target, t_in=t_in, m_dot=m_dot, cp=cp)
-            t_out = t_in + q / (m_dot * cp)
-            energy_j = e_cmp * 3600.0 * timestep_h
-        else:
-            q = e_cmp = energy_j = 0.0
-            t_out = t_in
+        guard_trip = reason == GUARD_TRIP_REASON
+        delivered_args = {"q_request": q_target, "t_in": t_in, "m_dot": m_dot, "cp": cp}
+        q, e_cmp = metered_heat_and_power(res, **delivered_args)
+        t_out = t_in + q / (m_dot * cp) if q > 0.0 else t_in
+        energy_j = e_cmp * 3600.0 * timestep_h
+        self._log_replay_sample(state, res, delivered_args, (q, e_cmp))
 
         if guard_trip and reason is not None:
             self._warn_guard_trip(state, reason, t_in, t0, q_target)

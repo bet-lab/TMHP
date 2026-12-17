@@ -365,8 +365,8 @@ def architecture(page: Page, root: Path) -> None:
     assert_stable("fit")
 
 
-def cycle(page: Page, root: Path) -> None:
-    """The two grids share the unavailable 65 °C R410A case but have different previous ticks."""
+def cycle(page: Page, root: Path, mobile: bool) -> None:
+    """Compare aligned plots and recover from stale data and unavailable R410A settings."""
     from playwright.sync_api import expect
 
     grid = json.loads((root / "_static/widgets/cycle/index.json").read_text(encoding="utf-8"))
@@ -391,10 +391,26 @@ def cycle(page: Page, root: Path) -> None:
         expect(page.locator("#cwPoint")).to_have_value(state)
     page.locator("#cwCompare").select_option("R290")
     expect(charts).to_have_count(2)
+    if not mobile:
+        # Force only R290's metrics to wrap, independent of the installed fonts.
+        wrap = page.add_style_tag(content="#cwStage .cw-plot:last-child .cw-metrics > * { flex-basis: 100% }")
+        try:
+            boxes = charts.locator("rect.cw-grid").evaluate_all(
+                "nodes => nodes.map(node => node.getBoundingClientRect().toJSON())"
+            )
+            left, right = boxes
+            assert left["right"] < right["left"], boxes
+            for key in ("top", "width", "height"):
+                assert abs(left[key] - right[key]) <= 1, boxes
+            ticks = [chart.locator(":scope > text:not(.cw-axis)").all_text_contents() for chart in charts.all()]
+            assert ticks[0] == ticks[1] and len(ticks[0]) >= 2, ticks
+        finally:
+            wrap.evaluate("node => node.remove()")
     page.locator('#cwDiagram [data-type="ts"]').click()
     page.locator('#cwRoot button[data-component="valve"]').click()
     expect(charts.first).to_have_accessible_name(re.compile("Entropy.*Expansion valve"))
     expect(page.locator("#cwPoint")).to_have_value("4")
+    expect(charts.locator('[data-point="4"] .cw-halo')).to_have_count(2)
     expect(page.locator("#cwReadout")).to_contain_text("R290")
     page.locator("#cwReset").click()
     page.locator("#cwRef").select_option("R410A")
@@ -733,7 +749,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         energyplus(page, mobile)
         fmu(page, mobile)
         architecture(page, root)
-        cycle(page, root)
+        cycle(page, root, mobile)
         explore(page)
         failure_reasons(page)
         validation(page, root)

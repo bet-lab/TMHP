@@ -188,6 +188,11 @@ html.dark .cw-root {
     .cw-field:nth-child(2) { grid-area: 2/1; }
     .cw-inspect { grid-template-columns: 1fr 1fr; }
     #cwStage:has(.cw-plot + .cw-plot) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #cwStage:has(.cw-plot + .cw-plot) > .cw-plot {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
 }
 @container (max-width: 275px) {
     .cw-controls { grid-template-columns: minmax(0, 1fr); }

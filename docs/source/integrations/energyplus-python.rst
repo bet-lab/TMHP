@@ -2,23 +2,24 @@
 EnergyPlus Python Plugin
 ========================
 
-TMHP's current EnergyPlus adapter exposes
-:class:`~tmhp.AirSourceHeatPumpBoiler` as a
+TMHP's EnergyPlus plugin runs
+:class:`~tmhp.AirSourceHeatPumpBoiler` (ASHPB) as a
 ``PlantComponent:UserDefined`` surrogate. EnergyPlus still owns the
 plant loop, timestep, load dispatch, and whatever the loop serves; TMHP
 answers each plant-solver call with a refrigerant-cycle-resolved steady
 state through :meth:`~tmhp.AirSourceHeatPumpBoiler.analyze_steady`.
 
-The sample the CI runs (``tests/energyplus/plant.idf``) is a plant loop
-held at 40 °C that serves a scheduled ``LoadProfile:Plant`` demand; it has
+The sample the CI runs (`tests/energyplus/plant.idf
+<https://github.com/bet-lab/TMHP/blob/main/tests/energyplus/plant.idf>`__,
+:ref:`ep-sample-idf`) is a plant loop held at 40 °C that serves a scheduled ``LoadProfile:Plant`` demand; it has
 no water heater. Serving a storage tank such as ``WaterHeater:Mixed`` uses
 the same component and the same plugin, but no CI run covers it.
 
 Use this path when you have an EnergyPlus model and want the heat pump
 to be more physical than an empirical catalogue curve fit, without
-moving the whole building simulation out of EnergyPlus. This page is
-specific to the ASHPB reference adapter that exists today; it should not
-be read as a limit on TMHP's shared refrigerant-cycle core.
+moving the whole building simulation out of EnergyPlus. Only the ASHPB
+runs in EnergyPlus; for the other models, run ``analyze_dynamic()`` in
+Python.
 
 What EnergyPlus Python Plugins are
 ==================================
@@ -40,7 +41,7 @@ runtime callback methods (`EnergyPlus Python API
 
 For TMHP, this is a narrow and useful boundary. EnergyPlus keeps the
 IDF, weather file, schedules, plant loop iteration, the demand the loop
-serves, sizing, and reporting. The current ASHPB adapter only replaces the heat-pump
+serves, sizing, and reporting. The plugin only replaces the heat-pump
 component response with a cycle-resolved steady solve, then returns
 outlet temperature, mass-flow request, electricity, and diagnostics to
 EnergyPlus.
@@ -48,10 +49,16 @@ EnergyPlus.
 Runtime contract
 ================
 
-EnergyPlus Python Plugins run inside EnergyPlus's embedded CPython.
-That means ``pyenergyplus`` comes from the EnergyPlus installation, not
-from PyPI, and TMHP plus its native dependencies must be importable by
-that embedded interpreter.
+EnergyPlus runs the plugin in its own embedded CPython. ``pyenergyplus``
+comes with the EnergyPlus installation, not from PyPI, and TMHP and its
+native dependencies (CoolProp, NumPy, SciPy) must be built for that
+interpreter: Python 3.12 for EnergyPlus 24.2, 25.2 and 26.2.
+
+The plugin is verified with EnergyPlus 24.2.0, 25.2.0 and 26.2.0, the
+official releases for Ubuntu 24.04 x86-64, run on Ubuntu 24.04 with
+Python 3.12 (:doc:`compatibility`). The CI covers no other release or
+platform; the actuator and internal-variable names the plugin looks up are
+the ones of these releases.
 
 .. code-block:: text
 
@@ -60,11 +67,22 @@ that embedded interpreter.
        -> tmhp.integrations.energyplus_plugin
        -> AirSourceHeatPumpBoiler.analyze_steady()
 
-Practical setup:
+Set it up in three steps:
 
-1. Install TMHP into an environment compatible with the EnergyPlus
-   embedded Python ABI.
-2. Add that environment or package path with ``PythonPlugin:SearchPaths``.
+1. Install TMHP into a Python 3.12 environment as a regular, not an
+   editable, install. From a checkout:
+
+   .. code-block:: bash
+
+      uv sync --locked --no-dev --no-editable
+
+   EnergyPlus puts each search path at the front of ``sys.path`` but does
+   not read the ``.pth`` files in it, and an editable install reaches the
+   source only through such a file. With an editable install, name the
+   checkout's ``src`` folder as a second search path.
+2. Name the environment's ``site-packages`` folder in
+   ``PythonPlugin:SearchPaths``. The environment's Python prints it with
+   ``python -c "import sysconfig; print(sysconfig.get_path('purelib'))"``.
 3. Verify an import-only smoke plugin first. A wrong-ABI native wheel
    such as CoolProp can fail before the plant callback reaches useful
    logging.
@@ -96,7 +114,7 @@ Compare refrigerants at one operating point
 
 Set ``TMHP_ASHPB_REF`` before each run to change the refrigerant while
 EnergyPlus keeps the same building and plant loop. The plugin uses
-the 15 kW ASHPB reference model with each refrigerant's default settings.
+a 15 kW ASHPB with each refrigerant's default settings.
 
 With outdoor air at 5 °C and 84% relative humidity and inlet water at
 55 °C flowing at 3 kg/s, all four configurations deliver the requested
@@ -179,7 +197,9 @@ Python plugin managers:
        reads loop boundary values, solves TMHP, and writes actuators.
    * - ``PythonPlugin:Variables``
      - Declare ``tmhp_E_cmp_J`` for timestep energy. Optionally declare
-       ``tmhp_E_cmp_W`` for system power in watts.
+       ``tmhp_E_cmp_W`` for system power in watts. An IDF that declares
+       only the older global ``tmhp_E_cmp`` still gets the timestep energy
+       there.
 
 Declare the two weather variables as ``Output:Variable`` objects so the
 EnergyPlus CLI exposes their handles to the plugin. The plugin requests both
@@ -190,6 +210,51 @@ correction automatically.
 
    Output:Variable, Environment, Site Outdoor Air Drybulb Temperature, Hourly;
    Output:Variable, Environment, Site Outdoor Air Relative Humidity, Hourly;
+
+.. _ep-sample-idf:
+
+The sample plant
+----------------
+
+`tests/energyplus/plant.idf
+<https://github.com/bet-lab/TMHP/blob/main/tests/energyplus/plant.idf>`__
+is a complete EnergyPlus 24.2 model: one winter design day at 7 °C, a plant
+loop held at 40 °C by a scheduled set point, a variable-speed pump, the
+TMHP component on the supply side and a scheduled ``LoadProfile:Plant`` on
+the demand side. The CI runs it with EnergyPlus 24.2.0, 25.2.0 and 26.2.0.
+The component and its two calling managers:
+
+.. literalinclude:: ../../../tests/energyplus/plant.idf
+   :language: text
+   :start-at: PlantComponent:UserDefined, ASHPB_UserDefined, ,
+   :end-at: TMHP Init, TMHP Sim;
+
+The plugin objects. ``@SITE_PACKAGES@`` is the CI's placeholder for the
+search path of step 2 of the runtime contract; write your environment's
+``site-packages`` folder there.
+
+.. literalinclude:: ../../../tests/energyplus/plant.idf
+   :language: text
+   :start-at: PythonPlugin:Instance, TMHP Init
+   :end-at: Output:Meter, Electricity:Facility
+
+.. _ep-meters:
+
+Electricity on EnergyPlus meters
+--------------------------------
+
+A ``Summed`` or ``Averaged`` plugin output variable reports the energy or
+power but adds it to no meter. The sample therefore also declares the
+energy global as ``Metered``, with the resource type ``Electricity``, the
+group ``Plant`` and the end use ``Heating``. EnergyPlus sums it like a
+``Summed`` variable and adds it to ``Heating:Electricity``,
+``Electricity:Plant`` and ``Electricity:Facility``. Without that
+declaration the sample has no ``Heating:Electricity`` meter, and the plant
+and facility meters hold only the pump's electricity. ``Metered`` needs the
+resource type, the group and the end use; the end-use subcategory
+(``TMHP`` in the sample) is optional. The CI checks each hour that
+``Heating:Electricity`` equals the plugin's energy and that the plant and
+facility meters hold at least it.
 
 Input / output boundary
 =======================
@@ -272,6 +337,15 @@ variables:
      - Refrigerant name. Default ``R32``.
    * - ``TMHP_ASHPB_CAPACITY``
      - Nominal heat-pump capacity in watts. Default ``15000``.
+   * - ``TMHP_ASHPB_PRESET``
+     - Name of an equipment preset (:mod:`tmhp.equipment_presets`). Default
+       empty: the model's own defaults.
+   * - ``TMHP_ASHPB_VDISP_CC``
+     - Compressor displacement in cm³ for the preset. Required, finite and
+       positive, when ``TMHP_ASHPB_PRESET`` is set; ignored otherwise.
+   * - ``TMHP_ASHPB_FAN_M3S``
+     - Rated outdoor-fan air flow in m³/s for the preset. Required, finite
+       and positive, when ``TMHP_ASHPB_PRESET`` is set; ignored otherwise.
    * - ``TMHP_UD_NAME``
      - ``PlantComponent:UserDefined`` object name. Default
        ``ASHPB_UserDefined``.
@@ -347,6 +421,22 @@ running cycle; ``q_loop / Q_cycle`` is the share of the timestep it runs.
   delivered, and the electricity that would have produced it is not metered.
   An inlet at or above ``TOUT_MAX`` gets no heat, and no electricity is
   metered.
+
+.. _ep-condenser-guard:
+
+Condenser guard
+---------------
+
+When the solved condensing temperature is at or below the loop inlet
+temperature (``failure_reason == "t_cond_below_t_in"``), no heat can flow
+into the loop. The plugin then hands the loop no heat, meters no
+electricity and sets the mass-flow actuator to zero, so that loop water
+does not run through a component that would cool it. Each such call issues
+an EnergyPlus warning naming the reason and the inlet, outdoor and
+requested values, up to 5 per run; the fifth says that the rest are
+suppressed. Any other row that delivers nothing, such as a request below
+the minimum speed, keeps the requested flow and sets the outlet to the
+inlet temperature.
 
 Why this uses ``analyze_steady()``
 ==================================

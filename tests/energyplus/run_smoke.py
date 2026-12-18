@@ -12,9 +12,11 @@ judged by what holds whatever the model computes (#321).
 * L4: in the plant loop, the plugin's loop heat and metered electricity follow natively from the inputs
   the plugin used (``delivered_heat_and_power``: the load request capped at the nominal capacity, the
   inlet temperature, the flow it requested and the specific heat); every hour the plant ran has a sample; the model
-  saw the design day's humidity in percent; the hourly J equal W × 3600 s; the plant ran and its peak is
-  within its nameplate electric input; and the heat EnergyPlus records across the TMHP component and the
-  pump equals the heat the load takes out over the day.
+  saw the design day's humidity in percent; the hourly J equal W × 3600 s; the ``Metered`` plugin variable
+  reaches EnergyPlus's meters (``Heating:Electricity`` holds the hourly J, and the plant and facility
+  electricity meters hold at least them); the plant ran and its peak is within its nameplate electric
+  input; and the heat EnergyPlus records across the TMHP component and the pump equals the heat the load
+  takes out over the day.
 
 With ``--receipt`` the run leaves a ``tmhp-compat/1`` receipt (``tests/compat/receipt.py``).
 """
@@ -55,6 +57,12 @@ LOOP_VARIABLES = {
     "pump": ("PUMP", "Pump Fluid Heat Gain Rate"),
     "load": ("LOAD PROFILE 1", "Plant Load Profile Heat Transfer Rate"),
 }
+
+
+#: The hourly meters the sample's ``Metered`` plugin variable (resource Electricity, group Plant, end use
+#: Heating) adds to, and whether the plugin's energy is all they hold: the pump's electricity is on the
+#: plant and facility meters too.
+METERS = {"Heating:Electricity": True, "Electricity:Plant": False, "Electricity:Facility": False}
 
 
 def hourly_values(db: sqlite3.Connection, key: str, units: str, aggregation: str) -> list[float]:
@@ -105,6 +113,46 @@ def nameplate_electric_input(model_kwargs: dict[str, Any]) -> float:
     if hp.reference_state is None:
         raise ValueError("The plugin's model has no rated compressor state to bound the metered power")
     return hp.reference_state.E_cmp + hp.E_fan_rated
+
+
+def hourly_meter(db: sqlite3.Connection, meter: str) -> list[float]:
+    """Require one finite, nonnegative value of an hourly electricity meter [J] in each design-day hour."""
+    rows = db.execute(
+        """
+        SELECT t.Hour, d.Value
+          FROM ReportData AS d
+          JOIN ReportDataDictionary AS v USING (ReportDataDictionaryIndex)
+          JOIN Time AS t USING (TimeIndex)
+         WHERE v.Name = ? AND v.Units = 'J' AND v.ReportingFrequency = 'Hourly' AND t.Interval = 60
+         ORDER BY t.Hour
+        """,
+        (meter,),
+    ).fetchall()
+    if [hour for hour, _ in rows] != list(range(1, 25)):
+        raise ValueError(f"Expected hours 1–24 of the meter {meter}, got {rows}")
+    values = [value for _, value in rows]
+    if any(not _is_number(value) or not math.isfinite(value) or value < 0 for value in values):
+        raise ValueError(f"Invalid {meter} meter values: {values}")
+    return values
+
+
+def check_meters(database: Path, energies: Sequence[float]) -> None:
+    """The plugin's ``Metered`` energy is on EnergyPlus's meters, hour by hour (L4).
+
+    ``Heating:Electricity`` holds exactly the plugin's hourly energy; ``Electricity:Plant`` and
+    ``Electricity:Facility`` hold at least it.
+    """
+    with sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True) as db:
+        meters = {meter: hourly_meter(db, meter) for meter in METERS}
+    for meter, only_plugin in METERS.items():
+        for hour, (metered, energy) in enumerate(zip(meters[meter], energies, strict=True), 1):
+            same = math.isclose(metered, energy, rel_tol=1e-9, abs_tol=1e-5)
+            if not (same or (not only_plugin and metered > energy)):
+                relation = "equal" if only_plugin else "hold at least"
+                raise ValueError(
+                    f"Hour {hour}: the {meter} meter, {metered} J, does not {relation} the plugin's {energy} J"
+                )
+    print(f"meters verified: {', '.join(METERS)} hold the plugin's hourly energy")
 
 
 def check_operation(energies: Sequence[float], powers: Sequence[float], *, nameplate: float) -> list[int]:
@@ -374,6 +422,7 @@ def run(energyplus: Path, output: Path, *, idf_version: str = "24.2", receipt: P
         if hourly is not None:
             energies, powers = hourly
             notes.append(f"design day: total {math.fsum(energies):.3f} J, peak {max(powers):.6f} W (not judged)")
+            levels.judge("L4", lambda: check_meters(output / "eplusout.sql", energies))
             running_hours = levels.judge(
                 "L4",
                 lambda: check_operation(energies, powers, nameplate=nameplate_electric_input(plugin_model_kwargs())),

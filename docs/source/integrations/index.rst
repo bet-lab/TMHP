@@ -2,29 +2,71 @@
 Integrations
 ============
 
-TMHP can stay inside a Python study, but it is also built to sit behind
-building-energy simulators and co-simulation masters. The integration
-adapters are optional, so the core heat-pump package stays lightweight:
-``import tmhp`` for native Python simulation, then opt into the one adapter
-that matches the tool on the other side of the boundary.
+Only :class:`~tmhp.AirSourceHeatPumpBoiler` (ASHPB) runs inside another
+program. EnergyPlus calls its
+:meth:`~tmhp.AirSourceHeatPumpBoiler.analyze_steady` at each plant-solver call
+through a Python plugin; an FMI master calls its
+:meth:`~tmhp.AirSourceHeatPumpBoiler.step` at each communication step through
+an FMU. For the other models, run ``analyze_steady()`` or
+``analyze_dynamic()`` in Python.
 
-The whole idea is **model reuse**. TMHP keeps the cycle-resolved heat-pump
-physics in one package, while each external tool keeps doing what it is
-already good at: EnergyPlus owns whole-building loads and plant dispatch,
-Modelica tools own equation-based HVAC and controls, and FMI masters own
-tool-to-tool scheduling. The adapters on this page currently expose the
-ASHPB reference boundary; the broader model family remains available
-natively in Python.
+The adapters are optional. ``import tmhp`` loads none of them, and the FMU
+tooling comes with the ``integrations`` extra.
+
+.. _integrations-can-i:
+
+Can I…?
+========
+
+.. list-table::
+   :header-rows: 1
+   :widths: 38 62
+
+   * - Question
+     - Answer
+   * - Run a TMHP heat pump inside EnergyPlus?
+     - Yes, the ASHPB, as a ``PlantComponent:UserDefined`` through the Python
+       plugin (:doc:`energyplus-python`). Verified with EnergyPlus 24.2.0,
+       25.2.0 and 26.2.0 on Ubuntu 24.04 x86-64; the embedded Python of each
+       release is 3.12.
+   * - Start from a working EnergyPlus model?
+     - Yes. `tests/energyplus/plant.idf
+       <https://github.com/bet-lab/TMHP/blob/main/tests/energyplus/plant.idf>`__
+       is the design-day plant the CI runs (:ref:`ep-sample-idf`).
+   * - Import a TMHP FMU into EnergyPlus?
+     - No. EnergyPlus imports FMI 1.0 FMUs only, and TMHP ships FMI 2.0 and
+       3.0. Use the Python plugin.
+   * - Run ASHP, GSHPB, GSHP or WSHPB in EnergyPlus or as an FMU?
+     - No. Run ``analyze_dynamic()`` in Python.
+   * - Serve a storage tank such as ``WaterHeater:Mixed`` from the plugin?
+     - The same component and plugin serve it, but no CI run covers a tank:
+       the sample plant serves a scheduled ``LoadProfile:Plant``.
+   * - Put the heat pump's electricity on EnergyPlus meters?
+     - Yes. Declare a ``Metered`` plugin output variable
+       (:ref:`ep-meters`).
+   * - Run the FMU on a machine without Python?
+     - No. Install Python, TMHP and its dependencies on every machine that
+       runs the FMU (:ref:`fmu-runtime-contract`).
+   * - Run the FMU on macOS?
+     - The FMI 3.0 archive, yes: it carries macOS x86-64 and arm64
+       binaries. The FMI 2.0 archive carries Linux and Windows x86-64 only.
+   * - Change the FMU's tank or set points?
+     - No. The FMU takes the refrigerant, capacity, initial tank
+       temperature, surrounding temperature and an equipment preset; the
+       rest are the model's defaults (:ref:`fmu-fixed-settings`).
+   * - Use the FMU in Simulink or OpenModelica?
+     - Yes. Simulink runs both FMI versions and OMSimulator runs FMI 2.0
+       (:doc:`compatibility`). Dymola has not been tested.
+   * - Call TMHP from MATLAB?
+     - Through ``pyenv``, with TMHP installed with the ``integrations``
+       extra. This path has not been tested (:doc:`compatibility`).
 
 Model core and adapter seams
 ============================
 
-There are two layers to keep separate. The released cycle-resolved model
-families can be used directly in Python through their public
-``analyze_steady()`` and ``analyze_dynamic()`` methods. The optional
-external adapters currently expose the ASHPB reference boundary:
-EnergyPlus enters through a steady plant-component seam, and FMI enters
-through the ASHPB dynamic ``step()`` seam.
+Every model can be used directly in Python through its ``analyze_steady()``
+and ``analyze_dynamic()`` methods. The two adapters reach the ASHPB through
+two different methods.
 
 .. raw:: html
 
@@ -36,17 +78,14 @@ differ in who advances the tank state.
 
 - The **EnergyPlus** path enters through :meth:`~tmhp.AirSourceHeatPumpBoiler.analyze_steady`.
   EnergyPlus already owns the plant loop, the storage tank, the timestep, and
-  the meters, so the current ASHPB reference adapter only needs a *steady*
-  answer for the current conditions.
+  the meters, so the plugin only needs a *steady* answer for the current
+  conditions.
 - The **FMI** path enters through :meth:`~tmhp.AirSourceHeatPumpBoiler.step`.
   Here the FMU owns the dynamic tank state and advances it one communication
-  step at a time, while the master owns the schedule. This is the current
-  ASHPB dynamic adapter, not a statement that the refrigerant-cycle core is
-  ASHPB-only.
+  step at a time, while the master owns the schedule.
 
 Keeping those seams separate is deliberate: it stops an EnergyPlus tank and an
-FMU tank from ever being mistaken for one another, and it leaves a clear path
-for future heat-pump families to reuse the same kind of integration boundary.
+FMU tank from ever being mistaken for one another.
 
 What integrations enable
 ========================
@@ -62,17 +101,17 @@ What integrations enable
 
     .. grid-item-card:: Export the heat pump as a reusable FMU
 
-        Package the current ASHPB dynamic ``step()`` boundary behind FMI
+        Package the ASHPB's dynamic ``step()`` behind FMI
         variables so a co-simulation master can set weather and DHW draw
         inputs and read power, heat, COP, tank temperature, and diagnostics.
 
     .. grid-item-card:: Connect to other simulation ecosystems
 
-        Use the current ASHPB adapter in Python smoke tests, Modelica-based
+        Use the ASHPB FMU in Python smoke tests, Modelica-based
         plant and controls studies, Simulink controller workflows, or
         composite FMU co-simulation while keeping the cycle physics in TMHP.
 
-Two adapter paths are currently supported:
+Two adapter paths are supported:
 
 .. grid:: 1 2 2 2
     :gutter: 3
@@ -89,7 +128,7 @@ Two adapter paths are currently supported:
         :link: fmu
         :link-type: doc
 
-        Export the current ASHPB dynamic ``step()`` boundary as a
+        Export the ASHPB's dynamic ``step()`` as a
         co-simulation FMU with explicit input, output, unit, and diagnostic boundaries.
         TMHP provides separate FMI 2.0 and FMI 3.0 artifacts.
 
@@ -117,7 +156,7 @@ calls ``do_step``, and reads scalar outputs (`FMI specification
 includes FMI 2.0. The 3.0 specification adds features such as Scheduled
 Execution, clocks, early return, and array variables (`FMI 3.0.2 specification
 <https://fmi-standard.org/docs/3.0.2/>`_). TMHP therefore ships two adapters
-over the current ASHPB ``step()`` boundary — see :doc:`fmu` for how they differ.
+over the ASHPB's ``step()`` — see :doc:`fmu` for how they differ.
 
 The reason this matters is reach. The FMI project's tools catalog covers
 hundreds of FMI-capable tools (`FMI tools <https://fmi-standard.org/tools/>`_),
@@ -136,7 +175,7 @@ schedule, and tank objects, and you want TMHP to replace an empirical
 heat-pump curve with a refrigerant-cycle-resolved answer.
 
 Use :doc:`fmu` when an FMI master should own the co-simulation schedule and
-TMHP should advance the current ASHPB reference state across each communication
+TMHP should advance the ASHPB's tank state across each communication
 step. This path is best for tool-to-tool coupling, and for comparing the same
 dynamic boundary against native Python ``analyze_dynamic()`` runs.
 
@@ -178,7 +217,7 @@ Examples of FMU host workflows
      - Modelica tools can import/export FMUs and build composite
        co-simulation models that mix Modelica and non-Modelica
        submodels.
-     - Put TMHP's cycle-resolved ASHPB reference FMU next to Modelica hydronic loops,
+     - Put TMHP's cycle-resolved ASHPB FMU next to Modelica hydronic loops,
        tanks, district plants, or controllers.
      - OMSimulator, FMI 2.0
    * - `FMPy <https://github.com/CATIA-Systems/FMPy>`_

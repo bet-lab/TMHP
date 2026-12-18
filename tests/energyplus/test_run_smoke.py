@@ -135,13 +135,24 @@ def _per_step(value, steps):
 
 
 def _write_sql(
-    path, *, powers, q_tmhp, q_pump=800.0, q_load=8000.0, intervals=None, drop_step=None, energy_error_hour=None
+    path,
+    *,
+    powers,
+    q_tmhp,
+    q_pump=800.0,
+    q_load=8000.0,
+    intervals=None,
+    drop_step=None,
+    energy_error_hour=None,
+    meters=None,
 ):
-    """An EnergyPlus SQLite subset: the plugin's hourly J and W, and the loop's zone-timestep rates.
+    """An EnergyPlus SQLite subset: the plugin's hourly J and W, its meters, and the loop's zone-timestep rates.
 
     ``q_tmhp`` and ``q_load`` are a rate [W] or one per zone timestep; ``intervals`` the timestep lengths
-    [min] (10 each by default); ``drop_step`` leaves one timestep out of every loop series; and
-    ``energy_error_hour`` (1–24) puts 1 J too many in one hourly energy.
+    [min] (10 each by default); ``drop_step`` leaves one timestep out of every loop series;
+    ``energy_error_hour`` (1–24) puts 1 J too many in one hourly energy; and ``meters`` replaces the hourly
+    values of the named meters (by default ``Heating:Electricity`` holds the plugin's energy, and the plant
+    and facility meters add a 300 W pump).
     """
     import sqlite3
 
@@ -162,6 +173,14 @@ def _write_sql(
         ("TMHP Energy", "PythonPlugin:OutputVariable", "J", "Sum", "Hourly"): energies,
         ("TMHP Power", "PythonPlugin:OutputVariable", "W", "Avg", "Hourly"): list(powers),
     }
+    pump = [e + 300.0 * 3600 for e in energies]
+    metered = {
+        "Heating:Electricity": energies,
+        "Electricity:Plant": pump,
+        "Electricity:Facility": pump,
+        **(meters or {}),
+    }
+    variables.update({("", meter, "J", "Sum", "Hourly"): values for meter, values in metered.items()})
     t_in, m_dot = 39.0, 2.0
     zone = "Zone Timestep"
     variables.update(
@@ -407,6 +426,55 @@ def test_smoke_model_refuses_a_malformed_version(version):
     """Only a major.minor version can go into the IDF's Version object."""
     with pytest.raises(ValueError, match="major.minor"):
         run_smoke.model_text(version, site_packages="/opt/venv/site-packages")
+
+
+@pytest.mark.parametrize(
+    ("meter", "offset"),
+    [("Heating:Electricity", 1.0), ("Heating:Electricity", -1.0), ("Electricity:Plant", -1.0)],
+    ids=["heating-above", "heating-below", "plant-below"],
+)
+def test_smoke_fails_a_meter_that_does_not_hold_the_plugin_energy(tmp_path, solves, meter, offset):
+    """``Heating:Electricity`` holds exactly the plugin's hourly energy; the plant meter at least it (L4)."""
+    powers = _powers()
+    energies = [p * 3600 for p in powers]
+    energies[0] += offset
+    error, receipt = _smoke(
+        tmp_path, powers=powers, replay_lines=_replay_lines(solves, RUNNING_HOURS), meters={meter: energies}
+    )
+
+    assert error is not None and f"the {meter} meter" in str(error)
+    assert receipt["levels"]["L4"] == "fail"
+    assert receipt["levels"]["L2"] == "pass"
+
+
+def test_smoke_fails_a_missing_meter(tmp_path, solves):
+    """A meter the sample asks for but EnergyPlus did not write fails L4."""
+    error, receipt = _smoke(
+        tmp_path,
+        powers=_powers(),
+        replay_lines=_replay_lines(solves, RUNNING_HOURS),
+        meters={"Electricity:Facility": []},
+    )
+
+    assert error is not None and "Electricity:Facility" in str(error)
+    assert receipt["levels"]["L4"] == "fail"
+
+
+def test_the_sample_meters_its_energy_as_the_smoke_expects():
+    """The IDF declares the energy global ``Metered`` on Electricity, Plant, Heating and asks for each meter checked."""
+    from pathlib import Path
+
+    idf = (Path(run_smoke.__file__).with_name("plant.idf")).read_text()
+    (metered,) = re.findall(r"^PythonPlugin:OutputVariable, [^,]+, tmhp_E_cmp_J, Metered, (.*);$", idf, re.MULTILINE)
+    assert [field.strip() for field in metered.split(",")][:5] == [
+        "SystemTimestep",
+        "J",
+        "Electricity",
+        "Plant",
+        "Heating",
+    ]
+    requested = re.findall(r"^Output:Meter, ([^,]+), Hourly;$", idf, re.MULTILINE)
+    assert requested == list(run_smoke.METERS)
 
 
 def test_smoke_fails_hourly_joules_that_are_not_watts_times_an_hour(tmp_path, solves):

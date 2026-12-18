@@ -124,6 +124,10 @@ def constructor_parameters(page: Page, mobile: bool) -> None:
                     ids: rows.map(row => row.id),
                     headers: tables.map(table => [...table.tHead.rows[0].cells].map(cell => cell.textContent.trim())),
                     fields: fieldLists(init) + fieldLists(entry(`.${model}`)),
+                    // Names, defaults and units on one line each: a code element that wraps has several boxes.
+                    broken: rows.flatMap(row => [...row.cells].slice(0, 3).flatMap(cell =>
+                        [...cell.querySelectorAll("code")].filter(code => code.getClientRects().length > 1)
+                            .map(code => code.textContent))),
                     tables: tables.map(table => {
                         const box = table.closest(".table-wrapper") ?? table.parentElement;
                         return {display: getComputedStyle(table).display, width: box.clientWidth,
@@ -140,6 +144,7 @@ def constructor_parameters(page: Page, mobile: bool) -> None:
         assert all(header == ["Argument", "Default", "Unit", "Meaning"] for header in found["headers"]), family
         assert len(set(found["ids"])) == len(found["ids"]), family
         assert all(anchor.startswith("argument-") for anchor in found["ids"]), family
+        assert not found["broken"], (family, found["broken"])
         # The tables replace the field lists: no argument is listed a second time.
         assert found["fields"] == 0, (family, found["fields"])
         for i, table in enumerate(found["tables"], 1):

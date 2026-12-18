@@ -38,8 +38,8 @@ behind a change are in its issue or pull request, not here.
   control of the boilers reads the same floor. A request the
   discharge-temperature limit refuses and that is not delivered short at a
   smaller duty is off with `failure_reason == "discharge_temp_above_max"`.
-  An ASHP cooling request with a room humidity that the fans' smallest
-  airflows refuse, a coil that cannot carry so little, is off with
+  An ASHP cooling request, with the room humidity given, that the indoor
+  coil cannot carry at the fans' smallest airflows is off with
   `"hx_not_converged"`. Where a larger duty ran, both were met by on/off
   cycling of it. The removed result keys and arguments are listed under
   *Removed*.

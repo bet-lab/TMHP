@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Compare four refrigerants in an air-source heat pump boiler (ASHPB) delivering 8 kW to water at 55 °C with outdoor air at 5 °C. The pressure levels, electrical input and system COP all come from th..." />
 
-    <meta property="article:modified_time" content="2026-12-17T23:42:38+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -494,8 +494,9 @@ the heat exchangers are identical.</p></li>
 <td><p>n/a</p></td>
 <td><p>Transcritical sanitary hot water (60–90 °C), supermarket refrigeration.
 <strong>Not supported by TMHP</strong>: the cycle assumes subcritical
-compression, and the boiler families fail on R744 with a CoolProp
-<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p></td>
+compression, and the boiler constructors refuse R744 with a
+<code class="docutils literal notranslate"><span class="pre">ValueError</span></code> because its critical temperature (31.0 °C) is not
+above the delivery set point (40 °C by default).</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>R717</strong></p></td>
 <td><p>NH<sub>3</sub> (ammonia)</p></td>
@@ -696,12 +697,14 @@ reach without compromising COP.</p>
 the gas-cooler side) — requires purpose-built compressors,
 heat exchangers, and instrumentation. Sub-cooler /
 expander details dominate COP. TMHP does <strong>not</strong> support it:
-the cycle assumes subcritical single-stage compression, and the
-boiler families (<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> and the ground- and
-water-source counterparts) raise a CoolProp <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> in
-<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> because the condensing temperature exceeds the
-critical temperature — see
-<a class="reference internal" href="../concepts/refrigerant-and-coolprop.html"><span class="doc">Refrigerants and CoolProp</span></a>.</p>
+the cycle assumes subcritical single-stage compression. The
+boiler constructors (<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> and the ground-
+and water-source counterparts) raise a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> before any
+point is solved: “ref=’R744’: its critical temperature (31.0 degC)
+is not above the delivery set point T_mix_w_out=40.0 degC …”. The
+space-conditioning constructors raise <code class="docutils literal notranslate"><span class="pre">ReferenceStateError</span></code>
+because the rating point would condense above the critical
+temperature — see <a class="reference internal" href="../concepts/refrigerant-and-coolprop.html"><span class="doc">Refrigerants and CoolProp</span></a>.</p>
 <p><em>Typical use</em>: sanitary-water heat pumps (Japan, Europe),
 commercial / supermarket refrigeration, transport
 refrigeration.</p>
@@ -758,8 +761,8 @@ COP.</p>
 </dd>
 <dt><em>Transcritical sanitary hot water (≥ 65 °C, cold return)</em></dt><dd><p>R744 — the only mainstream refrigerant whose cycle is
 optimised for this duty. The cycle is transcritical, which TMHP
-does not support (<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> fails with a CoolProp
-<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>); use a dedicated transcritical model and see
+does not support (the boiler constructor raises a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>);
+use a dedicated transcritical model and see
 <a class="reference internal" href="../concepts/refrigerant-and-coolprop.html"><span class="doc">Refrigerants and CoolProp</span></a>.</p>
 </dd>
 <dt><em>Industrial refrigeration and process cooling</em></dt><dd><p>R717 (ammonia) is the workhorse. R744 (CO<sub>2</sub>) is the
@@ -801,7 +804,7 @@ implications.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 17, 2026
+  Last updated Dec 18, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

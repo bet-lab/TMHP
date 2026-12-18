@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="How the ground-source models ( Ground-source heat pump boiler (GSHPB), Ground-source heat pump (GSHP — space conditioning)) turn the heat they take from the ground into the temperature of the fluid..." />
 
-    <meta property="article:modified_time" content="2026-11-15T06:11:23+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -308,15 +308,23 @@ and the same g-function; it adds what happens inside the borehole.</p>
 <p><a class="reference internal" href="../api/models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a> (and its solar and PV variants) and
 <a class="reference internal" href="../api/models/gshp.html#tmhp.ground_source_heat_pump.GroundSourceHeatPump" title="tmhp.GroundSourceHeatPump"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code></a> replace the g-function by one that
 contains the three effects. It needs no new inputs:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoiler</span>
-</span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.borehole_capacity</span><span class="w"> </span><span class="kn">import</span> <span class="n">enable_borehole_dynamics</span>
-</span><span data-line="3">
-</span><span data-line="4"><span class="n">model</span> <span class="o">=</span> <span class="n">GroundSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">H_b</span><span class="o">=</span><span class="mf">150.0</span><span class="p">,</span> <span class="n">dt_s</span><span class="o">=</span><span class="mf">600.0</span><span class="p">)</span>
-</span><span data-line="5"><span class="n">model</span><span class="o">.</span><span class="n">borehole_dynamics</span>                  <span class="c1"># &#39;transit&#39;: dynamic borehole, transit resolved</span>
-</span><span data-line="6"><span class="n">df</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">analyze_dynamic</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>
-</span><span data-line="7">
-</span><span data-line="8"><span class="n">steady</span> <span class="o">=</span> <span class="n">GroundSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">H_b</span><span class="o">=</span><span class="mf">150.0</span><span class="p">,</span> <span class="n">dt_s</span><span class="o">=</span><span class="mf">600.0</span><span class="p">,</span> <span class="n">borehole_dynamics</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-</span><span data-line="9"><span class="n">enable_borehole_dynamics</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">rhoc_g</span><span class="o">=</span><span class="mf">3.0e6</span><span class="p">)</span>   <span class="c1"># the same model with a known grout</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoiler</span>
+</span><span data-line="4"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.borehole_capacity</span><span class="w"> </span><span class="kn">import</span> <span class="n">enable_borehole_dynamics</span>
+</span><span data-line="5">
+</span><span data-line="6"><span class="n">model</span> <span class="o">=</span> <span class="n">GroundSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">H_b</span><span class="o">=</span><span class="mf">150.0</span><span class="p">,</span> <span class="n">dt_s</span><span class="o">=</span><span class="mf">600.0</span><span class="p">)</span>
+</span><span data-line="7"><span class="n">model</span><span class="o">.</span><span class="n">borehole_dynamics</span>                  <span class="c1"># &#39;transit&#39;: dynamic borehole, transit resolved</span>
+</span><span data-line="8"><span class="n">df</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">analyze_dynamic</span><span class="p">(</span>              <span class="c1"># one hour in 10-minute steps, no draw</span>
+</span><span data-line="9">    <span class="n">simulation_period_sec</span><span class="o">=</span><span class="mi">3600</span><span class="p">,</span>
+</span><span data-line="10">    <span class="n">dt_s</span><span class="o">=</span><span class="mi">600</span><span class="p">,</span>
+</span><span data-line="11">    <span class="n">T_tank_w_init_C</span><span class="o">=</span><span class="mf">50.0</span><span class="p">,</span>
+</span><span data-line="12">    <span class="n">dhw_usage_schedule</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">6</span><span class="p">),</span>      <span class="c1"># m³/s per step</span>
+</span><span data-line="13">    <span class="n">T0_schedule</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mf">5.0</span><span class="p">),</span>         <span class="c1"># outdoor 5 °C</span>
+</span><span data-line="14"><span class="p">)</span>
+</span><span data-line="15">
+</span><span data-line="16"><span class="n">steady</span> <span class="o">=</span> <span class="n">GroundSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">H_b</span><span class="o">=</span><span class="mf">150.0</span><span class="p">,</span> <span class="n">dt_s</span><span class="o">=</span><span class="mf">600.0</span><span class="p">,</span> <span class="n">borehole_dynamics</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span data-line="17"><span class="n">enable_borehole_dynamics</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">rhoc_g</span><span class="o">=</span><span class="mf">3.0e6</span><span class="p">)</span>   <span class="c1"># the same model with a known grout</span>
 </span></pre></div>
 </div>
 <p>The heat capacities of fluid, pipe wall and grout default to water, HDPE
@@ -1306,7 +1314,7 @@ model for vertical ground loop heat exchangers. <em>ASHRAE Transactions</em>, 10
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Nov 15, 2026
+  Last updated Dec 18, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

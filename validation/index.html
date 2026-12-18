@@ -34,7 +34,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Compare the shipped models with 757 catalogue operating points. The adopted units contribute 505 usable points. Another 244 come from two held catalogues with a different rating standard. Eight poi..." />
 
-    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -817,8 +817,8 @@ substituting its 12 kW sibling’s rated air flow moves the bias by 2.0 points,
 and replacing its published displacement with the library default by
 1.8 points (all 15 points evaluated in each run).
 What explains it is the catalogue itself. At every one of the fifteen
-conditions, the 16 kW machine’s <em>published</em> COP is 8 to 22 % below the 9 kW
-machine’s from the same product line:</p>
+conditions, the 16 kW machine’s <em>published</em> COP is 7.1 to 21.6 % below the
+9 kW machine’s from the same product line:</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -847,13 +847,13 @@ machine’s from the same product line:</p>
 <td><p>2.54</p></td>
 <td><p>2.42</p></td>
 <td><p>2.07</p></td>
-<td><p>0.82</p></td>
+<td><p>0.81</p></td>
 </tr>
 <tr class="row-even"><td><p>+25 °C / 45 °C</p></td>
 <td><p>5.99</p></td>
 <td><p>5.71</p></td>
 <td><p>5.00</p></td>
-<td><p>0.84</p></td>
+<td><p>0.83</p></td>
 </tr>
 </tbody>
 </table>
@@ -861,8 +861,8 @@ machine’s from the same product line:</p>
 <p>Efficiency is not constant per kilowatt as you go up a product line, and a rule
 written per kilowatt cannot know that. The model treats the three units as
 near-identical machines at different sizes, which is what the rules say; the
-manufacturer’s own data says the largest is about 16 % worse. The residual is
-that gap.</p>
+manufacturer’s own data says the largest is 15 % worse on average over the
+fifteen conditions. The residual is that gap.</p>
 <p>This is the Fujitsu finding again at smaller scale and inside a single
 manufacturer’s range, which is worth noticing: <strong>the limitation is not one
 unusual product line, it is capacity-normalised scaling itself.</strong> The defaults
@@ -1671,10 +1671,16 @@ the liquid-source families no unit data exist to judge it.</p>
 <section id="reproduce">
 <h2>Reproduce<a class="headerlink" href="#reproduce" title="Link to this heading">¶</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--all-groups
-</span><span data-line="2">scripts/regen-validation.sh<span class="w">                         </span><span class="c1"># every catalogue, the site data and these figures</span>
-</span><span data-line="3">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>validation.parity.run<span class="w"> </span>--unit<span class="w"> </span>&lt;slug&gt;<span class="w">   </span><span class="c1"># one catalogue</span>
+</span><span data-line="2">scripts/regen-validation.sh<span class="w"> </span>--parity-only<span class="w">   </span><span class="c1"># every catalogue: unit results, summary, manifest</span>
+</span><span data-line="3">scripts/regen-validation.sh<span class="w">                 </span><span class="c1"># also the studies, the site data and these figures</span>
+</span><span data-line="4"><span class="c1"># one catalogue on its own, into a directory outside the repository</span>
+</span><span data-line="5">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>validation.parity.run<span class="w"> </span>--unit<span class="w"> </span>&lt;slug&gt;<span class="w"> </span>--no-summary<span class="w"> </span>--results-dir<span class="w"> </span>&lt;scratch<span class="w"> </span>directory&gt;
 </span></pre></div>
 </div>
+<p>The full run needs the evidence archive: its EN 14825 study reads
+<code class="docutils literal notranslate"><span class="pre">validation/data/keymark_en14825_declared.csv</span></code>, which is built from hplib’s
+certificate records under <code class="docutils literal notranslate"><span class="pre">validation/evidence/data/hplib/csv/</span></code> and is not
+committed. <code class="docutils literal notranslate"><span class="pre">--parity-only</span></code> needs nothing outside the repository.</p>
 <p>Each unit run records what produced it in
 <code class="docutils literal notranslate"><span class="pre">validation/results/provenance/&lt;slug&gt;.json</span></code> — the commit, any uncommitted
 edits, the <code class="docutils literal notranslate"><span class="pre">src/tmhp</span></code> and harness tree hashes, the coefficient version, the
@@ -1682,7 +1688,8 @@ Python, CoolProp and platform. The summary refuses units whose records
 disagree, and <code class="docutils literal notranslate"><span class="pre">validation/results/manifest.json</span></code> carries what they share.
 <code class="docutils literal notranslate"><span class="pre">tests/test_validation_results_current.py</span></code> reruns every committed point and
 fails when the model no longer reproduces it.</p>
-<p>Adding a machine is a transcription and nothing else — see
+<p>On the model side, adding a machine is a transcription and nothing else; the
+results are then regenerated and the figures quoted on this page updated — see
 <a class="reference internal" href="adding-a-catalogue.html"><span class="doc">Adding a catalogue</span></a>.</p>
 </section>
 <section id="citations">

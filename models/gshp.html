@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="heats or cools a room using a borehole field. Specify a negative load for heating and a positive load for cooling. Base usage Inputs Key results Common failures Model theory API reference Base usag..." />
 
-    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -258,7 +258,8 @@ load for heating and a positive load for cooling.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> is negative for heating, positive for cooling and zero for
 off. <code class="docutils literal notranslate"><span class="pre">T_a_room</span></code> is room air temperature in °C.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">T0</span></code> sets the exergy reference in °C. The ground starts at <code class="docutils literal notranslate"><span class="pre">Ts</span></code>
+<li><p><code class="docutils literal notranslate"><span class="pre">T0</span></code> sets the reference (dead-state) temperature in °C for exergy and for
+the reported air energy flows; it does not change <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code> or <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>. The ground starts at <code class="docutils literal notranslate"><span class="pre">Ts</span></code>
 (16 °C by default). Pass <code class="docutils literal notranslate"><span class="pre">T_bhe_wall</span></code> to prescribe the borehole
 wall temperature for this snapshot.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">N_1</span></code> and <code class="docutils literal notranslate"><span class="pre">N_2</span></code> count boreholes along each axis. <code class="docutils literal notranslate"><span class="pre">H_b</span></code> is the

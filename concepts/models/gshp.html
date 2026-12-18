@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a working example and the main inputs, see the GSHP guide. Overview: GroundSourceHeatPump solves the refrigerant cycle and the response of the ground loop. Use Q_r_iu for the requested heat rat..." />
 
-    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -231,8 +231,8 @@ data-aria-dark="Switch to auto color mode">
 <h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> solves the refrigerant cycle and the response
 of the ground loop. Use <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> for the requested heat rate in watts.
-<code class="docutils literal notranslate"><span class="pre">T0</span></code> is the outdoor air temperature in °C. The ground temperature
-defaults to 16 °C.</p>
+<code class="docutils literal notranslate"><span class="pre">T0</span></code> is the reference (dead-state) temperature in °C for exergy and for the
+reported air energy flows; it does not change <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code> or <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>. The ground temperature defaults to 16 °C.</p>
 <p>For quick parametric studies that do not need the full refrigerant
 cycle, <a class="reference internal" href="../../api/models/gshp.html#tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical" title="tmhp.GroundSourceHeatPumpEmpirical"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GroundSourceHeatPumpEmpirical</span></code></a> provides a simpler
 EnergyPlus EquationFit COP model with the same borehole-response
@@ -322,12 +322,8 @@ from 27 °C; a larger unit moves less air per kW and needed more (20 K at
 references and limits are volumes at the coil inlet, and the coil NTU, the fan
 heat, the reported air energy flows and the air exergy all use the mass flow
 <code class="docutils literal notranslate"><span class="pre">air_density(T_a_room)</span> <span class="pre">*</span> <span class="pre">dV_iu_a</span></code>. Room air at 20 to 27 °C is 1.7 to 4.0 %
-lighter than the 15 °C standard air (1.225 kg/m³) earlier releases used. For
-the default 4 kW unit as it was then (400 cfm per ton indoors): at a 0 °C
-borehole wall and a 20 °C room the system COP
-is 0.4 % lower at nameplate (3.508 → 3.495) and 0.2 % lower at half load;
-at the ISO 13256-1 cooling point (liquid 25 °C, room 27 °C) the compressor
-runs 1.4 % faster at nameplate.</p>
+lighter than the 15 °C standard air (1.225 kg/m³). The default 4 kW unit at
+a 0 °C borehole wall and a 20 °C room has a system COP of 3.633 at nameplate.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>Until November 2026 the defaults were fixed at the values of the 4 kW
@@ -373,7 +369,7 @@ the default runs:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPump</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">gshp</span> <span class="o">=</span> <span class="n">GroundSourceHeatPump</span><span class="p">()</span>                                        <span class="c1"># 4 kW, 25 % ethylene glycol</span>
-</span><span data-line="4"><span class="n">gshp</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">Q_r_iu</span><span class="o">=-</span><span class="mi">4000</span><span class="p">,</span> <span class="n">T0</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">T_a_room</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">T_bhe_wall</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>   <span class="c1"># leaves at -6.8 °C, system COP 3.70</span>
+</span><span data-line="4"><span class="n">gshp</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">Q_r_iu</span><span class="o">=-</span><span class="mi">4000</span><span class="p">,</span> <span class="n">T0</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">T_a_room</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">T_bhe_wall</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>   <span class="c1"># leaves at -6.6 °C, system COP 3.63</span>
 </span><span data-line="5"><span class="n">GroundSourceHeatPump</span><span class="p">(</span><span class="n">source_fluid</span><span class="o">=</span><span class="s2">&quot;water&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span>
 </span><span data-line="6">    <span class="n">Q_r_iu</span><span class="o">=-</span><span class="mi">4000</span><span class="p">,</span> <span class="n">T0</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">T_a_room</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">T_bhe_wall</span><span class="o">=</span><span class="mi">0</span>
 </span><span data-line="7"><span class="p">)</span>                                                                    <span class="c1"># off: source_fluid_freezing</span>
@@ -458,9 +454,9 @@ diagnostic (NaN on every other row).</p>
 </tr>
 <tr class="row-even"><td><p>1 065 W (just above <code class="docutils literal notranslate"><span class="pre">Q_min</span></code>)</p></td>
 <td><p>1 065 W</p></td>
-<td><p>361 W</p></td>
-<td><p>2.96</p></td>
-<td><p>751 W</p></td>
+<td><p>362 W</p></td>
+<td><p>2.95</p></td>
+<td><p>750 W</p></td>
 <td><p>0 W</p></td>
 </tr>
 <tr class="row-odd"><td><p>2 000 W</p></td>

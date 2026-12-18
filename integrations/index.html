@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP can stay inside a Python study, but it is also built to sit behind building-energy simulators and co-simulation masters. The integration adapters are optional, so the core heat-pump package st..." />
 
-    <meta property="article:modified_time" content="2026-12-17T23:42:38+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -331,7 +331,7 @@ TMHP provides separate FMI 2.0 and FMI 3.0 artifacts.</p>
 Plugin interface lets EnergyPlus call user-defined Python classes at specific
 points during a run; a plugin is just a class derived from
 <code class="docutils literal notranslate"><span class="pre">EnergyPlusPlugin</span></code> whose overridden methods decide when EnergyPlus calls
-your code (<a class="reference external" href="https://bigladdersoftware.com/epx/docs/9-3/input-output-reference/group-python-plugins.html">EnergyPlus Python Plugin documentation</a>).
+your code (<a class="reference external" href="https://bigladdersoftware.com/epx/docs/24-2/input-output-reference/group-python-plugins.html">EnergyPlus Python Plugin documentation</a>).
 TMHP uses that mechanism to answer a plant-component request without moving
 the building model out of EnergyPlus.</p>
 <p><strong>FMI</strong>, the Functional Mock-up Interface, is a Modelica Association standard
@@ -399,7 +399,7 @@ and a supervisory controller, keeping each domain in the tool that
 models it best.</p></td>
 <td><p>Not tested</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://openmodelica.org/doc/OpenModelicaUsersGuide/v1.12.0/omsimulator.html">OpenModelica / OMSimulator</a>
+<tr class="row-even"><td><p><a class="reference external" href="https://openmodelica.org/doc/OpenModelicaUsersGuide/v1.26.3/omsimulator.html">OpenModelica / OMSimulator</a>
 and <a class="reference external" href="https://www.3ds.com/products/catia/dymola/export-capabilities-interfacing-other-software">Dymola</a></p></td>
 <td><p>Modelica tools can import/export FMUs and build composite
 co-simulation models that mix Modelica and non-Modelica
@@ -413,7 +413,7 @@ tanks, district plants, or controllers.</p></td>
 FMUs across FMI major versions, including Co-Simulation FMUs.</p></td>
 <td><p>Run local smoke tests, parameter sweeps, notebooks, and regression
 comparisons between FMU output and native TMHP Python output.</p></td>
-<td><p>Adapter tests</p></td>
+<td><p>FMI 2.0 and 3.0, L0–L3 (Linux, Windows)</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference external" href="https://www.mathworks.com/help/simulink/ref_extras/fmu.html">Simulink FMU block</a></p></td>
 <td><p>Simulink can import FMUs and run Co-Simulation FMUs as external
@@ -433,7 +433,7 @@ experiments while keeping the heat-pump physics in the FMU.</p></td>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 17, 2026
+  Last updated Dec 18, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="This page exists because the assumption it started from turned out to be wrong, and the correction changed what the library does. The assumption was the familiar one: a real inverter heat pump peak..." />
 
-    <meta property="article:modified_time" content="2026-12-16T05:33:46+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -299,8 +299,14 @@ manufacturers:</p>
 <p>Declared COP rises monotonically from A to D. <strong>97.3 %</strong> of models declare a
 higher COP at the lightest test point than at the next one up, and 96.9 %
 rise at every single step. The roll-over is not there.</p>
-<p>Low-temperature application, average climate. Reproduce with
-<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">python</span> <span class="pre">-m</span> <span class="pre">validation.extraction.keymark_declared</span></code>.</p>
+<p>Low-temperature application, average climate. The table is
+<code class="docutils literal notranslate"><span class="pre">validation/data/keymark_en14825_summary.csv</span></code>, which is committed.
+Rebuilding it with
+<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">python</span> <span class="pre">-m</span> <span class="pre">validation.extraction.keymark_declared</span></code> needs the
+certificate records themselves: copy the <code class="docutils literal notranslate"><span class="pre">input/csv</span></code> directory of
+<a class="reference external" href="https://github.com/FZJ-IEK3-VSA/hplib">hplib</a> to
+<code class="docutils literal notranslate"><span class="pre">validation/evidence/data/hplib/csv/</span></code>. That directory is not in the
+repository; without it the command stops with an error that says so.</p>
 </div>
 <p>The reason is straightforward once stated: EN 14825 lowers the flow temperature
 as it lowers the load — 34/30/27/24 °C from A to D for underfloor heating — so
@@ -810,6 +816,12 @@ of the machine’s range.</p>
 </span><span data-line="6">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>validation.fixed_boundary_plr.figure
 </span></pre></div>
 </div>
+<p>The first command needs hplib’s certificate records under
+<code class="docutils literal notranslate"><span class="pre">validation/evidence/data/hplib/csv/</span></code>, which are not in the repository (see
+the box at the top of this page). Skip it without them: the commands after it
+read the certified band from the committed
+<code class="docutils literal notranslate"><span class="pre">validation/data/keymark_en14825_summary.csv</span></code> and
+<code class="docutils literal notranslate"><span class="pre">validation/data/keymark_a2a_summary.csv</span></code>.</p>
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <dl class="simple">
@@ -821,7 +833,7 @@ of the machine’s range.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 16, 2026
+  Last updated Dec 18, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

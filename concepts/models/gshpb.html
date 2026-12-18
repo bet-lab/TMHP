@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a working example and the main inputs, see the GSHPB guide. Overview: solves the closed refrigerant cycle against a borehole heat exchanger characterised by a precomputed g-function. The class ..." />
 
-    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -388,12 +388,15 @@ combination.
 the limit (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span>
 <span class="pre">&quot;condensing_temperature&quot;</span></code>), or the off state with
 <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_temp_above_max&quot;</span></code> when no duty fits. A 65 °C
-set point is inside the envelope of R290 and
-R134a; R410A, R32 and R407C reach about 60 °C. This is why the default
-refrigerant is R290 (it was R410A): the default machine charges its tank to
-the default 65 °C set point at 70 °C condensing, 5 K inside the limit, at the
-nameplate duty all the way. With <code class="docutils literal notranslate"><span class="pre">ref=&quot;R410A&quot;</span></code> give
-<code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound=60</span></code>.</p>
+set point is inside the envelope of R290 and R134a. For the other refrigerants
+the stop temperature is <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> less the approach <code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">/</span>
+<span class="pre">K_tank_hx</span></code> (7.0 K for the default machine): 57.9 °C for R410A, 58.0 °C for
+R32 and 54.2 °C for R407C, whose lower bound then moves from 55 to 44.2 °C
+(it stays 10 K below the upper one). This is why the default refrigerant is
+R290: the default machine charges its tank to the default 65 °C set point
+condensing at 72.0 °C at the nameplate duty, 3.0 K inside the 75 °C limit.
+With <code class="docutils literal notranslate"><span class="pre">ref=&quot;R410A&quot;</span></code> give <code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound=57</span></code> or lower; 60 is cut back
+to 57.9 °C with an <code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code>.</p>
 </section>
 <section id="cycle-closures">
 <h2>Cycle closures<a class="headerlink" href="#cycle-closures" title="Link to this heading">¶</a></h2>
@@ -518,9 +521,12 @@ liquid or any other limit.</p>
 3 K. In heating the coldest liquid is the one leaving the evaporator
 (<code class="docutils literal notranslate"><span class="pre">T_bhe_f_in</span> <span class="pre">[°C]</span></code>). The 3 K is the distance between that liquid and the
 evaporator surface: with the default source heat exchanger and flow the
-refrigerant evaporates 2.9 K below the leaving liquid at the rated duty, so
-the margin keeps the refrigerant, and the plate it boils on, at or above the
-freezing point. It is also inside the range of manufacturers’ installation
+refrigerant evaporates 3.1 K below the leaving liquid at the B0/W55 rating
+(3.6 K at B0/W35). The limit is checked on the leaving liquid only: where the
+evaporator approach is larger the evaporating refrigerant can sit below the
+freezing point (at <code class="docutils literal notranslate"><span class="pre">T_tank_w=35</span></code>, <code class="docutils literal notranslate"><span class="pre">T_source=-5.1</span></code> and 8 kW the liquid leaves
+at -7.9 °C, 3.0 K above the freezing point of -10.97 °C, and the refrigerant
+evaporates at -11.2 °C). The limit is also inside the range of manufacturers’ installation
 rules, which ask for a freezing point 10-15 °F below the lowest <em>entering</em>
 loop temperature (2.6-5.3 K below the leaving liquid at a 3 K loop
 difference) and for antifreeze whenever the loop may enter below 40-45 °F.</p>
@@ -546,8 +552,8 @@ steps the <code class="docutils literal notranslate"><span class="pre">failure_r
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoiler</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">gshpb</span> <span class="o">=</span> <span class="n">GroundSourceHeatPumpBoiler</span><span class="p">()</span>                        <span class="c1"># 8 kW, 25 % ethylene glycol</span>
-</span><span data-line="4"><span class="n">gshpb</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">T_tank_w</span><span class="o">=</span><span class="mi">35</span><span class="p">,</span> <span class="n">T_source</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8000</span><span class="p">)</span>    <span class="c1"># 8.0 kW, leaves at -3.0 °C</span>
-</span><span data-line="5"><span class="n">gshpb</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">T_tank_w</span><span class="o">=</span><span class="mi">35</span><span class="p">,</span> <span class="n">T_source</span><span class="o">=-</span><span class="mi">6</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8000</span><span class="p">)</span>   <span class="c1"># 5.3 kW, leaves at -7.9 °C</span>
+</span><span data-line="4"><span class="n">gshpb</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">T_tank_w</span><span class="o">=</span><span class="mi">35</span><span class="p">,</span> <span class="n">T_source</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8000</span><span class="p">)</span>    <span class="c1"># 8.0 kW, leaves at -2.9 °C</span>
+</span><span data-line="5"><span class="n">gshpb</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">T_tank_w</span><span class="o">=</span><span class="mi">35</span><span class="p">,</span> <span class="n">T_source</span><span class="o">=-</span><span class="mi">6</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8000</span><span class="p">)</span>   <span class="c1"># 5.5 kW, leaves at -7.9 °C</span>
 </span><span data-line="6"><span class="n">gshpb</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">T_tank_w</span><span class="o">=</span><span class="mi">35</span><span class="p">,</span> <span class="n">T_source</span><span class="o">=-</span><span class="mi">10</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8000</span><span class="p">)</span>  <span class="c1"># off: source_fluid_freezing</span>
 </span><span data-line="7">
 </span><span data-line="8"><span class="n">water</span> <span class="o">=</span> <span class="n">GroundSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">source_fluid</span><span class="o">=</span><span class="s2">&quot;water&quot;</span><span class="p">)</span>
@@ -607,17 +613,13 @@ laminar, the borehole resistance rises by half and the constructor warns:
 give a larger <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code> or a smaller pipe.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Until November 2026 the loop liquid was water with no freezing point: a
-cold source returned a running cycle with “water” at -3 °C (B0) or -12 °C.
-The ground-source models now default to 25 % ethylene glycol, which runs
-down to -8.0 °C and whose properties move the results a little (system
-COP of the 4 kW <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> against a 0 °C borehole wall
-3.508, 3.520 before, and 3.495 since its indoor coil takes the room-air
-density; B0/W35 and B0/W55 of this boiler are the same with
-the glycol as they were with water, 3.870 and 2.651 with R290), and a loop
-declared as water stops at 3 °C. To reproduce the
-earlier numbers exactly – the properties of water and no limit to speak
-of – pass a hand-built fluid:</p>
+<p>The ground-source models default to 25 % ethylene glycol, which runs down
+to -8.0 °C, and a loop declared as water stops at 3 °C. The glycol’s
+properties enter the results: the system COP of the default 4 kW
+<code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> against a 0 °C borehole wall is 3.633, and that of
+this boiler (R290) is 3.722 at B0/W35 and 2.574 at B0/W55
+(<code class="docutils literal notranslate"><span class="pre">operating_range()</span></code>). To run with the properties of water and no limit
+to speak of, pass a hand-built fluid:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoiler</span>
 </span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.source_fluid</span><span class="w"> </span><span class="kn">import</span> <span class="n">SourceFluid</span>
 </span><span data-line="3">
@@ -681,9 +683,9 @@ evaporating temperature above the row’s own fluid.) A ground coupler
 without <code class="docutils literal notranslate"><span class="pre">preview_wall_temperature_rise</span></code> cannot evaluate an uncommitted
 load; with such a backend the cycle still reads the previous step’s outlet.</p>
 <p>The constructor’s <code class="docutils literal notranslate"><span class="pre">dt_s</span></code> (default 3600 s) is not the simulation step:
-it sets the shortest lag time tabulated for the g-function (never below
-one hour; shorter lags are interpolated linearly from zero). Pass the
-simulation step to <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>. Hourly steps keep the tank
+no result depends on it. The g-function is tabulated from a lag time of
+one hour whatever <code class="docutils literal notranslate"><span class="pre">dt_s</span></code> is (shorter lags are interpolated linearly from
+zero). Pass the simulation step to <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>. Hourly steps keep the tank
 within its bounds, but they average hot-water draws over the hour; use
 10–15 min steps or shorter when the draw profile matters.</p>
 </section>
@@ -797,12 +799,16 @@ between drawn and stored water.</p></td>
 </table>
 </div>
 <p>In the multi-node modes the condenser is a coil immersed in the tank:
-<code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> spread evenly over the nodes, or all of it at
-<code class="docutils literal notranslate"><span class="pre">condenser_node</span></code> (0 = top). Heat flows only into water colder than the
+<code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code> spread evenly over the nodes, or all of it at
+<code class="docutils literal notranslate"><span class="pre">condenser_node</span></code> (0 = top). <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code> is the conductance of the tank
+heat exchanger at the circulation flow (1,141 W/K for the default machine);
+it equals <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> (1,999 W/K) only for a coil without circulating
+water (<code class="docutils literal notranslate"><span class="pre">m_dot_w_rated=0</span></code>). Heat flows only into water colder than the
 refrigerant:</p>
 <ul class="simple">
 <li><p>The coil exchanges while the compressor runs. Over a step node <code class="docutils literal notranslate"><span class="pre">i</span></code>
-receives <code class="docutils literal notranslate"><span class="pre">f·UA_i·(T_end</span> <span class="pre">−</span> <span class="pre">T_i)⁺</span></code>, with <code class="docutils literal notranslate"><span class="pre">f</span></code> the row’s
+receives <code class="docutils literal notranslate"><span class="pre">f·K_i·(T_end</span> <span class="pre">−</span> <span class="pre">T_i)⁺</span></code>, with <code class="docutils literal notranslate"><span class="pre">K_i</span></code> the node’s share of
+<code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code>, <code class="docutils literal notranslate"><span class="pre">f</span></code> the row’s
 <code class="docutils literal notranslate"><span class="pre">runtime_fraction</span></code>, <code class="docutils literal notranslate"><span class="pre">T_i</span></code> the node’s end-of-step temperature and
 <code class="docutils literal notranslate"><span class="pre">T_end</span></code> the exchanger temperature at which the nodes receive the step’s
 condenser heat <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code>, solved by the tank step: the condensing
@@ -839,7 +845,7 @@ is at the upper set point (within 0.5 K) has satisfied the thermostat:
 the call ends and the tank cools to the lower bound before the next
 start, as in the lumped tank. The two coincide whenever the set point is
 the envelope’s own – a requested set point above the envelope stop is
-capped at it (R32: 65 to 60 °C) – and the coil spans the tank.</p></li>
+capped at it (R32: 65 to 58.0 °C) – and the coil spans the tank.</p></li>
 <li><p>The water around the coil can reach the envelope stop (the tank
 temperature at which the nameplate duty condenses on <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>,
 above) while the mean the thermostat reads is still below the set point.

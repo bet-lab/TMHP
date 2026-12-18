@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Choose a working fluid with the ref constructor argument. TMHP uses CoolProp to calculate the refrigerant properties at each state point. To compare fluids, start with the cycle explorer. Choose P–..." />
 
-    <meta property="article:modified_time" content="2026-12-17T23:42:38+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -271,12 +271,39 @@ until the same month.)</p>
 <h3>Not supported<a class="headerlink" href="#not-supported" title="Link to this heading">¶</a></h3>
 <p>The cycle assumes subcritical single-stage compression. These are outside
 the supported set:</p>
-<ul class="simple">
+<ul>
 <li><p>Refrigerants that become supercritical at DHW temperatures, notably R744
 (see below).</p></li>
-<li><p>User-defined <code class="docutils literal notranslate"><span class="pre">HEOS::</span></code> mixtures: the constructor raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>
-(the default <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> is not defined for a mixture), and with
-<code class="docutils literal notranslate"><span class="pre">T_cond_max=None</span></code> it does not return.</p></li>
+<li><p>User-defined <code class="docutils literal notranslate"><span class="pre">HEOS::</span></code> mixtures. With the reference state left to be
+solved (<code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> and <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> omitted), construction fails
+in one of two ways.</p>
+<ul class="simple">
+<li><p>With the default compressor displacement, every model raises CoolProp’s
+<code class="docutils literal notranslate"><span class="pre">ValueError</span></code> while it estimates the displacement at the rating point
+(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.default_inputs.estimate_displacement()</span></code>), whatever
+<code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> is: <code class="docutils literal notranslate"><span class="pre">Unable</span> <span class="pre">to</span> <span class="pre">use</span> <span class="pre">input</span> <span class="pre">parameter</span> <span class="pre">[Tcrit]</span></code> for
+<code class="docutils literal notranslate"><span class="pre">HEOS::R32[0.7]&amp;R1234yf[0.3]</span></code>, whose critical point CoolProp does not
+evaluate, and <code class="docutils literal notranslate"><span class="pre">phase</span> <span class="pre">envelope</span> <span class="pre">must</span> <span class="pre">be</span> <span class="pre">built</span> <span class="pre">to</span> <span class="pre">carry</span> <span class="pre">out</span> <span class="pre">HSU_P_flash</span>
+<span class="pre">for</span> <span class="pre">mixture</span></code> for <code class="docutils literal notranslate"><span class="pre">HEOS::R32[0.5]&amp;R125[0.5]</span></code>.</p></li>
+<li><p>With <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code> given, <code class="docutils literal notranslate"><span class="pre">HEOS::R32[0.7]&amp;R1234yf[0.3]</span></code> fails with
+the same <code class="docutils literal notranslate"><span class="pre">Tcrit</span></code> error and <code class="docutils literal notranslate"><span class="pre">HEOS::R32[0.5]&amp;R125[0.5]</span></code> raises TMHP’s
+own <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>, <code class="docutils literal notranslate"><span class="pre">no</span> <span class="pre">default</span> <span class="pre">T_cond_max</span></code>. With <code class="docutils literal notranslate"><span class="pre">T_cond_max=None</span></code>
+as well, <code class="docutils literal notranslate"><span class="pre">HEOS::R32[0.5]&amp;R125[0.5]</span></code> makes the space-conditioning
+models (<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>, <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code>) raise
+<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.reference_state.ReferenceStateError" title="tmhp.reference_state.ReferenceStateError"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReferenceStateError</span></code></a>
+(<code class="docutils literal notranslate"><span class="pre">reference_capacity_inconsistent</span></code>), and the boiler
+constructors (<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>,
+<code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code>, <code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code>) run for
+more than a minute without returning.</p></li>
+</ul>
+<p>With both given, the constructor does not solve the reference state.
+<code class="docutils literal notranslate"><span class="pre">HEOS::R32[0.5]&amp;R125[0.5]</span></code> with <code class="docutils literal notranslate"><span class="pre">V_cmp_ref=45e-6</span></code>, <code class="docutils literal notranslate"><span class="pre">T_cond_max=None</span></code>,
+<code class="docutils literal notranslate"><span class="pre">rps_rated=60</span></code> and <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated=0.04</span></code> then builds every model,
+and <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> of <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> (cooling and heating) and
+of <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> returns the off row, with
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;cycle_invalid&quot;</span></code>, at each of the three points tried
+for each.</p>
+</li>
 </ul>
 <p>CoolProp returns REFPROP-grade equation-of-state values, so the same
 first-principles cycle calculation can be rerun with a different
@@ -361,7 +388,7 @@ adds, see <a class="reference internal" href="../api/support/refrigerant-thermo.
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 17, 2026
+  Last updated Dec 18, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

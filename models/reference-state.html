@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Every compressor-based model – tmhp.AirSourceHeatPump, tmhp.GroundSourceHeatPump, tmhp.AirSourceHeatPumpBoiler, tmhp.GroundSourceHeatPumpBoiler, tmhp.WaterSourceHeatPumpBoiler and the composed vari..." />
 
-    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -230,10 +230,9 @@ and the composed variants built on them – derives rated speed and refrigerant
 mass flow from one physical <em>reference state</em>:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> identifies the nominal-capacity operating point and the reported
-speed ratio, <code class="docutils literal notranslate"><span class="pre">n*</span> <span class="pre">=</span> <span class="pre">rps</span> <span class="pre">/</span> <span class="pre">rps_rated</span></code>. The default efficiency models take
-the shaft speed in rev/s; the rotary types read it relative to the machine’s
-<code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> (so their level sits at the rated point whatever the rated
-speed), the scroll type relative to a fixed 50 rev/s;</p></li>
+speed ratio, <code class="docutils literal notranslate"><span class="pre">n*</span> <span class="pre">=</span> <span class="pre">rps</span> <span class="pre">/</span> <span class="pre">rps_rated</span></code>. The compressor maps are evaluated at
+the shaft speed itself in rev/s, not at that ratio (see the compressor
+below);</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> normalizes the refrigerant-side ground-HX resistance,
 <code class="docutils literal notranslate"><span class="pre">m_dot_ref</span> <span class="pre">/</span> <span class="pre">m_dot_ref_rated</span></code> (<code class="docutils literal notranslate"><span class="pre">variable_ground_hx_UA=True</span></code>).</p></li>
 </ul>
@@ -302,12 +301,27 @@ searched up to 150 rev/s.</p></td>
 </div>
 <p>Explicit values always win. <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code>, <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> and
 <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> given to the constructor are used as they are; only the
-ones left as <code class="docutils literal notranslate"><span class="pre">None</span></code> are solved. With an explicit <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> the model
-behaves exactly as before this feature (baseline correlations built at that
-speed), and <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> is still derived from the rating condition.
-Scalar and callable efficiency inputs are unchanged; the reference solve
-evaluates a caller’s callable as given and the baseline correlations at the
-actual candidate shaft speed.</p>
+ones left as <code class="docutils literal notranslate"><span class="pre">None</span></code> are solved. With an explicit <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> and no
+<code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code>, the reference state is solved as it is without one: the
+speed that delivers <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at the rating condition is searched for,
+and <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> is the mass flow at that speed. <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> stays as
+given and does not enter that solve, so the derived mass flow does not depend
+on it: the default <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> solves 57.69 rev/s and
+0.04471 kg/s, and with <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> 40 or 80 rev/s its <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code>
+is the same 0.04471 kg/s. Where that state cannot be solved,
+<code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> stays <code class="docutils literal notranslate"><span class="pre">None</span></code> and a <code class="docutils literal notranslate"><span class="pre">RuntimeWarning</span></code> says why.</p>
+<p>The compressor of every model is described by three maps fitted to 134
+measured points of one 46 cm³ R290 scroll (<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>):
+the volumetric efficiency <code class="docutils literal notranslate"><span class="pre">eta_v</span></code> and the overall efficiency <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code>
+(electrical input at the inverter), each a function of the pressure ratio,
+the shaft speed in rev/s and the evaporating temperature, and the heat-loss
+share <code class="docutils literal notranslate"><span class="pre">f_loss</span></code>, a function of the pressure ratio and the shaft speed
+only. No isentropic or electromechanical
+efficiency is defined. A model takes no efficiencies of its own: a target
+machine is matched by scaling the maps, with <code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code> (a
+<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a>) or a scale fitted to
+a catalogue by <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>. The reference solve
+evaluates the scaled maps at each candidate shaft speed.</p>
 </section>
 <section id="rating-conditions">
 <h2>Rating conditions<a class="headerlink" href="#rating-conditions" title="Link to this heading">¶</a></h2>
@@ -423,29 +437,36 @@ fixed rated UA: variable ground-HX UA needs <code class="docutils literal notran
 is being solved for, so it is activated only afterwards. Each object solves
 once; identical machines share a cached result.</p>
 <p>The interval search refines a bounded set of actual, finite evaluations; invalid
-points split a bracket rather than supplying extrapolated duties. A custom fit
-with an arbitrarily narrow valid domain can still evade this finite search.
-An error saying that no finite balance could be bracketed reports that search
-limitation; it does not prove that every possible custom-fit state is physically
-infeasible. Declare the supported speed interval or supply an explicit rated
-speed and refrigerant mass flow when such a fit requires a narrower search.
-When every speed the heating search sampled gives a finite balance and all of
-them deliver more, or all less, than the rated capacity, the error says that
+points split a bracket rather than supplying extrapolated duties. A scaled map
+whose valid range (<code class="docutils literal notranslate"><span class="pre">eta_v</span> <span class="pre">&gt;</span> <span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;</span> <span class="pre">eta_ov</span> <span class="pre">&lt;=</span> <span class="pre">1</span></code>, <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;=</span> <span class="pre">f_loss</span> <span class="pre">&lt;</span> <span class="pre">1</span></code>) is met only in a
+narrow band of speeds can still evade this finite search. An error saying
+that no finite balance could be bracketed reports that search limitation; it
+does not prove that every state of the scaled maps is physically infeasible.
+Declare the supported speed interval or supply an explicit rated speed and
+refrigerant mass flow when such a scale requires a narrower search. When every
+speed the heating search sampled gives a finite balance and all of them
+deliver more, or all less, than the rated capacity, the error says that
 instead (the rated capacity “was not reached at any of the N speeds sampled”,
 with the smallest or largest duty sampled); the same caveat applies to a
-custom fit.</p>
+scaled map.</p>
 </section>
 <section id="when-it-fails">
 <h2>When it fails<a class="headerlink" href="#when-it-fails" title="Link to this heading">¶</a></h2>
 <p>A rated capacity the machine cannot reach is an inconsistent machine
-definition, not a numerical event. The constructor raises
-<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.reference_state.ReferenceStateError" title="tmhp.reference_state.ReferenceStateError"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.reference_state.ReferenceStateError</span></code></a> (a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>) whose
-message starts with <code class="docutils literal notranslate"><span class="pre">reference_capacity_inconsistent</span></code> when</p>
+definition, not a numerical event. With <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> omitted, the
+constructor raises <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.reference_state.ReferenceStateError" title="tmhp.reference_state.ReferenceStateError"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.reference_state.ReferenceStateError</span></code></a> (a
+<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>) whose message starts with <code class="docutils literal notranslate"><span class="pre">reference_capacity_inconsistent</span></code>
+when</p>
 <ul class="simple">
 <li><p>the speed needed is outside <code class="docutils literal notranslate"><span class="pre">[rps_min,</span> <span class="pre">rps_max]</span></code> (<code class="docutils literal notranslate"><span class="pre">[rps_min,</span> <span class="pre">150]</span></code>
 when <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> is omitted) – typically a
 displacement that does not match the capacity, e.g. a low-pressure fluid
-such as R600a with the R32-based default displacement;</p></li>
+such as R600a on the displacement of the R32 machine
+(<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler(ref=&quot;R600a&quot;,</span> <span class="pre">V_cmp_ref=45e-6)</span></code> delivers at most
+9,359 W of its 15 kW at the speeds the search samples from <code class="docutils literal notranslate"><span class="pre">rps_min</span></code>,
+15 rev/s, to 150 rev/s; with <code class="docutils literal notranslate"><span class="pre">rps_max=250</span></code> it reaches 15 kW at
+205.4 rev/s and builds; the default displacement follows the refrigerant,
+203 cm³/rev for R600a, and builds);</p></li>
 <li><p>the rating point requires a supercritical condenser,</p></li>
 <li><p>the rated heat exchangers cannot carry the rated duty.</p></li>
 </ul>

@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/api/support/simulation.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Per-step state, energy / exergy helpers, and the stdout summary tables emitted at the end of a dynamic run. Per-step dynamic context: Shared dynamic simulation context and control helpers. Provides..." />
+<meta property="og:description" content="Per-step state, energy / exergy helpers, and summary tables of a dynamic run. The print_* functions of tmhp.simulation_summary print their tables to stdout when you call them with a result frame; n..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Per-step state, energy / exergy helpers, and the stdout summary tables emitted at the end of a dynamic run. Per-step dynamic context: Shared dynamic simulation context and control helpers. Provides..." />
+<meta name="description" content="Per-step state, energy / exergy helpers, and summary tables of a dynamic run. The print_* functions of tmhp.simulation_summary print their tables to stdout when you call them with a result frame; n..." />
 
-    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -518,8 +518,10 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="simulation-helpers">
 <h1>Simulation helpers<a class="headerlink" href="#simulation-helpers" title="Link to this heading">¶</a></h1>
-<p>Per-step state, energy / exergy helpers, and the stdout summary tables
-emitted at the end of a dynamic run.</p>
+<p>Per-step state, energy / exergy helpers, and summary tables of a dynamic
+run. The <code class="docutils literal notranslate"><span class="pre">print_*</span></code> functions of <a class="reference internal" href="#module-tmhp.simulation_summary" title="tmhp.simulation_summary"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.simulation_summary</span></code></a> print
+their tables to stdout when you call them with a result frame; no model
+calls them for you.</p>
 <section id="module-tmhp.dynamic_context">
 <span id="per-step-dynamic-context"></span><h2>Per-step dynamic context<a class="headerlink" href="#module-tmhp.dynamic_context" title="Link to this heading">¶</a></h2>
 <p>Shared dynamic simulation context and control helpers.</p>

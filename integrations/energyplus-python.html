@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/integrations/energyplus-python.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="TMHP’s current EnergyPlus adapter exposes AirSourceHeatPumpBoiler as a PlantComponent:UserDefined surrogate. EnergyPlus still owns the plant loop, timestep, load dispatch, and storage-tank objects;..." />
+<meta property="og:description" content="TMHP’s current EnergyPlus adapter exposes AirSourceHeatPumpBoiler as a PlantComponent:UserDefined surrogate. EnergyPlus still owns the plant loop, timestep, load dispatch, and whatever the loop ser..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="TMHP’s current EnergyPlus adapter exposes AirSourceHeatPumpBoiler as a PlantComponent:UserDefined surrogate. EnergyPlus still owns the plant loop, timestep, load dispatch, and storage-tank objects;..." />
+<meta name="description" content="TMHP’s current EnergyPlus adapter exposes AirSourceHeatPumpBoiler as a PlantComponent:UserDefined surrogate. EnergyPlus still owns the plant loop, timestep, load dispatch, and whatever the loop ser..." />
 
-    <meta property="article:modified_time" content="2026-12-17T23:42:38+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -235,9 +235,13 @@ data-aria-dark="Switch to auto color mode">
 <p>TMHP’s current EnergyPlus adapter exposes
 <a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler" title="tmhp.AirSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code></a> as a
 <code class="docutils literal notranslate"><span class="pre">PlantComponent:UserDefined</span></code> surrogate. EnergyPlus still owns the
-plant loop, timestep, load dispatch, and storage-tank objects; TMHP
+plant loop, timestep, load dispatch, and whatever the loop serves; TMHP
 answers each plant-solver call with a refrigerant-cycle-resolved steady
 state through <a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.analyze_steady" title="tmhp.AirSourceHeatPumpBoiler.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a>.</p>
+<p>The sample the CI runs (<code class="docutils literal notranslate"><span class="pre">tests/energyplus/plant.idf</span></code>) is a plant loop
+held at 40 °C that serves a scheduled <code class="docutils literal notranslate"><span class="pre">LoadProfile:Plant</span></code> demand; it has
+no water heater. Serving a storage tank such as <code class="docutils literal notranslate"><span class="pre">WaterHeater:Mixed</span></code> uses
+the same component and the same plugin, but no CI run covers it.</p>
 <p>Use this path when you have an EnergyPlus model and want the heat pump
 to be more physical than an empirical catalogue curve fit, without
 moving the whole building simulation out of EnergyPlus. This page is
@@ -250,15 +254,15 @@ from EnergyPlus’s <code class="docutils literal notranslate"><span class="pre"
 methods for specific simulation calling points. In plugin mode,
 EnergyPlus is still launched as a normal EnergyPlus simulation; it
 starts an embedded Python interpreter and calls the plugin when the IDF
-declares the relevant plugin instance and calling manager (<a class="reference external" href="https://bigladdersoftware.com/epx/docs/9-3/input-output-reference/group-python-plugins.html">EnergyPlus
+declares the relevant plugin instance and calling manager (<a class="reference external" href="https://bigladdersoftware.com/epx/docs/24-2/input-output-reference/group-python-plugins.html">EnergyPlus
 Python Plugin documentation</a>).</p>
 <p>The broader EnergyPlus Python API exposes functional, runtime, and data
 exchange interfaces. The data exchange API is the part TMHP uses here:
 it reads plant-loop values and writes actuators or plugin globals during
 runtime callback methods (<a class="reference external" href="https://energyplus.readthedocs.io/en/latest/api.html">EnergyPlus Python API</a>).</p>
 <p>For TMHP, this is a narrow and useful boundary. EnergyPlus keeps the
-IDF, weather file, schedules, plant loop iteration, storage tank, sizing,
-and reporting. The current ASHPB adapter only replaces the heat-pump
+IDF, weather file, schedules, plant loop iteration, the demand the loop
+serves, sizing, and reporting. The current ASHPB adapter only replaces the heat-pump
 component response with a cycle-resolved steady solve, then returns
 outlet temperature, mass-flow request, electricity, and diagnostics to
 EnergyPlus.</p>
@@ -320,7 +324,7 @@ system energy, power, convergence and failure diagnostics.</p></td>
 <section id="compare-refrigerants-at-one-operating-point">
 <h3>Compare refrigerants at one operating point<a class="headerlink" href="#compare-refrigerants-at-one-operating-point" title="Link to this heading">¶</a></h3>
 <p>Set <code class="docutils literal notranslate"><span class="pre">TMHP_ASHPB_REF</span></code> before each run to change the refrigerant while
-EnergyPlus keeps the same building and storage tank. The plugin uses
+EnergyPlus keeps the same building and plant loop. The plugin uses
 the 15 kW ASHPB reference model with each refrigerant’s default settings.</p>
 <p>With outdoor air at 5 °C and 84% relative humidity and inlet water at
 55 °C flowing at 3 kg/s, all four configurations deliver the requested
@@ -369,7 +373,7 @@ outdoor fan power. These steady values do not predict seasonal performance.</p>
 <section id="how-one-plant-call-works">
 <h2>How one plant call works<a class="headerlink" href="#how-one-plant-call-works" title="Link to this heading">¶</a></h2>
 <p>Before the run, <code class="docutils literal notranslate"><span class="pre">TmhpPlantInit</span></code> sets the design flow and capacity
-limits. EnergyPlus then advances the plant loop and storage tank.
+limits. EnergyPlus then advances the plant loop and the demand it serves.
 Step through one heating request to see how the plugin translates a
 steady cycle result into actuator values and metered electricity.</p>
 <div class="tmhp-diagram" data-diagram="ep-seq"></div><p>The plugin memoizes the solve on rounded inputs, because the plant solver
@@ -483,7 +487,8 @@ fraction <code class="docutils literal notranslate"><span class="pre">RH_out</sp
 <td><p>Outlet temperature actuator</p></td>
 <td><p>Inlet temperature plus the heat put into the loop (<code class="docutils literal notranslate"><span class="pre">q_loop</span></code>, never
 more than the load request) divided by <code class="docutils literal notranslate"><span class="pre">m_dot</span> <span class="pre">*</span> <span class="pre">cp</span></code>, at most
-<code class="docutils literal notranslate"><span class="pre">TOUT_MAX</span></code> (95 °C).</p></td>
+<code class="docutils literal notranslate"><span class="pre">TOUT_MAX</span></code> (95 °C). When the inlet is already above it, the
+outlet equals the inlet.</p></td>
 </tr>
 <tr class="row-odd"><td><p>TMHP -&gt; EnergyPlus</p></td>
 <td><p>Mass-flow actuator</p></td>
@@ -493,11 +498,13 @@ yet provided loop flow.</p></td>
 <tr class="row-even"><td><p>TMHP -&gt; EnergyPlus</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">tmhp_E_cmp_J</span></code></p></td>
 <td><p>Timestep electricity of the whole system (compressor <strong>and</strong> outdoor
-fan, <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>) in joules. The name is historical.</p></td>
+fan), scaled to the heat delivered to the loop
+(<code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">×</span> <span class="pre">q_loop</span> <span class="pre">/</span> <span class="pre">Q_cycle</span></code>; <a class="reference internal" href="#ep-metered-power"><span class="std std-ref">Metered electricity and delivered heat</span></a>), in joules.
+The name is kept for IDF compatibility.</p></td>
 </tr>
 <tr class="row-odd"><td><p>TMHP -&gt; EnergyPlus</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">tmhp_E_cmp_W</span></code></p></td>
-<td><p>Optional system power in watts, scaled to the delivered heat.</p></td>
+<td><p>Optional: the same system power in watts.</p></td>
 </tr>
 </tbody>
 </table>
@@ -580,7 +587,7 @@ requires the same answers (<code class="docutils literal notranslate"><span clas
 <p>The metered power is the <strong>system total</strong> <code class="docutils literal notranslate"><span class="pre">E_tot</span></code> of the solved cycle,
 compressor plus outdoor fan. The heat handed to the plant loop and the metered
 power always belong to the same operating state:</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">q_loop  = min(Q_cycle, load request, m_dot * cp * (TOUT_MAX - T_in))
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">q_loop  = min(Q_cycle, load request, max(0, m_dot * cp * (TOUT_MAX - T_in)))
 </span><span data-line="2">E_meter = E_tot * q_loop / Q_cycle
 </span></pre></div>
 </div>
@@ -591,22 +598,25 @@ running cycle; <code class="docutils literal notranslate"><span class="pre">q_lo
 an operating point that delivers it; there is no minimum output set
 beforehand. A request none delivers – the compressor at its minimum speed
 delivers more – is not run: <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> returns the off row
-(<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code>;
-<a class="reference internal" href="../concepts/models/gshpb.html#boiler-steady-min-capacity"><span class="std std-ref">Steady state: a request without an operating point</span></a>), and the plugin hands the loop no heat and
-meters no electricity for that call. EnergyPlus’s own controls – the
-storage tank’s thermostat – keep asking; once a request has an operating
-point the machine runs at it continuously. No on/off averaging is done in the plugin
-or in the model, so the host’s thermostat is the only on/off control (#269:
-the default cycling mean used to meter an on/off loss on every small request
-of a tank held at its set point, on top of the host’s own switching).</p></li>
+(<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code>; <a class="reference internal" href="../concepts/failure-reason-semantics.html#compressor-min-speed"><span class="std std-ref">A request without an operating point at the speed floor (all families)</span></a>
+and the <em>A request without an operating point</em> paragraph of
+<a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler" title="tmhp.AirSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code></a>), and the plugin hands the loop no
+heat and meters no electricity for that call. EnergyPlus’s own plant
+controls – a scheduled load, or a storage tank’s thermostat – keep asking;
+once a request has an operating point the machine runs at it continuously.
+No on/off averaging is done in the plugin or in the model, so the host’s
+controls are the only on/off control.</p></li>
 <li><p><strong>Outlet limit.</strong> Heat that would push the outlet above <code class="docutils literal notranslate"><span class="pre">TOUT_MAX</span></code> is not
-delivered, and the electricity that would have produced it is not metered.</p></li>
+delivered, and the electricity that would have produced it is not metered.
+An inlet at or above <code class="docutils literal notranslate"><span class="pre">TOUT_MAX</span></code> gets no heat, and no electricity is
+metered.</p></li>
 </ul>
 </section>
 <section id="why-this-uses-analyze-steady">
 <h2>Why this uses <code class="docutils literal notranslate"><span class="pre">analyze_steady()</span></code><a class="headerlink" href="#why-this-uses-analyze-steady" title="Link to this heading">¶</a></h2>
 <p>EnergyPlus is already the dynamic simulation environment. It owns the
-plant loop iteration, the storage tank, and the timestep integration.
+plant loop iteration, any storage tank on the loop, and the timestep
+integration.
 The plugin therefore asks TMHP for a steady component response:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">result</span> <span class="o">=</span> <span class="n">hp</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span>
 </span><span data-line="2">    <span class="n">T_tank_w</span><span class="o">=</span><span class="n">t_in</span><span class="p">,</span>
@@ -629,7 +639,7 @@ prevents EnergyPlus tank state and FMU tank state from being mixed.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 17, 2026
+  Last updated Dec 18, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

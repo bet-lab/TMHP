@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Plotting facade, Mollier-style refrigerant diagrams (T-h, P-h, T-s) and the fixed compressor-map and calibration figures. Plotting facade: The diagram functions are defined in tmhp.mollier_diagram ..." />
 
-    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -472,11 +472,10 @@ was called but did not run, or ran below the request.</p>
 <section id="compressor-maps-and-calibration-figures">
 <h2>Compressor maps and calibration figures<a class="headerlink" href="#compressor-maps-and-calibration-figures" title="Link to this heading">¶</a></h2>
 <p>Three figures, always drawn the same way, for recording a compressor map
-change or a catalogue calibration (#256). Each is drawn in the dartwork-mpl
+change or a catalogue calibration. Each is drawn in the dartwork-mpl
 <code class="docutils literal notranslate"><span class="pre">scientific</span></code> preset at the width of two journal columns (17 cm), whatever
 style the caller has set, and leaves the caller’s <code class="docutils literal notranslate"><span class="pre">rcParams</span></code> as they were;
-every panel has its own tick labels (#258). They also follow the
-style-independent figure rules of the <code class="docutils literal notranslate"><span class="pre">figma-plot</span></code> skill: every linear axis
+every panel has its own tick labels. Every linear axis
 has an explicit <code class="docutils literal notranslate"><span class="pre">(min,</span> <span class="pre">max,</span> <span class="pre">interval)</span></code> with ticks at both ends (the log
 pressure-ratio axis is exempt), tick labels carry only the decimals the
 interval needs, percent is written <code class="docutils literal notranslate"><span class="pre">(%)</span></code> and units <code class="docutils literal notranslate"><span class="pre">[unit]</span></code>, panel titles
@@ -487,9 +486,10 @@ ends (values beyond the fixed levels take the end colours).</p>
 <li><p><a class="reference internal" href="#tmhp.compressor_plots.plot_compressor_map" title="tmhp.compressor_plots.plot_compressor_map"><code class="xref py py-func docutils literal notranslate"><span class="pre">plot_compressor_map()</span></code></a> – one compressor
 quantity (<code class="docutils literal notranslate"><span class="pre">eta_ov</span></code>, <code class="docutils literal notranslate"><span class="pre">eta_v</span></code> or <code class="docutils literal notranslate"><span class="pre">f_loss</span></code>) over pressure ratio and speed
 at fixed evaporating temperatures (−15, 0 and 10 °C by default); row 1
-<em>before</em>, row 2 <em>after</em>. Every heat-pump model has it as a method,
-<code class="docutils literal notranslate"><span class="pre">model.plot_compressor_map()</span></code>, with the model’s scaled maps as <em>after</em> and
-the default maps as <em>before</em>.</p></li>
+<em>before</em>, row 2 <em>after</em>. Each cycle model (ASHPB, GSHPB, WSHPB, ASHP and
+GSHP) has it as a method, <code class="docutils literal notranslate"><span class="pre">model.plot_compressor_map()</span></code>, with the model’s
+scaled maps as <em>after</em> and the default maps as <em>before</em>. The curve-fit
+<code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpEmpirical</span></code> has no compressor map and no such method.</p></li>
 <li><p><a class="reference internal" href="#tmhp.compressor_plots.plot_calibration_stages" title="tmhp.compressor_plots.plot_calibration_stages"><code class="xref py py-func docutils literal notranslate"><span class="pre">plot_calibration_stages()</span></code></a> – COP RMSE and MAPE
 after each calibration stage, fitted and cross-validated.</p></li>
 <li><p><a class="reference internal" href="#tmhp.compressor_plots.plot_cop_parity" title="tmhp.compressor_plots.plot_cop_parity"><code class="xref py py-func docutils literal notranslate"><span class="pre">plot_cop_parity()</span></code></a> – model against catalogue

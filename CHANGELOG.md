@@ -27,8 +27,11 @@ behind a change are in its issue or pull request, not here.
   ([#278](https://github.com/bet-lab/TMHP/issues/278), merged 2026-12-16).
   The least duty at the floor is the least the search finds the floor to
   deliver, not the duty of the most efficient floor machine, and the tank
-  control of the boilers reads the same floor. The removed result keys are
-  listed under *Removed*.
+  control of the boilers reads the same floor. A request the
+  discharge-temperature limit refuses while a larger duty runs is off as well,
+  with `failure_reason == "discharge_temp_above_max"`; it was met by on/off
+  cycling of that larger duty. The removed result keys are listed under
+  *Removed*.
 - The frost correction of the outdoor coil is evaluated at the evaporating
   temperature of each candidate operating point, and the load weighting is
   removed ([#280](https://github.com/bet-lab/TMHP/issues/280), merged
@@ -144,7 +147,9 @@ behind a change are in its issue or pull request, not here.
   `"stop"`, a boiler's `T_tank_w_upper_bound` above the tank temperature the
   condensing limit allows at the nameplate duty is lowered to it at
   construction with an `OperatingLimitWarning`; `T_tank_w_setpoints_requested`
-  keeps the values asked for.
+  keeps the values asked for. The warning was a `UserWarning` in #136 and is
+  an `OperatingLimitWarning` since
+  [#159](https://github.com/bet-lab/TMHP/issues/159) (merged 2026-11-14).
 - A boiler request whose condensing temperature would be above the critical
   point reports `condensing_temp_above_max` when a tenth of it is still above
   the limit; it reported `cycle_invalid`
@@ -214,11 +219,10 @@ behind a change are in its issue or pull request, not here.
   ([#156](https://github.com/bet-lab/TMHP/issues/156), merged 2026-11-14). A
   step took the level it ended on whenever the tank warmed by more than the
   coil's approach in it.
-- A multi-node GSHPB step whose heat would need a condensing temperature above
-  the limit is held at the limit as a normal row (`hp_stop_reason ==
-  "condensing_limit"`; [#156](https://github.com/bet-lab/TMHP/issues/156),
-  merged 2026-11-14). Each such step was an off row with
-  `condensing_temp_above_max`.
+- A multi-node GSHPB step whose coil water reaches the condensing limit stops
+  there as a normal row (`hp_stop_reason == "condensing_limit"`;
+  [#150](https://github.com/bet-lab/TMHP/issues/150), merged 2026-11-14).
+  Each such step was an off row with `condensing_temp_above_max`.
 - A boiler step without a draw reports 0 for the mixed-water flow, enthalpy
   flow and exergy flow and NaN for its temperature in all three boilers
   ([#155](https://github.com/bet-lab/TMHP/issues/155), merged 2026-11-14).
@@ -231,18 +235,20 @@ behind a change are in its issue or pull request, not here.
   raise the duty ([#135](https://github.com/bet-lab/TMHP/issues/135), merged
   2026-11-14). It ranked capacity-limited candidates by delivered heat.
 - GSHP, GSHPB and WSHPB solve the evaporator against the source fluid of the
-  current step ([#125](https://github.com/bet-lab/TMHP/issues/125), merged
-  2026-11-13). They used the previous step's outlet, and GSHPB still does with
-  an external ground coupler that has no `preview_wall_temperature_rise`.
+  current step ([#125](https://github.com/bet-lab/TMHP/issues/125) for GSHPB
+  and WSHPB, [#128](https://github.com/bet-lab/TMHP/issues/128) for GSHP,
+  both merged 2026-11-13). They used the previous step's outlet, and GSHPB
+  still does with an external ground coupler that has no
+  `preview_wall_temperature_rise`.
 - The ASHPB outdoor-approach band is read from the controlled cycle
-  ([#114](https://github.com/bet-lab/TMHP/issues/114), merged 2026-11-13).
+  ([#121](https://github.com/bet-lab/TMHP/issues/121), merged 2026-11-13).
   Read from the uncontrolled cycle it left a window of running approaches that
   the scan could step over, and a request was reduced.
 - The ASHPB outdoor-approach search solves the narrow band of approaches the
   fan can serve from the coil's capacity margins at the fan flow limits
-  ([#109](https://github.com/bet-lab/TMHP/issues/109), merged 2026-11-13). It
-  probed only the ends of its range, and the requests at the bottom of the
-  range failed with `hx_not_converged`.
+  ([#109](https://github.com/bet-lab/TMHP/issues/109), merged 2026-11-13). Its
+  bounded search over 1 to 20 K could miss that band, and such a request
+  failed with `hx_not_converged`.
 - Documentation: the validation page attributed the whole parity gap to
   hardware efficiency, one of three causes, and carried the median of the
   coil back-out across without its band (merged 2026-10-06).
@@ -258,6 +264,7 @@ behind a change are in its issue or pull request, not here.
   ([#79](https://github.com/bet-lab/TMHP/issues/79), merged 2026-10-03). Below
   the speed floor the reported COP rose as the request fell.
 - The multi-borehole normalization divides the signed field-total extraction
-  by the total active length, `N_1 * N_2 * H_b`, in all ground-flow modes
-  ([#55](https://github.com/bet-lab/TMHP/issues/55), merged 2026-10-01). This
-  changes the temperatures of multi-borehole fields.
+  by the total active length, `N_1 * N_2 * H_b`, in GSHP and GSHPB
+  ([#51](https://github.com/bet-lab/TMHP/issues/51), merged 2026-10-01). It
+  divided by the length of one borehole. This changes the temperatures of
+  multi-borehole fields.

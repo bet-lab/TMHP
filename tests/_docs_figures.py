@@ -25,6 +25,26 @@ def value(cell: str) -> float:
     return float(cell.replace("−", "-").replace(",", ""))
 
 
+class Shown(float):
+    """A figure read off a page: its number, which arithmetic takes as a plain float, and the text the page shows
+    (:attr:`cell`), so that a comparison at the figure's digits takes them from the page (:func:`shown`), not from
+    a formatting of the number (``f"{10.00001:g}"`` is ``"10"``)."""
+
+    cell: str
+
+    def __new__(cls, cell: str) -> Shown:
+        figure = super().__new__(cls, value(cell))
+        figure.cell = cell
+        return figure
+
+
+def shown(figure: float) -> str:
+    """The text the page shows for ``figure``: only a :class:`Shown` has one (a number computed from a figure is a
+    plain float, and has no digits of the page)."""
+    assert isinstance(figure, Shown), f"{figure!r} was not read off the page"
+    return figure.cell
+
+
 def decimals(cell: str) -> int:
     return len(cell.split(".")[1]) if "." in cell else 0
 

@@ -62,7 +62,7 @@ from tmhp._constructor_docs import parse_groups
 from tmhp.default_inputs import _hx_stratum, hx_duty_per_nameplate
 from tmhp.pump import calc_pipe_pressure_drop
 
-from ._docs_figures import NUMBER, flat, states, value
+from ._docs_figures import NUMBER, Shown, flat, shown, states, value
 
 MODELS: dict[str, type] = {
     "ASHPB": AirSourceHeatPumpBoiler,
@@ -596,21 +596,27 @@ def fractions_sum(scope: str, total: float) -> None:
 
 
 def mixture_range(scope: str, low: float, high: float) -> None:
-    """A mixture name is refused just outside the concentration range and taken at its ends.
+    """A mixture name is refused just outside the concentration range and taken at its ends, written as the page
+    shows them.
 
-    The percentage is written in plain decimals: the name pattern takes no exponent.
+    The percentage just outside is written in plain decimals: the name pattern takes no exponent.
     """
     for outside in (step(low, -1), step(high, 1)):
         rejects(scope, "concentration", source_fluid=f"MEG-{outside:.12f}%")
     for end in (low, high):
-        build(scope, source_fluid=f"MEG-{end:.12f}%")
+        build(scope, source_fluid=f"MEG-{shown(end)}%")
 
 
-#: The default loop liquid of each ground model as CoolProp names it (``source_fluid`` None: ``"MEG-25%"``, 25 %
-#: ethylene glycol by mass), and the pressure [Pa] its properties are read at (two bar: a liquid's viscosity hardly
-#: depends on it). The models take that mixture's viscosity from CoolProp; the water-source boiler's default loop
-#: liquid, ``"water"``, takes water's from a published correlation (:func:`water_viscosity_kestin`).
-DEFAULT_LIQUID = {"GSHP": "INCOMP::MEG[0.25]", "GSHPB": "INCOMP::MEG[0.25]"}
+#: The loop liquids whose design viscosity the rows check, as ``source_fluid`` names them, the default first: the
+#: ground models' default ``"MEG-25%"`` (25 % ethylene glycol by mass), and for the water-source boiler its default
+#: ``"water"`` and an antifreeze, ``"MEG-25%"``, since its entries state the temperature for any loop liquid ("its
+#: viscosity at 10 °C enters the computed ``R_b`` and the laminar-flow check").
+LIQUIDS: dict[str, tuple[str, ...]] = {"GSHP": ("MEG-25%",), "GSHPB": ("MEG-25%",), "WSHPB": ("water", "MEG-25%")}
+#: Each mixture of :data:`LIQUIDS` as CoolProp names it, and the pressure [Pa] its properties are read at (two bar: a
+#: liquid's viscosity hardly depends on it). The models take a mixture's viscosity at another temperature from that
+#: CoolProp mixture (:meth:`tmhp.source_fluid.SourceFluid.viscosity`); water's is taken here from a published
+#: correlation (:func:`water_viscosity_kestin`).
+COOLPROP_LIQUID = {"MEG-25%": "INCOMP::MEG[0.25]"}
 LIQUID_PRESSURE = 2.0e5
 
 
@@ -631,17 +637,29 @@ def water_viscosity_kestin(T_C: float) -> float:
     return 1.002e-3 * 10.0**log_ratio
 
 
-def liquid_viscosity(scope: str, T_C: float) -> float:
-    """The viscosity [Pa s] of the model's default loop liquid at ``T_C`` [°C]: CoolProp's for the ground models'
-    mixture, the published correlation for water (:func:`water_viscosity_kestin`)."""
-    if scope == "WSHPB":
+def liquid_viscosity(liquid: str, T_C: float) -> float:
+    """The viscosity [Pa s] of the loop liquid ``liquid`` (:data:`LIQUIDS`) at ``T_C`` [°C]: the published
+    correlation for water (:func:`water_viscosity_kestin`), CoolProp's for a mixture (:data:`COOLPROP_LIQUID`)."""
+    if liquid == "water":
         return water_viscosity_kestin(T_C)
-    return float(CoolProp.PropsSI("V", "T", T_C + 273.15, "P", LIQUID_PRESSURE, DEFAULT_LIQUID[scope]))
+    return float(CoolProp.PropsSI("V", "T", T_C + 273.15, "P", LIQUID_PRESSURE, COOLPROP_LIQUID[liquid]))
 
 
-def viscosity_temperature(scope: str, mu: float, T_C: float) -> float:
-    """The temperature [°C] near ``T_C`` at which the default loop liquid has the viscosity ``mu`` [Pa s]."""
-    return float(scipy.optimize.brentq(lambda t: liquid_viscosity(scope, t) - mu, T_C - 5.0, T_C + 5.0, xtol=1e-12))
+def viscosity_temperature(liquid: str, mu: float, T_C: float) -> float:
+    """The temperature [°C] near ``T_C`` at which the loop liquid ``liquid`` has the viscosity ``mu`` [Pa s]."""
+    return float(scipy.optimize.brentq(lambda t: liquid_viscosity(liquid, t) - mu, T_C - 5.0, T_C + 5.0, xtol=1e-12))
+
+
+def liquid_kwargs(scope: str, liquid: str) -> dict[str, Any]:
+    """The constructor's arguments of the model with the loop liquid ``liquid``: none for the default
+    (:data:`LIQUIDS`), ``source_fluid`` for another."""
+    return {} if liquid == LIQUIDS[scope][0] else {"source_fluid": liquid}
+
+
+@functools.cache
+def liquid_model(scope: str, liquid: str) -> Any:
+    """The model with the loop liquid ``liquid`` and every other argument left at its default."""
+    return build(scope, **liquid_kwargs(scope, liquid))
 
 
 #: Where each liquid-source model's docstring states the bore of its laminar-flow check, in ``r_in``.
@@ -652,19 +670,24 @@ BORE_PAGE = {
 }
 
 
+def flow_per_pipe(model: Any) -> float:
+    """The mass flow [kg/s] in one pipe at the model's loop flow: ``dV_b_f`` over ``N_1 N_2``, the density of
+    ``source_fluid``."""
+    return model.dV_b_f_m3s * model.source_fluid.rho / (model.N_1 * model.N_2)
+
+
 def viscosity_at(scope: str, T_C: float) -> None:
-    """The laminar-flow check of the default loop flow takes the liquid's viscosity at the figure [°C]: the
-    viscosity of the Reynolds number the check computes (:func:`checked_reynolds`), ``mu = 4 m / (pi d Re)`` with
-    ``m`` the flow per pipe (``dV_b_f`` over ``N_1 N_2``, the density of ``source_fluid``) and ``d`` the bore the
-    page states, is the default liquid's at a temperature that is the figure at its digits (from CoolProp for the
-    ground models' mixture and from the published correlation for water; the viscosity falls by about 3 % per
-    kelvin)."""
-    model = default(scope)
-    m = model.dV_b_f_m3s * model.source_fluid.rho / (model.N_1 * model.N_2)
+    """The laminar-flow check of the default loop flow takes the liquid's viscosity at the figure [°C], for each loop
+    liquid of :data:`LIQUIDS`: the viscosity of the Reynolds number the check computes (:func:`checked_reynolds`),
+    ``mu = 4 m / (pi d Re)`` with ``m`` the flow per pipe (:func:`flow_per_pipe`) and ``d`` the bore the page states,
+    is the liquid's at a temperature that is the figure at its digits (from CoolProp for a mixture and from the
+    published correlation for water; the viscosity falls by about 3 % per kelvin)."""
     d = page(scope, *BORE_PAGE[scope]) * signature_default(scope, "r_in")
-    mu = 4.0 * m / (math.pi * d * checked_reynolds(scope))
-    T = viscosity_temperature(scope, mu, T_C)
-    states(f"{T_C:g}", T, f"{scope}: the temperature of the viscosity {mu:.6g} Pa s of the laminar-flow check")
+    for liquid in LIQUIDS[scope]:
+        mu = 4.0 * flow_per_pipe(liquid_model(scope, liquid)) / (math.pi * d * checked_reynolds(scope, liquid))
+        T = viscosity_temperature(liquid, mu, T_C)
+        what = f"{scope} with {liquid}: the temperature of the viscosity {mu:.6g} Pa s of the laminar-flow check"
+        states(shown(T_C), T, what)
 
 
 def viscosity_in_resistance_and_check(scope: str, T_C: float) -> None:
@@ -680,43 +703,86 @@ def viscosity_in_resistance_and_check(scope: str, T_C: float) -> None:
 PIPE_ROUGHNESS = 1e-6
 
 
-def pipe_to_liquid(scope: str, T_C: float) -> float:
-    """The resistance [m K/W] between the loop liquid in one leg and the outside of its pipe in the default model's
-    computed ``R_b``, with the liquid's viscosity at ``T_C`` [°C] (:func:`liquid_viscosity`) and the other inputs
-    the entries name: the convection inside the pipe at the flow per pipe (``dV_b_f`` over ``N_1 N_2``, the
-    density, heat capacity and conductivity of ``source_fluid``; pygfunction's coefficient for a circular pipe,
-    ``1 / (2 pi r_in h)``), the conduction through its wall (``ln(r_out / r_in) / (2 pi k_p)``) and, for the coil,
-    the convection outside it at ``v_river`` with water at the temperature its entry states
-    (:func:`outside_resistance`)."""
+@contextlib.contextmanager
+def fresh_multipole() -> Iterator[None]:
+    """Every cross-section pygfunction evaluates while this is open, the constructor's included, is solved for its
+    own inputs.
+
+    pygfunction keeps the multipole solution of its last call and returns it again for a liquid-to-pipe resistance
+    within ``numpy.allclose`` of that call's (a relative 1e-5): a computed ``R_b`` then depends on the call before
+    it by up to 5e-7 m K/W, 1e-5 of it, which is 0.002 K of the viscosity temperature :func:`resistance_viscosity_at`
+    compares. With the reuse off the comparison is as fine as the solve itself.
+    """
     import pygfunction
 
-    model = default(scope)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(pygfunction.pipes, "_compare_thermal_resistances_inputs", lambda *args, **kwargs: False)
+        yield
+
+
+def inside_and_wall(scope: str, model: Any, liquid: str, T_C: float) -> float:
+    """The resistance [m K/W] between the loop liquid in one leg and the outside of its pipe, less any convection
+    outside it, with the liquid's viscosity at ``T_C`` [°C] (:func:`liquid_viscosity`) and the other inputs the
+    entries name: the convection inside the pipe at the flow per pipe (:func:`flow_per_pipe`; the density, heat
+    capacity and conductivity of ``source_fluid``; pygfunction's coefficient for a circular pipe,
+    ``1 / (2 pi r_in h)``) and the conduction through its wall (``ln(r_out / r_in) / (2 pi k_p)``)."""
+    import pygfunction
+
     fluid = model.source_fluid
     r_in, r_out, k_p = (signature_default(scope, name) for name in ("r_in", "r_out", "k_p"))
-    m = model.dV_b_f_m3s * fluid.rho / (model.N_1 * model.N_2)
-    mu = liquid_viscosity(scope, T_C)
+    mu = liquid_viscosity(liquid, T_C)
     h = pygfunction.pipes.convective_heat_transfer_coefficient_circular_pipe(
-        m, r_in, mu, fluid.rho, fluid.k, fluid.cp, epsilon=PIPE_ROUGHNESS
+        flow_per_pipe(model), r_in, mu, fluid.rho, fluid.k, fluid.cp, epsilon=PIPE_ROUGHNESS
     )
-    R = 1.0 / (2.0 * math.pi * r_in * h) + math.log(r_out / r_in) / (2.0 * math.pi * k_p)
-    if scope == "WSHPB":
-        R += outside_resistance(signature_default(scope, "v_river"), r_out, page(scope, "v_river", "at about {} °C"))
-    return R
+    return 1.0 / (2.0 * math.pi * r_in * h) + math.log(r_out / r_in) / (2.0 * math.pi * k_p)
+
+
+#: A river speed [m/s] at which the coil's outside convection is negligible: its Churchill-Bernstein resistance
+#: (:func:`outside_resistance`) is 8e-9 m K/W, 1e-7 of the liquid-to-pipe resistance, and the water properties it is
+#: taken with change it by a few per cent of that.
+FAST_RIVER = 1.0e6
+
+
+def liquid_to_pipe(scope: str, legs: list[tuple[float, float]], R_b: float) -> float:
+    """The liquid-to-pipe resistance [m K/W] with which the default model's cross-section with the legs at ``legs``
+    (:func:`resistance_with_legs`) has the resistance ``R_b`` [m K/W]."""
+    return float(
+        scipy.optimize.brentq(lambda R: resistance_with_legs(scope, legs, R) - R_b, 1e-6, 1.0, xtol=1e-15, rtol=1e-15)
+    )
+
+
+def coil_outside(scope: str, legs: list[tuple[float, float]], kwargs: dict[str, Any], R_b: float) -> float:
+    """The outside convection [m K/W] of one coil pipe in the model built with ``kwargs``, whose ``R_b`` is ``R_b``:
+    eliminated between builds. A model that differs only in ``v_river`` = :data:`FAST_RIVER` has the same convection
+    inside its pipes and the same walls, and an outside convection of 8e-9 m K/W (:func:`outside_resistance`, with
+    water at the temperature the ``v_river`` entry states); the difference of the liquid-to-pipe resistances of the
+    two models' ``R_b`` (:func:`liquid_to_pipe`) is what the model's own outside convection adds to that."""
+    fast = build(scope, v_river=FAST_RIVER, **kwargs).R_b
+    r_out = signature_default(scope, "r_out")
+    remainder = outside_resistance(FAST_RIVER, r_out, page(scope, "v_river", "at about {} °C"))
+    return liquid_to_pipe(scope, legs, R_b) - liquid_to_pipe(scope, legs, fast) + remainder
 
 
 def resistance_viscosity_at(scope: str, T_C: float) -> None:
-    """The computed ``R_b`` takes the liquid's viscosity at the figure [°C]: the temperature at which the cross-section
-    of the default model, two legs at ``+D_s`` and ``-D_s`` (:func:`resistance_with_legs`), with the liquid-to-pipe
-    resistance of that viscosity (:func:`pipe_to_liquid`), has the model's ``R_b`` is the figure at its digits.
-    ``R_b`` falls by 0.05 to 0.4 % per kelvin of that temperature."""
-    model = default(scope)
+    """The computed ``R_b`` takes the liquid's viscosity at the figure [°C], for each loop liquid of :data:`LIQUIDS`:
+    the temperature at which the cross-section of the model, two legs at ``+D_s`` and ``-D_s``
+    (:func:`resistance_with_legs`), with the liquid-to-pipe resistance of that viscosity (:func:`inside_and_wall`,
+    and for the coil the model's own outside convection, :func:`coil_outside`), has the model's ``R_b`` is the
+    figure at its digits. ``R_b`` falls by 0.05 to 0.4 % per kelvin of that temperature; every cross-section is
+    solved afresh (:func:`fresh_multipole`)."""
     legs = legs_at(signature_default(scope, "D_s"), 2)
+    for liquid in LIQUIDS[scope]:
+        kwargs = liquid_kwargs(scope, liquid)
+        with fresh_multipole():
+            model = build(scope, **kwargs)
+            outside = coil_outside(scope, legs, kwargs, model.R_b) if scope == "WSHPB" else 0.0
 
-    def gap(t: float) -> float:
-        return resistance_with_legs(scope, legs, pipe_to_liquid(scope, t)) - model.R_b
+            def gap(t: float, model: Any = model, liquid: str = liquid, outside: float = outside) -> float:
+                return resistance_with_legs(scope, legs, inside_and_wall(scope, model, liquid, t) + outside) - model.R_b
 
-    T = float(scipy.optimize.brentq(gap, T_C - 5.0, T_C + 5.0, xtol=1e-9))
-    states(f"{T_C:g}", T, f"{scope}: the temperature of the viscosity in the computed R_b {model.R_b:.6g} m K/W")
+            T = float(scipy.optimize.brentq(gap, T_C - 5.0, T_C + 5.0, xtol=1e-12))
+        what = f"{scope} with {liquid}: the temperature of the viscosity in the computed R_b {model.R_b:.6g} m K/W"
+        states(shown(T_C), T, what)
 
 
 #: Where each model's docstring states the share of ``hp_capacity`` that is the rated source-side heat, the figure a
@@ -1267,8 +1333,15 @@ def above(arg: str) -> Callable[..., None]:
 
 
 def default_fluid(scope: str, percent: float) -> None:
-    """The default loop liquid is the mixture the name ``"MEG-<percent>%"`` gives."""
-    assert default(scope).source_fluid == build(scope, source_fluid=f"MEG-{percent:g}%").source_fluid
+    """The default loop liquid is the mixture the name ``"MEG-<percent>%"`` gives, with the figure as the page shows
+    it, and its concentration (the mass fraction of the CoolProp mixture whose properties it takes) is the figure at
+    its digits: the mixture's name and fraction are formatted by the model (``"MEG-25%"``, ``[0.250000]``), so the
+    name alone would take a figure that differs in a digit those drop."""
+    fluid = default(scope).source_fluid
+    assert fluid == build(scope, source_fluid=f"MEG-{shown(percent)}%").source_fluid
+    match = re.fullmatch(r"INCOMP::MEG\[([0-9.]+)\]", fluid.coolprop)
+    assert match, fluid.coolprop
+    states(shown(percent), 100.0 * float(match.group(1)), f"{scope}: the concentration of the default loop liquid")
 
 
 def reference_flow(scope: str, fraction: float, dT: float) -> None:
@@ -1293,11 +1366,13 @@ def bore(scope: str, times: float) -> None:
 
 
 @functools.cache
-def checked_reynolds(scope: str) -> float:
-    """The Reynolds number the constructor's laminar-flow check of the default loop flow computes: GSHP's
-    ``Re_bhe_ref``, and for the boilers the one :func:`tmhp._source_boiler.warn_if_laminar` takes (one call)."""
+def checked_reynolds(scope: str, liquid: str | None = None) -> float:
+    """The Reynolds number the constructor's laminar-flow check of the default loop flow computes, with the loop
+    liquid ``liquid`` (:func:`liquid_model`; None: the default): GSHP's ``Re_bhe_ref``, and for the boilers the one
+    :func:`tmhp._source_boiler.warn_if_laminar` takes (one call)."""
+    kwargs = {} if liquid is None else liquid_kwargs(scope, liquid)
     if scope == "GSHP":
-        return float(default(scope).Re_bhe_ref)
+        return float(build(scope, **kwargs).Re_bhe_ref if kwargs else default(scope).Re_bhe_ref)
     original = tmhp._source_boiler.pipe_reynolds
     checked: list[float] = []
 
@@ -1307,7 +1382,7 @@ def checked_reynolds(scope: str) -> float:
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(tmhp._source_boiler, "pipe_reynolds", spy)
-        build(scope)
+        build(scope, **kwargs)
     return one(checked)
 
 
@@ -1684,7 +1759,7 @@ def search_bound(scope: str, ceiling: float) -> None:
     constructor solves is ``ceiling`` (rounded to the figure's digits), and a capacity 0.1 % above the one it is
     reached at is refused."""
     speed, factor = highest_rated_speed(scope)
-    states(f"{ceiling:g}", speed, f"{scope}: the highest rated speed")
+    states(shown(ceiling), speed, f"{scope}: the highest rated speed")
     with pytest.raises(ValueError):
         rated_speed(scope, factor * 1.001)
 
@@ -1844,8 +1919,11 @@ class Bound:
     """Figures at the ``{}`` of ``template`` in ``arg`` of ``scope``, checked against the code.
 
     ``value(scope)`` gives the figures (one number or a tuple), and ``rule(scope, *figures)`` checks what the
-    code does with them; a row has one or both. ``result(scope)``, where a figure is a constant of the code and
-    also what the model gives (a run, its rating state), is that outcome. Every value and result is rounded to
+    code does with them; a row has one or both. A rule receives each figure as a
+    :class:`~tests._docs_figures.Shown`, the number with the text the page shows, and a rule that compares a
+    figure at its digits takes them from that text (:func:`tests._docs_figures.shown`). ``result(scope)``, where
+    a figure is a constant of the code and also what the model gives (a run, its rating state), is that outcome.
+    Every value and result is rounded to
     the digits the page shows and compared exactly (:func:`tests._docs_figures.states`), those a solve, a run or
     a property call gives included: a figure stands for the values that round to it, so 54.45 is not "55". The
     computed ones lie at least 0.16 of their last digit away from a rounding boundary, far beyond what differs
@@ -2504,14 +2582,16 @@ WORD_VALUES = {
 def pump_coefficients(which: int) -> Callable[..., None]:
     """The constructor takes a ``pump_map`` with the stated number of coefficients of one kind (``which`` 0: head,
     1: input power) and refuses one with one fewer or one more, the other kind having as many as the maps of
-    :func:`pump_map_run` (:data:`HEAD_COEFFICIENTS`, :data:`POWER_COEFFICIENTS`)."""
+    :func:`pump_map_run` (:data:`HEAD_COEFFICIENTS`, :data:`POWER_COEFFICIENTS`). The count is a whole number
+    (:func:`whole`: "half" is not truncated to none)."""
 
-    def counts(n: float) -> tuple[float, float]:
+    def counts(n: int) -> tuple[int, int]:
         return (n, len(POWER_COEFFICIENTS)) if which == 0 else (len(HEAD_COEFFICIENTS), n)
 
     def rule(scope: str, n: float) -> None:
-        build(scope, pump_map=pump_parameters(*counts(n)))
-        for wrong in (n - 1, n + 1):
+        count = whole(n)
+        build(scope, pump_map=pump_parameters(*counts(count)))
+        for wrong in (count - 1, count + 1):
             rejects(scope, "coefficients", pump_map=pump_parameters(*counts(wrong)))
 
     return rule
@@ -3206,7 +3286,7 @@ def test_a_figure_is_what_the_code_gives(row: Bound) -> None:
     what = f"{row.scope} {row.arg}: {row.template!r}"
     assert row.rule or row.value or row.result, what
     if row.rule is not None:
-        row.rule(row.scope, *(value(cell) for cell in cells))
+        row.rule(row.scope, *(Shown(cell) for cell in cells))
     for how in (row.value, row.result):
         if how is None:
             continue

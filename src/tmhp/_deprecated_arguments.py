@@ -4,8 +4,7 @@ Each model lists its older argument names here with the argument to use instead.
 :func:`warn_deprecated_arguments` raises one :class:`DeprecationWarning` for each
 older name a caller passes, and the API reference renders the same list as the
 model's "Deprecated arguments" table, so the two cannot drift apart. The model
-keeps mapping the older value onto the current argument as before; when to
-remove the older names is not decided yet.
+keeps mapping the older value onto the current argument as before.
 """
 
 from __future__ import annotations
@@ -42,7 +41,7 @@ _DP_COMMON = _alias(
     "dp_common",
     "dp_aux_ref",
     "dp_aux_exponent",
-    note="dp_common is now the auxiliary loss at the reference flow; the actual loss scales with the flow.",
+    note="The value becomes dp_aux_ref, the auxiliary loss at ground_flow_ref_lpm, scaled with the flow by dp_aux_exponent.",
     warned_elsewhere=True,
 )
 _GROUND_FLOW = tuple(
@@ -85,7 +84,13 @@ DEPRECATED_ARGUMENTS: dict[str, tuple[DeprecatedArgument, ...]] = {
     "GSHP": (
         _DISPLACEMENT,
         *(
-            _alias(name, "UA_ground_rated", "UA_iu_rated", note="These are the heat exchangers, whatever the mode.")
+            _alias(
+                name,
+                "UA_ground_rated",
+                "UA_iu_rated",
+                note="These belong to the ground and the indoor heat exchanger in both modes; "
+                "the older names followed the condenser and evaporator roles.",
+            )
             for name in ("UA_cond", "UA_evap", "UA_cond_design", "UA_evap_design")
         ),
         _alias("dV_iu_fan_a_design", "dV_iu_fan_a_rated"),

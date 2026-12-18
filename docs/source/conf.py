@@ -1,15 +1,18 @@
 # Configuration file for the Sphinx documentation builder.
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 
+import inspect
 import os
 import re
 import sys
 
 from docutils import nodes
+from docutils.statemachine import StringList
 from sphinx import addnodes
 from sphinx.application import Sphinx
 from sphinx.environment import BuildEnvironment
 from sphinx.util import logging
+from sphinx.util.docutils import SphinxDirective
 
 # Add the src directory to sys.path so autodoc can find the TMHP package.
 src_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "src"))
@@ -322,6 +325,62 @@ def _index_api(app: Sphinx, doctree: nodes.document) -> None:
                 standard.note_object("model-parameter", f"{name}.{argument.astext()}", canonical.node_id)
 
 
+# Each model's key in tmhp._deprecated_arguments, which lists the older
+# constructor arguments the model still accepts and what replaced them.
+_DEPRECATED_SCOPES = {
+    "AirSourceHeatPumpBoiler": "ASHPB",
+    "AirSourceHeatPump": "ASHP",
+    "GroundSourceHeatPump": "GSHP",
+    "GroundSourceHeatPumpBoiler": "GSHPB",
+    "WaterSourceHeatPumpBoiler": "WSHPB",
+}
+
+
+def _sign_current_arguments(_app: Sphinx) -> None:
+    """Sign each model with the arguments to use; the older ones get their own table."""
+    import tmhp
+    from tmhp._deprecated_arguments import DEPRECATED_ARGUMENTS
+
+    for model, scope in _DEPRECATED_SCOPES.items():
+        init = getattr(tmhp, model).__init__
+        older = {argument.name for argument in DEPRECATED_ARGUMENTS[scope]}
+        signature = inspect.signature(init)
+        current = [parameter for parameter in signature.parameters.values() if parameter.name not in older]
+        init.__signature__ = signature.replace(parameters=current)
+
+
+class _DeprecatedArguments(SphinxDirective):
+    """Table a model's older constructor arguments and the ones to use instead."""
+
+    required_arguments = 1
+
+    def run(self) -> list[nodes.Node]:
+        from tmhp._deprecated_arguments import DEPRECATED_ARGUMENTS
+
+        model = self.arguments[0]
+        scope = _DEPRECATED_SCOPES[model]
+        arguments = DEPRECATED_ARGUMENTS[scope]
+
+        def literal(text: str) -> str:
+            return re.sub(r"\b([A-Za-z]\w*_\w+)\b", r"``\1``", text)
+
+        lines = [".. list-table::", "   :header-rows: 1", "", "   * - Argument", "     - Use instead"]
+        for argument in arguments:
+            use = " and ".join(f"``{name}``" for name in argument.use)
+            note = f". {literal(argument.note)}" if argument.note else ""
+            lines += [f"   * - ``{argument.name}``", f"     - {use}{note}"]
+        container = nodes.container()
+        self.state.nested_parse(StringList(lines, source=self.get_source_info()[0]), self.content_offset, container)
+        table = next(container.findall(nodes.table))
+        table["classes"].append("deprecated-arguments")
+        standard = self.env.get_domain("std")
+        for argument, row in zip(arguments, next(table.findall(nodes.tbody)).findall(nodes.row), strict=True):
+            # Searching an older name lands on its row.
+            row["ids"].append(nodes.make_id(f"deprecated-{scope}-{argument.name}"))
+            standard.note_object("model-parameter", f"{model}.{argument.name}", row["ids"][0], location=row)
+        return container.children
+
+
 def _check_public_api(app: Sphinx, env: BuildEnvironment) -> None:
     """Make a missing public import fail the docs job even without a nitpicky build."""
     import tmhp
@@ -365,6 +424,8 @@ def setup(app: Sphinx) -> None:
     """Keep navigation, search and page assets in sync with the published documents."""
     app.add_object_type("result-key", "result-key", objname="Result key")
     app.add_object_type("model-parameter", "model-parameter", objname="Model parameter")
+    app.add_directive("deprecated-arguments", _DeprecatedArguments)
+    app.connect("builder-inited", _sign_current_arguments)
     app.connect("viewcode-follow-imported", _viewcode_definitions)
     app.connect("doctree-read", _index_api)
     app.connect("doctree-read", _index_result_keys)

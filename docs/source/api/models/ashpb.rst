@@ -44,3 +44,12 @@ ASHPB_PV_ESS
     :members:
     :undoc-members:
     :show-inheritance:
+
+Deprecated arguments
+====================
+
+The constructor still accepts these older names, each with a
+``DeprecationWarning``; pass the arguments under *Use instead*. The solar
+and battery variants accept the older names in the same way.
+
+.. deprecated-arguments:: AirSourceHeatPumpBoiler

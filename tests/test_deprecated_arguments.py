@@ -2,18 +2,28 @@
 
 from __future__ import annotations
 
+import ast
 import inspect
 import warnings
+from pathlib import Path
 
 import pytest
 
 from tmhp import (
     ASHPB_PV_ESS,
+    GSHPB_PV_ESS,
     AirSourceHeatPump,
     AirSourceHeatPumpBoiler,
+    ASHPB_STC_preheat,
+    ASHPB_STC_tank,
     GroundSourceHeatPump,
     GroundSourceHeatPumpBoiler,
+    GSHPB_STC_ground,
+    GSHPB_STC_preheat,
+    GSHPB_STC_routed,
+    GSHPB_STC_tank,
     PhotovoltaicSystem,
+    SolarThermalCollector,
     WaterSourceHeatPumpBoiler,
 )
 from tmhp._deprecated_arguments import DEPRECATED_ARGUMENTS, deprecation_message
@@ -101,10 +111,45 @@ def test_current_arguments_raise_no_deprecation_warning(cls) -> None:
     assert deprecations == []
 
 
-def test_the_warning_names_the_subclass_and_points_past_its_constructor() -> None:
-    model, deprecations = _build(ASHPB_PV_ESS, pv=PhotovoltaicSystem(), UA_tank=3000.0)
+#: The solar and battery variants, which the API pages say accept the older names as their model does.
+VARIANTS = {
+    cls: {"pv": PhotovoltaicSystem} if "PV" in cls.__name__ else {"stc": SolarThermalCollector}
+    for cls in (
+        ASHPB_STC_preheat,
+        ASHPB_STC_tank,
+        ASHPB_PV_ESS,
+        GSHPB_STC_preheat,
+        GSHPB_STC_tank,
+        GSHPB_STC_ground,
+        GSHPB_STC_routed,
+        GSHPB_PV_ESS,
+    )
+}
+
+
+@pytest.mark.parametrize("cls", VARIANTS, ids=lambda cls: cls.__name__)
+def test_a_variant_names_itself_and_points_past_its_constructor(cls) -> None:
+    subsystems = {name: make() for name, make in VARIANTS[cls].items()}
+    model, deprecations = _build(cls, **subsystems, UA_tank=3000.0)
     assert [str(w.message) for w in deprecations] == [
-        "ASHPB_PV_ESS(UA_tank=...) is deprecated; use UA_tank_hx instead."
+        f"{cls.__name__}(UA_tank=...) is deprecated; use UA_tank_hx instead."
     ]
     assert deprecations[0].filename == __file__
     assert model.UA_tank_hx == 3000.0
+
+
+API = Path(__file__).resolve().parents[1] / "docs" / "source" / "api" / "models"
+
+
+def test_each_model_api_page_tables_its_older_arguments() -> None:
+    conf = ast.parse((API.parents[1] / "conf.py").read_text(encoding="utf-8"))
+    scopes = next(
+        ast.literal_eval(node.value)
+        for node in conf.body
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "_DEPRECATED_SCOPES"
+    )
+    assert scopes == {cls.__name__: scope for scope, cls in MODELS.items()}
+    for scope, cls in MODELS.items():
+        page = (API / f"{scope.lower()}.rst").read_text(encoding="utf-8")
+        assert page.count(".. deprecated-arguments::") == 1, scope
+        assert f".. deprecated-arguments:: {cls.__name__}\n" in page, scope

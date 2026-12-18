@@ -54,6 +54,7 @@ def reference_search(page: Page) -> None:
             "api/models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.analyze_steady",
         ),
         ("cop_sys", "concepts/result-keys.html#key-cop_sys"),
+        ("n_cond", "api/models/ashp.html#deprecated-ashp-n-cond"),
         ("failure_reason", "concepts/result-keys.html#key-failure_reason"),
     ):
         page.keyboard.press("Control+k")
@@ -65,6 +66,38 @@ def reference_search(page: Page) -> None:
         expect(field).to_be_hidden()
         if "#" in target:
             expect(page.locator(":target")).to_be_visible()
+
+
+def deprecated_arguments(page: Page) -> None:
+    """Each model is signed with its current arguments, and its older ones have their own table."""
+    for family, model in (
+        ("ashp", "AirSourceHeatPump"),
+        ("ashpb", "AirSourceHeatPumpBoiler"),
+        ("gshp", "GroundSourceHeatPump"),
+        ("gshpb", "GroundSourceHeatPumpBoiler"),
+        ("wshpb", "WaterSourceHeatPumpBoiler"),
+    ):
+        page.goto(BASE + f"api/models/{family}.html")
+        found = page.evaluate(
+            r"""model => {
+                const names = selector => [...document.querySelectorAll(selector)].map(node => node.textContent);
+                const rows = [...document.querySelectorAll("table.deprecated-arguments tbody tr")];
+                return {
+                    signature: names(`dt[id$=".${model}"] .sig-param > .n`),
+                    init: names(`dt[id$=".${model}.__init__"] .sig-param > .n`),
+                    older: rows.map(row => row.cells[0].textContent.trim()),
+                    use: rows.flatMap(row => [...row.cells[1].querySelectorAll("code")].map(code => code.textContent)),
+                    ids: rows.map(row => row.id),
+                };
+            }""",
+            model,
+        )
+        signature, older = set(found["signature"]), found["older"]
+        assert signature and set(found["init"]) == signature, (family, found["init"])
+        assert older and len(set(older)) == len(older), (family, older)
+        assert not signature.intersection(older), (family, signature.intersection(older))
+        assert set(found["use"]) <= signature, (family, set(found["use"]) - signature)
+        assert all(anchor.startswith("deprecated-") for anchor in found["ids"]), (family, found["ids"])
 
 
 def touch_search(page: Page) -> None:
@@ -979,6 +1012,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         navigation(page, mobile)
         model_bookmarks(page)
         model_tables(page, mobile)
+        deprecated_arguments(page)
         models(page)
         figure_zoom(page)
         integrations(page)

@@ -206,8 +206,11 @@ Both adapters intentionally target Co-Simulation only:
 - TMHP exposes no continuous state derivatives for FMI model exchange.
 - The ASHPB reference state is advanced in one pass for each communication step.
 - Save-state and rollback support are outside the current adapter scope.
-- FMI outputs are sanitized so NaN or infinity does not cross the
-  importer boundary.
+- A non-finite real output (NaN or infinity) is reported as 0, so none
+  crosses the importer boundary. On a step on which the compressor did not
+  run, ``cop_sys`` is therefore 0, not NaN: a host that averages COP over
+  the steps must leave out those with ``hp_is_on`` false, or the mean is
+  biased low.
 
 The FMI 3.0 adapter returns ``Fmi3StepResult``; how both adapters answer a
 step they cannot take is described in :ref:`fmu-invalid-inputs`. It otherwise
@@ -257,7 +260,7 @@ well-established ecosystems:
        supervisory logic.
      - Not tested
    * - `OpenModelica / OMSimulator
-       <https://openmodelica.org/doc/OpenModelicaUsersGuide/v1.12.0/omsimulator.html>`_
+       <https://openmodelica.org/doc/OpenModelicaUsersGuide/v1.26.3/omsimulator.html>`_
        and `Dymola
        <https://www.3ds.com/products/catia/dymola/export-capabilities-interfacing-other-software>`_
      - Modelica toolchains can import FMUs and build composite
@@ -272,7 +275,7 @@ well-established ecosystems:
        inspecting and simulating FMUs across FMI 1.0, 2.0, and 3.0.
      - Validate the exported FMU, run local smoke simulations, and keep
        regression tests aligned with native TMHP Python simulations.
-     - Adapter tests
+     - FMI 2.0 and 3.0, L0–L3 (Linux, Windows)
    * - `Simulink FMU block
        <https://www.mathworks.com/help/simulink/ref_extras/fmu.html>`_
      - Simulink can import FMUs; its Co-Simulation mode integrates FMUs
@@ -369,7 +372,8 @@ and ignores ``V_cmp_disp_cc`` and ``dV_fan_a_rated``. To use
    * - Output
      - ``cop_sys``
      - System COP including auxiliary loads, of the cycle while it ran
-       (equal to ``Q_ref_tank / E_tot``).
+       (equal to ``Q_ref_tank / E_tot``). 0 on a step on which the
+       compressor did not run (``hp_is_on`` false).
    * - Output
      - ``T_tank_w``
      - Tank-water temperature at the end of the step in degrees Celsius.

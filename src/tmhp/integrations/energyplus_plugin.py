@@ -11,9 +11,9 @@ to a metered output.
 Metered electricity and delivered heat (what crosses the EnergyPlus boundary)
 -----------------------------------------------------------------------------
 The metered power is the **system total** ``E_tot`` of the solved cycle —
-compressor **plus outdoor-fan** power (the plugin globals keep their historical
-``tmhp_E_cmp*`` names). The heat handed to the plant loop and the metered power
-always belong to the same operating state:
+compressor **plus outdoor-fan** power (the plugin globals keep their
+``tmhp_E_cmp*`` names for IDF compatibility). The heat handed to the plant loop
+and the metered power always belong to the same operating state:
 
 ``q_loop``
     heat put into the loop, ``m_dot * cp * (T_out - T_in)``.
@@ -25,10 +25,11 @@ A request without an operating point
     minimum speed delivers more -- is not run: ``analyze_steady`` returns
     the off row (``failure_reason == "compressor_min_speed"``;
     :mod:`tmhp.min_capacity`), and the component hands the host no heat and
-    meters no electricity for that call. The host's own controls -- the
-    storage tank's thermostat -- go on asking, and the machine runs once a
-    request has an operating point. No on/off averaging is done here or in
-    the model, so the host's thermostat is the only on/off control.
+    meters no electricity for that call. The host's own plant controls --
+    a storage tank's thermostat, a scheduled load -- go on asking, and the
+    machine runs once a request has an operating point. No on/off averaging
+    is done here or in the model, so the host's controls are the only on/off
+    control.
 
 The heat ``q_loop`` is smaller than the heat ``Q_cycle`` of the solved cycle
 only at the outlet limit:
@@ -36,11 +37,14 @@ only at the outlet limit:
 * **Outlet limit** ``TOUT_MAX``. Heat that would push the outlet above the limit
   is not delivered, and the electricity that would have produced it is not metered.
 
-Why ``analyze_steady`` (not ``step()``): EnergyPlus owns the storage-tank state
-through ``WaterHeater:Mixed`` and asks the component for a *steady* answer each
-timestep (given the inlet/outdoor conditions and the loop load, what is the
-leaving temperature and the electric input). The dynamic ``step()`` kernel — and
-its tank model — is instead what the FMU adapter
+Why ``analyze_steady`` (not ``step()``): EnergyPlus owns the plant-loop state,
+including any storage tank on the loop (a ``WaterHeater:Mixed``, for example),
+and asks the component for a *steady* answer each timestep (given the
+inlet/outdoor conditions and the loop load, what is the leaving temperature and
+the electric input). The sample the CI runs (``tests/energyplus/plant.idf``)
+has no tank: a 40 °C plant loop serving a scheduled ``LoadProfile:Plant``.
+Tank coupling uses the same component and is not run in CI. The dynamic
+``step()`` kernel — and its tank model — is instead what the FMU adapter
 (:mod:`tmhp.integrations.fmu`) wraps. The two BES adapters therefore ride on
 different seams of the same model.
 
@@ -409,9 +413,12 @@ class TmhpPlantSurrogate(EnergyPlusPlugin):
     """Per-call ASHPB driver: read loop inlet + outdoor, solve, actuate.
 
     Bind to the ``PlantComponent:UserDefined`` *simulation* program-calling
-    manager. Exposes compressor electricity through the plugin global
-    ``tmhp_E_cmp_J`` (declare it in ``PythonPlugin:Variables`` and meter it as
-    summed joules). ``tmhp_E_cmp_W`` can be declared for averaged power output.
+    manager. Meters the system electricity -- compressor plus outdoor fan,
+    ``E_tot * q_loop / Q_cycle``, scaled to the heat delivered to the loop
+    (see the module docstring) -- through the plugin global ``tmhp_E_cmp_J``
+    (declare it in ``PythonPlugin:Variables`` and meter it as summed joules).
+    ``tmhp_E_cmp_W`` can be declared for the same power in watts, for averaged
+    output. The ``tmhp_E_cmp*`` names are kept for IDF compatibility.
     """
 
     def __init__(self) -> None:

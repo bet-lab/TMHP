@@ -101,7 +101,7 @@ Plugin interface lets EnergyPlus call user-defined Python classes at specific
 points during a run; a plugin is just a class derived from
 ``EnergyPlusPlugin`` whose overridden methods decide when EnergyPlus calls
 your code (`EnergyPlus Python Plugin documentation
-<https://bigladdersoftware.com/epx/docs/9-3/input-output-reference/group-python-plugins.html>`_).
+<https://bigladdersoftware.com/epx/docs/24-2/input-output-reference/group-python-plugins.html>`_).
 TMHP uses that mechanism to answer a plant-component request without moving
 the building model out of EnergyPlus.
 
@@ -172,7 +172,7 @@ Examples of FMU host workflows
        models it best.
      - Not tested
    * - `OpenModelica / OMSimulator
-       <https://openmodelica.org/doc/OpenModelicaUsersGuide/v1.12.0/omsimulator.html>`_
+       <https://openmodelica.org/doc/OpenModelicaUsersGuide/v1.26.3/omsimulator.html>`_
        and `Dymola
        <https://www.3ds.com/products/catia/dymola/export-capabilities-interfacing-other-software>`_
      - Modelica tools can import/export FMUs and build composite
@@ -186,7 +186,7 @@ Examples of FMU host workflows
        FMUs across FMI major versions, including Co-Simulation FMUs.
      - Run local smoke tests, parameter sweeps, notebooks, and regression
        comparisons between FMU output and native TMHP Python output.
-     - Adapter tests
+     - FMI 2.0 and 3.0, L0–L3 (Linux, Windows)
    * - `Simulink FMU block
        <https://www.mathworks.com/help/simulink/ref_extras/fmu.html>`_
      - Simulink can import FMUs and run Co-Simulation FMUs as external

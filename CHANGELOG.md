@@ -60,12 +60,12 @@ behind a change are in its issue or pull request, not here.
     the coil temperature `T_coil_C`, the evaporating temperature of the
     operating point (`DefrostModel().frost_state(2)` raises `ValueError`;
     `coil_temperature="correlation"` gives the outdoor-air estimate).
-    `frost_state()` no longer takes `load_ratio`; also removed are the methods
-    `frost_state_at_duty()`, `reference_capacity()` and `load_ratio()`, the
-    fields `load_ratio` and `frost_drive_ratio` of `FrostState`, and from
-    `tmhp.defrost` `steady_defrost()`, `T_RATING_HEATING_C` and
-    `LOAD_RATIO_ATOL`. A search evaluates the frost of each candidate with
-    `tmhp.defrost.FrostCondition`.
+    `DefrostModel.frost_state()` no longer takes `load_ratio`; also removed
+    are the `DefrostModel` methods `frost_state_at_duty()`,
+    `reference_capacity()` and `load_ratio()`, the fields `load_ratio` and
+    `frost_drive_ratio` of `FrostState`, and from `tmhp.defrost`
+    `steady_defrost()`, `T_RATING_HEATING_C` and `LOAD_RATIO_ATOL`. A search
+    evaluates the frost of each candidate with `tmhp.defrost.FrostCondition`.
 - The outdoor coil of ASHP and ASHPB in heating is wet by default
   ([#279](https://github.com/bet-lab/TMHP/issues/279), merged 2026-12-15).
   `outdoor_wet_coil=False` gives the earlier dry coil; the humidity keys then

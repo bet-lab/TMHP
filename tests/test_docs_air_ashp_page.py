@@ -306,9 +306,12 @@ def test_a_refused_request_runs_at_the_duty_a_search_finds_or_is_off(page: str) 
     text = _flat(page)
     assert (
         "Where a request below the ceiling is refused, a search over trial duties below it looks for one that runs. "
-        'The unit runs at the duty the search finds, again with ``capacity_clamped == "max"`` and the binding that '
-        "names the limit, as the water-heating models do. That duty need not be the largest one that runs. Where the "
-        "search finds none, the request is off (``failure_reason``) even though a smaller duty may run"
+        "A request the fans' smallest airflows refuse from below once a room humidity is given (*the two ends of "
+        "the operating range*, below) is the exception: no smaller duty is searched for it, and it is off with "
+        "``hx_not_converged``. Otherwise the unit runs at the duty the search finds, again with ``capacity_clamped "
+        '== "max"`` and the binding that names the limit, as the water-heating models do. That duty need not be the '
+        "largest one that runs. Where the search finds none, the request is off (``failure_reason``) even though a "
+        "smaller duty may run"
     ) in text
     default = _unit(ref="R32", defrost=None)
     unit = build(
@@ -334,6 +337,21 @@ def test_a_refused_request_runs_at_the_duty_a_search_finds_or_is_off(page: str) 
     # Just above 1.922 kW the search finds no duty, and the request is off although 1.922 kW runs.
     off = [solve(duty) for duty in (1922.75, 1923.0, 1923.25, 1923.5, 1923.75, 1924.0)]
     assert any(not row["hp_is_on"] and row["failure_reason"] != "none" for row in off)
+
+
+def test_a_request_refused_from_below_is_not_reduced(page: str) -> None:
+    """The exception to the reduction: with a room humidity, a cooling request the fans' smallest airflows refuse
+    from below is off with ``hx_not_converged``, no smaller duty searched, while a larger one runs. The default 4 kW
+    unit at 0 degC outdoor and a 27 degC room at 2 % humidity, the case the page quotes for the coil equation."""
+    text = _flat(page)
+    assert "is the exception: no smaller duty is searched for it, and it is off with ``hx_not_converged``." in text
+    assert '``RH_room=0.02``, off for the coil (0 W, ``"hx_not_converged"``' in text
+    unit = _unit()
+    refused = unit.analyze_steady(1150.0, 0.0, 27.0, return_dict=True, RH_room=0.02)
+    assert refused["failure_reason"] == "hx_not_converged" and refused["capacity_clamped"] is None
+    assert refused["Q_ref_iu [W]"] == 0.0 and refused["Q_unmet [W]"] == pytest.approx(1150.0, rel=1e-12)
+    larger = unit.analyze_steady(1160.0, 0.0, 27.0, return_dict=True, RH_room=0.02)
+    assert larger["failure_reason"] == "none" and larger["capacity_clamped"] is None
 
 
 def test_the_calibration_solves_water_heating_rows_by_default() -> None:

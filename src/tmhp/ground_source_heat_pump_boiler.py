@@ -598,8 +598,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             has no operating point. A request that needs more is delivered short, at the largest duty inside it
             (``capacity_clamped == "max"``), or leaves the unit off (``failure_reason == "pr_above_max"``) when no
             smaller duty runs. With the coupled ground-flow solver, or a ``ground_flow_lpm`` given to
-            ``analyze_steady``, such a request leaves the unit off instead
-            (``failure_reason == "pressure_ratio_limit"``).
+            ``analyze_steady``, such a request leaves the unit off instead: ``failure_reason ==
+            "pressure_ratio_limit"`` when no ground-side approach tried gives a cycle inside it, and another reason,
+            such as ``"ground_hx_capacity_insufficient"``, when some do but none delivers the request.
         T_cond_max [°C]
             Highest condensing temperature of the compressor envelope (a dew point for a blend). ``"auto"``: the
             refrigerant's value (R290 75, R32, R410A and R407C 65, R134a 80, R1234yf 75, R1234ze(E) 90, R600a 100,
@@ -723,8 +724,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             ``"optimal_power"``: the flow within ``[ground_flow_min_lpm, ground_flow_max_lpm]`` that minimises the
             total electric input ``E_tot``; nine evenly spaced flows are tried, with ``ground_flow_ref_lpm`` and
             ``ground_flow_constant_lpm`` where they lie in that range, then a bounded minimisation refines the best,
-            and the hydraulic pump model is on. Any other string raises ValueError, whatever
-            ``variable_ground_flow`` says. ``"optimal_power"``, ``variable_ground_hx_UA``,
+            and the hydraulic pump model is on. Under either value, a flow given to ``analyze_steady``
+            (``ground_flow_lpm`` or ``ground_flow_ratio``) is used as given. Any other string raises ValueError,
+            whatever ``variable_ground_flow`` says. ``"optimal_power"``, ``variable_ground_hx_UA``,
             ``variable_Rb``, the hydraulic pump model and a ``ground_flow_constant_lpm`` other than
             ``ground_flow_ref_lpm`` each make every operating point solve the loop flow, the pump power and the loop
             temperatures together (the coupled ground-flow solver).
@@ -844,9 +846,11 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             or of ``ground_coupler``). The ``"reduce_duty"`` set-point cap is evaluated with the loop liquid
             entering the heat pump at ``Ts`` (``charge_limit_reference_C``).
         t_max_s [s]
-            Longest run the g-function grid is prepared for at construction; the grid extends to ``1.5 t_max_s``.
-            A longer run recomputes the grid instead of extrapolating. The grid's nodes depend on it, so the
-            borehole wall temperature of a run changes slightly with it through the interpolation between them.
+            Run length the g-function grid is prepared for at construction; the grid extends to
+            ``max(1.5 t_max_s, 3636)`` s. A run that goes past the grid's end recomputes it instead of
+            extrapolating. Above 2424 s the grid's nodes depend on it, so the borehole wall temperature of a run
+            changes slightly with it through the interpolation between them. With a ``ground_coupler`` the model
+            does not use this grid, and ``t_max_s`` has no effect.
         dt_s [s]
             Time step kept with the g-function at construction. It does not shape the grid or any response;
             ``analyze_dynamic`` steps with the ``dt_s`` passed to it. Until the first dynamic run it is the step
@@ -972,12 +976,14 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Minimum compressor run time: a compressor that started runs at least this long, past the upper set
             point if need be, but not past the tank cut-out, 100 °C at most: with ``"stop"`` the tank temperature
             at which ``hp_capacity`` condenses on ``T_cond_max`` (in a multi-node tank, the water around the coil
-            reaching it), with ``"reduce_duty"`` the one at which the smallest continuous duty does. 0: no
+            reaching it), with ``"reduce_duty"`` the one at which the smallest continuous duty does, or the
+            ``"stop"`` one in a step where reduced-duty charging is withheld (``reduced_duty_withheld``). 0: no
             minimum.
         min_off_time_s [s]
             Minimum compressor rest time: after a stop the compressor waits at least this long before a call can
             start it again. 0: no minimum. With ``"reduce_duty"`` a compressor stopped on the condensing limit
-            rests this long and restarts, instead of holding the tank there.
+            rests this long and restarts, instead of holding the tank there, except where reduced-duty charging is
+            withheld.
 
         Solar and battery subsystems
         ----------------------------

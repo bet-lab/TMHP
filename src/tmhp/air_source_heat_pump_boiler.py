@@ -911,11 +911,13 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Minimum compressor run time: a compressor that started runs at least this long, past the upper set
             point if need be, but not past the tank cut-out, 100 °C at most: with ``"stop"`` the tank temperature
             at which ``hp_capacity`` condenses on ``T_cond_max``, with ``"reduce_duty"`` the one at which the
-            smallest continuous duty does. 0: no minimum.
+            smallest continuous duty does, or the ``"stop"`` one in a step where reduced-duty charging is withheld
+            (``reduced_duty_withheld``). 0: no minimum.
         min_off_time_s [s]
             Minimum compressor rest time: after a stop the compressor waits at least this long before a call can
             start it again. 0: no minimum. With ``"reduce_duty"`` a compressor stopped on the condensing limit
-            rests this long and restarts, instead of holding the tank there.
+            rests this long and restarts, instead of holding the tank there, except where reduced-duty charging is
+            withheld.
 
         Solar and battery subsystems
         ----------------------------

@@ -532,10 +532,10 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``0 < rps_min < rps_max``.
         rps_max [rev/s]
             Highest compressor speed. None: the rated speed is searched up to 150, after which ``rps_max`` becomes
-            ``max(120, 1.5 * rps_rated)``. A request that needs more is limited to the deliverable duty
-            (``capacity_clamped == "max"``). With the coupled ground-flow solver (see ``ground_flow_control``), or
-            a ``ground_flow_lpm`` given to ``analyze_steady``, it leaves the unit off instead
-            (``failure_reason == "compressor_max_speed"``).
+            ``max(120, 1.5 * rps_rated)``. A request that needs more is limited to the largest smaller duty that
+            runs (``capacity_clamped == "max"``), and leaves the unit off when no smaller duty runs. With the
+            coupled ground-flow solver (see ``ground_flow_control``), or a ``ground_flow_lpm`` given to
+            ``analyze_steady``, it leaves the unit off instead (``failure_reason == "compressor_max_speed"``).
         rps_rated [rev/s]
             Compressor speed at the rating condition. None: the speed at which the cycle delivers ``hp_capacity``
             at ``rated_condition``, searched within ``[rps_min, rps_max]`` (``[rps_min, 150]`` when ``rps_max`` is
@@ -571,8 +571,9 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             R134a, 90 for R1234ze(E) and 100 for R600a, never above the dew point at 0.9 times the critical
             pressure, which alone is the value for any other refrigerant. None switches the check off. A number
             must lie below the critical temperature of ``ref``. A candidate operating point above it is rejected,
-            so a request that needs it is limited (``capacity_binding == "condensing_temperature"``); with the
-            coupled ground-flow solver such a request leaves the unit off instead.
+            so a request that needs one is limited to the largest smaller duty that runs
+            (``capacity_binding == "condensing_temperature"``), and leaves the unit off when no smaller duty runs;
+            with the coupled ground-flow solver such a request leaves the unit off instead.
         T_dis_max [°C]
             Highest compressor discharge temperature. ``"auto"``: 150 for R32 and 135 for every other refrigerant.
             None switches the limit and its control off. A number must lie within [0, 300]. A candidate above it is
@@ -734,8 +735,9 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``"optimal_power"``: the flow within ``[ground_flow_min_lpm, ground_flow_max_lpm]`` that minimises the
             total electric input ``E_tot``; nine evenly spaced flows are tried, with ``ground_flow_ref_lpm`` and
             ``ground_flow_constant_lpm`` where they lie in that range, then a bounded minimisation refines the best,
-            and the hydraulic pump model is on. Any other string raises ValueError, whatever
-            ``variable_ground_flow`` says. ``"optimal_power"``, ``variable_ground_hx_UA``,
+            and the hydraulic pump model is on. Under either value, a flow given to ``analyze_steady``
+            (``ground_flow_lpm`` or ``ground_flow_ratio``) is used as given. Any other string raises ValueError,
+            whatever ``variable_ground_flow`` says. ``"optimal_power"``, ``variable_ground_hx_UA``,
             ``variable_Rb``, the hydraulic pump model and a ``ground_flow_constant_lpm`` other than
             ``ground_flow_ref_lpm`` each make every operating point solve the loop flow, the pump power and the loop
             temperatures together (the coupled ground-flow solver).
@@ -857,9 +859,10 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             Undisturbed ground temperature. The borehole wall and the loop liquid start at it, and the wall
             temperature is ``Ts`` less the g-function response to the borehole load history.
         t_max_s [s]
-            Longest run the g-function grid is prepared for at construction; the grid extends to ``1.5 * t_max_s``.
-            A longer run recomputes the grid instead of extrapolating. The grid's nodes depend on it, so the
-            borehole wall temperature of a run changes slightly with it through the interpolation between them.
+            Run length the g-function grid is prepared for at construction; the grid extends to
+            ``max(1.5 * t_max_s, 3636)`` s. A run that goes past the grid's end recomputes it instead of
+            extrapolating. Above 2424 s the grid's nodes depend on it, so the borehole wall temperature of a run
+            changes slightly with it through the interpolation between them.
 
         Arguments without effect
         ------------------------

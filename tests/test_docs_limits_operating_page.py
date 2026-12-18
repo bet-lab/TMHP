@@ -801,6 +801,8 @@ def test_the_line_under_frost_lies_below_the_steady_duty(page: str) -> None:
     assert asked < value(smaller) < largest["Q_ref_tank [W]"]
     met = _steady(model, T_tank_w=T_mid, T0=value(T0), Q_ref_tank=value(smaller))
     assert met["Q_ref_tank [W]"] == pytest.approx(value(smaller), rel=1e-9) and met["capacity_binding"] is None
+    # With the default correction the cycles at the middle and the stop frost less than the line's one correction.
+    assert all(cycle["frost_capacity_factor [-]"] > multiplier for _, _, cycle in checked[1:])
 
 
 _EVENT_MODEL = (

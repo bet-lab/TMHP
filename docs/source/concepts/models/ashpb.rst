@@ -511,7 +511,7 @@ coil, :ref:`ashpb-wet-outdoor-coil`):
 With frost the unit runs a frost-free duty of about 9.5 kW to deliver the
 mean 8 kW, yet evaporates no colder than the frost-free 8 kW cycle near
 freezing: the search buys a lighter frost with more outdoor air. The
-correlation's coil is 3 to 5 K colder than the evaporating temperature
+correlation's coil is 4 to 5 K colder than the evaporating temperature
 between 0 and 4 °C and collects much more frost there; at −15 °C the two are
 within 2 K. At 4 kW the unit frosts less (2.92 at 2 °C, evaporating at
 −1.14 °C, against 3.26 frost-free): the fixed losses of the frosted coil

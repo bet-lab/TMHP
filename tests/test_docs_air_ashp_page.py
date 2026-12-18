@@ -9,6 +9,7 @@ Each figure is read off the page and compared with what the model returns
 
 from __future__ import annotations
 
+import math
 import re
 import warnings
 from pathlib import Path
@@ -225,3 +226,22 @@ def test_the_room_sensible_request_at_the_ceiling(page: str) -> None:
     _quotes(delivered, top["Q_room_sensible [W]"], "ashp.rst, sensible heat at the ceiling")
     _quotes(unmet, top["Q_unmet [W]"], "ashp.rst, unmet sensible load at the ceiling")
     _quotes(coil_max, top["Q_ref_iu [W]"], "ashp.rst, coil heat at the ceiling")
+
+
+def test_a_wet_indoor_coil_has_no_exergy_destruction_of_its_own(page: str) -> None:
+    capacity, request, T0, room, humidity, difference = _read(
+        page,
+        "so their difference is not the coil's destruction (a {} kW unit at {} kW, {} °C outdoor, {} °C room and {} %: "
+        "{} W).",
+    )
+    unit = _unit(hp_capacity=1000.0 * _value(capacity))
+    row = unit.analyze_steady(
+        1000.0 * _value(request), _value(T0), _value(room), RH_room=_value(humidity) / 100.0, return_dict=True
+    )
+    assert row["failure_reason"] == "none" and row["Q_iu_latent [W]"] > 0.0  # cooling, and the coil removes water
+    # Exergy into the indoor coil less exergy out of it: refrigerant from the expansion valve to the compressor
+    # suction, air from the coil inlet to the coil outlet (before the fan).
+    balance = row["X_ref_exp_out [W]"] + row["X_a_iu_in [W]"] - row["X_ref_cmp_in [W]"] - row["X_a_iu_mid [W]"]
+    _quotes(difference, balance, "ashp.rst, refrigerant less air exergy of a wet indoor coil")
+    assert balance < 0.0  # negative: not a destruction
+    assert all(math.isnan(row[key]) for key in ("Xc_iu_hx [W]", "X_eff_iu_hx [-]", "X_eff_sys [-]"))

@@ -906,8 +906,8 @@ at the evaporating temperature they are an extrapolation. And the
 evaporating temperature is colder than the fin surface the frost grows on
 (by the refrigerant-side film and the fin), so read there the air is further
 above saturation and the correction sees more frost than the surface
-collects. The default unit evaporates 3 to 5 K warmer than the correlation's
-coil at 2 °C all the same.
+collects. At 2 °C the default unit, delivering 1 to 3 kW to a 20 °C room,
+still evaporates 4 to 6 K warmer than the correlation's coil.
 
 The row is averaged:
 

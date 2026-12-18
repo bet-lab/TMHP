@@ -12,9 +12,10 @@ behind a change are in its issue or pull request, not here.
 ### Added
 
 - Charging past the cut-out at reduced duty,
-  `condensing_limit_control="reduce_duty"` on ASHPB, GSHPB and WSHPB: a
-  dynamic run follows an inverter unit along the condensing limit instead of
-  ending the charge at the nameplate cut-out. The default stays `"stop"`
+  `condensing_limit_control="reduce_duty"` on ASHPB, WSHPB and the lumped
+  tank of GSHPB: a dynamic run follows an inverter unit along the condensing
+  limit instead of ending the charge at the nameplate cut-out. A multi-node
+  GSHPB tank raises `ValueError` with it. The default stays `"stop"`
   ([#204](https://github.com/bet-lab/TMHP/issues/204), merged 2026-11-22).
   A stretch whose compressor falls short of the nameplate duty at its speed
   ceiling at the knee by more than 0.1 % is withheld (`"compressor"`).
@@ -56,7 +57,8 @@ behind a change are in its issue or pull request, not here.
   [#218](https://github.com/bet-lab/TMHP/issues/218). The removed models are
   listed under *Removed*.
 - The default refrigerant of ASHPB is R290 instead of R134a (merged
-  2026-11-16).
+  2026-11-16); that of GSHPB and WSHPB is R290 instead of R410A (merged
+  2026-11-14).
 - Default heat-exchanger conductances are set by leaving-end approach
   temperatures from machine data instead of fixed shares of `hp_capacity`
   (merged 2026-11-16). Before: ASHP `UA_ou = hp_capacity / 5` and indoor
@@ -64,7 +66,9 @@ behind a change are in its issue or pull request, not here.
   outdoor coil `0.7 × UA_tank_hx`; the ground-source models
   `0.18 × hp_capacity` on the source side and GSHP's indoor coil
   `0.08 × hp_capacity`. The boilers' sink is a plate condenser with
-  circulating water; `m_dot_w_rated=0` selects the earlier form without it.
+  circulating water. `m_dot_w_rated=0` selects the earlier form without it
+  and then needs `UA_tank_hx` (alone it raises `ValueError`);
+  `UA_tank_hx=hp_capacity / 5` gives the earlier default.
 - Default displacement and airflow come from catalogue data instead of
   constants (merged 2026-11-16), and the GSHP loop inputs scale with capacity
   (merged 2026-11-13).
@@ -72,7 +76,8 @@ behind a change are in its issue or pull request, not here.
     42 cm³/rev per 9 kW for every refrigerant, in every model.
   - Rated airflow: catalogue laws instead of `0.0002 m³/s` per watt outdoors
     for air-to-air, `0.00015 m³/s` per watt outdoors for air-to-water and
-    `5.37e-5 m³/s` per watt indoors.
+    `5.37e-5 m³/s` per watt indoors. ASHP's indoor default had gone from
+    `0.0002` to `5.37e-5` m³/s per watt on 2026-11-13.
   - GSHP: the ground loop, pump and borehole field scale with `hp_capacity`
     instead of the values of the 4 kW machine, and the indoor airflow went
     from `0.0002 m³/s` per watt to `5.37e-5` (2026-11-13) and then to the
@@ -85,6 +90,12 @@ behind a change are in its issue or pull request, not here.
   2026-11-16).
 - The default speed ceiling `rps_max` is `max(120, 1.5 × rps_rated)` instead
   of `max(min(2 × rps_rated, 120), 1.5 × rps_rated)` (merged 2026-11-16).
+- `operating_range()` and the catalogue comparisons hand a boiler the water
+  EN 14511 enters with, the leaving water less the standard's rise (5 K up to
+  45 °C, 8 K at 55 °C, 10 K at 65 °C), and ASHPB the flow that carries the
+  duty at that rise (merged 2026-11-16). The tank was 2.5 K below the leaving
+  water with no flow: the default `sink_offset_K` of `operating_range()` is
+  `None` instead of 2.5 K.
 - Result keys that differed between the families for the same quantity have
   one name each ([#96](https://github.com/bet-lab/TMHP/issues/96), merged
   2026-11-14). There is no alias. The compressor keys changed again with
@@ -116,7 +127,11 @@ behind a change are in its issue or pull request, not here.
   discharge-temperature limit with discharge-temperature control, a
   condensing limit `T_cond_max`, and `PR_cycle_max` = 11 for every family
   instead of 20 for the boilers and 5 for GSHP (the discharge limit and the
-  pressure ratio merged 2026-11-13, the condensing limit 2026-11-14).
+  pressure ratio merged 2026-11-13, the condensing limit 2026-11-14). With
+  the default `"stop"`, a boiler's `T_tank_w_upper_bound` above the tank
+  temperature the condensing limit allows at the nameplate duty is lowered to
+  it at construction with an `OperatingLimitWarning`;
+  `T_tank_w_setpoints_requested` keeps the values asked for.
 - A boiler request whose condensing temperature would be above the critical
   point reports `condensing_temp_above_max` when a tenth of it is still above
   the limit; it reported `cycle_invalid` (merged 2026-11-14).
@@ -160,17 +175,20 @@ behind a change are in its issue or pull request, not here.
   `eta_isen_below_min` and the binding
   `capacity_binding == "compressor_efficiency"`.
 - The `sink_offset_K` field of a validation catalogue (merged 2026-11-16); a
-  file that has the field does not load.
+  file that has the field does not load. The water a catalogue row is
+  evaluated with is under *Changed*.
 - The Samsung parameter set and `samsung_ehs_parity.py` (merged 2026-10-06).
 
 ### Fixed
 
 - Documentation: the part-load figure stopped at the nameplate and showed
   only the part of each curve at or below the 9 kW duty (merged 2026-11-30).
-- The heat of a hold after cooling is the one the step's closing balance
-  needs, so a tank that cools to its stop ends the step at the stop (merged
-  2026-11-22). Before, such a step could end just above the stop, and the
-  next step counted a stop and a second start.
+- With `condensing_limit_control="reduce_duty"`, the heat of the hold of a
+  tank that cools to its stop is the one the step's closing balance needs, so
+  the step ends at the stop (merged 2026-11-22). Before, such a step could
+  end just above the stop, and the next step counted a stop and a second
+  start. The default `"stop"`, and a `"reduce_duty"` step whose charging is
+  withheld, still count that second start.
 - A multi-node GSHPB tank condenses at a level read over the step's run, not
   at the level the step ends on (merged 2026-11-14). A step took the level
   it ended on whenever the tank warmed by more than the coil's approach in
@@ -189,7 +207,9 @@ behind a change are in its issue or pull request, not here.
   raise the duty (merged 2026-11-14). It ranked capacity-limited candidates
   by delivered heat.
 - GSHP, GSHPB and WSHPB solve the evaporator against the source fluid of the
-  current step (merged 2026-11-13). They used the previous step's outlet.
+  current step (merged 2026-11-13). They used the previous step's outlet,
+  and GSHPB still does with an external ground coupler that has no
+  `preview_wall_temperature_rise`.
 - The ASHPB outdoor-approach band is read from the controlled cycle (merged
   2026-11-13). Read from the uncontrolled cycle it left a window of running
   approaches that the scan could step over, and a request was reduced.

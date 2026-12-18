@@ -288,6 +288,11 @@ def test_gshp_t0_is_the_reference_temperature(gshp_page: str, gshp: GroundSource
         == 2
     )
     assert "only the exergy reference" not in index
+    guide = _flat(_read(DOCS / "models" / "gshp.rst"))
+    assert (
+        "``T0`` sets the reference (dead-state) temperature in °C for exergy and for the reported air energy flows; "
+        "it does not change ``cop_sys`` or ``E_tot``."
+    ) in guide
 
 
 # ---------------------------------------------------------------------------

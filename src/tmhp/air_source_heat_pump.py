@@ -616,9 +616,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         dT_subcool [K]
             Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``.
         dT_hx_min [K]
-            Smallest temperature difference kept between the refrigerant leaving a heat exchanger and the fluid
-            entering it: the superheat is at most the evaporator approach less ``dT_hx_min`` and the subcooling at
-            most the condenser approach less ``dT_hx_min``, neither below 0.
+            Temperature difference that caps the superheat and the subcooling: the superheat is at most the
+            evaporator approach less ``dT_hx_min`` and the subcooling at most the condenser approach less
+            ``dT_hx_min``, neither below 0. It does not bound the approach itself: a smaller approach runs with no
+            superheat or subcooling.
         hp_capacity [W]
             Nameplate capacity: the load-side duty the machine delivers at the rating condition
             (``rated_condition``), at which ``rps_rated`` is solved. It is the duty of the indoor coil, a cooling
@@ -747,7 +748,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             and the condensing temperature above the air entering the condenser. Both must be positive and ``min``
             below ``max`` (ValueError otherwise). The upper bound is a bound of the search, not of a component: a
             duty that a coil at its largest airflow carries only beyond it is not delivered, and the ceiling there
-            is reported with ``capacity_binding == "cycle"``.
+            is reported with ``capacity_binding == "cycle"``. The bounds hold for the approaches the search tries;
+            a cycle raised onto ``PR_cycle_min`` afterwards condenses higher, so its condenser approach can exceed
+            ``max``.
 
         Outdoor-unit fan
         ----------------

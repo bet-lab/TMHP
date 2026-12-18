@@ -498,7 +498,9 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         or leaves the unit off when the model finds none (``failure_reason`` names why); a request below what the
         compressor delivers at ``rps_min`` is off, as that entry says. The smaller duty is found by a search, which need
         not reach the largest duty that runs, so a smaller request can run where a larger one is delivered short or off;
-        ``capacity_binding`` names what the model found to bind it.
+        ``capacity_binding`` names what the model found to bind it. A request is compared with what the unit delivers
+        within the tolerance of the solve, so one within that tolerance of a limit can be met in full, even on a row
+        marked ``capacity_clamped == "max"``.
 
         Compressor
         ----------
@@ -537,12 +539,12 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``0 < rps_min < rps_max``.
         rps_max [rev/s]
             Highest compressor speed. None: the rated speed is searched up to 150, after which ``rps_max`` becomes
-            ``max(120, 1.5 * rps_rated)``. A request above what the compressor delivers at this speed is delivered
-            short, as the introduction says: where nothing else binds first, at this speed, at the operating point of
-            least input among those that deliver at least 99.5 % of the most heat found there. With the coupled
-            ground-flow solver (see ``ground_flow_control``), or a ``ground_flow_lpm`` given to ``analyze_steady``, it
-            leaves the unit off instead, with ``failure_reason == "compressor_max_speed"`` or the reason of a heat
-            exchanger that fails first, such as ``"ground_hx_capacity_insufficient"``.
+            ``max(120, 1.5 * rps_rated)``. A request above what the compressor delivers at this speed is delivered short
+            or leaves the unit off, as the introduction says; where nothing else binds first, it runs at this speed, at
+            the operating point of least input among those that deliver at least 99.5 % of the most heat found there.
+            With the coupled ground-flow solver (see ``ground_flow_control``), or a ``ground_flow_lpm`` given to
+            ``analyze_steady``, it leaves the unit off instead, with ``failure_reason == "compressor_max_speed"`` or the
+            reason of a heat exchanger that fails first, such as ``"ground_hx_capacity_insufficient"``.
         rps_rated [rev/s]
             Compressor speed at the rating condition. None: the speed at which the cycle delivers ``hp_capacity``
             at ``rated_condition``, searched within ``[rps_min, rps_max]`` (``[rps_min, 150]`` when ``rps_max`` is

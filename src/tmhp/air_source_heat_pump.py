@@ -600,7 +600,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         model finds none (``failure_reason`` names why); a request below what the compressor delivers at ``rps_min`` is
         off, as that entry says. The smaller duty is found by a search, which need not reach the largest duty that runs,
         so a smaller request can run where a larger one is delivered short or off; ``capacity_binding`` names what the
-        model found to bind it.
+        model found to bind it. A request is compared with what the unit delivers within the tolerance of the solve, so
+        one within that tolerance of a limit can be met in full, even on a row marked ``capacity_clamped == "max"``.
 
         Compressor
         ----------
@@ -649,7 +650,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         rps_max [rev/s]
             Highest compressor speed. None: ``max(120, 1.5 rps_rated)``, set once ``rps_rated`` is known; the rated
             speed itself is then searched up to 150. A given value also bounds the search for the rated speed. A request
-            that needs more is delivered short (``capacity_clamped == "max"``), as the introduction says.
+            that needs more is delivered short or leaves the unit off, as the introduction says.
         rps_rated [rev/s]
             Compressor speed of the reference state, at which the machine delivers ``hp_capacity`` at the rating
             condition. None: solved there between ``rps_min`` and ``rps_max``; a capacity that no speed in that range

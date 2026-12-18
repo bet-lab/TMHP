@@ -361,7 +361,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         (``failure_reason`` names why); a request below what the compressor delivers at ``rps_min`` is off, as that
         entry says. The smaller duty is found by a search, which need not reach the largest duty that runs, so a smaller
         request can run where a larger one is delivered short or off; ``capacity_binding`` names what the model found to
-        bind it.
+        bind it. A request is compared with what the unit delivers within the tolerance of the solve, so one within that
+        tolerance of a limit can be met in full, even on a row marked ``capacity_clamped == "max"``.
 
         Compressor
         ----------
@@ -671,11 +672,11 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             it again. 0: no minimum. With ``"reduce_duty"``, where reduced-duty charging is not withheld, it also sets
             what the compressor does once a call brings the tank to the condensing cut-out, by the heat the tank loses
             there without the compressor (losses and draws, less any other heat it takes in). Where it loses as much as
-            the compressor delivers at the cut-out, or more, the compressor runs on, and the tank stays at the cut-out
-            or, losing more, settles below it. Where it loses less, but some, a value of 0 holds the tank at the cut-out
-            while the call lasts, and a positive value stops the compressor there and starts it again once this time has
-            passed, the call still lasts and the tank has cooled below the cut-out. Where it loses none, the compressor
-            stops.
+            the compressor delivers at the cut-out, or more, the compressor runs on while the call lasts, and the tank
+            stays at the cut-out or, losing more, settles below it. Where it loses less, but some, a value of 0 holds
+            the tank at the cut-out while the call lasts, and a positive value stops the compressor there and starts it
+            again once this time has passed, the call still lasts and the tank has cooled below the cut-out. Where it
+            loses none, the compressor stops.
 
         Solar and battery subsystems
         ----------------------------

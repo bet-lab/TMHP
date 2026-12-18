@@ -12,18 +12,21 @@ behind a change are in its issue or pull request, not here.
 ### Added
 
 - Charging past the cut-out at reduced duty,
-  `condensing_limit_control="reduce_duty"` on ASHPB, WSHPB and the lumped
-  tank of GSHPB: a dynamic run follows an inverter unit along the condensing
-  limit instead of ending the charge at the nameplate cut-out. A multi-node
-  GSHPB tank raises `ValueError` with it. The default stays `"stop"`
-  ([#204](https://github.com/bet-lab/TMHP/issues/204), merged 2026-11-22).
-  A stretch whose compressor falls short of the nameplate duty at its speed
-  ceiling at the knee by more than 0.1 % is withheld (`"compressor"`).
-  A tank that cools to its stop is held there, and the step in which it
-  gets there ends at the stop. A step whose reduced-duty charging is
-  withheld holds the tank at the nameplate cut-out as `"stop"` does; such a
-  step can end just above the cut-out, and the next step then counts a stop
-  and a second start.
+  `condensing_limit_control="reduce_duty"` on ASHPB, WSHPB and the lumped tank
+  of GSHPB: a dynamic run follows an inverter unit along the condensing limit
+  instead of ending the charge at the nameplate cut-out. A multi-node GSHPB
+  tank raises `ValueError` with it. The default stays `"stop"`
+  ([#204](https://github.com/bet-lab/TMHP/issues/204), merged 2026-11-22). A
+  stretch whose compressor falls short of the nameplate duty at its speed
+  ceiling at the knee by more than 0.1 % is withheld (`"compressor"`). A tank
+  that cools to its stop is held there, and the step in which it gets there
+  ends at the stop, unless what is left of the step is too short for the heat
+  that needs at the duty the limit leaves; the compressor then runs through
+  the rest of the step, the step ends below the stop, and the next step
+  charges on from there without a new start. A step whose reduced-duty
+  charging is withheld holds the tank at the nameplate cut-out as `"stop"`
+  does; such a step can end just above the cut-out, and the next step then
+  counts a stop and a second start.
 
 ### Changed
 

@@ -59,8 +59,7 @@ the supported set:
 - User-defined ``HEOS::`` mixtures. Construction fails in one of two ways.
 
   - With the default compressor displacement, every model raises CoolProp's
-    ``ValueError`` within a fraction of a second while it estimates the
-    displacement at the rating point
+    ``ValueError`` while it estimates the displacement at the rating point
     (:func:`tmhp.default_inputs.estimate_displacement`), whatever
     ``T_cond_max`` is: ``Unable to use input parameter [Tcrit]`` for
     ``HEOS::R32[0.7]&R1234yf[0.3]``, whose critical point CoolProp does not
@@ -72,7 +71,7 @@ the supported set:
     as well, ``HEOS::R32[0.5]&R125[0.5]`` makes the space-conditioning
     models (``AirSourceHeatPump``, ``GroundSourceHeatPump``) raise
     :class:`~tmhp.reference_state.ReferenceStateError`
-    (``reference_capacity_inconsistent``) after about 5 s, and the boiler
+    (``reference_capacity_inconsistent``), and the boiler
     constructors (``AirSourceHeatPumpBoiler``,
     ``GroundSourceHeatPumpBoiler``, ``WaterSourceHeatPumpBoiler``) do not
     return.

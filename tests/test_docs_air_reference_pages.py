@@ -15,20 +15,22 @@ import inspect
 import json
 import re
 import traceback
+import typing
 import warnings
 from pathlib import Path
 
 import pytest
 
 import tmhp
+import tmhp.compressor_efficiency as compressor_efficiency
+from tests._docs_figures import NUMBER
 from tests._docs_figures import flat as _flat
 from tests._docs_figures import quotes as _quotes
-from tests._docs_figures import sentence as _sentence
 from tests._docs_figures import value as _value
 from tmhp.compressor_efficiency import (
     COEFFICIENT_VERSION,
     MAP_TERMS,
-    CompressorMapScale,
+    CompressorEfficiencies,
     map_eta_ov,
     map_eta_v,
     map_f_loss,
@@ -45,6 +47,21 @@ MODELS = (
 )
 #: Names a compressor-efficiency input of a model would carry.
 EFFICIENCY_NAMES = ("eta_v", "eta_ov", "f_loss", "eta_cmp", "eta_isen", "eta_is", "eta_mech", "eta_elec")
+#: The count a page writes as a word.
+COUNTS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+
+#: A figure that is not the tail of a longer one, and a whole word (a name, a refrigerant, a count).
+FIGURE = r"(?<![\d.,−-])" + NUMBER
+WORD = r"(?<![\w-])([A-Za-z][\w-]*)(?![\w-])"
+
+
+def _read(text: str, template: str) -> list[str]:
+    """The figures at the ``{}`` and the words at the ``{w}`` of ``template``, which ``text`` has exactly once."""
+    parts = re.split(r"(\{w?\})", _flat(template))
+    pattern = "".join(FIGURE if part == "{}" else WORD if part == "{w}" else re.escape(part) for part in parts)
+    found = re.findall(pattern, _flat(text))
+    assert len(found) == 1, f"on the page {len(found)} times, not once: {template!r}"
+    return [found[0]] if isinstance(found[0], str) else list(found[0])
 
 
 @pytest.fixture(autouse=True)
@@ -103,34 +120,87 @@ def _map_sentence() -> str:
     )
 
 
-@pytest.mark.parametrize("where", ["reference-state.rst", "AirSourceHeatPumpBoiler docstring"])
+#: Where the maps are described: the count of maps, the points and the compressor they were fitted to.
+MAPS = {
+    "reference-state.rst": (
+        "The compressor of every model is described by {w} maps fitted to {} measured points of one {} cm³ {w} "
+        "scroll (:mod:`tmhp.compressor_efficiency`):"
+    ),
+    "AirSourceHeatPumpBoiler docstring": (
+        "The compressor is described by the {w} maps of :mod:`tmhp.compressor_efficiency`, fitted to {} measured "
+        "points of one {} cm3 {w} scroll:"
+    ),
+}
+#: Where the scaling is named: the argument, its class, and the function that fits a scale to a catalogue.
+SCALING = {
+    "reference-state.rst": (
+        "a target machine is matched by scaling the maps, with ``{w}`` (a "
+        ":class:`~tmhp.compressor_efficiency.{w}`) or a scale fitted to a catalogue by :func:`tmhp.{w}`."
+    ),
+    "AirSourceHeatPumpBoiler docstring": (
+        "a target machine is matched by scaling the maps, with ``{w}`` (a "
+        ":class:`~tmhp.compressor_efficiency.{w}`) or a scale that :func:`tmhp.{w}` fits to a catalogue."
+    ),
+}
+
+
+def _text(where: str, reference_page: str) -> str:
+    return reference_page if where == "reference-state.rst" else inspect.getdoc(tmhp.AirSourceHeatPumpBoiler)
+
+
+@pytest.mark.parametrize("where", list(MAPS))
 def test_each_map_is_a_function_of_what_the_page_says(reference_page: str, where: str) -> None:
-    text, cm3 = (
-        (_flat(reference_page), "cm³")
-        if where == "reference-state.rst"
-        else (_flat(inspect.getdoc(tmhp.AirSourceHeatPumpBoiler)), "cm3")
-    )
+    text = _flat(_text(where, reference_page))
     assert _map_sentence() in text, where
-    points, displacement = _sentence(text, f"fitted to {{}} measured points of one {{}} {cm3} R290 scroll")
+    count, points, displacement, ref = _read(text, MAPS[where])
+    # The maps the module defines are the quantities it fits, and the page counts them.
+    defined = [
+        name
+        for name, function in vars(compressor_efficiency).items()
+        if name.startswith("map_")
+        and inspect.isfunction(function)
+        and function.__module__ == compressor_efficiency.__name__
+    ]
+    assert sorted(defined) == sorted(f"map_{quantity}" for quantity in MAP_TERMS)
+    assert COUNTS[count] == len(MAP_TERMS), where
     archive = json.loads((ARCHIVE / "coefficients.json").read_text())
     with (ARCHIVE / "ossorio_thesis_r290_134.csv").open() as rows:
         measured = sum(1 for _ in csv.DictReader(rows))
     assert _value(points) == archive["points"] == measured, where
-    archived = re.match(r"(\d+) cm3/rev R290 scroll", archive["compressor"])
-    assert archived and _value(displacement) == float(archived.group(1)), where
+    archived = re.fullmatch(r"(\d+) cm3/rev (\S+) scroll, .*", archive["compressor"])
+    assert archived and (_value(displacement), ref) == (float(archived.group(1)), archived.group(2)), where
+    # "No isentropic or electromechanical efficiency is defined": the efficiencies are the maps' quantities alone.
     assert "No isentropic or electromechanical efficiency is defined" in text, where
+    assert set(CompressorEfficiencies._fields) == set(MAP_TERMS)
 
 
-def test_the_compressor_paragraph_names_the_scale_and_the_calibration(reference_page: str) -> None:
-    text = _flat(reference_page)
-    assert ":class:`~tmhp.compressor_efficiency.CompressorMapScale`" in text and CompressorMapScale
-    assert ":func:`tmhp.calibrate_compressor`" in text and callable(tmhp.calibrate_compressor)
+@pytest.mark.parametrize("where", list(SCALING))
+def test_the_compressor_paragraph_names_the_scale_and_the_calibration(reference_page: str, where: str) -> None:
+    argument, scale, calibration = _read(_text(where, reference_page), SCALING[where])
+    scale_class = getattr(compressor_efficiency, scale)
+    for model in MODELS:  # each model takes the argument, annotated with the class the page names
+        parameter = inspect.signature(model.__init__).parameters.get(argument)
+        assert parameter, model.__name__
+        annotation = parameter.annotation
+        named = (
+            re.findall(r"\w+", annotation)
+            if isinstance(annotation, str)
+            else [getattr(part, "__name__", "") for part in (annotation, *typing.get_args(annotation))]
+        )
+        assert scale_class.__name__ in named, (model.__name__, annotation)
+    # The calibration fits that scale: it builds the machine from one.
+    make_model = inspect.signature(getattr(tmhp, calibration)).parameters["make_model"]
+    assert f"[{scale_class.__name__}]" in str(make_model.annotation)
 
 
 def test_an_unreachable_rated_capacity_is_refused(reference_page: str) -> None:
-    (most,) = _sentence(
+    most, capacity = _read(
         reference_page,
-        '(``AirSourceHeatPumpBoiler(ref="R600a", V_cmp_ref=45e-6)`` delivers at most {} W of its 15 kW at any speed;',
+        '(``AirSourceHeatPumpBoiler(ref="R600a", V_cmp_ref=45e-6)`` delivers at most {} W of its {} kW at any speed;',
+    )
+    # The default capacity: the call gives none.
+    assert inspect.signature(tmhp.AirSourceHeatPumpBoiler.__init__).parameters["hp_capacity"].default == (
+        1000.0 * _value(capacity)
     )
     # 45 cm3/rev is the default displacement of the R32 machine.
     assert tmhp.AirSourceHeatPumpBoiler(ref="R32").V_cmp_ref == pytest.approx(45e-6, rel=0.01)
@@ -138,7 +208,7 @@ def test_an_unreachable_rated_capacity_is_refused(reference_page: str) -> None:
         tmhp.AirSourceHeatPumpBoiler(ref="R600a", V_cmp_ref=45e-6)
     reached = float(str(refused.value).split("(at most ")[1].split(" W)")[0])
     _quotes(most, reached, "reference-state.rst, the most the R600a machine delivers")
-    (default,) = _sentence(reference_page, "the default displacement follows the refrigerant, {} cm³/rev for R600a")
+    (default,) = _read(reference_page, "the default displacement follows the refrigerant, {} cm³/rev for R600a")
     _quotes(default, tmhp.AirSourceHeatPumpBoiler(ref="R600a").V_cmp_ref * 1e6, "reference-state.rst, R600a default")
 
 
@@ -163,16 +233,17 @@ def _names(models) -> str:
     "sentence",
     [
         # Default displacement: each mixture with its own message.
-        f"``{CRITICAL}`` for ``{NO_CRITICAL_POINT}``, whose critical point CoolProp does not evaluate, and "
-        f"``{ENVELOPE}`` for ``{NO_ENVELOPE}``.",
+        "With the default compressor displacement, every model raises CoolProp's ``ValueError`` while it estimates "
+        "the displacement at the rating point (:func:`tmhp.default_inputs.estimate_displacement`), whatever "
+        f"``T_cond_max`` is: ``{CRITICAL}`` for ``{NO_CRITICAL_POINT}``, whose critical point CoolProp does not "
+        f"evaluate, and ``{ENVELOPE}`` for ``{NO_ENVELOPE}``.",
         # Displacement given.
         f"With ``V_cmp_ref`` given, ``{NO_CRITICAL_POINT}`` fails with the same ``Tcrit`` error and "
         f"``{NO_ENVELOPE}`` raises TMHP's own ``ValueError``, ``{NO_LIMIT}``.",
         # And no condensing limit.
         f"With ``T_cond_max=None`` as well, ``{NO_ENVELOPE}`` makes the space-conditioning models "
         f"({_names(HEAT_PUMPS)}) raise :class:`~tmhp.reference_state.ReferenceStateError` "
-        f"(``reference_capacity_inconsistent``) after about 5 s, and the boiler constructors ({_names(BOILERS)}) do "
-        "not return.",
+        f"(``reference_capacity_inconsistent``), and the boiler constructors ({_names(BOILERS)}) do not return.",
     ],
     ids=["default displacement", "displacement given", "no condensing limit"],
 )

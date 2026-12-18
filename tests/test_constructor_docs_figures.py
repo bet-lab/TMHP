@@ -1107,12 +1107,6 @@ BOUND: list[Bound] = [
     Bound("GSHP", "rps_rated", "(``[rps_min, {}]`` when", const(RATED_SPEED_SEARCH_MAX)),
     Bound("GSHP", "rps_min", "Require finite ``{} < rps_min < rps_max``", rule=above("rps_min")),
     Bound("GSHP", "PR_cycle_min", "Require ``{} <= PR_cycle_min < PR_cycle_max``", rule=at_least("PR_cycle_min")),
-    Bound(
-        "GSHP",
-        "rps_max",
-        "within about {} % of that heat",
-        lambda s: 100.0 * GroundSourceHeatPump._CEILING_HEAT_RTOL,
-    ),
     *each(
         ("ASHPB", "ASHP", "GSHPB", "WSHPB"), "PR_cycle_min", "Must be at least {} and", rule=at_least("PR_cycle_min")
     ),

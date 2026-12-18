@@ -151,7 +151,9 @@ def _hour_of_steps(kwargs: dict, T_start: float, T0: float, draw: float, dt: flo
     model = _boiler(**kwargs)
     state, starts = model.make_initial_state(T_start), 0
     mains, surroundings = model.T_sup_w, model.T_sur_K - 273.15  # the defaults
-    for i in range(int(round(3600.0 / dt))):
+    steps = 3600.0 / dt
+    assert dt > 0.0 and steps == round(steps), dt  # whole steps fill the hour
+    for i in range(int(steps)):
         inputs = dict(n=i, current_time_s=i * dt, T0=T0, dV_mix_w_out=draw, T_sup_w=mains, T_sur=surroundings)
         state, row = model.step(state, inputs, dt)
         starts += row["hp_starts [-]"]
@@ -426,10 +428,12 @@ def test_where_no_duty_runs_each_request_names_its_own_limit(page: str, reasons_
     )
     assert [T_meet, small_a, small_b, larger] == [T_meet_frs, small_a_frs, small_b_frs, larger_frs]
     meet, cold = low_end["colder"][_value(T_meet)], low_end["colder"][_value(T_cold)]
-    for request, reason in meet.items():
-        expected = "discharge_temp_above_max" if request <= 1000.0 * _value(small_b) else "pr_above_max"
-        assert reason == expected, (T_meet, request)
-    assert 1000.0 * _value(small_a) in meet and 1000.0 * _value(larger) in meet
+    # Exactly the two small requests are refused for the discharge, every larger one for the pressure ratio.
+    assert set(meet.values()) == {"discharge_temp_above_max", "pr_above_max"}, meet
+    discharge = sorted(q for q, reason in meet.items() if reason == "discharge_temp_above_max")
+    pressure = sorted(q for q, reason in meet.items() if reason == "pr_above_max")
+    assert discharge == [1000.0 * _value(small_a), 1000.0 * _value(small_b)], meet
+    assert pressure[0] == 1000.0 * _value(larger) and discharge[-1] < pressure[0], meet
     assert set(cold.values()) == {"pr_above_max"}
     assert min(cold) == 1000.0 * _value(cold_lo) and max(cold) == 1000.0 * _value(cold_hi)
 

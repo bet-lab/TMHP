@@ -311,6 +311,20 @@ def test_theory_examples_work_without_imports_from_the_model_guide(family):
         exec(block, {})
 
 
+def test_ashp_wet_coil_guide_distinguishes_total_and_sensible_loads():
+    """A zone can request net sensible cooling directly, even when the coil removes moisture."""
+    path = REPO_ROOT / "docs/source/concepts/models/ashp.rst"
+    wet_coil = path.read_text(encoding="utf-8").split(".. _ashp-wet-coil:")[1].split(".. _ashp-wet-outdoor-coil:")[0]
+    scope = {}
+    exec(_find_block(_rst_python_blocks(path), "room = ashp.analyze_steady"), scope)
+    coil, room = scope["coil"], scope["room"]
+    for row in (coil, room):
+        assert f'``request_basis="{row["request_basis"]}"``' in wet_coil
+    assert coil["Q_room_sensible [W]"] < coil["Q_request [W]"]
+    assert room["Q_room_sensible [W]"] == pytest.approx(room["Q_request [W]"], rel=1e-4)
+    assert room["Q_ref_iu [W]"] > room["Q_request [W]"]
+
+
 @pytest.mark.filterwarnings(DYNAMIC_BELOW_DUTY)
 def test_readme_steady_and_dynamic_examples_use_available_outputs():
     """The two README examples run independently and read fields available in each mode."""

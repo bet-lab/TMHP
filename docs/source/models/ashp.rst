@@ -37,10 +37,11 @@ Base usage
 Inputs
 ======
 
-* ``Q_r_iu`` is the indoor coil load in watts. Use −3,000 for 3 kW of
+* By default, ``Q_r_iu`` is the indoor coil load in watts. Use −3,000 for 3 kW of
   heating, +3,000 for 3 kW of cooling and zero for off.
 * ``T0`` and ``T_a_room`` are outdoor and room air temperatures in °C.
-* For a sensible room load, set ``request_basis="sensible"``. Supply
+* For a :ref:`sensible room load <ashp-sensible-request>`, set
+  ``request_basis="sensible"``. Supply
   ``RH_room`` as a fraction for wet-coil cooling.
 
 Key results

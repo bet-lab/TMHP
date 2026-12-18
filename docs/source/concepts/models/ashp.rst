@@ -478,11 +478,16 @@ dry, 909 W at 50 %), as it does on 179 of the 180 Daikin catalogue rows
 conditions give, not a rule. Where the pressure ratio is on its floor a warmer
 evaporator lifts the condensing temperature with it, and the input can rise:
 a 2.5 kW unit delivering 2 kW at 15 °C outdoor and 35 °C room draws 249.0 W
-dry and 251.1 W at 90 % room humidity. The request stays what it was:
-``Q_r_iu`` is the coil's total heat, so a zone model that needs a given
-*sensible* cooling has to ask for more than that when the coil is wet (there
-is no request-on-room-load option), and takes ``Q_room_sensible [W]`` off its
-air node and ``m_dot_iu_condensate [kg/s]`` off its moisture balance.
+dry and 251.1 W at 90 % room humidity.
+
+By default (``request_basis="total"``), ``Q_r_iu`` specifies the total heat
+removed by the indoor coil. If a zone model supplies the room's net
+sensible load, pass that load directly as ``Q_r_iu`` with
+``request_basis="sensible"``. The model accounts for the indoor fan's heat
+and any latent cooling when it finds the required coil duty. See the
+:ref:`worked example <ashp-sensible-request>` for both settings.
+Use ``Q_room_sensible [W]`` for the zone's air heat balance and
+``m_dot_iu_condensate [kg/s]`` for its moisture balance.
 
 **The two ends of the operating range** move with the humidity, because the
 coil carries more at a given evaporating temperature:
@@ -1293,10 +1298,12 @@ without the band.
 What it leaves out: the room is not cooled in time during a defrost — its
 effect is in the mean.
 
+.. _ashp-sensible-request:
+
 A request on the room's sensible load
 =====================================
 
-A request (``Q_r_iu``) is the heat of the indoor coil. A building simulation
+By default, ``Q_r_iu`` is the heat of the indoor coil. A building simulation
 hands over something else: the zone's **sensible** load, the heat its air
 node has to lose or gain. The two differ by the indoor fan's heat in both
 modes and, with a wet coil, by the latent heat. Asked for 4 kW as coil heat,
@@ -1316,7 +1323,7 @@ asks for the room's net sensible heat instead:
 
    coil["Q_room_sensible [W]"]   # 3218
    room["Q_room_sensible [W]"]   # 4000
-   room["Q_ref_iu [W]"]          # 5937: the coil heat that takes
+   room["Q_ref_iu [W]"]          # about 5.94 kW of coil heat
    room["SHR_iu [-]"]            # 0.68 (0.81 at a coil heat of 4000 W)
    room["Q_iu_latent [W]"]       # 1914
    room["E_tot [W]"]             # 1647 (909 W for a coil heat of 4000 W)

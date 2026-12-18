@@ -3810,8 +3810,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             one standard atmosphere. With it, a cooling coil whose surface --
             taken at the evaporating temperature -- is below the room air's
             dew point condenses water (the wet coil of
-            :func:`tmhp.heat_exchanger.calc_HX_perf_for_target_heat`), and
-            the request ``Q_r_iu`` is met by sensible plus latent heat. None
+            :func:`tmhp.heat_exchanger.calc_HX_perf_for_target_heat`).
+            The coil heat then includes both sensible and latent cooling. None
             (default): the dry coil, all of the coil heat sensible. Not read
             on a heating request, where the indoor coil is the condenser, nor
             on an off one (``Q_r_iu <= 0``): anything may be given there. On

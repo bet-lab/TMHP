@@ -240,14 +240,15 @@ not covered.
       - −30 to −23 °C
 
 Between −2 and 5 °C it is the frost correction that withholds it: the
-condensing limit binds the frost-free cycle, and with ``defrost=None`` both
+condensing limit binds the frost-free cycle, and with ``defrost=False`` both
 units qualify at every whole degree from −3 to 7 °C. In colder air the
 pressure-ratio ceiling and the outdoor coil leave less than the nameplate
 duty: ``"pressure_ratio"`` where the cycle sits on the pressure-ratio
 ceiling, ``"outdoor_coil"`` where the coil at its largest airflow holds it.
-Colder still, the compressor does not run with the tank at the envelope
-stop: the rows have ``failure_reason == "pr_above_max"`` and no
-``reduced_duty_withheld``. A low discharge-temperature limit withholds the
+Colder still, no cycle runs at the envelope stop. A tank just below the stop
+then has rows with ``failure_reason == "pr_above_max"`` and no
+``reduced_duty_withheld``; a tank above it, where the compressor stays off
+while the call stands, has ``reduced_duty_withheld == "pr_above_max"``. A low discharge-temperature limit withholds the
 charging too (``"discharge_temperature"``), and so does the compressor's
 speed ceiling where that is lower than the default 120 rev/s (the R290 unit
 with ``rps_max=100``: ``"compressor"`` from −13 to −5 °C).

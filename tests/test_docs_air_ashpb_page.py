@@ -400,14 +400,34 @@ def test_the_warm_withheld_degrees_are_the_frost_correction(page: str) -> None:
     assert (min(warm), max(warm)) == (lo, hi)
     frost_free_lo, frost_free_hi = (
         _whole(x)
-        for x in _read(page, "with ``defrost=None`` both units qualify at every whole degree from {} to {} °C")
+        for x in _read(page, "with ``defrost=False`` both units qualify at every whole degree from {} to {} °C")
     )
     # The frost-free range is a real range and covers every degree the frost correction withholds.
     assert frost_free_lo < frost_free_hi and set(warm) <= set(range(frost_free_lo, frost_free_hi + 1))
     for unit in units:
-        model = _boiler(**unit, defrost=None)
+        model = _boiler(**unit, defrost=False)
         for T0 in range(frost_free_lo, frost_free_hi + 1):
             assert _verdict(model, float(T0)) == ("qualifies", None), (unit["ref"], T0)
+
+
+def test_where_no_cycle_runs_the_tank_side_of_the_stop_decides_the_label(page: str) -> None:
+    """Below the stop the rows carry the failure only; above it the standing call is withheld for that failure."""
+    rows, units, _ = _verdict_table(page)
+    reason = _read(
+        page,
+        "Colder still, no cycle runs at the envelope stop. A tank just below the stop then has rows with "
+        '``failure_reason == "{w}"`` and no ``reduced_duty_withheld``; a tank above it, where the compressor stays '
+        'off while the call stands, has ``reduced_duty_withheld == "{w}"``.',
+    )
+    assert reason[0] == reason[1] == VERDICT_ROWS['no run (``"pr_above_max"``)'][1]
+    for column, unit in enumerate(units):
+        T0 = float(_degrees(rows['no run (``"pr_above_max"``)'][column])[0][-1])  # the warmest degree with no run
+        model = _boiler(**unit)
+        assert _verdict(model, T0) == ("no run", reason[0]), (unit["ref"], T0)
+        cutout = condensing_tank_cutout(model)
+        df = model.analyze_dynamic(180.0, 60.0, cutout + 0.5, np.zeros(3), np.full(3, T0))
+        assert df["Q_ref_tank [W]"].sum() == 0.0, (unit["ref"], T0)
+        assert set(df["reduced_duty_withheld"].dropna()) == {reason[1]}, (unit["ref"], T0)
 
 
 def test_a_lower_speed_ceiling_withholds_with_the_compressor(page: str) -> None:

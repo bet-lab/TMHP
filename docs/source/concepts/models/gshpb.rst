@@ -177,7 +177,7 @@ Two relations hold in every running result (``analyze_steady`` and each
   from the request. ``dT_ref_tank [K]`` is the approach the cycle ran at and
   ``tank_hx_residual [W]`` the remaining imbalance (zero unless the closure
   could not be bracketed, as on the pressure-ratio floor). On the speed floor
-  the running machine no longer depends on the request.
+  the running machine does not depend on the request.
 
 The evaporator approach is searched between 1 and 20 K and, when the heat
 exchanger already carries the duty at 1 K (a compressor at low speed against
@@ -441,11 +441,9 @@ step: the borehole's response to the step's own load, the borehole
 resistance and the loop temperature difference are closed together with
 the cycle (to 10\ :sup:`-4` K), so in every running row
 ``T_ref_evap_sat < T_bhe_f_out_running`` (and, with the steady borehole,
-``T_bhe_f_out_running <= T_bhe_f_out``). (Earlier releases
-fed the evaporator the previous step's outlet, which could put the
-evaporating temperature above the row's own fluid.) A ground coupler
+``T_bhe_f_out_running <= T_bhe_f_out``). A ground coupler
 without ``preview_wall_temperature_rise`` cannot evaluate an uncommitted
-load; with such a backend the cycle still reads the previous step's outlet.
+load; with such a backend the cycle reads the previous step's outlet.
 
 The constructor's ``dt_s`` (default 3600 s) is not the simulation step:
 no result depends on it. The g-function is tabulated from a lag time of
@@ -596,11 +594,10 @@ refrigerant:
   node model over the run. ``T_ref_cond_sat_l [°C]`` is that mean;
   ``T_ref_cond_sat_l_peak [°C]`` is the highest condensing temperature of
   the step (the level the run ends on when it warms its water), which is
-  the one no heated water exceeds. Before, a step took the level it ended
-  on whenever the tank warmed by more than the coil's approach in it, so a
-  long step paid for a hotter condenser than its run had: a coil over the
-  whole tank, 55 to 65 °C without a draw, 0.348 kWh at 60 s steps against
-  0.364 kWh at 600 s (+4.7 %; now 0.348 and 0.347, the lumped tank's).
+  the one no heated water exceeds. A long step therefore pays for the
+  condenser its run had: a coil over the whole tank, 55 to 65 °C without a
+  draw, takes 0.403 kWh at 60 s steps and 0.402 kWh at 600 s, as the lumped
+  tank does.
 - The condensing temperature a step ends on is not taken above the
   condensing limit. A step whose heat would need more is held instead: the
   heat goes to the coil's nodes below the envelope stop and none is heated
@@ -629,18 +626,16 @@ refrigerant:
   water cools. The row is a normal
   one (``failure_reason == "none"``, ``hp_stop_reason ==
   "condensing_limit"``), and the condensing temperature never needs to go
-  above the limit. Before, each such step was an off row with
-  ``condensing_temp_above_max`` and two or three cycle solves, and the
-  results depended on the step (a top coil, R290, 6 h: 353 of 360 steps at
-  60 s, 30 of 36 at 600 s); the heat delivered now agrees from 60 s to 600 s
-  steps (0.2738 kWh in that run), and so does the electricity (0.0899 and
-  0.0897 kWh; 0.0924 and 0.0953 before).
+  above the limit. With a top coil, R290, over 6 h the heat delivered agrees
+  from 60 s to 600 s steps (0.240 kWh), and so does the electricity (0.0888
+  and 0.0887 kWh).
 
 Results of a multi-node tank agree between 60 s and 600 s steps within
 about 2 % of heat and 5 % of electricity, the lumped tank's own margin
-(a top coil under a 6 L/min draw that empties the tank in an hour, R290:
-5.93 and 6.05 kWh of heat, 1.90 and 1.95 kWh of electricity; 1.91 and
-2.12 kWh of electricity before). What remains is the node model's time
+(``tank_model="stratified"`` with a top coil, R290, mixed water drawn at
+6 L/min for an hour: the tank gives 206 and 210 L of it and is refilled
+with as much as it gives; 5.85 and 5.98 kWh of heat, 2.06 and 2.13 kWh of
+electricity). What remains is the node model's time
 resolution: the cold front of a draw smears faster in long steps
 (``docs/tank_backends/tank_backends.md``). The trial steps that read the
 coil's level draw what the step itself does (the mixing valve takes more

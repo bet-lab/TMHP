@@ -171,7 +171,7 @@ maps are read with every figure below:
   of one 46 cm³/rev R290 scroll. Every unit runs on them, whatever its
   refrigerant and its compressor: the rotary and swing compressors of the set
   as much as its scrolls. A particular machine is followed by calibrating the
-  maps (:func:`tmhp.calibrate_compressor`, #189), which no figure on this page
+  maps (:func:`tmhp.calibrate_compressor`), which no figure on this page
   does; :ref:`validation-calibrated-parity` does it for the air-to-water units.
 - **Outside their data they are followed as they are.** The data cover 30 to
   110 rev/s and a hull in pressure ratio and evaporating temperature; outside
@@ -179,10 +179,6 @@ maps are read with every figure below:
 - **The electrical input is taken at the inverter input.** The maps are
   fitted on the power of compressor and inverter together; there is no
   separate drive model.
-
-The previous release (the semi-empirical models of 2026-11-15, committed
-results of before #217) gave the air-to-air set 8.5 % MAPE and −5.1 % bias,
-and the air-to-water set 8.3 % and −5.0 % (136 of 153 points evaluated).
 
 **8 air-to-water points are not evaluated, all of them because the model
 delivers more than 1 % less than the published duty** (``capacity_short``);
@@ -344,8 +340,8 @@ Every unit runs on the same maps:
 No validation machine has a scroll without injection, the compressor the
 maps describe: the four scrolls of the set have vapour or flash injection,
 which the single-stage cycle does not represent, and the six others are
-rotaries. The held Fujitsu units publish a rotary compressor; their bias went
-from +33.6 % in the previous release to +16.7 % (all 244). The Daikin units
+rotaries. The held Fujitsu units publish a rotary compressor; their bias is
++16.7 % (all 244). The Daikin units
 publish a swing compressor.
 
 The biases are stated here, not corrected. **Air-to-air cooling runs low at
@@ -378,13 +374,9 @@ harness gives no outdoor humidity, so every row is run at the default relative
 humidity of 0.84. At +25 °C that air holds three times the water it holds at
 +7 °C, and the latent heat it gives up on the coil raises the evaporating
 temperature and the COP; the catalogues do not state the humidity of these
-rows. The wet coil and the frost correction at the evaporating temperature
-moved the headline: with the dry outdoor coil the air-to-water bias was
-−5.8 % and the Daikin heating bias −11.4 %, and with the wet coil but the
-coil temperature of the correlation (before #280) +0.0 % and −7.6 %.
-The adjustment is
+rows. The adjustment is
 evaluated at the evaporating temperature of each operating point
-(:ref:`the coil temperature <ashp-frost-coil>`, #280), which follows the
+(:ref:`the coil temperature <ashp-frost-coil>`), which follows the
 load on the coil; these catalogues are rated at or near full load, so what
 the load changes shows in the part-load trajectory of :doc:`part-load` and
 :doc:`defaults`.
@@ -395,9 +387,8 @@ being published rather than after.
 .. admonition:: The offset is three things, not one
     :class: important
 
-    An earlier version of this page attributed the whole gap to hardware
-    efficiency. That was one of three causes presented as the explanation, and
-    this is the correction. Comparing each machine at its own **nominal**
+    Hardware efficiency is one of three causes of the gap. Comparing each
+    machine at its own **nominal**
     rating point -- no forced maximum output, the cleanest comparison
     available -- separates them. The cooling rating rows are not free of
     latent load (sensible heat ratio 0.66 for the Fujitsu units, 0.69 to 1.00
@@ -441,11 +432,11 @@ being published rather than after.
 
     Backing the conductance out of each machine's own rating point — "if the
     whole residual were conductance, how much would it be?" — places each one
-    against the population the default came from. The population and the
-    ``Q/x`` rules below are those of the outdoor-coil default before November
-    2026 (``Q/5`` from component-coil catalogues, :doc:`defaults`, *The
-    previous rule*); the shipped default is now an approach temperature, and
-    this back-out is regenerated with it.
+    against a population of coils. The population is 1,414 component coils
+    rated under EN 328 and ENV 327, and the implied conductance is written as
+    a ``Q/x`` rule per watt of nameplate; the default itself is a leaving-end
+    approach temperature (:doc:`defaults`). The back-out is regenerated with
+    the model.
 
     .. list-table::
         :header-rows: 1
@@ -485,32 +476,22 @@ being published rather than after.
           - **outside** (low end)
 
     The band is **Q/3.3 to Q/7.1** at p10–p90 of 1,414 component coils, on the
-    nameplate-capacity basis, and the previous default ``Q/5.0`` sits inside it.
-    Four of the five Daikin units now lie beyond its high end: no conductance
+    nameplate-capacity basis.
+    Four of the five Daikin units lie beyond its high end: no conductance
     in Q/2–Q/16 closes the cooling gap of the three smallest, and the FTXM42A
     needs Q/2.7. Only the FTXM50A is inside (Q/4.5). Of the Fujitsu pair, the
     ASUH09LPAS is inside (Q/6.6) and the ASUH12LPAS behaves like a machine with
-    less coil per kilowatt than 90 % of it (Q/7.6 against Q/7.08). With the
-    semi-empirical models of the previous release all five Daikin units lay
-    inside the band (Q/3.6 to Q/5.3) and both Fujitsu units beyond its low end
-    (Q/7.6 and Q/8.4): the present maps run these machines lower at their
-    rating points, and the back-out reads that as more coil. A median default
-    under-predicts the most efficient machines and over-predicts the Fujitsu
-    pair, which is the residual pattern above. (Until the catalogue default
-    inputs of November 2026 no conductance in Q/2–Q/16 closed the cooling gap
-    of the three smallest Daikin units either: with the constants of then -- a
-    larger displacement, run below the speed range the efficiency fits of then
-    covered, and a larger outdoor airflow -- the gap was 5 to 6 points wider
-    than in the release that followed.)
+    less coil per kilowatt than 90 % of it (Q/7.6 against Q/7.08). A median
+    default under-predicts the most efficient machines and over-predicts the
+    Fujitsu pair, which is the residual pattern above.
 
     .. note::
 
         The band must be quoted on the same basis as the rule. Component
         catalogues report conductance per unit of *coil* duty; the rule is
         written against the *nameplate*, and the two differ by ``1 + 1/EER``
-        = 1.307. An earlier version of this page carried the median across but
-        not the band, which made the default look better placed in its own
-        population than it is.
+        = 1.307. Carrying the median across without the band makes a default
+        look better placed in its population than it is.
 
 .. figure:: ../_static/validation_residuals.svg
     :alt: Three panels: the conductance back-out per machine, those machines
@@ -522,18 +503,16 @@ being published rather than after.
     Reproduce with ``uv run python -m validation.analysis.residual_decomposition``
     and ``uv run python -m scripts.validation.residual_figure``.
 
-.. admonition:: Why the default was not moved
+.. admonition:: Why the default is not moved
     :class: note
 
-    Moving the conductance away from ``Q/5`` would have improved the numbers on
-    this page for the machines at one end of the band at the cost of the other.
-    It was not done. The value was derived from
-    the catalogue population before any parity result existed, and changing it
-    afterwards to improve a parity plot is calibration wearing validation's
-    clothes — the exact thing this harness is built to prevent. The spread is
-    reported instead. The approach-temperature defaults that replaced ``Q/5``
-    in November 2026 were fixed the same way, from an archive of machine data
-    and a hold-out rule, before the parity results were read.
+    Moving the default conductance would improve the numbers on this page for
+    the machines at one end of the band at the cost of the other. The
+    approach-temperature defaults are fixed from an archive of machine data
+    and a hold-out rule before the parity results are read (:doc:`defaults`),
+    and changing them afterwards to improve a parity plot is calibration
+    wearing validation's clothes — the exact thing this harness is built to
+    prevent. The spread is reported instead.
 
 Three smaller patterns, also named rather than left for a reader to find:
 
@@ -608,166 +587,10 @@ injection stratum above, stated rather than corrected for.
 
 .. note::
 
-    An earlier published figure for the Samsung unit — MAE 0.35, MAPE 10.1 % —
-    came from a parameter set written for that machine, including its own
-    displacement, conductances and efficiency coefficients. It is not
-    comparable to the number here, which is the shipped defaults applied
-    without adjustment. Removing that divergence between the published
-    validation script and the library default is part of what this work did.
-    The deleted ``samsung_ehs_parity.py`` is not a reproduction route; the
-    table is kept only as the historical record.
-
-    .. list-table:: Historical Samsung comparison — superseded parameter set
-        :header-rows: 1
-        :widths: 8 14 12 18 16 16 8 8
-
-        * - ID
-          - LWT [°C]
-          - T0 [°C]
-          - Q_ref,cond [kW]
-          - COP target
-          - COP predicted
-          - AE
-          - APE
-        * - 1
-          - 40
-          - −10
-          - 13.45
-          - 2.30
-          - 2.37
-          - 0.07
-          - 3.0 %
-        * - 2
-          - 40
-          - 2
-          - 12.42
-          - 3.04
-          - 3.83
-          - 0.79
-          - 25.8 %
-        * - 3
-          - 40
-          - 12
-          - 14.65
-          - 5.07
-          - 4.67
-          - 0.40
-          - 7.9 %
-        * - 4
-          - 40
-          - 20
-          - 15.69
-          - 6.48
-          - 5.65
-          - 0.83
-          - 12.8 %
-        * - 5
-          - 40
-          - 30
-          - 16.98
-          - 7.68
-          - 7.43
-          - 0.25
-          - 3.2 %
-        * - 6
-          - 50
-          - −10
-          - 13.89
-          - 2.00
-          - 1.84
-          - 0.16
-          - 7.8 %
-        * - 7
-          - 50
-          - 2
-          - 13.27
-          - 2.56
-          - 3.04
-          - 0.48
-          - 18.9 %
-        * - 8
-          - 50
-          - 12
-          - 14.76
-          - 3.86
-          - 3.71
-          - 0.15
-          - 3.9 %
-        * - 9
-          - 50
-          - 20
-          - 15.97
-          - 4.78
-          - 4.34
-          - 0.44
-          - 9.2 %
-        * - 10
-          - 50
-          - 30
-          - 17.48
-          - 5.95
-          - 5.37
-          - 0.58
-          - 9.8 %
-        * - 11
-          - 65
-          - −10
-          - 13.97
-          - 1.73
-          - 1.42
-          - 0.31
-          - 17.7 %
-        * - 12
-          - 65
-          - 2
-          - 13.71
-          - 2.04
-          - 2.37
-          - 0.33
-          - 16.1 %
-        * - 13
-          - 65
-          - 12
-          - 16.38
-          - 2.84
-          - 2.73
-          - 0.11
-          - 3.7 %
-        * - 14
-          - 65
-          - 20
-          - 17.48
-          - 3.34
-          - 3.17
-          - 0.17
-          - 5.1 %
-        * - 15
-          - 65
-          - 30
-          - 18.84
-          - 4.04
-          - 3.79
-          - 0.25
-          - 6.1 %
-        * -
-          -
-          -
-          -
-          -
-          - **Mean**
-          - **0.35**
-          - **10.1 %**
-
-    LWT is leaving-water temperature and T0 the outdoor (dead-state)
-    temperature; AE and APE are the absolute and absolute percentage error.
-    That comparison set the tank temperature 2.5 K below LWT up to 60 °C and
-    5 K below it above 60 °C; the harness now hands the model the EN 14511
-    entering and leaving water instead (:doc:`adding-a-catalogue`).
-
-    Physics-based space-conditioning ASHP/GSHP outputs through commit
-    ``c5d673e`` used coil-duty COP (``Q_ref_iu / E_tot``); results on this page
-    use final indoor-air delivery with fan heat counted once
-    (:ref:`ASHP fan control <ashp-fan-control>`).
+    The air-to-air COP on this page is the heat delivered to the indoor air,
+    with fan heat counted once (:ref:`ASHP fan control <ashp-fan-control>`),
+    over the system input; it is not the coil duty over the input
+    (``Q_ref_iu / E_tot``).
 
 
 Capacity
@@ -931,8 +754,8 @@ wet coil), the compressor level and the airflow all enter. The size trend at
 least is the rule's: a conductance solved from each row's published ratio is
 nearly constant within a unit (1.8–3.3 % scatter over its rows) and runs from
 382 W/K (2.0 kW) to 337 W/K (5.0 kW), where the rule gives 320 to 800 W/K;
-with it the spread of the unit biases goes from 26.1 to 15.3 points (#220,
-#237). As a sensitivity,
+with it the spread of the unit biases goes from 26.1 to 15.3 points. As a
+sensitivity,
 not a calibration: with the indoor coil's rated conductance halved the
 wet-coil bias is −9.4 % and the ratio 0.71 (0.08 low); doubled, −1.0 % and
 0.86 (0.07 high). A smaller coil runs colder, which lowers the ratio and the
@@ -994,8 +817,8 @@ sublimation.
 The wet indoor coil is an option of the model, not the basis of this page:
 every other figure here, and the parity results (the per-unit files and
 ``summary.csv`` under ``validation/results/``), are the dry indoor coil's.
-(The outdoor coil in heating is wet by default since #279, and the parity
-results carry it.) The
+(The outdoor coil in heating is wet by default, and the parity results carry
+it.) The
 wet-coil study keeps its own results in
 ``validation/results/wet_coil_shr_once/``.
 
@@ -1175,9 +998,9 @@ Calibrated parity
 
 Everything above runs the default maps unchanged. A particular machine is
 followed by calibrating the maps to its catalogue
-(:ref:`ashpb-compressor-calibration`, #189). ``validation/calibration/run.py``
-fits :func:`tmhp.calibrate_compressor`, with its defaults and the provisional
-adoption rule of #272, to each adopted air-to-water catalogue on the model the
+(:ref:`ashpb-compressor-calibration`). ``validation/calibration/run.py``
+fits :func:`tmhp.calibrate_compressor`, with its defaults and its default
+adoption rule, to each adopted air-to-water catalogue on the model the
 parity harness builds, and writes the records, a summary and the fixed figures
 of :mod:`tmhp.compressor_plots` to ``validation/results/calibration/``. The
 tables print no discharge temperature and no speed, so only ``k_ov`` and the
@@ -1276,15 +1099,10 @@ is among them: a level ``k_ov`` of 1.36 fits its rows to 5.2 % MAPE, but in
 one of the five folds the factor fitted without its A−15/W60 row (1.45)
 leaves that row short of its published duty, and the fixed residual of the
 failed row puts the cross-validated ln-RMSE above the default maps' (0.138
-against 0.126). With the wet coil and the frost correction at the coil
-temperature of the correlation (before #280) four units adopted ``k_ov`` and
-WH-MXC16J9E8 a shift of the peak speed as well; with the dry outdoor coil
-before #279 eight units adopted ``k_ov`` and two kept the default maps. Each
-step moved the defaults' bias towards zero on most units, which leaves less
-for a level factor to gain. Shift stages are mostly refused because ``delta_N`` runs to
+against 0.126). Shift stages are mostly refused because ``delta_N`` runs to
 its bound or gains little: a heating table of 15 rows at a few duties locates the level of
 ``eta_ov`` well and its shape hardly. The air-to-air catalogues are not
-calibrated here (their adapter is #193). The rows a unit's default model does
+calibrated here: the harness has no calibration adapter for them. The rows a unit's default model does
 not solve (a published duty above its ceiling) are left out, as in the parity
 tables.
 

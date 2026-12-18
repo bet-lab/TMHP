@@ -1,11 +1,10 @@
 Coupled ground-loop flow
 ========================
 
-GSHP and GSHPB offer an opt-in ground-loop model. The default remains constant
+GSHP and GSHPB offer an opt-in ground-loop model. The default is constant
 flow, prescribed pump power, fixed UA and fixed effective borehole resistance.
-Multi-borehole normalization is corrected in **all** modes: the signed
-field-total extraction is divided by total active length, ``N_1 * N_2 * H_b``.
-This intentionally changes legacy multi-borehole temperatures.
+In **all** modes the signed field-total extraction of a multi-borehole field is
+divided by the total active length, ``N_1 * N_2 * H_b``.
 
 Example
 -------
@@ -53,8 +52,8 @@ The independent air-side ``UA_iu_rated`` reproduces the
 2.79 K leaving-end approach of water-to-air indoor coils at the rated indoor
 airflow, 1082 W/K at 8 kW. The physical UAs remain attached to the same
 hardware in cooling and heating.
-The deprecated ``UA_cond``/``UA_evap`` inputs retain their historical cycle-role
-mapping only when explicitly supplied; physical inputs take precedence.
+The deprecated ``UA_cond``/``UA_evap`` inputs keep their cycle-role mapping
+only when explicitly supplied; physical inputs take precedence.
 
 A proportional coefficient is a reduced-order engineering sizing assumption,
 not an empirical correlation from Longo (2009). Approximately 3 L/min/kW water
@@ -112,8 +111,8 @@ In dynamic simulations, each candidate uses the ground response averaged over
 the current step, including the candidate's own load, without committing a
 load pulse. Only the selected operating point updates
 history. An external GSHPB ground coupler must provide the optional
-``preview_wall_temperature_rise(n, time_arr, q_unit)`` method to use the new
-coupled flow mode; legacy couplers still work with the default model.
+``preview_wall_temperature_rise(n, time_arr, q_unit)`` method to use the
+coupled flow mode; a coupler without it works with the default model.
 
 Module boundaries and assumptions
 ---------------------------------
@@ -143,7 +142,7 @@ Module boundaries and assumptions
   ``dp_common`` is a deprecated reference-loss alias, with a migration warning;
   it is never an absolute operating-point constant. Low-level pump calls with
   nonzero auxiliary loss require ``volume_flow_ref`` [m³/s]. Constant pump efficiency
-  is assumed; pump electrical input heats the water as in the legacy model.
+  is assumed; pump electrical input heats the water, as in the default model.
   ``pipe_inner_diameter`` defaults to 2*r_in and must match it if supplied.
 * ``heat_exchanger`` uses a constant-temperature refrigerant-side approximation:
   effectiveness = 1 - exp(-UA/(m cp)). UA is the inverse sum of water-side,
@@ -154,11 +153,18 @@ Module boundaries and assumptions
   provides the ground-specific closure, root and flow search. System classes
   retain the cycle, load-side control and tank orchestration.
 
-The thermophysical water properties remain the library's constant values.
-Detailed HX geometry, header networks, compressor-model refactoring and field
-measurement validation are outside this change. Existing public functions in
-``enex_functions``, ``hx_fan``, ``g_function`` and ``heat_transfer`` remain imports
-of the corresponding implementations.
+The loop liquid is the model's ``source_fluid``: its properties enter the
+source-side heat balance and the computed borehole resistance, while the pump
+pressure loss and the loop-temperature closure of the coupled mode use the
+properties of water. ``variable_Rb`` uses both: it converts the loop flow to a
+mass flow with the density of water and uses the heat capacity of water, and
+it computes the convection inside the pipe with the density, viscosity and
+thermal conductivity of the loop liquid. A liquid other than water given with
+``variable_Rb`` issues a ``UserWarning``. The model has no detailed
+heat-exchanger geometry or header network, and it is not validated against
+field measurements. The public functions in ``enex_functions``,
+``hx_fan``, ``g_function`` and ``heat_transfer`` are imports of the
+corresponding implementations.
 
 Feasibility and reporting
 -------------------------
@@ -173,12 +179,27 @@ flow if in range, and a bounded scalar refinement. This numerical search is
 checked against explicit flow sweeps; it is not a proof of a global minimum
 for arbitrary disconnected feasible domains.
 
-Inspect ``converged``, ``hx_feasible`` and ``failure_reason``. In the new mode,
-all-infeasible cases return zero delivered heat and operating power, NaN COP
-and NaN selected flow. Diagnostics retain attempted HX available/required
-heat and capacity ratio. Compressor load limits are distinguished from
-``ground_hx_capacity_insufficient``. This stricter behavior is opt-in; old
-legacy diagnostic behavior is unchanged.
+Inspect ``converged``, ``hx_feasible`` and ``failure_reason``. The modes treat a
+ground exchanger too small for the request differently.
+
+* In the coupled mode, and with a prescribed ``ground_flow_lpm``, neither model
+  reduces the duty. The row is off with ``ground_hx_capacity_insufficient``,
+  distinct from the compressor's limits: zero delivered heat and operating
+  power and NaN COP. The row keeps what the attempt found: ``hx_feasible`` is
+  false, the selected flow ratio (``ground_flow_ratio``) is NaN, and the heat
+  the exchanger offered and the heat the cycle required are kept in
+  ``Q_HX_available [W]``, ``Q_ref_required [W]``, ``hx_capacity_margin [W]``
+  and ``hx_capacity_ratio``.
+* In the default mode both models search for a smaller duty the exchanger
+  carries. Where the search finds one, the row runs at it, with
+  ``failure_reason`` ``"none"``, ``capacity_clamped="max"`` and that duty in
+  ``Q_max [W]``; the duty need not be the largest one that runs. GSHPB names
+  the limit as ``capacity_binding="source_heat_exchanger"``; GSHP reports
+  ``capacity_binding="cycle"``. Where the search finds none, the row is off
+  with zero delivered heat and operating power and NaN COP: GSHP reports
+  ``ground_hx_capacity_insufficient`` and GSHPB ``hx_not_converged``. Both
+  then report ``hx_feasible`` true, the flow ratio zero, those heats zero and
+  the capacity ratio NaN.
 
 Results include ``ground_flow_ratio``, ``dV_bhe_f [m3/s]``,
 ``m_dot_borehole [kg/s]``, ``R_b_eff [mK/W]``, ``UA_ground [W/K]``,
@@ -194,12 +215,12 @@ For resistance units and flow conventions, see the
 Reference flow is independent of limits
 ---------------------------------------
 
-The new API separates ``ground_flow_ref_lpm`` (fixed normalization),
+Four flow inputs have separate roles: ``ground_flow_ref_lpm`` (fixed normalization),
 ``ground_flow_constant_lpm`` (constant command) and ``ground_flow_min_lpm`` /
 ``ground_flow_max_lpm`` (search limits). Increasing the maximum never changes
 the water denominator, reference UA or reference/setpoint Rb* anchors. UA and
 fan power may exceed reference values. See :doc:`../developer/reference-operating-limits`
-for full migration, fan limits and compatibility defaults.
+for the ground-loop and fan inputs, their limits and their defaults.
 
 
 Auxiliary pressure drop and operating limits

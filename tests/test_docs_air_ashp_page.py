@@ -300,8 +300,8 @@ def test_a_refused_request_runs_at_the_duty_a_search_finds_or_is_off(page: str) 
     reach the largest duty that runs, and where it finds none the request is off although a smaller duty runs.
 
     The compressor of the case is least efficient at mid speed (``_mid_speed_dip``), with the outdoor fan held at
-    its largest airflow, at -25 degC outdoor and a 24 degC room: 1.92 kW runs as asked, 2.6 kW runs as asked, and
-    the duties between are refused.
+    its largest airflow, at -25 degC outdoor and a 24 degC room: 1.92 kW and 2.6 kW run as asked, and requests from
+    about 1.923 kW to at least 2.5 kW are refused.
     """
     text = _flat(page)
     assert (
@@ -339,7 +339,7 @@ def test_a_refused_request_runs_at_the_duty_a_search_finds_or_is_off(page: str) 
     assert any(not row["hp_is_on"] and row["failure_reason"] != "none" for row in off)
 
 
-def test_a_request_refused_from_below_is_not_reduced(page: str) -> None:
+def test_a_request_refused_from_below_is_not_reduced(page: str, monkeypatch: pytest.MonkeyPatch) -> None:
     """The exception to the reduction: with a room humidity, a cooling request the fans' smallest airflows refuse
     from below is off with ``hx_not_converged``, no smaller duty searched, while a larger one runs. The default 4 kW
     unit at 0 degC outdoor and a 27 degC room at 2 % humidity, the case the page quotes for the coil equation."""
@@ -347,7 +347,17 @@ def test_a_request_refused_from_below_is_not_reduced(page: str) -> None:
     assert "is the exception: no smaller duty is searched for it, and it is off with ``hx_not_converged``." in text
     assert '``RH_room=0.02``, off for the coil (0 W, ``"hx_not_converged"``' in text
     unit = _unit()
+    # The search below a refused request (``_largest_deliverable_duty``), with the duty it starts under.
+    searched: list[float] = []
+    search = AirSourceHeatPump._largest_deliverable_duty
+
+    def spy(self, sign, q_top, *args, **kwargs):
+        searched.append(abs(float(q_top)))
+        return search(self, sign, q_top, *args, **kwargs)
+
+    monkeypatch.setattr(AirSourceHeatPump, "_largest_deliverable_duty", spy)
     refused = unit.analyze_steady(1150.0, 0.0, 27.0, return_dict=True, RH_room=0.02)
+    assert 1150.0 not in searched  # no smaller duty is searched for it
     assert refused["failure_reason"] == "hx_not_converged" and refused["capacity_clamped"] is None
     assert refused["Q_ref_iu [W]"] == 0.0 and refused["Q_unmet [W]"] == pytest.approx(1150.0, rel=1e-12)
     larger = unit.analyze_steady(1160.0, 0.0, 27.0, return_dict=True, RH_room=0.02)

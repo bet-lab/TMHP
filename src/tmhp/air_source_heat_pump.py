@@ -595,10 +595,12 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
         Every argument has a default, so ``AirSourceHeatPump()`` is a 4 kW R32 machine rated in cooling. An argument
         left as None is derived as its entry says; the catalogue-based defaults (displacement, airflows and
-        conductances) are recorded in ``default_input_estimates``. A request that an operating limit refuses is reduced
-        by a duty search: a ladder of smaller trial duties, then a bisection towards the request. The request is
-        delivered short at the running duty the search finds, which need not be the largest that runs; when the search
-        finds none, the unit is off.
+        conductances) are recorded in ``default_input_estimates``. A request that an operating limit refuses is
+        delivered short at a smaller duty that runs (``capacity_clamped == "max"``), or leaves the unit off when the
+        model finds none (``failure_reason`` names why); a request below what the compressor delivers at ``rps_min`` is
+        off, as that entry says. The smaller duty is found by a search, which need not reach the largest duty that runs,
+        so a smaller request can run where a larger one is delivered short or off; ``capacity_binding`` names what the
+        model found to bind it.
 
         Compressor
         ----------
@@ -646,9 +648,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             off too.
         rps_max [rev/s]
             Highest compressor speed. None: ``max(120, 1.5 rps_rated)``, set once ``rps_rated`` is known; the rated
-            speed itself is then searched up to 150. A given value also bounds the search for the rated speed. A
-            request that needs more is delivered at the largest duty the unit gives at this speed
-            (``capacity_clamped == "max"``, ``capacity_binding == "compressor"``).
+            speed itself is then searched up to 150. A given value also bounds the search for the rated speed. A request
+            that needs more is delivered short (``capacity_clamped == "max"``), as the introduction says.
         rps_rated [rev/s]
             Compressor speed of the reference state, at which the machine delivers ``hp_capacity`` at the rating
             condition. None: solved there between ``rps_min`` and ``rps_max``; a capacity that no speed in that range
@@ -682,26 +683,24 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             and below ``PR_cycle_max``.
         PR_cycle_max
             Highest compressor pressure ratio; the default is the limit of a single-stage scroll. A cycle above it has
-            no operating point: a request that needs more is delivered short at the duty the duty search finds
-            (``capacity_clamped == "max"``, ``capacity_binding == "pressure_ratio"``), and one for which it finds none
-            leaves the unit off (``failure_reason == "pr_above_max"``).
+            no operating point; a request that needs one is delivered short or leaves the unit off, as the introduction
+            says (``failure_reason == "pr_above_max"`` when this limit leaves it off).
         T_cond_max [°C]
             Highest condensing temperature of the compressor envelope (a dew point for a blend). ``"auto"``: the
             refrigerant's value (R290 75, R32, R410A and R407C 65, R134a 80, R1234yf 75, R1234ze(E) 90, R600a 100, R717
             70), never above the dew point at 0.9 of the critical pressure, which alone is the value for a refrigerant
             not listed. None: no limit. A given value is used as given and must lie below the critical temperature. When
             the reference state is solved, a rating point that condenses above it is refused (see ``rps_rated``). An
-            operating point that condenses above it is rejected: a request that needs one is delivered short at the duty
-            the duty search finds (``capacity_binding == "condensing_temperature"``), and one for which it finds none
-            leaves the unit off (``failure_reason == "condensing_temp_above_max"``).
+            operating point that condenses above it is rejected; a request that needs one is delivered short or leaves
+            the unit off, as the introduction says (``failure_reason == "condensing_temp_above_max"`` when this limit
+            leaves it off).
         T_dis_max [°C]
             Highest compressor discharge temperature. ``"auto"``: the refrigerant's protection value, 150 for R32 and
             135 for every other refrigerant. None: no limit and no control. A number must lie within [0, 300]. Above it
             the discharge-temperature control lowers the suction superheat towards 0 and then the suction quality
-            towards ``x_suction_min``; an operating point the control cannot bring inside it is rejected. A request that
-            needs one is delivered short at the duty the duty search finds (``capacity_binding ==
-            "discharge_temperature"``), and one for which it finds none, such as a small request at a large lift, leaves
-            the unit off (``failure_reason == "discharge_temp_above_max"``).
+            towards ``x_suction_min``; an operating point the control cannot bring inside it is rejected, and a request
+            that needs one is delivered short or leaves the unit off, as the introduction says (``failure_reason ==
+            "discharge_temp_above_max"`` when this limit leaves it off).
         x_suction_min
             Lowest suction vapour quality the discharge-temperature control may reach once the superheat is 0 (wet
             compression). ``"auto"``: the refrigerant's value, 0.9 for every refrigerant. 1 limits the control to

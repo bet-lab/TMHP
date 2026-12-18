@@ -621,10 +621,10 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         Every argument has a default, so ``AirSourceHeatPumpBoiler()`` is a 15 kW R290 machine. An argument left as None
         is derived as its entry says; the values estimated from equipment catalogues are recorded in
         ``default_input_estimates``. A request that an operating limit refuses is delivered short at a smaller duty that
-        runs. Where ``T_cond_max`` refuses it and the smallest trial duty runs, that duty is the one that condenses at
-        the limit, solved directly; otherwise a duty search finds it: a ladder of smaller trial duties, then a bisection
-        towards the request. The duty a search finds need not be the largest that runs. When no duty that runs is found,
-        the unit is off.
+        runs (``capacity_clamped == "max"``), or leaves the unit off when the model finds none (``failure_reason`` names
+        why); a request below what the compressor delivers at ``rps_min`` is off, as that entry says. The smaller duty
+        is found by a search, which need not reach the largest duty that runs, so a smaller request can run where a
+        larger one is delivered short or off; ``capacity_binding`` names what the model found to bind it.
 
         Compressor
         ----------
@@ -699,27 +699,24 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             it: the condensing pressure becomes ``PR_cycle_min`` times the evaporating pressure. Must be at least 1
             and below ``PR_cycle_max``.
         PR_cycle_max
-            Highest compressor pressure ratio; the default is the limit of a single-stage scroll. A cycle above it
-            has no operating point. A request that needs more is delivered short, at the duty the duty search finds
-            (``capacity_clamped == "max"``); when it finds none, the unit is off
-            (``failure_reason == "pr_above_max"``).
+            Highest compressor pressure ratio; the default is the limit of a single-stage scroll. A cycle above it has
+            no operating point; a request that needs one is delivered short or leaves the unit off, as the introduction
+            says (``failure_reason == "pr_above_max"`` when this limit leaves it off).
         T_cond_max [°C]
             Highest condensing temperature of the compressor envelope (a dew point for a blend). ``"auto"``: the
             refrigerant's value (R290 75, R32, R410A and R407C 65, R134a 80, R1234yf 75, R1234ze(E) 90, R600a 100, R717
             70), never above the dew point at 0.9 of the critical pressure, which alone is the value for a refrigerant
             not listed. None: no limit. A given value is used as given and must lie below the critical temperature. When
             the reference state is solved, a rating point that condenses above it is refused (see ``rps_rated``). A duty
-            that condenses above it is reduced to the duty that condenses at it, or by the duty search, as the
-            introduction says; when neither finds a duty that runs, the unit is off (``failure_reason ==
-            "condensing_temp_above_max"``). The tank set points are capped below it as ``condensing_limit_control``
-            says.
+            that condenses above it is refused: the request is delivered short or leaves the unit off, as the
+            introduction says (``failure_reason == "condensing_temp_above_max"`` when this limit leaves it off). The
+            tank set points are capped below it as ``condensing_limit_control`` says.
         T_dis_max [°C]
-            Highest compressor discharge temperature. ``"auto"``: the refrigerant's protection value, 150 for R32
-            and 135 for every other refrigerant. None: no limit. Above it the discharge-temperature control lowers
-            the suction superheat towards 0 and then the suction quality towards ``x_suction_min``. A state that
-            the control cannot bring inside the limit is cured by the duty search
-            (``capacity_clamped == "max"``); when it finds none, the unit is off
-            (``failure_reason == "discharge_temp_above_max"``).
+            Highest compressor discharge temperature. ``"auto"``: the refrigerant's protection value, 150 for R32 and
+            135 for every other refrigerant. None: no limit. Above it the discharge-temperature control lowers the
+            suction superheat towards 0 and then the suction quality towards ``x_suction_min``. A state that the control
+            cannot bring inside the limit is refused: the request is delivered short or leaves the unit off, as the
+            introduction says (``failure_reason == "discharge_temp_above_max"`` when this limit leaves it off).
         x_suction_min
             Lowest suction vapour quality the discharge-temperature control may reach once the superheat is 0 (wet
             compression). ``"auto"``: the refrigerant's value, 0.9 for every refrigerant. 1 limits the control to
@@ -923,10 +920,11 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             it again. 0: no minimum. With ``"reduce_duty"``, where reduced-duty charging is not withheld, it also sets
             what the compressor does once a call brings the tank to the condensing cut-out, by the heat the tank loses
             there without the compressor (losses and draws, less any other heat it takes in). Where it loses as much as
-            the compressor delivers at the cut-out, or more, the compressor runs on and the tank settles below the
-            cut-out. Where it loses less, but some, a value of 0 holds the tank at the cut-out while the call lasts, and
-            a positive value stops the compressor there and starts it again once this time has passed, the call still
-            lasts and the tank has cooled below the cut-out. Where it loses none, the compressor stops.
+            the compressor delivers at the cut-out, or more, the compressor runs on, and the tank stays at the cut-out
+            or, losing more, settles below it. Where it loses less, but some, a value of 0 holds the tank at the cut-out
+            while the call lasts, and a positive value stops the compressor there and starts it again once this time has
+            passed, the call still lasts and the tank has cooled below the cut-out. Where it loses none, the compressor
+            stops.
 
         Solar and battery subsystems
         ----------------------------

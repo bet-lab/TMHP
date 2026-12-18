@@ -43,7 +43,8 @@ Inputs
 
 * ``Q_r_iu`` is negative for heating, positive for cooling and zero for
   off. ``T_a_room`` is room air temperature in °C.
-* ``T0`` sets the exergy reference in °C. The ground starts at ``Ts``
+* ``T0`` sets the reference (dead-state) temperature in °C for exergy and for
+  the reported air energy flows; it does not change ``cop_sys`` or ``E_tot``. The ground starts at ``Ts``
   (16 °C by default). Pass ``T_bhe_wall`` to prescribe the borehole
   wall temperature for this snapshot.
 * ``N_1`` and ``N_2`` count boreholes along each axis. ``H_b`` is the

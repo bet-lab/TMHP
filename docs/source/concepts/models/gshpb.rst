@@ -151,12 +151,15 @@ combination.
 the limit (``capacity_clamped == "max"``, ``capacity_binding ==
 "condensing_temperature"``), or the off state with
 ``failure_reason == "condensing_temp_above_max"`` when no duty fits. A 65 °C
-set point is inside the envelope of R290 and
-R134a; R410A, R32 and R407C reach about 60 °C. This is why the default
-refrigerant is R290 (it was R410A): the default machine charges its tank to
-the default 65 °C set point at 70 °C condensing, 5 K inside the limit, at the
-nameplate duty all the way. With ``ref="R410A"`` give
-``T_tank_w_upper_bound=60``.
+set point is inside the envelope of R290 and R134a. For the other refrigerants
+the stop temperature is ``T_cond_max`` less the approach ``hp_capacity /
+K_tank_hx`` (7.0 K for the default machine): 57.9 °C for R410A, 58.0 °C for
+R32 and 54.2 °C for R407C, whose lower bound then moves from 55 to 44.2 °C
+(it stays 10 K below the upper one). This is why the default refrigerant is
+R290: the default machine charges its tank to the default 65 °C set point
+condensing at 72.0 °C at the nameplate duty, 3.0 K inside the 75 °C limit.
+With ``ref="R410A"`` give ``T_tank_w_upper_bound=57`` or lower; 60 is cut back
+to 57.9 °C with an ``OperatingLimitWarning``.
 
 Cycle closures
 ==============
@@ -268,9 +271,12 @@ liquid or any other limit.
 3 K. In heating the coldest liquid is the one leaving the evaporator
 (``T_bhe_f_in [°C]``). The 3 K is the distance between that liquid and the
 evaporator surface: with the default source heat exchanger and flow the
-refrigerant evaporates 2.9 K below the leaving liquid at the rated duty, so
-the margin keeps the refrigerant, and the plate it boils on, at or above the
-freezing point. It is also inside the range of manufacturers' installation
+refrigerant evaporates 3.1 K below the leaving liquid at the B0/W55 rating
+(3.6 K at B0/W35). The limit is checked on the leaving liquid only: where the
+evaporator approach is larger the evaporating refrigerant can sit below the
+freezing point (at ``T_tank_w=35``, ``T_source=-5.1`` and 8 kW the liquid leaves
+at -7.9 °C, 3.0 K above the freezing point of -10.97 °C, and the refrigerant
+evaporates at -11.2 °C). The limit is also inside the range of manufacturers' installation
 rules, which ask for a freezing point 10-15 °F below the lowest *entering*
 loop temperature (2.6-5.3 K below the leaving liquid at a 3 K loop
 difference) and for antifreeze whenever the loop may enter below 40-45 °F.
@@ -300,8 +306,8 @@ steps the ``failure_reason``, and the warning at the end of the run counts both
    from tmhp import GroundSourceHeatPumpBoiler
 
    gshpb = GroundSourceHeatPumpBoiler()                        # 8 kW, 25 % ethylene glycol
-   gshpb.analyze_steady(T_tank_w=35, T_source=0, Q_ref_tank=8000)    # 8.0 kW, leaves at -3.0 °C
-   gshpb.analyze_steady(T_tank_w=35, T_source=-6, Q_ref_tank=8000)   # 5.3 kW, leaves at -7.9 °C
+   gshpb.analyze_steady(T_tank_w=35, T_source=0, Q_ref_tank=8000)    # 8.0 kW, leaves at -2.9 °C
+   gshpb.analyze_steady(T_tank_w=35, T_source=-6, Q_ref_tank=8000)   # 5.5 kW, leaves at -7.9 °C
    gshpb.analyze_steady(T_tank_w=35, T_source=-10, Q_ref_tank=8000)  # off: source_fluid_freezing
 
    water = GroundSourceHeatPumpBoiler(source_fluid="water")
@@ -363,17 +369,13 @@ give a larger ``ground_flow_ref_lpm`` or a smaller pipe.
 
 .. note::
 
-   Until November 2026 the loop liquid was water with no freezing point: a
-   cold source returned a running cycle with "water" at -3 °C (B0) or -12 °C.
-   The ground-source models now default to 25 % ethylene glycol, which runs
-   down to -8.0 °C and whose properties move the results a little (system
-   COP of the 4 kW ``GroundSourceHeatPump`` against a 0 °C borehole wall
-   3.508, 3.520 before, and 3.495 since its indoor coil takes the room-air
-   density; B0/W35 and B0/W55 of this boiler are the same with
-   the glycol as they were with water, 3.870 and 2.651 with R290), and a loop
-   declared as water stops at 3 °C. To reproduce the
-   earlier numbers exactly -- the properties of water and no limit to speak
-   of -- pass a hand-built fluid:
+   The ground-source models default to 25 % ethylene glycol, which runs down
+   to -8.0 °C, and a loop declared as water stops at 3 °C. The glycol's
+   properties enter the results: the system COP of the default 4 kW
+   ``GroundSourceHeatPump`` against a 0 °C borehole wall is 3.633, and that of
+   this boiler (R290) is 3.722 at B0/W35 and 2.574 at B0/W55
+   (``operating_range()``). To run with the properties of water and no limit
+   to speak of, pass a hand-built fluid:
 
    .. code-block:: python
 
@@ -446,9 +448,9 @@ without ``preview_wall_temperature_rise`` cannot evaluate an uncommitted
 load; with such a backend the cycle still reads the previous step's outlet.
 
 The constructor's ``dt_s`` (default 3600 s) is not the simulation step:
-it sets the shortest lag time tabulated for the g-function (never below
-one hour; shorter lags are interpolated linearly from zero). Pass the
-simulation step to ``analyze_dynamic``. Hourly steps keep the tank
+no result depends on it. The g-function is tabulated from a lag time of
+one hour whatever ``dt_s`` is (shorter lags are interpolated linearly from
+zero). Pass the simulation step to ``analyze_dynamic``. Hourly steps keep the tank
 within its bounds, but they average hot-water draws over the hour; use
 10–15 min steps or shorter when the draw profile matters.
 
@@ -565,12 +567,16 @@ for a level that falls during a draw):
        between drawn and stored water.
 
 In the multi-node modes the condenser is a coil immersed in the tank:
-``UA_tank_hx`` spread evenly over the nodes, or all of it at
-``condenser_node`` (0 = top). Heat flows only into water colder than the
+``K_tank_hx`` spread evenly over the nodes, or all of it at
+``condenser_node`` (0 = top). ``K_tank_hx`` is the conductance of the tank
+heat exchanger at the circulation flow (1,141 W/K for the default machine);
+it equals ``UA_tank_hx`` (1,999 W/K) only for a coil without circulating
+water (``m_dot_w_rated=0``). Heat flows only into water colder than the
 refrigerant:
 
 - The coil exchanges while the compressor runs. Over a step node ``i``
-  receives ``f·UA_i·(T_end − T_i)⁺``, with ``f`` the row's
+  receives ``f·K_i·(T_end − T_i)⁺``, with ``K_i`` the node's share of
+  ``K_tank_hx``, ``f`` the row's
   ``runtime_fraction``, ``T_i`` the node's end-of-step temperature and
   ``T_end`` the exchanger temperature at which the nodes receive the step's
   condenser heat ``Q_ref_tank``, solved by the tank step: the condensing
@@ -607,7 +613,7 @@ refrigerant:
   the call ends and the tank cools to the lower bound before the next
   start, as in the lumped tank. The two coincide whenever the set point is
   the envelope's own -- a requested set point above the envelope stop is
-  capped at it (R32: 65 to 60 °C) -- and the coil spans the tank.
+  capped at it (R32: 65 to 58.0 °C) -- and the coil spans the tank.
 - The water around the coil can reach the envelope stop (the tank
   temperature at which the nameplate duty condenses on ``T_cond_max``,
   above) while the mean the thermostat reads is still below the set point.

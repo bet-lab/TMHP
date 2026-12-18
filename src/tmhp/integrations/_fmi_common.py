@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import math
 from collections.abc import Iterable, Mapping
 from typing import Any
@@ -38,6 +39,35 @@ VARIABLE_DESCRIPTIONS: Mapping[str, str] = {
     "V_cmp_disp_cc": "Compressor displacement used by the selected preset",
     "dV_fan_a_rated": "Rated outdoor-unit fan volumetric flow used by the selected preset",
 }
+
+
+_uarray_error_type_held = False
+
+
+def keep_uarray_error_type_alive() -> bool:
+    """Hold one reference to scipy ``_uarray``'s ``BackendNotImplementedError`` that is never released (#315).
+
+    PythonFMU finalizes the FMU's embedded Python from an exit handler of the host process. In that teardown
+    scipy's ``_uarray`` extension frees its exception type while a dictionary being cleared still refers to it,
+    and the write into the freed block corrupts the heap: about one OMSimulator run in 22 then dies at exit after
+    a complete run. With this reference the type outlives the interpreter. ``scipy._lib._uarray`` is private;
+    when it cannot be imported, or the interpreter has no ``ctypes.pythonapi``, nothing is done.
+
+    Returns whether the reference is held. Later calls add none.
+    """
+    global _uarray_error_type_held
+    if _uarray_error_type_held:
+        return True
+    try:
+        import ctypes
+
+        error_type = importlib.import_module("scipy._lib._uarray._uarray").BackendNotImplementedError
+        incref = ctypes.pythonapi.Py_IncRef
+    except (ImportError, AttributeError):
+        return False
+    incref(ctypes.py_object(error_type))
+    _uarray_error_type_held = True
+    return True
 
 
 def preset_kwargs(

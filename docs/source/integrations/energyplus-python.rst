@@ -240,7 +240,8 @@ as 100%, and with the default, so a run shows how much of it fell back to
      - Outlet temperature actuator
      - Inlet temperature plus the heat put into the loop (``q_loop``, never
        more than the load request) divided by ``m_dot * cp``, at most
-       ``TOUT_MAX`` (95 °C).
+       ``TOUT_MAX`` (95 °C). When the inlet is already above it, the
+       outlet equals the inlet.
    * - TMHP -> EnergyPlus
      - Mass-flow actuator
      - Requests design flow when load is present and EnergyPlus has not
@@ -324,7 +325,7 @@ power always belong to the same operating state:
 
 .. code-block:: text
 
-   q_loop  = min(Q_cycle, load request, m_dot * cp * (TOUT_MAX - T_in))
+   q_loop  = min(Q_cycle, load request, max(0, m_dot * cp * (TOUT_MAX - T_in)))
    E_meter = E_tot * q_loop / Q_cycle
 
 ``Q_cycle`` and ``E_tot`` are the heat and electricity of the solved, continuously
@@ -344,6 +345,8 @@ running cycle; ``q_loop / Q_cycle`` is the share of the timestep it runs.
   controls are the only on/off control.
 * **Outlet limit.** Heat that would push the outlet above ``TOUT_MAX`` is not
   delivered, and the electricity that would have produced it is not metered.
+  An inlet at or above ``TOUT_MAX`` gets no heat, and no electricity is
+  metered.
 
 Why this uses ``analyze_steady()``
 ==================================

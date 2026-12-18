@@ -11,6 +11,7 @@ the sample IDF or the compatibility record.
 from __future__ import annotations
 
 import ast
+import inspect
 import math
 import re
 import warnings
@@ -109,20 +110,33 @@ def test_the_plugin_meters_system_power_scaled_to_the_delivered_heat() -> None:
 
     res = {"E_tot [W]": 3000.0, "E_cmp [W]": 2800.0, "Q_ref_tank [W]": 8000.0, "failure_reason": "none"}
     cp, m_dot = 4180.0, 0.05
-    # The guide's formula block, evaluated as written, against the plugin. Each case makes another
-    # term of the min() bind: the cycle, the request, the outlet headroom.
+    # The guide's formula block and the docstring of delivered_heat_and_power, evaluated as written,
+    # against the plugin. Each case makes another term bind: the cycle, the request, the outlet
+    # headroom, and an inlet above TOUT_MAX (no headroom: nothing delivered or metered).
     guide = _raw("integrations/energyplus-python.rst").split(".. _ep-metered-power:")[1]
     block = guide.split(".. code-block:: text\n\n")[1].split("\n\n", 1)[0]
     formulas = {name.strip(): formula.strip() for name, formula in (line.split("=", 1) for line in block.splitlines())}
     assert set(formulas) == {"q_loop", "E_meter"}, formulas
-    for q_request, headroom_W in ((9000.0, 9500.0), (5000.0, 9500.0), (9000.0, 6000.0)):
+    (docstring,) = re.findall(r"receives\s+``(min\(.+?\))``", plugin.delivered_heat_and_power.__doc__ or "", re.S)
+    cases = ((9000.0, 9500.0), (5000.0, 9500.0), (9000.0, 6000.0), (9000.0, -m_dot * cp * 1.0))
+    for q_request, headroom_W in cases:
         t_in = plugin.TOUT_MAX - headroom_W / (m_dot * cp)
         names = {"Q_cycle": 8000.0, "load_request": q_request, "m_dot": m_dot, "cp": cp, "TOUT_MAX": plugin.TOUT_MAX}
-        names |= {"T_in": t_in, "E_tot": res["E_tot [W]"], "E_cmp": res["E_cmp [W]"], "min": min}
+        names |= {"T_in": t_in, "E_tot": res["E_tot [W]"], "E_cmp": res["E_cmp [W]"], "min": min, "max": max}
         q_written = eval(formulas["q_loop"].replace("load request", "load_request"), {}, names)  # noqa: S307
         e_written = eval(formulas["E_meter"], {}, names | {"q_loop": q_written})  # noqa: S307
+        q_docstring = eval(docstring, {}, names | {"q_request": q_request, "t_in": t_in})  # noqa: S307
         q_loop, e_meter = plugin.metered_heat_and_power(res, q_request=q_request, t_in=t_in, m_dot=m_dot, cp=cp)
         assert (q_written, e_written) == pytest.approx((q_loop, e_meter)), (q_request, headroom_W)
+        assert q_docstring == pytest.approx(q_loop), (q_request, headroom_W)
+    assert plugin.metered_heat_and_power(res, q_request=9000.0, t_in=96.0, m_dot=m_dot, cp=cp) == (0.0, 0.0)
+    assert plugin.TOUT_MAX < 96.0
+    assert "An inlet at or above ``TOUT_MAX`` gets no heat, and no electricity is metered." in flat(guide)
+    # The outlet actuator: the inlet plus the heat delivered, or the inlet when nothing is delivered.
+    assert "t_out = t_in + q / (m_dot * cp) if q > 0.0 else t_in" in inspect.getsource(plugin)
+    assert "When the inlet is already above it, the outlet equals the inlet." in _page(
+        "integrations/energyplus-python.rst"
+    )
     # The prose: system total, and the same expression wherever the metering is described.
     assert "The metered power is the **system total** ``E_tot`` of the solved cycle" in flat(guide)
     for text in (

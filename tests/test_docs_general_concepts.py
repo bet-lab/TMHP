@@ -193,12 +193,21 @@ def test_the_pages_say_where_r744_fails() -> None:
             cls(ref="R744")
         assert not isinstance(refused.value, ReferenceStateError)
         assert str(refused.value).startswith(quoted), cls.__name__
-    # The space-conditioning units: the rating point would condense above the critical temperature.
-    assert "The space-conditioning constructors raise ``ReferenceStateError`` because the rating point" in tutorial
-    above = re.escape(f"at or above the critical temperature of R744 ({_critical_C('R744'):.1f} °C)")
+    # The space-conditioning units: the sentence's comparison is the one the rating-point solve makes.
+    (side,) = re.findall(
+        r"The space-conditioning constructors raise ``ReferenceStateError`` because the rating point would "
+        r"condense (\w+) the critical temperature —",
+        tutorial,
+    )
     for cls in SPACE:
-        with pytest.raises(ReferenceStateError, match=above):
+        with pytest.raises(ReferenceStateError) as refused:
             cls(ref="R744")
+        ((condensing, critical),) = re.findall(
+            r"condensing temperature ([\d.]+) °C at .+? is at or above the critical temperature of R744 \(([\d.]+) °C\)",
+            str(refused.value),
+        )
+        _quotes(critical, _critical_C("R744"), f"{cls.__name__}: R744 critical temperature")
+        assert side == ("above" if float(condensing) >= float(critical) else "below"), (cls.__name__, side)
     assert ".. _refused-outside-models:" in (DOCS / "concepts/scope-and-limits.rst").read_text(encoding="utf-8")
 
 
@@ -206,7 +215,10 @@ def test_a_refrigerant_must_condense_below_its_critical_temperature_at_the_ratin
     """why-physics-based, refrigerant row: the condition, the rated condensing temperatures and R41."""
     why = _page("concepts/why-physics-based.rst")
     assert "Anything CoolProp supports works" not in why
-    assert "works when it condenses below its critical temperature at the family's rating point" in why
+    assert (
+        "A pure or pseudo-pure CoolProp refrigerant works when it condenses below its critical temperature at "
+        "the family's rating point and at the condensing temperatures the duty needs."
+    ) in why
     water, air, ground = _sentence(
         why,
         "With default settings the rating point condenses at about {} °C in the water heaters, {} °C in "
@@ -230,6 +242,26 @@ def test_a_refrigerant_must_condense_below_its_critical_temperature_at_the_ratin
         message = rf"condensing temperature {rated[cls]:.1f} °C .* critical temperature of R41 \({r41} °C\)"
         with pytest.raises(ReferenceStateError, match=message):
             cls(ref="R41")
+
+
+def test_a_duty_that_needs_condensing_above_the_critical_temperature_does_not_run() -> None:
+    """The same row, in operation: R125 passes the rating point and runs only below its critical temperature.
+
+    ``T_cond_max=None`` takes the compressor envelope away, so the critical temperature is the only bound.
+    """
+    critical = _critical_C("R125")
+    rated = GroundSourceHeatPumpBoiler(ref="R125").reference_state.T_cond_sat_C
+    assert rated < critical  # constructs: the rating point condenses below the critical temperature
+    with pytest.warns(tmhp.OperatingLimitWarning, match="at or above the critical temperature of R125"):
+        model = GroundSourceHeatPumpBoiler(ref="R125", T_cond_max=None)
+    point = {"T_source": 10.0, "Q_ref_tank": 6000.0}
+    approach = model.analyze_steady(T_tank_w=50.0, **point)["T_ref_cond_sat_v [°C]"] - 50.0
+    below = model.analyze_steady(T_tank_w=critical - approach - 1.0, **point)
+    assert below["hp_is_on"] and below["failure_reason"] == "none"
+    assert below["T_ref_cond_sat_v [°C]"] < critical
+    above = model.analyze_steady(T_tank_w=critical - approach + 1.0, **point)
+    assert not above["hp_is_on"] and above["failure_reason"] == "cycle_invalid"
+    assert above["Q_ref_tank [W]"] == 0.0
 
 
 @pytest.mark.parametrize("cls", (*BOILERS, *SPACE), ids=lambda c: c.__name__)
@@ -414,9 +446,29 @@ def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: p
     assert int(iterations) == int(match.group(1)) and float(tolerance) == float(match.group(2))
     assert "abs(T_f_in - T_f_in_old) < tol" in source  # T_f_in: the fluid entering the borehole
 
-    def off_step(model: GroundSourceHeatPumpEmpirical) -> None:
-        assert not model.converged and math.isnan(model.COP) and math.isnan(model.COP_sys)
-        assert model.Q_iu == 0.0 and model.E_cmp == 0.0 and model.q_b == 0.0
+    # The result cell of outside_curve_domain, with what it gives the two COPs and converged read off it.
+    cell = re.fullmatch(
+        r"The unit is off for the step: no heat, compressor or pump power, no load on the borehole, "
+        r"``COP`` and ``COP_sys`` (\w+) and ``converged == (\w+)``\.",
+        domain[1],
+    )
+    assert cell, domain[1]
+    cop_word, converged_word = cell.groups()
+    stated_cop = {"NaN": math.nan, "0": 0.0}[cop_word]
+    stated_converged = {"True": True, "False": False}[converged_word]
+
+    def off_step(model: GroundSourceHeatPumpEmpirical) -> tuple:
+        """What the cell states, as the run gives it: heat, compressor and pump power, borehole load, COPs."""
+        pump = model.exergy_bal["ground heat exchanger"]["in"]["E_pmp"]
+        borehole = (model.q_b, model.Q_r_ghx)
+        return (model.Q_iu, model.E_cmp, pump, borehole, model.COP, model.COP_sys, model.converged)
+
+    def as_stated(state: tuple) -> None:
+        heat, compressor, pump, borehole, cop, cop_sys, converged = state
+        assert heat == 0.0 and compressor == 0.0 and pump == 0.0 and borehole == (0.0, 0.0), state
+        for value in (cop, cop_sys):
+            assert math.isnan(value) if math.isnan(stated_cop) else value == stated_cop, state
+        assert converged is stated_converged, state
 
     # outside_curve_domain: room air above the heating curve's range.
     model = GroundSourceHeatPumpEmpirical(sim_hours=4, T_g=10.0)
@@ -426,7 +478,14 @@ def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: p
     assert re.search(r"\bw=[\d.]+ outside the fitted range .*\(= 30\.00 °C\)", model.failure_detail or ""), (
         model.failure_detail
     )
-    off_step(model)
+    domain_step = off_step(model)
+    as_stated(domain_step)
+    # A running step of the same model, for contrast: every quantity the cell names is then nonzero.
+    model.T_a_room = 20.0
+    model.system_update()
+    assert model.failure_reason == "none" and model.converged
+    assert model.Q_iu != 0.0 and model.E_cmp > 0.0 and model.q_b != 0.0 and model.COP > 0.0
+    assert model.exergy_bal["ground heat exchanger"]["in"]["E_pmp"] > 0.0
 
     # not_converged: curves whose output alternates every call never let the loop settle.
     calls = []
@@ -441,7 +500,10 @@ def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: p
     model.system_update()
     assert model.failure_reason == "not_converged" and model.failure_detail is None
     assert len(calls) == 1 + int(iterations)  # the entering-air check, then every iteration
-    off_step(model)
+    # "The same off step as outside_curve_domain".
+    unsettled_step = off_step(model)
+    as_stated(unsettled_step)
+    assert repr(unsettled_step) == repr(domain_step)  # NaN-aware: the two off steps are the same
     assert not hasattr(model, "analyze_steady")
 
 

@@ -230,7 +230,7 @@ def delivered_heat_and_power(
 
     ``q_request`` is the load EnergyPlus asked for (capped at the nominal capacity).
     The solved cycle delivers ``Q_cycle`` at ``E_tot``; the loop receives
-    ``min(Q_cycle, q_request, m_dot * cp * (TOUT_MAX - t_in))`` and the machine is
+    ``min(Q_cycle, q_request, max(0, m_dot * cp * (TOUT_MAX - t_in)))`` and the machine is
     metered for the matching share of the timestep (see the module docstring).
     A row that delivers nothing -- the off row of a request below the smallest
     continuous duty among them -- gives ``(0, 0)``.

@@ -526,11 +526,11 @@ like the other limits a smaller duty cures:
 upper set point lies above what its compressor reaches does not charge the
 tank to it; a real controller stops at the unit's maximum. A dynamic step
 stops the compressor at the cut-out inside the step whatever the band. The
-row says which of the two ended the run: ``hp_stop_reason ==
-"condensing_limit"`` where the cut-out stopped the compressor while the
-thermostat would still have run it (its call stands, or a minimum run time
-has not passed), ``None`` where the thermostat ended the run itself, as at an
-upper set point capped at the cut-out. With an upper set point above the
+row says what stopped the compressor in its step: ``hp_stop_reason ==
+"condensing_limit"`` where the cut-out stopped it while the thermostat would
+still have run it (its call stands, or a minimum run time has not passed),
+``None`` where the thermostat ended the run itself, as at an upper set point
+capped at the cut-out. With an upper set point above the
 cut-out the call would still stand there, and the compressor would hold the
 tank at the cut-out against its losses instead of ending the call and letting
 the tank cool to the lower set point. The thermostat therefore has to know
@@ -560,9 +560,10 @@ inside the envelope is untouched and nothing warns -- 65 °C with R290 or
 R134a, which is why ASHPB, GSHPB and WSHPB default to R290. A step whose run
 would pass the cut-out -- an upper set point moved above it after
 construction, or a minimum run time -- stops at the cut-out in the same way,
-with no duty reduction, and there the cut-out ends the run: the same boiler
-with its upper set point moved to 65 °C after construction holds the tank at
-57.9 °C, and every row from the one in which it gets there has
+with no duty reduction, and the cut-out stops it in every step while the call
+stands: the same boiler with its upper set point moved to 65 °C after
+construction holds the tank at 57.9 °C, running for a small part of each step,
+and every row from the one in which it gets there has
 ``hp_stop_reason == "condensing_limit"``, with 60 s and with 600 s steps.
 The duty reduction above serves
 ``analyze_steady`` and a stratified tank whose coil-side water is hotter than

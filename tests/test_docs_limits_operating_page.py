@@ -545,13 +545,13 @@ def test_one_hour_charge_to_the_cut_out(page: str) -> None:
 
 
 def test_which_end_of_the_run_the_stop_reason_names(page: str) -> None:
-    """``hp_stop_reason`` names the cut-out only where it, not the thermostat, ended the run."""
+    """``hp_stop_reason`` names the cut-out where it, not the thermostat, stopped the compressor in the step."""
     _in_sentence(
         page,
-        r"The row says which of the two ended the run: ``hp_stop_reason == \"condensing_limit\"`` where the cut-out "
-        r"stopped the compressor while the thermostat would still have run it \(its call stands, or a minimum run "
-        r"time has not passed\), ``None`` where the thermostat ended the run itself, as at an upper set point capped "
-        r"at the cut-out\.",
+        r"The row says what stopped the compressor in its step: ``hp_stop_reason == \"condensing_limit\"`` where the "
+        r"cut-out stopped it while the thermostat would still have run it \(its call stands, or a minimum run time has "
+        r"not passed\), ``None`` where the thermostat ended the run itself, as at an upper set point capped at the "
+        r"cut-out\.",
     )
     _in_sentence(
         page,
@@ -568,9 +568,10 @@ def test_which_end_of_the_run_the_stop_reason_names(page: str) -> None:
     moved, held, short, long = _in_sentence(
         page,
         r"A step whose run would pass the cut-out -- an upper set point moved above it after construction, or a "
-        r"minimum run time -- stops at the cut-out in the same way, with no duty reduction, and there the cut-out "
-        rf"ends the run: the same boiler with its upper set point moved to {_N} °C after construction holds the tank "
-        rf"at {_N} °C, and every row from the one in which it gets there has ``hp_stop_reason == "
+        r"minimum run time -- stops at the cut-out in the same way, with no duty reduction, and the cut-out stops it "
+        rf"in every step while the call stands: the same boiler with its upper set point moved to {_N} °C after "
+        rf"construction holds the tank at {_N} °C, running for a small part of each step, and every row from the one "
+        rf"in which it gets there has ``hp_stop_reason == "
         rf"\"condensing_limit\"``, with {_N} s and with {_N} s steps\.",
     )
     assert value(short) < value(long)
@@ -590,6 +591,10 @@ def test_which_end_of_the_run_the_stop_reason_names(page: str) -> None:
         tank = df["T_tank_w [°C]"].to_numpy()
         _quotes(held, cut, "cut-out")
         assert np.allclose(tank[first:], cut, atol=1e-6) and tank.max() <= cut + 1e-9, dt
+        # Held there, not ended: the compressor runs for a small part of each later step and is not restarted.
+        held_rows = df.iloc[first + 1 :]
+        assert held_rows["hp_is_on"].all() and (held_rows["hp_starts [-]"] == 0).all(), dt
+        assert ((held_rows["runtime_fraction [-]"] > 0.0) & (held_rows["runtime_fraction [-]"] < 0.1)).all(), dt
 
 
 # ---------------------------------------------------------------------------

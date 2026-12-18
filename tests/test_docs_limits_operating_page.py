@@ -8,7 +8,10 @@ discharge-temperature control. Each figure is read off the page here and
 compared with what the model (or ``validation/results``) gives: a quoted
 figure passes if it is a rounding of the value (:mod:`tests._docs_figures`).
 The page also opens with a table of every ``capacity_binding`` value, which
-must list exactly the values of :data:`tmhp.operating_limits.LIMITS`.
+must list exactly the values of :data:`tmhp.operating_limits.LIMITS`, and
+with what the request, the delivered heat and the binding mean on the rows
+that differ: a sensible-basis request, the discharge limit without the
+suction control, and an off row at the speed floor.
 """
 
 from __future__ import annotations
@@ -28,8 +31,9 @@ from tests._docs_figures import flat as _flat
 from tests._docs_figures import quotes as _quotes
 from tests._docs_figures import sentence as _sentence
 from tests._docs_figures import table as _table
+from tests._docs_figures import value
 from tmhp.compressor_efficiency import InvalidCompressorEfficiency, check_efficiencies
-from tmhp.compressor_envelope import RPS_MAX_ABSOLUTE, condensing_tank_cutout
+from tmhp.compressor_envelope import RPS_MAX_ABSOLUTE, condensing_tank_cutout, default_rps_max
 from tmhp.operating_limits import LIMITS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -86,6 +90,52 @@ def test_the_capacity_binding_table_lists_every_binding(page: str) -> None:
         ("compressor", "rps_max"),
     ):
         assert name in " ".join(rows[f'``"{binding}"``']), binding
+
+
+def test_a_sensible_request_is_compared_with_the_room_side_heat(page: str) -> None:
+    """On ``request_basis="sensible"`` the request is room-side heat and ``Q_max [W]`` stays coil heat."""
+    text = _flat(page)
+    assert 'an ``AirSourceHeatPump`` asked with ``request_basis="sensible"``' in text
+    assert "Compare that request with ``Q_room_sensible [W]``" in text
+    model = _build(tmhp.AirSourceHeatPump)
+    request = 5.0 * model.hp_capacity
+    row = model.analyze_steady(request, 35.0, 27.0, request_basis="sensible", verbose=False)
+    assert row["capacity_clamped"] == "max" and row["request_basis"] == "sensible"
+    assert row["Q_max [W]"] == pytest.approx(row["Q_ref_iu [W]"], rel=1e-9)  # coil heat
+    assert abs(row["Q_max [W]"] - row["Q_room_sensible [W]"]) > 1.0  # not what the room received
+    assert row["Q_request [W]"] == request
+    assert row["Q_unmet [W]"] == pytest.approx(request - row["Q_room_sensible [W]"], rel=1e-9)
+
+
+def test_the_discharge_limit_with_and_without_the_suction_control(page: str) -> None:
+    """With the control on the superheat is spent first; with ``x_suction_min=None`` the limit binds at the set one."""
+    start = page.index('* - ``"discharge_temperature"``')
+    row_text = _flat(page[start : page.index("* - ", start + 1)])
+    assert "With the suction control on (the default)" in row_text
+    assert "with ``x_suction_min=None`` the control is off" in row_text
+    point = dict(Q_ref_tank=15000.0, T_tank_w=55.0, T0=0.0)
+    on = _build(tmhp.AirSourceHeatPumpBoiler, ref="R32")
+    off = _build(tmhp.AirSourceHeatPumpBoiler, ref="R32", x_suction_min=None)
+    assert on.x_suction_min is not None and off.x_suction_min is None
+    controlled = _steady(on, **point)
+    assert controlled["capacity_clamped"] is None and controlled["discharge_control"]
+    assert controlled["dT_ref_superheat [K]"] < on.dT_superheat
+    held = _steady(off, **point)
+    assert held["capacity_clamped"] == "max" and held["capacity_binding"] == "discharge_temperature"
+    assert not held["discharge_control"]
+    assert held["dT_ref_superheat [K]"] == pytest.approx(off.dT_superheat) and off.dT_superheat > 0.0
+    assert held["x_ref_cmp_in [-]"] == 1.0
+
+
+def test_an_off_row_at_the_floor_names_the_limit_that_set_the_least_duty(page: str) -> None:
+    from tmhp.min_capacity import mark_below_min_capacity
+
+    text = _flat(page)
+    assert "``capacity_binding`` names the limit that set the least duty" in text
+    assert mark_below_min_capacity({}, 1000.0)["capacity_binding"] == "compressor"
+    row = mark_below_min_capacity({}, 1000.0, "discharge_temperature")
+    assert row["capacity_binding"] == "discharge_temperature" and row["capacity_clamped"] == "min"
+    assert row["failure_reason"] == "compressor_min_speed"
 
 
 # ---------------------------------------------------------------------------
@@ -146,8 +196,18 @@ def test_speed_ceiling_rule_quotes_the_catalogues_and_the_default_machines(page:
             tmhp.WaterSourceHeatPumpBoiler,
         )
     ]
+    # The rule as the page writes it is default_rps_max's: the floor, the
+    # multiplier, and the rated speed above which the multiplier takes over.
+    floor, multiplier = _sentence(page, "``None``: ``max({}, {} × rps_rated)``")
+    threshold, kept = _sentence(page, "A machine rated above {} rev/s keeps {} × its rated speed")
+    assert kept == multiplier
+    assert default_rps_max(0.0) == value(floor)
+    assert default_rps_max(1000.0) == pytest.approx(1000.0 * value(multiplier))
+    assert default_rps_max(value(threshold)) == value(floor)
+    assert default_rps_max(value(threshold) + 1e-6) > value(floor)
     # "No default machine is rated that high ... every default machine has rps_max = 120 rev/s."
-    assert all(m.rps_rated <= 80.0 and m.rps_max == RPS_MAX_ABSOLUTE for m in defaults)
+    assert all(m.rps_rated <= value(threshold) for m in defaults)
+    assert all(m.rps_max == default_rps_max(m.rps_rated) == RPS_MAX_ABSOLUTE for m in defaults)
     fastest = max(defaults, key=lambda m: m.rps_rated)
     assert isinstance(fastest, tmhp.GroundSourceHeatPumpBoiler) and fastest.ref == "R290"
     r134a = _build(tmhp.GroundSourceHeatPumpBoiler, ref="R134a")
@@ -181,9 +241,11 @@ def test_cut_outs_and_the_capped_band(page: str) -> None:
     assert ashpb.T_tank_w_setpoints_requested == (float(asked_low), float(asked_high))
     _quotes(low, ashpb.T_tank_w_lower_bound, "capped lower set point")
     _quotes(high, ashpb.T_tank_w_upper_bound, "capped upper set point")
-    for ref in ("R290", "R134a"):  # "65 °C with R290 or R134a" is untouched
+    (untouched,) = _sentence(page, "nothing warns -- {} °C with R290 or R134a")
+    for ref in ("R290", "R134a"):
         kept = _build(tmhp.AirSourceHeatPumpBoiler, ref=ref)
-        assert kept.T_tank_w_upper_bound == 65.0 == kept.T_tank_w_setpoints_requested[1]
+        assert kept.T_tank_w_setpoints_requested[1] == value(untouched) == kept.T_tank_w_upper_bound, ref
+        assert condensing_tank_cutout(kept) > value(untouched), ref
 
 
 def test_one_hour_charge_to_the_cut_out(page: str) -> None:
@@ -228,6 +290,7 @@ def test_pressure_ratio_ceiling_and_the_running_range_at_a_minus_20(page: str, r
     _quotes(high, full["Q_ref_tank [W]"] / 1000.0, "top of the running range")
     below = _steady(r32_boiler, Q_ref_tank=1500.0, **point)
     assert below["failure_reason"] == "compressor_min_speed" and not below["hp_is_on"]
+    assert below["capacity_binding"] == "compressor"  # the speed floor sets the least duty
     _quotes(low, below["Q_min [W]"] / 1000.0, "least duty at the speed floor")
     above = _steady(r32_boiler, Q_ref_tank=1.05 * below["Q_min [W]"], **point)
     assert above["hp_is_on"] and above["failure_reason"] == "none"

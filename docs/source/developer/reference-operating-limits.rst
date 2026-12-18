@@ -6,11 +6,16 @@ Reading ``capacity_binding``
 
 A running result with ``capacity_clamped == "max"`` delivered less than it was
 asked for: ``Q_max [W]`` is the duty delivered and ``Q_request [W]`` the duty
-requested. ``capacity_binding`` names the limit that held the delivered duty
-down. Find the value in the table, then change what the last column names.
-A result that was not reduced carries ``None`` (an empty cell in a data
-frame), except at the speed ceiling (``"compressor"`` below). A unit that did not run at all reports a
-``failure_reason`` instead; look it up in
+requested. One case differs: an ``AirSourceHeatPump`` asked with
+``request_basis="sensible"`` takes ``Q_request [W]`` as the room's net
+sensible heat, while ``Q_max [W]`` stays the refrigerant-side heat of the
+indoor coil. Compare that request with ``Q_room_sensible [W]``, the net
+sensible heat the room gave up or received; ``Q_unmet [W]`` is the shortfall
+on that basis. ``capacity_binding`` names the limit that held the delivered
+duty down. Find the value in the table, then change what the last column
+names. A result that was not reduced carries ``None`` (an empty cell in a data
+frame), except at the speed ceiling (``"compressor"`` below). A unit that did
+not run at all reports a ``failure_reason`` instead; look it up in
 :doc:`/concepts/failure-reason-semantics`.
 
 .. list-table::
@@ -21,9 +26,11 @@ frame), except at the speed ceiling (``"compressor"`` below). A unit that did no
       - The limit it reached
       - What to change
     * - ``"discharge_temperature"``
-      - The compressor discharge temperature reached ``T_dis_max``, with the
-        suction superheat already at 0 K and the suction wetted down to
-        ``x_suction_min``.
+      - The compressor discharge temperature reached ``T_dis_max``. With the
+        suction control on (the default), the suction superheat is then
+        already at 0 K and the suction wetted down to ``x_suction_min``; with
+        ``x_suction_min=None`` the control is off and the limit is reached at
+        the superheat the cycle otherwise runs (``dT_superheat``).
       - Reduce the temperature lift: a lower tank or supply temperature, or a
         warmer source. Use a refrigerant that discharges cooler (R290,
         R134a), or pass ``T_dis_max`` for a compressor with another limit.
@@ -66,10 +73,12 @@ frame), except at the speed ceiling (``"compressor"`` below). A unit that did no
         request, or pass ``rps_max`` for a compressor that turns faster.
 
 An off row at the speed floor (``failure_reason == "compressor_min_speed"``)
-also carries ``capacity_binding == "compressor"``, with
-``capacity_clamped == "min"``: the compressor at ``rps_min`` delivers more
-than the request, and ``Q_min [W]`` is the least duty it delivers.
-Each limit is described in the sections below.
+carries ``capacity_clamped == "min"``: the least duty the unit delivers is
+more than the request, and ``Q_min [W]`` is that least duty. Its
+``capacity_binding`` names the limit that set the least duty:
+``"compressor"`` when it is the compressor at ``rps_min``, another value of
+the table, such as ``"discharge_temperature"``, when that limit held the
+bottom of the range. Each limit is described in the sections below.
 
 Developer reference: naming rules
 ---------------------------------

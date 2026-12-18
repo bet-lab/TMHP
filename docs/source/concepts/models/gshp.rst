@@ -103,8 +103,8 @@ a 0 °C borehole wall and a 20 °C room has a system COP of 3.633 at nameplate.
 
    Fan limits given as absolute flows (``dV_iu_fan_a_min/max``) are read
    against the default reference airflow unless ``dV_iu_fan_a_rated`` is
-   given as well. The arguments that reproduce results of the fixed defaults
-   these replaced are in the `changelog
+   given as well. The arguments that restore the fixed inputs these defaults
+   replaced are in the `changelog
    <https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md>`__.
 
 Source-side mechanics

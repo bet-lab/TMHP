@@ -83,8 +83,13 @@ def calc_aux_pressure_drop(
     return float(dp_aux_ref * (volume_flow / volume_flow_ref) ** exponent)
 
 
-def resolve_aux_pressure_drop(dp_common: float | None, dp_aux_ref: float, exponent: float) -> float:
-    """Migrate deprecated common loss to a reference loss, never a constant."""
+def resolve_aux_pressure_drop(
+    dp_common: float | None, dp_aux_ref: float, exponent: float, *, warn: bool = True
+) -> float:
+    """Migrate deprecated common loss to a reference loss, never a constant.
+
+    ``warn=False`` is for a model constructor, which has already warned about its own ``dp_common`` argument.
+    """
     calc_aux_pressure_drop(0.0, 1.0, dp_aux_ref, exponent)
     if dp_common is None:
         return dp_aux_ref
@@ -92,12 +97,13 @@ def resolve_aux_pressure_drop(dp_common: float | None, dp_aux_ref: float, expone
         raise ValueError("dp_common must be finite and nonnegative")
     if dp_aux_ref != 0.0 and dp_common != 0.0:
         raise ValueError("Supply dp_aux_ref or deprecated dp_common, not both nonzero")
-    warnings.warn(
-        "dp_common is deprecated and now denotes auxiliary loss at reference flow; "
-        "use dp_aux_ref and dp_aux_exponent. Actual loss scales with flow.",
-        DeprecationWarning,
-        stacklevel=3,
-    )
+    if warn:
+        warnings.warn(
+            "dp_common is deprecated and now denotes auxiliary loss at reference flow; "
+            "use dp_aux_ref and dp_aux_exponent. Actual loss scales with flow.",
+            DeprecationWarning,
+            stacklevel=3,
+        )
     return dp_aux_ref if dp_common == 0 else dp_common
 
 

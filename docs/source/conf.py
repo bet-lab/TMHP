@@ -336,17 +336,69 @@ _DEPRECATED_SCOPES = {
 }
 
 
-def _sign_current_arguments(_app: Sphinx) -> None:
-    """Sign each model with the arguments to use; the older ones get their own table."""
-    import tmhp
+def _documented_model(what: str, name: str, obj: object) -> str | None:
+    """The model a class or constructor entry documents, if it is one of the five with older arguments."""
+    if what == "class":
+        model = getattr(obj, "__name__", "")
+    elif what == "method" and name.endswith(".__init__"):
+        model = name.removesuffix(".__init__").rpartition(".")[2]
+    else:
+        return None
+    return model if model in _DEPRECATED_SCOPES else None
+
+
+def _older_arguments(model: str) -> set[str]:
     from tmhp._deprecated_arguments import DEPRECATED_ARGUMENTS
 
-    for model, scope in _DEPRECATED_SCOPES.items():
-        init = getattr(tmhp, model).__init__
-        older = {argument.name for argument in DEPRECATED_ARGUMENTS[scope]}
-        signature = inspect.signature(init)
-        current = [parameter for parameter in signature.parameters.values() if parameter.name not in older]
-        init.__signature__ = signature.replace(parameters=current)
+    return {argument.name for argument in DEPRECATED_ARGUMENTS[_DEPRECATED_SCOPES[model]]}
+
+
+def _current_signature(
+    _app: Sphinx, what: str, name: str, obj: object, _options: object, _signature: str, _annotation: str
+) -> tuple[str, None] | None:
+    """Sign a model with its current arguments; the older ones get their own table.
+
+    The arguments after the first older one are marked keyword-only: the signature as shown no longer gives
+    their positions.
+    """
+    model = _documented_model(what, name, obj)
+    if model is None:
+        return None
+    from sphinx.util.inspect import stringify_signature
+
+    import tmhp
+
+    older = _older_arguments(model)
+    parameters: list[inspect.Parameter] = []
+    keyword_only = False
+    for parameter in inspect.signature(getattr(tmhp, model)).parameters.values():
+        if parameter.name in older:
+            keyword_only = True
+            continue
+        if keyword_only and parameter.kind is inspect.Parameter.POSITIONAL_OR_KEYWORD:
+            parameter = parameter.replace(kind=inspect.Parameter.KEYWORD_ONLY)
+        parameters.append(parameter.replace(annotation=inspect.Parameter.empty))
+    shown = stringify_signature(inspect.Signature(parameters), show_return_annotation=False)
+    return shown.replace("\\", "\\\\"), None
+
+
+def _drop_older_argument_fields(
+    _app: Sphinx, what: str, name: str, obj: object, _options: object, lines: list[str]
+) -> None:
+    """Remove the type fields sphinx-autodoc-typehints adds for a model's older arguments."""
+    model = _documented_model(what, name, obj)
+    if model is None:
+        return
+    fields = re.compile(rf"^:(?:param|type) (?:{'|'.join(map(re.escape, _older_arguments(model)))}):")
+    kept: list[str] = []
+    dropping = False
+    for line in lines:
+        if fields.match(line):
+            dropping = True
+        elif not (dropping and line.startswith(" ")):
+            dropping = False
+            kept.append(line)
+    lines[:] = kept
 
 
 class _DeprecatedArguments(SphinxDirective):
@@ -425,7 +477,9 @@ def setup(app: Sphinx) -> None:
     app.add_object_type("result-key", "result-key", objname="Result key")
     app.add_object_type("model-parameter", "model-parameter", objname="Model parameter")
     app.add_directive("deprecated-arguments", _DeprecatedArguments)
-    app.connect("builder-inited", _sign_current_arguments)
+    # Before sphinx-autodoc-typehints (500) for the signature, after it for the fields it adds.
+    app.connect("autodoc-process-signature", _current_signature, priority=400)
+    app.connect("autodoc-process-docstring", _drop_older_argument_fields, priority=600)
     app.connect("viewcode-follow-imported", _viewcode_definitions)
     app.connect("doctree-read", _index_api)
     app.connect("doctree-read", _index_result_keys)

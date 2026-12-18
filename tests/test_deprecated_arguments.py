@@ -95,14 +95,18 @@ def test_an_older_argument_warns_once_and_reaches_its_current_one(scope, argumen
     cls = MODELS[scope]
     value = _build(cls)[0].V_cmp_ref if argument.name == "V_disp_cmp" else VALUES[argument.name]
     model, deprecations = _build(cls, **{argument.name: value})
-    if argument.warned_elsewhere:
-        # A shared helper warns, in its own words; it names the argument.
-        assert any(argument.name in str(w.message) for w in deprecations), deprecations
-        return
     assert [str(w.message) for w in deprecations] == [deprecation_message(cls.__name__, argument)]
     assert deprecations[0].filename == __file__
     if len(argument.use) == 1 and not argument.note:
         assert getattr(model, argument.use[0]) == value
+
+
+@pytest.mark.parametrize("cls", [GroundSourceHeatPump, GroundSourceHeatPumpBoiler], ids=["GSHP", "GSHPB"])
+def test_each_older_ground_loop_argument_warns_on_its_own(cls) -> None:
+    older = {"dV_b_f_lpm": 30.0, "ground_flow_min_ratio": 0.3, "ground_flow_max_ratio": 1.1, "dp_common": 0.0}
+    _, deprecations = _build(cls, **older)
+    assert sorted(str(w.message).split("(")[1].split("=")[0] for w in deprecations) == sorted(older)
+    assert {w.filename for w in deprecations} == {__file__}
 
 
 @pytest.mark.parametrize("cls", MODELS.values(), ids=list(MODELS))

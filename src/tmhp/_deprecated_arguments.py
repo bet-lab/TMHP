@@ -27,13 +27,10 @@ class DeprecatedArgument:
     use: tuple[str, ...]
     #: What else changed, for a caller moving to ``use`` (plain text, may be empty).
     note: str = ""
-    #: Whether a shared helper the constructor calls raises the warning instead
-    #: (the ground-loop flow and pump-loss helpers, which other callers use too).
-    warned_elsewhere: bool = False
 
 
-def _alias(name: str, *use: str, note: str = "", warned_elsewhere: bool = False) -> DeprecatedArgument:
-    return DeprecatedArgument(name, use, note, warned_elsewhere)
+def _alias(name: str, *use: str, note: str = "") -> DeprecatedArgument:
+    return DeprecatedArgument(name, use, note)
 
 
 _DISPLACEMENT = _alias("V_disp_cmp", "V_cmp_ref")
@@ -41,11 +38,11 @@ _DP_COMMON = _alias(
     "dp_common",
     "dp_aux_ref",
     "dp_aux_exponent",
-    note="The value becomes dp_aux_ref, the auxiliary loss at ground_flow_ref_lpm, scaled with the flow by dp_aux_exponent.",
-    warned_elsewhere=True,
+    note="A nonzero value is taken as dp_aux_ref, the auxiliary loss at ground_flow_ref_lpm, which scales with "
+    "the flow by dp_aux_exponent; a nonzero dp_aux_ref as well is refused.",
 )
 _GROUND_FLOW = tuple(
-    _alias(name, use, note=note, warned_elsewhere=True)
+    _alias(name, use, note=note)
     for name, use, note in (
         ("dV_b_f_lpm", "ground_flow_ref_lpm", ""),
         ("ground_flow_min_ratio", "ground_flow_min_lpm", "Give the flow in L/min, not as a ratio."),
@@ -145,5 +142,5 @@ def warn_deprecated_arguments(scope: str, arguments: Mapping[str, Any]) -> None:
     model = type(arguments["self"]).__name__
     level = _stacklevel_outside_package()
     for argument in DEPRECATED_ARGUMENTS[scope]:
-        if not argument.warned_elsewhere and arguments.get(argument.name) is not None:
+        if arguments.get(argument.name) is not None:
             warnings.warn(deprecation_message(model, argument), DeprecationWarning, stacklevel=level)

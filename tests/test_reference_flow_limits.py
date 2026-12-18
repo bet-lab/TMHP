@@ -238,10 +238,12 @@ def test_legacy_fan_solver_matches_explicit_reference_and_compatibility_bounds()
 
 
 def test_legacy_ground_inputs_warn_and_map_to_the_same_fixed_reference():
-    with pytest.warns(DeprecationWarning, match="dV_b_f_lpm"):
+    with pytest.warns(DeprecationWarning) as record:
         hp = GroundSourceHeatPump(
             dV_b_f_lpm=24, ground_flow_min_ratio=0.4, ground_flow_max_ratio=1.5, R_b=0.2, t_max_s=3600
         )
+    warned = {str(w.message).split("(", 1)[1].split("=", 1)[0] for w in record}
+    assert warned == {"dV_b_f_lpm", "ground_flow_min_ratio", "ground_flow_max_ratio"}
     assert hp.ground_flow_ref_lpm == hp.ground_flow_constant_lpm == 24
     assert hp.ground_flow_min_lpm == pytest.approx(9.6)
     assert hp.ground_flow_max_lpm == 36

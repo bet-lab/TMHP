@@ -10,7 +10,9 @@ the constructors do.
 
 from __future__ import annotations
 
+import csv
 import inspect
+import json
 import re
 import traceback
 import warnings
@@ -22,7 +24,15 @@ import tmhp
 from tests._docs_figures import flat as _flat
 from tests._docs_figures import quotes as _quotes
 from tests._docs_figures import sentence as _sentence
-from tmhp.compressor_efficiency import CompressorMapScale
+from tests._docs_figures import value as _value
+from tmhp.compressor_efficiency import (
+    COEFFICIENT_VERSION,
+    MAP_TERMS,
+    CompressorMapScale,
+    map_eta_ov,
+    map_eta_v,
+    map_f_loss,
+)
 from tmhp.reference_state import ReferenceStateError
 
 DOCS = Path(__file__).resolve().parents[1] / "docs" / "source"
@@ -62,11 +72,59 @@ def test_a_model_takes_no_compressor_efficiency_of_its_own(model) -> None:
     assert not [name for name in parameters if name.startswith(EFFICIENCY_NAMES)], model.__name__
 
 
+#: How the pages name a map's input, the first time and again, by the map function's argument.
+INPUT_NAMES = {
+    "pressure_ratio": ("the pressure ratio", "the pressure ratio"),
+    "rps": ("the shaft speed in rev/s", "the shaft speed"),
+    "T_evap_C": ("the evaporating temperature", "the evaporating temperature"),
+}
+#: The archive of the default maps: the measured points and the compressor they were measured on.
+ARCHIVE = Path(__file__).resolve().parents[1] / "validation" / "coefficients" / COEFFICIENT_VERSION
+
+
+def _listed(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def _inputs(function, again: bool = False) -> str:
+    return _listed([INPUT_NAMES[name][again] for name in inspect.signature(function).parameters])
+
+
+def _map_sentence() -> str:
+    """The sentence the pages give the maps' inputs in, written from the map functions themselves."""
+    for quantity, function in (("eta_v", map_eta_v), ("eta_ov", map_eta_ov), ("f_loss", map_f_loss)):
+        # The evaporating temperature is an argument exactly where it is a term of the fit.
+        assert ("T_e" in MAP_TERMS[quantity]) == ("T_evap_C" in inspect.signature(function).parameters), quantity
+    assert _inputs(map_eta_v) == _inputs(map_eta_ov)
+    return (
+        "the volumetric efficiency ``eta_v`` and the overall efficiency ``eta_ov`` (electrical input at the "
+        f"inverter), each a function of {_inputs(map_eta_v)}, and the heat-loss share ``f_loss``, a function of "
+        f"{_inputs(map_f_loss, again=True)} only."
+    )
+
+
+@pytest.mark.parametrize("where", ["reference-state.rst", "AirSourceHeatPumpBoiler docstring"])
+def test_each_map_is_a_function_of_what_the_page_says(reference_page: str, where: str) -> None:
+    text, cm3 = (
+        (_flat(reference_page), "cm³")
+        if where == "reference-state.rst"
+        else (_flat(inspect.getdoc(tmhp.AirSourceHeatPumpBoiler)), "cm3")
+    )
+    assert _map_sentence() in text, where
+    points, displacement = _sentence(text, f"fitted to {{}} measured points of one {{}} {cm3} R290 scroll")
+    archive = json.loads((ARCHIVE / "coefficients.json").read_text())
+    with (ARCHIVE / "ossorio_thesis_r290_134.csv").open() as rows:
+        measured = sum(1 for _ in csv.DictReader(rows))
+    assert int(_value(points)) == archive["points"] == measured, where
+    archived = re.match(r"(\d+) cm3/rev R290 scroll", archive["compressor"])
+    assert archived and _value(displacement) == float(archived.group(1)), where
+    assert "No isentropic or electromechanical efficiency is defined" in text, where
+
+
 def test_the_compressor_paragraph_names_the_scale_and_the_calibration(reference_page: str) -> None:
     text = _flat(reference_page)
     assert ":class:`~tmhp.compressor_efficiency.CompressorMapScale`" in text and CompressorMapScale
     assert ":func:`tmhp.calibrate_compressor`" in text and callable(tmhp.calibrate_compressor)
-    assert "No isentropic or electromechanical efficiency is defined." in text
 
 
 def test_an_unreachable_rated_capacity_is_refused(reference_page: str) -> None:
@@ -92,10 +150,35 @@ ENVELOPE = "phase envelope must be built to carry out HSU_P_flash for mixture"
 NO_LIMIT = "no default T_cond_max"
 
 
-def test_the_page_names_the_mixtures_and_their_messages(refrigerant_page: str) -> None:
-    text = _flat(refrigerant_page)
-    for literal in (NO_CRITICAL_POINT, NO_ENVELOPE, CRITICAL, ENVELOPE, NO_LIMIT, "reference_capacity_inconsistent"):
-        assert f"``{literal}``" in text, literal
+#: Space-conditioning models and boilers, as the page lists them.
+HEAT_PUMPS = (tmhp.AirSourceHeatPump, tmhp.GroundSourceHeatPump)
+BOILERS = (tmhp.AirSourceHeatPumpBoiler, tmhp.GroundSourceHeatPumpBoiler, tmhp.WaterSourceHeatPumpBoiler)
+
+
+def _names(models) -> str:
+    return ", ".join(f"``{model.__name__}``" for model in models)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        # Default displacement: each mixture with its own message.
+        f"``{CRITICAL}`` for ``{NO_CRITICAL_POINT}``, whose critical point CoolProp does not evaluate, and "
+        f"``{ENVELOPE}`` for ``{NO_ENVELOPE}``.",
+        # Displacement given.
+        f"With ``V_cmp_ref`` given, ``{NO_CRITICAL_POINT}`` fails with the same ``Tcrit`` error and "
+        f"``{NO_ENVELOPE}`` raises TMHP's own ``ValueError``, ``{NO_LIMIT}``.",
+        # And no condensing limit.
+        f"With ``T_cond_max=None`` as well, ``{NO_ENVELOPE}`` makes the space-conditioning models "
+        f"({_names(HEAT_PUMPS)}) raise :class:`~tmhp.reference_state.ReferenceStateError` "
+        f"(``reference_capacity_inconsistent``) after about 5 s, and the boiler constructors ({_names(BOILERS)}) do "
+        "not return.",
+    ],
+    ids=["default displacement", "displacement given", "no condensing limit"],
+)
+def test_the_page_names_each_mixture_with_its_message(refrigerant_page: str, sentence: str) -> None:
+    assert sentence in _flat(refrigerant_page)
+    assert set(HEAT_PUMPS) | set(BOILERS) == set(MODELS)
 
 
 @pytest.mark.parametrize("model", MODELS, ids=lambda cls: cls.__name__)
@@ -121,7 +204,7 @@ def test_with_the_displacement_given_the_mixtures_fail_apart(model) -> None:
     assert not isinstance(refused.value, ReferenceStateError)
 
 
-@pytest.mark.parametrize("model", [tmhp.AirSourceHeatPump, tmhp.GroundSourceHeatPump], ids=lambda cls: cls.__name__)
+@pytest.mark.parametrize("model", HEAT_PUMPS, ids=lambda cls: cls.__name__)
 def test_without_the_condensing_limit_a_space_conditioning_model_finds_no_reference_state(model) -> None:
     """The boilers' constructors do not return here, so only the heat pumps are run."""
     with pytest.raises(ReferenceStateError, match=r"^reference_capacity_inconsistent"):

@@ -77,12 +77,13 @@ ones left as ``None`` are solved. With an explicit ``rps_rated``,
 ``m_dot_ref_rated`` is still derived from the rating condition, with the
 compressor maps at that speed.
 
-The compressor of every model is described by three measured maps: the
-volumetric efficiency ``eta_v``, the overall efficiency ``eta_ov`` (electrical
-input at the inverter) and the heat-loss share ``f_loss``, fitted to 134
-measured points of one 46 cm³ R290 scroll and evaluated at the pressure ratio,
-the shaft speed in rev/s and the evaporating temperature
-(:mod:`tmhp.compressor_efficiency`). No isentropic or electromechanical
+The compressor of every model is described by three maps fitted to 134
+measured points of one 46 cm³ R290 scroll (:mod:`tmhp.compressor_efficiency`):
+the volumetric efficiency ``eta_v`` and the overall efficiency ``eta_ov``
+(electrical input at the inverter), each a function of the pressure ratio,
+the shaft speed in rev/s and the evaporating temperature, and the heat-loss
+share ``f_loss``, a function of the pressure ratio and the shaft speed
+only. No isentropic or electromechanical
 efficiency is defined. A model takes no efficiencies of its own: a target
 machine is matched by scaling the maps, with ``compressor_scale`` (a
 :class:`~tmhp.compressor_efficiency.CompressorMapScale`) or a scale fitted to

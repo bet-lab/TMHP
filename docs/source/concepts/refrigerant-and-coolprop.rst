@@ -66,14 +66,16 @@ the supported set:
     ``HEOS::R32[0.7]&R1234yf[0.3]``, whose critical point CoolProp does not
     evaluate, and ``phase envelope must be built to carry out HSU_P_flash
     for mixture`` for ``HEOS::R32[0.5]&R125[0.5]``.
-  - With ``V_cmp_ref`` given, the first mixture fails with the same
-    ``Tcrit`` error and the second raises TMHP's own ``ValueError``,
-    ``no default T_cond_max``. With ``T_cond_max=None`` as well, the
-    space-conditioning models (``AirSourceHeatPump``,
-    ``GroundSourceHeatPump``) raise
+  - With ``V_cmp_ref`` given, ``HEOS::R32[0.7]&R1234yf[0.3]`` fails with
+    the same ``Tcrit`` error and ``HEOS::R32[0.5]&R125[0.5]`` raises TMHP's
+    own ``ValueError``, ``no default T_cond_max``. With ``T_cond_max=None``
+    as well, ``HEOS::R32[0.5]&R125[0.5]`` makes the space-conditioning
+    models (``AirSourceHeatPump``, ``GroundSourceHeatPump``) raise
     :class:`~tmhp.reference_state.ReferenceStateError`
     (``reference_capacity_inconsistent``) after about 5 s, and the boiler
-    constructors do not return.
+    constructors (``AirSourceHeatPumpBoiler``,
+    ``GroundSourceHeatPumpBoiler``, ``WaterSourceHeatPumpBoiler``) do not
+    return.
 
 CoolProp returns REFPROP-grade equation-of-state values, so the same
 first-principles cycle calculation can be rerun with a different

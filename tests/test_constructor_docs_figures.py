@@ -48,7 +48,6 @@ import scipy.optimize
 import tmhp
 import tmhp._source_boiler
 import tmhp.borehole
-import tmhp.dynamic_context
 import tmhp.g_function
 import tmhp.heat_exchanger
 import tmhp.hx_fan
@@ -61,7 +60,6 @@ from tmhp import (
 )
 from tmhp._constructor_docs import parse_groups
 from tmhp.default_inputs import _hx_stratum, hx_duty_per_nameplate
-from tmhp.dynamic_context import DutyLimit, simulate_thermostat_step
 from tmhp.pump import calc_pipe_pressure_drop
 
 from ._docs_figures import NUMBER, flat, states, value
@@ -93,11 +91,10 @@ AIR_R, AIR_P, AIR_CP = 287.055, 101_325.0, 1005.0
 #: figure: a spy only records what the model passes and calls the original; the rest give inputs, column names or
 #: values the figure is not part of. (Read by ``reviews/e2-row-classes-7.py``.)
 USES: dict[str, str] = {
-    "tmhp.dynamic_context.simulate_thermostat_step": (
-        "the in-step thermostat: spied in a run for the minimum times the model hands it, then evaluated with them "
-        "(a boiler's dynamic run starts every run off, so the in-step behaviour is not reached through a run)"
+    "tmhp._constructor_docs.parse_groups": (
+        "the page itself: splits a constructor docstring into its entries, so that a row can read the figure under "
+        "test, or another figure of the page it takes as an input (the source-side share of hp_capacity)"
     ),
-    "tmhp.dynamic_context.DutyLimit": "an input of the thermostat evaluation above (a duty limit at the cut-out)",
     "tmhp.default_inputs._hx_stratum": (
         "the archive's leaving approach dT_out of an exchanger stratum, which the page names through estimate_hx_UA; "
         "the figure checked is the air temperature or the 1 of the law, not dT_out"
@@ -754,30 +751,20 @@ def schedule_repeats(scope: str, period: float) -> None:
     assert schedule_run(scope)[1] == stated, (schedule_run(scope)[1], stated)
 
 
-#: The in-step thermostat every boiler runs a step with (dynamic_context.simulate_thermostat_step).
-THERMOSTAT = dict(
-    T_start_C=50.0,
-    call_start=True,
-    running_prev=False,
-    phase_age_s=math.inf,
-    scheduled=True,
-    T_lower=60.0,
-    T_upper=65.0,
-    dt=3600.0,
-    C=600_000.0,
-    free_heat=((50.0, 0.0), (70.0, 0.0)),
-    Q_on=10_000.0,
-)
-
-
-def thermostat(**kwargs: Any) -> Any:
-    return simulate_thermostat_step(**{**THERMOSTAT, **kwargs})
-
-
-def boiler_run(scope: str, steps: int, dt: float, T_start: float, draw: float, **kwargs: Any) -> Any:
-    """A dynamic run of a boiler with a constant draw [m³/s], mains water at 10 °C, outdoor or source at 5 °C (the
-    WSHPB's source water at 10 °C) and surroundings at 20 °C; ``kwargs`` go to the constructor."""
-    extra = {"T_source_w_schedule": np.full(steps, 10.0)} if scope == "WSHPB" else {}
+def boiler_run(
+    scope: str,
+    steps: int,
+    dt: float,
+    T_start: float,
+    draw: float,
+    *,
+    outdoor: float = 5.0,
+    source_water: float = 10.0,
+    **kwargs: Any,
+) -> Any:
+    """A dynamic run of a boiler with a constant draw [m³/s], mains water at 10 °C, surroundings at 20 °C, outdoor or
+    source at ``outdoor`` and the WSHPB's source water at ``source_water`` [°C]; ``kwargs`` go to the constructor."""
+    extra = {"T_source_w_schedule": np.full(steps, source_water)} if scope == "WSHPB" else {}
     model = build(scope, **kwargs)
     with quiet(), contextlib.redirect_stderr(io.StringIO()):
         return model.analyze_dynamic(
@@ -785,37 +772,55 @@ def boiler_run(scope: str, steps: int, dt: float, T_start: float, draw: float, *
             dt,
             T_start,
             np.full(steps, draw),
-            np.full(steps, 5.0),
+            np.full(steps, outdoor),
             T_sup_w_schedule=np.full(steps, 10.0),
             T_sur_schedule=np.full(steps, 20.0),
             **extra,
         )
 
 
+TANK, STARTS, RUNTIME = "T_tank_w [°C]", "hp_starts [-]", "runtime_fraction [-]"
+
+
+def stop_step(run: Any) -> int:
+    """The step in which a compressor that started at the beginning of the run stops: the first it runs only part
+    of, after which it does not run again."""
+    runtime = run[RUNTIME].to_numpy()
+    stop = int(np.flatnonzero(runtime < 1.0)[0])
+    assert 0.0 < runtime[stop] < 1.0 and not runtime[stop + 1 :].any(), runtime
+    assert run[STARTS].sum() == 1, run[STARTS].tolist()
+    return stop
+
+
 @functools.cache
 def boiling_cutout(scope: str) -> float:
     """The tank temperature a minimum run time cannot carry a charge past [°C], in the model's own run.
 
-    The cut-out the boiler hands its in-step thermostat (``resolve_step_operation``) is read in a run where the
-    coil's condensing cut-out lies above boiling (150 °C), so only the boiling limit can set it; the thermostat
-    then runs a charge that a minimum run time would carry far beyond it, and the temperature it stops at is the
-    result.
+    R600a condenses above boiling (critical point 134.7 °C), and with no condensing limit (``T_cond_max=None``) only
+    the boiling limit can end a charge. With a minimum run time of an hour, a band of 95 to 96 °C entered at 94.5 °C
+    and no draw, the compressor runs past the upper set point and stops part-way through a step long before the
+    hour; the result is the tank at the end of that step (the stop, less a few thousandths of a kelvin lost after
+    it).
     """
-    module = model_module(scope)
-    original = module.resolve_step_operation
-    limits: list[float] = []
-
-    def spy(*args: Any, **kwargs: Any) -> Any:
-        limits.append(kwargs["T_limit_C"])
-        return original(*args, **kwargs)
-
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(module, "resolve_step_operation", spy)
-        patch.setattr(module, "condensing_tank_cutout", lambda *args, **kwargs: 150.0)
-        boiler_run(scope, 2, 3600.0, 50.0, 0.2 / 60.0)
-    limit = one(limits)
-    run = thermostat(T_start_C=95.0, T_lower=90.0, T_upper=99.0, min_on_time_s=3600.0, T_limit_C=limit)
-    return 95.0 + run.runtime_fraction * THERMOSTAT["dt"] * THERMOSTAT["Q_on"] / THERMOSTAT["C"]
+    dt = 30.0
+    run = boiler_run(
+        scope,
+        20,
+        dt,
+        94.5,
+        0.0,
+        outdoor=15.0,
+        source_water=15.0,
+        ref="R600a",
+        T_cond_max=None,
+        T_tank_w_upper_bound=96.0,
+        T_tank_w_lower_bound=95.0,
+        min_on_time_s=3600.0,
+    )
+    stop = stop_step(run)
+    assert (stop + 1) * dt < 3600.0
+    assert run[TANK].iloc[stop] > 96.0
+    return float(run[TANK].iloc[stop])
 
 
 def taken(scope: str, **kwargs: Any) -> Any:
@@ -826,73 +831,88 @@ def taken(scope: str, **kwargs: Any) -> Any:
     return model
 
 
-#: The minimum run and rest times of the in-step thermostat.
-MINIMUMS = ("min_on_time_s", "min_off_time_s")
-
-
-def model_minimums(scope: str, **kwargs: Any) -> dict[str, float]:
-    """The minimum run and rest times the boiler built with ``kwargs`` hands its in-step thermostat
-    (:func:`tmhp.dynamic_context.simulate_thermostat_step`) in a step of its dynamic run, the same at every call;
-    a time it does not hand is the thermostat's default."""
-    taken(scope, **kwargs)
-    original = tmhp.dynamic_context.simulate_thermostat_step
-    defaults = {name: inspect.signature(original).parameters[name].default for name in MINIMUMS}
-    calls: list[dict[str, float]] = []
-
-    def spy(**call: Any) -> Any:
-        calls.append({name: call.get(name, defaults[name]) for name in MINIMUMS})
-        return original(**call)
-
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(tmhp.dynamic_context, "simulate_thermostat_step", spy)
-        boiler_run(scope, 1, 3600.0, 50.0, 0.2 / 60.0, **kwargs)
-    assert calls, scope
-    assert all(call == calls[0] for call in calls), calls
-    return calls[0]
+#: A thermostat band 0.1 K wide at the default upper set point, entered 0.01 K below it: the compressor starts at
+#: once and the charge to the upper set point takes 5 to 30 s at the boilers' duty (0.004 to 0.024 K/s here), so
+#: a minimum time of a second or more shows in the run. The steps are 5 s.
+BAND = dict(T_tank_w_upper_bound=65.0, T_tank_w_lower_bound=64.9)
+BAND_START, BAND_DT = 64.89, 5.0
+#: A draw [m³/s] that the compressor outweighs: 2e-5 m³/s of mains water at 10 °C heated to 65 °C is
+#: 2e-5 * 1000 * 4186 * 55 = 4.6 kW, against the boilers' 6.7 to 15 kW, and it cools a 101 to 151 L tank at 0.007
+#: to 0.011 K/s while the compressor rests.
+BAND_DRAW = 2e-5
 
 
 def no_minimum_run(scope: str, seconds: float) -> None:
-    """The constructor takes it, and with the minimum run time the model hands its thermostat, a compressor that has
-    just started with the tank at the set point stops at once, as one with no minimum run time does: any minimum
-    longer than an instant would run it that long."""
-    handed = model_minimums(scope, min_on_time_s=seconds)
-    kw = dict(T_start_C=THERMOSTAT["T_upper"], running_prev=True, phase_age_s=0.0)
-    run = thermostat(**handed, **kw)
-    assert run == thermostat(**kw)
-    assert run.runtime_fraction == 0.0, run.runtime_fraction
+    """The constructor takes it, and with it a compressor that has just started stops when the tank reaches the
+    upper set point, as one with no minimum run time does: in a run entered just below the band the compressor
+    starts once and stops part-way through the step in which the tank gets there, and the tank never rises above
+    the upper set point (a minimum run time of a second would carry it 0.004 to 0.024 K past it)."""
+    taken(scope, min_on_time_s=seconds)
+    run = boiler_run(scope, 12, BAND_DT, BAND_START, 0.0, min_on_time_s=seconds, **BAND)
+    stop_step(run)
+    assert run[TANK].max() <= BAND["T_tank_w_upper_bound"] + 1e-4, run[TANK].max()
 
 
 def no_minimum_rest(scope: str, seconds: float) -> None:
-    """The constructor takes it, and with the minimum rest time the model hands its thermostat, a compressor that has
-    just stopped starts at a call as one with no minimum rest time does."""
-    handed = model_minimums(scope, min_off_time_s=seconds)
-    kw = dict(running_prev=False, phase_age_s=0.0)
-    assert thermostat(**handed, **kw) == thermostat(min_off_time_s=0.0, phase_age_s=math.inf)
+    """The constructor takes it, and with it a compressor that has just stopped starts as soon as a call does, as
+    one with no minimum rest time does: with a draw the compressor outweighs, the tank falls to the lower set point
+    after each stop and no lower, and the compressor starts again each time (a rest of a second would let it fall
+    0.007 to 0.011 K below)."""
+    taken(scope, min_off_time_s=seconds)
+    run = boiler_run(scope, 40, BAND_DT, BAND_START, BAND_DRAW, min_off_time_s=seconds, **BAND)
+    assert run[STARTS].sum() >= 3, run[STARTS].tolist()
+    assert run[TANK].min() >= BAND["T_tank_w_lower_bound"] - 1e-3, run[TANK].min()
 
 
-def held(seconds: float) -> bool:
-    """Whether, with this minimum rest time, a tank that loses some heat (less than the duty at the cut-out) is
-    held at the cut-out: one start, still running at the end of the step."""
-    limit = DutyLimit(T_zero_C=65.0, K=2_000.0, Q_min=2_000.0)
-    loss = ((50.0, -500.0), (70.0, -500.0))
-    run = thermostat(
-        T_start_C=63.9, T_lower=55.0, T_upper=64.5, free_heat=loss, duty_limit=limit, min_off_time_s=seconds
-    )
-    assert run.limit_stop
-    return bool(run.starts == 1 and run.running_end)
+#: A run in which a call brings the tank to the ``"reduce_duty"`` condensing cut-out and lasts there. A
+#: ``T_cond_max`` of 64 °C caps the upper set point at the tank temperature where the smallest continuous duty meets
+#: the limit with the rating point's source. A warmer source in the run (outdoor air or source water at 25 °C; for
+#: the GSHPB, the loop liquid warmed past ``Ts`` by a 3 kW pump) raises the smallest duty, so the run's cut-out lies
+#: below that set point and the call lasts. The draw (2e-6 m³/s, 0.46 kW) and the standby loss make the tank lose
+#: some heat at the cut-out, less than the compressor delivers there.
+CUTOUT = dict(
+    condensing_limit_control="reduce_duty",
+    T_cond_max=64.0,
+    T_tank_w_upper_bound=65.0,
+    T_tank_w_lower_bound=60.0,
+)
+CUTOUT_SOURCE: dict[str, dict[str, float]] = {
+    "ASHPB": dict(outdoor=25.0),
+    "GSHPB": dict(E_pmp=3000.0),
+    "WSHPB": dict(source_water=25.0),
+}
+
+
+def held(scope: str, rest: float) -> bool:
+    """Whether, with this minimum rest time, the compressor holds the tank at the cut-out (at most one start in each
+    step there: it runs on) rather than stopping there and starting again once the rest has passed (more than one
+    start in each step).
+
+    The steps are those of a 2 h run with the condensing limit as the stop reason, after the one that charged the
+    tank to the cut-out. In them the tank stays at one temperature and the compressor runs part of each step: the
+    tank loses some heat there, less than the compressor delivers.
+    """
+    taken(scope, min_off_time_s=rest)
+    run = boiler_run(scope, 8, 900.0, 62.0, 2e-6, min_off_time_s=rest, **CUTOUT, **CUTOUT_SOURCE[scope])
+    at = run[run["hp_stop_reason"] == "condensing_limit"].iloc[1:]
+    assert len(at) >= 3, run["hp_stop_reason"].tolist()
+    assert np.ptp(at[TANK].to_numpy()) < 0.01, at[TANK].tolist()
+    assert ((at[RUNTIME] > 0.0) & (at[RUNTIME] < 1.0)).all(), at[RUNTIME].tolist()
+    starts = at[STARTS].tolist()
+    assert all(s <= 1 for s in starts) or all(s > 1 for s in starts), starts
+    return all(s <= 1 for s in starts)
 
 
 def holds_at_cutout(scope: str, seconds: float) -> None:
-    """The constructor takes it, and with the minimum rest time the model hands its thermostat the tank is held at
-    the cut-out."""
-    assert held(model_minimums(scope, min_off_time_s=seconds)["min_off_time_s"])
+    """With the minimum rest time at this value the compressor holds the tank at the cut-out."""
+    assert held(scope, seconds)
 
 
 def instant(scope: str, seconds: float) -> None:
-    """A rest time given to the model 0.1 % below ``seconds`` is an instant and holds the tank at the cut-out; one
-    0.1 % above it stops the compressor there."""
-    assert held(model_minimums(scope, min_off_time_s=seconds * (1.0 - 1e-3))["min_off_time_s"])
-    assert not held(model_minimums(scope, min_off_time_s=seconds * (1.0 + 1e-3))["min_off_time_s"])
+    """A rest time 0.1 % below ``seconds`` is an instant and holds the tank at the cut-out; one 0.1 % above it stops
+    the compressor there."""
+    assert held(scope, seconds * (1.0 - 1e-3))
+    assert not held(scope, seconds * (1.0 + 1e-3))
 
 
 def node_index(node: float) -> int:

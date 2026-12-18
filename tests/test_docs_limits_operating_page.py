@@ -729,13 +729,13 @@ _WITHOUT_FROST = (
     "bubble point of the limit pressure (:func:`tmhp.compressor_envelope.condensing_tank_reach`)."
 )
 _FROST_LINE = (
-    "With a frosting outdoor coil a dynamic run takes the heat on the limit as the mean over frosting and defrost "
-    "with one frost correction, the one found where that mean meets the nameplate duty, held over the whole "
-    "stretch: again a straight line in the tank temperature."
+    "With a frosting outdoor coil a dynamic run takes the heat on the limit as the mean over frosting and defrost, "
+    "with one frost correction ``m`` and one defrost heat ``Q_defrost`` held over the whole stretch: again a "
+    "straight line in the tank temperature, ``m K_tank_hx (T_reach − T) − Q_defrost``."
 )
 _BELOW_THE_STEADY_DUTY = (
-    "Further along the stretch the duty falls and the coil frosts less, so the line lies below the largest duty "
-    "``analyze_steady`` returns there (R32 {} kW, {} °C outdoor, the middle of the stretch at {} °C: {} W on the "
+    'With the default frost correction (``DefrostModel(coil_temperature="evaporating")``) that line can lie below '
+    "what ``analyze_steady`` delivers (R32 {} kW, {} °C outdoor, the middle of the stretch at {} °C: {} W on the "
     "line, where ``analyze_steady`` asked for {} kW delivers {} W and asked for {} W delivers all of it)."
 )
 #: The line under frost: capacity [kW], outdoor [°C].
@@ -783,6 +783,8 @@ def test_the_line_under_frost_lies_below_the_steady_duty(page: str) -> None:
     _states((capacity, T0), _FROST_LINE_CASE, "the line under frost")
     model, checked = _stretch_cycles(value(T0))
     assert model.hp_capacity == value(capacity) * 1000.0 == value(nameplate) * 1000.0
+    # The default frost correction: the model's, and the one a DefrostModel() has.
+    assert model.defrost.coil_temperature == tmhp.DefrostModel().coil_temperature == "evaporating"
     multiplier, q_defrost = _line_terms(model)
     assert multiplier < 1.0 and q_defrost > 0.0  # the coil frosts
     reach, K = condensing_tank_reach(model), model.K_tank_hx
@@ -799,8 +801,6 @@ def test_the_line_under_frost_lies_below_the_steady_duty(page: str) -> None:
     assert asked < value(smaller) < largest["Q_ref_tank [W]"]
     met = _steady(model, T_tank_w=T_mid, T0=value(T0), Q_ref_tank=value(smaller))
     assert met["Q_ref_tank [W]"] == pytest.approx(value(smaller), rel=1e-9) and met["capacity_binding"] is None
-    # The coil frosts less along the stretch than at the knee, whose frost correction the line keeps.
-    assert all(cycle["frost_capacity_factor [-]"] > multiplier for _, _, cycle in checked[1:])
 
 
 _EVENT_MODEL = (
@@ -953,8 +953,9 @@ _FLOOR_PROBE = (
     "probe the discharge limit refuses)."
 )
 _CHARGING_LIMIT = (
-    r"The charging limit is the tank temperature at which that duty condenses on the limit, "
-    r"``T_reach − Q_min / K_tank_hx`` "
+    r"The charging limit is the tank temperature at which that duty meets the line of \*The limit as a duty\*: "
+    r"``T_reach − Q_min / K_tank_hx`` without frost, ``T_reach − \(Q_min \+ Q_defrost\) / \(m K_tank_hx\)`` on a "
+    r"frosting coil's line "
     rf"\(:func:`tmhp\.compressor_envelope\.smallest_duty_on_condensing_limit`: {_N} °C for the R32 {_N} kW unit at "
     rf"{_N} °C outdoor, found in (\w+) cycle solves\)\."
 )
@@ -1059,8 +1060,17 @@ def test_where_the_charge_ends(page: str) -> None:
         patch.setattr(ashpb, "smallest_continuous_duty", lambda *a, **k: (floors.append(1), inner(*a, **k))[1])
         model, _, _ = _r32_steps(62.0, 65.0, value(T0), 61.0, 1200.0, 1, 0.0)
     assert model.hp_capacity == value(capacity) * 1000.0
+    assert _line_terms(model) == (1.0, 0.0)  # the 35 °C case: no frost, the first formula
     _quotes(stop, _stop_of(model)[0], "the stop")
     assert len(floors) == _COUNTS[solves], len(floors)
+    # On a frosting coil's line the stop is the second formula; the first would put it elsewhere.
+    frosting, checked = _stretch_cycles(_FROST_LINE_CASE[1])
+    multiplier, q_defrost = _line_terms(frosting)
+    assert multiplier < 1.0 and q_defrost > 0.0
+    reach, K, floor = condensing_tank_reach(frosting), frosting.K_tank_hx, frosting._charge_stretch_cache[1]
+    T_stop = checked[2][0]
+    assert T_stop == pytest.approx(reach - (floor + q_defrost) / (multiplier * K), abs=1e-9)
+    assert abs(T_stop - (reach - floor / K)) > 0.1
     # R600a: the threshold of T_cond_max above which the smallest duty meets the limit above the boiling point.
     capacity, reference, threshold, boiling = _sentence_of(page, _BOILING)
     assert value(boiling) == T_WATER_BOIL_C

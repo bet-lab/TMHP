@@ -579,14 +579,14 @@ point of the limit pressure
 (:func:`tmhp.compressor_envelope.condensing_tank_reach`). The nameplate
 cut-out is where ``Q_lim`` equals ``hp_capacity``. With a frosting outdoor
 coil a dynamic run takes the heat on the limit as the mean over frosting and
-defrost with one frost correction, the one found where that mean meets the
-nameplate duty, held over the whole stretch: again a straight line in the
-tank temperature. Further along the stretch the duty falls and the coil
-frosts less, so the line lies below the largest duty ``analyze_steady``
-returns there (R32 15 kW, −7 °C outdoor, the middle of the stretch at
-60.14 °C: 8,592 W on the line, where ``analyze_steady`` asked for 15 kW
-delivers 8,829 W and asked for 8,800 W delivers all of it). Without frost,
-above the cut-out the tank follows
+defrost, with one frost correction ``m`` and one defrost heat ``Q_defrost``
+held over the whole stretch: again a straight line in the tank temperature,
+``m K_tank_hx (T_reach − T) − Q_defrost``. With the default frost correction
+(``DefrostModel(coil_temperature="evaporating")``) that line can lie below
+what ``analyze_steady`` delivers (R32 15 kW, −7 °C outdoor, the middle of the
+stretch at 60.14 °C: 8,592 W on the line, where ``analyze_steady`` asked for
+15 kW delivers 8,829 W and asked for 8,800 W delivers all of it). Without
+frost, above the cut-out the tank follows
 ``C_tank dT/dt = K_tank_hx (T_reach − T) + P(T)`` (``P``: draw,
 loss, subsystems): a first-order approach to ``T_reach`` with the time
 constant ``C_tank / K_tank_hx``, 295 s for the default 151 L tank of a 15 kW
@@ -649,8 +649,9 @@ lowest rung of the duty reduction's ladder, 10 % of the nameplate, so the
 floor is the one ``analyze_steady`` has: the least duty its search finds the
 speed floor to deliver, ``Q_min [W]`` of the probe's off row, or the smallest
 duty above a probe the discharge limit refuses). The charging limit is the tank
-temperature at which that duty condenses on the limit,
-``T_reach − Q_min / K_tank_hx``
+temperature at which that duty meets the line of *The limit as a duty*:
+``T_reach − Q_min / K_tank_hx`` without frost,
+``T_reach − (Q_min + Q_defrost) / (m K_tank_hx)`` on a frosting coil's line
 (:func:`tmhp.compressor_envelope.smallest_duty_on_condensing_limit`: 62.28 °C
 for the R32 15 kW unit at 35 °C outdoor, found in three cycle solves). The
 search stays where a tank can be: for a refrigerant whose limit lies high

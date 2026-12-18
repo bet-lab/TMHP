@@ -354,9 +354,12 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         """Set up a water-source heat pump boiler: its refrigerant cycle, source-water loop and coil, tank and controls.
 
         Every argument has a default, so ``WaterSourceHeatPumpBoiler()`` is an 8 kW R290 machine. An argument left as
-        None is derived as its entry says; the values estimated from equipment catalogues (``V_cmp_ref``,
-        ``UA_tank_hx`` and ``UA_water``) are recorded in ``default_input_estimates``. The arguments under *Arguments
-        without effect* are checked and stored, and no run depends on them.
+        None is derived as its entry says; the values estimated from equipment catalogues (``V_cmp_ref``, ``UA_tank_hx``
+        and ``UA_water``) are recorded in ``default_input_estimates``. The arguments under *Arguments without effect*
+        are checked and stored, and no run depends on them. A request that an operating limit refuses is reduced by a
+        duty search: a ladder of smaller trial duties, then a bisection towards the request. The request is delivered
+        short at the running duty the search finds, which need not be the largest that runs; when the search finds none,
+        the unit is off.
 
         Compressor
         ----------
@@ -428,8 +431,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             and below ``PR_cycle_max``.
         PR_cycle_max
             Highest compressor pressure ratio; the default is the limit of a single-stage scroll. A cycle above it
-            has no operating point, and a request that needs more is delivered short, at the largest smaller duty
-            that runs inside it (``capacity_clamped == "max"``); when no smaller duty runs, the unit is off
+            has no operating point, and a request that needs more is delivered short, at the duty the duty search finds
+            (``capacity_clamped == "max"``); when it finds none, the unit is off
             (``failure_reason == "pr_above_max"``).
         T_cond_max [°C]
             Highest condensing temperature of the compressor envelope (a dew point for a blend). ``"auto"``: the
@@ -437,15 +440,15 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             R717 70), never above the dew point at 0.9 of the critical pressure, which alone is the value for a
             refrigerant not listed. None: no limit. A given value is used as given and must lie below the critical
             temperature. When the reference state is solved, a rating point that condenses above it is refused
-            (see ``rps_rated``). A duty that condenses above it is reduced to the largest smaller duty that runs
-            inside it; when none runs, the unit is off (``failure_reason == "condensing_temp_above_max"``). The tank
+            (see ``rps_rated``). A duty that condenses above it is reduced by the duty search; when it finds none,
+            the unit is off (``failure_reason == "condensing_temp_above_max"``). The tank
             set points are capped below it as ``condensing_limit_control`` says.
         T_dis_max [°C]
             Highest compressor discharge temperature. ``"auto"``: the refrigerant's protection value, 150 for R32
             and 135 for every other refrigerant. None: no limit. A number must lie within [0, 300]. Above it the
             discharge-temperature control lowers the suction superheat towards 0 and then the suction quality
             towards ``x_suction_min``. A state that the control cannot bring inside the limit is cured by the
-            largest smaller duty that runs inside it (``capacity_clamped == "max"``); when none runs, as for a
+            duty the duty search finds (``capacity_clamped == "max"``); when it finds none, as for a
             request refused at low speed, where a smaller duty runs hotter, the unit is off
             (``failure_reason == "discharge_temp_above_max"``).
         x_suction_min
@@ -490,8 +493,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             warmed by the pump. None: the effective conductance that reproduces the leaving-end approach of the
             coaxial evaporators of water-to-air units, for the duty they absorb per watt of heating nameplate at
             ``hp_capacity``, with ``C`` as above (:func:`tmhp.default_inputs.estimate_hx_UA`), recorded in
-            ``default_input_estimates``. A duty it cannot carry at any approach is reduced to the largest smaller
-            duty that runs (``capacity_binding == "source_heat_exchanger"``); when none runs, the unit is off
+            ``default_input_estimates``. A duty it cannot carry at any approach is reduced by the duty search
+            (``capacity_binding == "source_heat_exchanger"``); when it finds none, the unit is off
             (``failure_reason == "hx_not_converged"``).
 
         Source-water loop
@@ -666,9 +669,11 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             (``reduced_duty_withheld``). 0: no minimum.
         min_off_time_s [s]
             Minimum compressor rest time: after a stop the compressor waits at least this long before a call can
-            start it again. 0: no minimum. With ``"reduce_duty"`` a compressor stopped on the condensing limit
-            rests this long and restarts, instead of holding the tank there, except where reduced-duty charging is
-            withheld.
+            start it again. 0: no minimum. With ``"reduce_duty"``, where reduced-duty charging is not withheld, it
+            also sets what the compressor does once a call brings the tank to the condensing cut-out: with 0 it holds
+            the tank there while the call lasts; with a positive value it stops there and starts again once this time
+            has passed, the call still lasts and the tank has cooled below the cut-out. A tank that loses as much heat
+            at the cut-out as the compressor delivers there is neither held nor stopped: the compressor runs on.
 
         Solar and battery subsystems
         ----------------------------

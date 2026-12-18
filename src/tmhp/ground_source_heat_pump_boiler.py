@@ -515,9 +515,11 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     ) -> None:
         """Set up a ground-source heat pump boiler: its refrigerant cycle, ground loop, borefield, tank and controls.
 
-        Every argument has a default, so ``GroundSourceHeatPumpBoiler()`` is an 8 kW R290 machine on one 200 m
-        borehole. An argument left as None is derived as its entry says; the values estimated from equipment data are
-        recorded in ``default_input_estimates``.
+        Every argument has a default, so ``GroundSourceHeatPumpBoiler()`` is an 8 kW R290 machine on one 200 m borehole.
+        An argument left as None is derived as its entry says; the values estimated from equipment data are recorded in
+        ``default_input_estimates``. A request that an operating limit refuses is reduced by a duty search: a ladder of
+        smaller trial duties, then a bisection towards the request. The request is delivered short at the running duty
+        the search finds, which need not be the largest that runs; when the search finds none, the unit is off.
 
         Compressor
         ----------
@@ -595,9 +597,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             and below ``PR_cycle_max``.
         PR_cycle_max
             Highest compressor pressure ratio; the default is the limit of a single-stage scroll. A cycle above it
-            has no operating point. A request that needs more is delivered short, at the largest duty inside it
-            (``capacity_clamped == "max"``), or leaves the unit off (``failure_reason == "pr_above_max"``) when no
-            smaller duty runs. With the coupled ground-flow solver, or a ``ground_flow_lpm`` given to
+            has no operating point. A request that needs more is delivered short, at the duty the duty search finds
+            (``capacity_clamped == "max"``), or leaves the unit off (``failure_reason == "pr_above_max"``) when it
+            finds none. With the coupled ground-flow solver, or a ``ground_flow_lpm`` given to
             ``analyze_steady``, such a request leaves the unit off instead: ``failure_reason ==
             "pressure_ratio_limit"`` when no ground-side approach tried gives a cycle inside it, and another reason,
             such as ``"ground_hx_capacity_insufficient"``, when some do but none delivers the request.
@@ -607,14 +609,15 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             R717 70), never above the dew point at 0.9 of the critical pressure, which alone is the value for a
             refrigerant not listed. None: no limit. A given value is used as given and must lie below the critical
             temperature. When the reference state is solved, a rating point that condenses above it is refused
-            (see ``rps_rated``). A duty that condenses above it is reduced to the largest duty inside it (the unit
-            is off when none is), and the tank set points are capped below it as ``condensing_limit_control`` says.
+            (see ``rps_rated``). A duty that condenses above it is reduced by the duty search (the unit is off
+            when it finds none), and the tank set points are capped below it as ``condensing_limit_control`` says.
         T_dis_max [°C]
             Highest compressor discharge temperature. ``"auto"``: the refrigerant's protection value, 150 for R32
             and 135 for every other refrigerant. None: no limit. Above it the discharge-temperature control lowers
             the suction superheat towards 0 and then the suction quality towards ``x_suction_min``. A state that
-            the control cannot bring inside the limit is cured by a smaller duty (``capacity_clamped == "max"``);
-            with none, or at the lowest speed, the unit is off (``failure_reason == "discharge_temp_above_max"``).
+            the control cannot bring inside the limit is cured by the duty search (``capacity_clamped == "max"``);
+            when it finds none, or at the lowest speed, the unit is off
+            (``failure_reason == "discharge_temp_above_max"``).
         x_suction_min
             Lowest suction vapour quality the discharge-temperature control may reach once the superheat is 0 (wet
             compression). ``"auto"``: the refrigerant's value, 0.9 for every refrigerant. 1 limits the control to
@@ -981,9 +984,11 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             minimum.
         min_off_time_s [s]
             Minimum compressor rest time: after a stop the compressor waits at least this long before a call can
-            start it again. 0: no minimum. With ``"reduce_duty"`` a compressor stopped on the condensing limit
-            rests this long and restarts, instead of holding the tank there, except where reduced-duty charging is
-            withheld.
+            start it again. 0: no minimum. With ``"reduce_duty"``, where reduced-duty charging is not withheld, it
+            also sets what the compressor does once a call brings the tank to the condensing cut-out: with 0 it holds
+            the tank there while the call lasts; with a positive value it stops there and starts again once this time
+            has passed, the call still lasts and the tank has cooled below the cut-out. A tank that loses as much heat
+            at the cut-out as the compressor delivers there is neither held nor stopped: the compressor runs on.
 
         Solar and battery subsystems
         ----------------------------

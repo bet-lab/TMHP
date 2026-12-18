@@ -59,8 +59,8 @@ behind a change are in its issue or pull request, not here.
   - `DefrostModel.frost_state()`: with the default `coil_temperature` it needs
     the coil temperature `T_coil_C`, the evaporating temperature of the
     operating point (`DefrostModel().frost_state(2)` raises `ValueError`;
-    `coil_temperature="correlation"` gives the outdoor-air estimate). Its
-    `load_ratio` argument is removed, and so are the methods
+    `coil_temperature="correlation"` gives the outdoor-air estimate).
+    `frost_state()` no longer takes `load_ratio`; also removed are the methods
     `frost_state_at_duty()`, `reference_capacity()` and `load_ratio()`, the
     fields `load_ratio` and `frost_drive_ratio` of `FrostState`, and from
     `tmhp.defrost` `steady_defrost()`, `T_RATING_HEATING_C` and
@@ -123,8 +123,8 @@ behind a change are in its issue or pull request, not here.
     per 9 kW for every refrigerant, in every model. With that constant the
     default ASHPB, GSHPB and GSHP raised `ReferenceStateError` at construction
     with R600a; they are now constructed with it.
-    `tmhp.compressor_speed.default_displacement()` and the constant it applied,
-    `DISPLACEMENT_PER_W`, are removed; the catalogue default is
+    `tmhp.compressor_speed.default_displacement()` and the constant it
+    applied, `DISPLACEMENT_PER_W`, are removed; the catalogue default is
     `tmhp.default_inputs.estimate_displacement()`.
   - Rated airflow: catalogue laws instead of `0.0002 m³/s` per watt outdoors
     for air-to-air, `0.00015 m³/s` per watt outdoors for air-to-water and

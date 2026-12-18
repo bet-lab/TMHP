@@ -501,9 +501,10 @@ SCHEDULE_STEPS = 30
 
 
 @functools.cache
-def schedule_run(scope: str) -> tuple[float, frozenset[float]]:
+def schedule_run(scope: str) -> tuple[float, tuple[float, ...]]:
     """A run of hourly steps with a one-hour window ``(0, 1)``: the hours from its start to the next step the window
-    lets the compressor run, and every hour of the day the model gives its schedule (rounded to 1e-6 h)."""
+    lets the compressor run, and the hours of the day the model gives its schedule, in the order it gives them
+    (rounded to 1e-6 h; a step that asks more than once counts once)."""
     n = SCHEDULE_STEPS
     extra = {"T_source_w_schedule": np.full(n, 10.0)} if scope == "WSHPB" else {}
     kwargs: dict[str, Any] = dict(hp_on_schedule=[(0.0, 1.0)])
@@ -512,10 +513,11 @@ def schedule_run(scope: str) -> tuple[float, frozenset[float]]:
     model = build(scope, **kwargs)
     module = sys.modules[MODELS[scope].__module__]
     original = module.check_hp_schedule_active
-    hours: set[float] = set()
+    hours: list[float] = []
 
     def spy(hour: float, schedule: list[tuple[float, float]]) -> bool:
-        hours.add(round(hour, 6))
+        if not hours or hours[-1] != round(hour, 6):
+            hours.append(round(hour, 6))
         return original(hour, schedule)
 
     with quiet(), contextlib.redirect_stderr(io.StringIO()), pytest.MonkeyPatch.context() as patch:
@@ -532,7 +534,7 @@ def schedule_run(scope: str) -> tuple[float, frozenset[float]]:
         )
     on = frame["hp_is_on"].to_numpy(dtype=bool)
     assert on[0]
-    return float(np.flatnonzero(on[1:])[0] + 1), frozenset(hours)
+    return float(np.flatnonzero(on[1:])[0] + 1), tuple(hours)
 
 
 def schedule_period(scope: str) -> float:
@@ -540,13 +542,14 @@ def schedule_period(scope: str) -> float:
 
 
 def schedule_repeats(scope: str, period: float) -> None:
-    """The hour a step's schedule reads is its start time modulo the figure [h], at every step of the run.
+    """The hour a step's schedule reads is its start time modulo the figure [h], step by step in order.
 
     The steps start on the whole hours from 0 to :data:`SCHEDULE_STEPS` - 1, so a period other than 24 h gives
-    hours of the second day that differ from those of the first (23.25 h gives 0.75 h at 24 h).
+    hours of the second day that differ from those of the first (23.25 h gives 0.75 h at 24 h), and an hour taken
+    from another time than the step's start puts the hours out of order.
     """
-    stated = {round(k % period, 6) for k in range(SCHEDULE_STEPS)}
-    assert schedule_run(scope)[1] == stated, sorted(schedule_run(scope)[1] ^ stated)
+    stated = tuple(round(k % period, 6) for k in range(SCHEDULE_STEPS))
+    assert schedule_run(scope)[1] == stated, (schedule_run(scope)[1], stated)
 
 
 #: The in-step thermostat every boiler runs a step with (dynamic_context.simulate_thermostat_step).

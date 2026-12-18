@@ -74,9 +74,26 @@ def test_the_example_catalogue_loads_and_shows_the_header_fields() -> None:
     points = tuple(OperatingPoint(**p) for p in raw.pop("points"))
     catalog = Catalog(points=points, **raw)
     assert catalog.rating_standard in RATING_STANDARDS and catalog.status in CATALOG_STATUSES
-    # The example is the committed file's header, not an invented one.
+    # The example is an extract of the committed file, not an invented one:
+    # its header, its source and every operating point it shows.
     committed = load(ROOT / "validation" / "catalogs" / f"{catalog.slug}.yaml")
-    assert (catalog.rating_standard, catalog.status) == (committed.rating_standard, committed.status)
+    for name in (
+        "name",
+        "manufacturer",
+        "model_class",
+        "refrigerant",
+        "nominal_capacity_kW",
+        "cop_definition",
+        "rating_standard",
+        "status",
+        "published_inputs",
+    ):
+        assert getattr(catalog, name) == getattr(committed, name), name
+    for key in ("document", "table"):
+        assert catalog.source[key] == committed.source[key], key
+    rows = {point.id: point for point in committed.points}
+    assert points and all(point == rows[point.id] for point in points)
+    assert f"# two of the file's {len(committed.points)} rows" in page
     # The comments list exactly what the loader accepts.
     comment = re.search(r"rating_standard: .*# (.*)$", _yaml_example(page), flags=re.MULTILINE).group(1)
     assert set(comment.split(" | ")) == RATING_STANDARDS
@@ -133,6 +150,32 @@ def test_the_procedure_routes_through_a_full_parity_regeneration() -> None:
     # The dirty scope the page lists is the harness's.
     listed = re.search(r"uncommitted edits under (.*?), the Python", _flat(_read(ADDING))).group(1)
     assert set(re.findall(r"``([^`]+)``", listed)) == set(parity_run.SOURCE_PATHS)
+
+
+def test_the_pages_name_the_environment_the_results_were_made_in() -> None:
+    """The regeneration environment the pages give is the one the committed manifest records."""
+    manifest = json.loads((ROOT / "validation" / "results" / "manifest.json").read_text(encoding="utf-8"))
+    page = _flat(_read(ADDING))
+    platform, python, coolprop = re.search(
+        r"``validation/results/manifest\.json`` records it: (.+?), Python (\S+) and CoolProp (\S+), the version",
+        page,
+    ).groups()
+    assert {"Linux on x86-64": "Linux-x86_64"}[platform] == manifest["platform"]
+    assert manifest["python"].split(".")[:2] == python.split(".")
+    assert coolprop == manifest["coolprop"]
+    lock = _read(ROOT / "uv.lock")
+    assert re.search(rf'name = "coolprop"\nversion = "{re.escape(coolprop)}"', lock)
+    assert f"uv sync --locked --all-groups --python {python}" in page
+    readme = _flat(_read(README))
+    assert f"Regenerate on Linux x86-64 with Python {python}, the environment `results/manifest.json` records" in readme
+    # No workflow regenerates the results, as the page says.
+    assert "No CI job regenerates the results." in page
+    for workflow in (ROOT / ".github" / "workflows").glob("*.yml"):
+        text = _read(workflow)
+        assert "regen-validation" not in text and "validation.parity.run" not in text, workflow.name
+    # The relative allowance the page quotes is the results test's.
+    assert "allows a relative 1e-6" in page
+    assert "rel=1e-6" in _read(ROOT / "tests" / "test_validation_results_current.py")
 
 
 def test_the_registry_needs_the_whole_archive() -> None:

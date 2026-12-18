@@ -82,6 +82,17 @@ parallel into a fresh staging directory, builds ``summary.csv`` and
 ``validation/results/<slug>.csv``, ``validation/results/provenance/`` and the
 two summary files as a whole.
 
+Regenerate in the environment the committed results were made in.
+``validation/results/manifest.json`` records it: Linux on x86-64, Python 3.11
+and CoolProp 7.2.0, the version ``uv.lock`` pins. Prepare it with
+``uv sync --locked --all-groups --python 3.11``. No CI job regenerates the
+results. A regeneration on another platform or Python still completes, but it
+rewrites the provenance record of every unit and the manifest, and the
+solver's last digits differ between platforms
+(``tests/test_validation_results_current.py`` allows a relative 1e-6 for
+that), so a figure quoted on the pages can move in its last digit. Say in the
+pull request which environment you used.
+
 Run ``scripts/regen-validation.sh`` without ``--parity-only`` only if you have
 the evidence archive. Besides the results it reruns the residual decomposition
 and the EN 14825 trend study and redraws every validation figure, and the
@@ -148,15 +159,17 @@ The catalogue file
     status: adopted                # adopted | hold
     # hold_reason: "..."           # required when status is hold
     source:
-      document: "Daikin RXM-A engineering data book, EEDEN24-200"
-      table: "Capacity tables, cooling and heating at nominal frequency"
+      document: "Daikin RXM-A engineering data book, EEDEN24-200 (R-32, pair application)"
+      table: "Capacity tables, cooling and heating at nominal operating frequency"
     published_inputs:
       rated_indoor_air_flow_m3_s: 0.2067
       compressor_type: swing         # rotary | scroll | swing
       injection: none                # none | vapor | flash
-    points:
-      - {id: 1, t_source_C: 35, t_sink_C: 27, q_kW: 3.28, power_kW: 1.04, mode: cooling}
-      - {id: 2, t_source_C: 7,  t_sink_C: 20, q_kW: 4.38, power_kW: 0.98, mode: heating}
+    points:                          # two of the file's 72 rows
+      - {id: 23, t_source_C: 35, t_sink_C: 27, q_kW: 3.50, power_kW: 0.76, mode: cooling,
+         note: "WB 19 C, SHR 0.82, wet coil"}
+      - {id: 47, t_source_C: 6, t_sink_C: 20, q_kW: 4.00, power_kW: 0.88, mode: heating,
+         note: "outdoor WB"}
 
 ``model_class``
     ``ASHPB`` means the nameplate is a heating capacity and ``t_sink_C`` is

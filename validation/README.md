@@ -128,10 +128,14 @@ it in full, with the catalogue schema. In short:
    `results/manifest.json` as a set. Do not run `--unit <slug>` against
    `results/`: the summary refuses units whose provenance records differ in
    code or environment, and one new unit beside results made from other model
-   code or in another environment is refused. `scripts/regen-validation.sh`
-   without `--parity-only` also reruns the studies and figures, and needs the
-   gitignored `data/keymark_en14825_declared.csv`, built from the hplib records
-   under `evidence/data/hplib/csv/`.
+   code or in another environment is refused. Regenerate on Linux x86-64 with
+   Python 3.11, the environment `results/manifest.json` records; a
+   regeneration elsewhere rewrites the provenance of every unit (step 4 of
+   `docs/source/validation/adding-a-catalogue.rst`).
+   `scripts/regen-validation.sh` without `--parity-only` also
+   reruns the studies and figures, and needs the gitignored
+   `data/keymark_en14825_declared.csv`, built from the hplib records under
+   `evidence/data/hplib/csv/`.
 5. **Refresh what is read from the results**:
    `uv run python -m scripts.data.gen_validation_data`,
    `uv run python -m validation.parity.rated_point` (Gate A) and

@@ -26,12 +26,31 @@ importing master.
    artifact, not a hermetic binary — the importing environment must provide
    ``tmhp`` and its native dependencies for the chosen (OS, arch, Python-ABI).
    No save-state/rollback at this scope (single-pass co-sim only).
+
+.. note::
+   Run as an FMU, this script sets ``OPENBLAS_NUM_THREADS=1`` in the host
+   process before numpy loads, unless the environment already sets it; so does
+   PythonFMU's builder when it imports the file in a process without numpy.
+   The step solves scalar equations, and OMSimulator aborted at exit in 9 of
+   1980 runs with OpenBLAS worker threads, 1 of 1500 with this default and 0 of
+   1500 with the variable set in the environment (#315).
 """
 
 from __future__ import annotations
 
+import os
+import sys
 from typing import Any, cast
 from xml.etree.ElementTree import Element, SubElement
+
+# PythonFMU runs this file inside the importing tool's process before numpy is loaded there. numpy's and scipy's
+# OpenBLAS would then start worker threads, which the FMU's scalar solves do not use. With them, 9 of 1980 OMSimulator
+# runs aborted at exit on a corrupted heap, mostly while OpenBLAS joined them; with this default 1 of 1500 did, and
+# with the variable set in the environment 0 of 1500 (#315). Ask for one thread unless the environment already sets
+# it. PythonFMU's builder importing this file in a process without numpy sets it too; an ordinary import of this
+# module comes after numpy and changes nothing.
+if "numpy" not in sys.modules:
+    os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 from pythonfmu import (
     Boolean,
@@ -46,6 +65,9 @@ from pythonfmu.enums import Fmi2Status
 from tmhp import AirSourceHeatPumpBoiler
 from tmhp.dynamic_context import DynamicState
 from tmhp.integrations import _fmi_common
+
+# PythonFMU ends the embedded Python from an exit handler; keep scipy's _uarray error type alive through it (#315).
+_fmi_common.keep_uarray_error_type_alive()
 
 _finite = _fmi_common.finite
 _failure_reason = _fmi_common.failure_reason

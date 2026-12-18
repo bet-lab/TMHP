@@ -34,7 +34,7 @@ that did not run at all reports a ``failure_reason`` instead; look it up in
         already at 0 K and the suction wetted down to ``x_suction_min``; with
         ``x_suction_min=None`` the control is off and the limit is reached at
         the set superheat ``dT_superheat``, capped at the evaporator approach
-        minus ``dT_hx_min``.
+        minus ``dT_hx_min`` and never below 0 K.
       - Reduce the temperature lift: a lower tank or supply temperature, or a
         warmer source. Use a refrigerant that discharges cooler (R290,
         R134a), or pass ``T_dis_max`` for a compressor with another limit.

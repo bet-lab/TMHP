@@ -17,6 +17,7 @@ suction control, and an off row at the speed floor.
 from __future__ import annotations
 
 import contextlib
+import inspect
 import io
 import re
 import warnings
@@ -102,51 +103,78 @@ def _groups(text: str, pattern: str) -> tuple[str, ...]:
 _KEY = r"``([^`]+)``"
 
 
+def _models_whose_steady_call_takes(parameter: str) -> set[str]:
+    """Public model classes whose ``analyze_steady`` has ``parameter``."""
+    return {
+        name
+        for name in tmhp.__all__
+        if inspect.isclass(obj := getattr(tmhp, name))
+        and hasattr(obj, "analyze_steady")
+        and parameter in inspect.signature(obj.analyze_steady).parameters
+    }
+
+
+def _heating_beyond_the_ceiling(model) -> tuple[float, dict]:
+    request = -5.0 * model.hp_capacity
+    with contextlib.redirect_stdout(io.StringIO()):
+        return request, model.analyze_steady(request, 0.0, 20.0)
+
+
 def test_the_request_and_the_delivered_duty_are_compared_as_the_page_says(page: str) -> None:
     """``Q_max [W]`` is a magnitude and ``Q_request [W]`` signed; a sensible-basis request is room-side heat."""
-    delivered, request_key, family_a, family_b, compared, signed = _groups(
+    clamped, delivered, requested = _groups(
+        page,
+        rf"A running result with ``capacity_clamped == \"(\w+)\"`` delivered less than it was asked for: {_KEY} "
+        rf"is the duty delivered and {_KEY} the duty requested\.",
+    )
+    magnitude, signed_key, family_a, family_b, compared, signed = _groups(
         page,
         rf"{_KEY} is a magnitude, while {_KEY} keeps the sign of the request, negative for heating in "
         rf"{_KEY} and {_KEY}, so compare {_KEY} with ``abs\(([^`]+)\)``",
     )
-    assert compared == delivered and signed == request_key
+    assert magnitude == compared == delivered and signed_key == signed == requested
+    # The two families are exactly the models asked with a signed heat request (Q_r_iu).
+    assert {family_a, family_b} == _models_whose_steady_call_takes("Q_r_iu") and family_a != family_b
     for family in (family_a, family_b):
         model = _build(getattr(tmhp, family))
-        request = -5.0 * model.hp_capacity  # heating, beyond the ceiling
-        with contextlib.redirect_stdout(io.StringIO()):
-            row = model.analyze_steady(request, 0.0, 20.0)
-        assert row["capacity_clamped"] == "max", family
-        assert row[request_key] == request < 0.0 < row[delivered], family
+        request, row = _heating_beyond_the_ceiling(model)
+        assert row["capacity_clamped"] == clamped, family
+        assert row[requested] == request < 0.0, family  # the request, signed
+        assert 0.0 < row[delivered] < abs(request), family  # the delivered duty, a magnitude
         assert row[delivered] == pytest.approx(row["Q_ref_iu [W]"], rel=1e-9), family
-        assert row["Q_unmet [W]"] == pytest.approx(abs(row[request_key]) - row[delivered], rel=1e-9), family
+        assert row["Q_unmet [W]"] == pytest.approx(abs(row[requested]) - row[delivered], rel=1e-9), family
 
-    basis, request_key_s, coil, signed_s, room, unmet = _groups(
+    sensible_model, basis, request_key_s, coil, signed_s, room, unmet = _groups(
         page,
-        rf"asked with ``request_basis=\"(\w+)\"`` takes {_KEY} as the room's net sensible heat, while {_KEY} "
-        rf"stays the refrigerant-side heat of the indoor coil\. Compare ``abs\(([^`]+)\)`` with {_KEY}, the net "
-        rf"sensible heat the room gave up or received; {_KEY} is the shortfall on that basis\.",
+        rf"One case differs: an {_KEY} asked with ``request_basis=\"(\w+)\"`` takes {_KEY} as the room's net "
+        rf"sensible heat, while {_KEY} stays the refrigerant-side heat of the indoor coil\. Compare "
+        rf"``abs\(([^`]+)\)`` with {_KEY}, the net sensible heat the room gave up or received; {_KEY} is the "
+        r"shortfall on that basis\.",
     )
-    assert request_key_s == signed_s == request_key and coil == delivered
-    model = _build(tmhp.AirSourceHeatPump)
+    # The model named is the only one that takes a request basis.
+    assert _models_whose_steady_call_takes("request_basis") == {sensible_model}
+    assert request_key_s == signed_s == requested and coil == delivered
+    model = _build(getattr(tmhp, sensible_model))
     for sign, outdoor, indoor in ((1.0, 35.0, 27.0), (-1.0, 0.0, 20.0)):  # cooling and heating
         request = sign * 5.0 * model.hp_capacity
         row = model.analyze_steady(request, outdoor, indoor, request_basis=basis, verbose=False)
-        assert row["capacity_clamped"] == "max" and row["request_basis"] == basis
-        assert row[request_key] == request
+        assert row["capacity_clamped"] == clamped and row["request_basis"] == basis
+        assert row[requested] == request
         assert row[coil] == pytest.approx(row["Q_ref_iu [W]"], rel=1e-9)  # coil heat ...
         assert abs(row[coil] - row[room]) > 1.0  # ... not what the room received
-        assert row[unmet] == pytest.approx(abs(row[request_key]) - row[room], rel=1e-9)
+        assert row[unmet] == pytest.approx(abs(row[requested]) - row[room], rel=1e-9)
 
 
 def test_the_discharge_limit_with_and_without_the_suction_control(page: str) -> None:
     """With the control on the superheat is spent first; with it off the limit binds at the (capped) set one."""
     start = page.index('* - ``"discharge_temperature"``')
     row_text = page[start : page.index("* - ", start + 1)]
-    zero, floor, off_name, superheat, hx_min = _groups(
+    zero, floor, off_name, superheat, hx_min, lowest = _groups(
         row_text,
         r"With the suction control on \(the default\), the suction superheat is then already at "
         rf"{NUMBER} K and the suction wetted down to {_KEY}; with ``(\w+)=None`` the control is off and the "
-        rf"limit is reached at the set superheat {_KEY}, capped at the evaporator approach minus {_KEY}\.",
+        rf"limit is reached at the set superheat {_KEY}, capped at the evaporator approach minus {_KEY} and "
+        rf"never below {NUMBER} K\.",
     )
     assert off_name == floor
     assert getattr(_build(tmhp.AirSourceHeatPumpBoiler, ref="R32"), floor) is not None  # on by default
@@ -159,15 +187,24 @@ def test_the_discharge_limit_with_and_without_the_suction_control(page: str) -> 
     assert held["dT_ref_superheat [K]"] == pytest.approx(value(zero), abs=1e-9)
     assert held["x_ref_cmp_in [-]"] == pytest.approx(getattr(on, floor), abs=1e-3)
 
-    # Control off: the set superheat, or the approach minus dT_hx_min where that is less.
-    for setting, capped in ((5.0, False), (10.0, True)):
-        off = _build(tmhp.AirSourceHeatPumpBoiler, ref="R32", **{floor: None, superheat: setting})
-        row = _steady(off, Q_ref_tank=15000.0, T_tank_w=55.0, T0=0.0)
-        assert row["capacity_clamped"] == "max" and row["capacity_binding"] == "discharge_temperature"
-        assert not row["discharge_control"] and row["x_ref_cmp_in [-]"] == 1.0
+    # Control off: the set superheat; the approach minus dT_hx_min where that
+    # is less; the page's floor where that difference is below it.
+    cases = (
+        ("set", {superheat: 5.0}, 0.0),
+        ("capped", {superheat: 10.0}, 0.0),
+        ("floor", {hx_min: 10.0}, -5.0),
+    )
+    for case, settings, outdoor in cases:
+        off = _build(tmhp.AirSourceHeatPumpBoiler, ref="R32", **{floor: None, **settings})
+        row = _steady(off, Q_ref_tank=15000.0, T_tank_w=55.0, T0=outdoor)
+        assert row["capacity_clamped"] == "max" and row["capacity_binding"] == "discharge_temperature", case
+        assert not row["discharge_control"] and row["x_ref_cmp_in [-]"] == 1.0, case
+        set_value = getattr(off, superheat)
         cap = row["T_ou_a_in [°C]"] - row["T_ref_evap_sat [°C]"] - getattr(off, hx_min)
-        assert row["dT_ref_superheat [K]"] == pytest.approx(min(getattr(off, superheat), cap), abs=1e-9)
-        assert (row["dT_ref_superheat [K]"] < setting - 1e-6) == capped, setting
+        actual = row["dT_ref_superheat [K]"]
+        assert actual == pytest.approx(max(value(lowest), min(set_value, cap)), abs=1e-9), case
+        which = "set" if actual == pytest.approx(set_value) else "floor" if cap < value(lowest) else "capped"
+        assert which == case, (case, actual, set_value, cap)
 
 
 def test_an_off_row_at_the_floor_names_the_limit_that_set_the_least_duty(page: str, r32_boiler) -> None:
@@ -190,7 +227,7 @@ def test_an_off_row_at_the_floor_names_the_limit_that_set_the_least_duty(page: s
     assert running["hp_is_on"] and running["failure_reason"] == "none"
     assert running["cmp_rpm [rpm]"] / 60.0 == pytest.approx(getattr(r32_boiler, speed), rel=1e-6)
     # Another limit that held the bottom is carried over.
-    assert other in {limit.binding for limit in LIMITS}
+    assert other != floor_binding and other in {limit.binding for limit in LIMITS}
     assert mark_below_min_capacity({}, 1000.0)["capacity_binding"] == floor_binding
     row = mark_below_min_capacity({}, 1000.0, other)
     assert row["capacity_binding"] == other and row["capacity_clamped"] == clamped

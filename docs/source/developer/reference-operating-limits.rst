@@ -1179,12 +1179,14 @@ How each family answers a point the control cannot hold:
   point of the two approach temperatures and is one of the starting points of
   the least-power search, so a band of running approaches thinner than any
   lattice is still entered (about 1 K wide for the default unit at −25 °C). A duty
-  whose least-lift point is outside the envelope has no operating point; the
-  unit then runs at the largest duty below the request whose least-lift point
-  is inside (bisected to 0.1 %), ``capacity_binding`` naming the limit the
-  next larger duty runs into — also when a still larger duty would run again,
-  which happens because at mid speed the compressor is less efficient and its
-  discharge hotter than flat out. As for ASHPB below, the control also acts
+  whose least-lift point is outside the envelope has no operating point; a
+  search over trial duties below the request (bisected to 0.1 %) then looks
+  for one whose least-lift point is inside, and the unit runs at the duty it
+  finds, ``capacity_binding`` naming the limit the next larger duty tried runs
+  into. The search need not reach the largest such duty, and where it finds
+  none the request is off. A duty can be refused although a larger one runs
+  where the compressor is less efficient and its discharge hotter at mid speed
+  than flat out. As for ASHPB below, the control also acts
   on a candidate whose coils do not carry the cycle, so the coil margins the
   search reads are those of the controlled cycle.
 * **ASHPB outdoor-approach search** — a candidate outside the envelope (after

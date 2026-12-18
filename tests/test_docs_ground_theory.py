@@ -25,6 +25,9 @@ from tests._docs_figures import sentence as _sentence
 from tests._docs_figures import table as _table
 from tests._docs_figures import value as _value
 from tmhp import GroundSourceHeatPump, GroundSourceHeatPumpBoiler, OperatingLimitWarning
+from tmhp.borehole import calc_effective_borehole_thermal_resistance, calc_local_borehole_thermal_resistance
+from tmhp.constants import c_w, rho_w
+from tmhp.ground_loop import ground_flow_state
 
 DOCS = Path(__file__).resolve().parents[1] / "docs" / "source"
 CONCEPTS = DOCS / "concepts" / "models"
@@ -317,10 +320,14 @@ def test_ground_exchanger_default_is_the_approach_temperature_method() -> None:
     _quotes(proportional, rule.UA_ground_rated, "ground-flow.rst, proportional rule at 8 kW")
 
 
-def _gshp_short(**control):
-    # 4 kW of heating at a 10 °C wall; the evaporator conductance is the default's sixth.
-    model = GroundSourceHeatPump(UA_ground_evap_rated=100.0, **control)
-    return model, lambda **kw: model.analyze_steady(-4000.0, 10.0, 20.0, return_dict=True, **kw)
+#: Borehole wall temperature of the GSHP cases [°C]; their exergy reference ``T0`` is the same.
+WALL_C = 10.0
+
+
+def _gshp_short(ua: float = 100.0, **control):
+    # 4 kW of heating at a 10 °C wall; at 100 W/K the evaporator conductance is the default's sixth.
+    model = GroundSourceHeatPump(UA_ground_evap_rated=ua, **control)
+    return model, lambda **kw: model.analyze_steady(-4000.0, WALL_C, 20.0, return_dict=True, T_bhe_wall=WALL_C, **kw)
 
 
 def _gshpb_short(**control):
@@ -337,7 +344,15 @@ def _off(row: dict, delivered: str) -> None:
     assert row[delivered] == 0.0 and row["E_tot [W]"] == 0.0 and math.isnan(row["cop_sys [-]"])
 
 
-@pytest.mark.parametrize(("build", "delivered"), [(_gshp_short, "Q_ref_iu [W]"), (_gshpb_short, "Q_ref_tank [W]")])
+@pytest.mark.parametrize(
+    ("build", "delivered"),
+    [
+        (_gshp_short, "Q_ref_iu [W]"),
+        (lambda **control: _gshp_short(40.0, **control), "Q_ref_iu [W]"),
+        (_gshpb_short, "Q_ref_tank [W]"),
+    ],
+    ids=["GSHP-100W/K", "GSHP-40W/K", "GSHPB-200W/K"],
+)
 def test_coupled_and_prescribed_flow_stop_on_an_undersized_ground_exchanger(build, delivered) -> None:
     """ground-flow.rst, *Feasibility and reporting*, first item: no reduced duty, the attempt kept."""
     page = _flat(_read(DOCS / "models" / "ground-flow.rst"))
@@ -353,10 +368,12 @@ def test_coupled_and_prescribed_flow_stop_on_an_undersized_ground_exchanger(buil
 
 
 def test_default_mode_reduces_the_duty_on_an_undersized_ground_exchanger() -> None:
-    """ground-flow.rst, *Feasibility and reporting*, second item: the reduced duty and each model's binding."""
+    """ground-flow.rst, *Feasibility and reporting*, second item: the duty the search finds, each model's binding,
+    and the off row of each model where the search finds none."""
     page = _flat(_read(DOCS / "models" / "ground-flow.rst"))
-    assert "In the default mode both models run at a smaller duty the exchanger carries" in page
-    assert "A search finds that duty, and it need not reach the largest one that runs." in page
+    assert "In the default mode both models search for a smaller duty the exchanger carries." in page
+    assert "Where the search finds one, the row runs at it" in page
+    assert "the duty need not be the largest one that runs." in page
     (gshpb_binding,) = re.findall(r'GSHPB names the limit as ``capacity_binding="(\w+)"``', page)
     (gshp_binding,) = re.findall(r'GSHP reports ``capacity_binding="(\w+)"``', page)
     for (_, run), delivered, binding, request in (
@@ -368,12 +385,33 @@ def test_default_mode_reduces_the_duty_on_an_undersized_ground_exchanger() -> No
         assert row["capacity_binding"] == binding
         assert 0.0 < abs(row[delivered]) < request
         assert abs(row[delivered]) == pytest.approx(row["Q_max [W]"])
-    # Off when the search finds no smaller duty that runs: 4 kW through 40 W/K.
-    row = GroundSourceHeatPump(UA_ground_evap_rated=40.0).analyze_steady(-4000.0, 10.0, 20.0, return_dict=True)
-    _off(row, "Q_ref_iu [W]")
-    assert "A GSHP row is off when the search finds no smaller duty that runs" in page
-    assert row["hx_feasible"] is True and row["ground_flow_ratio"] == 0.0
-    assert all(row[key] == 0.0 for key in DIAGNOSTICS) and math.isnan(row["hx_capacity_ratio"])
+    # The search need not reach the largest duty that runs: GSHPB with a 15 rev/s floor through 100 W/K
+    # is asked for 3 kW and runs at the duty its search finds, below a smaller request that runs as asked.
+    small = GroundSourceHeatPumpBoiler(UA_ground=100.0, rps_min=15.0)
+    found = small.analyze_steady(35.0, 10.0, 3000.0)
+    asked = small.analyze_steady(35.0, 10.0, 2600.0)
+    assert found["failure_reason"] == "none" and found["capacity_clamped"] == "max"
+    assert asked["failure_reason"] == "none" and asked["capacity_clamped"] is None
+    assert found["Q_ref_tank [W]"] < asked["Q_ref_tank [W]"] == pytest.approx(2600.0)
+    # Off where the search finds no smaller duty that runs.
+    (gshp_reason,) = re.findall(r"GSHP reports ``(\w+)`` and GSHPB ``\w+``", page)
+    (gshpb_reason,) = re.findall(r"GSHP reports ``\w+`` and GSHPB ``(\w+)``", page)
+    assert gshp_reason == "ground_hx_capacity_insufficient"
+    assert (
+        "Both then report ``hx_feasible`` true, the flow ratio zero, those heats zero and the capacity ratio NaN."
+        in page
+    )
+    # GSHP: 4 kW through 40 W/K. GSHPB: 8 kW through 100 W/K with a 35 rev/s floor, at which no duty runs.
+    gshp_off = _gshp_short(40.0)[1]()
+    gshpb_off = GroundSourceHeatPumpBoiler(UA_ground=100.0, rps_min=35.0).analyze_steady(35.0, 10.0, 8000.0)
+    for row, reason, delivered in (
+        (gshp_off, gshp_reason, "Q_ref_iu [W]"),
+        (gshpb_off, gshpb_reason, "Q_ref_tank [W]"),
+    ):
+        assert row["failure_reason"] == reason
+        assert row[delivered] == 0.0 and row["E_tot [W]"] == 0.0 and math.isnan(row["cop_sys [-]"])
+        assert row["hx_feasible"] is True and row["ground_flow_ratio"] == 0.0
+        assert all(row[key] == 0.0 for key in DIAGNOSTICS) and math.isnan(row["hx_capacity_ratio"])
 
 
 def test_ground_response_example_runs() -> None:
@@ -395,17 +433,57 @@ def test_ground_response_example_runs() -> None:
     assert scope["model"].borehole_dynamics == "transit"
 
 
+#: Loop liquids of the ``variable_Rb`` check.
+FLUIDS = ("water", "MEG-25%")
+
+
 @pytest.mark.parametrize("model", [GroundSourceHeatPump, GroundSourceHeatPumpBoiler])
 def test_the_loop_liquid_enters_the_balance_and_water_the_flow_side_closures(model) -> None:
     """ground-flow.rst, *Module boundaries and assumptions*: which parts use ``source_fluid`` and which use water."""
     page = _flat(_read(DOCS / "models" / "ground-flow.rst"))
     assert (
         "The loop liquid is the model's ``source_fluid``: its properties enter the source-side heat balance and the "
-        "computed borehole resistance, while the pump pressure loss, ``variable_Rb`` and the loop-temperature closure "
-        "of the coupled mode use the properties of water, and a liquid other than water given with ``variable_Rb`` "
-        "issues a ``UserWarning``."
+        "computed borehole resistance, while the pump pressure loss and the loop-temperature closure of the coupled "
+        "mode use the properties of water. ``variable_Rb`` uses both: it converts the loop flow to a mass flow with "
+        "the density of water and uses the heat capacity of water, and it computes the convection inside the pipe "
+        "with the density, viscosity and thermal conductivity of the loop liquid. A liquid other than water given "
+        "with ``variable_Rb`` issues a ``UserWarning``."
     ) in page
     # The computed borehole resistance follows the liquid.
     assert model(source_fluid="MEG-25%").R_b != pytest.approx(model(source_fluid="water").R_b, rel=1e-3)
     with pytest.warns(UserWarning, match="source_fluid='MEG-25%'"):
         model(source_fluid="MEG-25%", variable_Rb=True)
+
+    # variable_Rb at a fixed loop flow of 20 L/min (its reference flow, which the resistance grid passes through).
+    lpm = 20.0
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        built = {fluid: model(source_fluid=fluid, variable_Rb=True, ground_flow_ref_lpm=lpm) for fluid in FLUIDS}
+
+    def variable(fluid: str) -> float:
+        return ground_flow_state(built[fluid]._ground_settings, volume_flow=lpm / 60000.0)["R_b"]
+
+    def resistance(fluid: str, rho_flow: float, cp: float) -> float:
+        """R_b* at the loop flow, the mass flow from ``rho_flow`` and the heat capacity ``cp``."""
+        m = built[fluid]
+        geometry = m._ground_settings["geometry"]
+        branch = lpm / 60000.0 * rho_flow / m.n_boreholes
+        local, internal = calc_local_borehole_thermal_resistance(m_flow_pipe=branch, cp_f=cp, **geometry)
+        return calc_effective_borehole_thermal_resistance(local, internal, m.H_b, branch, cp, "uniform_temperature")
+
+    meg = built["MEG-25%"]
+    # The convection inside the pipe takes the loop liquid's density, viscosity and conductivity ...
+    geometry = meg._ground_settings["geometry"]
+    assert (geometry["rho_f"], geometry["mu_f"], geometry["k_f"]) == (
+        meg.source_fluid.rho,
+        meg.mu_bhe_f_design,
+        meg.source_fluid.k,
+    )
+    # ... and the mass flow and heat capacity are water's.
+    for fluid in FLUIDS:
+        assert variable(fluid) == pytest.approx(resistance(fluid, rho_w, c_w), rel=1e-9)
+    # So the variable resistance differs between the liquids, and for the mixture from the computed (fixed) one,
+    # which takes the mixture's density and heat capacity throughout.
+    assert variable("MEG-25%") > variable("water") * (1.0 + 1e-3)
+    assert meg.R_b == pytest.approx(resistance("MEG-25%", meg.source_fluid.rho, meg.source_fluid.cp), rel=1e-9)
+    assert abs(meg.R_b - variable("MEG-25%")) > 1e-3 * meg.R_b

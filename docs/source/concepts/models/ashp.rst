@@ -841,13 +841,14 @@ default 4 kW unit does not show this at −25 °C outdoor and a 24 °C room: it
 runs every duty from 0.43 kW up to its ceiling of 3.47 kW, and a smaller
 request is off with ``failure_reason == "compressor_min_speed"``. That off
 row reports ``Q_min [W]`` as 0.45 kW, above the smallest duty that runs.
-Where a duty is refused while a larger one runs, the request runs at the
-largest duty below it that has one, again with
-``capacity_clamped == "max"`` and the binding that names the limit, as the
-water-heating models do. A request is switched off (``failure_reason``) only
-when no smaller duty runs either, and the reason is then the limit its own
-least-lift point breaks — not the one an arbitrary probe of the search
-happened to break.
+Where a request below the ceiling is refused, a search over trial duties
+below it looks for one that runs. The unit runs at the duty the search finds,
+again with ``capacity_clamped == "max"`` and the binding that names the limit,
+as the water-heating models do. That duty need not be the largest one that
+runs. Where the search finds none, the request is off (``failure_reason``)
+even though a smaller duty may run, and the reason is the one the request's
+own solve gives: where its least-lift point is refused, the limit that point
+breaks, not the one an arbitrary probe of the search happened to break.
 
 .. note::
 

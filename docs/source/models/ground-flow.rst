@@ -155,8 +155,11 @@ Module boundaries and assumptions
 
 The loop liquid is the model's ``source_fluid``: its properties enter the
 source-side heat balance and the computed borehole resistance, while the pump
-pressure loss, ``variable_Rb`` and the loop-temperature closure of the coupled
-mode use the properties of water, and a liquid other than water given with
+pressure loss and the loop-temperature closure of the coupled mode use the
+properties of water. ``variable_Rb`` uses both: it converts the loop flow to a
+mass flow with the density of water and uses the heat capacity of water, and
+it computes the convection inside the pipe with the density, viscosity and
+thermal conductivity of the loop liquid. A liquid other than water given with
 ``variable_Rb`` issues a ``UserWarning``. The model has no detailed
 heat-exchanger geometry or header network, and it is not validated against
 field measurements. The public functions in ``enex_functions``,
@@ -187,15 +190,16 @@ ground exchanger too small for the request differently.
   the exchanger offered and the heat the cycle required are kept in
   ``Q_HX_available [W]``, ``Q_ref_required [W]``, ``hx_capacity_margin [W]``
   and ``hx_capacity_ratio``.
-* In the default mode both models run at a smaller duty the exchanger
-  carries, with ``failure_reason`` ``"none"``, ``capacity_clamped="max"`` and
-  that duty in ``Q_max [W]``. A search finds that duty, and it need not reach
-  the largest one that runs. GSHPB names the limit as
-  ``capacity_binding="source_heat_exchanger"``; GSHP reports
-  ``capacity_binding="cycle"``. A GSHP row is off when the search finds no
-  smaller duty that runs; it then reports ``ground_hx_capacity_insufficient``
-  with ``hx_feasible`` true, the flow ratio zero, those heats zero and the
-  capacity ratio NaN.
+* In the default mode both models search for a smaller duty the exchanger
+  carries. Where the search finds one, the row runs at it, with
+  ``failure_reason`` ``"none"``, ``capacity_clamped="max"`` and that duty in
+  ``Q_max [W]``; the duty need not be the largest one that runs. GSHPB names
+  the limit as ``capacity_binding="source_heat_exchanger"``; GSHP reports
+  ``capacity_binding="cycle"``. Where the search finds none, the row is off
+  with zero delivered heat and operating power and NaN COP: GSHP reports
+  ``ground_hx_capacity_insufficient`` and GSHPB ``hx_not_converged``. Both
+  then report ``hx_feasible`` true, the flow ratio zero, those heats zero and
+  the capacity ratio NaN.
 
 Results include ``ground_flow_ratio``, ``dV_bhe_f [m3/s]``,
 ``m_dot_borehole [kg/s]``, ``R_b_eff [mK/W]``, ``UA_ground [W/K]``,

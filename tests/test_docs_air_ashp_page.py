@@ -16,12 +16,15 @@ from pathlib import Path
 
 import pytest
 
+from tests._compressor_double import CompressorDouble, build
 from tests._docs_figures import NUMBER
 from tests._docs_figures import flat as _flat
 from tests._docs_figures import quotes as _quotes
 from tests._docs_figures import table as _table
 from tests._docs_figures import value as _value
+from tests.test_ashp_envelope_ceiling import _mid_speed_dip
 from tmhp import AirSourceHeatPump
+from tmhp.compressor_envelope import BINDING_DISCHARGE
 
 DOCS = Path(__file__).resolve().parents[1] / "docs" / "source"
 #: The coil a column names.
@@ -289,6 +292,48 @@ def test_every_duty_between_the_floor_and_the_ceiling_runs_in_the_cold(page: str
         row = unit.analyze_steady(-duty, T0, room, return_dict=True)
         assert row["failure_reason"] == "none" and row["capacity_clamped"] is None, duty
         assert row["Q_unmet [W]"] == 0.0, duty
+
+
+@pytest.mark.earlier_defaults  # the constructed case of tests/test_ashp_envelope_ceiling.py, on its machine
+def test_a_refused_request_runs_at_the_duty_a_search_finds_or_is_off(page: str) -> None:
+    """A request below the ceiling that is refused runs at the duty a search below it finds; the search need not
+    reach the largest duty that runs, and where it finds none the request is off although a smaller duty runs.
+
+    The compressor of the case is least efficient at mid speed (``_mid_speed_dip``), with the outdoor fan held at
+    its largest airflow, at -25 degC outdoor and a 24 degC room: 1.92 kW runs as asked, 2.6 kW runs as asked, and
+    the duties between are refused.
+    """
+    text = _flat(page)
+    assert (
+        "Where a request below the ceiling is refused, a search over trial duties below it looks for one that runs. "
+        'The unit runs at the duty the search finds, again with ``capacity_clamped == "max"`` and the binding that '
+        "names the limit, as the water-heating models do. That duty need not be the largest one that runs. Where the "
+        "search finds none, the request is off (``failure_reason``) even though a smaller duty may run"
+    ) in text
+    default = _unit(ref="R32", defrost=None)
+    unit = build(
+        AirSourceHeatPump,
+        CompressorDouble(eta_ov=_mid_speed_dip),
+        ref="R32",
+        defrost=None,
+        dV_ou_fan_a_min=default.dV_ou_fan_a_max,
+    )
+
+    def solve(duty: float) -> dict:
+        return unit.analyze_steady(-duty, -25.0, 24.0, return_dict=True, postprocess=False)
+
+    assert unit.max_capacity(-25.0, 24.0, mode="heating")["Q_max [W]"] > 2600.0
+    smaller, larger = solve(1922.0), solve(2600.0)
+    for row in (smaller, larger):
+        assert row["failure_reason"] == "none" and row["capacity_clamped"] is None
+    # A refused request between them runs at the duty the search finds, below the request.
+    found = solve(2000.0)
+    assert found["failure_reason"] == "none" and found["capacity_clamped"] == "max"
+    assert found["capacity_binding"] == BINDING_DISCHARGE and f'``"{BINDING_DISCHARGE}"``' in text
+    assert abs(smaller["Q_ref_iu [W]"]) <= abs(found["Q_ref_iu [W]"]) < 2000.0
+    # Just above 1.922 kW the search finds no duty, and the request is off although 1.922 kW runs.
+    off = [solve(duty) for duty in (1922.75, 1923.0, 1923.25, 1923.5, 1923.75, 1924.0)]
+    assert any(not row["hp_is_on"] and row["failure_reason"] != "none" for row in off)
 
 
 def test_the_calibration_solves_water_heating_rows_by_default() -> None:

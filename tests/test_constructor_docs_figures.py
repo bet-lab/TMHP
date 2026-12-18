@@ -45,6 +45,7 @@ import tmhp._source_boiler
 import tmhp.compressor_efficiency
 import tmhp.g_function
 import tmhp.heat_exchanger
+import tmhp.hx_fan
 from tmhp import (
     AirSourceHeatPump,
     AirSourceHeatPumpBoiler,
@@ -608,14 +609,25 @@ def tank_hx_conductance(scope: str, one: float) -> None:
     assert model.K_tank_hx == pytest.approx(C_w * (one - math.exp(-model.UA_tank_hx / C_w)), rel=1e-12)
 
 
+def fan_power_floor() -> float:
+    """The constant the fan power ratio is held at or above, read from ``tmhp.hx_fan.calc_fan_operating_point``."""
+    source = inspect.getsource(tmhp.hx_fan.calc_fan_operating_point)
+    found = re.findall(r"\bPLR = max\(([-\d.e]+), raw_power_ratio, power_min_ratio\)", source)
+    assert len(found) == 1, found
+    return float(found[0])
+
+
 def fan_curve_form(fan: str) -> Callable[..., None]:
     """The fan power is ``E_rated max(floor, c1 + c2 x + c3 x^a + c4 x^b + c5 x^c, power_min_ratio)``.
 
     ``fan`` is the suffix of the fan's attributes ("", "_ou", "_iu"). Evaluated with the model's fan at half its
-    rated airflow, for a curve whose five terms all count and for one whose polynomial is negative.
+    rated airflow, for a curve whose five terms all count and for one whose polynomial is negative. The floor is
+    also the constant of the code itself: ``power_min_ratio`` must lie in [0, 1], so a floor at or below 0 gives
+    the same power, and a run cannot tell a stated -1 from the code's 0.
     """
 
     def rule(scope: str, floor: float, a: float, b: float, c: float) -> None:
+        assert floor == fan_power_floor(), (floor, fan_power_floor())
         model = default(scope)
         params = getattr(model, f"fan_params{fan}")
         power = getattr(model, f"E{fan}_fan_rated")

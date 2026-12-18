@@ -47,12 +47,15 @@ entries are listed newest first by that date.
     of then), 73 requests refused for the discharge temperature while a
     larger one ran were met by on/off cycling; the unit is off for them now.
   - Part-load study (`validation/fixed_boundary_plr/decompose`, system COP
-    `cop_sys`): with the floor at the most efficient floor machine, the COP
-    rose by 7.4 % from full load to the last point of the sweep that ran
-    unclamped above the speed floor (15.90 rev/s) for the R32 air-to-water
-    model at 7 °C air and water entering at 42.5 °C, and by +22 to +35 % to
-    that point for the air-to-air model at pressure ratios of 2.4 to 2.6 at
-    full load (15.30 and 16.74 rev/s). To the 15 rev/s floor itself the rises
+    `cop_sys`, every model built with `Cd_cycling=None` and `defrost=False`:
+    the running cycle, without on/off averaging or frost): with the floor at
+    the most efficient floor machine, the COP rose by 7.4 % from full load to
+    the last point of the sweep that ran unclamped above the speed floor
+    (15.90 rev/s) for the 9 kW R32 air-to-water model at 7 °C air and water
+    entering at 42.5 °C, and by +22 to +35 % to that point for the 3.5 kW R32
+    air-to-air model, heating at 7 °C outdoor and a 20 °C room and cooling at
+    35 °C outdoor and a 27 °C room, at pressure ratios of 2.4 to 2.6 at full
+    load (15.30 and 16.74 rev/s). To the 15 rev/s floor itself the rises
     were 7.6 % and +23 to +36 %. In the 9 kW R32 air-to-water sweep under the
     same conditions the outdoor fan stayed above 50 % of rated flow and the
     air-side temperature drop within 3.92 K, and in the air-to-air sweep
@@ -97,8 +100,10 @@ entries are listed newest first by that date.
   maps. The result keys this changed are listed under *Removed*.
   - `eta_v` may exceed one; it was capped at one.
   - The part-load study froze the three efficiencies at their full-load
-    values; it no longer does. Frozen, the system COP `cop_sys` of the R32
-    air-to-water model at 7 °C air and water entering at 42.5 °C rose by
+    values; it no longer does. Frozen, the system COP `cop_sys` of the 9 kW
+    R32 air-to-water model at 7 °C air and water entering at 42.5 °C, built
+    with `Cd_cycling=None` and `defrost=False` (the running cycle, without
+    on/off averaging or frost), rose by
     19.8 % from full load to the last point of the sweep that ran unclamped
     above the speed floor (15.75 rev/s), and by 20.4 % to the 15 rev/s floor:
     the gain of the heat exchangers alone.
@@ -271,9 +276,11 @@ entries are listed newest first by that date.
     the efficiency map of then) at −25 °C outdoor and 24 °C room had no
     operating point at 2.3 kW and had one at 3.6 kW.
   - With the constants, on the part-load figure of the 9 kW R32 air-to-water
-    model (frost and defrost on), point B of the EN 14825 trajectory (2 °C
-    outdoor air, 30 °C leaving water, 3.24 kW requested) ran on the speed
-    floor and delivered 3.45 kW, the mean over frosting and defrost.
+    model (built with `Cd_cycling=None`, the running machine without on/off
+    averaging, and with frost and defrost on), point B of the EN 14825
+    trajectory (2 °C outdoor air, 30 °C leaving water, the tank at the leaving
+    water less 2.5 K, 27.5 °C, 3.24 kW requested) ran on the speed floor and
+    delivered 3.45 kW, the mean over frosting and defrost.
 - ASHP `dT_approach_bounds` is 1 to 30 K instead of 1 to 20 K (merged
   2026-11-16). At 20 K a default unit reached its nameplate at 35/27 °C only
   up to 8 kW (98 % at 9 kW, 89 % at 15 kW; a floor-standing unit 96 % at any

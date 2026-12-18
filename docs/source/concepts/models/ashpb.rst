@@ -206,20 +206,50 @@ withheld does: the charge then depends on the step size (the
 the heat between 60 s and 600 s steps). None of the default machines'
 charges measured does this.
 
-Cold air withholds reduced-duty charging through the pressure-ratio ceiling
-and the outdoor coil, which then leave less than the nameplate duty at the
-envelope stop: ``"pressure_ratio"`` where the cycle sits on the pressure-ratio
+Reduced-duty charging is withheld where another limit leaves less than the
+nameplate duty at the envelope stop. The table gives the verdict of each whole
+degree from −30 to 45 °C outdoor for two 15 kW units with the dry coil
+(frost and defrost on, as by default); temperatures outside that range are
+not covered.
+
+.. list-table:: Reduced-duty charging of the 15 kW units with the dry coil, by outdoor temperature
+    :header-rows: 1
+    :widths: 40 30 30
+
+    * - Verdict
+      - R290, set points 70–72 °C
+      - R32, set points 60–62 °C
+    * - qualifies
+      - 6 to 45 °C, −12 to −1 °C
+      - 6 to 45 °C, −13 to −3 °C
+    * - withheld, ``"condensing_temperature"``
+      - 3 to 5 °C, 0 to 1 °C
+      - 1 to 5 °C
+    * - withheld, ``"compressor"``
+      - 2 °C
+      - −2 to 0 °C
+    * - withheld, ``"pressure_ratio"``
+      - −13 °C, −20 to −16 °C
+      - −14 °C, −22 to −17 °C
+    * - withheld, ``"outdoor_coil"``
+      - −15 to −14 °C
+      - −16 to −15 °C
+    * - no run (``"pr_above_max"``)
+      - −30 to −21 °C
+      - −30 to −23 °C
+
+Between −2 and 5 °C it is the frost correction that withholds it: the
+condensing limit binds the frost-free cycle, and with ``defrost=None`` both
+units qualify at every whole degree from −3 to 7 °C. In colder air the
+pressure-ratio ceiling and the outdoor coil leave less than the nameplate
+duty: ``"pressure_ratio"`` where the cycle sits on the pressure-ratio
 ceiling, ``"outdoor_coil"`` where the coil at its largest airflow holds it.
-With the dry coil, at whole degrees, the 15 kW R290 unit (set points
-70–72 °C) is withheld at −13 °C and below, with ``"outdoor_coil"`` at −14 and
-−15 °C and ``"pressure_ratio"`` at the other temperatures; the 15 kW R32 unit
-(set points 60–62 °C) is withheld at −14 °C and below, with
-``"outdoor_coil"`` at −15 and −16 °C and ``"pressure_ratio"`` at the other
-temperatures. They qualify from −12 °C and −13 °C up. A low
-discharge-temperature limit withholds it too (``"discharge_temperature"``),
-and so does the compressor's speed ceiling (``"compressor"``) where that is
-lower than the default 120 rev/s, which the envelope stop does not need down
-to those temperatures (the R290 unit with ``rps_max=100``: −5 °C and below).
+Colder still, the compressor does not run with the tank at the envelope
+stop: the rows have ``failure_reason == "pr_above_max"`` and no
+``reduced_duty_withheld``. A low discharge-temperature limit withholds the
+charging too (``"discharge_temperature"``), and so does the compressor's
+speed ceiling where that is lower than the default 120 rev/s (the R290 unit
+with ``rps_max=100``: ``"compressor"`` from −13 to −5 °C).
 R32, 15 kW, −15 °C outdoor, set points 60–62 °C, one hour from 57.5 °C:
 57.99 °C, 0.1296 kWh of heat and 0.081 kWh of electricity with 60 s, 600 s
 and 3600 s steps alike, the rows of ``"stop"`` with
@@ -268,7 +298,8 @@ these hold:
 
 1. The withheld outdoor states no longer break the charge, or the annual
    effect of the break has been measured and accepted. The break: the 15 kW
-   R290 unit with set points of 70–72 °C, one hour from 60 °C, reaches
+   R290 unit with the dry coil and set points of 70–72 °C, one hour from
+   60 °C, reaches
    72.00 °C with 2.114 kWh at −12 °C but stops at 67.99 °C with 1.456 kWh at
    −13 °C (``reduced_duty_withheld == "pressure_ratio"``).
 2. The cost of a year with hourly outdoor states is acceptable. A week of

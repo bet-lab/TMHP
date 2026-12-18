@@ -139,79 +139,154 @@ def test_where_the_stretch_ends_by_outdoor_temperature(page: str) -> None:
         _quotes(figures[3 + i], ends[True, T0], f"ashpb.rst, wet coil end of the stretch at {T0} degC")
 
 
-def test_the_tank_that_cools_to_the_stop_starts_once_with_the_draw_and_not_without(page: str) -> None:
-    """The R32 unit with set points of 63-66 degC from 62.78 degC at 35 degC outdoor, one hour of 600 s steps."""
-    draw_lpm, T_mix, without = _sentence(
-        page,
-        "with a draw of {} L/min of {} °C mixed water, ``dV_mix_w_out`` 1e-5 m³/s: the stop is 62.28 °C, and the run "
-        "has one start with 60 s, 600 s and 3600 s steps; without the draw the tank cools only to {} °C in an hour",
-    )
-    model_kwargs = dict(
-        ref="R32",
-        outdoor_wet_coil=False,
-        T_tank_w_lower_bound=63.0,
-        T_tank_w_upper_bound=66.0,
-        condensing_limit_control="reduce_duty",
-    )
-    _quotes(draw_lpm, 1e-5 * 60000.0, "ashpb.rst, the draw in L/min")
-    results = {}
-    for draw in (1e-5, 0.0):
-        model = _boiler(**model_kwargs)
-        assert _value(T_mix) == model.T_mix_w_out
-        state, rows = model.make_initial_state(62.78), []
-        for i in range(6):
-            inputs = dict(n=i, current_time_s=i * 600.0, T0=35.0, dV_mix_w_out=draw, T_sup_w=15.0, T_sur=20.0)
-            state, row = model.step(state, inputs, 600.0)
-            rows.append(row)
-        results[draw] = (sum(row["hp_starts [-]"] for row in rows), rows[-1]["T_tank_w [°C]"])
-    assert results[1e-5] == (1, pytest.approx(62.2778, abs=1e-4))
-    assert results[0.0][0] == 0
-    _quotes(without, results[0.0][1], "ashpb.rst, the tank without the draw")
+ONE_START = (
+    "(the R32 unit with set points of {}–{} °C, from {} °C at {} °C outdoor, with a draw of {} L/min of {} °C mixed "
+    "water, ``dV_mix_w_out`` 1e-5 m³/s: the stop is {} °C, and the run has one start with {} s, {} s and {} s steps; "
+    "without the draw the tank cools only to {} °C in an hour and the compressor does not start)"
+)
 
 
-#: Outdoor temperatures [degC] around each verdict the page names, and the verdict there (``None``: qualifies).
-VERDICTS = {
-    "R290": (
-        R290_CHARGE,
-        {-12.0: None, -13.0: "pressure_ratio", -14.0: "outdoor_coil", -15.0: "outdoor_coil", -16.0: "pressure_ratio"},
-    ),
-    "R32": (
-        R32_CHARGE,
-        {-13.0: None, -14.0: "pressure_ratio", -15.0: "outdoor_coil", -16.0: "outdoor_coil", -17.0: "pressure_ratio"},
-    ),
+def _hour_of_steps(kwargs: dict, T_start: float, T0: float, draw: float, dt: float) -> tuple[int, float]:
+    """Starts and the last tank temperature of one hour of ``step`` calls."""
+    model = _boiler(**kwargs)
+    state, starts = model.make_initial_state(T_start), 0
+    mains, surroundings = model.T_sup_w, model.T_sur_K - 273.15  # the defaults
+    for i in range(int(round(3600.0 / dt))):
+        inputs = dict(n=i, current_time_s=i * dt, T0=T0, dV_mix_w_out=draw, T_sup_w=mains, T_sur=surroundings)
+        state, row = model.step(state, inputs, dt)
+        starts += row["hp_starts [-]"]
+    return starts, row["T_tank_w [°C]"]
+
+
+@pytest.mark.parametrize("step", range(3))
+def test_the_tank_that_cools_to_the_stop_starts_once_with_the_draw(page: str, step: int) -> None:
+    """The R32 unit of the section (15 kW, dry coil), at the set points, start and outdoor air the page gives."""
+    lower, upper, start, T0, draw_lpm, T_mix, stop, *steps, _ = _sentence(page, ONE_START)
+    draw = _value(draw_lpm) / 60000.0  # L/min to m3/s
+    assert draw == pytest.approx(1e-5, rel=1e-12)
+    kwargs = R32_CHARGE | dict(
+        T_tank_w_lower_bound=_value(lower), T_tank_w_upper_bound=_value(upper), condensing_limit_control="reduce_duty"
+    )
+    assert _value(T_mix) == _boiler(**kwargs).T_mix_w_out
+    assert _value(start) > _value(stop)  # the tank starts above the stop of its step
+    dt = _value(steps[step])
+    starts, T_end = _hour_of_steps(kwargs, _value(start), _value(T0), draw, dt)
+    assert starts == 1, dt
+    _quotes(stop, T_end, f"ashpb.rst, the stop the tank is held at, {dt:g} s steps")
+
+
+def test_without_the_draw_the_tank_does_not_reach_the_stop(page: str) -> None:
+    lower, upper, start, T0, _, _, stop, _, dt, _, without = _sentence(page, ONE_START)
+    kwargs = R32_CHARGE | dict(
+        T_tank_w_lower_bound=_value(lower), T_tank_w_upper_bound=_value(upper), condensing_limit_control="reduce_duty"
+    )
+    starts, T_end = _hour_of_steps(kwargs, _value(start), _value(T0), 0.0, _value(dt))
+    assert starts == 0
+    _quotes(without, T_end, "ashpb.rst, the tank without the draw")
+    assert T_end > _value(stop)
+
+
+#: The table of reduced-duty verdicts: the caption, and the verdict each row label names.
+VERDICT_TABLE = "Reduced-duty charging of the 15 kW units with the dry coil, by outdoor temperature"
+VERDICT_ROWS = {
+    "qualifies": ("qualifies", None),
+    'withheld, ``"condensing_temperature"``': ("withheld", "condensing_temperature"),
+    'withheld, ``"compressor"``': ("withheld", "compressor"),
+    'withheld, ``"pressure_ratio"``': ("withheld", "pressure_ratio"),
+    'withheld, ``"outdoor_coil"``': ("withheld", "outdoor_coil"),
+    'no run (``"pr_above_max"``)': ("no run", "pr_above_max"),
 }
 
 
-@pytest.mark.parametrize("unit", list(VERDICTS))
-def test_what_withholds_reduced_duty_charging_by_outdoor_temperature(page: str, unit: str) -> None:
-    """Dry coil, whole degrees: the warmest withheld degree and those below the coil's range are the pressure ratio."""
-    figures = [
-        int(_value(x))
-        for x in _sentence(
-            page,
-            'the 15 kW R290 unit (set points 70–72 °C) is withheld at {} °C and below, with ``"outdoor_coil"`` at {} '
-            'and {} °C and ``"pressure_ratio"`` at the other temperatures; the 15 kW R32 unit (set points 60–62 °C) '
-            'is withheld at {} °C and below, with ``"outdoor_coil"`` at {} and {} °C and ``"pressure_ratio"`` at the '
-            "other temperatures. They qualify from {} °C and {} °C up.",
-        )
+def _degrees(cell: str) -> list[list[int]]:
+    """The runs of whole degrees of a cell such as ``6 to 45 °C, −12 to −1 °C`` or ``2 °C``."""
+    runs = []
+    for part in cell.removesuffix(" °C").split(" °C, "):
+        ends = [int(_value(x)) for x in part.split(" to ")]
+        assert len(ends) in (1, 2) and ends == sorted(ends), cell
+        runs.append(list(range(ends[0], ends[-1] + 1)))
+    return runs
+
+
+def _unit_of(header: str) -> dict:
+    """The boiler of a column header such as ``R290, set points 70–72 °C`` (the caption: 15 kW, the dry coil)."""
+    ref, lower, upper = re.fullmatch(r"(R\d+), set points (\d+)–(\d+) °C", header).groups()
+    return dict(
+        ref=ref,
+        hp_capacity=15000.0,
+        outdoor_wet_coil=False,
+        T_tank_w_lower_bound=float(lower),
+        T_tank_w_upper_bound=float(upper),
+        condensing_limit_control="reduce_duty",
+    )
+
+
+def _verdict(model, T0: float) -> tuple[str, str | None]:
+    """Three 60 s steps from just below the envelope stop: what the outdoor state does to the charge."""
+    df = model.analyze_dynamic(180.0, 60.0, condensing_tank_cutout(model) - 0.1, np.zeros(3), np.full(3, T0))
+    withheld = set(df["reduced_duty_withheld"].dropna())
+    failures = set(df["failure_reason"].dropna()) - {"none"}
+    if df["reduced_duty_fraction [-]"].sum() > 0.0:
+        assert not withheld and not failures, T0
+        return ("qualifies", None)
+    if withheld:
+        assert len(withheld) == 1 and not failures, T0
+        return ("withheld", withheld.pop())
+    assert len(failures) == 1 and df["Q_ref_tank [W]"].sum() == 0.0 and df["reduced_duty_withheld"].isna().all(), T0
+    return ("no run", failures.pop())
+
+
+def test_the_verdict_table_covers_each_degree_of_its_range_once(page: str) -> None:
+    rows = _table(page, VERDICT_TABLE)
+    assert set(rows) - {"Verdict"} == set(VERDICT_ROWS)
+    lo, hi = (
+        int(_value(x)) for x in _sentence(page, "The table gives the verdict of each whole degree from {} to {} °C")
+    )
+    for column, header in enumerate(rows["Verdict"]):
+        degrees = [T for label in VERDICT_ROWS for run in _degrees(rows[label][column]) for T in run]
+        assert sorted(degrees) == list(range(lo, hi + 1)), header
+
+
+@pytest.mark.parametrize("label", list(VERDICT_ROWS))
+@pytest.mark.parametrize("column", range(2))
+def test_what_withholds_reduced_duty_charging_by_outdoor_temperature(page: str, column: int, label: str) -> None:
+    """Each run of degrees of a cell, at both its ends."""
+    rows = _table(page, VERDICT_TABLE)
+    model = _boiler(**_unit_of(rows["Verdict"][column]))
+    for run in _degrees(rows[label][column]):
+        for T0 in {run[0], run[-1]}:
+            assert _verdict(model, float(T0)) == VERDICT_ROWS[label], (rows["Verdict"][column], T0)
+
+
+def test_the_warm_withheld_degrees_are_the_frost_correction(page: str) -> None:
+    rows = _table(page, VERDICT_TABLE)
+    lo, hi = (int(_value(x)) for x in _sentence(page, "Between {} and {} °C it is the frost correction that withholds"))
+    warm = [
+        T
+        for label in ('withheld, ``"condensing_temperature"``', 'withheld, ``"compressor"``')
+        for column in range(2)
+        for run in _degrees(rows[label][column])
+        for T in run
     ]
-    quoted = {"R290": (figures[0], figures[1:3], figures[6]), "R32": (figures[3], figures[4:6], figures[7])}
-    kwargs, expected = VERDICTS[unit]
-    withheld_from, coil, qualify_from = quoted[unit]
-    assert qualify_from == withheld_from + 1
-    assert expected == {
-        float(qualify_from): None,
-        float(withheld_from): "pressure_ratio",
-        float(coil[0]): "outdoor_coil",
-        float(coil[1]): "outdoor_coil",
-        float(coil[1] - 1): "pressure_ratio",
-    }
-    model = _boiler(**kwargs, condensing_limit_control="reduce_duty")
-    cutout = condensing_tank_cutout(model)
-    for T0, verdict in expected.items():
-        df = model.analyze_dynamic(180.0, 60.0, cutout - 0.1, np.zeros(3), np.full(3, T0))
-        assert set(df["reduced_duty_withheld"].dropna()) == ({verdict} if verdict else set()), (unit, T0)
-        assert (df["reduced_duty_fraction [-]"].sum() > 0.0) == (verdict is None), (unit, T0)
+    assert (min(warm), max(warm)) == (lo, hi)
+    frost_free_lo, frost_free_hi = (
+        int(_value(x))
+        for x in _sentence(page, "with ``defrost=None`` both units qualify at every whole degree from {} to {} °C")
+    )
+    for header in rows["Verdict"]:
+        model = _boiler(**_unit_of(header), defrost=None)
+        for T0 in range(frost_free_lo, frost_free_hi + 1):
+            assert _verdict(model, float(T0)) == ("qualifies", None), (header, T0)
+
+
+def test_a_lower_speed_ceiling_withholds_with_the_compressor(page: str) -> None:
+    lo, hi = (
+        int(_value(x))
+        for x in _sentence(page, '(the R290 unit with ``rps_max=100``: ``"compressor"`` from {} to {} °C)')
+    )
+    model = _boiler(**_unit_of("R290, set points 70–72 °C"), rps_max=100.0)
+    assert _verdict(model, float(lo)) == _verdict(model, float(hi)) == ("withheld", "compressor")
+    assert _verdict(model, float(lo - 1))[1] != "compressor" and _verdict(model, float(hi + 1)) == ("qualifies", None)
 
 
 @pytest.mark.parametrize("dt", [60.0, 600.0, 3600.0])
@@ -410,7 +485,9 @@ def test_the_tank_heat_exchanger(page: str) -> None:
     assert _value(specific_heat) == c_w
     (flow,) = _sentence(page, "{} kg/s for the 15 kW default.")
     _quotes(flow, model.m_dot_w_rated, "ashpb.rst, rated circulation flow")
-    assert model.m_dot_w_rated == pytest.approx(model.hp_capacity / (c_w * model.dT_w_rated)) and model.dT_w_rated == 5
+    (rise,) = _sentence(page, "``hp_capacity / (c_w · dT_w_rated)``, ``dT_w_rated`` {} K")
+    assert _value(rise) == model.dT_w_rated
+    assert model.m_dot_w_rated == pytest.approx(model.hp_capacity / (c_w * model.dT_w_rated))
     (approach,) = _sentence(page, "Leaving-end approach {} K [W/K]")
     _quotes(approach, model.hp_capacity / model.K_tank_hx - model.dT_w_rated, "ashpb.rst, leaving-end approach")
     (ua,) = _sentence(page, "of air-to-water units (:doc:`/validation/defaults`), {} W/K for the 15 kW default.")

@@ -62,8 +62,14 @@ penalty and put it into the compressor efficiency correlations.
     higher COP at the lightest test point than at the next one up, and 96.9 %
     rise at every single step. The roll-over is not there.
 
-    Low-temperature application, average climate. Reproduce with
-    ``uv run python -m validation.extraction.keymark_declared``.
+    Low-temperature application, average climate. The table is
+    ``validation/data/keymark_en14825_summary.csv``, which is committed.
+    Rebuilding it with
+    ``uv run python -m validation.extraction.keymark_declared`` needs the
+    certificate records themselves: copy the ``input/csv`` directory of
+    `hplib <https://github.com/FZJ-IEK3-VSA/hplib>`_ to
+    ``validation/evidence/data/hplib/csv/``. That directory is not in the
+    repository; without it the command stops with an error that says so.
 
 The reason is straightforward once stated: EN 14825 lowers the flow temperature
 as it lowers the load — 34/30/27/24 °C from A to D for underfloor heating — so
@@ -555,6 +561,13 @@ Reproduce
     uv run python -m scripts.validation.ashp_part_load_figure   # the air-to-air figure
     uv run python -m validation.fixed_boundary_plr.sweep        # internal-state sweep, both models
     uv run python -m validation.fixed_boundary_plr.figure
+
+The first command needs hplib's certificate records under
+``validation/evidence/data/hplib/csv/``, which are not in the repository (see
+the box at the top of this page). Skip it without them: the commands after it
+read the certified band from the committed
+``validation/data/keymark_en14825_summary.csv`` and
+``validation/data/keymark_a2a_summary.csv``.
 
 .. seealso::
 

@@ -275,6 +275,42 @@ def test_index_prose_figures_match_the_harness(points: pd.DataFrame) -> None:
     assert min(spread) <= min(r410a) and max(r410a) < max(spread), (r410a, spread)
 
 
+def test_index_product_line_cop_gap_matches_the_catalogues(points: pd.DataFrame) -> None:
+    """The 16 kW unit's published COP against its 9 kW sibling: the range, the mean and the table rows.
+
+    These are ratios of printed catalogue values, with no solve in them, so each
+    figure must be the value rounded to the digits it shows.
+    """
+    from tests._docs_figures import decimals, sentence, table
+
+    def quotes(cell: str, value: float, what: str) -> None:
+        assert cell == f"{value:.{decimals(cell)}f}", f"{what}: the page says {cell}, the catalogues give {value:.6g}"
+
+    raw = _read("docs/source/validation/index.rst")
+    sizes = {9: "panasonic_wh_mxc09j3e8", 12: "panasonic_wh_mxc12j9e8", 16: "panasonic_wh_mxc16j9e8"}
+    published = {
+        kw: points[points.slug == slug].set_index(["t_source_C", "t_sink_C"]).cop_target for kw, slug in sizes.items()
+    }
+    gap = (1.0 - published[16] / published[9]) * 100.0
+    assert gap.notna().all() and len(gap) == len(published[16])
+    words = {15: "fifteen"}
+    assert f"At every one of the {words[len(gap)]} conditions" in _flat("docs/source/validation/index.rst")
+    low, high = sentence(raw, "machine's *published* COP is {} to {} % below the 9 kW machine's")
+    quotes(low, gap.min(), "smallest gap")
+    quotes(high, gap.max(), "largest gap")
+    (mean,) = sentence(raw, "the largest is {} % worse on average over the fifteen conditions")
+    quotes(mean, gap.mean(), "mean gap")
+    rows = table(raw, "machine's from the same product line")
+    for label, cells in rows.items():
+        if label == "Condition":
+            continue
+        source, sink = (float(t.replace("−", "-")) for t in re.findall(r"([+−-]?\d+) °C", label))
+        values = [published[kw][(source, sink)] for kw in (9, 12, 16)]
+        for cell, value in zip(cells[:3], values, strict=True):
+            quotes(cell, value, f"{label}: published COP")
+        quotes(cells[3], values[2] / values[0], f"{label}: 16 kW / 9 kW")
+
+
 def test_index_air_to_water_unit_table_matches_the_harness(points: pd.DataFrame) -> None:
     """One row per adopted air-to-water unit: its published compressor and injection, its figures."""
     raw = _read("docs/source/validation/index.rst")

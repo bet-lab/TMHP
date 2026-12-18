@@ -355,7 +355,8 @@ def test_coupled_and_prescribed_flow_stop_on_an_undersized_ground_exchanger(buil
 def test_default_mode_reduces_the_duty_on_an_undersized_ground_exchanger() -> None:
     """ground-flow.rst, *Feasibility and reporting*, second item: the reduced duty and each model's binding."""
     page = _flat(_read(DOCS / "models" / "ground-flow.rst"))
-    assert "In the default mode both models run at the largest smaller duty the exchanger carries" in page
+    assert "In the default mode both models run at a smaller duty the exchanger carries" in page
+    assert "A search finds that duty, and it need not reach the largest one that runs." in page
     (gshpb_binding,) = re.findall(r'GSHPB names the limit as ``capacity_binding="(\w+)"``', page)
     (gshp_binding,) = re.findall(r'GSHP reports ``capacity_binding="(\w+)"``', page)
     for (_, run), delivered, binding, request in (
@@ -367,10 +368,10 @@ def test_default_mode_reduces_the_duty_on_an_undersized_ground_exchanger() -> No
         assert row["capacity_binding"] == binding
         assert 0.0 < abs(row[delivered]) < request
         assert abs(row[delivered]) == pytest.approx(row["Q_max [W]"])
-    # Off only when no smaller duty runs: 4 kW through 40 W/K.
+    # Off when the search finds no smaller duty that runs: 4 kW through 40 W/K.
     row = GroundSourceHeatPump(UA_ground_evap_rated=40.0).analyze_steady(-4000.0, 10.0, 20.0, return_dict=True)
     _off(row, "Q_ref_iu [W]")
-    assert "A GSHP row is off only when no smaller duty runs" in page
+    assert "A GSHP row is off when the search finds no smaller duty that runs" in page
     assert row["hx_feasible"] is True and row["ground_flow_ratio"] == 0.0
     assert all(row[key] == 0.0 for key in DIAGNOSTICS) and math.isnan(row["hx_capacity_ratio"])
 
@@ -392,3 +393,19 @@ def test_ground_response_example_runs() -> None:
     assert (df["dV_tank_w_out [m3/s]"].fillna(0.0) == 0.0).all()
     assert (df["T0 [°C]"] == float(outdoor)).all()
     assert scope["model"].borehole_dynamics == "transit"
+
+
+@pytest.mark.parametrize("model", [GroundSourceHeatPump, GroundSourceHeatPumpBoiler])
+def test_the_loop_liquid_enters_the_balance_and_water_the_flow_side_closures(model) -> None:
+    """ground-flow.rst, *Module boundaries and assumptions*: which parts use ``source_fluid`` and which use water."""
+    page = _flat(_read(DOCS / "models" / "ground-flow.rst"))
+    assert (
+        "The loop liquid is the model's ``source_fluid``: its properties enter the source-side heat balance and the "
+        "computed borehole resistance, while the pump pressure loss, ``variable_Rb`` and the loop-temperature closure "
+        "of the coupled mode use the properties of water, and a liquid other than water given with ``variable_Rb`` "
+        "issues a ``UserWarning``."
+    ) in page
+    # The computed borehole resistance follows the liquid.
+    assert model(source_fluid="MEG-25%").R_b != pytest.approx(model(source_fluid="water").R_b, rel=1e-3)
+    with pytest.warns(UserWarning, match="source_fluid='MEG-25%'"):
+        model(source_fluid="MEG-25%", variable_Rb=True)

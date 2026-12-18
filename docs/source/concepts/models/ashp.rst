@@ -524,9 +524,10 @@ coil carries more at a given evaporating temperature:
   of the 180 conditions below). Where it does not, the row is the ceiling's
   own state, re-solved, with ``capacity_clamped == "max"`` and
   ``capacity_binding`` naming the limit (default 10 kW unit at 46 °C outdoor
-  and a 27 °C room at 24 %: 13,528.23 W, on the condensing-temperature
-  limit). That second answer is also given to a request that is under the
-  ceiling by no more than 0.1 % and that the search of the request does not
+  and a 27 °C room at 24 %: 13,528.23 W with
+  ``capacity_binding == "condensing_temperature"``). That second answer is
+  also given to a request that is under the ceiling by no more than 0.1 %
+  and that the search of the request does not
   deliver. That search starts from the request's own least-lift point,
   solved to a looser tolerance than the ceiling's, and close under the
   ceiling it reads the request as beyond the limit, or as short of it flat
@@ -1383,13 +1384,16 @@ smallest airflows refuse is too small for the coil, and the search goes on
 upwards from it. The indoor fan is off
 with the compressor; a zone model with a continuously running fan has to add
 that fan's heat to the load itself. In heating with frost the row is the
-mean over frosting and defrost, and that mean equals the request (3 kW at
-0 °C and 85 %: a coil heat of 2,981 W in the mean).
+mean over frosting and defrost, and that mean equals the request (the
+default 4 kW unit asked for 3 kW of sensible heating in a 20 °C room at
+0 °C outdoor and 85 % outdoor humidity: a coil heat of 2,981 W and an
+electrical input of 831 W, both means).
 
 **At the ceiling** the row is the ceiling's — the largest coil duty the unit
 delivers (``capacity_clamped == "max"``) — and ``Q_unmet [W]`` is what the
-room is short of: 5.5 kW of sensible cooling in the room above returns
-4,948 W with 552 W unmet, at a coil heat of 8,029 W.
+room is short of: 5.5 kW of sensible cooling in the room above (35 °C
+outdoor, a 27 °C room at 50 %) returns 4,948 W with 552 W unmet, at a coil
+heat of 8,029 W.
 :meth:`~tmhp.AirSourceHeatPump.max_capacity` reports the net sensible heat
 of that row next to ``Q_max [W]``, as ``Q_room_sensible_at_Q_max [W]``. It is
 the net sensible heat at the largest coil duty, not a maximum searched over

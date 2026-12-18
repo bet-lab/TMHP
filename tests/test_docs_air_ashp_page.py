@@ -9,11 +9,14 @@ Each figure is read off the page and compared with what the model returns
 
 from __future__ import annotations
 
+import re
 import warnings
 from pathlib import Path
 
 import pytest
 
+from tests._docs_figures import NUMBER
+from tests._docs_figures import flat as _flat
 from tests._docs_figures import quotes as _quotes
 from tests._docs_figures import sentence as _sentence
 from tests._docs_figures import table as _table
@@ -66,20 +69,34 @@ def test_the_wet_outdoor_coil_table(page: str) -> None:
             _quotes(rows[label][i], number, f"ashp.rst, wet outdoor coil table, {label}, {column}")
 
 
+#: The sentence of a request at the ceiling answered with the ceiling's own state, with its labels and figures.
+CEILING_STATE = re.compile(
+    r"the row is the ceiling's own state, re-solved, with ``capacity_clamped == \"(\w+)\"`` and "
+    r"``capacity_binding`` naming the limit \(default 10 kW unit at "
+    + NUMBER
+    + r" °C outdoor and a "
+    + NUMBER
+    + r" °C room at "
+    + NUMBER
+    + r" %: "
+    + NUMBER
+    + r" W with ``capacity_binding == \"(\w+)\"``\)"
+)
+
+
 def test_a_request_at_the_ceiling_answered_with_the_ceiling_state(page: str) -> None:
-    T0, room, humidity, ceiling_W = _sentence(
-        page,
-        "(default 10 kW unit at {} °C outdoor and a {} °C room at {} %: {} W, on the condensing-temperature limit)",
-    )
+    found = CEILING_STATE.findall(_flat(page))
+    assert len(found) == 1, "ashp.rst: the sentence of the ceiling's own state"
+    clamped, T0, room, humidity, ceiling_W, binding = found[0]
     unit = _unit(hp_capacity=10000.0)
     ceiling = unit.max_capacity(_value(T0), _value(room), mode="cooling", RH_room=_value(humidity) / 100.0)
-    assert ceiling["binding"] == "condensing_temperature"
+    assert ceiling["binding"] == binding
     _quotes(ceiling_W, ceiling["Q_max [W]"], "ashp.rst, ceiling of the hot-day condition")
     row = unit.analyze_steady(
         ceiling["Q_max [W]"], _value(T0), _value(room), RH_room=_value(humidity) / 100.0, return_dict=True
     )
     # The search of the request does not deliver it: the row is the ceiling's own state.
-    assert row["capacity_clamped"] == "max" and row["capacity_binding"] == "condensing_temperature"
+    assert (row["capacity_clamped"], row["capacity_binding"]) == (clamped, binding)
     assert row["Q_ref_iu [W]"] == pytest.approx(ceiling["Q_max [W]"], rel=1e-9) and row["Q_unmet [W]"] == 0.0
 
 
@@ -125,16 +142,44 @@ def test_the_input_can_rise_with_the_room_humidity_on_the_pressure_ratio_floor(p
     assert rows[1]["E_tot [W]"] > rows[0]["E_tot [W]"]
 
 
-def test_the_room_sensible_request_under_frost_and_at_the_ceiling(page: str) -> None:
-    unit = _unit()
-    (coil,) = _sentence(page, "(3 kW at 0 °C and 85 %: a coil heat of {} W in the mean)")
-    frost = unit.analyze_steady(-3000.0, 0.0, 20.0, RH_out=0.85, request_basis="sensible", return_dict=True)
-    assert frost["Q_unmet [W]"] == 0.0 and frost["capacity_clamped"] is None
-    _quotes(coil, abs(frost["Q_ref_iu [W]"]), "ashp.rst, coil heat of the 3 kW sensible request under frost")
-    delivered, unmet, coil_max = _sentence(
-        page, "5.5 kW of sensible cooling in the room above returns {} W with {} W unmet, at a coil heat of {} W."
+def test_the_room_sensible_request_under_frost(page: str) -> None:
+    capacity, request, room, T0, humidity, coil, power = _sentence(
+        page,
+        "(the default {} kW unit asked for {} kW of sensible heating in a {} °C room at {} °C outdoor and {} % outdoor "
+        "humidity: a coil heat of {} W and an electrical input of {} W, both means)",
     )
-    top = unit.analyze_steady(5500.0, 35.0, 27.0, RH_room=0.5, request_basis="sensible", return_dict=True)
+    unit = _unit()
+    assert unit.hp_capacity == 1000.0 * _value(capacity) and unit.defrost is not None
+    frost = unit.analyze_steady(
+        -1000.0 * _value(request),
+        _value(T0),
+        _value(room),
+        RH_out=_value(humidity) / 100.0,
+        request_basis="sensible",
+        return_dict=True,
+    )
+    # The mean over frosting and defrost equals the request (the row reports the heat as a magnitude).
+    assert frost["Q_room_sensible [W]"] == pytest.approx(1000.0 * _value(request), rel=1e-5)
+    assert frost["Q_unmet [W]"] == 0.0 and frost["capacity_clamped"] is None
+    _quotes(coil, abs(frost["Q_ref_iu [W]"]), "ashp.rst, coil heat of the sensible request under frost")
+    # The coil heat hardly moves with the room; the input does, so it binds the room temperature.
+    _quotes(power, frost["E_tot [W]"], "ashp.rst, electrical input of the sensible request under frost")
+
+
+def test_the_room_sensible_request_at_the_ceiling(page: str) -> None:
+    request, T0, room, humidity, delivered, unmet, coil_max = _sentence(
+        page,
+        "{} kW of sensible cooling in the room above ({} °C outdoor, a {} °C room at {} %) returns {} W with {} W "
+        "unmet, at a coil heat of {} W.",
+    )
+    top = _unit().analyze_steady(
+        1000.0 * _value(request),
+        _value(T0),
+        _value(room),
+        RH_room=_value(humidity) / 100.0,
+        request_basis="sensible",
+        return_dict=True,
+    )
     assert top["capacity_clamped"] == "max"
     _quotes(delivered, top["Q_room_sensible [W]"], "ashp.rst, sensible heat at the ceiling")
     _quotes(unmet, top["Q_unmet [W]"], "ashp.rst, unmet sensible load at the ceiling")

@@ -56,15 +56,24 @@ the supported set:
 
 - Refrigerants that become supercritical at DHW temperatures, notably R744
   (see below).
-- User-defined ``HEOS::`` mixtures. The constructor raises CoolProp's
-  ``ValueError`` while it estimates the default displacement
-  (:func:`tmhp.default_inputs.estimate_displacement`), within a fraction of
-  a second: ``phase envelope must be built to carry out HSU_P_flash for
-  mixture``, or ``Unable to use input parameter [Tcrit]`` for a mixture whose
-  critical point CoolProp does not evaluate. With ``V_cmp_ref`` given, the
-  constructor stops at ``T_cond_max`` instead (``ValueError``: ``no default
-  T_cond_max``, or the same ``Tcrit`` error), and with ``T_cond_max=None`` as
-  well the reference-state solve can run without returning.
+- User-defined ``HEOS::`` mixtures. Construction fails in one of two ways.
+
+  - With the default compressor displacement, every model raises CoolProp's
+    ``ValueError`` within a fraction of a second while it estimates the
+    displacement at the rating point
+    (:func:`tmhp.default_inputs.estimate_displacement`), whatever
+    ``T_cond_max`` is: ``Unable to use input parameter [Tcrit]`` for
+    ``HEOS::R32[0.7]&R1234yf[0.3]``, whose critical point CoolProp does not
+    evaluate, and ``phase envelope must be built to carry out HSU_P_flash
+    for mixture`` for ``HEOS::R32[0.5]&R125[0.5]``.
+  - With ``V_cmp_ref`` given, the first mixture fails with the same
+    ``Tcrit`` error and the second raises TMHP's own ``ValueError``,
+    ``no default T_cond_max``. With ``T_cond_max=None`` as well, the
+    space-conditioning models (``AirSourceHeatPump``,
+    ``GroundSourceHeatPump``) raise
+    :class:`~tmhp.reference_state.ReferenceStateError`
+    (``reference_capacity_inconsistent``) after about 5 s, and the boiler
+    constructors do not return.
 
 CoolProp returns REFPROP-grade equation-of-state values, so the same
 first-principles cycle calculation can be rerun with a different

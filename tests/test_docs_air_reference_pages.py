@@ -11,6 +11,8 @@ the constructors do.
 from __future__ import annotations
 
 import inspect
+import re
+import traceback
 import warnings
 from pathlib import Path
 
@@ -82,28 +84,49 @@ def test_an_unreachable_rated_capacity_is_refused(reference_page: str) -> None:
     _quotes(default, tmhp.AirSourceHeatPumpBoiler(ref="R600a").V_cmp_ref * 1e6, "reference-state.rst, R600a default")
 
 
-#: A blend CoolProp builds no phase envelope for, and one whose critical point it does not evaluate.
+#: A mixture whose critical point CoolProp does not evaluate, and one it builds no phase envelope for.
+NO_CRITICAL_POINT = "HEOS::R32[0.7]&R1234yf[0.3]"
 NO_ENVELOPE = "HEOS::R32[0.5]&R125[0.5]"
-NO_CRITICAL_POINT = "HEOS::R32[0.697615]&R125[0.302385]"
+CRITICAL = "Unable to use input parameter [Tcrit]"
+ENVELOPE = "phase envelope must be built to carry out HSU_P_flash for mixture"
+NO_LIMIT = "no default T_cond_max"
 
 
-def test_a_coolprop_mixture_is_refused_at_construction(refrigerant_page: str) -> None:
+def test_the_page_names_the_mixtures_and_their_messages(refrigerant_page: str) -> None:
     text = _flat(refrigerant_page)
-    envelope, critical, limit = (
-        "phase envelope must be built to carry out HSU_P_flash for mixture",
-        "Unable to use input parameter [Tcrit]",
-        "no default T_cond_max",
-    )
-    for message in (envelope, critical, limit):
-        assert f"``{message}``" in text
-    with pytest.raises(ValueError, match=envelope):
-        tmhp.AirSourceHeatPumpBoiler(ref=NO_ENVELOPE)
-    with pytest.raises(ValueError, match=envelope):
-        tmhp.AirSourceHeatPumpBoiler(ref=NO_ENVELOPE, T_cond_max=None)
-    with pytest.raises(ValueError, match=r"Unable to use input parameter \[Tcrit\]"):
-        tmhp.AirSourceHeatPumpBoiler(ref=NO_CRITICAL_POINT)
-    # With the displacement given, the mixture stops at the condensing limit instead.
-    with pytest.raises(ValueError, match=limit):
-        tmhp.AirSourceHeatPumpBoiler(ref=NO_ENVELOPE, V_cmp_ref=45e-6)
-    with pytest.raises(ValueError, match=r"Unable to use input parameter \[Tcrit\]"):
-        tmhp.AirSourceHeatPumpBoiler(ref=NO_CRITICAL_POINT, V_cmp_ref=45e-6)
+    for literal in (NO_CRITICAL_POINT, NO_ENVELOPE, CRITICAL, ENVELOPE, NO_LIMIT, "reference_capacity_inconsistent"):
+        assert f"``{literal}``" in text, literal
+
+
+@pytest.mark.parametrize("model", MODELS, ids=lambda cls: cls.__name__)
+def test_with_the_default_displacement_every_model_raises_coolprops_error(model) -> None:
+    """Whatever ``T_cond_max`` is: the displacement is estimated first."""
+    for T_cond_max in ({}, {"T_cond_max": None}):
+        with pytest.raises(ValueError, match=re.escape(CRITICAL)) as refused:
+            model(ref=NO_CRITICAL_POINT, **T_cond_max)
+        assert "estimate_displacement" in _frames(refused)
+        with pytest.raises(ValueError, match=re.escape(ENVELOPE)) as refused:
+            model(ref=NO_ENVELOPE, **T_cond_max)
+        assert "estimate_displacement" in _frames(refused)
+
+
+@pytest.mark.parametrize("model", MODELS, ids=lambda cls: cls.__name__)
+def test_with_the_displacement_given_the_mixtures_fail_apart(model) -> None:
+    with pytest.raises(ValueError, match=re.escape(CRITICAL)):
+        model(ref=NO_CRITICAL_POINT, V_cmp_ref=45e-6)
+    with pytest.raises(ValueError, match=re.escape(CRITICAL)):
+        model(ref=NO_CRITICAL_POINT, V_cmp_ref=45e-6, T_cond_max=None)
+    with pytest.raises(ValueError, match=re.escape(NO_LIMIT)) as refused:
+        model(ref=NO_ENVELOPE, V_cmp_ref=45e-6)
+    assert not isinstance(refused.value, ReferenceStateError)
+
+
+@pytest.mark.parametrize("model", [tmhp.AirSourceHeatPump, tmhp.GroundSourceHeatPump], ids=lambda cls: cls.__name__)
+def test_without_the_condensing_limit_a_space_conditioning_model_finds_no_reference_state(model) -> None:
+    """The boilers' constructors do not return here, so only the heat pumps are run."""
+    with pytest.raises(ReferenceStateError, match=r"^reference_capacity_inconsistent"):
+        model(ref=NO_ENVELOPE, V_cmp_ref=45e-6, T_cond_max=None)
+
+
+def _frames(refused: pytest.ExceptionInfo) -> str:
+    return " ".join(frame.name for frame in traceback.extract_tb(refused.tb))

@@ -19,19 +19,10 @@ behind a change are in its issue or pull request, not here.
   ([#204](https://github.com/bet-lab/TMHP/issues/204), merged 2026-11-22). A
   stretch whose compressor falls short of the nameplate duty at its speed
   ceiling at the knee by more than 0.1 % is withheld (`"compressor"`). A tank
-  that cools to its stop is held there when the unit has no minimum off time
-  (`min_off_time_s=0`, the default) and the tank loses less heat at the stop
-  than the duty the limit leaves there. The step in which it gets there then
-  ends at the stop, unless what is left of the step is too short for the heat
-  that needs at that duty; the compressor then runs through the rest of the
-  step, the step ends below the stop, and the next step charges on from there
-  without a new start. A tank that loses at least that duty is not held: the
-  compressor runs on and the tank cools below the stop. With a minimum off
-  time the compressor stops at the stop and rests, and the step can end below
-  the stop with more than one start. A step whose reduced-duty charging is
-  withheld holds the tank at the nameplate cut-out as `"stop"` does; such a
-  step can end just above the cut-out, and the next step then counts a stop
-  and a second start.
+  that cools to its stop can be held there at the duty the limit leaves. When
+  it is held, when the compressor runs on, rests or starts in the next step
+  instead, and how a withheld step behaves, are stated on the page *Reference
+  points and operating limits* of the developer documentation.
 
 ### Changed
 
@@ -151,14 +142,16 @@ behind a change are in its issue or pull request, not here.
   factor 2 of the earlier rule, `tmhp.compressor_envelope.RPS_MAX_PER_RATED`,
   is removed.
 - `operating_range()` and the catalogue comparisons hand a boiler the water
-  entering its condenser instead of a tank 2.5 K below the leaving water with
-  no flow ([#182](https://github.com/bet-lab/TMHP/issues/182), merged
-  2026-11-16). ASHPB, the only boiler with catalogue comparisons, gets the
-  leaving water less the EN 14511 rise (5 K up to 45 °C, 8 K at 55 °C, 10 K at
-  65 °C) at the flow that carries the duty at that rise. In
-  `operating_range()`, GSHPB and WSHPB get the rise of their rated circulating
-  flow (5 K at the nameplate duty by default), and a boiler with
-  `m_dot_w_rated=0` gets the leaving water itself. The default `sink_offset_K`
+  entering its condenser instead of a tank below the leaving water with no
+  flow ([#182](https://github.com/bet-lab/TMHP/issues/182), merged
+  2026-11-16). That tank was 2.5 K below by default in `operating_range()`,
+  and by a catalogue's `sink_offset_K` (default 0 K; 2.5 K in each of the ten
+  catalogues then) in the comparisons. ASHPB, the only boiler with catalogue
+  comparisons, gets the leaving water less the EN 14511 rise (5 K up to
+  45 °C, 8 K at 55 °C, 10 K at 65 °C) at the flow that carries the duty at
+  that rise. In `operating_range()`, GSHPB and WSHPB get the rise of their
+  rated circulating flow (5 K at the nameplate duty by default), and a boiler
+  with `m_dot_w_rated=0` gets the leaving water itself. The default `sink_offset_K`
   of `operating_range()` is `None` instead of 2.5 K, and the constant
   `tmhp.standard_conditions.LEAVING_WATER_TO_TANK_K` (2.5 K) is removed.
 - Result keys that differed between the families for the same quantity have
@@ -208,6 +201,10 @@ behind a change are in its issue or pull request, not here.
   the limit ([#136](https://github.com/bet-lab/TMHP/issues/136), merged
   2026-11-14). It reported `cycle_invalid`, as it still does in every other
   case, a tenth of the request also at or above the critical point included.
+- `AirSourceHeatPump.max_capacity()` no longer sweeps a grid of approach
+  temperatures: `grid_points` is accepted and unused (it was 13), and
+  `rel_tol` defaults to 0.001 instead of 0.005
+  ([#135](https://github.com/bet-lab/TMHP/issues/135), merged 2026-11-14).
 - GSHP `indoor_approach_min_K` / `indoor_approach_max_K` default to 1 to 25 K
   instead of 1 to 20 K ([#128](https://github.com/bet-lab/TMHP/issues/128),
   merged 2026-11-13).
@@ -310,7 +307,7 @@ behind a change are in its issue or pull request, not here.
   binding `capacity_binding == "compressor_efficiency"`, with their names in
   `tmhp.compressor_envelope`: `ETA_ISEN_MIN`, `ETA_ISEN_BELOW_MIN`,
   `BINDING_EFFICIENCY` and the function `efficiency_below_floor()`.
-- The `sink_offset_K` field of a validation catalogue
+- The `sink_offset_K` field of a validation catalogue, default 0 K
   ([#182](https://github.com/bet-lab/TMHP/issues/182), merged 2026-11-16); a
   file that has the field does not load. The water a catalogue row is
   evaluated with is under *Changed*.

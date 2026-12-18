@@ -596,7 +596,7 @@ refrigerant:
   the step (the level the run ends on when it warms its water), which is
   the one no heated water exceeds. A long step therefore pays for the
   condenser its run had: a coil over the whole tank, 55 to 65 °C without a
-  draw, takes 0.348 kWh at 60 s steps and 0.347 kWh at 600 s, as the lumped
+  draw, takes 0.403 kWh at 60 s steps and 0.402 kWh at 600 s, as the lumped
   tank does.
 - The condensing temperature a step ends on is not taken above the
   condensing limit. A step whose heat would need more is held instead: the
@@ -627,14 +627,13 @@ refrigerant:
   one (``failure_reason == "none"``, ``hp_stop_reason ==
   "condensing_limit"``), and the condensing temperature never needs to go
   above the limit. With a top coil, R290, over 6 h the heat delivered agrees
-  from 60 s to 600 s steps (0.2738 kWh), and so does the electricity (0.0899
-  and 0.0897 kWh).
+  from 60 s to 600 s steps (0.240 kWh), and so does the electricity (0.0888
+  and 0.0887 kWh).
 
 Results of a multi-node tank agree between 60 s and 600 s steps within
 about 2 % of heat and 5 % of electricity, the lumped tank's own margin
 (a top coil under a 6 L/min draw that empties the tank in an hour, R290:
-5.93 and 6.05 kWh of heat, 1.90 and 1.95 kWh of electricity; 1.91 and
-2.12 kWh of electricity before). What remains is the node model's time
+5.85 and 5.98 kWh of heat, 2.06 and 2.13 kWh of electricity). What remains is the node model's time
 resolution: the cold front of a draw smears faster in long steps
 (``docs/tank_backends/tank_backends.md``). The trial steps that read the
 coil's level draw what the step itself does (the mixing valve takes more

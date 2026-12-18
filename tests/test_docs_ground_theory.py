@@ -144,6 +144,81 @@ def test_multinode_coil_spreads_k_tank_hx_over_the_nodes() -> None:
 
 
 # ---------------------------------------------------------------------------
+# gshpb.rst: a multi-node tank at 60 s and 600 s steps
+# ---------------------------------------------------------------------------
+
+#: The tank's start temperature and the outdoor temperature of the runs the page quotes.
+_T_START_C, _T0_C = 55.0, 7.0
+
+
+def _tank_run(dt: float, hours: float, draw_m3s: float, **kw) -> tuple[GroundSourceHeatPumpBoiler, float, float]:
+    """The default R290 GSHPB from 55 degC: ``(model, heat [kWh], electricity [kWh])`` of ``hours`` at ``dt`` steps."""
+    model = GroundSourceHeatPumpBoiler(dt_s=dt, t_max_s=86400.0, **kw)
+    n = int(round(hours * 3600.0 / dt))
+    df = model.analyze_dynamic(n * dt, dt, _T_START_C, [draw_m3s] * n, [_T0_C] * n)
+    assert (df["failure_reason"] == "none").all(), dt
+    return model, float(df["Q_ref_tank [W]"].sum() * dt / 3.6e6), float(df["E_tot [W]"].sum() * dt / 3.6e6)
+
+
+def test_whole_tank_coil_pays_for_the_condenser_its_run_had(gshpb_page: str) -> None:
+    """'a coil over the whole tank, 55 to 65 °C without a draw, takes 0.403 kWh at 60 s steps and 0.402 kWh at
+    600 s, as the lumped tank does': the default set points, one hour from the lower one (the run ends at the
+    upper one inside the first step)."""
+    low, high, e_short, dt_short, e_long, dt_long = _sentence(
+        gshpb_page,
+        "a coil over the whole tank, {} to {} °C without a draw, takes {} kWh at {} s steps and {} kWh at {} s, "
+        "as the lumped tank does",
+    )
+    for dt, quoted in ((_value(dt_short), e_short), (_value(dt_long), e_long)):
+        model, _, coil = _tank_run(dt, 1.0, 0.0, tank_model="stratified")
+        assert (model.T_tank_w_lower_bound, model.T_tank_w_upper_bound) == (_value(low), _value(high))
+        assert _value(low) == _T_START_C
+        _quotes(quoted, coil, f"gshpb.rst, whole-tank coil electricity at {dt:.0f} s")
+        _, _, lumped = _tank_run(dt, 1.0, 0.0)
+        _quotes(quoted, lumped, f"gshpb.rst, lumped tank electricity at {dt:.0f} s")
+
+
+def test_top_coil_held_at_the_envelope_stop_does_not_depend_on_the_step(gshpb_page: str) -> None:
+    """'With a top coil, R290, over 6 h the heat delivered agrees from 60 s to 600 s steps (0.240 kWh), and so
+    does the electricity (0.0888 and 0.0887 kWh)': from 55 degC, without a draw."""
+    hours, dt_short, dt_long, heat, e_short, e_long = _sentence(
+        gshpb_page,
+        "With a top coil, R290, over {} h the heat delivered agrees from {} s to {} s steps ({} kWh), "
+        "and so does the electricity ({} and {} kWh)",
+    )
+    for dt, quoted in ((_value(dt_short), e_short), (_value(dt_long), e_long)):
+        model, q, e = _tank_run(dt, _value(hours), 0.0, tank_model="stratified", condenser_node=0)
+        assert model.ref == "R290"
+        _quotes(heat, q, f"gshpb.rst, top-coil heat at {dt:.0f} s")
+        _quotes(quoted, e, f"gshpb.rst, top-coil electricity at {dt:.0f} s")
+
+
+def test_draining_top_coil_agrees_between_the_steps(gshpb_page: str) -> None:
+    """'Results of a multi-node tank agree between 60 s and 600 s steps within about 2 % of heat and 5 % of
+    electricity ... (a top coil under a 6 L/min draw that empties the tank in an hour, R290: 5.85 and 5.98 kWh of
+    heat, 2.06 and 2.13 kWh of electricity)': one hour from 55 degC."""
+    figures = _sentence(
+        gshpb_page,
+        "Results of a multi-node tank agree between {} s and {} s steps within about {} % of heat and {} % of "
+        "electricity, the lumped tank's own margin (a top coil under a {} L/min draw that empties the tank in an "
+        "hour, R290: {} and {} kWh of heat, {} and {} kWh of electricity)",
+    )
+    dt_short, dt_long, heat_pct, power_pct, draw_lpm, q_short, q_long, e_short, e_long = figures
+    draw = _value(draw_lpm) / 60_000.0  # m3/s
+    runs = {}
+    for dt, q_quoted, e_quoted in ((_value(dt_short), q_short, e_short), (_value(dt_long), q_long, e_long)):
+        model, q, e = _tank_run(dt, 1.0, draw, tank_model="stratified", condenser_node=0)
+        assert model.ref == "R290"
+        assert draw * 3600.0 > model.V_tank_full  # "empties the tank in an hour"
+        _quotes(q_quoted, q, f"gshpb.rst, draining top-coil heat at {dt:.0f} s")
+        _quotes(e_quoted, e, f"gshpb.rst, draining top-coil electricity at {dt:.0f} s")
+        runs[dt] = (q, e)
+    (q60, e60), (q600, e600) = runs[_value(dt_short)], runs[_value(dt_long)]
+    assert round(100.0 * abs(q600 - q60) / q60) == _value(heat_pct)
+    assert 100.0 * abs(e600 - e60) / e60 <= _value(power_pct)
+
+
+# ---------------------------------------------------------------------------
 # gshpb.rst: examples and the loop liquid
 # ---------------------------------------------------------------------------
 

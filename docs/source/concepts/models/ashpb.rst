@@ -137,8 +137,7 @@ draw:
    * - thermostat band
      - 55.99–57.99 °C (capped, warning)
      - 60–62 °C (as asked)
-   * - highest tank temperature of the hour (where the charge ends; 60 s
-       steps)
+   * - highest tank temperature of the hour (where the charge ends; 60 s steps)
      - 57.99 °C
      - 62.00 °C
    * - tank at the end of the hour (the tank cools after the charge)
@@ -752,7 +751,7 @@ multipliers differ: capacity 0.843 dry and 0.852 wet, power 0.919 and 0.928):
     :header-rows: 1
     :widths: 40 30 30
 
-    * -
+    * - Outdoor coil
       - dry coil
       - wet coil (default)
     * - ``T_ref_evap_sat [°C]``

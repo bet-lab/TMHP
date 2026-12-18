@@ -429,6 +429,41 @@ def test_each_family_finds_the_largest_duty_to_its_own_tolerance() -> None:
         assert float(cell) == pytest.approx(100.0 * rel_tol), what
 
 
+@pytest.mark.parametrize("cls", BOILERS, ids=lambda cls: cls.__name__)
+def test_a_boiler_request_with_no_cycle_is_refused_by_the_limit_only_where_a_tenth_of_it_is(cls: type) -> None:
+    """The ``condensing_temp_above_max`` row: a request with no cycle, as the tenth of it is refused or has none.
+
+    An 8 kW R410A boiler with water at 10 degC on the source side. Without the condensing limit
+    (``T_cond_max=None``) a request whose condensing temperature is at or above the critical point has no cycle
+    (``cycle_invalid``). 12 kW into a 65 degC tank has none, and a tenth of it has a cycle that the limit refuses:
+    the request is refused by the limit. 16 kW into a 70 degC tank has none, and neither has a tenth of it: the
+    request stays ``cycle_invalid``.
+    """
+    page = _page("concepts/failure-reason-semantics.rst")
+    assert (
+        "and for a boiler request with no cycle, its condensing temperature at or above the critical point, when a "
+        "tenth of the request is refused by the condensing limit. Where a tenth of it is also at or above the "
+        "critical point, the request is ``cycle_invalid``."
+    ) in page
+    source = "T0" if cls is AirSourceHeatPumpBoiler else "T_source"
+    limited, unlimited = cls(ref="R410A", hp_capacity=8000.0), cls(ref="R410A", hp_capacity=8000.0, T_cond_max=None)
+
+    def reason(model, tank: float, duty: float) -> str:
+        row = model.analyze_steady(T_tank_w=tank, Q_ref_tank=duty, **{source: 10.0})
+        assert not row["hp_is_on"], (tank, duty)
+        return row["failure_reason"]
+
+    for tank, duty in ((65.0, 12000.0), (70.0, 16000.0)):
+        assert reason(unlimited, tank, duty) == "cycle_invalid", (tank, duty)  # no cycle
+    # A tenth of the first has a cycle (off for another reason without the limit), and the limit refuses it.
+    assert reason(unlimited, 65.0, 1200.0) != "cycle_invalid"
+    assert reason(limited, 65.0, 1200.0) == "condensing_temp_above_max"
+    assert reason(limited, 65.0, 12000.0) == "condensing_temp_above_max"
+    # A tenth of the second has no cycle either.
+    assert reason(unlimited, 70.0, 1600.0) == "cycle_invalid"
+    assert reason(limited, 70.0, 16000.0) == "cycle_invalid"
+
+
 def _reason_rows(section: str) -> dict[str, list[str]]:
     """The rows of the one table of a section of raw reStructuredText: value -> its flattened cells."""
     (table,) = section.split(".. list-table::")[1:]

@@ -104,7 +104,7 @@ keeps charging, which is what ``analyze_steady`` reports against a hotter tank.
      - a dynamic run
    * - ``"stop"`` (default)
      - ends the charge at the envelope stop above; the set points are capped
-       there. Results are those of every release so far.
+       there.
    * - ``"reduce_duty"``
      - runs on past the envelope stop at the largest duty inside the limit,
        ``K_tank_hx (T_reach − T)`` (``T_reach``: ``T_cond_max`` as the cycle's
@@ -260,11 +260,9 @@ states and the other cases).
 
 ``analyze_steady`` is not changed by the option. The dynamic run's floor is
 the least duty the speed floor delivers, the ``Q_min [W]`` ``analyze_steady``
-reports on the off row of a smaller request (since #278; before, it was the
-duty of the most efficient floor machine, and ``analyze_steady`` ran up to a
-kelvin above that charging limit by widening the outdoor coil's approach).
+reports on the off row of a smaller request.
 
-**Which control each option stands for, and the default** (#227). The two
+**Which control each option stands for, and the default.** The two
 options are two kinds of control found in manufacturers' manuals:
 
 - ``"reduce_duty"`` is an inverter compressor's high-pressure limiting. Above
@@ -287,29 +285,25 @@ options are two kinds of control found in manufacturers' manuals:
   charge is capped (with a warning), and the heat a booster would add is not
   in the results.
 
-The start and the end are kept as they are (co-author decision on #227,
-2026-11-22). The start is the protection limit itself: no data was found on
-the margin between the pressure at which a controller starts limiting and the
-pressure of its high-pressure switch. The end is the duty at the speed floor;
-it is to be checked against the manufacturers' published envelopes (the
-highest leaving water temperature by outdoor temperature).
+The start is the protection limit itself: no data was found on the margin
+between the pressure at which a controller starts limiting and the pressure
+of its high-pressure switch. The end is the duty at the speed floor; it has
+not been compared with the manufacturers' published envelopes (the highest
+leaving water temperature by outdoor temperature).
 
-The default stays ``"stop"``. It changes to ``"reduce_duty"`` once all of
-these hold:
+The default is ``"stop"``. Before choosing ``"reduce_duty"``, weigh:
 
-1. The withheld outdoor states no longer break the charge, or the annual
-   effect of the break has been measured and accepted. The break: the 15 kW
-   R290 unit with the dry coil and set points of 70–72 °C, one hour from
-   60 °C, reaches
+1. An outdoor state that withholds the reduced duty breaks the charge. The
+   15 kW R290 unit with the dry coil and set points of 70–72 °C, one hour
+   from 60 °C, reaches
    72.00 °C with 2.114 kWh at −12 °C but stops at 67.99 °C with 1.456 kWh at
    −13 °C (``reduced_duty_withheld == "pressure_ratio"``).
-2. The cost of a year with hourly outdoor states is acceptable. A week of
-   hourly steps of the R32 unit (set points 60–62 °C) takes 17.6 s against
-   2.7 s with ``"stop"``.
-3. The per-refrigerant limits of #229 are settled; they move the start and
-   the end.
-4. ``GroundSourceHeatPumpBoiler`` with a stratified or hybrid tank, which
-   refuses ``"reduce_duty"``, gets a default that depends on the tank model.
+2. The run time. A week of hourly steps of the R32 unit (set points
+   60–62 °C) takes 17.6 s against 2.7 s with ``"stop"``.
+3. The start and the end move with the refrigerant's limits of the compressor
+   envelope (:doc:`/developer/reference-operating-limits`).
+4. ``GroundSourceHeatPumpBoiler`` with a stratified or hybrid tank refuses
+   ``"reduce_duty"``.
 
 Figures of the R32 example (the hour, the two cycles on a T-h diagram, and
 the start and end by outdoor temperature) are in
@@ -380,8 +374,7 @@ A dynamic run uses the tank thermostat: it switches the compressor, which
 runs at ``hp_capacity`` (or the duty a limit leaves, never below the least
 duty the speed floor delivers) for ``runtime_fraction [-]`` of a step. The
 tank stores what the compressor delivers, so no request without an operating
-point arises there. This control is not part of the rule above; it is left as
-it is (#278).
+point arises there. This control is not part of the rule above.
 
 .. _ashpb-frost:
 
@@ -395,7 +388,7 @@ EnergyPlus DX heating-coil model with on-demand reverse-cycle defrost, its
 constants unchanged, switched on at and below 5 °C), on by default, in
 ``analyze_steady`` and in the cycle of every dynamic step. The coil
 temperature of the correction is the evaporating temperature of the
-operating point (#280; :ref:`the coil temperature <ashp-frost-coil>`):
+operating point (:ref:`the coil temperature <ashp-frost-coil>`):
 
 - The operating-point search evaluates the correction for every outdoor
   approach it tries, at that candidate's ``T_ref_evap_sat``. A request is met
@@ -518,7 +511,7 @@ coil, :ref:`ashpb-wet-outdoor-coil`):
 With frost the unit runs a frost-free duty of about 9.5 kW to deliver the
 mean 8 kW, yet evaporates no colder than the frost-free 8 kW cycle near
 freezing: the search buys a lighter frost with more outdoor air. The
-correlation's coil is 3 to 5 K colder than the evaporating temperature
+correlation's coil is 4 to 5 K colder than the evaporating temperature
 between 0 and 4 °C and collects much more frost there; at −15 °C the two are
 within 2 K. At 4 kW the unit frosts less (2.92 at 2 °C, evaporating at
 −1.14 °C, against 3.26 frost-free): the fixed losses of the frosted coil
@@ -532,7 +525,7 @@ any air below 5 °C, also air whose frost point is below the evaporating
 temperature (:ref:`dry air <ashp-frost-dry>`). At −5 °C and 50 % relative
 humidity the default 15 kW unit delivering 10 kW to a 40 °C tank draws
 3,734 W, where the frost-free cycle draws 3,391 W; with a frost-point band
-(``DefrostModel(frost_point_band_K=3.0)``, the default before #280) the air,
+(``DefrostModel(frost_point_band_K=3.0)``) the air,
 whose frost point is below the coil, is not corrected and the unit draws the
 frost-free figure. At 60 % it draws 3,737 W against 3,391 W with the band,
 and at the rating humidity, 84 %, 3,787 W either way.
@@ -556,7 +549,7 @@ of :mod:`tmhp.compressor_efficiency` (coefficient set
 mass flow, the overall efficiency ``eta_ov`` the electrical input
 ``E_cmp = m_dot (h_2s - h_1) / eta_ov``, and the heat-loss share ``f_loss``
 the heat the shell gives off, ``Q_cmp_loss = f_loss E_cmp``; the discharge
-enthalpy follows from the energy balance (#274). Every family takes the same
+enthalpy follows from the energy balance. Every family takes the same
 maps, whatever its refrigerant and compressor: they are fitted to 134
 measured points of one 46 cm³/rev R290 scroll, not to heat-pump catalogues,
 and are evaluated at the pressure ratio, the shaft speed in rev/s and the
@@ -595,10 +588,7 @@ machine by scaling them: ``compressor_scale`` takes a
 the three quantities (``k_v``, ``k_ov``, ``k_f``) and shape factors that move
 and stretch the ``eta_ov`` map about its peak (``delta_N``, ``w_N``,
 ``delta_r``, ``w_r``); ``model.plot_compressor_map()`` draws the scaled map
-against the default. The earlier default models -- the semi-empirical models
-of 2026-11-15, the quadratic map of 2026-10-06 and the correlations before it
--- are no longer in the library; their archives are kept in
-``validation/coefficients/`` (``README.md``).
+against the default.
 
 .. _ashpb-compressor-calibration:
 
@@ -606,7 +596,7 @@ Calibrating the compressor to a catalogue
 -----------------------------------------
 
 :func:`tmhp.calibrate_compressor` finds the scale that makes a model follow a
-product's published operating points (#189). Give it a function that builds
+product's published operating points. Give it a function that builds
 the model for a scale, and the catalogue as a table::
 
     import pandas as pd
@@ -657,8 +647,9 @@ A stage is adopted when its 5-fold cross-validated RMSE of
 ``ln(COP_model / COP_catalogue)`` drops by at least 10 % against the last
 adopted stage, each new factor's 95 % interval excludes its identity, no two
 free factors correlate beyond ``|rho| = 0.95``, and no new factor rests on its
-search bound (:class:`~tmhp.compressor_calibration.AdoptionRule`). **The rule
-is provisional** until the adoption rule of #272 is settled. The interval is
+search bound (:class:`~tmhp.compressor_calibration.AdoptionRule`). **The
+thresholds of the rule have no study behind them**; ``rule=AdoptionRule(...)``
+sets others. The interval is
 the linearised one at the optimum (Student t on the residual degrees of
 freedom); read it as how flat the error valley is, not as a probability,
 since a catalogue's residuals are mostly the model's systematic gap. A factor
@@ -677,9 +668,9 @@ reject a row or a candidate.
 back; a record fitted on other default maps (another
 ``COEFFICIENT_VERSION``) is refused, since the same factors on other maps
 describe another machine. Limitation: ``k_ov`` and ``k_f`` move
-independently, so the shell heat loss is not tied to the overall efficiency
-(#275). The air-to-air models (:doc:`ashp`) have no catalogue adapter yet
-(#193). The calibrated parity of the air-to-water catalogues is in
+independently, so the shell heat loss is not tied to the overall efficiency.
+The validation harness has no catalogue adapter for the air-to-air models
+(:doc:`ashp`). The calibrated parity of the air-to-water catalogues is in
 :ref:`validation-calibrated-parity`.
 
 Source-side mechanics
@@ -705,7 +696,7 @@ standard atmosphere (:func:`tmhp.air_properties.air_density`; 1.42 kg/m³ at
 −25 °C, 1.26 at 7 °C, 1.15 at 35 °C). ``NTU_ou [-]``, the outlet temperature
 ``T_ou_a_out`` (fan heat included) and the air exergy flows use that one mass
 flow, so ``c_a * rho(T0) * dV_ou_a * (T_ou_a_out - T0) = E_ou_fan - Q_ref_ou``
-within a row. Against the 15 °C standard air of earlier releases the COP at
+within a row. Against standard air at 15 °C (1.225 kg/m³) the COP at
 nameplate capacity is 0.2 % higher at A7/W35 and 0.2 to 0.7 % higher at −7 °C;
 from 25 to 45 °C outdoors it is typically 0.2 to 0.5 % lower. See :ref:`ashp-air-density` for what is left on
 the volume flow and what is left out.
@@ -724,8 +715,8 @@ coil at Lewis number 1: its driving difference is the dry-bulb difference
 ``Q_ref_ou [W]`` is ``Q_ou_sensible [W] + Q_ou_latent [W]``, and the air leaves
 no wetter than saturated. The latent heat lets the coil carry its duty at a
 warmer evaporating temperature and a smaller airflow. ``outdoor_wet_coil=False``
-is the dry coil of earlier releases, result for result; the new keys then
-report the humidity with no water taken out.
+solves the coil dry; the humidity keys then report the humidity with no water
+taken out.
 
 .. code-block:: python
 
@@ -797,7 +788,7 @@ What the coil assumes, beyond the indoor wet coil's assumptions:
 - **No double counting with the frost correction.** The EnergyPlus multipliers
   describe what frost growth and defrost cost a coil relative to its own
   frost-free performance; the wet coil changes that frost-free performance.
-  The check against ten catalogue units is in :mod:`tmhp.defrost` (#279).
+  The check against ten catalogue units is in :mod:`tmhp.defrost`.
 - **Rating and defaults.** The reference state and the default ``UA_ou_rated``
   are those of the dry coil; ``UA`` is the same wet and dry.
 - **Exergy.** The outdoor-air exergy flows are those of a dry air stream; the
@@ -1242,6 +1233,5 @@ Validation
 ASHPB runs in the shared catalogue parity harness together with the
 air-to-air ASHP: 17 manufacturer units are registered and 15 are adopted
 into the headline figures (the Samsung EHS Mono HT Quiet R32 14 kW unit is
-one of them). The earlier 15-point Samsung comparison used a dedicated
-parameter set and is superseded. See :doc:`/validation/index` for the
+one of them). See :doc:`/validation/index` for the
 parity plot, per-unit results and the held catalogues.

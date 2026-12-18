@@ -558,8 +558,8 @@ substituting its 12 kW sibling's rated air flow moves the bias by 2.0 points,
 and replacing its published displacement with the library default by
 1.8 points (all 15 points evaluated in each run).
 What explains it is the catalogue itself. At every one of the fifteen
-conditions, the 16 kW machine's *published* COP is 8 to 22 % below the 9 kW
-machine's from the same product line:
+conditions, the 16 kW machine's *published* COP is 7.1 to 21.6 % below the
+9 kW machine's from the same product line:
 
 .. list-table::
     :header-rows: 1
@@ -579,18 +579,18 @@ machine's from the same product line:
       - 2.54
       - 2.42
       - 2.07
-      - 0.82
+      - 0.81
     * - +25 °C / 45 °C
       - 5.99
       - 5.71
       - 5.00
-      - 0.84
+      - 0.83
 
 Efficiency is not constant per kilowatt as you go up a product line, and a rule
 written per kilowatt cannot know that. The model treats the three units as
 near-identical machines at different sizes, which is what the rules say; the
-manufacturer's own data says the largest is about 16 % worse. The residual is
-that gap.
+manufacturer's own data says the largest is 15 % worse on average over the
+fifteen conditions. The residual is that gap.
 
 This is the Fujitsu finding again at smaller scale and inside a single
 manufacturer's range, which is worth noticing: **the limitation is not one

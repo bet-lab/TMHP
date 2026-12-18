@@ -278,7 +278,7 @@ follow from the compressor maps and the outdoor coil.
     the reported COP would rise as the request fell.)
 
     The search compares candidates on electrical input per unit of heat
-    delivered and rejects any that fall short of the request
+    delivered and rejects any that fall more than 2 % short of the request
     (:mod:`tmhp._opt_utils`), and it never runs a floor candidate that
     delivers *more* than the request either: there is no minimum output set
     beforehand, and a request runs wherever an operating point delivers it --

@@ -1161,34 +1161,23 @@ floor is a model input for a controller whose suction state is unspecified.
 How each family answers a point the control cannot hold:
 
 * **ASHP, GSHP** — the candidate is rejected inside the operating-point
-  search, like a pressure-ratio ceiling. The search moves to a smaller lift
-  if one carries the duty; otherwise the capacity search returns the largest
-  deliverable duty with ``capacity_clamped == "max"`` and
-  ``capacity_binding == "discharge_temperature"``. With no deliverable duty
-  the result is the off state with
-  ``failure_reason == "discharge_temp_above_max"``, also where the request
-  is only too *small*: refused at low speed, where the efficiency falls and
-  the discharge runs hotter, while a larger duty runs. No larger duty is run
-  in its place (:mod:`tmhp.min_capacity`), as described for the boilers
-  below.
+  search, like a pressure-ratio ceiling, and the search moves to a smaller
+  lift if one carries the duty. A request that no candidate carries either
+  runs at a smaller duty, delivered short with ``capacity_clamped == "max"``
+  and ``capacity_binding`` naming the limit, or is off with a
+  ``failure_reason``. The smaller duty need not be the largest one that runs,
+  and a request can be off although a smaller duty runs. A request can also be
+  refused for being too *small*: at low speed the efficiency falls and the
+  discharge runs hotter, so a duty can be refused while a larger one runs. No
+  larger duty is run in its place (:mod:`tmhp.min_capacity`), as described for
+  the boilers below.
 
-  ASHP decides both questions at the **least-lift point** of a duty — both
-  coils at their largest airflow, the smallest pressure ratio and the coolest
-  discharge at which the duty is delivered
-  (``AirSourceHeatPump._largest_airflow_point``). It is solved as a fixed
-  point of the two approach temperatures and is one of the starting points of
-  the least-power search, so a band of running approaches thinner than any
-  lattice is still entered (about 1 K wide for the default unit at −25 °C). A duty
-  whose least-lift point is outside the envelope has no operating point; a
-  search over trial duties below the request (bisected to 0.1 %) then looks
-  for one whose least-lift point is inside, and the unit runs at the duty it
-  finds, ``capacity_binding`` naming the limit the next larger duty tried runs
-  into. The search need not reach the largest such duty, and where it finds
-  none the request is off. A duty can be refused although a larger one runs
-  where the compressor is less efficient and its discharge hotter at mid speed
-  than flat out. As for ASHPB below, the control also acts
-  on a candidate whose coils do not carry the cycle, so the coil margins the
-  search reads are those of the controlled cycle.
+  For ASHP, :ref:`ashp-part-load` states the outcomes for a refused request,
+  among them a cooling request with a room humidity just under the ceiling,
+  which can run at the ceiling, a little above the request. As for ASHPB
+  below, the control also acts on a candidate whose coils do not carry the
+  cycle, so the coil margins the search reads are those of the controlled
+  cycle.
 * **ASHPB outdoor-approach search** — a candidate outside the envelope (after
   the control) ranks after every solved candidate, including one short of the
   request at ``rps_max``, and before an unphysical state, a coil that cannot

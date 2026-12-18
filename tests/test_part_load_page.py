@@ -456,6 +456,23 @@ def test_floor_note_quotes_the_fan_and_air_side_of_the_sweeps(page: str) -> None
     ) in note
 
 
+def test_floor_note_quotes_the_shortfall_allowance(page: str) -> None:
+    """'rejects any that fall more than 2 % short of the request': the objective's shortfall allowance
+    (``tmhp._opt_utils.DEFAULT_SHORTFALL_TOLERANCE``), which every search ranks its candidates with."""
+    from tmhp._opt_utils import DEFAULT_SHORTFALL_TOLERANCE, PENALTY, specific_energy_objective
+
+    note = _flat(_section(page, "Below the speed floor the model does not run", "Panel (b)"))
+    match = re.search(r"rejects any that fall more than (\d+) % short of the request", note)
+    assert match, "the speed-floor note should state the shortfall allowance"
+    allowance = int(match.group(1)) / 100.0
+    assert allowance == DEFAULT_SHORTFALL_TOLERANCE
+    request = 10_000.0
+    # Within the allowance a candidate is ranked on its input per unit of heat; beyond it, it is rejected.
+    inside = specific_energy_objective(2_500.0, request * (1.0 - 0.9 * allowance), request)
+    beyond = specific_energy_objective(2_500.0, request * (1.0 - 1.1 * allowance), request)
+    assert inside < PENALTY <= beyond
+
+
 def test_floor_note_quotes_the_cold_floor(page: str, sweep: pd.DataFrame) -> None:
     cold = _curve(sweep, -7.0, 45.0)
     expected = (

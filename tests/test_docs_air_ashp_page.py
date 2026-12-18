@@ -295,23 +295,20 @@ def test_every_duty_between_the_floor_and_the_ceiling_runs_in_the_cold(page: str
 
 
 @pytest.mark.earlier_defaults  # the constructed case of tests/test_ashp_envelope_ceiling.py, on its machine
-def test_a_refused_request_runs_at_the_duty_a_search_finds_or_is_off(page: str) -> None:
-    """A request below the ceiling that is refused runs at the duty a search below it finds; the search need not
-    reach the largest duty that runs, and where it finds none the request is off although a smaller duty runs.
+def test_a_refused_request_runs_at_a_smaller_duty_or_is_off(page: str) -> None:
+    """A request below the ceiling that is refused runs at a smaller duty or is off, and can be off although a
+    smaller duty runs.
 
     The compressor of the case is least efficient at mid speed (``_mid_speed_dip``), with the outdoor fan held at
-    its largest airflow, at -25 degC outdoor and a 24 degC room: 1.92 kW and 2.6 kW run as asked, and requests from
-    about 1.923 kW to at least 2.5 kW are refused.
+    its largest airflow, at -25 degC outdoor and a 24 degC room: 1.922 kW and 2.6 kW run as asked, a 2 kW request
+    runs at a smaller duty, and of the requests from 1.92275 to 1.924 kW at least one is off.
     """
     text = _flat(page)
     assert (
-        "Where a request below the ceiling is refused, a search over trial duties below it looks for one that runs. "
-        "A request the fans' smallest airflows refuse from below once a room humidity is given (*the two ends of "
-        "the operating range*, below) is the exception: no smaller duty is searched for it, and it is off with "
-        "``hx_not_converged``. Otherwise the unit runs at the duty the search finds, again with ``capacity_clamped "
-        '== "max"`` and the binding that names the limit, as the water-heating models do. That duty need not be the '
-        "largest one that runs. Where the search finds none, the request is off (``failure_reason``) even though a "
-        "smaller duty may run"
+        "A request below the ceiling that is refused either runs at a smaller duty, again with ``capacity_clamped == "
+        '"max"`` and the binding that names the limit, as the water-heating models do, or is off with a '
+        "``failure_reason``. The smaller duty need not be the largest one that runs, and a request can be off "
+        "although a smaller duty runs."
     ) in text
     default = _unit(ref="R32", defrost=None)
     unit = build(
@@ -329,35 +326,43 @@ def test_a_refused_request_runs_at_the_duty_a_search_finds_or_is_off(page: str) 
     smaller, larger = solve(1922.0), solve(2600.0)
     for row in (smaller, larger):
         assert row["failure_reason"] == "none" and row["capacity_clamped"] is None
-    # A refused request between them runs at the duty the search finds, below the request.
-    found = solve(2000.0)
-    assert found["failure_reason"] == "none" and found["capacity_clamped"] == "max"
-    assert found["capacity_binding"] == BINDING_DISCHARGE and f'``"{BINDING_DISCHARGE}"``' in text
-    assert abs(smaller["Q_ref_iu [W]"]) <= abs(found["Q_ref_iu [W]"]) < 2000.0
-    # Just above 1.922 kW the search finds no duty, and the request is off although 1.922 kW runs.
+    # A refused request between them runs at a smaller duty, short of the request.
+    reduced = solve(2000.0)
+    assert reduced["failure_reason"] == "none" and reduced["capacity_clamped"] == "max"
+    assert reduced["capacity_binding"] == BINDING_DISCHARGE and f'``"{BINDING_DISCHARGE}"``' in text
+    assert abs(smaller["Q_ref_iu [W]"]) <= abs(reduced["Q_ref_iu [W]"]) < 2000.0
+    # A request just above 1.922 kW can be off although 1.922 kW runs.
     off = [solve(duty) for duty in (1922.75, 1923.0, 1923.25, 1923.5, 1923.75, 1924.0)]
     assert any(not row["hp_is_on"] and row["failure_reason"] != "none" for row in off)
 
 
-def test_a_request_refused_from_below_is_not_reduced(page: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The exception to the reduction: with a room humidity, a cooling request the fans' smallest airflows refuse
-    from below is off with ``hx_not_converged``, no smaller duty searched, while a larger one runs. The default 4 kW
-    unit at 0 degC outdoor and a 27 degC room at 2 % humidity, the case the page quotes for the coil equation."""
+def test_a_cooling_request_just_under_the_ceiling_can_run_at_the_ceiling(page: str) -> None:
+    """With a room humidity, a cooling request a little under the ceiling can run at the ceiling, above the request:
+    at the hot-day condition the page quotes for a request at the ceiling, 0.001 % under its ceiling."""
     text = _flat(page)
-    assert "is the exception: no smaller duty is searched for it, and it is off with ``hx_not_converged``." in text
+    assert (
+        "A cooling request with a room humidity, just under the ceiling, can instead run at the ceiling, a little "
+        "above the request (*the two ends of the operating range*, above)."
+    ) in text
+    clamped, capacity, T0, room, humidity, _, binding = _read(page, CEILING_STATE)
+    unit = _unit(hp_capacity=1000.0 * _value(capacity))
+    RH_room = _value(humidity) / 100.0
+    ceiling = unit.max_capacity(_value(T0), _value(room), mode="cooling", RH_room=RH_room)["Q_max [W]"]
+    request = ceiling * (1.0 - 1e-5)
+    row = unit.analyze_steady(request, _value(T0), _value(room), RH_room=RH_room, return_dict=True)
+    assert (row["capacity_clamped"], row["capacity_binding"]) == (clamped, binding)
+    assert request < row["Q_ref_iu [W]"] == pytest.approx(ceiling, rel=1e-9) and row["Q_unmet [W]"] == 0.0
+
+
+def test_a_request_refused_from_below_is_off_while_a_larger_one_runs(page: str) -> None:
+    """With a room humidity, a cooling request the fans' smallest airflows refuse from below is off with
+    ``hx_not_converged`` while a larger one runs: the default 4 kW unit at 0 degC outdoor and a 27 degC room at 2 %
+    humidity, the case the page quotes for the coil equation."""
+    text = _flat(page)
     assert '``RH_room=0.02``, off for the coil (0 W, ``"hx_not_converged"``' in text
+    assert "from below) while 1 160 W runs" in text
     unit = _unit()
-    # The search below a refused request (``_largest_deliverable_duty``), with the duty it starts under.
-    searched: list[float] = []
-    search = AirSourceHeatPump._largest_deliverable_duty
-
-    def spy(self, sign, q_top, *args, **kwargs):
-        searched.append(abs(float(q_top)))
-        return search(self, sign, q_top, *args, **kwargs)
-
-    monkeypatch.setattr(AirSourceHeatPump, "_largest_deliverable_duty", spy)
     refused = unit.analyze_steady(1150.0, 0.0, 27.0, return_dict=True, RH_room=0.02)
-    assert 1150.0 not in searched  # no smaller duty is searched for it
     assert refused["failure_reason"] == "hx_not_converged" and refused["capacity_clamped"] is None
     assert refused["Q_ref_iu [W]"] == 0.0 and refused["Q_unmet [W]"] == pytest.approx(1150.0, rel=1e-12)
     larger = unit.analyze_steady(1160.0, 0.0, 27.0, return_dict=True, RH_room=0.02)

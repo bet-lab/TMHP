@@ -841,17 +841,13 @@ default 4 kW unit does not show this at −25 °C outdoor and a 24 °C room: it
 runs every duty from 0.43 kW up to its ceiling of 3.47 kW, and a smaller
 request is off with ``failure_reason == "compressor_min_speed"``. That off
 row reports ``Q_min [W]`` as 0.45 kW, above the smallest duty that runs.
-Where a request below the ceiling is refused, a search over trial duties
-below it looks for one that runs. A request the fans' smallest airflows refuse
-from below once a room humidity is given (*the two ends of the operating
-range*, below) is the exception: no smaller duty is searched for it, and it is
-off with ``hx_not_converged``. Otherwise the unit runs at the duty the
-search finds, again with ``capacity_clamped == "max"`` and the binding that
-names the limit, as the water-heating models do. That duty need not be the largest one that
-runs. Where the search finds none, the request is off (``failure_reason``)
-even though a smaller duty may run, and the reason is the one the request's
-own solve gives: where its least-lift point is refused, the limit that point
-breaks, not the one an arbitrary probe of the search happened to break.
+A request below the ceiling that is refused either runs at a smaller duty,
+again with ``capacity_clamped == "max"`` and the binding that names the limit,
+as the water-heating models do, or is off with a ``failure_reason``. The
+smaller duty need not be the largest one that runs, and a request can be off
+although a smaller duty runs. A cooling request with a room humidity, just
+under the ceiling, can instead run at the ceiling, a little above the request
+(*the two ends of the operating range*, above).
 
 .. note::
 

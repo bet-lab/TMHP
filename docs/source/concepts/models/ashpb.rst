@@ -14,7 +14,8 @@ Overview
 ========
 
 |ashpb| solves the closed refrigerant cycle every step against an
-outdoor coil (ε-NTU air-side) and a tank-coupled condenser. The
+outdoor coil (ε-NTU air-side) and an external plate condenser through which
+tank water is circulated (:ref:`ashpb-tank-hx`). The
 class is :class:`tmhp.AirSourceHeatPumpBoiler`. Three composed
 variants extend it with subsystems:
 
@@ -63,7 +64,9 @@ For R32 and R410A, the requested 60–65 °C becomes approximately 53–58 °C.
 ``failure_reason == "condensing_temp_above_max"``.
 
 The *envelope stop* is the saturation temperature at the condensing-limit
-pressure (the bubble point for a blend) less ``hp_capacity / K_tank_hx``.
+pressure (the bubble point for a blend) less ``hp_capacity / K_tank_hx``
+(``K_tank_hx``: the heat the tank heat exchanger carries per kelvin of
+condensing temperature above the tank water, :ref:`ashpb-tank-hx`).
 The in-step thermostat stops the
 compressor there whatever ``min_on_time_s`` says, as in :doc:`gshpb` and
 :doc:`wshpb`: a protection stop outranks the minimum run time. The step is a
@@ -90,8 +93,8 @@ keeps charging, which is what ``analyze_steady`` reports against a hotter tank.
 
 (The figures of this section are those of the dry outdoor coil,
 ``outdoor_wet_coil=False``. With the default wet coil
-(:ref:`ashpb-wet-outdoor-coil`) at 84 % outdoor humidity the stretch ends up to
-0.2 K lower: 63.63 / 62.62 / 61.09 °C at −7 / 15 / 35 °C outdoor.)
+(:ref:`ashpb-wet-outdoor-coil`) at 84 % outdoor humidity the stretch ends
+0.03 / 0.21 / 0.85 K lower: 63.73 / 62.83 / 61.43 °C at −7 / 15 / 35 °C outdoor.)
 
 .. list-table::
    :header-rows: 1
@@ -145,8 +148,8 @@ draw:
      - 337 s
      - 589 s (252 s on the limit)
    * - heat / electricity
-     - 1.405 / 0.449 kWh (COP 3.13)
-     - 2.111 / 0.693 kWh (COP 3.05)
+     - 1.405 / 0.448 kWh (COP 3.13)
+     - 2.111 / 0.692 kWh (COP 3.05)
 
 With 60 s, 600 s and 3600 s steps the ``"reduce_duty"`` run ends the hour
 within 0.006 K, 0.005 % of heat and 0.11 % of electricity of one another. That is
@@ -158,7 +161,7 @@ reference (0.1 K and 0.3 % with ``"stop"``).
 
 The smallest continuous duty depends on the outdoor air: warmer air gives the
 compressor denser suction gas, so more duty at its lowest speed, and the limit
-is met at a colder tank (63.1 °C at 7 °C outdoor, 61.3 °C at 35 °C for the
+is met at a colder tank (63.30 °C at 7 °C outdoor, 62.28 °C at 35 °C for the
 machine above). The thermostat's cap is evaluated once, at the outdoor
 temperature of the rating point (``charge_limit_reference_C``); each step
 applies the stop of its own outdoor state, and where that lies below the set
@@ -173,8 +176,11 @@ time (``min_off_time_s``), rests for that time and restarts, each restart a
 counted start. A tank that is above the stop of its step (warmer air has
 lowered the stop, or the run starts there) cools to it first and is held from
 then on, as one start (the R32 unit with set points of 63–66 °C, from 62.78 °C
-at 35 °C outdoor: the stop is 62.28 °C, and the run has one start with 60 s,
-600 s and 3600 s steps). With a frosting coil the limit binds the frost-free cycle and
+at 35 °C outdoor, with a draw of 0.6 L/min of 40 °C mixed water,
+``dV_mix_w_out`` 1e-5 m³/s: the stop is 62.28 °C, and the run has one start
+with 60 s, 600 s and 3600 s steps; without the draw the tank cools only to
+62.50 °C in an hour and the compressor does not start). With a frosting coil
+the limit binds the frost-free cycle and
 the heat delivered is its mean over frosting and defrost.
 
 All of this covers the outdoor states in which the condensing limit is the
@@ -198,20 +204,26 @@ limit acts only between the three sampled tank temperatures, which steps are
 withheld does: the charge then depends on the step size (the
 :ref:`reference <reduced-duty-charging>` has a constructed case: 4.8 % of
 the heat between 60 s and 600 s steps). None of the default machines'
-charges measured does this. Cold air does
-this through the pressure-ratio ceiling, which then leaves less than the
-nameplate duty at the envelope stop (``"pressure_ratio"``, and
-``"outdoor_coil"`` in the degree above it, where the coil at its largest
-airflow is what holds the cycle: the 15 kW R290 unit at −13 °C and below, the
-R32 unit at −14 °C and below; they qualify from −12 °C and −13 °C up),
-through a low discharge-temperature limit (``"discharge_temperature"``), and
-through the compressor's speed ceiling (``"compressor"``) where that is lower
-than the default 120 rev/s, which the envelope stop does not need down to
-those temperatures (the R290 unit with ``rps_max=100``: −5 °C and below).
+charges measured does this.
+
+Cold air withholds reduced-duty charging through the pressure-ratio ceiling
+and the outdoor coil, which then leave less than the nameplate duty at the
+envelope stop: ``"pressure_ratio"`` where the cycle sits on the pressure-ratio
+ceiling, ``"outdoor_coil"`` where the coil at its largest airflow holds it.
+With the dry coil, at whole degrees, the 15 kW R290 unit (set points
+70–72 °C) is withheld at −13 °C and below, with ``"outdoor_coil"`` at −14 and
+−15 °C and ``"pressure_ratio"`` at the other temperatures; the 15 kW R32 unit
+(set points 60–62 °C) is withheld at −14 °C and below, with
+``"outdoor_coil"`` at −15 and −16 °C and ``"pressure_ratio"`` at the other
+temperatures. They qualify from −12 °C and −13 °C up. A low
+discharge-temperature limit withholds it too (``"discharge_temperature"``),
+and so does the compressor's speed ceiling (``"compressor"``) where that is
+lower than the default 120 rev/s, which the envelope stop does not need down
+to those temperatures (the R290 unit with ``rps_max=100``: −5 °C and below).
 R32, 15 kW, −15 °C outdoor, set points 60–62 °C, one hour from 57.5 °C:
-57.99 °C, 0.1296 kWh of heat and 0.0816 kWh of electricity with 60 s, 600 s
+57.99 °C, 0.1296 kWh of heat and 0.081 kWh of electricity with 60 s, 600 s
 and 3600 s steps alike, the rows of ``"stop"`` with
-``reduced_duty_withheld == "pressure_ratio"`` (the
+``reduced_duty_withheld == "outdoor_coil"`` (the
 :ref:`reference <reduced-duty-charging>` has the rule, the table of source
 states and the other cases).
 
@@ -258,7 +270,7 @@ these hold:
    effect of the break has been measured and accepted. The break: the 15 kW
    R290 unit with set points of 70–72 °C, one hour from 60 °C, reaches
    72.00 °C with 2.114 kWh at −12 °C but stops at 67.99 °C with 1.456 kWh at
-   −13 °C (``reduced_duty_withheld == "outdoor_coil"``).
+   −13 °C (``reduced_duty_withheld == "pressure_ratio"``).
 2. The cost of a year with hourly outdoor states is acceptable. A week of
    hourly steps of the R32 unit (set points 60–62 °C) takes 17.6 s against
    2.7 s with ``"stop"``.
@@ -298,30 +310,30 @@ towards the approach at which the floor delivers least, next to which lie
 the operating points of a small request (the coil turned down to its smallest
 airflow). Among the operating points of a request the ranking is the least
 ``E_tot``, at any tank temperature: a request that the most efficient floor
-approach delivers runs there. (A tank within 0.5 K of
-``T_tank_w_upper_bound``, or above it, used to be ranked on total power over
-the floor candidates, which returned a starved coil: R290 at 45 °C air
-against a 65 °C tank, a COP of 3.83 where the floor offers 5.26 at 7.7 K.)
-Just above the least floor delivery the only operating points are such
-turned-down coils, and the COP falls: at that point the least floor delivery
-is 6.83 kW, and 7.2 kW runs at a COP of 4.20 against 5.26 at 9.4 kW.
+approach delivers runs there. Just above the least floor delivery the only
+operating points are such turned-down coils, and the COP falls. The default
+15 kW unit (R290) at 7 °C outdoor air and 84 % relative humidity against a
+45 °C tank: the least floor delivery is 3.94 kW, and 4.0 kW runs at a COP of
+3.41 with the outdoor fan at 0.27 m³/s, against 3.68 at 4.4 kW with the fan
+at 0.78 m³/s.
 
 At a large lift the compressor efficiency falls towards low speed, and the
 compressor envelope (:doc:`/developer/reference-operating-limits`) can
 refuse the point before ``rps_min`` is reached, for the discharge
 temperature, which the falling efficiency drives above ``T_dis_max`` even
 with the discharge-temperature control used up. The default 15 kW unit with
-R32 at −20 °C outdoors against a 60 °C tank runs down to about 2.2 kW
-(16 rev/s, suction quality 0.9 at the 150 °C limit) and no further. A request
-refused that way has no operating point and is off with
+R32 against a 55 °C tank at −24 °C outdoors runs down to about 1.7 kW
+(15.7 rev/s, suction quality 0.90 at the 150 °C limit) and no further; the
+pressure-ratio ceiling caps it at about 2.9 kW. A request refused
+from below has no operating point and is off with
 ``failure_reason == "discharge_temp_above_max"``; no larger duty is run in its
-place. The same reason is given where no duty runs at all: the limits that
-refuse the duty from above (the pressure ratio, the outdoor coil, the
-condensing temperature, the discharge temperature itself at a larger lift)
-meet the one from below. The default 15 kW unit with R32
-against a 55 °C tank is such a case at −25 °C outdoors: the discharge limit
-refuses the smallest duties and the pressure-ratio ceiling every larger one
-(at −24 °C it still runs, at up to 2.9 kW, held by the pressure ratio).
+place. Where the limits that refuse the duty from above (the pressure ratio,
+the outdoor coil, the condensing temperature, the discharge temperature itself
+at a larger lift) meet the one from below, no duty runs, and each request is
+off with the reason of the limit that refused it. The same unit at −24.8 °C:
+requests of 0.5 and 1 kW are off with ``"discharge_temp_above_max"``, and
+requests from 1.5 kW with ``"pr_above_max"``; at −25 °C every request from
+0.5 to 6 kW is off with ``"pr_above_max"``.
 
 .. note::
 
@@ -532,12 +544,15 @@ described in :doc:`/validation/defaults` and in the coefficient archive
    results. That is the case at every speed below 30 rev/s and above
    110 rev/s. Applied without calibration, the defaults come close to the
    air-to-water catalogues of :doc:`/validation/index` on average (COP bias
-   +1.2 %: low where the coil frosts, high in warm, humid air). With R32 the default 15 kW unit runs at pressure
-   ratios 8.3 and 10.9 at A−7/W65 and A−15/W65 and has an uncontrolled
-   discharge of 172 and 196 °C there; the
-   discharge-temperature control holds ``T_dis_max`` (150 °C) by lowering
-   the suction superheat and then letting the suction go wet down to
-   ``x_suction_min`` (by default 0.9 for every refrigerant for now), and a
+   +1.2 %: low where the coil frosts, high in warm, humid air). With R32 the
+   default 15 kW unit runs at pressure ratios 7.40 and 9.68 in the A−7/W55
+   and A−15/W55 rows of ``operating_range()`` (the EN 14511 water boundary:
+   water entering at 47 °C and leaving at 55 °C at the nameplate duty), and
+   without the control (``T_dis_max=None``) it discharges at 160 and 191 °C
+   there. The discharge-temperature control holds ``T_dis_max`` (150 °C) by
+   lowering the suction superheat and then letting the suction go wet down to
+   ``x_suction_min`` (by default 0.9 for every refrigerant for now): at those
+   two rows with a suction quality of 0.994 and 0.936. A
    request it cannot hold runs at the largest
    smaller duty that it can (``capacity_clamped == "max"``), or is refused
    when there is none (see :doc:`/developer/reference-operating-limits`).
@@ -639,9 +654,14 @@ Source-side mechanics
 =====================
 
 ASHPB models its outdoor coil as a variable-speed fan coupled to an
-ε-NTU heat exchanger. Fan electrical power follows an ASHRAE
-90.1-style cubic-with-speed curve; coil ε is recomputed each step
-from the resolved refrigerant mass flow. At the rated flow the fan draws
+ε-NTU heat exchanger. Fan electrical power follows the single-zone VAV
+part-load curve of PNNL-26917 (PRM Reference Manual, Table 50): a cubic in
+the ratio of the airflow to the rated airflow, with an electrical floor of
+10 % of the rated fan power. The coil's ``UA`` follows the airflow
+(``UA_ou_rated · (dV_ou_a / dV_fan_a_ref) ** n_ou``, ``n_ou`` 0.65), and its
+ε follows from that ``UA``
+and the heat capacity rate of the airflow the operating-point search chooses.
+At the rated flow the fan draws
 ``E_fan_rated``: the flow times ``dP_fan_rated`` over ``eta_fan_rated``
 (60 Pa and 0.6), or a catalogue fan power given as ``E_fan_rated`` itself
 (the two ways together are refused).
@@ -755,6 +775,50 @@ What the coil assumes, beyond the indoor wet coil's assumptions:
 
 Sink-side mechanics
 ===================
+
+.. _ashpb-tank-hx:
+
+Tank heat exchanger
+-------------------
+
+The condenser is an external plate heat exchanger. Water drawn from the tank
+passes through the plate and returns to the tank.
+``T_tank_w`` is the temperature of the water entering the plate; the
+refrigerant condenses above it by the approach the duty needs,
+``Q_ref_tank / K_tank_hx``.
+
+.. list-table::
+    :header-rows: 1
+    :widths: 22 34 44
+
+    * - Argument
+      - Default
+      - Rule
+    * - ``m_dot_w_rated``
+      - ``hp_capacity / (c_w · dT_w_rated)``, ``dT_w_rated`` 5 K
+      - Circulation flow through the plate [kg/s], ``c_w`` 4,186 J/(kg·K):
+        0.717 kg/s for the 15 kW default. ``analyze_steady(...,
+        m_dot_w=...)`` solves one call at another flow. ``0`` selects a coil
+        without circulating water, working against the tank temperature,
+        whose ``UA_tank_hx`` you give.
+    * - ``UA_tank_hx``
+      - Leaving-end approach 2.01 K [W/K]
+      - Plate condenser at the rated circulation flow: the conductance that
+        reproduces the approach of the plate condensers of air-to-water units
+        (:doc:`/validation/defaults`), 3,749 W/K for the 15 kW default.
+    * - ``K_tank_hx`` (property)
+      - ``C_w (1 − exp(−UA_tank_hx / C_w))``, ``C_w = m_dot_w_rated · c_w``
+      - Heat the plate carries per kelvin of condensing temperature above
+        the entering tank water [W/K]; ``UA_tank_hx`` itself without
+        circulating water. 2,140 W/K for the 15 kW default, so its nameplate
+        duty condenses 7.01 K above the tank water.
+
+The pump that circulates this water is not modelled: ``E_tot [W]`` is
+``E_cmp + E_ou_fan`` (plus ``E_uv`` with a UV lamp, below), and no pump heat
+reaches the water.
+
+Tank
+----
 
 ASHPB and all its variants use a single, fully mixed DHW tank.
 ``ASHPB_STC_tank`` pumps water through the collector and returns it to

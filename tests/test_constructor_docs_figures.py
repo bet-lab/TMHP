@@ -751,31 +751,65 @@ def liquid_to_pipe(scope: str, legs: list[tuple[float, float]], R_b: float) -> f
     )
 
 
-def coil_outside(scope: str, legs: list[tuple[float, float]], kwargs: dict[str, Any], R_b: float) -> float:
-    """The outside convection [m K/W] of one coil pipe in the model built with ``kwargs``, whose ``R_b`` is ``R_b``:
-    eliminated between builds. A model that differs only in ``v_river`` = :data:`FAST_RIVER` has the same convection
-    inside its pipes and the same walls, and an outside convection of 8e-9 m K/W (:func:`outside_resistance`, with
-    water at the temperature the ``v_river`` entry states); the difference of the liquid-to-pipe resistances of the
-    two models' ``R_b`` (:func:`liquid_to_pipe`) is what the model's own outside convection adds to that."""
-    fast = build(scope, v_river=FAST_RIVER, **kwargs).R_b
+#: Three river speeds [m/s] other than the default ``v_river`` whose models give the coil's outside convection as a
+#: function of the speed (:func:`coil_outside`).
+FIT_RIVER_SPEEDS = (0.2, 1.0, 5.0)
+
+
+def churchill_bernstein_form(v: float, A: float, B: float, C: float) -> float:
+    """The Churchill-Bernstein outside resistance (:func:`outside_resistance`) at the speed ``v`` [m/s] with its fixed
+    water properties gathered into three constants: ``A / (0.3 + B v^0.5 (1 + (C v)^(5/8))^0.8)``, ``A = 1 / (pi k)``,
+    ``B = 0.62 (D / nu)^0.5 Pr^(1/3) / (1 + (0.4 / Pr)^(2/3))^0.25``, ``C = D / (282000 nu)``."""
+    return A / (0.3 + B * v**0.5 * (1.0 + (C * v) ** 0.625) ** 0.8)
+
+
+def coil_outside(scope: str, legs: list[tuple[float, float]], kwargs: dict[str, Any]) -> float:
+    """The outside convection [m K/W] of one coil pipe at the default ``v_river`` in the model built with ``kwargs``,
+    from models that differ from it only in ``v_river`` and none of which is that model.
+
+    A model at ``v_river`` = :data:`FAST_RIVER` has the same convection inside its pipes and the same walls, and an
+    outside convection of 8e-9 m K/W (:func:`outside_resistance`, with water at the temperature the ``v_river`` entry
+    states); a model at another speed has its outside convection more than that by the difference of the two
+    models' liquid-to-pipe resistances (:func:`liquid_to_pipe`). The Churchill-Bernstein correlation the entry names,
+    with the model's fixed water properties as its three constants (:func:`churchill_bernstein_form`), is fitted to
+    the outside convection at the three speeds of :data:`FIT_RIVER_SPEEDS` (exactly: the residuals are 3e-16 of it)
+    and taken at the default speed. The default model itself is not used, so that its ``R_b`` stays what the
+    comparison observes: a viscosity it took at another temperature than the other models would show."""
     r_out = signature_default(scope, "r_out")
+    fast = liquid_to_pipe(scope, legs, build(scope, v_river=FAST_RIVER, **kwargs).R_b)
     remainder = outside_resistance(FAST_RIVER, r_out, page(scope, "v_river", "at about {} °C"))
-    return liquid_to_pipe(scope, legs, R_b) - liquid_to_pipe(scope, legs, fast) + remainder
+    outsides = [
+        liquid_to_pipe(scope, legs, build(scope, v_river=v, **kwargs).R_b) - fast + remainder for v in FIT_RIVER_SPEEDS
+    ]
+    rho, mu, cp, k = water_at(page(scope, "v_river", "at about {} °C"))
+    D, nu, Pr = 2.0 * r_out, mu / rho, cp * mu / k
+    start = [1.0 / (math.pi * k), 0.62 * (D / nu) ** 0.5 * Pr ** (1 / 3) / (1 + (0.4 / Pr) ** (2 / 3)) ** 0.25]
+    start.append(D / (282_000.0 * nu))
+    fit = scipy.optimize.least_squares(
+        lambda p: [churchill_bernstein_form(v, *p) / o - 1.0 for v, o in zip(FIT_RIVER_SPEEDS, outsides, strict=True)],
+        start,
+        x_scale=start,
+        xtol=1e-15,
+        ftol=1e-15,
+        gtol=1e-15,
+    )
+    assert max(abs(r) for r in fit.fun) < 1e-12, fit.fun
+    return churchill_bernstein_form(signature_default(scope, "v_river"), *fit.x)
 
 
 def resistance_viscosity_at(scope: str, T_C: float) -> None:
     """The computed ``R_b`` takes the liquid's viscosity at the figure [°C], for each loop liquid of :data:`LIQUIDS`:
     the temperature at which the cross-section of the model, two legs at ``+D_s`` and ``-D_s``
     (:func:`resistance_with_legs`), with the liquid-to-pipe resistance of that viscosity (:func:`inside_and_wall`,
-    and for the coil the model's own outside convection, :func:`coil_outside`), has the model's ``R_b`` is the
-    figure at its digits. ``R_b`` falls by 0.05 to 0.4 % per kelvin of that temperature; every cross-section is
-    solved afresh (:func:`fresh_multipole`)."""
+    and for the coil the outside convection at the default speed of models that differ only in ``v_river``,
+    :func:`coil_outside`), has the model's ``R_b`` is the figure at its digits. ``R_b`` falls by 0.05 to 0.4 % per
+    kelvin of that temperature; every cross-section is solved afresh (:func:`fresh_multipole`)."""
     legs = legs_at(signature_default(scope, "D_s"), 2)
     for liquid in LIQUIDS[scope]:
         kwargs = liquid_kwargs(scope, liquid)
         with fresh_multipole():
             model = build(scope, **kwargs)
-            outside = coil_outside(scope, legs, kwargs, model.R_b) if scope == "WSHPB" else 0.0
+            outside = coil_outside(scope, legs, kwargs) if scope == "WSHPB" else 0.0
 
             def gap(t: float, model: Any = model, liquid: str = liquid, outside: float = outside) -> float:
                 return resistance_with_legs(scope, legs, inside_and_wall(scope, model, liquid, t) + outside) - model.R_b

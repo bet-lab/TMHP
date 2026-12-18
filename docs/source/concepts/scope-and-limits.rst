@@ -59,8 +59,8 @@ named in ``capacity_binding``.
         first fails the same way and the second raises TMHP's
         ``ValueError`` (no default ``T_cond_max`` for a mixture); with
         ``T_cond_max=None`` as well, ``AirSourceHeatPump`` raises
-        ``ReferenceStateError`` and ``AirSourceHeatPumpBoiler`` does not
-        return within minutes
+        ``ReferenceStateError`` and ``AirSourceHeatPumpBoiler`` runs for
+        more than a minute without returning
       - :doc:`refrigerant-and-coolprop`
     * - Two-stage compression, vapour or liquid injection, economisers
       - The cycle is single-stage. Where a real unit would need them the

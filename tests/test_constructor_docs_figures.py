@@ -606,26 +606,117 @@ def mixture_range(scope: str, low: float, high: float) -> None:
         build(scope, source_fluid=f"MEG-{end:.12f}%")
 
 
-#: The default loop liquid of each liquid-source model as CoolProp names it (``source_fluid`` None: ``"MEG-25%"``,
-#: 25 % ethylene glycol by mass, for the ground models, and ``"water"`` for the water-source boiler), and the
-#: pressure [Pa] the properties are read at (two bar: a liquid's viscosity hardly depends on it).
-DEFAULT_LIQUID = {"GSHP": "INCOMP::MEG[0.25]", "GSHPB": "INCOMP::MEG[0.25]", "WSHPB": "Water"}
+#: The default loop liquid of each ground model as CoolProp names it (``source_fluid`` None: ``"MEG-25%"``, 25 %
+#: ethylene glycol by mass), and the pressure [Pa] its properties are read at (two bar: a liquid's viscosity hardly
+#: depends on it). The models take that mixture's viscosity from CoolProp; the water-source boiler's default loop
+#: liquid, ``"water"``, takes water's from a published correlation (:func:`water_viscosity_kestin`).
+DEFAULT_LIQUID = {"GSHP": "INCOMP::MEG[0.25]", "GSHPB": "INCOMP::MEG[0.25]"}
 LIQUID_PRESSURE = 2.0e5
 
 
+def water_viscosity_kestin(T_C: float) -> float:
+    """The dynamic viscosity [Pa s] of liquid water at ``T_C`` [°C] and low pressure: Kestin, Sokolov and Wakeham
+    (1978), *J. Phys. Chem. Ref. Data* 7(3), 941, the correlation in two branches about ``mu(20 °C) = 1.002 mPa s``.
+
+    - ``T_C <= 20``: ``log10(mu / mu20) = d / (T_C + 96) (1.2378 - 1.303e-3 d + 3.06e-6 d^2 + 2.55e-8 d^3)``,
+      ``d = 20 - T_C``;
+    - ``T_C > 20``: ``log10(mu / mu20) = d / (T_C + 105) (-1.3272 - 1.053e-3 d)``, ``d = T_C - 20``.
+    """
+    if T_C <= 20.0:
+        d = 20.0 - T_C
+        log_ratio = d / (T_C + 96.0) * (1.2378 - 1.303e-3 * d + 3.06e-6 * d**2 + 2.55e-8 * d**3)
+    else:
+        d = T_C - 20.0
+        log_ratio = d / (T_C + 105.0) * (-1.3272 - 1.053e-3 * d)
+    return 1.002e-3 * 10.0**log_ratio
+
+
 def liquid_viscosity(scope: str, T_C: float) -> float:
-    """The viscosity [Pa s] of the model's default loop liquid at ``T_C`` [°C], from CoolProp."""
+    """The viscosity [Pa s] of the model's default loop liquid at ``T_C`` [°C]: CoolProp's for the ground models'
+    mixture, the published correlation for water (:func:`water_viscosity_kestin`)."""
+    if scope == "WSHPB":
+        return water_viscosity_kestin(T_C)
     return float(CoolProp.PropsSI("V", "T", T_C + 273.15, "P", LIQUID_PRESSURE, DEFAULT_LIQUID[scope]))
 
 
+def viscosity_temperature(scope: str, mu: float, T_C: float) -> float:
+    """The temperature [°C] near ``T_C`` at which the default loop liquid has the viscosity ``mu`` [Pa s]."""
+    return float(scipy.optimize.brentq(lambda t: liquid_viscosity(scope, t) - mu, T_C - 5.0, T_C + 5.0, xtol=1e-12))
+
+
+#: Where each liquid-source model's docstring states the bore of its laminar-flow check, in ``r_in``.
+BORE_PAGE = {
+    "GSHP": ("r_in", "; ``{} * r_in`` is the pipe"),
+    "GSHPB": ("r_in", "; ``{} r_in`` is the pipe"),
+    "WSHPB": ("r_in", "pipe: ``{} r_in`` is the bore"),
+}
+
+
 def viscosity_at(scope: str, T_C: float) -> None:
-    """The design viscosity of the loop liquid (computed ``R_b``, laminar check), ``mu_bhe_f_design``, is the
-    liquid's viscosity at the figure [°C]: the temperature at which CoolProp gives the default liquid that viscosity
-    rounds to the figure (the viscosity falls by about 3 % per kelvin, and the model's water correlation lies within
-    0.2 % of CoolProp's)."""
-    mu = default(scope).mu_bhe_f_design
-    T = scipy.optimize.brentq(lambda t: liquid_viscosity(scope, t) - mu, T_C - 5.0, T_C + 5.0, xtol=1e-9)
-    states(f"{T_C:g}", T, f"{scope}: the temperature of the design viscosity {mu:.6g} Pa s")
+    """The laminar-flow check of the default loop flow takes the liquid's viscosity at the figure [°C]: the
+    viscosity of the Reynolds number the check computes (:func:`checked_reynolds`), ``mu = 4 m / (pi d Re)`` with
+    ``m`` the flow per pipe (``dV_b_f`` over ``N_1 N_2``, the density of ``source_fluid``) and ``d`` the bore the
+    page states, is the default liquid's at a temperature that is the figure at its digits (from CoolProp for the
+    ground models' mixture and from the published correlation for water; the viscosity falls by about 3 % per
+    kelvin)."""
+    model = default(scope)
+    m = model.dV_b_f_m3s * model.source_fluid.rho / (model.N_1 * model.N_2)
+    d = page(scope, *BORE_PAGE[scope]) * signature_default(scope, "r_in")
+    mu = 4.0 * m / (math.pi * d * checked_reynolds(scope))
+    T = viscosity_temperature(scope, mu, T_C)
+    states(f"{T_C:g}", T, f"{scope}: the temperature of the viscosity {mu:.6g} Pa s of the laminar-flow check")
+
+
+def viscosity_in_resistance_and_check(scope: str, T_C: float) -> None:
+    """The liquid's viscosity at the figure [°C] enters both the computed ``R_b`` (:func:`resistance_viscosity_at`)
+    and the laminar-flow check (:func:`viscosity_at`)."""
+    resistance_viscosity_at(scope, T_C)
+    viscosity_at(scope, T_C)
+
+
+#: The roughness [m] of the pipe the liquid-to-pipe convection of the computed ``R_b`` is taken for: a smooth plastic
+#: pipe, 1 µm. A smooth pipe (1 nm) moves the temperature :func:`resistance_viscosity_at` finds by 0.03 K or less in
+#: the ground models and 0.13 K in the coil, well within the figures' last digit.
+PIPE_ROUGHNESS = 1e-6
+
+
+def pipe_to_liquid(scope: str, T_C: float) -> float:
+    """The resistance [m K/W] between the loop liquid in one leg and the outside of its pipe in the default model's
+    computed ``R_b``, with the liquid's viscosity at ``T_C`` [°C] (:func:`liquid_viscosity`) and the other inputs
+    the entries name: the convection inside the pipe at the flow per pipe (``dV_b_f`` over ``N_1 N_2``, the
+    density, heat capacity and conductivity of ``source_fluid``; pygfunction's coefficient for a circular pipe,
+    ``1 / (2 pi r_in h)``), the conduction through its wall (``ln(r_out / r_in) / (2 pi k_p)``) and, for the coil,
+    the convection outside it at ``v_river`` with water at the temperature its entry states
+    (:func:`outside_resistance`)."""
+    import pygfunction
+
+    model = default(scope)
+    fluid = model.source_fluid
+    r_in, r_out, k_p = (signature_default(scope, name) for name in ("r_in", "r_out", "k_p"))
+    m = model.dV_b_f_m3s * fluid.rho / (model.N_1 * model.N_2)
+    mu = liquid_viscosity(scope, T_C)
+    h = pygfunction.pipes.convective_heat_transfer_coefficient_circular_pipe(
+        m, r_in, mu, fluid.rho, fluid.k, fluid.cp, epsilon=PIPE_ROUGHNESS
+    )
+    R = 1.0 / (2.0 * math.pi * r_in * h) + math.log(r_out / r_in) / (2.0 * math.pi * k_p)
+    if scope == "WSHPB":
+        R += outside_resistance(signature_default(scope, "v_river"), r_out, page(scope, "v_river", "at about {} °C"))
+    return R
+
+
+def resistance_viscosity_at(scope: str, T_C: float) -> None:
+    """The computed ``R_b`` takes the liquid's viscosity at the figure [°C]: the temperature at which the cross-section
+    of the default model, two legs at ``+D_s`` and ``-D_s`` (:func:`resistance_with_legs`), with the liquid-to-pipe
+    resistance of that viscosity (:func:`pipe_to_liquid`), has the model's ``R_b`` is the figure at its digits.
+    ``R_b`` falls by 0.05 to 0.4 % per kelvin of that temperature."""
+    model = default(scope)
+    legs = legs_at(signature_default(scope, "D_s"), 2)
+
+    def gap(t: float) -> float:
+        return resistance_with_legs(scope, legs, pipe_to_liquid(scope, t)) - model.R_b
+
+    T = float(scipy.optimize.brentq(gap, T_C - 5.0, T_C + 5.0, xtol=1e-9))
+    states(f"{T_C:g}", T, f"{scope}: the temperature of the viscosity in the computed R_b {model.R_b:.6g} m K/W")
 
 
 #: Where each model's docstring states the share of ``hp_capacity`` that is the rated source-side heat, the figure a
@@ -889,43 +980,62 @@ def taken(scope: str, **kwargs: Any) -> Any:
     return model
 
 
-#: A thermostat band 0.5 mK wide at the default upper set point, entered 1 mK below it, with steps of 0.5 s: the
-#: compressor starts at once and the charge to the upper set point takes 0.04 to 0.25 s at the boilers' duty (0.004
-#: to 0.024 K/s here), and the draw below empties the band in 0.05 to 0.07 s while the compressor rests. Both are
-#: far shorter than a second, so a minimum time of a second shows in the run: it carries the tank 0.018 to 0.023 K
-#: past the upper set point, or lets it fall 0.003 to 0.006 K below the lower one.
-BAND = dict(T_tank_w_upper_bound=65.0, T_tank_w_lower_bound=64.9995)
-BAND_START, BAND_DT = 64.999, 0.5
+#: A thermostat band 10 nK wide at the default upper set point, entered 20 nK below it, with steps of 0.05 s, in
+#: which a minimum time of :data:`BAND_RESOLUTION` shows. The boilers charge the tank at 0.004 to 0.024 K/s, so the
+#: compressor reaches the upper set point within about 5 µs of a start, and the draw below empties the band within
+#: about 1 µs of a stop. With no minimum the tank stays within :data:`BAND_SLACK` of the band (its highest is 2 to
+#: 8 nK below the upper set point, its lowest within 1e-14 K of the lower one); with a minimum run time of 10 µs it
+#: goes 0.18 to 0.20 µK past the upper set point, and with a minimum rest time of 10 µs it falls 31 to 51 nK below
+#: the lower one.
+#: The compressor starts some thousands of times in the run either way, fewer with the minimum (3256 to 3518 against
+#: 138 to 186 for the run time, 4001 against 2667 for the rest time).
+BAND = dict(T_tank_w_upper_bound=65.0, T_tank_w_lower_bound=65.0 - 1e-8)
+BAND_START, BAND_DT, BAND_STEPS = 65.0 - 2e-8, 0.05, 8
+#: The resolution of these runs [s]: the smallest minimum time they tell apart from none, in all three boilers. Ten
+#: times the step solve's own floor (it treats times below a microsecond as instants). A minimum run time of 3 µs
+#: still shows (45 to 47 nK past the upper set point) but a minimum rest time of 3 µs does not, and below a few
+#: microseconds a finite run cannot tell a minimum from none.
+BAND_RESOLUTION = 1e-5
 #: A draw [m³/s] that the compressor outweighs: 2e-5 m³/s of mains water at 10 °C heated to 65 °C is
 #: 2e-5 * 1000 * 4186 * 55 = 4.6 kW, against the boilers' 6.7 to 15 kW, and it cools a 101 to 151 L tank at 0.007
 #: to 0.011 K/s while the compressor rests.
 BAND_DRAW = 2e-5
-#: How far past a set point [K] a run with no minimum time may go: the overshoot of the step solve, far below what
-#: a minimum time of a second gives (0.003 K at least, above).
-BAND_SLACK = 1e-4
+#: How far past a set point [K] a run with no minimum time may go: a third of the least a minimum of
+#: :data:`BAND_RESOLUTION` gives (above), and some hundred thousand times the spacing of floats at 65 °C.
+BAND_SLACK = 1e-8
+
+
+def band_run(scope: str, draw: float, **minimum: float) -> Any:
+    """The boiler's dynamic run in :data:`BAND` with the draw [m³/s] and the minimum time given."""
+    return boiler_run(scope, BAND_STEPS, BAND_DT, BAND_START, draw, **minimum, **BAND)
 
 
 def no_minimum_run(scope: str, seconds: float) -> None:
     """The constructor takes it, and with it a compressor that has just started stops when the tank reaches the
-    upper set point, as one with no minimum run time does: in a run entered just below the band the compressor
-    starts once and stops part-way through the first step, a fraction of a second in, and the tank never rises
-    above the upper set point (a minimum run time of a second would carry it 0.018 to 0.023 K past it)."""
+    upper set point, as one with no minimum run time does: in the run of :data:`BAND` the tank never goes more than
+    :data:`BAND_SLACK` past the upper set point. The same run with a minimum run time of :data:`BAND_RESOLUTION`
+    carries it farther past and starts the compressor fewer times, so the run tells the figure from any minimum of
+    that length or more."""
     taken(scope, min_on_time_s=seconds)
-    run = boiler_run(scope, 8, BAND_DT, BAND_START, 0.0, min_on_time_s=seconds, **BAND)
-    stop_step(run)
+    run = band_run(scope, 0.0, min_on_time_s=seconds)
     assert run[TANK].max() <= BAND["T_tank_w_upper_bound"] + BAND_SLACK, run[TANK].max()
+    resolved = band_run(scope, 0.0, min_on_time_s=BAND_RESOLUTION)
+    assert resolved[TANK].max() > BAND["T_tank_w_upper_bound"] + BAND_SLACK, resolved[TANK].max()
+    assert run[STARTS].sum() > resolved[STARTS].sum(), (run[STARTS].sum(), resolved[STARTS].sum())
 
 
 def no_minimum_rest(scope: str, seconds: float) -> None:
     """The constructor takes it, and with it a compressor that has just stopped starts as soon as a call does, as
-    one with no minimum rest time does: with a draw the compressor outweighs, the tank falls to the lower set point
-    after each stop and no lower, and the compressor starts again each time, at least once a step (a rest of a
-    second would let it fall 0.003 to 0.006 K below, and start it at most every other step)."""
+    one with no minimum rest time does: with a draw the compressor outweighs, in the run of :data:`BAND` the tank
+    never falls more than :data:`BAND_SLACK` below the lower set point. The same run with a minimum rest time of
+    :data:`BAND_RESOLUTION` lets it fall farther and starts the compressor fewer times, so the run tells the figure
+    from any minimum of that length or more."""
     taken(scope, min_off_time_s=seconds)
-    steps = 20
-    run = boiler_run(scope, steps, BAND_DT, BAND_START, BAND_DRAW, min_off_time_s=seconds, **BAND)
-    assert run[STARTS].sum() >= steps, run[STARTS].tolist()
+    run = band_run(scope, BAND_DRAW, min_off_time_s=seconds)
     assert run[TANK].min() >= BAND["T_tank_w_lower_bound"] - BAND_SLACK, run[TANK].min()
+    resolved = band_run(scope, BAND_DRAW, min_off_time_s=BAND_RESOLUTION)
+    assert resolved[TANK].min() < BAND["T_tank_w_lower_bound"] - BAND_SLACK, resolved[TANK].min()
+    assert run[STARTS].sum() > resolved[STARTS].sum(), (run[STARTS].sum(), resolved[STARTS].sum())
 
 
 #: A run in which a call brings the tank to the ``"reduce_duty"`` condensing cut-out and lasts there. A
@@ -1179,21 +1289,26 @@ def bore(scope: str, times: float) -> None:
     rho, mu = model.source_fluid.rho, model.mu_bhe_f_design
     n = model.N_1 * model.N_2  # parallel boreholes or coil pipes
     stated = 4.0 * (model.dV_b_f_m3s * rho / n) / (math.pi * times * r_in * mu)  # Re = 4 m / (pi d mu) in one pipe
+    assert checked_reynolds(scope) == pytest.approx(stated, rel=1e-12)
+
+
+@functools.cache
+def checked_reynolds(scope: str) -> float:
+    """The Reynolds number the constructor's laminar-flow check of the default loop flow computes: GSHP's
+    ``Re_bhe_ref``, and for the boilers the one :func:`tmhp._source_boiler.warn_if_laminar` takes (one call)."""
     if scope == "GSHP":
-        reynolds = model.Re_bhe_ref
-    else:  # the Reynolds number the boiler's constructor checks (tmhp._source_boiler.warn_if_laminar)
-        original = tmhp._source_boiler.pipe_reynolds
-        checked: list[float] = []
+        return float(default(scope).Re_bhe_ref)
+    original = tmhp._source_boiler.pipe_reynolds
+    checked: list[float] = []
 
-        def spy(*args: Any, **kwargs: Any) -> float:
-            checked.append(original(*args, **kwargs))
-            return checked[-1]
+    def spy(*args: Any, **kwargs: Any) -> float:
+        checked.append(original(*args, **kwargs))
+        return checked[-1]
 
-        with pytest.MonkeyPatch.context() as patch:
-            patch.setattr(tmhp._source_boiler, "pipe_reynolds", spy)
-            build(scope)
-        reynolds = one(checked)
-    assert reynolds == pytest.approx(stated, rel=1e-12)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(tmhp._source_boiler, "pipe_reynolds", spy)
+        build(scope)
+    return one(checked)
 
 
 def laminar_warning(scope: str, limit: float) -> None:
@@ -2070,7 +2185,7 @@ BOUND: list[Bound] = [
         "{} °C for water,",
         lambda s: build(s, source_fluid="water").source_fluid.limit_C,
     ),
-    Bound("WSHPB", "source_fluid", "its viscosity at {} °C enters", rule=viscosity_at),
+    Bound("WSHPB", "source_fluid", "its viscosity at {} °C enters", rule=viscosity_in_resistance_and_check),
     *each(GROUND, "ground_flow_ref_lpm", "temperature by {} K.", value=design_dT),
     Bound("WSHPB", "dV_b_f_lpm", "temperature by {} K (", design_dT),
     Bound(
@@ -2083,7 +2198,7 @@ BOUND: list[Bound] = [
     Bound("WSHPB", "dV_b_f_lpm", "(Reynolds number below {},", rule=laminar_warning),
     *each(GROUND, "ground_flow_ref_lpm", "``source_fluid`` at {} °C", rule=viscosity_at),
     Bound("WSHPB", "dV_b_f_lpm", "``source_fluid`` at {} °C", rule=viscosity_at),
-    *each((*GROUND, "WSHPB"), "R_b", "its viscosity at {} °C", rule=viscosity_at),
+    *each((*GROUND, "WSHPB"), "R_b", "its viscosity at {} °C", rule=resistance_viscosity_at),
     *each(
         (*GROUND, "WSHPB"),
         "E_pmp",
@@ -2565,8 +2680,10 @@ def legs_at(radius: float, n: float) -> list[tuple[float, float]]:
     return [(radius * math.cos(a), radius * math.sin(a)) for a in angles]
 
 
-def resistance_with_legs(scope: str, legs: list[tuple[float, float]]) -> float:
-    """The ``R_b`` [m K/W] of the default model's cross-section (:func:`utube_inputs`) with the legs at ``legs``.
+def resistance_with_legs(scope: str, legs: list[tuple[float, float]], R_fp: float | None = None) -> float:
+    """The ``R_b`` [m K/W] of the default model's cross-section (:func:`utube_inputs`) with the legs at ``legs``, and
+    with the liquid-to-pipe resistance ``R_fp`` [m K/W] if one is given (None: the one the constructor hands
+    pygfunction).
 
     The ground models' ``R_b`` is the effective resistance of the borehole's whole depth ``H_b`` at the flow per
     borehole at ``ground_flow_ref_lpm``, for a uniform wall temperature (the default ``boundary_condition``,
@@ -2576,7 +2693,8 @@ def resistance_with_legs(scope: str, legs: list[tuple[float, float]]) -> float:
     """
     import pygfunction
 
-    model, (r_in, r_out, borehole, k_s, k_g, R_fp) = utube_inputs(scope)
+    model, (r_in, r_out, borehole, k_s, k_g, R_fp_given) = utube_inputs(scope)
+    R_fp = R_fp_given if R_fp is None else R_fp
     if scope != "WSHPB":
         assert signature_default(scope, "boundary_condition") == "uniform_temperature"
         borehole = pygfunction.boreholes.Borehole(H=model.H_b, D=0.0, r_b=borehole.r_b, x=0.0, y=0.0)

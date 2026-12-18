@@ -525,8 +525,12 @@ like the other limits a smaller duty cures:
 **The thermostat band is capped at the envelope's cut-out.** A boiler whose
 upper set point lies above what its compressor reaches does not charge the
 tank to it; a real controller stops at the unit's maximum. A dynamic step
-stops the compressor at the cut-out inside the step whatever the band
-(``hp_stop_reason == "condensing_limit"``). With an upper set point above the
+stops the compressor at the cut-out inside the step whatever the band. The
+row says which of the two ended the run: ``hp_stop_reason ==
+"condensing_limit"`` where the cut-out stopped the compressor while the
+thermostat would still have run it (its call stands, or a minimum run time
+has not passed), ``None`` where the thermostat ended the run itself, as at an
+upper set point capped at the cut-out. With an upper set point above the
 cut-out the call would still stand there, and the compressor would hold the
 tank at the cut-out against its losses instead of ending the call and letting
 the tank cool to the lower set point. The thermostat therefore has to know
@@ -549,12 +553,18 @@ that temperature, and at construction
 Up to the cut-out the machine runs at its nameplate duty and the thermostat
 ends the run inside the step, as at any set point: the 8 kW R410A air-source
 boiler with its default 151 L tank, one hour from 50 °C at 10 °C outdoor
-without a draw, delivers 1.40 kWh of heat and stops at 57.9 °C with 60 s and with 600 s steps
-alike. A set point inside the envelope is untouched and nothing warns -- 65 °C
-with R290 or R134a, which is why ASHPB, GSHPB and WSHPB default to R290. A
-step whose run would pass the cut-out -- an upper set point moved above it
-after construction, or a minimum run time -- stops at the cut-out in the same
-way, with no duty reduction. The duty reduction above serves
+without a draw, delivers 1.40 kWh of heat and stops at 57.9 °C with 60 s and
+with 600 s steps alike. Its upper set point is the capped one, so the
+thermostat ends those runs and no row has a ``hp_stop_reason``. A set point
+inside the envelope is untouched and nothing warns -- 65 °C with R290 or
+R134a, which is why ASHPB, GSHPB and WSHPB default to R290. A step whose run
+would pass the cut-out -- an upper set point moved above it after
+construction, or a minimum run time -- stops at the cut-out in the same way,
+with no duty reduction, and there the cut-out ends the run: the same boiler
+with its upper set point moved to 65 °C after construction holds the tank at
+57.9 °C, and every row from the one in which it gets there has
+``hp_stop_reason == "condensing_limit"``, with 60 s and with 600 s steps.
+The duty reduction above serves
 ``analyze_steady`` and a stratified tank whose coil-side water is hotter than
 the sensor.
 

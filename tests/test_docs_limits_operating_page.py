@@ -540,6 +540,56 @@ def test_one_hour_charge_to_the_cut_out(page: str) -> None:
         # "Up to the cut-out": the band is capped there, and the tank does not pass it.
         assert model.T_tank_w_upper_bound == pytest.approx(condensing_tank_cutout(model))
         assert float(df["T_tank_w [°C]"].max()) <= condensing_tank_cutout(model) + 1e-9
+        # The thermostat, at that capped set point, ends the runs: no row names a stop.
+        assert df["hp_stop_reason"].isna().all()
+
+
+def test_which_end_of_the_run_the_stop_reason_names(page: str) -> None:
+    """``hp_stop_reason`` names the cut-out only where it, not the thermostat, ended the run."""
+    _in_sentence(
+        page,
+        r"The row says which of the two ended the run: ``hp_stop_reason == \"condensing_limit\"`` where the cut-out "
+        r"stopped the compressor while the thermostat would still have run it \(its call stands, or a minimum run "
+        r"time has not passed\), ``None`` where the thermostat ended the run itself, as at an upper set point capped "
+        r"at the cut-out\.",
+    )
+    _in_sentence(
+        page,
+        r"Its upper set point is the capped one, so the thermostat ends those runs and no row has a "
+        r"``hp_stop_reason``\.",
+    )
+    capacity, _, start, outdoor, *_ = _in_sentence(
+        page,
+        r"Up to the cut-out the machine runs at its nameplate duty and the thermostat ends the run inside the step, "
+        rf"as at any set point: the {_N} kW R410A air-source boiler with its default {_N} L tank, one hour from {_N} "
+        rf"°C at {_N} °C outdoor without a draw, delivers {_N} kWh of heat and stops at {_N} °C with {_N} s and with "
+        rf"{_N} s steps alike\.",
+    )
+    moved, held, short, long = _in_sentence(
+        page,
+        r"A step whose run would pass the cut-out -- an upper set point moved above it after construction, or a "
+        r"minimum run time -- stops at the cut-out in the same way, with no duty reduction, and there the cut-out "
+        rf"ends the run: the same boiler with its upper set point moved to {_N} °C after construction holds the tank "
+        rf"at {_N} °C, and every row from the one in which it gets there has ``hp_stop_reason == "
+        rf"\"condensing_limit\"``, with {_N} s and with {_N} s steps\.",
+    )
+    assert value(short) < value(long)
+    for dt in (value(short), value(long)):
+        n = int(round(3600.0 / dt))
+        model = _build(tmhp.AirSourceHeatPumpBoiler, ref="R410A", hp_capacity=value(capacity) * 1000.0)
+        cut = condensing_tank_cutout(model)
+        assert model.T_tank_w_upper_bound == pytest.approx(cut) and cut < value(moved)
+        model.T_tank_w_upper_bound = value(moved)
+        with contextlib.redirect_stderr(io.StringIO()):
+            df = model.analyze_dynamic(n * dt, dt, value(start), np.zeros(n), np.full(n, value(outdoor)))
+        assert (df["failure_reason"] == "none").all() and df["capacity_binding"].isna().all()  # no duty reduction
+        stopped = df["hp_stop_reason"].notna().to_numpy()
+        first = int(np.argmax(stopped))
+        assert stopped[first] and stopped[first:].all() and not stopped[:first].any(), dt
+        assert set(df["hp_stop_reason"].dropna()) == {"condensing_limit"}
+        tank = df["T_tank_w [°C]"].to_numpy()
+        _quotes(held, cut, "cut-out")
+        assert np.allclose(tank[first:], cut, atol=1e-6) and tank.max() <= cut + 1e-9, dt
 
 
 # ---------------------------------------------------------------------------

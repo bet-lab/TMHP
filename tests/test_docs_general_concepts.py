@@ -55,7 +55,7 @@ SYMBOLS = {
     "rst": {"eta_v": r"η\ :sub:`v`", "eta_ov": r"η\ :sub:`ov`", "f_loss": r"f\ :sub:`loss`"},
 }
 #: The words the pages use for each argument of the map functions of compressor_efficiency.
-MAP_INPUTS = {"pressure_ratio": "pressure ratio", "rps": "shaft speed", "T_evap_C": "evaporating temperature"}
+MAP_INPUTS = dict(pressure_ratio="pressure ratio", rps="shaft speed", T_evap_C="evaporating temperature")
 
 
 @pytest.fixture(autouse=True)

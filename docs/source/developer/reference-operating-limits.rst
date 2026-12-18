@@ -264,6 +264,10 @@ and optional ``fan_min_flow_rate`` / ``fan_max_flow_rate``. HX solvers report
 bounded actual airflow and signed duty residuals. A clamp with unmatched heat
 remains infeasible and cannot enter a finite optimization objective.
 
+WSHPB has no fan, so none of these airflow limits apply to it: the
+conductances of its source-water and tank heat exchangers are set at
+construction, from ``hp_capacity`` and the rated flows when they are not given.
+
 Compressor efficiency baseline and speed
 ----------------------------------------
 

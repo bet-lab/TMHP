@@ -180,3 +180,18 @@ def test_explicit_custom_coefficients_do_not_acquire_default_power_floor():
     )
     assert point["power_W"] == pytest.approx(0.3375)
     assert point["power_min_ratio"] == 0
+
+
+def test_the_fan_docstring_says_which_coefficients_make_a_custom_curve():
+    from tmhp.hx_fan import is_generic_fan_curve
+
+    assert is_generic_fan_curve(ASHRAE_VSD_COEFFICIENTS)
+    assert not is_generic_fan_curve(None) and not is_generic_fan_curve(SINGLE_ZONE_VAV_COEFFICIENTS)
+    assert not is_generic_fan_curve({**ASHRAE_VSD_COEFFICIENTS, "curve_type": "custom"})
+    assert not is_generic_fan_curve({**ASHRAE_VSD_COEFFICIENTS, "c2": 0.15})
+    doc = " ".join(calc_fan_operating_point.__doc__.split())
+    assert (
+        'Coefficients that differ from these, or that carry ``curve_type="custom"``, define a custom curve with '
+        "explicit limits; the default single-zone VAV curve is one."
+    ) in doc
+    assert "x = actual airflow / the fan's rated airflow." in doc

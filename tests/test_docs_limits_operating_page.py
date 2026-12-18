@@ -1495,3 +1495,23 @@ def test_no_stale_statements(page: str) -> None:
     )
     assert "references/fan_model" not in text  # an untracked folder
     assert "the current paper, these are" not in text
+
+
+def test_wshpb_has_no_fan_and_sets_its_conductances_at_construction(page: str) -> None:
+    _in_sentence(
+        page,
+        re.escape(
+            "WSHPB has no fan, so none of these airflow limits apply to it: the conductances of its source-water and "
+            "tank heat exchangers are set at construction, from ``hp_capacity`` and the rated flows when they are not "
+            "given."
+        ),
+    )
+    cls = tmhp.WaterSourceHeatPumpBoiler
+    assert not [name for name in inspect.signature(cls).parameters if "fan" in name.lower()]
+    small, large = _build(cls, hp_capacity=10000.0), _build(cls, hp_capacity=20000.0)
+    for name in ("UA_water", "UA_tank_hx"):
+        assert name in small.default_input_estimates
+        assert getattr(large, name) == pytest.approx(2.0 * getattr(small, name), rel=1e-9)  # from hp_capacity
+    conductances = (small.UA_water, small.UA_tank_hx)
+    _steady(small, T_tank_w=45.0, Q_ref_tank=5000.0, T_source=12.0)
+    assert (small.UA_water, small.UA_tank_hx) == conductances  # a solve does not change them

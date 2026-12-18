@@ -369,6 +369,26 @@ def test_a_request_refused_from_below_is_off_while_a_larger_one_runs(page: str) 
     assert larger["failure_reason"] == "none" and larger["capacity_clamped"] is None
 
 
+def test_code_searches_no_smaller_duty_for_a_request_refused_from_below(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Code behaviour, not a page figure: for a request the fans' smallest airflows refuse from below
+    (``AirSourceHeatPump._MIN_AIRFLOW``) the unit is off without a search of smaller duties
+    (``_largest_deliverable_duty`` is never started under that request). The page states only the outcome; this
+    keeps the exception in ``analyze_steady`` that leaves such a request out of the reduction. The case is the one
+    above: the default 4 kW unit, cooling 1,150 W at 0 degC outdoor and a 27 degC room at 2 % humidity."""
+    unit = _unit()
+    searched: list[float] = []
+    search = AirSourceHeatPump._largest_deliverable_duty
+
+    def spy(self, sign, q_top, *args, **kwargs):
+        searched.append(abs(float(q_top)))
+        return search(self, sign, q_top, *args, **kwargs)
+
+    monkeypatch.setattr(AirSourceHeatPump, "_largest_deliverable_duty", spy)
+    refused = unit.analyze_steady(1150.0, 0.0, 27.0, return_dict=True, RH_room=0.02)
+    assert refused["failure_reason"] == "hx_not_converged" and not refused["hp_is_on"]
+    assert 1150.0 not in searched, f"a smaller duty was searched under the refused request: {searched}"
+
+
 def test_the_calibration_solves_water_heating_rows_by_default() -> None:
     """The page: ``calibrate_compressor`` solves water-heating rows by default, and no air-to-air adapter ships."""
     import inspect

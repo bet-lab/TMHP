@@ -456,21 +456,66 @@ def test_floor_note_quotes_the_fan_and_air_side_of_the_sweeps(page: str) -> None
     ) in note
 
 
-def test_floor_note_quotes_the_shortfall_allowance(page: str) -> None:
-    """'rejects any that fall more than 2 % short of the request': the objective's shortfall allowance
-    (``tmhp._opt_utils.DEFAULT_SHORTFALL_TOLERANCE``), which every search ranks its candidates with."""
-    from tmhp._opt_utils import DEFAULT_SHORTFALL_TOLERANCE, PENALTY, specific_energy_objective
+def test_floor_note_quotes_the_shortfall_ranking(page: str) -> None:
+    """'A candidate that falls more than 2 % short of the request ranks after every operating point that delivers
+    at least 98 % of it': the objective's shortfall allowance (``tmhp._opt_utils.DEFAULT_SHORTFALL_TOLERANCE``) ranks
+    such a candidate, it does not reject it. In both air-source searches its value lies above that of every operating
+    point within the allowance: the boiler's (``specific_energy_objective`` with its default penalty) and the
+    air-to-air unit's (the same with ``penalty=OBJ_INFEASIBLE``, and ``OBJ_CAPACITY_LIMITED`` plus the shortfall at
+    the top speed)."""
+    from tmhp._opt_utils import DEFAULT_SHORTFALL_TOLERANCE, specific_energy_objective
+    from tmhp.air_source_heat_pump import OBJ_CAPACITY_LIMITED, OBJ_INFEASIBLE
 
     note = _flat(_section(page, "Below the speed floor the model does not run", "Panel (b)"))
-    match = re.search(r"rejects any that fall more than (\d+) % short of the request", note)
-    assert match, "the speed-floor note should state the shortfall allowance"
+    match = re.search(
+        r"A candidate that falls more than (\d+) % short of the request ranks after every operating point that "
+        r"delivers at least (\d+) % of it",
+        note,
+    )
+    assert match, "the speed-floor note should state how a candidate short of the request ranks"
     allowance = int(match.group(1)) / 100.0
     assert allowance == DEFAULT_SHORTFALL_TOLERANCE
+    assert int(match.group(2)) == 100 - int(match.group(1))
     request = 10_000.0
-    # Within the allowance a candidate is ranked on its input per unit of heat; beyond it, it is rejected.
-    inside = specific_energy_objective(2_500.0, request * (1.0 - 0.9 * allowance), request)
-    beyond = specific_energy_objective(2_500.0, request * (1.0 - 1.1 * allowance), request)
-    assert inside < PENALTY <= beyond
+    met = request * (1.0 - allowance)  # the least an operating point within the allowance delivers
+    short = request * (1.0 - 1.001 * allowance)
+    # An operating point within the allowance, at a COP as poor as 0.2 (input 50 kW for the 10 kW request).
+    worst_inside = specific_energy_objective(50_000.0, met, request)
+    best_short = specific_energy_objective(1.0, short, request)  # 1 W of input: no candidate costs less
+    assert worst_inside < best_short
+    # Air-to-air: below the top speed, the same objective in its own band; at the top speed, by shortfall.
+    a2a_worst_inside = max(
+        specific_energy_objective(50_000.0, met, request, math.inf, penalty=OBJ_INFEASIBLE),
+        OBJ_CAPACITY_LIMITED + (request - met),
+    )
+    a2a_best_short = min(
+        specific_energy_objective(1.0, short, request, math.inf, penalty=OBJ_INFEASIBLE),
+        OBJ_CAPACITY_LIMITED + (request - short),
+    )
+    assert a2a_worst_inside < a2a_best_short
+
+
+def test_floor_note_quotes_the_floor_match_tolerance(page: str) -> None:
+    """'a run on the speed floor delivers at most about 0.01 % more than the request': the searches' tolerance
+    (``tmhp._opt_utils.FLOOR_MATCH_RTOL``), which the off decision shares (``tmhp.min_capacity.MIN_CAPACITY_RTOL``),
+    and which no running row of the committed fixed-boundary sweeps exceeds."""
+    from tmhp._opt_utils import FLOOR_MATCH_RTOL
+    from tmhp.min_capacity import MIN_CAPACITY_RTOL
+
+    note = _flat(_section(page, "Below the speed floor the model does not run", "Panel (b)"))
+    match = re.search(r"a run on the speed floor delivers at most about (\d+(?:\.\d+)?) % more than the request", note)
+    assert match, "the speed-floor note should state how far above the request a floor run can deliver"
+    assert float(match.group(1)) / 100.0 == pytest.approx(FLOOR_MATCH_RTOL, rel=1e-12)
+    assert MIN_CAPACITY_RTOL == FLOOR_MATCH_RTOL
+    # A floor row runs while the request is at least (1 - rtol) of what it delivers.
+    ceiling = 1.0 / (1.0 - FLOOR_MATCH_RTOL) - 1.0
+    data = REPO_ROOT / "validation" / "data" / "fixed_boundary_plr"
+    for name in ("ashpb_sweep.csv", "ashp_sweep.csv"):
+        rows = pd.read_csv(data / name)
+        running = rows[rows.failure_reason == "none"]
+        assert len(running), name
+        excess = running.q_delivered_W.abs() / running.q_request_W.abs() - 1.0
+        assert excess.max() <= ceiling, f"{name}: a running row delivers {excess.max():.3e} above its request"
 
 
 def test_floor_note_quotes_the_cold_floor(page: str, sweep: pd.DataFrame) -> None:

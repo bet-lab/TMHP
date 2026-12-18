@@ -26,6 +26,8 @@ compressor ran the whole step in a boiler simulation (``runtime_fraction [-]``),
 compressor efficiency was read inside its data (``efficiency_extrapolated``).
 :doc:`result-keys` describes these keys.
 
+.. _refused-outside-models:
+
 Refused: outside the models
 ===========================
 
@@ -48,9 +50,17 @@ named in ``capacity_binding``.
         the condensing temperature and the critical temperature
       - :doc:`refrigerant-and-coolprop`
     * - User-defined ``HEOS::`` mixtures
-      - Not supported. The constructor raises ``ValueError`` (the default
-        ``T_cond_max`` is not defined for a mixture); with
-        ``T_cond_max=None`` it does not return
+      - Not supported: construction fails. With the default compressor
+        displacement every family raises CoolProp's ``ValueError`` while
+        it sizes the compressor at the rating point, whatever
+        ``T_cond_max`` is: "Unable to use input parameter [Tcrit] …" for
+        ``HEOS::R32[0.7]&R1234yf[0.3]``, "phase envelope must be built …"
+        for ``HEOS::R32[0.5]&R125[0.5]``. With ``V_cmp_ref`` given, the
+        first fails the same way and the second raises TMHP's
+        ``ValueError`` (no default ``T_cond_max`` for a mixture); with
+        ``T_cond_max=None`` as well, ``AirSourceHeatPump`` raises
+        ``ReferenceStateError`` and ``AirSourceHeatPumpBoiler`` does not
+        return within minutes
       - :doc:`refrigerant-and-coolprop`
     * - Two-stage compression, vapour or liquid injection, economisers
       - The cycle is single-stage. Where a real unit would need them the
@@ -197,7 +207,9 @@ Air side
         coil's ``UA``, Lewis number 1 and condensate leaving at the coil
         temperature (:ref:`ashp-wet-coil`). Not modelled: wet-surface
         enhancement, re-evaporation while the compressor cycles, frost on the
-        indoor coil, a request stated as room load, heating humidification.
+        indoor coil, heating humidification, and in GSHP a request stated as
+        the room's sensible load (ASHP takes one with
+        ``request_basis="sensible"``).
         The default indoor ``UA`` was not derived for a wet coil, and the
         model's sensible heat ratio lies above the catalogues'
         (:doc:`/validation/index`, *Cooling and latent load*). The GSHP
@@ -286,7 +298,11 @@ Ground and source water
     * - Source water as a temperature (WSHPB)
       - The source is a prescribed water temperature around a submerged
         coil; the water body itself is not modelled
-      - ``Ts [°C]`` repeats the input (:doc:`/concepts/models/wshpb`)
+      - In ``analyze_dynamic``, ``Ts [°C]`` repeats the step's
+        ``T_source_w_schedule`` value. In ``analyze_steady``, ``T_source``
+        is the loop fluid leaving the source-water coil and appears as
+        ``T_bhe_f_out [°C]``; ``Ts [°C]`` there is the constructor's ``Ts``
+        (default 16 °C), not the input (:doc:`/concepts/models/wshpb`)
 
 Demand side
 -----------

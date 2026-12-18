@@ -119,6 +119,8 @@ Common to all families
         ``cycle_invalid``) when a tenth of it is still above the limit.
       - Off row with zero heat and power, and NaN COP.
 
+.. _compressor-min-speed:
+
 A request without an operating point at the speed floor (all families)
 ----------------------------------------------------------------------
 
@@ -228,18 +230,51 @@ across all the loop flows tried.
       - The ground heat exchanger could not supply the required evaporator
         duty at any approach temperature in the search band.
 
-A request above a limit (boilers)
----------------------------------
+Curve-fit GSHP (``GroundSourceHeatPumpEmpirical``)
+--------------------------------------------------
+
+The curve-fit ground-source model has no ``analyze_steady``. Each
+``system_update()`` call sets ``failure_reason``, ``failure_detail``,
+``converged`` and ``capacity_clamped`` as attributes of the model, and
+uses two values of its own besides ``none``:
+
+.. list-table::
+    :class: reason-index
+    :header-rows: 1
+    :widths: 25 35 40
+
+    * - Value
+      - Means
+      - Result
+    * - ``outside_curve_domain``
+      - The entering air, or the entering water once it has converged,
+        is outside the fitted range of the EquationFit curves
+        (``tmhp.cop.GSHP_EQFIT_DOMAIN``). ``failure_detail`` names the
+        variable and its value.
+      - The unit is off for the step: no heat, compressor or pump power,
+        no load on the borehole, ``COP`` and ``COP_sys`` NaN and
+        ``converged == False``.
+    * - ``not_converged``
+      - The entering-water temperature did not settle against the borehole
+        response within 20 iterations (to 0.01 K).
+      - The same off step as ``outside_curve_domain``.
+
+A request above a limit
+-----------------------
 
 An inverter unit asked for more than an
 operating limit allows does not stop: its controller lowers the compressor
 frequency until the limit holds. This applies to the boilers (asked for a
-fixed duty) and to ``AirSourceHeatPump``, which reports the same
+fixed duty), to ``AirSourceHeatPump``, which reports the same
 ``capacity_binding`` names plus ``"cycle"`` for a coil at its largest airflow
-and the widest approach the search admits. So when the requested duty has no operating
+and the widest approach the search admits, and to ``GroundSourceHeatPump``,
+which reports ``"compressor"``, ``"discharge_temperature"``,
+``"condensing_temperature"``, ``"source_fluid_freezing"`` or, when none of
+these bounds the duty, ``"cycle"``. So when the requested duty has no operating
 point for one of the reasons below and a smaller duty has one,
 ``analyze_steady`` and each dynamic step return the **largest duty that runs**
-(found to 1 % of the request), not a failure:
+(found to 1 % of the request by a boiler, to 0.1 % by ``AirSourceHeatPump``
+and 0.5 % by ``GroundSourceHeatPump``), not a failure:
 
 .. list-table::
     :header-rows: 1
@@ -475,6 +510,8 @@ The totals of a dynamic result, also for rows collected from ``step()`` (which
 does not warn):
 
 .. code-block:: python
+
+   import tmhp
 
    limits = tmhp.summarize_operating_limits(df, dt_s)   # == df.attrs["operating_limits"]
    limits["off_steps [-]"], limits["off_reasons"]       # called but did not run

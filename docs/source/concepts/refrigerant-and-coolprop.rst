@@ -56,9 +56,35 @@ the supported set:
 
 - Refrigerants that become supercritical at DHW temperatures, notably R744
   (see below).
-- User-defined ``HEOS::`` mixtures: the constructor raises ``ValueError``
-  (the default ``T_cond_max`` is not defined for a mixture), and with
-  ``T_cond_max=None`` it does not return.
+- User-defined ``HEOS::`` mixtures. With the reference state left to be
+  solved (``rps_rated`` and ``m_dot_ref_rated`` omitted), construction fails
+  in one of two ways.
+
+  - With the default compressor displacement, every model raises CoolProp's
+    ``ValueError`` while it estimates the displacement at the rating point
+    (:func:`tmhp.default_inputs.estimate_displacement`), whatever
+    ``T_cond_max`` is: ``Unable to use input parameter [Tcrit]`` for
+    ``HEOS::R32[0.7]&R1234yf[0.3]``, whose critical point CoolProp does not
+    evaluate, and ``phase envelope must be built to carry out HSU_P_flash
+    for mixture`` for ``HEOS::R32[0.5]&R125[0.5]``.
+  - With ``V_cmp_ref`` given, ``HEOS::R32[0.7]&R1234yf[0.3]`` fails with
+    the same ``Tcrit`` error and ``HEOS::R32[0.5]&R125[0.5]`` raises TMHP's
+    own ``ValueError``, ``no default T_cond_max``. With ``T_cond_max=None``
+    as well, ``HEOS::R32[0.5]&R125[0.5]`` makes the space-conditioning
+    models (``AirSourceHeatPump``, ``GroundSourceHeatPump``) raise
+    :class:`~tmhp.reference_state.ReferenceStateError`
+    (``reference_capacity_inconsistent``), and the boiler
+    constructors (``AirSourceHeatPumpBoiler``,
+    ``GroundSourceHeatPumpBoiler``, ``WaterSourceHeatPumpBoiler``) run for
+    more than a minute without returning.
+
+  With both given, the constructor does not solve the reference state.
+  ``HEOS::R32[0.5]&R125[0.5]`` with ``V_cmp_ref=45e-6``, ``T_cond_max=None``,
+  ``rps_rated=60`` and ``m_dot_ref_rated=0.04`` then builds every model,
+  and ``analyze_steady`` of ``AirSourceHeatPump`` (cooling and heating) and
+  of ``AirSourceHeatPumpBoiler`` returns the off row, with
+  ``failure_reason == "cycle_invalid"``, at each of the three points tried
+  for each.
 
 CoolProp returns REFPROP-grade equation-of-state values, so the same
 first-principles cycle calculation can be rerun with a different

@@ -9,10 +9,9 @@ and the composed variants built on them -- derives rated speed and refrigerant
 mass flow from one physical *reference state*:
 
 * ``rps_rated`` identifies the nominal-capacity operating point and the reported
-  speed ratio, ``n* = rps / rps_rated``. The default efficiency models take
-  the shaft speed in rev/s; the rotary types read it relative to the machine's
-  ``rps_rated`` (so their level sits at the rated point whatever the rated
-  speed), the scroll type relative to a fixed 50 rev/s;
+  speed ratio, ``n* = rps / rps_rated``. The compressor maps are evaluated at
+  the shaft speed itself in rev/s, not at that ratio (see the compressor
+  below);
 * ``m_dot_ref_rated`` normalizes the refrigerant-side ground-HX resistance,
   ``m_dot_ref / m_dot_ref_rated`` (``variable_ground_hx_UA=True``).
 
@@ -74,12 +73,28 @@ What each symbol means
 
 Explicit values always win. ``V_cmp_ref``, ``rps_rated`` and
 ``m_dot_ref_rated`` given to the constructor are used as they are; only the
-ones left as ``None`` are solved. With an explicit ``rps_rated`` the model
-behaves exactly as before this feature (baseline correlations built at that
-speed), and ``m_dot_ref_rated`` is still derived from the rating condition.
-Scalar and callable efficiency inputs are unchanged; the reference solve
-evaluates a caller's callable as given and the baseline correlations at the
-actual candidate shaft speed.
+ones left as ``None`` are solved. With an explicit ``rps_rated`` and no
+``m_dot_ref_rated``, the reference state is solved as it is without one: the
+speed that delivers ``hp_capacity`` at the rating condition is searched for,
+and ``m_dot_ref_rated`` is the mass flow at that speed. ``rps_rated`` stays as
+given and does not enter that solve, so the derived mass flow does not depend
+on it: the default ``AirSourceHeatPumpBoiler`` solves 57.69 rev/s and
+0.04471 kg/s, and with ``rps_rated`` 40 or 80 rev/s its ``m_dot_ref_rated``
+is the same 0.04471 kg/s. Where that state cannot be solved,
+``m_dot_ref_rated`` stays ``None`` and a ``RuntimeWarning`` says why.
+
+The compressor of every model is described by three maps fitted to 134
+measured points of one 46 cm³ R290 scroll (:mod:`tmhp.compressor_efficiency`):
+the volumetric efficiency ``eta_v`` and the overall efficiency ``eta_ov``
+(electrical input at the inverter), each a function of the pressure ratio,
+the shaft speed in rev/s and the evaporating temperature, and the heat-loss
+share ``f_loss``, a function of the pressure ratio and the shaft speed
+only. No isentropic or electromechanical
+efficiency is defined. A model takes no efficiencies of its own: a target
+machine is matched by scaling the maps, with ``compressor_scale`` (a
+:class:`~tmhp.compressor_efficiency.CompressorMapScale`) or a scale fitted to
+a catalogue by :func:`tmhp.calibrate_compressor`. The reference solve
+evaluates the scaled maps at each candidate shaft speed.
 
 Rating conditions
 =================
@@ -187,30 +202,37 @@ is being solved for, so it is activated only afterwards. Each object solves
 once; identical machines share a cached result.
 
 The interval search refines a bounded set of actual, finite evaluations; invalid
-points split a bracket rather than supplying extrapolated duties. A custom fit
-with an arbitrarily narrow valid domain can still evade this finite search.
-An error saying that no finite balance could be bracketed reports that search
-limitation; it does not prove that every possible custom-fit state is physically
-infeasible. Declare the supported speed interval or supply an explicit rated
-speed and refrigerant mass flow when such a fit requires a narrower search.
-When every speed the heating search sampled gives a finite balance and all of
-them deliver more, or all less, than the rated capacity, the error says that
+points split a bracket rather than supplying extrapolated duties. A scaled map
+whose valid range (``eta_v > 0``, ``0 < eta_ov <= 1``, ``0 <= f_loss < 1``) is met only in a
+narrow band of speeds can still evade this finite search. An error saying
+that no finite balance could be bracketed reports that search limitation; it
+does not prove that every state of the scaled maps is physically infeasible.
+Declare the supported speed interval or supply an explicit rated speed and
+refrigerant mass flow when such a scale requires a narrower search. When every
+speed the heating search sampled gives a finite balance and all of them
+deliver more, or all less, than the rated capacity, the error says that
 instead (the rated capacity "was not reached at any of the N speeds sampled",
 with the smallest or largest duty sampled); the same caveat applies to a
-custom fit.
+scaled map.
 
 When it fails
 =============
 
 A rated capacity the machine cannot reach is an inconsistent machine
-definition, not a numerical event. The constructor raises
-:class:`tmhp.reference_state.ReferenceStateError` (a ``ValueError``) whose
-message starts with ``reference_capacity_inconsistent`` when
+definition, not a numerical event. With ``rps_rated`` omitted, the
+constructor raises :class:`tmhp.reference_state.ReferenceStateError` (a
+``ValueError``) whose message starts with ``reference_capacity_inconsistent``
+when
 
 * the speed needed is outside ``[rps_min, rps_max]`` (``[rps_min, 150]``
   when ``rps_max`` is omitted) -- typically a
   displacement that does not match the capacity, e.g. a low-pressure fluid
-  such as R600a with the R32-based default displacement;
+  such as R600a on the displacement of the R32 machine
+  (``AirSourceHeatPumpBoiler(ref="R600a", V_cmp_ref=45e-6)`` delivers at most
+  9,359 W of its 15 kW at the speeds the search samples from ``rps_min``,
+  15 rev/s, to 150 rev/s; with ``rps_max=250`` it reaches 15 kW at
+  205.4 rev/s and builds; the default displacement follows the refrigerant,
+  203 cm³/rev for R600a, and builds);
 * the rating point requires a supercritical condenser,
 * the rated heat exchangers cannot carry the rated duty.
 

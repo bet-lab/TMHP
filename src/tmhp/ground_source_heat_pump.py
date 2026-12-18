@@ -540,9 +540,11 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         rps_max [rev/s]
             Highest compressor speed. None: the rated speed is searched up to 150, after which ``rps_max`` becomes
             ``max(120, 1.5 * rps_rated)``. A request above the most heat the compressor gives up to this speed is
-            delivered short or leaves the unit off, as the introduction says. With the coupled ground-flow solver (see ``ground_flow_control``), or a ``ground_flow_lpm`` given to
-            ``analyze_steady``, it leaves the unit off instead, with ``failure_reason == "compressor_max_speed"`` or the
-            reason of a heat exchanger that fails first, such as ``"ground_hx_capacity_insufficient"``.
+            delivered short or leaves the unit off, as the introduction says. With the coupled ground-flow solver
+            (see ``ground_flow_control``), or a ``ground_flow_lpm`` given to ``analyze_steady``, it leaves the unit off
+            instead, with the ``failure_reason`` of the limit that refuses it: ``"compressor_max_speed"``, another
+            compressor limit such as ``"discharge_temp_above_max"``, or a heat exchanger's, such as
+            ``"ground_hx_capacity_insufficient"``.
         rps_rated [rev/s]
             Compressor speed at the rating condition. None: the speed at which the cycle delivers ``hp_capacity``
             at ``rated_condition``, searched within ``[rps_min, rps_max]`` (``[rps_min, 150]`` when ``rps_max`` is

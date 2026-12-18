@@ -924,8 +924,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             what the compressor does once a call brings the tank to the condensing cut-out, by the heat the tank loses
             there without the compressor (losses and draws, less any other heat it takes in). Where it loses as much as
             the compressor delivers at the cut-out, or more, the compressor runs on while the call lasts, and the tank
-            stays at the cut-out or, losing more, settles below it. Where it loses less, but some, a value of 0 holds
-            the tank at the cut-out while the call lasts, and a positive value stops the compressor there and starts it
+            stays at the cut-out or, losing more, settles below it. Where it loses less, but some, a value of 0, or one
+            too small to count as a switching time (the step solve treats times below a microsecond as instants), holds
+            the tank at the cut-out while the call lasts, and a larger value stops the compressor there and starts it
             again once this time has passed, the call still lasts and the tank has cooled below the cut-out. Where it
             loses none, the compressor stops.
 

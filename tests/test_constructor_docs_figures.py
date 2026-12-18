@@ -821,7 +821,7 @@ BOUND: list[Bound] = [
     *each(BOILERS, "min_on_time_s", "cut-out, {} °C at most", value=lambda s: boiling_cutout()),
     *each(BOILERS, "min_on_time_s", "{}: no minimum.", rule=no_minimum_run),
     *each(BOILERS, "min_off_time_s", "{}: no minimum.", rule=no_minimum_rest),
-    *each(BOILERS, "min_off_time_s", "a value of {} holds the tank at the cut-out", rule=holds_at_cutout),
+    *each(BOILERS, "min_off_time_s", "a value of {}, or one too small to count", rule=holds_at_cutout),
     Bound(
         "GSHPB",
         "tank_model",

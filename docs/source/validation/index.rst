@@ -1323,8 +1323,15 @@ Reproduce
 .. code-block:: bash
 
     uv sync --locked --all-groups
-    scripts/regen-validation.sh                         # every catalogue, the site data and these figures
-    uv run python -m validation.parity.run --unit <slug>   # one catalogue
+    scripts/regen-validation.sh --parity-only   # every catalogue: unit results, summary, manifest
+    scripts/regen-validation.sh                 # also the studies, the site data and these figures
+    # one catalogue on its own, into a directory outside the repository
+    uv run python -m validation.parity.run --unit <slug> --no-summary --results-dir <scratch directory>
+
+The full run needs the evidence archive: its EN 14825 study reads
+``validation/data/keymark_en14825_declared.csv``, which is built from hplib's
+certificate records under ``validation/evidence/data/hplib/csv/`` and is not
+committed. ``--parity-only`` needs nothing outside the repository.
 
 Each unit run records what produced it in
 ``validation/results/provenance/<slug>.json`` — the commit, any uncommitted
@@ -1334,7 +1341,8 @@ disagree, and ``validation/results/manifest.json`` carries what they share.
 ``tests/test_validation_results_current.py`` reruns every committed point and
 fails when the model no longer reproduces it.
 
-Adding a machine is a transcription and nothing else — see
+On the model side, adding a machine is a transcription and nothing else; the
+results are then regenerated and the figures quoted on this page updated — see
 :doc:`adding-a-catalogue`.
 
 

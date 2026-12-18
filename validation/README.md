@@ -61,12 +61,23 @@ uv run python -m validation.extraction.dt_convention      # L1  the method is an
 uv run python -m validation.extraction.en328_inversion    # L2/L3 evaporator practice
 uv run python -m validation.extraction.env327_inversion   # L2/L3 condenser practice
 uv run python -m validation.extraction.trane_geometry     # L5  independent geometric route
-uv run python -m validation.extraction.ua_transfer_law    # L6/L7 the default itself
+uv run python -m validation.extraction.ua_transfer_law    # L6/L7 the capacity rule of this route
 ```
 
 Each script prints its own result and writes a CSV under `data/`. They are
 ordered but independent: any one can be rerun alone, and the last one fails
 loudly if an earlier output is missing rather than silently using a stale file.
+
+This chain is the component-catalogue route to a coil conductance, and its
+result is `UA_ou = hp_capacity / 5` (`data/ua_default_derivation.json`,
+`recommended_divisor`). It is not the library's default. The default outdoor
+coil conductance comes from the approach-temperature rule of
+`default_inputs/hx_approach`: a leaving-end approach of 2.73 K as a condenser
+and 2.82 K as an evaporator, fitted to the saturation temperatures printed for
+the outdoor units of split and air-to-water heat pumps. For the default 4 kW
+`AirSourceHeatPump` that rule gives `UA_ou_rated` = 899.5 W/K, where
+`hp_capacity / 5` gives 800 W/K. `docs/source/validation/defaults.rst`
+describes both routes.
 
 ### Why it is built this way
 
@@ -88,8 +99,8 @@ adjust, so the result is either right or the table was misread —
 
 ## Adding a catalogue
 
-The process below is fixed: follow it and the documentation site picks the new
-unit up on the next push to `main`, parity plot, error table and all.
+The process is fixed; `docs/source/validation/adding-a-catalogue.rst` gives
+it in full, with the catalogue schema. In short:
 
 1. **Put the document in `evidence/`** under `catalogs/`, `pdfs/`, `data/` or
    `screens/`. Nothing here is committed.
@@ -98,20 +109,44 @@ unit up on the next push to `main`, parity plot, error table and all.
    condition it declares, and where a reader can obtain it — then run
    `uv run python -m validation.extraction.build_registry`. A document with no
    entry is listed under `unused_archive`, which is the audit trail for
-   "nobody has checked this file yet".
-3. **Transcribe the operating grid** into `catalogs/<slug>.yaml` (see
-   `catalogs/README.md` for the schema). One file per outdoor unit: nameplate,
-   refrigerant, the declared displacement if the manufacturer publishes one,
-   and the temperature grid with its target capacity and power.
-4. **Run the parity harness**: `uv run python -m validation.parity.run --unit
-   <slug>`. It applies TMHP's *default* rules unchanged — that is the point of
-   the exercise — and writes `results/<slug>.csv` plus a line in
-   `results/summary.csv`. To refresh every unit, the site data and the
-   figures at once, run `scripts/regen-validation.sh` instead.
-5. **Refresh the site data**: `uv run python -m scripts.data.gen_validation_data`.
-6. **Commit** `catalogs/<slug>.yaml`, `registry/sources.yaml`, `results/`, and
-   the regenerated `docs/source/_static/data/validation-*.json`. Pushing to
-   `main` rebuilds the documentation site.
+   "nobody has checked this file yet". The command rewrites
+   `registry/sources.yaml` from the whole evidence tree and stops, leaving the
+   registry untouched, if any described document is missing. Without the full
+   archive, add the `DESCRIBED` entry only and say in the pull request that the
+   registry has to be rebuilt.
+3. **Transcribe the operating grid** into `catalogs/<slug>.yaml` (schema:
+   `docs/source/validation/adding-a-catalogue.rst`). One file per outdoor unit:
+   nameplate, refrigerant, rating standard and status, the declared
+   displacement if the manufacturer publishes one, and the temperature grid
+   with its target capacity and power. To look at the new unit alone, run
+   `uv run python -m validation.parity.run --unit <slug> --no-summary
+   --results-dir <scratch directory>` with a directory outside the repository.
+4. **Commit the catalogue, then regenerate every unit**:
+   `scripts/regen-validation.sh --parity-only`. It applies TMHP's *default*
+   rules unchanged — that is the point of the exercise — and replaces
+   `results/<slug>.csv`, `results/provenance/`, `results/summary.csv` and
+   `results/manifest.json` as a set. Do not run `--unit <slug>` against
+   `results/`: the summary refuses units whose provenance records differ in
+   code or environment, and one new unit beside results made from other model
+   code or in another environment is refused. `scripts/regen-validation.sh`
+   without `--parity-only` also reruns the studies and figures, and needs the
+   gitignored `data/keymark_en14825_declared.csv`, built from the hplib records
+   under `evidence/data/hplib/csv/`.
+5. **Refresh what is read from the results**:
+   `uv run python -m scripts.data.gen_validation_data`,
+   `uv run python -m validation.parity.rated_point` (Gate A) and
+   `uv run python -m scripts.validation.parity_figure`.
+6. **Update the figures quoted in the text** of
+   `docs/source/validation/index.rst`, the repository `README.md` and the
+   discharge-control counts on
+   `docs/source/developer/reference-operating-limits.rst`, until
+   `tests/test_validation_docs_alignment.py`,
+   `tests/test_discharge_control_page.py`,
+   `tests/test_validation_results_current.py` and
+   `tests/test_study_results_current.py` pass.
+7. **Commit** `results/`, the regenerated
+   `docs/source/_static/data/validation-*.json` and parity figure,
+   `registry/sources.yaml` if you rebuilt it, and the page edits. Pushing to `main` rebuilds the documentation site.
 
 Step 4 is where the discipline lives. A catalogue is a *validation* set, never
 a calibration set: no parameter is tuned to the unit being tested. Values the
@@ -120,10 +155,13 @@ are inputs, not tuning. Everything else comes from the defaults derived here.
 
 ## What is deliberately not claimed
 
-The rules derived here are established for dry, round-tube-plate-fin outdoor
-coils of packaged equipment. Frosted operation, microchannel coils and the
-residential mini-split product class lie outside the evidence. `trane_geometry`
+The component-catalogue chain above is established for dry,
+round-tube-plate-fin outdoor coils of packaged equipment. The approach rule
+that sets the default rests on the outdoor coils (fin-and-tube, propeller fan)
+of wall-mounted, ducted and other split units and of air-to-water units, so
+residential mini-splits are inside its evidence. Frosted coils are outside
+both, and neither contains a coil identified as microchannel. `trane_geometry`
 prints the sensitivity of its result to every quantity it had to declare rather
 than to read, and the largest of those — the refrigerant-side film coefficient —
 moves the answer by −19 % to +59 %. That is the honest width of the geometric
-route, and it is why the default is set by the route that does not need it.
+route, and it is why neither rule rests on it.

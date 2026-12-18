@@ -16,7 +16,9 @@ matches the code is ``test_validation_results_current.py``'s job.
 
 from __future__ import annotations
 
+import io
 import re
+import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
@@ -1387,6 +1389,17 @@ def test_an_explicit_displacement_is_rated_as_given() -> None:
     assert (below, above, unbuildable) == ([(GroundSourceHeatPump.__name__, 4000.0, "R32")], [], [])
 
 
+def _git_show(spec: str) -> str | None:
+    """``git show <rev>:<path>`` in this checkout, or ``None`` where the history is not there (a shallow clone)."""
+    try:
+        done = subprocess.run(
+            ["git", "-C", str(REPO_ROOT), "show", spec], capture_output=True, text=True, check=False, timeout=60
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout if done.returncode == 0 else None
+
+
 def test_defaults_trend_verdict_prose_matches_the_study() -> None:
     """Counts, medians, percentiles and speeds of the EN 14825 paragraphs are the committed study's."""
     from tmhp.compressor_efficiency import DOMAIN
@@ -1425,8 +1438,19 @@ def test_defaults_trend_verdict_prose_matches_the_study() -> None:
         f"{int(reference.n[('medium', 'A')]):,} medium-temperature ones"
     ) in flat
     # The limit of the criterion stays stated: a description without speed dependence met it in every run.
-    assert "The gradient criterion is not a sharp one: a compressor description with no speed dependence" in flat
-    assert "so a pass does not show that the compressor's dependence on speed is right" in flat
+    assert (
+        "The gradient criterion is not a sharp one: a compressor description with no speed dependence at all, its "
+        "efficiencies frozen at their rated point, met it in every run, so a pass does not show that the "
+        "compressor's dependence on speed is right."
+    ) in flat
+    # Those runs are the variant "constant" of the committed verdict before #274 (7e572de3), which took the
+    # descriptions out: the same thirty runs, every one inside the certified gradient band.
+    before = _git_show(f"7e572de3^1:{TREND_VERDICT.relative_to(REPO_ROOT).as_posix()}")
+    if before is not None:  # a shallow checkout has no history; the page sentence is checked above either way
+        earlier = pd.read_csv(io.StringIO(before))
+        frozen = earlier[earlier.variant == "constant"].set_index(key).sort_index()
+        assert len(frozen) == 30 and bool(frozen.C3_gradient.all())
+        assert frozen.index.equals(shipped.set_index(key).sort_index().index)
 
     # Level: since the frost correction at the evaporating temperature (#280) nineteen runs pass, and every miss
     # is point B below the certified p10.

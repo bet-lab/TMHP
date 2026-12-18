@@ -19,6 +19,11 @@ behind a change are in its issue or pull request, not here.
   ([#204](https://github.com/bet-lab/TMHP/issues/204), merged 2026-11-22).
   A stretch whose compressor falls short of the nameplate duty at its speed
   ceiling at the knee by more than 0.1 % is withheld (`"compressor"`).
+  A tank that cools to its stop is held there, and the step in which it
+  gets there ends at the stop. A step whose reduced-duty charging is
+  withheld holds the tank at the nameplate cut-out as `"stop"` does; such a
+  step can end just above the cut-out, and the next step then counts a stop
+  and a second start.
 
 ### Changed
 
@@ -28,9 +33,12 @@ behind a change are in its issue or pull request, not here.
   The least duty at the floor is the least the search finds the floor to
   deliver, not the duty of the most efficient floor machine, and the tank
   control of the boilers reads the same floor. A request the
-  discharge-temperature limit refuses while a larger duty runs is off as well,
-  with `failure_reason == "discharge_temp_above_max"`; it was met by on/off
-  cycling of that larger duty. The removed result keys are listed under
+  discharge-temperature limit refuses and that is not delivered short at a
+  smaller duty is off with `failure_reason == "discharge_temp_above_max"`.
+  An ASHP cooling request with a room humidity that the fans' smallest
+  airflows refuse, a coil that cannot carry so little, is off with
+  `"hx_not_converged"`. Where a larger duty ran, both were met by on/off
+  cycling of it. The removed result keys and arguments are listed under
   *Removed*.
 - The frost correction of the outdoor coil is evaluated at the evaporating
   temperature of each candidate operating point, and the load weighting is
@@ -150,10 +158,13 @@ behind a change are in its issue or pull request, not here.
   keeps the values asked for. The warning was a `UserWarning` in #136 and is
   an `OperatingLimitWarning` since
   [#159](https://github.com/bet-lab/TMHP/issues/159) (merged 2026-11-14).
-- A boiler request whose condensing temperature would be above the critical
-  point reports `condensing_temp_above_max` when a tenth of it is still above
-  the limit; it reported `cycle_invalid`
-  ([#136](https://github.com/bet-lab/TMHP/issues/136), merged 2026-11-14).
+- A boiler request with no cycle, its condensing temperature at or above the
+  critical point, reports `condensing_temp_above_max` when a tenth of the
+  request is refused by the condensing limit, and runs short of the request on
+  that limit when a tenth of it runs and the duty it is reduced to is held by
+  the limit ([#136](https://github.com/bet-lab/TMHP/issues/136), merged
+  2026-11-14). It reported `cycle_invalid`, as it still does in every other
+  case, a tenth of the request also at or above the critical point included.
 - GSHP `indoor_approach_min_K` / `indoor_approach_max_K` default to 1 to 25 K
   instead of 1 to 20 K ([#128](https://github.com/bet-lab/TMHP/issues/128),
   merged 2026-11-13).
@@ -173,7 +184,9 @@ behind a change are in its issue or pull request, not here.
   `X_cycling_loss [W]` (ASHP, GSHP dynamic) and `runtime_fraction [-]` (ASHP,
   GSHP and the steady rows of the boilers)
   ([#278](https://github.com/bet-lab/TMHP/issues/278), merged 2026-12-16).
-  A boiler's dynamic step keeps `runtime_fraction [-]`.
+  A boiler's dynamic step keeps `runtime_fraction [-]`. With them went
+  `tmhp.CyclingDegradation` and its module `tmhp.cycling`, and the
+  `Cd_cycling` argument of the five models; passing it raises `TypeError`.
 - The isentropic and electromechanical efficiencies of the compressor and
   their result keys `eta_cmp_isen [-]` and `eta_cmp [-]`
   ([#274](https://github.com/bet-lab/TMHP/issues/274), merged 2026-12-01).
@@ -207,13 +220,6 @@ behind a change are in its issue or pull request, not here.
 - Documentation: the part-load figure stopped at the nameplate and showed only
   the part of each curve at or below the 9 kW duty
   ([#238](https://github.com/bet-lab/TMHP/issues/238), merged 2026-11-30).
-- With `condensing_limit_control="reduce_duty"`, the heat of the hold of a
-  tank that cools to its stop is the one the step's closing balance needs, so
-  the step ends at the stop
-  ([#226](https://github.com/bet-lab/TMHP/issues/226), merged 2026-11-22).
-  Before, such a step could end just above the stop, and the next step counted
-  a stop and a second start. The default `"stop"`, and a `"reduce_duty"` step
-  whose charging is withheld, still count that second start.
 - A multi-node GSHPB tank condenses at a level read over the step's run, not
   at the level the step ends on
   ([#156](https://github.com/bet-lab/TMHP/issues/156), merged 2026-11-14). A
@@ -224,10 +230,13 @@ behind a change are in its issue or pull request, not here.
   [#150](https://github.com/bet-lab/TMHP/issues/150), merged 2026-11-14).
   Each such step was an off row with `condensing_temp_above_max`.
 - A boiler step without a draw reports 0 for the mixed-water flow, enthalpy
-  flow and exergy flow and NaN for its temperature in all three boilers
-  ([#155](https://github.com/bet-lab/TMHP/issues/155), merged 2026-11-14).
-  ASHPB reported that heat and exergy as NaN, and GSHPB and WSHPB the valve's
-  set point as the temperature.
+  flow and exergy flow and NaN for its temperature in all three boilers. ASHPB
+  reported the flows of its water streams that do not run as NaN until
+  [#147](https://github.com/bet-lab/TMHP/issues/147) (merged 2026-11-14), and
+  that heat and exergy as NaN until
+  [#155](https://github.com/bet-lab/TMHP/issues/155) (merged 2026-11-14),
+  which also gave GSHPB and WSHPB NaN for the temperature instead of the
+  valve's set point.
 - `hp_on_schedule=[]` has no window, so the heat pump never runs
   ([#150](https://github.com/bet-lab/TMHP/issues/150), merged 2026-11-14).
   GSHPB and WSHPB read `[]` as always.

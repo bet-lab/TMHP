@@ -114,9 +114,11 @@ Common to all families
         condenses on the limit with ``capacity_clamped == "max"`` and
         ``capacity_binding == "condensing_temperature"`` (steady and
         dynamic). The reason is reported when no duty fits — the tank, room
-        or ground is itself at the limit — and for a boiler request whose
-        condensing temperature would be above the critical point when a
-        tenth of it is still above the limit.
+        or ground is itself at the limit — and for a boiler request with no
+        cycle, its condensing temperature at or above the critical point,
+        when a tenth of the request is refused by the condensing limit.
+        Where a tenth of it is also at or above the critical point, the
+        request is ``cycle_invalid``.
       - Off row with zero heat and power, and NaN COP.
 
 .. _compressor-min-speed:

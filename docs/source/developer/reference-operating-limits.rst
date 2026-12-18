@@ -134,8 +134,9 @@ attribute for compatibility, never the final candidate's mutable state.
 ``analyze_steady(..., ground_flow_lpm=24)`` forces an actual candidate; the
 ``ground_flow_ratio`` argument is a deprecated ratio-to-reference
 adapter. Results expose ``ground_flow [m3/s]``, ``ground_flow_ratio``,
-``ground_flow_at_min`` and ``ground_flow_at_max``. The result keys
-``dV_bhe_f [m3/s]`` and ``ground_flow_ratio`` are aliases. A failed candidate
+``ground_flow_at_min`` and ``ground_flow_at_max``. The result key
+``dV_bhe_f [m3/s]`` is the same flow as ``ground_flow [m3/s]``;
+``ground_flow_ratio`` is that flow over the reference flow. A failed candidate
 reports zero delivered flow and NaN ratio/COP, while retaining candidate diagnostics.
 
 Internally, the optimizer varies actual volume flow [m3/s]. Pump pressure drop

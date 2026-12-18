@@ -390,6 +390,31 @@ def test_default_ground_reference_flows(page: str) -> None:
         _quotes(high, model.ground_flow_max_lpm / model.ground_flow_ref_lpm, "highest ratio")
 
 
+def test_the_ground_flow_keys_name_one_flow_and_its_ratio_to_the_reference(page: str) -> None:
+    """``dV_bhe_f [m3/s]`` is ``ground_flow [m3/s]``; ``ground_flow_ratio`` is that flow over the reference flow.
+
+    Checked on a running row of each default ground family, at the reference flow and at a prescribed one.
+    """
+    assert (
+        "The result key ``dV_bhe_f [m3/s]`` is the same flow as ``ground_flow [m3/s]``; ``ground_flow_ratio`` is "
+        "that flow over the reference flow."
+    ) in _flat(page)
+    gshp, gshpb = _build(tmhp.GroundSourceHeatPump), _build(tmhp.GroundSourceHeatPumpBoiler)
+    rows = [
+        _steady(gshp, Q_r_iu=-3000.0, T0=0.0, T_a_room=20.0),
+        _steady(gshp, Q_r_iu=-3000.0, T0=0.0, T_a_room=20.0, ground_flow_lpm=12.0),
+        _steady(gshpb, T_tank_w=45.0, T_source=10.0, Q_ref_tank=4000.0),
+        _steady(gshpb, T_tank_w=45.0, T_source=10.0, Q_ref_tank=4000.0, ground_flow_lpm=24.0),
+    ]
+    for model, row in zip((gshp, gshp, gshpb, gshpb), rows, strict=True):
+        assert row["hp_is_on"] and row["failure_reason"] == "none"
+        assert row["dV_bhe_f [m3/s]"] == row["ground_flow [m3/s]"] > 0.0
+        assert row["ground_flow_ratio"] == pytest.approx(row["ground_flow [m3/s]"] / model.dV_b_f_m3s, rel=1e-12)
+    # Not one value: the ratio is 1 at the reference flow, where the flow is not.
+    assert rows[0]["ground_flow_ratio"] == pytest.approx(1.0) != rows[0]["dV_bhe_f [m3/s]"]
+    assert rows[1]["ground_flow [m3/s]"] == pytest.approx(12.0 / 60000.0) and rows[1]["ground_flow_ratio"] < 1.0
+
+
 # ---------------------------------------------------------------------------
 # Speed ceiling
 # ---------------------------------------------------------------------------

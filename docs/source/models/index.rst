@@ -103,7 +103,7 @@ For constructor options and method signatures, see the :doc:`/api/index`.
    :doc:`GroundSourceHeatPump <gshp>` (GSHP)
 
    Heat a room at 20 °C. For space heating, ``Q_r_iu`` is negative.
-   ``T0`` is the outdoor air temperature. The undisturbed ground defaults to 16 °C.
+   ``T0`` is only the exergy reference. The undisturbed ground defaults to 16 °C.
 
    .. code-block:: python
 
@@ -120,7 +120,7 @@ For constructor options and method signatures, see the :doc:`/api/index`.
    :doc:`GroundSourceHeatPump <gshp>` (GSHP)
 
    Cool a room at 27 °C. For space cooling, ``Q_r_iu`` is positive.
-   ``T0`` is the outdoor air temperature. The undisturbed ground defaults to 16 °C.
+   ``T0`` is only the exergy reference. The undisturbed ground defaults to 16 °C.
 
    .. code-block:: python
 

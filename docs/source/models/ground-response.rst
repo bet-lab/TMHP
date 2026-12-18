@@ -84,12 +84,20 @@ contains the three effects. It needs no new inputs:
 
 .. code-block:: python
 
+   import numpy as np
+
    from tmhp import GroundSourceHeatPumpBoiler
    from tmhp.borehole_capacity import enable_borehole_dynamics
 
    model = GroundSourceHeatPumpBoiler(H_b=150.0, dt_s=600.0)
    model.borehole_dynamics                  # 'transit': dynamic borehole, transit resolved
-   df = model.analyze_dynamic(...)
+   df = model.analyze_dynamic(              # one hour in 10-minute steps, no draw
+       simulation_period_sec=3600,
+       dt_s=600,
+       T_tank_w_init_C=50.0,
+       dhw_usage_schedule=np.zeros(6),      # m³/s per step
+       T0_schedule=np.full(6, 5.0),         # outdoor 5 °C
+   )
 
    steady = GroundSourceHeatPumpBoiler(H_b=150.0, dt_s=600.0, borehole_dynamics=False)
    enable_borehole_dynamics(model, rhoc_g=3.0e6)   # the same model with a known grout

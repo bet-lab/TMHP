@@ -44,24 +44,26 @@ exchangers of water-to-air units at the rated loop flow
 (:doc:`/validation/defaults`, *Heat-exchanger conductance*): one value as a
 condenser (``UA_ground_rated``, cooling, 4.06 K) and one as an evaporator
 (``UA_ground_evap_rated``, heating, 3.47 K) — 1559 and 1314 W/K for an 8 kW
-unit. ``ground_hx_ua_per_capacity`` selects the proportional rule
-``UA_ground_rated = ground_hx_ua_per_capacity * hp_capacity`` for both roles
-instead (the rule before November 2026 was 0.18 K^-1), and an explicit
-``UA_ground_rated`` overrides either; given without ``UA_ground_evap_rated``
-it serves both roles. The independent air-side ``UA_iu_rated`` reproduces the
+unit. ``ground_hx_ua_per_capacity`` is ``None`` by default, which keeps this
+approach-temperature sizing. Giving a value selects a proportional rule
+instead, ``UA_ground_rated = ground_hx_ua_per_capacity * hp_capacity`` for
+both roles (0.18 K^-1 gives 1440 W/K at 8 kW). An explicit ``UA_ground_rated``
+overrides either; given without ``UA_ground_evap_rated`` it serves both roles.
+The independent air-side ``UA_iu_rated`` reproduces the
 2.79 K leaving-end approach of water-to-air indoor coils at the rated indoor
 airflow, 1082 W/K at 8 kW. The physical UAs remain attached to the same
 hardware in cooling and heating.
 The deprecated ``UA_cond``/``UA_evap`` inputs retain their historical cycle-role
 mapping only when explicitly supplied; physical inputs take precedence.
 
-The 0.18 coefficient is a reduced-order engineering sizing assumption, not
-an empirical correlation from Longo (2009). Approximately 3 L/min/kW water
+A proportional coefficient is a reduced-order engineering sizing assumption,
+not an empirical correlation from Longo (2009). Approximately 3 L/min/kW water
 flow, 1.2 times rated capacity as HX duty and a 4 K leaving approach give
 ``UA = Cw * ln(1 + Qhx / (Cw * approach))``, approximately 0.186 times
-rated capacity. The rounded default requires equipment-specific calibration.
-Longo's DOI 10.1016/j.expthermflusci.2008.09.004 supports only qualitative
-mass-flux dependence of plate-HX condensation, not the capacity coefficient.
+rated capacity; a coefficient near 0.18 therefore needs equipment-specific
+calibration. Longo's DOI 10.1016/j.expthermflusci.2008.09.004 supports only
+qualitative mass-flux dependence of plate-HX condensation, not the capacity
+coefficient.
 
 GSHP takes its compressor from the default maps, like every family
 (:mod:`tmhp.compressor_efficiency`). The volumetric efficiency sets speed

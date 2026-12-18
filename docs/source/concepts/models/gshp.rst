@@ -15,8 +15,8 @@ Overview
 
 ``GroundSourceHeatPump`` solves the refrigerant cycle and the response
 of the ground loop. Use ``Q_r_iu`` for the requested heat rate in watts.
-``T0`` is the outdoor air temperature in °C. The ground temperature
-defaults to 16 °C.
+``T0`` is the exergy reference temperature in °C; it does not change
+``cop_sys`` or ``E_tot``. The ground temperature defaults to 16 °C.
 
 For quick parametric studies that do not need the full refrigerant
 cycle, :class:`tmhp.GroundSourceHeatPumpEmpirical` provides a simpler
@@ -101,12 +101,8 @@ The indoor coil takes the density of the room air it draws in, as the coils of
 references and limits are volumes at the coil inlet, and the coil NTU, the fan
 heat, the reported air energy flows and the air exergy all use the mass flow
 ``air_density(T_a_room) * dV_iu_a``. Room air at 20 to 27 °C is 1.7 to 4.0 %
-lighter than the 15 °C standard air (1.225 kg/m³) earlier releases used. For
-the default 4 kW unit as it was then (400 cfm per ton indoors): at a 0 °C
-borehole wall and a 20 °C room the system COP
-is 0.4 % lower at nameplate (3.508 → 3.495) and 0.2 % lower at half load;
-at the ISO 13256-1 cooling point (liquid 25 °C, room 27 °C) the compressor
-runs 1.4 % faster at nameplate.
+lighter than the 15 °C standard air (1.225 kg/m³). The default 4 kW unit at
+a 0 °C borehole wall and a 20 °C room has a system COP of 3.633 at nameplate.
 
 .. note::
 
@@ -157,7 +153,7 @@ the default runs:
    from tmhp import GroundSourceHeatPump
 
    gshp = GroundSourceHeatPump()                                        # 4 kW, 25 % ethylene glycol
-   gshp.analyze_steady(Q_r_iu=-4000, T0=0, T_a_room=20, T_bhe_wall=0)   # leaves at -6.8 °C, system COP 3.70
+   gshp.analyze_steady(Q_r_iu=-4000, T0=0, T_a_room=20, T_bhe_wall=0)   # leaves at -6.6 °C, system COP 3.63
    GroundSourceHeatPump(source_fluid="water").analyze_steady(
        Q_r_iu=-4000, T0=0, T_a_room=20, T_bhe_wall=0
    )                                                                    # off: source_fluid_freezing
@@ -234,9 +230,9 @@ diagnostic (NaN on every other row).
      - 1 000 W
    * - 1 065 W (just above ``Q_min``)
      - 1 065 W
-     - 361 W
-     - 2.96
-     - 751 W
+     - 362 W
+     - 2.95
+     - 750 W
      - 0 W
    * - 2 000 W
      - 2 000 W

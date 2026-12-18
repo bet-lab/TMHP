@@ -62,9 +62,10 @@ named in ``capacity_binding``.
         ``ValueError`` (no default ``T_cond_max`` for a mixture); with
         ``T_cond_max=None`` as well, ``AirSourceHeatPump`` raises
         ``ReferenceStateError`` and ``AirSourceHeatPumpBoiler`` runs for
-        more than a minute without returning. With both given, the models
-        build, and the points tried are off with ``failure_reason ==
-        "cycle_invalid"``
+        more than a minute without returning. With ``V_cmp_ref``,
+        ``T_cond_max=None``, ``rps_rated`` and ``m_dot_ref_rated`` all
+        given, the second mixture builds, and the points tried are off with
+        ``failure_reason == "cycle_invalid"``
       - :doc:`refrigerant-and-coolprop`
     * - Two-stage compression, vapour or liquid injection, economisers
       - The cycle is single-stage. Where a real unit would need them the

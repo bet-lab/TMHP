@@ -232,8 +232,8 @@ def test_a_refrigerant_must_condense_below_its_critical_temperature_at_the_ratin
     r41, set_point, r744 = _sentence(
         why,
         "R41 (critical temperature {} °C) is therefore refused by the water heaters although their delivery "
-        "set point is {} °C; R744 ({} °C) is refused by every family, and no family runs a user-defined "
-        "``HEOS::`` mixture (:ref:`refused-outside-models`).",
+        "set point is {} °C; with these settings R744 ({} °C) is refused by every family. User-defined "
+        "``HEOS::`` mixtures are not supported (:ref:`refused-outside-models`).",
     )
     _quotes(r41, _critical_C("R41"), "R41 critical temperature")
     _quotes(r744, _critical_C("R744"), "R744 critical temperature")
@@ -305,7 +305,8 @@ def test_a_mixture_with_a_displacement_still_fails() -> None:
         "omitted), construction fails."
     ) in page
     assert (
-        'With both given, the models build, and the points tried are off with ``failure_reason == "cycle_invalid"``'
+        "With ``V_cmp_ref``, ``T_cond_max=None``, ``rps_rated`` and ``m_dot_ref_rated`` all given, the second "
+        'mixture builds, and the points tried are off with ``failure_reason == "cycle_invalid"``'
     ) in page
     given = dict(V_cmp_ref=45e-6, T_cond_max=None, rps_rated=60.0, m_dot_ref_rated=0.04)
     model = AirSourceHeatPumpBoiler(ref=second, **given)

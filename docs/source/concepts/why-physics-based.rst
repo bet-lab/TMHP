@@ -52,8 +52,8 @@ The three structural limits of curve fits
         heaters, 44 °C in ``AirSourceHeatPump`` and 33 °C in
         ``GroundSourceHeatPump``. R41 (critical temperature 44.1 °C) is
         therefore refused by the water heaters although their delivery
-        set point is 40 °C; R744 (31.0 °C) is refused by every family,
-        and no family runs a user-defined ``HEOS::`` mixture
+        set point is 40 °C; with these settings R744 (31.0 °C) is refused
+        by every family. User-defined ``HEOS::`` mixtures are not supported
         (:ref:`refused-outside-models`).
     * - **State visibility**
       - Cycle state is hidden behind the fit. You see |cop|; you

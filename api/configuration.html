@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="iris" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Configuration and results - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Support modules" href="support/index.html" /><link rel="prev" title="Ground-source space conditioning API (GSHP)" href="models/gshp.html" />
+      <link rel="canonical" href="https://bet-lab.github.io/TMHP/api/configuration.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=e1f52cfa" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=8df3c1c4" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Configuration and results" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://bet-lab.github.io/TMHP/api/configuration.html" />
+<meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
+<meta property="og:description" content="Use tmhp.configuration to group model inputs and read steady or dynamic results. See Set up a model and read its results for a worked example and Result keys for the underlying fields. build_model(..." />
+<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
+<meta property="og:image:alt" content="TMHP source and sink family matrix" />
+<meta name="description" content="Use tmhp.configuration to group model inputs and read steady or dynamic results. See Set up a model and read its results for a worked example and Result keys for the underlying fields. build_model(..." />
+
+    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>TMHP</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Getting started</a></li><li class="link"><a href="../models/index.html">Choose a model</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
+            <span>Guides</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-3" aria-labelledby="nav-trigger-3"><li><a href="../tutorials/index.html">How-to guides</a></li><li><a href="../results/index.html">Results & troubleshooting</a></li><li><a href="../integrations/index.html">Integrations</a></li></ul>
+      </li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-4" aria-controls="nav-children-4">
+            <span>Reference</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-4" aria-labelledby="nav-trigger-4"><li><a href="../concepts/index.html">Model theory</a></li><li><a href="index.html">API reference</a></li><li><a href="../validation/index.html">Validation</a></li></ul>
+      </li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../getting-started/index.html">Getting started</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/installation.html">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/quickstart.html">Quick start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/first-dynamic-simulation.html">Your first dynamic simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/minimal-input.html">Minimal input</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../models/index.html">Choose a model</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read its results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html">Space conditioning and water heating</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#heating-and-cooling-over-a-day">Heating and cooling over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#annual-heating-and-cooling-electricity">Annual heating and cooling electricity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#ground-source-space-conditioning">Ground-source space conditioning</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#hot-water-from-the-ground-or-a-water-loop">Hot water from the ground or a water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Realistic dynamic simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Visualize thermodynamic cycle</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../results/index.html">Results &amp; troubleshooting</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/failure-reason-semantics.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../integrations/index.html">Integrations</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/energyplus-python.html">EnergyPlus Python Plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/fmu.html">FMI FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/compatibility.html">Compatibility testing</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../concepts/index.html">Model theory</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/scope-and-limits.html">Scope and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashpb.html">ASHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshpb.html">GSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/wshpb.html">WSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashp.html">ASHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/reference-state.html">Compressor reference state</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ground-response.html">Ground response</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ground-flow.html">Coupled ground-loop flow</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">API reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="models/ashpb.html">Air-source boiler API (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="models/gshpb.html">Ground-source boiler API (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="models/wshpb.html">Water-source boiler API (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="models/ashp.html">Air-source space conditioning API (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="models/gshp.html">Ground-source space conditioning API (GSHP)</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Configuration and results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="support/index.html">Support modules</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="support/heat-transfer.html">Heat transfer &amp; exchangers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="support/demand-weather.html">Demand &amp; weather</a></li>
+<li class="toctree-l3"><a class="reference internal" href="support/subsystems.html">Subsystems</a></li>
+<li class="toctree-l3"><a class="reference internal" href="support/simulation.html">Simulation helpers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="support/integrations.html">Integrations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="support/visualization.html">Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="support/utilities.html">Utilities &amp; constants</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/adding-a-catalogue.html">Adding a catalogue</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project Links</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#reading-the-type-signatures">Reading the type signatures</a><ul>
+<li><a class="reference internal" href="#tmhp.configuration._Model"><code class="docutils literal notranslate">configuration._Model</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration._Value"><code class="docutils literal notranslate">configuration._Value</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-tmhp.configuration">Classes and functions</a><ul>
+<li><a class="reference internal" href="#tmhp.configuration.Equipment"><code class="docutils literal notranslate"><span class="pre">Equipment</span></code></a><ul>
+<li><a class="reference internal" href="#tmhp.configuration.Equipment.hp_capacity"><code class="docutils literal notranslate">hp_capacity</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Equipment.ref"><code class="docutils literal notranslate">ref</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Equipment.dT_superheat"><code class="docutils literal notranslate">dT_superheat</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Equipment.dT_subcool"><code class="docutils literal notranslate">dT_subcool</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Equipment.T_a_room"><code class="docutils literal notranslate">T_a_room</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#tmhp.configuration.Compressor"><code class="docutils literal notranslate"><span class="pre">Compressor</span></code></a><ul>
+<li><a class="reference internal" href="#tmhp.configuration.Compressor.V_cmp_ref"><code class="docutils literal notranslate">V_cmp_ref</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Compressor.rps_rated"><code class="docutils literal notranslate">rps_rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Compressor.rps_min"><code class="docutils literal notranslate">rps_min</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Compressor.rps_max"><code class="docutils literal notranslate">rps_max</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Compressor.compressor_scale"><code class="docutils literal notranslate">compressor_scale</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Compressor.PR_cycle_min"><code class="docutils literal notranslate">PR_cycle_min</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Compressor.PR_cycle_max"><code class="docutils literal notranslate">PR_cycle_max</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Compressor.T_dis_max"><code class="docutils literal notranslate">T_dis_max</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Compressor.T_cond_max"><code class="docutils literal notranslate">T_cond_max</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Compressor.x_suction_min"><code class="docutils literal notranslate">x_suction_min</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#tmhp.configuration.Source"><code class="docutils literal notranslate"><span class="pre">Source</span></code></a><ul>
+<li><a class="reference internal" href="#tmhp.configuration.Source.defrost"><code class="docutils literal notranslate">defrost</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Source.outdoor_wet_coil"><code class="docutils literal notranslate">outdoor_wet_coil</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Source.Ts"><code class="docutils literal notranslate">Ts</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Source.source_fluid"><code class="docutils literal notranslate">source_fluid</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Source.N_1"><code class="docutils literal notranslate">N_1</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Source.N_2"><code class="docutils literal notranslate">N_2</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Source.H_b"><code class="docutils literal notranslate">H_b</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Source.dV_b_f_lpm"><code class="docutils literal notranslate">dV_b_f_lpm</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Source.E_pmp"><code class="docutils literal notranslate">E_pmp</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Source.v_river"><code class="docutils literal notranslate">v_river</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Source.ground_flow_ref_lpm"><code class="docutils literal notranslate">ground_flow_ref_lpm</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Source.borehole_dynamics"><code class="docutils literal notranslate">borehole_dynamics</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger"><code class="docutils literal notranslate"><span class="pre">HeatExchanger</span></code></a><ul>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.dT_hx_min"><code class="docutils literal notranslate">dT_hx_min</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.UA_ou_rated"><code class="docutils literal notranslate">UA_ou_rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.UA_ou_evap_rated"><code class="docutils literal notranslate">UA_ou_evap_rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.UA_iu_rated"><code class="docutils literal notranslate">UA_iu_rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.UA_tank_hx"><code class="docutils literal notranslate">UA_tank_hx</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.UA_ground_rated"><code class="docutils literal notranslate">UA_ground_rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.UA_ground"><code class="docutils literal notranslate">UA_ground</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.UA_water"><code class="docutils literal notranslate">UA_water</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.dT_w_rated"><code class="docutils literal notranslate">dT_w_rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.m_dot_w_rated"><code class="docutils literal notranslate">m_dot_w_rated</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#tmhp.configuration.Controls"><code class="docutils literal notranslate"><span class="pre">Controls</span></code></a><ul>
+<li><a class="reference internal" href="#tmhp.configuration.Controls.T_tank_w_lower_bound"><code class="docutils literal notranslate">T_tank_w_lower_bound</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Controls.T_tank_w_upper_bound"><code class="docutils literal notranslate">T_tank_w_upper_bound</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Controls.T_mix_w_out"><code class="docutils literal notranslate">T_mix_w_out</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Controls.min_on_time_s"><code class="docutils literal notranslate">min_on_time_s</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Controls.min_off_time_s"><code class="docutils literal notranslate">min_off_time_s</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Controls.hp_on_schedule"><code class="docutils literal notranslate">hp_on_schedule</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Controls.prevent_simultaneous_flow"><code class="docutils literal notranslate">prevent_simultaneous_flow</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Controls.condensing_limit_control"><code class="docutils literal notranslate">condensing_limit_control</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#tmhp.configuration.Tank"><code class="docutils literal notranslate"><span class="pre">Tank</span></code></a><ul>
+<li><a class="reference internal" href="#tmhp.configuration.Tank.r0"><code class="docutils literal notranslate">r0</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Tank.H"><code class="docutils literal notranslate">H</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Tank.x_shell"><code class="docutils literal notranslate">x_shell</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Tank.x_ins"><code class="docutils literal notranslate">x_ins</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Tank.T_sur"><code class="docutils literal notranslate">T_sur</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Tank.tank_always_full"><code class="docutils literal notranslate">tank_always_full</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Tank.tank_model"><code class="docutils literal notranslate">tank_model</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Tank.n_tank_nodes"><code class="docutils literal notranslate">n_tank_nodes</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Tank.condenser_node"><code class="docutils literal notranslate">condenser_node</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#tmhp.configuration.build_model"><code class="docutils literal notranslate"><span class="pre">build_model()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Results"><code class="docutils literal notranslate"><span class="pre">Results</span></code></a><ul>
+<li><a class="reference internal" href="#tmhp.configuration.Results.performance"><code class="docutils literal notranslate">performance</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Results.cycle"><code class="docutils literal notranslate">cycle</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Results.tank"><code class="docutils literal notranslate">tank</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Results.keys"><code class="docutils literal notranslate">keys()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Results.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#tmhp.configuration.Performance"><code class="docutils literal notranslate"><span class="pre">Performance</span></code></a><ul>
+<li><a class="reference internal" href="#tmhp.configuration.Performance.system_cop"><code class="docutils literal notranslate">system_cop</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Performance.refrigerant_cop"><code class="docutils literal notranslate">refrigerant_cop</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Performance.power_W"><code class="docutils literal notranslate">power_W</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Performance.compressor_W"><code class="docutils literal notranslate">compressor_W</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Performance.request_W"><code class="docutils literal notranslate">request_W</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Performance.indoor_heat_W"><code class="docutils literal notranslate">indoor_heat_W</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Performance.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#tmhp.configuration.Cycle"><code class="docutils literal notranslate"><span class="pre">Cycle</span></code></a><ul>
+<li><a class="reference internal" href="#tmhp.configuration.Cycle.evaporation_C"><code class="docutils literal notranslate">evaporation_C</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Cycle.condensation_C"><code class="docutils literal notranslate">condensation_C</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Cycle.evaporation_Pa"><code class="docutils literal notranslate">evaporation_Pa</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Cycle.condensation_Pa"><code class="docutils literal notranslate">condensation_Pa</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Cycle.discharge_C"><code class="docutils literal notranslate">discharge_C</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Cycle.mass_flow_kg_s"><code class="docutils literal notranslate">mass_flow_kg_s</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Cycle.speed_rpm"><code class="docutils literal notranslate">speed_rpm</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.Cycle.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#tmhp.configuration.TankResults"><code class="docutils literal notranslate"><span class="pre">TankResults</span></code></a><ul>
+<li><a class="reference internal" href="#tmhp.configuration.TankResults.temperature_C"><code class="docutils literal notranslate">temperature_C</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.TankResults.heat_W"><code class="docutils literal notranslate">heat_W</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.TankResults.loss_W"><code class="docutils literal notranslate">loss_W</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.TankResults.draw_m3_s"><code class="docutils literal notranslate">draw_m3_s</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.TankResults.unmet_dhw_W"><code class="docutils literal notranslate">unmet_dhw_W</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.TankResults.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#tmhp.configuration.results"><code class="docutils literal notranslate"><span class="pre">results()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">TMHP</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">API reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Configuration and results</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="configuration-and-results">
+<h1>Configuration and results<a class="headerlink" href="#configuration-and-results" title="Link to this heading">¶</a></h1>
+<p>Use <a class="reference internal" href="#module-tmhp.configuration" title="tmhp.configuration"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.configuration</span></code></a> to group model inputs and read steady or
+dynamic results. See <a class="reference internal" href="../tutorials/configuration-results.html"><span class="doc">Set up a model and read its results</span></a> for a worked
+example and <a class="reference internal" href="../concepts/result-keys.html"><span class="doc">Result keys</span></a> for the underlying fields.</p>
+<div class="reference-links docutils container">
+<p><a class="reference internal" href="#tmhp.configuration.build_model" title="tmhp.configuration.build_model"><code class="xref py py-func docutils literal notranslate"><span class="pre">build_model()</span></code></a>
+<a class="reference internal" href="#tmhp.configuration.results" title="tmhp.configuration.results"><code class="xref py py-func docutils literal notranslate"><span class="pre">results()</span></code></a>
+<a class="reference internal" href="#tmhp.configuration.Performance" title="tmhp.configuration.Performance"><code class="xref py py-class docutils literal notranslate"><span class="pre">Performance</span></code></a>
+<a class="reference internal" href="#tmhp.configuration.Cycle" title="tmhp.configuration.Cycle"><code class="xref py py-class docutils literal notranslate"><span class="pre">Cycle</span></code></a>
+<a class="reference internal" href="#tmhp.configuration.TankResults" title="tmhp.configuration.TankResults"><code class="xref py py-class docutils literal notranslate"><span class="pre">TankResults</span></code></a></p>
+</div>
+<section id="reading-the-type-signatures">
+<h2>Reading the type signatures<a class="headerlink" href="#reading-the-type-signatures" title="Link to this heading">¶</a></h2>
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.configuration._Model">
+<span class="sig-prename descclassname"><span class="pre">tmhp.configuration.</span></span><span class="sig-name descname"><span class="pre">_Model</span></span><a class="headerlink" href="#tmhp.configuration._Model" title="Link to this definition">¶</a></dt>
+<dd><p>The model type passed to <code class="docutils literal notranslate"><span class="pre">build_model</span></code>. Pass <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>
+to get an instance of that class.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.configuration._Value">
+<span class="sig-prename descclassname"><span class="pre">tmhp.configuration.</span></span><span class="sig-name descname"><span class="pre">_Value</span></span><a class="headerlink" href="#tmhp.configuration._Value" title="Link to this definition">¶</a></dt>
+<dd><p>The type of each result field. A steady point gives a <code class="docutils literal notranslate"><span class="pre">float</span></code>, and
+a dynamic run gives a <code class="docutils literal notranslate"><span class="pre">pandas.Series</span></code> with the original index. A field
+that the selected model does not report is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+</dd></dl>
+
+</section>
+<section id="module-tmhp.configuration">
+<span id="classes-and-functions"></span><h2>Classes and functions<a class="headerlink" href="#module-tmhp.configuration" title="Link to this heading">¶</a></h2>
+<p>Opt-in grouped constructor arguments and result access for the five heat-pump models.</p>
+<p>Use <a class="reference internal" href="#tmhp.configuration.build_model" title="tmhp.configuration.build_model"><code class="xref py py-func docutils literal notranslate"><span class="pre">build_model()</span></code></a> with the model class and any subset of the six groups.
+Use <a class="reference internal" href="#tmhp.configuration.results" title="tmhp.configuration.results"><code class="xref py py-func docutils literal notranslate"><span class="pre">results()</span></code></a> on a steady dictionary or a results frame. The model still
+owns all defaults, validation, calculations and result keys.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="tmhp.configuration.Equipment">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.configuration.</span></span><span class="sig-name descname"><span class="pre">Equipment</span></span><a class="reference internal" href="../_modules/tmhp/configuration.html#Equipment"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.configuration.Equipment" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">TypedDict</span></code></p>
+<p>Rated capacity [W], refrigerant, cycle temperature differences [K] and room set point [°C].</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Equipment.hp_capacity">
+<span class="sig-name descname"><span class="pre">hp_capacity</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.Equipment.hp_capacity" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Equipment.ref">
+<span class="sig-name descname"><span class="pre">ref</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#tmhp.configuration.Equipment.ref" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Equipment.dT_superheat">
+<span class="sig-name descname"><span class="pre">dT_superheat</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.Equipment.dT_superheat" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Equipment.dT_subcool">
+<span class="sig-name descname"><span class="pre">dT_subcool</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.Equipment.dT_subcool" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Equipment.T_a_room">
+<span class="sig-name descname"><span class="pre">T_a_room</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.Equipment.T_a_room" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="tmhp.configuration.Compressor">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.configuration.</span></span><span class="sig-name descname"><span class="pre">Compressor</span></span><a class="reference internal" href="../_modules/tmhp/configuration.html#Compressor"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.configuration.Compressor" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">TypedDict</span></code></p>
+<p>Displacement [m³/rev], speeds [rev/s], map scaling and cycle limits.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Compressor.V_cmp_ref">
+<span class="sig-name descname"><span class="pre">V_cmp_ref</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Compressor.V_cmp_ref" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Compressor.rps_rated">
+<span class="sig-name descname"><span class="pre">rps_rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Compressor.rps_rated" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Compressor.rps_min">
+<span class="sig-name descname"><span class="pre">rps_min</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.Compressor.rps_min" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Compressor.rps_max">
+<span class="sig-name descname"><span class="pre">rps_max</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Compressor.rps_max" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Compressor.compressor_scale">
+<span class="sig-name descname"><span class="pre">compressor_scale</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><span class="pre">CompressorMapScale</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Compressor.compressor_scale" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Compressor.PR_cycle_min">
+<span class="sig-name descname"><span class="pre">PR_cycle_min</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.Compressor.PR_cycle_min" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Compressor.PR_cycle_max">
+<span class="sig-name descname"><span class="pre">PR_cycle_max</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.Compressor.PR_cycle_max" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Compressor.T_dis_max">
+<span class="sig-name descname"><span class="pre">T_dis_max</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'auto'</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Compressor.T_dis_max" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Compressor.T_cond_max">
+<span class="sig-name descname"><span class="pre">T_cond_max</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'auto'</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Compressor.T_cond_max" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Compressor.x_suction_min">
+<span class="sig-name descname"><span class="pre">x_suction_min</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'auto'</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Compressor.x_suction_min" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="tmhp.configuration.Source">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.configuration.</span></span><span class="sig-name descname"><span class="pre">Source</span></span><a class="reference internal" href="../_modules/tmhp/configuration.html#Source"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.configuration.Source" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">TypedDict</span></code></p>
+<p>Outdoor coil, ground field or water loop. Use only the fields of your model.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Source.defrost">
+<span class="sig-name descname"><span class="pre">defrost</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="support/simulation.html#tmhp.defrost.DefrostModel" title="tmhp.defrost.DefrostModel"><span class="pre">DefrostModel</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">bool</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Source.defrost" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Source.outdoor_wet_coil">
+<span class="sig-name descname"><span class="pre">outdoor_wet_coil</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#tmhp.configuration.Source.outdoor_wet_coil" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Source.Ts">
+<span class="sig-name descname"><span class="pre">Ts</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.Source.Ts" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Source.source_fluid">
+<span class="sig-name descname"><span class="pre">source_fluid</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="support/heat-transfer.html#tmhp.source_fluid.SourceFluid" title="tmhp.source_fluid.SourceFluid"><span class="pre">SourceFluid</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Source.source_fluid" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Source.N_1">
+<span class="sig-name descname"><span class="pre">N_1</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Source.N_1" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Source.N_2">
+<span class="sig-name descname"><span class="pre">N_2</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Source.N_2" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Source.H_b">
+<span class="sig-name descname"><span class="pre">H_b</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Source.H_b" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Source.dV_b_f_lpm">
+<span class="sig-name descname"><span class="pre">dV_b_f_lpm</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Source.dV_b_f_lpm" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Source.E_pmp">
+<span class="sig-name descname"><span class="pre">E_pmp</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Source.E_pmp" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Source.v_river">
+<span class="sig-name descname"><span class="pre">v_river</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.Source.v_river" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Source.ground_flow_ref_lpm">
+<span class="sig-name descname"><span class="pre">ground_flow_ref_lpm</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Source.ground_flow_ref_lpm" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Source.borehole_dynamics">
+<span class="sig-name descname"><span class="pre">borehole_dynamics</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Source.borehole_dynamics" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.configuration.</span></span><span class="sig-name descname"><span class="pre">HeatExchanger</span></span><a class="reference internal" href="../_modules/tmhp/configuration.html#HeatExchanger"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.configuration.HeatExchanger" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">TypedDict</span></code></p>
+<p>Coil conductances [W/K], approach and water temperature rise [K], water flow [kg/s].</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.dT_hx_min">
+<span class="sig-name descname"><span class="pre">dT_hx_min</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.dT_hx_min" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.UA_ou_rated">
+<span class="sig-name descname"><span class="pre">UA_ou_rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.UA_ou_rated" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.UA_ou_evap_rated">
+<span class="sig-name descname"><span class="pre">UA_ou_evap_rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.UA_ou_evap_rated" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.UA_iu_rated">
+<span class="sig-name descname"><span class="pre">UA_iu_rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.UA_iu_rated" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.UA_tank_hx">
+<span class="sig-name descname"><span class="pre">UA_tank_hx</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.UA_tank_hx" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.UA_ground_rated">
+<span class="sig-name descname"><span class="pre">UA_ground_rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.UA_ground_rated" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.UA_ground">
+<span class="sig-name descname"><span class="pre">UA_ground</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.UA_ground" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.UA_water">
+<span class="sig-name descname"><span class="pre">UA_water</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.UA_water" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.dT_w_rated">
+<span class="sig-name descname"><span class="pre">dT_w_rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.dT_w_rated" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.m_dot_w_rated">
+<span class="sig-name descname"><span class="pre">m_dot_w_rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.m_dot_w_rated" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="tmhp.configuration.Controls">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.configuration.</span></span><span class="sig-name descname"><span class="pre">Controls</span></span><a class="reference internal" href="../_modules/tmhp/configuration.html#Controls"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.configuration.Controls" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">TypedDict</span></code></p>
+<p>Boiler temperature targets [°C], cycling times [s], operating windows [h] and limits.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Controls.T_tank_w_lower_bound">
+<span class="sig-name descname"><span class="pre">T_tank_w_lower_bound</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.Controls.T_tank_w_lower_bound" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Controls.T_tank_w_upper_bound">
+<span class="sig-name descname"><span class="pre">T_tank_w_upper_bound</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.Controls.T_tank_w_upper_bound" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Controls.T_mix_w_out">
+<span class="sig-name descname"><span class="pre">T_mix_w_out</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.Controls.T_mix_w_out" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Controls.min_on_time_s">
+<span class="sig-name descname"><span class="pre">min_on_time_s</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.Controls.min_on_time_s" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Controls.min_off_time_s">
+<span class="sig-name descname"><span class="pre">min_off_time_s</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.Controls.min_off_time_s" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Controls.hp_on_schedule">
+<span class="sig-name descname"><span class="pre">hp_on_schedule</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Controls.hp_on_schedule" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Controls.prevent_simultaneous_flow">
+<span class="sig-name descname"><span class="pre">prevent_simultaneous_flow</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#tmhp.configuration.Controls.prevent_simultaneous_flow" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Controls.condensing_limit_control">
+<span class="sig-name descname"><span class="pre">condensing_limit_control</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'stop'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'reduce_duty'</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.configuration.Controls.condensing_limit_control" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="tmhp.configuration.Tank">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.configuration.</span></span><span class="sig-name descname"><span class="pre">Tank</span></span><a class="reference internal" href="../_modules/tmhp/configuration.html#Tank"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.configuration.Tank" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">TypedDict</span></code></p>
+<p>Boiler dimensions [m], surroundings [°C], fill and GSHPB tank backend.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Tank.r0">
+<span class="sig-name descname"><span class="pre">r0</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.Tank.r0" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Tank.H">
+<span class="sig-name descname"><span class="pre">H</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.Tank.H" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Tank.x_shell">
+<span class="sig-name descname"><span class="pre">x_shell</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.Tank.x_shell" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Tank.x_ins">
+<span class="sig-name descname"><span class="pre">x_ins</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.Tank.x_ins" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Tank.T_sur">
+<span class="sig-name descname"><span class="pre">T_sur</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.configuration.Tank.T_sur" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Tank.tank_always_full">
+<span class="sig-name descname"><span class="pre">tank_always_full</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#tmhp.configuration.Tank.tank_always_full" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Tank.tank_model">
+<span class="sig-name descname"><span class="pre">tank_model</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'lumped'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'stratified'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'hybrid'</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.configuration.Tank.tank_model" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Tank.n_tank_nodes">
+<span class="sig-name descname"><span class="pre">n_tank_nodes</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><a class="headerlink" href="#tmhp.configuration.Tank.n_tank_nodes" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Tank.condenser_node">
+<span class="sig-name descname"><span class="pre">condenser_node</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Tank.condenser_node" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.configuration.build_model">
+<span class="sig-prename descclassname"><span class="pre">tmhp.configuration.</span></span><span class="sig-name descname"><span class="pre">build_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">equipment</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">compressor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">heat_exchanger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">controls</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tank</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/configuration.html#build_model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.configuration.build_model" title="Link to this definition">¶</a></dt>
+<dd><p>Create the same model as a direct constructor call with the supplied names.</p>
+<p>Omitted fields keep the model defaults. Explicit values, including zero,
+False and None, pass through unchanged. Other constructor arguments can be
+supplied as individual keywords. A misplaced, repeated or unsupported name
+raises TypeError. The constructor handles physical limits and aliases.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>model</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">type</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Model</span></code>)]</span>)</p></li>
+<li><p><strong>equipment</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.configuration.Equipment" title="tmhp.configuration.Equipment"><code class="xref py py-class docutils literal notranslate"><span class="pre">Equipment</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>compressor</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.configuration.Compressor" title="tmhp.configuration.Compressor"><code class="xref py py-class docutils literal notranslate"><span class="pre">Compressor</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>source</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.configuration.Source" title="tmhp.configuration.Source"><code class="xref py py-class docutils literal notranslate"><span class="pre">Source</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>heat_exchanger</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.configuration.HeatExchanger" title="tmhp.configuration.HeatExchanger"><code class="xref py py-class docutils literal notranslate"><span class="pre">HeatExchanger</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>controls</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.configuration.Controls" title="tmhp.configuration.Controls"><code class="xref py py-class docutils literal notranslate"><span class="pre">Controls</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>tank</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.configuration.Tank" title="tmhp.configuration.Tank"><code class="xref py py-class docutils literal notranslate"><span class="pre">Tank</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>options</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Model</span></code>)</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="tmhp.configuration.Results">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.configuration.</span></span><span class="sig-name descname"><span class="pre">Results</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">performance</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cycle</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tank</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_keys</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/configuration.html#Results"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.configuration.Results" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Generic</span></code>[<a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_Value</span></code></a>]</p>
+<p>Grouped scalar values or indexed Series. A missing quantity is None.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>performance</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.configuration.Performance" title="tmhp.configuration.Performance"><code class="xref py py-class docutils literal notranslate"><span class="pre">Performance</span></code></a>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>cycle</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.configuration.Cycle" title="tmhp.configuration.Cycle"><code class="xref py py-class docutils literal notranslate"><span class="pre">Cycle</span></code></a>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>tank</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.configuration.TankResults" title="tmhp.configuration.TankResults"><code class="xref py py-class docutils literal notranslate"><span class="pre">TankResults</span></code></a>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>_keys</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code>]</span>)</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Results.performance">
+<span class="sig-name descname"><span class="pre">performance</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration.Performance" title="tmhp.configuration.Performance"><span class="pre">Performance</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.configuration.Results.performance" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Results.cycle">
+<span class="sig-name descname"><span class="pre">cycle</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration.Cycle" title="tmhp.configuration.Cycle"><span class="pre">Cycle</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.configuration.Results.cycle" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Results.tank">
+<span class="sig-name descname"><span class="pre">tank</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration.TankResults" title="tmhp.configuration.TankResults"><span class="pre">TankResults</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.configuration.Results.tank" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tmhp.configuration.Results.keys">
+<span class="sig-name descname"><span class="pre">keys</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">unit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/configuration.html#Results.keys"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.configuration.Results.keys" title="Link to this definition">¶</a></dt>
+<dd><p>List original keys in order, optionally matching the exact unit, e.g. ‘W’ or ‘°C’.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>unit</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tmhp.configuration.Results.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">performance</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cycle</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tank</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_keys</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tmhp.configuration.Results.__init__" title="Link to this definition">¶</a></dt>
+<dd><dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>performance</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.configuration.Performance" title="tmhp.configuration.Performance"><code class="xref py py-class docutils literal notranslate"><span class="pre">Performance</span></code></a>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>cycle</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.configuration.Cycle" title="tmhp.configuration.Cycle"><code class="xref py py-class docutils literal notranslate"><span class="pre">Cycle</span></code></a>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>tank</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.configuration.TankResults" title="tmhp.configuration.TankResults"><code class="xref py py-class docutils literal notranslate"><span class="pre">TankResults</span></code></a>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>_keys</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code>]</span>)</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="tmhp.configuration.Performance">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.configuration.</span></span><span class="sig-name descname"><span class="pre">Performance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">system_cop</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">refrigerant_cop</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">power_W</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">compressor_W</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">request_W</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">indoor_heat_W</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/configuration.html#Performance"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.configuration.Performance" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Generic</span></code>[<a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_Value</span></code></a>]</p>
+<p>System and refrigerant COP, electrical input, signed request and indoor-coil duty.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>system_cop</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>refrigerant_cop</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>power_W</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>compressor_W</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>request_W</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>indoor_heat_W</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Performance.system_cop">
+<span class="sig-name descname"><span class="pre">system_cop</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Performance.system_cop" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Performance.refrigerant_cop">
+<span class="sig-name descname"><span class="pre">refrigerant_cop</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Performance.refrigerant_cop" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Performance.power_W">
+<span class="sig-name descname"><span class="pre">power_W</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Performance.power_W" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Performance.compressor_W">
+<span class="sig-name descname"><span class="pre">compressor_W</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Performance.compressor_W" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Performance.request_W">
+<span class="sig-name descname"><span class="pre">request_W</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Performance.request_W" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Performance.indoor_heat_W">
+<span class="sig-name descname"><span class="pre">indoor_heat_W</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Performance.indoor_heat_W" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tmhp.configuration.Performance.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">system_cop</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">refrigerant_cop</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">power_W</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">compressor_W</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">request_W</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">indoor_heat_W</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tmhp.configuration.Performance.__init__" title="Link to this definition">¶</a></dt>
+<dd><dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>system_cop</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>refrigerant_cop</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>power_W</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>compressor_W</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>request_W</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>indoor_heat_W</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="tmhp.configuration.Cycle">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.configuration.</span></span><span class="sig-name descname"><span class="pre">Cycle</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">evaporation_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">condensation_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">evaporation_Pa</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">condensation_Pa</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">discharge_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mass_flow_kg_s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">speed_rpm</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/configuration.html#Cycle"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.configuration.Cycle" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Generic</span></code>[<a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_Value</span></code></a>]</p>
+<p>Evaporating and condensing (saturated vapour) states, compressor outlet and flow.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>evaporation_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>condensation_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>evaporation_Pa</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>condensation_Pa</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>discharge_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>mass_flow_kg_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>speed_rpm</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Cycle.evaporation_C">
+<span class="sig-name descname"><span class="pre">evaporation_C</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Cycle.evaporation_C" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Cycle.condensation_C">
+<span class="sig-name descname"><span class="pre">condensation_C</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Cycle.condensation_C" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Cycle.evaporation_Pa">
+<span class="sig-name descname"><span class="pre">evaporation_Pa</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Cycle.evaporation_Pa" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Cycle.condensation_Pa">
+<span class="sig-name descname"><span class="pre">condensation_Pa</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Cycle.condensation_Pa" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Cycle.discharge_C">
+<span class="sig-name descname"><span class="pre">discharge_C</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Cycle.discharge_C" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Cycle.mass_flow_kg_s">
+<span class="sig-name descname"><span class="pre">mass_flow_kg_s</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Cycle.mass_flow_kg_s" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.Cycle.speed_rpm">
+<span class="sig-name descname"><span class="pre">speed_rpm</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.Cycle.speed_rpm" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tmhp.configuration.Cycle.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">evaporation_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">condensation_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">evaporation_Pa</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">condensation_Pa</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">discharge_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mass_flow_kg_s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">speed_rpm</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tmhp.configuration.Cycle.__init__" title="Link to this definition">¶</a></dt>
+<dd><dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>evaporation_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>condensation_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>evaporation_Pa</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>condensation_Pa</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>discharge_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>mass_flow_kg_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>speed_rpm</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="tmhp.configuration.TankResults">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.configuration.</span></span><span class="sig-name descname"><span class="pre">TankResults</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">temperature_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">heat_W</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">loss_W</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">draw_m3_s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unmet_dhw_W</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/configuration.html#TankResults"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.configuration.TankResults" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Generic</span></code>[<a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_Value</span></code></a>]</p>
+<p>Tank state, heat from the refrigerant, losses and domestic hot-water service.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>temperature_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>heat_W</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>loss_W</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>draw_m3_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>unmet_dhw_W</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.TankResults.temperature_C">
+<span class="sig-name descname"><span class="pre">temperature_C</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.TankResults.temperature_C" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.TankResults.heat_W">
+<span class="sig-name descname"><span class="pre">heat_W</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.TankResults.heat_W" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.TankResults.loss_W">
+<span class="sig-name descname"><span class="pre">loss_W</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.TankResults.loss_W" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.TankResults.draw_m3_s">
+<span class="sig-name descname"><span class="pre">draw_m3_s</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.TankResults.draw_m3_s" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.TankResults.unmet_dhw_W">
+<span class="sig-name descname"><span class="pre">unmet_dhw_W</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.configuration._Value" title="tmhp.configuration._Value"><span class="pre">_Value</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.configuration.TankResults.unmet_dhw_W" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tmhp.configuration.TankResults.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">temperature_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">heat_W</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">loss_W</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">draw_m3_s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unmet_dhw_W</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tmhp.configuration.TankResults.__init__" title="Link to this definition">¶</a></dt>
+<dd><dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>temperature_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>heat_W</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>loss_W</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>draw_m3_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+<li><p><strong>unmet_dhw_W</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">TypeVar</span></code>(<code class="docutils literal notranslate"><span class="pre">_Value</span></code>)]</span>)</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.configuration.results">
+<span class="sig-prename descclassname"><span class="pre">tmhp.configuration.</span></span><span class="sig-name descname"><span class="pre">results</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/tmhp/configuration.html#results"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.configuration.results" title="Link to this definition">¶</a></dt>
+<dd><dl class="field-list simple">
+<dt class="field-odd">Overloads<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>data</strong> (<span class="sphinx_autodoc_typehints-type">Mapping[str, object]</span>) → <span class="sphinx_autodoc_typehints-type">Results[float]</span></p></li>
+<li><p><strong>data</strong> (<span class="sphinx_autodoc_typehints-type">pd.DataFrame</span>) → <span class="sphinx_autodoc_typehints-type">Results[pd.Series]</span></p></li>
+</ul>
+</dd>
+</dl>
+<p>Read a steady result dictionary or a frame without changing it or converting units.</p>
+<p>Frame columns must be unique. Present numeric values retain zeros and NaNs.
+Missing keys give None. Use <a class="reference internal" href="#tmhp.configuration.Results.keys" title="tmhp.configuration.Results.keys"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Results.keys()</span></code></a> to find other fields.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>data</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code>] | <code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></span>)</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+</section>
+
+<div class="git-last-updated" role="contentinfo">
+  Last updated Dec 18, 2026
+</div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="models/gshp.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Ground-source space conditioning API (GSHP)</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="support/index.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Support modules</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2025, betlab</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+  <iconify-icon icon="simple-icons:github"></iconify-icon>
+</a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=2caa9db7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
+      <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
+      <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=869007f0"></script>
+      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
+</html>

@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=a4d635a4" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=e1f52cfa" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=8df3c1c4" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/getting-started/installation.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Requirements: Python 3.11 – 3.14, uv package manager. Clone and install: The--locked flag tells uv to respect the committed uv.lock and fail rather than silently re-resolve versions. This is the sa..." />
+<meta property="og:description" content="Requirements: Python 3.11 – 3.14, uv package manager. Clone and install: The--locked flag checks that uv.lock matches the project. Use--no-dev with both sync and run for a runtime-only environment...." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Requirements: Python 3.11 – 3.14, uv package manager. Clone and install: The--locked flag tells uv to respect the committed uv.lock and fail rather than silently re-resolve versions. This is the sa..." />
+<meta name="description" content="Requirements: Python 3.11 – 3.14, uv package manager. Clone and install: The--locked flag checks that uv.lock matches the project. Use--no-dev with both sync and run for a runtime-only environment...." />
 
-    <meta property="article:modified_time" content="2026-12-17T17:05:59+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -44,7 +44,19 @@
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="quickstart.html">Start</a></li><li class="link"><a href="../concepts/index.html">Concepts</a></li><li class="link"><a href="../models/index.html">Models</a></li><li class="link"><a href="../tutorials/index.html">Tutorials</a></li><li class="link"><a href="../integrations/index.html">Integrations</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../validation/index.html">Validation</a></li></ul></nav>
+      <nav class="sy-head-links"><ul><li class="link"><a href="index.html">Getting started</a></li><li class="link"><a href="../models/index.html">Choose a model</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
+            <span>Guides</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-3" aria-labelledby="nav-trigger-3"><li><a href="../tutorials/index.html">How-to guides</a></li><li><a href="../results/index.html">Results & troubleshooting</a></li><li><a href="../integrations/index.html">Integrations</a></li></ul>
+      </li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-4" aria-controls="nav-children-4">
+            <span>Reference</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-4" aria-labelledby="nav-trigger-4"><li><a href="../concepts/index.html">Model theory</a></li><li><a href="../api/index.html">API reference</a></li><li><a href="../validation/index.html">Validation</a></li></ul>
+      </li></ul></nav>
       <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
   <input type="text" name="q" placeholder="Search" />
   <kbd>/</kbd>
@@ -72,48 +84,69 @@ data-aria-dark="Switch to auto color mode">
   <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
     <div class="sy-lside-inner md:sticky">
       <div class="sy-scrollbar p-6">
-        <div class="globaltoc" data-expand-depth="1"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
 <ul class="current">
-<li class="toctree-l1 current"><a class="reference internal" href="index.html">Getting Started</a><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Getting started</a><ul class="current">
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="quickstart.html">Quick start</a></li>
 <li class="toctree-l2"><a class="reference internal" href="first-dynamic-simulation.html">Your first dynamic simulation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="minimal-input.html">Minimal input</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../concepts/index.html">Concepts</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/why-physics-based.html">Why physics-based?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/failure-reason-semantics.html"><code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> semantics</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/result-keys.html">Result keys</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/scope-and-limits.html">Scope and limits</a></li>
-</ul>
-</li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../models/index.html">Models</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../models/index.html">Choose a model</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP &#8212; space conditioning)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP &#8212; space conditioning)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ground-response.html">Ground response</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ground-flow.html">Coupled ground-loop flow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/reference-state.html">Compressor reference state</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../tutorials/index.html">Tutorials</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read its results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html">Space conditioning and water heating</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#heating-and-cooling-over-a-day">Heating and cooling over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#annual-heating-and-cooling-electricity">Annual heating and cooling electricity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#ground-source-space-conditioning">Ground-source space conditioning</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#hot-water-from-the-ground-or-a-water-loop">Hot water from the ground or a water loop</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Realistic dynamic simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Visualize thermodynamic cycle</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../integrations/index.html">Integrations</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../results/index.html">Results &amp; troubleshooting</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/failure-reason-semantics.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../integrations/index.html">Integrations</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../integrations/energyplus-python.html">EnergyPlus Python Plugin</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../integrations/fmu.html">FMI FMU export</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../integrations/compatibility.html">Compatibility testing</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API Reference</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../concepts/index.html">Model theory</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/scope-and-limits.html">Scope and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashpb.html">ASHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshpb.html">GSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/wshpb.html">WSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashp.html">ASHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/reference-state.html">Compressor reference state</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ground-response.html">Ground response</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ground-flow.html">Coupled ground-loop flow</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../api/index.html">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashpb.html">Air-source boiler API (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshpb.html">Ground-source boiler API (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/wshpb.html">Water-source boiler API (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashp.html">Air-source space conditioning API (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshp.html">Ground-source space conditioning API (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/configuration.html">Configuration and results</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/support/index.html">Support modules</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/support/heat-transfer.html">Heat transfer &amp; exchangers</a></li>
@@ -127,19 +160,19 @@ data-aria-dark="Switch to auto color mode">
 </li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/adding-a-catalogue.html">Adding a catalogue</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Project Links</span></p>
 <ul>
-<li class="toctree-l1 _expand"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
-<li class="toctree-l1 _expand"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project &#8212; Energy-Exergy Analysis Engine</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
 </ul>
+
         </div>
       </div>
     </div>
@@ -204,30 +237,22 @@ data-aria-dark="Switch to auto color mode">
 <h2>Clone and install<a class="headerlink" href="#clone-and-install" title="Link to this heading">¶</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">git<span class="w"> </span>clone<span class="w"> </span>https://github.com/bet-lab/TMHP.git
 </span><span data-line="2"><span class="nb">cd</span><span class="w"> </span>TMHP
-</span><span data-line="3">uv<span class="w"> </span>sync<span class="w"> </span>--locked
+</span><span data-line="3">uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-dev
+</span><span data-line="4">uv<span class="w"> </span>run<span class="w"> </span>--no-dev<span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;from tmhp import AirSourceHeatPumpBoiler&quot;</span>
 </span></pre></div>
 </div>
-<p>The <code class="docutils literal notranslate"><span class="pre">--locked</span></code> flag tells <code class="docutils literal notranslate"><span class="pre">uv</span></code> to respect the committed
-<code class="docutils literal notranslate"><span class="pre">uv.lock</span></code> and fail rather than silently re-resolve versions. This
-is the same contract CI uses, so your local environment matches the
-one we test against. (If you’re hacking on dependencies and want to
-let <code class="docutils literal notranslate"><span class="pre">uv</span></code> re-resolve, drop <code class="docutils literal notranslate"><span class="pre">--locked</span></code>.)</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">--locked</span></code> flag checks that <code class="docutils literal notranslate"><span class="pre">uv.lock</span></code> matches the project.
+Use <code class="docutils literal notranslate"><span class="pre">--no-dev</span></code> with both <code class="docutils literal notranslate"><span class="pre">sync</span></code> and <code class="docutils literal notranslate"><span class="pre">run</span></code> for a runtime-only
+environment. By default, uv includes the development group.</p>
 </section>
 <section id="optional-dependency-groups">
 <h2>Optional dependency groups<a class="headerlink" href="#optional-dependency-groups" title="Link to this heading">¶</a></h2>
-<p>Development and documentation tooling are exposed as <a class="reference external" href="https://peps.python.org/pep-0735/">PEP 735</a> dependency groups so they don’t
-pollute the runtime install.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Runtime only — what most users want</span>
-</span><span data-line="2">uv<span class="w"> </span>sync<span class="w"> </span>--locked
-</span><span data-line="3">
-</span><span data-line="4"><span class="c1"># + ruff, mypy, pytest, pytest-cov</span>
-</span><span data-line="5">uv<span class="w"> </span>sync<span class="w"> </span>--group<span class="w"> </span>dev<span class="w"> </span>--locked
-</span><span data-line="6">
-</span><span data-line="7"><span class="c1"># + sphinx, shibuya theme, MyST, sphinx-design, etc.</span>
-</span><span data-line="8">uv<span class="w"> </span>sync<span class="w"> </span>--group<span class="w"> </span>docs<span class="w"> </span>--locked
-</span><span data-line="9">
-</span><span data-line="10"><span class="c1"># Everything at once (mirrors the docs CI job)</span>
-</span><span data-line="11">uv<span class="w"> </span>sync<span class="w"> </span>--all-groups<span class="w"> </span>--locked
+<p>Choose the group for the task. The docs job in CI includes the default
+development tools and the docs group. The validation group adds tools
+for reading manufacturer catalogues.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>sync<span class="w"> </span>--group<span class="w"> </span>dev<span class="w"> </span>--locked<span class="w">       </span><span class="c1"># Ruff, mypy and pytest</span>
+</span><span data-line="2">uv<span class="w"> </span>sync<span class="w"> </span>--group<span class="w"> </span>docs<span class="w"> </span>--locked<span class="w">      </span><span class="c1"># development tools and Sphinx</span>
+</span><span data-line="3">uv<span class="w"> </span>sync<span class="w"> </span>--all-groups<span class="w"> </span>--locked<span class="w">      </span><span class="c1"># also includes validation tools</span>
 </span></pre></div>
 </div>
 </section>
@@ -235,7 +260,7 @@ pollute the runtime install.</p>
 <h2>Optional integration extras<a class="headerlink" href="#optional-integration-extras" title="Link to this heading">¶</a></h2>
 <p>The core package does not install co-simulation runtimes by default. Add the
 <code class="docutils literal notranslate"><span class="pre">integrations</span></code> extra when you need the FMI FMU adapters:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>integrations<span class="w"> </span>--locked
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-dev<span class="w"> </span>--extra<span class="w"> </span>integrations
 </span></pre></div>
 </div>
 <p>This installs <code class="docutils literal notranslate"><span class="pre">pythonfmu</span></code> for FMI 2.0 export, <code class="docutils literal notranslate"><span class="pre">pythonfmu3</span></code> (1.x) for FMI 3.0
@@ -254,34 +279,47 @@ simulator-specific wiring.</p>
 for refrigerant thermodynamics, NumPy / SciPy for numerical work,
 pandas for per-timestep result frames, and Matplotlib for plotting,
 plus a few smaller libraries for the PV and ground-loop subsystems.
-The full, version-pinned list lives in <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> and
-<code class="docutils literal notranslate"><span class="pre">uv.lock</span></code>.</p>
+The project declares requirements in <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> and records the
+resolved versions in <code class="docutils literal notranslate"><span class="pre">uv.lock</span></code>.</p>
 </section>
 <section id="running-the-dev-checks">
 <h2>Running the dev checks<a class="headerlink" href="#running-the-dev-checks" title="Link to this heading">¶</a></h2>
-<p>After <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">sync</span> <span class="pre">--group</span> <span class="pre">dev</span> <span class="pre">--locked</span></code>, the three commands CI runs
-on every PR are:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>check<span class="w"> </span>src/tmhp<span class="w"> </span>tests
-</span><span data-line="2">uv<span class="w"> </span>run<span class="w"> </span>mypy<span class="w"> </span>src/tmhp
-</span><span data-line="3">uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>--cov<span class="o">=</span>tmhp
+<p>CI runs Ruff and mypy on Python 3.12. The test matrix runs on Python
+3.11 through 3.14 for main pushes and pull requests with changes beyond
+the root license file. The tests include the FMU adapters and executable
+documentation examples. Run the checks from the repository root.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>sync<span class="w"> </span>--group<span class="w"> </span>dev<span class="w"> </span>--extra<span class="w"> </span>integrations<span class="w"> </span>--locked
+</span><span data-line="2">uv<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>check<span class="w"> </span>src/tmhp<span class="w"> </span>tests<span class="w"> </span>scripts<span class="w"> </span>validation
+</span><span data-line="3">uv<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>format<span class="w"> </span>--check<span class="w"> </span>src/tmhp<span class="w"> </span>tests<span class="w"> </span>scripts<span class="w"> </span>validation
+</span><span data-line="4">uv<span class="w"> </span>run<span class="w"> </span>mypy<span class="w"> </span>src/tmhp
+</span><span data-line="5">uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>-n<span class="w"> </span>auto<span class="w"> </span>--dist<span class="w"> </span>loadgroup
+</span></pre></div>
+</div>
+<p>On Python 3.12, CI runs pytest with coverage and requires 88 percent.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nv">COVERAGE_CORE</span><span class="o">=</span>sysmon<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>-n<span class="w"> </span>auto<span class="w"> </span>--dist<span class="w"> </span>loadgroup<span class="w"> </span><span class="se">\</span>
+</span><span data-line="2"><span class="w">    </span>--cov<span class="o">=</span>tmhp<span class="w"> </span>--cov-report<span class="o">=</span>term<span class="w"> </span>--cov-report<span class="o">=</span>xml<span class="w"> </span>--cov-fail-under<span class="o">=</span><span class="m">88</span>
 </span></pre></div>
 </div>
 </section>
 <section id="building-the-docs-locally">
 <h2>Building the docs locally<a class="headerlink" href="#building-the-docs-locally" title="Link to this heading">¶</a></h2>
-<p>After <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">sync</span> <span class="pre">--group</span> <span class="pre">docs</span> <span class="pre">--locked</span></code>:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nb">cd</span><span class="w"> </span>docs
-</span><span data-line="2">uv<span class="w"> </span>run<span class="w"> </span>make<span class="w"> </span>html
+<p>Use the CI data profile and treat Sphinx warnings as errors.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>sync<span class="w"> </span>--group<span class="w"> </span>docs<span class="w"> </span>--locked
+</span><span data-line="2">make<span class="w"> </span>-C<span class="w"> </span>docs<span class="w"> </span>html<span class="w"> </span><span class="nv">SPHINXOPTS</span><span class="o">=</span><span class="s2">&quot;-W --keep-going&quot;</span><span class="w"> </span><span class="nv">DOCS_DATA_PROFILE</span><span class="o">=</span><span class="s2">&quot;ci&quot;</span><span class="w"> </span><span class="nv">DOCS_FRESH_DATA</span><span class="o">=</span><span class="m">1</span>
 </span></pre></div>
 </div>
-<p>The rendered HTML lands in <code class="docutils literal notranslate"><span class="pre">docs/build/html</span></code>. CI builds the same
-target with <code class="docutils literal notranslate"><span class="pre">sphinx-build</span> <span class="pre">-W</span> <span class="pre">--keep-going</span></code>, so any new warning
-fails the documentation job.</p>
+<p>Open <code class="docutils literal notranslate"><span class="pre">docs/build/html/index.html</span></code> after the build. The hosted docs job
+also checks the rendered pages at desktop and mobile sizes using
+Chromium. To run the browser checks locally, install the browser through
+the check script.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>run<span class="w"> </span>scripts/check_docs_ui.py<span class="w"> </span>--install<span class="w"> </span>chromium
+</span></pre></div>
+</div>
 </section>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 17, 2026
+  Last updated Dec 18, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -339,10 +377,10 @@ fails the documentation job.</p>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=cac61aee"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
-      <script defer="defer" src="../_static/js/core/cmdk.js?v=74c134ee"></script>
+      <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=d89c266b"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=869007f0"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

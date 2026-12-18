@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=a4d635a4" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=e1f52cfa" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=8df3c1c4" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="ε-NTU heat exchanger calculations, the air-side fan + heat-exchanger model used by ASHP/ASHPB, and the borehole g-function and coupling abstractions used by GSHP/GSHPB. ε-NTU heat exchanger: Heat t..." />
 
-    <meta property="article:modified_time" content="2026-12-16T05:33:46+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -44,7 +44,19 @@
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="../../getting-started/quickstart.html">Start</a></li><li class="link"><a href="../../concepts/index.html">Concepts</a></li><li class="link"><a href="../../models/index.html">Models</a></li><li class="link"><a href="../../tutorials/index.html">Tutorials</a></li><li class="link"><a href="../../integrations/index.html">Integrations</a></li><li class="link"><a href="../index.html">API</a></li><li class="link"><a href="../../validation/index.html">Validation</a></li></ul></nav>
+      <nav class="sy-head-links"><ul><li class="link"><a href="../../getting-started/index.html">Getting started</a></li><li class="link"><a href="../../models/index.html">Choose a model</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
+            <span>Guides</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-3" aria-labelledby="nav-trigger-3"><li><a href="../../tutorials/index.html">How-to guides</a></li><li><a href="../../results/index.html">Results & troubleshooting</a></li><li><a href="../../integrations/index.html">Integrations</a></li></ul>
+      </li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-4" aria-controls="nav-children-4">
+            <span>Reference</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-4" aria-labelledby="nav-trigger-4"><li><a href="../../concepts/index.html">Model theory</a></li><li><a href="../index.html">API reference</a></li><li><a href="../../validation/index.html">Validation</a></li></ul>
+      </li></ul></nav>
       <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
   <input type="text" name="q" placeholder="Search" />
   <kbd>/</kbd>
@@ -72,48 +84,69 @@ data-aria-dark="Switch to auto color mode">
   <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
     <div class="sy-lside-inner md:sticky">
       <div class="sy-scrollbar p-6">
-        <div class="globaltoc" data-expand-depth="1"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
 <ul class="current">
-<li class="toctree-l1 _expand"><a class="reference internal" href="../../getting-started/index.html">Getting Started</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../../getting-started/index.html">Getting started</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../getting-started/installation.html">Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../getting-started/quickstart.html">Quick start</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../getting-started/first-dynamic-simulation.html">Your first dynamic simulation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../getting-started/minimal-input.html">Minimal input</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../../concepts/index.html">Concepts</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../concepts/why-physics-based.html">Why physics-based?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../concepts/failure-reason-semantics.html"><code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> semantics</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../concepts/result-keys.html">Result keys</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../concepts/scope-and-limits.html">Scope and limits</a></li>
-</ul>
-</li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../../models/index.html">Models</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../../models/index.html">Choose a model</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../models/ashp.html">Air-source heat pump (ASHP &#8212; space conditioning)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../models/gshp.html">Ground-source heat pump (GSHP &#8212; space conditioning)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../models/ground-response.html">Ground response</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../models/ground-flow.html">Coupled ground-loop flow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../models/reference-state.html">Compressor reference state</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../../tutorials/index.html">Tutorials</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/index.html">How-to guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/configuration-results.html">Set up a model and read its results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html">Space conditioning and water heating</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#heating-and-cooling-over-a-day">Heating and cooling over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#annual-heating-and-cooling-electricity">Annual heating and cooling electricity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#ground-source-space-conditioning">Ground-source space conditioning</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#hot-water-from-the-ground-or-a-water-loop">Hot water from the ground or a water loop</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/realistic-dynamic-simulation.html">Realistic dynamic simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/visualize-the-cycle.html">Visualize thermodynamic cycle</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../../integrations/index.html">Integrations</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../../results/index.html">Results &amp; troubleshooting</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/failure-reason-semantics.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../integrations/index.html">Integrations</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../integrations/energyplus-python.html">EnergyPlus Python Plugin</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../integrations/fmu.html">FMI FMU export</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../integrations/compatibility.html">Compatibility testing</a></li>
 </ul>
 </li>
-<li class="toctree-l1 current"><a class="reference internal" href="../index.html">API Reference</a><ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../concepts/index.html">Model theory</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/scope-and-limits.html">Scope and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/models/ashpb.html">ASHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/models/gshpb.html">GSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/models/wshpb.html">WSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/models/ashp.html">ASHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/models/gshp.html">GSHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/reference-state.html">Compressor reference state</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ground-response.html">Ground response</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ground-flow.html">Coupled ground-loop flow</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">API reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">Air-source boiler API (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">Ground-source boiler API (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source boiler API (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source space conditioning API (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source space conditioning API (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration.html">Configuration and results</a></li>
 <li class="toctree-l2 current"><a class="reference internal" href="index.html">Support modules</a><ul class="current">
 <li class="toctree-l3"><a class="reference internal" href="refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#">Heat transfer &amp; exchangers</a></li>
@@ -127,19 +160,19 @@ data-aria-dark="Switch to auto color mode">
 </li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../../validation/index.html">Validation</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/adding-a-catalogue.html">Adding a catalogue</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Project Links</span></p>
 <ul>
-<li class="toctree-l1 _expand"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
-<li class="toctree-l1 _expand"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project &#8212; Energy-Exergy Analysis Engine</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
 </ul>
+
         </div>
       </div>
     </div>
@@ -158,6 +191,36 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.heat_transfer.calc_h_vertical_plate"><code class="docutils literal notranslate"><span class="pre">calc_h_vertical_plate()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.heat_transfer.calc_simple_tank_UA"><code class="docutils literal notranslate"><span class="pre">calc_simple_tank_UA()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.heat_transfer.darcy_friction_factor"><code class="docutils literal notranslate"><span class="pre">darcy_friction_factor()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-tmhp.heat_exchanger">Coil performance</a><ul>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.calc_ground_hx_UA_from_capacity"><code class="docutils literal notranslate"><span class="pre">calc_ground_hx_UA_from_capacity()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.calc_UA_two_stream_scaled"><code class="docutils literal notranslate"><span class="pre">calc_UA_two_stream_scaled()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.solve_secondary_flow_for_target_heat"><code class="docutils literal notranslate"><span class="pre">solve_secondary_flow_for_target_heat()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.calc_phase_change_hx_effectiveness"><code class="docutils literal notranslate"><span class="pre">calc_phase_change_hx_effectiveness()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.calc_phase_change_hx_capacity"><code class="docutils literal notranslate"><span class="pre">calc_phase_change_hx_capacity()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.calc_tank_hx_conductance"><code class="docutils literal notranslate"><span class="pre">calc_tank_hx_conductance()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.tank_hx_rating_side"><code class="docutils literal notranslate"><span class="pre">tank_hx_rating_side()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.resolve_fan_flow_limits"><code class="docutils literal notranslate"><span class="pre">resolve_fan_flow_limits()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.DEFAULT_FAN_PRESSURE_PA"><code class="docutils literal notranslate"><span class="pre">DEFAULT_FAN_PRESSURE_PA</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.DEFAULT_FAN_EFFICIENCY"><code class="docutils literal notranslate"><span class="pre">DEFAULT_FAN_EFFICIENCY</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.resolve_fan_rated_power"><code class="docutils literal notranslate"><span class="pre">resolve_fan_rated_power()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.resolve_air_density"><code class="docutils literal notranslate"><span class="pre">resolve_air_density()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.AirCoilSide"><code class="docutils literal notranslate"><span class="pre">AirCoilSide</span></code></a><ul>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.AirCoilSide.density"><code class="docutils literal notranslate">density</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.AirCoilSide.conductance"><code class="docutils literal notranslate">conductance</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.AirCoilSide.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.T_TRIPLE_WATER_K"><code class="docutils literal notranslate"><span class="pre">T_TRIPLE_WATER_K</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.water_latent_heat"><code class="docutils literal notranslate"><span class="pre">water_latent_heat()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.WATER_FUSION_HEAT"><code class="docutils literal notranslate"><span class="pre">WATER_FUSION_HEAT</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.surface_latent_heat"><code class="docutils literal notranslate"><span class="pre">surface_latent_heat()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.wet_coil_latent_difference"><code class="docutils literal notranslate"><span class="pre">wet_coil_latent_difference()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.saturated_leaving_state"><code class="docutils literal notranslate"><span class="pre">saturated_leaving_state()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.outdoor_coil_moisture_keys"><code class="docutils literal notranslate"><span class="pre">outdoor_coil_moisture_keys()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.calc_UA_from_dV_fan"><code class="docutils literal notranslate"><span class="pre">calc_UA_from_dV_fan()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.calc_HX_perf_for_target_heat"><code class="docutils literal notranslate"><span class="pre">calc_HX_perf_for_target_heat()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#module-tmhp.hx_fan">Air-side fan &amp; heat exchanger</a><ul>
@@ -467,7 +530,7 @@ data-aria-dark="Switch to auto color mode">
         <span>/</span>
         <meta itemprop="position" content="1" />
       </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
-        <a itemprop="item" href="../index.html"><span itemprop="name">API Reference</span></a>
+        <a itemprop="item" href="../index.html"><span itemprop="name">API reference</span></a>
         <span>/</span>
         <meta itemprop="position" content="2" />
       </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
@@ -659,6 +722,607 @@ abstractions used by GSHP/GSHPB.</p>
 </dd></dl>
 
 </section>
+<section id="module-tmhp.heat_exchanger">
+<span id="coil-performance"></span><h2>Coil performance<a class="headerlink" href="#module-tmhp.heat_exchanger" title="Link to this heading">¶</a></h2>
+<p>Heat-exchanger component models, separate from fans and correlations.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.calc_ground_hx_UA_from_capacity">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">calc_ground_hx_UA_from_capacity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rated_capacity</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">specific_UA</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.18</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/heat_exchanger.html#calc_ground_hx_UA_from_capacity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.heat_exchanger.calc_ground_hx_UA_from_capacity" title="Link to this definition">¶</a></dt>
+<dd><p>Default ground refrigerant/water HX rated UA [W/K] from capacity [W].</p>
+<p><code class="docutils literal notranslate"><span class="pre">UA_rated</span> <span class="pre">=</span> <span class="pre">specific_UA</span> <span class="pre">*</span> <span class="pre">rated_capacity</span></code> is a TMHP reduced-order sizing
+assumption, not a fitted refrigerant correlation. <code class="docutils literal notranslate"><span class="pre">specific_UA</span></code> has units
+1/K. The default 0.18 represents approximate water flow 3 L/min per kW,
+cooling HX duty 1.2 times rated load and a 4 K leaving-water approach.
+For a phase-change HX, UA = Cw*log(1 + Q_HX/(Cw*approach_out)); scaling
+flow and duty with capacity gives a proportional sizing rule. Its rounded
+default coefficient must be calibrated when device data are available.</p>
+<p>Reference for refrigerant-side BPHE heat-transfer behaviour only:
+Longo, G.A. (2009), R410A condensation inside a commercial brazed plate
+heat exchanger, Experimental Thermal and Fluid Science 33(2), 284-291.
+DOI: 10.1016/j.expthermflusci.2008.09.004.
+The paper reports mass-flux dependence in forced-convection condensation;
+it does NOT propose UA = 0.18*capacity or determine this coefficient.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>rated_capacity</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>specific_UA</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.calc_UA_two_stream_scaled">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">calc_UA_two_stream_scaled</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">UA_rated</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_fluid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_fluid_rated</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_ref</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_ref_rated</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fluid_fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">refrigerant_fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">constant_fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fluid_exponent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">refrigerant_exponent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.8</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/heat_exchanger.html#calc_UA_two_stream_scaled"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.heat_exchanger.calc_UA_two_stream_scaled" title="Link to this definition">¶</a></dt>
+<dd><p>Scale rated UA through a series resistance network [W/K].</p>
+<p>Fractions and exponents are modelling assumptions, not fitted universal
+refrigerant correlations. All mass flows are positive; handle off states
+separately. Rated flows reproduce UA_rated exactly.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>UA_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>m_dot_fluid</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>m_dot_fluid_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>m_dot_ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>m_dot_ref_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>fluid_fraction</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>refrigerant_fraction</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>constant_fraction</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>fluid_exponent</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>refrigerant_exponent</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.solve_secondary_flow_for_target_heat">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">solve_secondary_flow_for_target_heat</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Q_target</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_fluid_in</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_ref_sat</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_min</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_max</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/heat_exchanger.html#solve_secondary_flow_for_target_heat"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.heat_exchanger.solve_secondary_flow_for_target_heat" title="Link to this definition">¶</a></dt>
+<dd><p>Bracket a secondary-fluid mass flow [kg/s] for a positive duty [W].</p>
+<p>A callable UA receives the candidate mass flow. Feasibility requires a
+continuous capacity curve with a root inside the supplied flow interval.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>Q_target</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>UA</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>], <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>]</span>)</p></li>
+<li><p><strong>cp</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>T_fluid_in</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>T_ref_sat</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>m_dot_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>m_dot_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.calc_phase_change_hx_effectiveness">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">calc_phase_change_hx_effectiveness</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">UA</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cp</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/heat_exchanger.html#calc_phase_change_hx_effectiveness"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.heat_exchanger.calc_phase_change_hx_effectiveness" title="Link to this definition">¶</a></dt>
+<dd><p>Effectiveness of a constant-temperature refrigerant / single-phase HX.</p>
+<p>UA [W/K], m_dot [kg/s], cp [J/(kg K)]. Zero UA or flow gives zero duty.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>UA</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>m_dot</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>cp</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.calc_phase_change_hx_capacity">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">calc_phase_change_hx_capacity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">UA</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_fluid_in</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_ref_sat</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/heat_exchanger.html#calc_phase_change_hx_capacity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.heat_exchanger.calc_phase_change_hx_capacity" title="Link to this definition">¶</a></dt>
+<dd><p>Available heat-transfer magnitude [W]; temperatures must use the same units.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>UA</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>m_dot</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>cp</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>T_fluid_in</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>T_ref_sat</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.calc_tank_hx_conductance">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">calc_tank_hx_conductance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">UA</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_w</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/heat_exchanger.html#calc_tank_hx_conductance"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.heat_exchanger.calc_tank_hx_conductance" title="Link to this definition">¶</a></dt>
+<dd><p>Heat a boiler’s tank heat exchanger carries per kelvin of condensing temperature above the tank [W/K].</p>
+<p>With circulating water (<code class="docutils literal notranslate"><span class="pre">m_dot_w</span></code> [kg/s] &gt; 0) the exchanger is a plate
+condenser the tank water <em>enters</em>: <code class="docutils literal notranslate"><span class="pre">C_w</span> <span class="pre">(1</span> <span class="pre">-</span> <span class="pre">exp(-UA</span> <span class="pre">/</span> <span class="pre">C_w))</span></code> with
+<code class="docutils literal notranslate"><span class="pre">C_w</span> <span class="pre">=</span> <span class="pre">m_dot_w</span> <span class="pre">c_w</span></code>. With no flow (<code class="docutils literal notranslate"><span class="pre">m_dot_w</span> <span class="pre">=</span> <span class="pre">0</span></code>, an immersed or
+wrapped coil) it is <code class="docutils literal notranslate"><span class="pre">UA</span></code> itself, working against the tank temperature.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>UA</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>m_dot_w</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.tank_hx_rating_side">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">tank_hx_rating_side</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_out_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_w</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_rated</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/heat_exchanger.html#tank_hx_rating_side"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.heat_exchanger.tank_hx_rating_side" title="Link to this definition">¶</a></dt>
+<dd><p>Load side of a boiler’s rating point: the tank heat exchanger at a standard’s water outlet <code class="docutils literal notranslate"><span class="pre">T_out_C</span></code>.</p>
+<p>A plate condenser with circulating water (<code class="docutils literal notranslate"><span class="pre">m_dot_w</span></code> [kg/s] &gt; 0) is rated
+with water entering at the outlet less the rise the flow takes at the
+rated duty <code class="docutils literal notranslate"><span class="pre">Q_rated</span></code> [W], so the water leaves at <code class="docutils literal notranslate"><span class="pre">T_out_C</span></code>. The
+no-flow form (<code class="docutils literal notranslate"><span class="pre">m_dot_w</span> <span class="pre">=</span> <span class="pre">0</span></code>) works against a tank at <code class="docutils literal notranslate"><span class="pre">T_out_C</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>T_out_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>UA</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>m_dot_w</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>Q_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="refrigerant-thermo.html#tmhp.reference_state.HXSide" title="tmhp.reference_state.HXSide"><code class="xref py py-class docutils literal notranslate"><span class="pre">HXSide</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.resolve_fan_flow_limits">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">resolve_fan_flow_limits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">reference</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">minimum</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">maximum</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">custom_curve</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/heat_exchanger.html#resolve_fan_flow_limits"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.heat_exchanger.resolve_fan_flow_limits" title="Link to this definition">¶</a></dt>
+<dd><p>Validate independent air-flow reference and solver bounds [m3/s].</p>
+<p>The generic ASHRAE correlation is limited to 15–100% of reference.
+Custom curves may supply independent limits outside that validity range.
+Reference is always a normalization point, not an implicit hardware limit.</p>
+<p><code class="docutils literal notranslate"><span class="pre">minimum</span> <span class="pre">==</span> <span class="pre">maximum</span></code> describes a constant-speed (single-stage) fan: the
+airflow is fixed and the coil duty can only change through the approach
+temperature. <code class="docutils literal notranslate"><span class="pre">minimum</span> <span class="pre">&gt;</span> <span class="pre">maximum</span></code> stays an input error.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>reference</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>minimum</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>maximum</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>custom_curve</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.DEFAULT_FAN_PRESSURE_PA">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_FAN_PRESSURE_PA</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">60.0</span></span><a class="headerlink" href="#tmhp.heat_exchanger.DEFAULT_FAN_PRESSURE_PA" title="Link to this definition">¶</a></dt>
+<dd><p>Rated fan pressure rise [Pa] when neither it nor the rated fan power is given.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.DEFAULT_FAN_EFFICIENCY">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_FAN_EFFICIENCY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.6</span></span><a class="headerlink" href="#tmhp.heat_exchanger.DEFAULT_FAN_EFFICIENCY" title="Link to this definition">¶</a></dt>
+<dd><p>Fan (and motor) efficiency [-] when neither it nor the rated fan power is given.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.resolve_fan_rated_power">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">resolve_fan_rated_power</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">flow_rated</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">power</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pressure</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">efficiency</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">names</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/heat_exchanger.html#resolve_fan_rated_power"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.heat_exchanger.resolve_fan_rated_power" title="Link to this definition">¶</a></dt>
+<dd><p>Electric power of a fan at its rated (largest) air flow [W], and the pressure and efficiency behind it.</p>
+<p>A given <code class="docutils literal notranslate"><span class="pre">power</span></code> is used as given (a catalogue fan power): the pressure
+and efficiency are then <code class="docutils literal notranslate"><span class="pre">None</span></code>. Otherwise the power is
+<code class="docutils literal notranslate"><span class="pre">flow_rated</span> <span class="pre">*</span> <span class="pre">pressure</span> <span class="pre">/</span> <span class="pre">efficiency</span></code>, with <a class="reference internal" href="#tmhp.heat_exchanger.DEFAULT_FAN_PRESSURE_PA" title="tmhp.heat_exchanger.DEFAULT_FAN_PRESSURE_PA"><code class="xref py py-data docutils literal notranslate"><span class="pre">DEFAULT_FAN_PRESSURE_PA</span></code></a>
+and <a class="reference internal" href="#tmhp.heat_exchanger.DEFAULT_FAN_EFFICIENCY" title="tmhp.heat_exchanger.DEFAULT_FAN_EFFICIENCY"><code class="xref py py-data docutils literal notranslate"><span class="pre">DEFAULT_FAN_EFFICIENCY</span></code></a> for the one not given. Both ways at once
+are refused: the two would give two rated powers. <code class="docutils literal notranslate"><span class="pre">names</span></code> are the
+caller’s argument names of the power, the pressure and the efficiency.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>flow_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>power</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>pressure</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>efficiency</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>names</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>]</span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.resolve_air_density">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">resolve_air_density</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rho_air</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_a_in_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">101325.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/heat_exchanger.html#resolve_air_density"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.heat_exchanger.resolve_air_density" title="Link to this definition">¶</a></dt>
+<dd><p>Density of the air an air coil’s fan moves [kg/m³].</p>
+<p><code class="docutils literal notranslate"><span class="pre">None</span></code> is standard air (<code class="docutils literal notranslate"><span class="pre">constants.rho_a</span></code>, dry air at 15 °C and one
+atmosphere), <code class="docutils literal notranslate"><span class="pre">&quot;inlet&quot;</span></code> dry air at the coil inlet temperature <code class="docutils literal notranslate"><span class="pre">T_a_in_C</span></code>
+[°C] and pressure <code class="docutils literal notranslate"><span class="pre">P</span></code> [Pa], and a number is taken as given.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>rho_air</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>T_a_in_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>P</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.AirCoilSide">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">AirCoilSide</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fluid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_in_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">volume_flow</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho_cp</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">density</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/heat_exchanger.html#AirCoilSide"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.heat_exchanger.AirCoilSide" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="refrigerant-thermo.html#tmhp.reference_state.HXSide" title="tmhp.reference_state.HXSide"><code class="xref py py-class docutils literal notranslate"><span class="pre">HXSide</span></code></a></p>
+<p>Air side of a coil at a rating point, with the density of its inlet air.</p>
+<p><a class="reference internal" href="refrigerant-thermo.html#tmhp.reference_state.HXSide" title="tmhp.reference_state.HXSide"><code class="xref py py-class docutils literal notranslate"><span class="pre">HXSide</span></code></a> rates an air stream as standard air
+(<code class="docutils literal notranslate"><span class="pre">constants.rho_a</span></code>). The air-source models’ own coils take the density
+of the air they draw in, so their rating sides carry that density
+(<code class="docutils literal notranslate"><span class="pre">air_density(T_in_C)</span></code> by default) and the reference state is solved
+with the heat capacity rate the cycle uses at the same point.
+<code class="docutils literal notranslate"><span class="pre">volume_flow</span></code> stays the fan’s volume flow at the inlet state.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>fluid</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'air'</span></code>, <code class="docutils literal notranslate"><span class="pre">'water'</span></code>, <code class="docutils literal notranslate"><span class="pre">'tank'</span></code>]</span>)</p></li>
+<li><p><strong>T_in_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>UA</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>volume_flow</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>rho_cp</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>density</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.AirCoilSide.density">
+<span class="sig-name descname"><span class="pre">density</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.heat_exchanger.AirCoilSide.density" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.AirCoilSide.conductance">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">conductance</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.heat_exchanger.AirCoilSide.conductance" title="Link to this definition">¶</a></dt>
+<dd><p>Duty per kelvin of approach, <code class="docutils literal notranslate"><span class="pre">eps</span> <span class="pre">C</span></code> with <code class="docutils literal notranslate"><span class="pre">C</span> <span class="pre">=</span> <span class="pre">c_a</span> <span class="pre">*</span> <span class="pre">density</span> <span class="pre">*</span> <span class="pre">volume_flow</span></code> [W/K].</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.AirCoilSide.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fluid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_in_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">volume_flow</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho_cp</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">density</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tmhp.heat_exchanger.AirCoilSide.__init__" title="Link to this definition">¶</a></dt>
+<dd><dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>fluid</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'air'</span></code>, <code class="docutils literal notranslate"><span class="pre">'water'</span></code>, <code class="docutils literal notranslate"><span class="pre">'tank'</span></code>]</span>)</p></li>
+<li><p><strong>T_in_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>UA</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>volume_flow</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>rho_cp</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>density</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.T_TRIPLE_WATER_K">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">T_TRIPLE_WATER_K</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">273.16</span></span><a class="headerlink" href="#tmhp.heat_exchanger.T_TRIPLE_WATER_K" title="Link to this definition">¶</a></dt>
+<dd><p>Triple point of water [K] (IAPWS-95, the lower end of CoolProp’s saturation curve of liquid water).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.water_latent_heat">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">water_latent_heat</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_K</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/heat_exchanger.html#water_latent_heat"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.heat_exchanger.water_latent_heat" title="Link to this definition">¶</a></dt>
+<dd><p>Latent heat of vaporisation of water at <code class="docutils literal notranslate"><span class="pre">T_K</span></code> [J/kg]: CoolProp (IAPWS-95) <code class="docutils literal notranslate"><span class="pre">h_g</span> <span class="pre">-</span> <span class="pre">h_f</span></code> at saturation.</p>
+<p>2 500.9 kJ/kg at the triple point, 2 477.2 kJ/kg at 10 °C, 2 453.5 kJ/kg at
+20 °C. Below the triple point (273.16 K) there is no saturated liquid; the
+value at the triple point is returned.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>T_K</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.WATER_FUSION_HEAT">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">WATER_FUSION_HEAT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">333550.0</span></span><a class="headerlink" href="#tmhp.heat_exchanger.WATER_FUSION_HEAT" title="Link to this definition">¶</a></dt>
+<dd><p>333.55 kJ/kg, ice Ih to liquid).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Latent heat of fusion of water at the triple point [J/kg] (IAPWS</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.surface_latent_heat">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">surface_latent_heat</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_K</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/heat_exchanger.html#surface_latent_heat"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.heat_exchanger.surface_latent_heat" title="Link to this definition">¶</a></dt>
+<dd><p>Latent heat of the water a wet coil surface at <code class="docutils literal notranslate"><span class="pre">T_K</span></code> takes out of the air [J/kg].</p>
+<p>At or above the triple point of water (273.16 K) the vapour condenses to
+liquid: the latent heat of vaporisation at <code class="docutils literal notranslate"><span class="pre">T_K</span></code>
+(<a class="reference internal" href="#tmhp.heat_exchanger.water_latent_heat" title="tmhp.heat_exchanger.water_latent_heat"><code class="xref py py-func docutils literal notranslate"><span class="pre">water_latent_heat()</span></code></a>). Below it the vapour deposits as frost: the
+latent heat of sublimation, taken as vaporisation at the triple point plus
+fusion (<a class="reference internal" href="#tmhp.heat_exchanger.WATER_FUSION_HEAT" title="tmhp.heat_exchanger.WATER_FUSION_HEAT"><code class="xref py py-data docutils literal notranslate"><span class="pre">WATER_FUSION_HEAT</span></code></a>), 2 834.4 kJ/kg – 13 % more. Below the
+triple point the value is held at that of the triple point: the
+sublimation heat of ice changes by less than 0.2 % down to -40 °C
+(Feistel and Wagner 2007). The step at the triple
+point is physical (liquid on one side, ice on the other), and it is
+where <a class="reference internal" href="simulation.html#tmhp.defrost.saturation_humidity_ratio" title="tmhp.defrost.saturation_humidity_ratio"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.defrost.saturation_humidity_ratio()</span></code></a> changes from
+saturation over water to saturation over ice (at 0 °C).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>T_K</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.wet_coil_latent_difference">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">wet_coil_latent_difference</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">w_a_in</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_ref_sat_K</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">101325.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/heat_exchanger.html#wet_coil_latent_difference"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.heat_exchanger.wet_coil_latent_difference" title="Link to this definition">¶</a></dt>
+<dd><p>Latent part of a wet coil’s driving difference, as a temperature [K].</p>
+<p><code class="docutils literal notranslate"><span class="pre">(h_fg</span> <span class="pre">/</span> <span class="pre">c_a)</span> <span class="pre">*</span> <span class="pre">max(0,</span> <span class="pre">w_a_in</span> <span class="pre">-</span> <span class="pre">w_sat(T_ref_sat))</span></code>: the humidity ratio
+of the entering air <code class="docutils literal notranslate"><span class="pre">w_a_in</span></code> [kg water / kg dry air] above that of
+saturated air at the coil surface, taken at the refrigerant saturation
+temperature <code class="docutils literal notranslate"><span class="pre">T_ref_sat_K</span></code> [K], times the latent heat of the water the
+surface takes out at that temperature (<a class="reference internal" href="#tmhp.heat_exchanger.surface_latent_heat" title="tmhp.heat_exchanger.surface_latent_heat"><code class="xref py py-func docutils literal notranslate"><span class="pre">surface_latent_heat()</span></code></a>:
+condensation at or above the triple point of water, sublimation – frost –
+below it) over the specific heat of dry air (<code class="docutils literal notranslate"><span class="pre">constants.c_a</span></code>). Zero
+when the surface is at or above the dew (frost) point of the entering
+air: the coil is dry. <code class="docutils literal notranslate"><span class="pre">w_sat</span></code> is CoolProp’s humid-air saturation at
+pressure <code class="docutils literal notranslate"><span class="pre">P</span></code> [Pa] (<a class="reference internal" href="simulation.html#tmhp.defrost.saturation_humidity_ratio" title="tmhp.defrost.saturation_humidity_ratio"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.defrost.saturation_humidity_ratio()</span></code></a>,
+over ice below 0 °C).</p>
+<p>A coil whose surface is at <code class="docutils literal notranslate"><span class="pre">T_ref_sat</span></code> and whose air side has a Lewis
+number of 1 transfers heat and water vapour with the same effectiveness
+<code class="docutils literal notranslate"><span class="pre">eps</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">-</span> <span class="pre">exp(-UA</span> <span class="pre">/</span> <span class="pre">C)</span></code>, so its total heat is that of a dry coil with
+the air-to-surface temperature difference enlarged by this amount
+(<a class="reference internal" href="#tmhp.heat_exchanger.calc_HX_perf_for_target_heat" title="tmhp.heat_exchanger.calc_HX_perf_for_target_heat"><code class="xref py py-func docutils literal notranslate"><span class="pre">calc_HX_perf_for_target_heat()</span></code></a>, <code class="docutils literal notranslate"><span class="pre">w_a_in</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>w_a_in</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>T_ref_sat_K</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>P</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.saturated_leaving_state">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">saturated_leaving_state</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">w</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">h_fg</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_max_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">101325.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/heat_exchanger.html#saturated_leaving_state"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.heat_exchanger.saturated_leaving_state" title="Link to this definition">¶</a></dt>
+<dd><p>Air state <code class="docutils literal notranslate"><span class="pre">(T</span> <span class="pre">[degC],</span> <span class="pre">w</span> <span class="pre">[kg/kg])</span></code> of a wet coil’s leaving air, no wetter than saturated.</p>
+<p>The straight line of the bypass-factor coil runs from the entering air to
+saturated air at the surface. The saturation curve is convex, so for
+entering air close to saturation (or a surface far below the dew point)
+the line passes above it: the state <code class="docutils literal notranslate"><span class="pre">(T_C,</span> <span class="pre">w)</span></code> on the line would hold
+more vapour than air at that temperature can. Such a state is moved onto
+the saturation curve at the same enthalpy <code class="docutils literal notranslate"><span class="pre">c_a</span> <span class="pre">T</span> <span class="pre">+</span> <span class="pre">h_fg</span> <span class="pre">w</span></code> – the excess
+vapour condenses (or, with <code class="docutils literal notranslate"><span class="pre">h_fg</span></code> the sublimation heat of a surface
+below the triple point, deposits as frost: <a class="reference internal" href="#tmhp.heat_exchanger.surface_latent_heat" title="tmhp.heat_exchanger.surface_latent_heat"><code class="xref py py-func docutils literal notranslate"><span class="pre">surface_latent_heat()</span></code></a>)
+and its latent heat warms the air. EnergyPlus’s DX
+cooling coil, the apparatus-dew-point / bypass-factor coil of its
+Engineering Reference, corrects a supersaturated outlet the same way: its
+<code class="docutils literal notranslate"><span class="pre">CalcDoe2DXCoil</span></code> routine moves the outlet temperature at constant
+enthalpy onto the saturation curve. The coil’s total heat does not
+change; more of it is latent. A state at or below saturation is returned
+as given. <code class="docutils literal notranslate"><span class="pre">T_max_C</span></code> is the entering air temperature, above which the
+leaving air cannot be.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>T_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>w</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>h_fg</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>T_max_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>P</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.outdoor_coil_moisture_keys">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">outdoor_coil_moisture_keys</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">w_ou_a_in</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">coil</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/heat_exchanger.html#outdoor_coil_moisture_keys"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.heat_exchanger.outdoor_coil_moisture_keys" title="Link to this definition">¶</a></dt>
+<dd><p>Result keys of an air-source model’s outdoor coil: its sensible and latent heat, the water it takes out.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Q_ou_sensible</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_ou_latent</span> <span class="pre">[W]</span></code> (their sum is the coil’s
+total heat, what the refrigerant exchanges with the air),
+<code class="docutils literal notranslate"><span class="pre">m_dot_ou_condensate</span> <span class="pre">[kg/s]</span></code> (water the coil takes out of the air, as
+condensate or, below the triple point, as frost), and the humidity
+ratio of the outdoor air entering it, <code class="docutils literal notranslate"><span class="pre">w_ou_a_in</span> <span class="pre">[kg/kg]</span></code> [kg water /
+kg dry air], and leaving it, <code class="docutils literal notranslate"><span class="pre">w_ou_a_out</span> <span class="pre">[kg/kg]</span></code> (the fan after the
+coil adds only sensible heat). <code class="docutils literal notranslate"><span class="pre">coil</span></code> is the solved coil
+(<a class="reference internal" href="#tmhp.heat_exchanger.calc_HX_perf_for_target_heat" title="tmhp.heat_exchanger.calc_HX_perf_for_target_heat"><code class="xref py py-func docutils literal notranslate"><span class="pre">calc_HX_perf_for_target_heat()</span></code></a>);
+<code class="docutils literal notranslate"><span class="pre">None</span></code> for a coil that does not run (nothing crosses it, the air
+leaves as it entered). A dry coil (<code class="docutils literal notranslate"><span class="pre">outdoor_wet_coil=False</span></code>, a
+surface above the air’s dew point, a coil that heats the air) has no
+latent heat, and its leaving air has the entering humidity ratio.
+<code class="docutils literal notranslate"><span class="pre">w_ou_a_in</span></code> <code class="docutils literal notranslate"><span class="pre">None</span></code> (no outdoor humidity applies) makes both
+humidity ratios NaN; a coil result without its heat makes the sensible
+heat NaN.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>w_ou_a_in</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>coil</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.calc_UA_from_dV_fan">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">calc_UA_from_dV_fan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dV_fan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A_cross</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exponent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.71</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_fan_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/heat_exchanger.html#calc_UA_from_dV_fan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.heat_exchanger.calc_UA_from_dV_fan" title="Link to this definition">¶</a></dt>
+<dd><p>Calculate velocity-dependent UA via lumped scaling (Wang et al., 2000).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>dV_fan</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Current fan flow rate [m³/s].</p></li>
+<li><p><strong>dV_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>) – Rated fan flow rate [m³/s].</p></li>
+<li><p><strong>A_cross</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>) – Heat exchanger cross-sectional area [m²].</p></li>
+<li><p><strong>UA</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>) – Rated UA value [W/K].</p></li>
+<li><p><strong>exponent</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Exponent for velocity scaling. Default is 0.71 for a 1-row configuration.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Scaled UA value [W/K].</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<p>Instead of the Dittus-Boelter tube-side exponent (0.8), this uses
+a simplified lumped exponent (default 0.71). This derivation assumes a 1-row
+plain fin-and-tube configuration (N=1) where the Colburn j-factor
+is proportional to Re^-0.29, leading to h ∝ V^0.71. Multi-row coils may
+use exponents between 0.5 and 0.8 depending on configuration.
+Reference: Wang et al. (2000), DOI: 10.1016/S0017-9310(99)00333-6</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>dV_fan_ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.calc_HX_perf_for_target_heat">
+<span class="sig-prename descclassname"><span class="pre">tmhp.heat_exchanger.</span></span><span class="sig-name descname"><span class="pre">calc_HX_perf_for_target_heat</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Q_ref_target</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_a_in_C</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_ref_sat_K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A_cross</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_active</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exponent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.71</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_ou_a_in_C</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_ref_evap_sat_K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_ref_cond_sat_l_K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_fan_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_fan_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_fan_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">custom_fan_curve</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho_air</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">w_a_in</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/heat_exchanger.html#calc_HX_perf_for_target_heat"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.heat_exchanger.calc_HX_perf_for_target_heat" title="Link to this definition">¶</a></dt>
+<dd><p>Numerically solve for the air-side flow rate of an ε-NTU heat exchanger.</p>
+<p>Given a target heat transfer duty, find the airflow that delivers it,
+accounting for the velocity dependence of UA via the Wang et al. (2000)
+fin-and-tube correlation (UA ∝ velocity^0.71).</p>
+<p>The air heat capacity rate is <code class="docutils literal notranslate"><span class="pre">c_a</span> <span class="pre">*</span> <span class="pre">rho_air</span> <span class="pre">*</span> <span class="pre">dV_fan</span></code>. <code class="docutils literal notranslate"><span class="pre">rho_air</span></code>
+[kg/m³] is the density of the air the fan moves; <code class="docutils literal notranslate"><span class="pre">&quot;inlet&quot;</span></code> takes dry air
+at the inlet temperature <code class="docutils literal notranslate"><span class="pre">T_a_in_C</span></code> and one standard atmosphere
+(<a class="reference internal" href="#tmhp.air_properties.air_density" title="tmhp.air_properties.air_density"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.air_properties.air_density()</span></code></a>), and <code class="docutils literal notranslate"><span class="pre">None</span></code> (default) keeps
+standard air, <code class="docutils literal notranslate"><span class="pre">constants.rho_a</span></code> (15 °C). UA follows the volume flow in
+either case.</p>
+<p><strong>Wet coil</strong> (<code class="docutils literal notranslate"><span class="pre">w_a_in</span></code> given). With the humidity ratio of the
+entering air <code class="docutils literal notranslate"><span class="pre">w_a_in</span></code> [kg water / kg dry air] a coil that cools the
+air – the indoor coil in cooling, the outdoor coil (evaporator) in
+heating – also takes water out of it where its surface is below the
+air’s dew point (apparatus dew point / bypass factor model, the family
+EnergyPlus uses for DX cooling coils). The surface is taken at the
+refrigerant saturation temperature <code class="docutils literal notranslate"><span class="pre">T_e</span></code> – as the dry coil already
+does through the overall <code class="docutils literal notranslate"><span class="pre">UA</span></code> – and the air leaves on the straight
+line from its inlet state to saturated air at <code class="docutils literal notranslate"><span class="pre">T_e</span></code>, a fraction
+<code class="docutils literal notranslate"><span class="pre">eps</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">-</span> <span class="pre">exp(-UA</span> <span class="pre">/</span> <span class="pre">C)</span></code> of the way (Lewis number 1: heat and water
+vapour are transferred with the same effectiveness):</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[Q_s = C\,\varepsilon\,(T_{in} - T_e), \qquad
+Q_l = C\,\varepsilon\,\frac{h_{fg}}{c_a}\,\max\bigl(0,\; w_{in} - w_{sat}(T_e)\bigr)\]</div>
+</div>
+<p>The target duty is the total <code class="docutils literal notranslate"><span class="pre">Q_s</span> <span class="pre">+</span> <span class="pre">Q_l</span></code>, what the refrigerant takes
+up. The coil is therefore the dry coil with its driving temperature
+difference enlarged by <a class="reference internal" href="#tmhp.heat_exchanger.wet_coil_latent_difference" title="tmhp.heat_exchanger.wet_coil_latent_difference"><code class="xref py py-func docutils literal notranslate"><span class="pre">wet_coil_latent_difference()</span></code></a>; where the
+surface is at or above the dew point that term is zero and every number
+is the dry coil’s. Assumptions: the same <code class="docutils literal notranslate"><span class="pre">UA</span></code> wet and dry (no
+wet-surface enhancement, no fin-efficiency change), <code class="docutils literal notranslate"><span class="pre">C</span></code> the heat
+capacity rate of dry air, <code class="docutils literal notranslate"><span class="pre">h_fg</span></code> the latent heat of the water the
+surface takes out at <code class="docutils literal notranslate"><span class="pre">T_e</span></code> (<a class="reference internal" href="#tmhp.heat_exchanger.surface_latent_heat" title="tmhp.heat_exchanger.surface_latent_heat"><code class="xref py py-func docutils literal notranslate"><span class="pre">surface_latent_heat()</span></code></a>), and the
+condensate leaves at <code class="docutils literal notranslate"><span class="pre">T_e</span></code>; the sensible cooling of the vapour that
+condenses is left out (about 1 % of the latent heat). A surface below
+the triple point of water (0.01 °C) collects the water as frost: <code class="docutils literal notranslate"><span class="pre">w_sat</span></code>
+is saturation over ice and <code class="docutils literal notranslate"><span class="pre">h_fg</span></code> the latent heat of sublimation,
+vaporisation plus fusion (2 834 kJ/kg instead of 2 501 kJ/kg). The frost
+layer itself is not modelled: it does not change <code class="docutils literal notranslate"><span class="pre">UA</span></code> or the airflow
+here (an air-source model’s defrost correction, <a class="reference internal" href="simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>,
+carries that). The surface at <code class="docutils literal notranslate"><span class="pre">T_e</span></code> is colder than the fin surface of
+a real coil – the refrigerant-side and fin resistances put the mean fin
+temperature between <code class="docutils literal notranslate"><span class="pre">T_e</span></code> and the air – so the coil takes somewhat
+more water out of the air than a coil resolved by its fin surface
+would. <code class="docutils literal notranslate"><span class="pre">w_a_in</span></code> is ignored for a coil that heats the air
+(<code class="docutils literal notranslate"><span class="pre">T_ref_sat_K</span></code> above <code class="docutils literal notranslate"><span class="pre">T_a_in_C</span></code>).</p>
+<p>The leaving air is never wetter than saturated. Where the straight line
+passes above the saturation curve – entering air close to saturation, or
+a surface far below the dew point – the leaving state is moved onto the
+curve at the same enthalpy (<a class="reference internal" href="#tmhp.heat_exchanger.saturated_leaving_state" title="tmhp.heat_exchanger.saturated_leaving_state"><code class="xref py py-func docutils literal notranslate"><span class="pre">saturated_leaving_state()</span></code></a>): the total
+heat and the airflow are unchanged, the leaving air is warmer and drier
+than on the line, and more of the heat is latent.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>Q_ref_target</strong> (<em>float</em>) – Target heat transfer rate [W] (always positive).</p></li>
+<li><p><strong>T_a_in_C</strong> (<em>float</em><em>, </em><em>optional</em>) – Air-side inlet temperature [°C].</p></li>
+<li><p><strong>T_ref_sat_K</strong> (<em>float</em><em>, </em><em>optional</em>) – Refrigerant saturation temperature [K] on the constant-temperature side.</p></li>
+<li><p><strong>A_cross</strong> (<em>float</em>) – Heat-exchanger cross-sectional area [m²].</p></li>
+<li><p><strong>UA_rated</strong> (<em>float</em>) – Rated UA [W/K].</p></li>
+<li><p><strong>dV_fan_rated</strong> (<em>float</em>) – Rated fan volumetric flow rate [m³/s].</p></li>
+<li><p><strong>is_active</strong> (<em>bool</em>) – Active flag.</p></li>
+<li><p><strong>exponent</strong> (<em>float</em>) – UA scaling exponent (default: 0.71).</p></li>
+<li><p><strong>(</strong><strong>optional</strong><strong>)</strong> (<em># Legacy aliases</em>)</p></li>
+<li><p><strong>T_ou_a_in_C</strong> (<em>float</em><em>, </em><em>optional</em>) – Backward-compat alias for <code class="docutils literal notranslate"><span class="pre">T_a_in_C</span></code>.</p></li>
+<li><p><strong>T_ref_evap_sat_K</strong> (<em>float</em><em>, </em><em>optional</em>) – Backward-compat alias for <code class="docutils literal notranslate"><span class="pre">T_ref_sat_K</span></code>.</p></li>
+<li><p><strong>T_ref_cond_sat_l_K</strong> (<em>float</em><em>, </em><em>optional</em>) – Unused; kept only to preserve the older function signature.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><p>Dictionary with the following keys:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">dV_fan</span></code> — required air-side flow rate [m³/s]</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">UA</span></code> — overall heat-transfer coefficient at the solution point [W/K]</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">T_a_mid_C</span></code> — air temperature between the heat exchanger and the fan [°C]</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Q_air</span></code> — heat-transfer rate at the operating point [W]</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">epsilon</span></code> — effectiveness at the operating point [–]</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">C_air</span></code> — air heat capacity rate at the operating point [W/K]</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">converged</span></code> — whether the solver converged</p></li>
+</ul>
+<p>With <code class="docutils literal notranslate"><span class="pre">w_a_in</span></code> given, <code class="docutils literal notranslate"><span class="pre">Q_air</span></code> is the total heat (sensible plus
+latent) and the dictionary also has <code class="docutils literal notranslate"><span class="pre">Q_sensible</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_latent</span></code>
+[W], <code class="docutils literal notranslate"><span class="pre">w_a_mid</span></code> (humidity ratio of the air leaving the coil
+[kg/kg]), <code class="docutils literal notranslate"><span class="pre">m_dot_condensate</span></code> [kg/s] (the water the coil takes out
+of the air, as condensate or, below the triple point, as frost) and
+<code class="docutils literal notranslate"><span class="pre">dT_latent</span></code> [K] (<a class="reference internal" href="#tmhp.heat_exchanger.wet_coil_latent_difference" title="tmhp.heat_exchanger.wet_coil_latent_difference"><code class="xref py py-func docutils literal notranslate"><span class="pre">wet_coil_latent_difference()</span></code></a>).</p>
+<p>All numeric values are <code class="docutils literal notranslate"><span class="pre">np.nan</span></code> when <code class="docutils literal notranslate"><span class="pre">is_active=False</span></code>.</p>
+</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
 <section id="module-tmhp.hx_fan">
 <span id="air-side-fan-heat-exchanger"></span><h2>Air-side fan &amp; heat exchanger<a class="headerlink" href="#module-tmhp.hx_fan" title="Link to this heading">¶</a></h2>
 <p>Air-side fan UA and power utility functions.</p>
@@ -790,7 +1454,7 @@ dry-air figure, at 35 degC and 40 % it is 0.3 % above. The coils of the
 cycle models exchange sensible heat with a dry-air stream, so dry air is
 used; the optional wet indoor coil of the air-to-air model adds its latent
 heat on top of the same dry-air heat capacity rate
-(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.heat_exchanger.calc_HX_perf_for_target_heat()</span></code>).</p></li>
+(<a class="reference internal" href="#tmhp.heat_exchanger.calc_HX_perf_for_target_heat" title="tmhp.heat_exchanger.calc_HX_perf_for_target_heat"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.heat_exchanger.calc_HX_perf_for_target_heat()</span></code></a>).</p></li>
 <li><p><strong>Specific heat.</strong> <code class="docutils literal notranslate"><span class="pre">constants.c_a</span></code> (1005 J/(kg K)) is kept constant: the
 specific heat of dry air changes by 0.1 % between -25 and 40 degC.</p></li>
 <li><p><strong>Altitude.</strong> The pressure argument defaults to one standard atmosphere.
@@ -1351,8 +2015,8 @@ physics, so the response backend becomes swappable behind one small contract:</p
 <li><p><a class="reference internal" href="#tmhp.ground_coupling.AggregateGFunctionCoupler" title="tmhp.ground_coupling.AggregateGFunctionCoupler"><code class="xref py py-class docutils literal notranslate"><span class="pre">AggregateGFunctionCoupler</span></code></a> (default) wraps a single field-average
 g-function <code class="docutils literal notranslate"><span class="pre">g(tau)</span></code> [m·K/W] and superposes load pulses with its
 step-mean response (the same convention as the inline superposition of
-<code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> and
-<a class="reference internal" href="../../models/gshp.html#tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical" title="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpEmpirical</span></code></a>).</p></li>
+<a class="reference internal" href="../models/gshp.html#tmhp.ground_source_heat_pump.GroundSourceHeatPump" title="tmhp.GroundSourceHeatPump"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code></a> and
+<a class="reference internal" href="../models/gshp.html#tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical" title="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpEmpirical</span></code></a>).</p></li>
 <li><p>External packages (e.g. <code class="docutils literal notranslate"><span class="pre">geolink</span></code>) can implement the <a class="reference internal" href="#tmhp.ground_coupling.GroundCoupler" title="tmhp.ground_coupling.GroundCoupler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundCoupler</span></code></a>
 protocol with a <em>resolved multi-borehole network</em> response — replacing the
 single lumped g-function with full borehole-to-borehole superposition —
@@ -1363,7 +2027,7 @@ and is injected).</p></li>
 <section id="contract">
 <h3>Contract<a class="headerlink" href="#contract" title="Link to this heading">¶</a></h3>
 <p>A coupler owns the ground-load <em>pulse history</em>. The host
-(<a class="reference internal" href="../../models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a>) calls
+(<a class="reference internal" href="../models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a>) calls
 <a class="reference internal" href="#tmhp.ground_coupling.GroundCoupler.reset" title="tmhp.ground_coupling.GroundCoupler.reset"><code class="xref py py-meth docutils literal notranslate"><span class="pre">GroundCoupler.reset()</span></code></a> once per simulation and
 <a class="reference internal" href="#tmhp.ground_coupling.GroundCoupler.wall_temperature_rise" title="tmhp.ground_coupling.GroundCoupler.wall_temperature_rise"><code class="xref py py-meth docutils literal notranslate"><span class="pre">GroundCoupler.wall_temperature_rise()</span></code></a> once per timestep with the current
 per-length ground load <code class="docutils literal notranslate"><span class="pre">q_unit</span></code> [W/m]; the coupler returns the borehole-wall
@@ -1749,7 +2413,7 @@ previews candidates and reads the wall temperature every step.</p>
 <span class="sig-prename descclassname"><span class="pre">tmhp.ground_superposition.</span></span><span class="sig-name descname"><span class="pre">enable_fast_superposition</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/ground_superposition.html#enable_fast_superposition"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.ground_superposition.enable_fast_superposition" title="Link to this definition">¶</a></dt>
 <dd><p>Switch a ground-source model to <a class="reference internal" href="#tmhp.ground_superposition.FastGFunctionCoupler" title="tmhp.ground_superposition.FastGFunctionCoupler"><code class="xref py py-class docutils literal notranslate"><span class="pre">FastGFunctionCoupler</span></code></a>, in place.</p>
 <p>Not needed for speed: the default coupler accelerates long runs by
-itself. Works on <code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code> and its solar
+itself. Works on <a class="reference internal" href="../models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a> and its solar
 variants; the g-function, pulse tolerance and fixed step of the model’s
 coupler are kept, so the results do not change. Functions that rebuild
 the model’s coupler afterwards
@@ -1857,7 +2521,7 @@ used here.</p>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Pipe configuration inside one borehole: single/double U-tube or coaxial.</p>
 <p>All lengths in metres, conductivities in W/(m·K). The defaults are those of
-<a class="reference internal" href="../../models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a>, so
+<a class="reference internal" href="../models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a>, so
 <code class="docutils literal notranslate"><span class="pre">BoreholePipe()</span></code> reproduces the resistance the boiler computes today.</p>
 <p>U-tubes (<code class="docutils literal notranslate"><span class="pre">&quot;single_u&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;double_u_parallel&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;double_u_series&quot;</span></code>):
 every leg is a pipe of radii <code class="docutils literal notranslate"><span class="pre">r_in</span></code>/<code class="docutils literal notranslate"><span class="pre">r_out</span></code> whose centre is <code class="docutils literal notranslate"><span class="pre">D_s</span></code>
@@ -2967,8 +3631,8 @@ with the outer pipe as the equivalent cylinder.</p>
 <dt class="sig sig-object py" id="tmhp.borefield.FieldGroundResponse.model_kwargs">
 <span class="sig-name descname"><span class="pre">model_kwargs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">c_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">800.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/borefield.html#FieldGroundResponse.model_kwargs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.borefield.FieldGroundResponse.model_kwargs" title="Link to this definition">¶</a></dt>
 <dd><p>Constructor arguments that make a ground-source model describe this field.</p>
-<p>For <code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code> and
-<code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code>: the borehole count, the mean
+<p>For <a class="reference internal" href="../models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a> and
+<a class="reference internal" href="../models/gshp.html#tmhp.ground_source_heat_pump.GroundSourceHeatPump" title="tmhp.GroundSourceHeatPump"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code></a>: the borehole count, the mean
 depth (so that <code class="docutils literal notranslate"><span class="pre">N</span> <span class="pre">*</span> <span class="pre">H_b</span></code> is the total length), the field resistance
 as a fixed <code class="docutils literal notranslate"><span class="pre">R_b</span></code>, the ground properties and the loop flow. The
 model’s own rectangular g-function is then replaced with
@@ -3733,8 +4397,8 @@ model constructed with <code class="docutils literal notranslate"><span class="p
 </span><span data-line="2"><span class="n">enable_borehole_dynamics</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">rhoc_g</span><span class="o">=</span><span class="mf">3.0e6</span><span class="p">)</span>     <span class="c1"># a known grout</span>
 </span></pre></div>
 </div>
-<p>Works on <code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code> (and its solar
-variants) and <code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code>. Everything is derived
+<p>Works on <a class="reference internal" href="../models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a> (and its solar
+variants) and <a class="reference internal" href="../models/gshp.html#tmhp.ground_source_heat_pump.GroundSourceHeatPump" title="tmhp.GroundSourceHeatPump"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code></a>. Everything is derived
 from what the model already holds: borehole and pipe radii, pipe
 conductivity, ground properties, the borehole resistance it uses, the
 depth and the loop flow. Calling it again replaces the response instead
@@ -3914,7 +4578,7 @@ known (default). <code class="docutils literal notranslate"><span class="pre">Fa
 </section>
 <section id="source-loop-fluid-and-freezing-limit">
 <h2>Source-loop fluid and freezing limit<a class="headerlink" href="#source-loop-fluid-and-freezing-limit" title="Link to this heading">¶</a></h2>
-<p>See <a class="reference internal" href="../../models/gshpb.html#source-fluid"><span class="std std-ref">Ground-loop liquid and its freezing limit</span></a> for the rule and its basis.</p>
+<p>See <a class="reference internal" href="../../concepts/models/gshpb.html#source-fluid"><span class="std std-ref">Ground-loop liquid and its freezing limit</span></a> for the rule and its basis.</p>
 <p id="module-tmhp.source_fluid">Source-loop fluid of the liquid-source models: water or an antifreeze mixture.</p>
 <p>The ground- and water-source models (GSHP, GSHPB, WSHPB) circulate a liquid
 between the source (a borefield, a coil lying in surface water) and the heat
@@ -4274,7 +4938,7 @@ every smaller duty – <code class="docutils literal notranslate"><span class="p
 <p>Nothing warns here. The liquid temperature that was refused is left for
 the call that owns the result (<a class="reference internal" href="simulation.html#tmhp.operating_limits.note_refusal" title="tmhp.operating_limits.note_refusal"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.operating_limits.note_refusal()</span></code></a>):
 <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> reports a point that does not run, or runs reduced, in
-one <code class="xref py py-class docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code>, and a dynamic run counts such
+one <a class="reference internal" href="simulation.html#tmhp.operating_limits.OperatingLimitWarning" title="tmhp.OperatingLimitWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code></a>, and a dynamic run counts such
 steps in its end-of-run summary. <code class="docutils literal notranslate"><span class="pre">once</span></code> and <code class="docutils literal notranslate"><span class="pre">what</span></code> are accepted for
 callers written against the earlier per-call warning and have no effect.</p>
 <dl class="field-list simple">
@@ -4599,7 +5263,7 @@ parallel boreholes.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 16, 2026
+  Last updated Dec 18, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -4659,10 +5323,10 @@ parallel boreholes.</p>
       <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
       <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
       <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>
-      <script defer="defer" src="../../_static/js/core/cmdk.js?v=74c134ee"></script>
+      <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../../_static/js/core/reference.js?v=d89c266b"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=869007f0"></script>
       <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

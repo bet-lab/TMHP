@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="iris" data-content_root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Air-source space conditioning API (ASHP) - TMHP</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="Ground-source space conditioning API (GSHP)" href="gshp.html" /><link rel="prev" title="Water-source boiler API (WSHPB)" href="wshpb.html" />
+      <link rel="canonical" href="https://bet-lab.github.io/TMHP/api/models/ashp.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=e1f52cfa" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=8df3c1c4" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Air-source space conditioning API (ASHP)" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://bet-lab.github.io/TMHP/api/models/ashp.html" />
+<meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
+<meta property="og:description" content="For a worked example, see the ASHP guide. analyze_steady() analyze_dynamic() Result keys AirSourceHeatPump: Air source heat pump — physics-based cycle model with indoor unit. Resolves a vapour-comp..." />
+<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
+<meta property="og:image:alt" content="TMHP source and sink family matrix" />
+<meta name="description" content="For a worked example, see the ASHP guide. analyze_steady() analyze_dynamic() Result keys AirSourceHeatPump: Air source heat pump — physics-based cycle model with indoor unit. Resolves a vapour-comp..." />
+
+    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../index.html">
+      
+      
+      <strong>TMHP</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../../getting-started/index.html">Getting started</a></li><li class="link"><a href="../../models/index.html">Choose a model</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
+            <span>Guides</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-3" aria-labelledby="nav-trigger-3"><li><a href="../../tutorials/index.html">How-to guides</a></li><li><a href="../../results/index.html">Results & troubleshooting</a></li><li><a href="../../integrations/index.html">Integrations</a></li></ul>
+      </li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-4" aria-controls="nav-children-4">
+            <span>Reference</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-4" aria-labelledby="nav-trigger-4"><li><a href="../../concepts/index.html">Model theory</a></li><li><a href="../index.html">API reference</a></li><li><a href="../../validation/index.html">Validation</a></li></ul>
+      </li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../getting-started/index.html">Getting started</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/installation.html">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/quickstart.html">Quick start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/first-dynamic-simulation.html">Your first dynamic simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/minimal-input.html">Minimal input</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../models/index.html">Choose a model</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/index.html">How-to guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/configuration-results.html">Set up a model and read its results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html">Space conditioning and water heating</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#heating-and-cooling-over-a-day">Heating and cooling over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#annual-heating-and-cooling-electricity">Annual heating and cooling electricity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#ground-source-space-conditioning">Ground-source space conditioning</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#hot-water-from-the-ground-or-a-water-loop">Hot water from the ground or a water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/realistic-dynamic-simulation.html">Realistic dynamic simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/visualize-the-cycle.html">Visualize thermodynamic cycle</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../results/index.html">Results &amp; troubleshooting</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/failure-reason-semantics.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../integrations/index.html">Integrations</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/energyplus-python.html">EnergyPlus Python Plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/fmu.html">FMI FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/compatibility.html">Compatibility testing</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../concepts/index.html">Model theory</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/scope-and-limits.html">Scope and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/models/ashpb.html">ASHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/models/gshpb.html">GSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/models/wshpb.html">WSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/models/ashp.html">ASHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../concepts/models/gshp.html">GSHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/reference-state.html">Compressor reference state</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ground-response.html">Ground response</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ground-flow.html">Coupled ground-loop flow</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">API reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="ashpb.html">Air-source boiler API (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="gshpb.html">Ground-source boiler API (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="wshpb.html">Water-source boiler API (WSHPB)</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Air-source space conditioning API (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="gshp.html">Ground-source space conditioning API (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration.html">Configuration and results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../support/index.html">Support modules</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../support/heat-transfer.html">Heat transfer &amp; exchangers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../support/demand-weather.html">Demand &amp; weather</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../support/subsystems.html">Subsystems</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../support/simulation.html">Simulation helpers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../support/integrations.html">Integrations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../support/visualization.html">Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../support/utilities.html">Utilities &amp; constants</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../validation/index.html">Validation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/adding-a-catalogue.html">Adding a catalogue</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project Links</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#module-tmhp.air_source_heat_pump">AirSourceHeatPump</a><ul>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.OBJ_CAPACITY_LIMITED"><code class="docutils literal notranslate"><span class="pre">OBJ_CAPACITY_LIMITED</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.OBJ_INFEASIBLE"><code class="docutils literal notranslate"><span class="pre">OBJ_INFEASIBLE</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.NARROW_FAN_FLOW_RATIO"><code class="docutils literal notranslate"><span class="pre">NARROW_FAN_FLOW_RATIO</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.INDOOR_UNIT_TYPES"><code class="docutils literal notranslate"><span class="pre">INDOOR_UNIT_TYPES</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.INDOOR_UA_PER_CAPACITY"><code class="docutils literal notranslate"><span class="pre">INDOOR_UA_PER_CAPACITY</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.INDOOR_UA_KEPT_REASON"><code class="docutils literal notranslate"><span class="pre">INDOOR_UA_KEPT_REASON</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.REQUEST_BASIS_TOTAL"><code class="docutils literal notranslate"><span class="pre">REQUEST_BASIS_TOTAL</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.REQUEST_BASIS_SENSIBLE"><code class="docutils literal notranslate"><span class="pre">REQUEST_BASIS_SENSIBLE</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.REQUEST_BASIS_KEY"><code class="docutils literal notranslate"><span class="pre">REQUEST_BASIS_KEY</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.REQUEST_SOLVES_KEY"><code class="docutils literal notranslate"><span class="pre">REQUEST_SOLVES_KEY</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump"><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code></a><ul>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.ref"><code class="docutils literal notranslate">ref</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.V_cmp_ref"><code class="docutils literal notranslate">V_cmp_ref</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.dT_superheat"><code class="docutils literal notranslate">dT_superheat</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.dT_subcool"><code class="docutils literal notranslate">dT_subcool</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.dT_hx_min"><code class="docutils literal notranslate">dT_hx_min</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.PR_cycle_min"><code class="docutils literal notranslate">PR_cycle_min</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.PR_cycle_max"><code class="docutils literal notranslate">PR_cycle_max</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.rps_min"><code class="docutils literal notranslate">rps_min</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.rps_max"><code class="docutils literal notranslate">rps_max</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.T_dis_max"><code class="docutils literal notranslate">T_dis_max</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.T_cond_max"><code class="docutils literal notranslate">T_cond_max</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.x_suction_min"><code class="docutils literal notranslate">x_suction_min</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.dT_approach_bounds"><code class="docutils literal notranslate">dT_approach_bounds</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.hp_capacity"><code class="docutils literal notranslate">hp_capacity</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.n_ou"><code class="docutils literal notranslate">n_ou</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.n_iu"><code class="docutils literal notranslate">n_iu</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.E_ou_fan_rated"><code class="docutils literal notranslate">E_ou_fan_rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.dP_ou_fan_rated"><code class="docutils literal notranslate">dP_ou_fan_rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.eta_ou_fan_rated"><code class="docutils literal notranslate">eta_ou_fan_rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.vsd_coeffs_ou"><code class="docutils literal notranslate">vsd_coeffs_ou</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.fan_params_ou"><code class="docutils literal notranslate">fan_params_ou</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.indoor_unit_type"><code class="docutils literal notranslate">indoor_unit_type</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.E_iu_fan_rated"><code class="docutils literal notranslate">E_iu_fan_rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.dP_iu_fan_rated"><code class="docutils literal notranslate">dP_iu_fan_rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.eta_iu_fan_rated"><code class="docutils literal notranslate">eta_iu_fan_rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.vsd_coeffs_iu"><code class="docutils literal notranslate">vsd_coeffs_iu</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.fan_params_iu"><code class="docutils literal notranslate">fan_params_iu</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.T_a_room"><code class="docutils literal notranslate">T_a_room</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.defrost"><code class="docutils literal notranslate">defrost</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.outdoor_wet_coil"><code class="docutils literal notranslate">outdoor_wet_coil</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity"><code class="docutils literal notranslate">max_capacity()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady"><code class="docutils literal notranslate">analyze_steady()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_dynamic"><code class="docutils literal notranslate">analyze_dynamic()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.postprocess_exergy"><code class="docutils literal notranslate">postprocess_exergy()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.operating_range"><code class="docutils literal notranslate">operating_range()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">TMHP</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">API reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Air-source space conditioning API (ASHP)</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="air-source-space-conditioning-api-ashp">
+<h1>Air-source space conditioning API (ASHP)<a class="headerlink" href="#air-source-space-conditioning-api-ashp" title="Link to this heading">¶</a></h1>
+<p>For a worked example, see the <a class="reference internal" href="../../models/ashp.html"><span class="doc">ASHP guide</span></a>.</p>
+<div class="reference-links docutils container">
+<p><a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady" title="tmhp.AirSourceHeatPump.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a>
+<a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_dynamic" title="tmhp.AirSourceHeatPump.analyze_dynamic"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_dynamic()</span></code></a>
+<a class="reference internal" href="../../concepts/result-keys.html"><span class="doc">Result keys</span></a></p>
+</div>
+<section id="module-tmhp.air_source_heat_pump">
+<span id="airsourceheatpump"></span><h2>AirSourceHeatPump<a class="headerlink" href="#module-tmhp.air_source_heat_pump" title="Link to this heading">¶</a></h2>
+<p>Air source heat pump — physics-based cycle model with indoor unit.</p>
+<p>Resolves a vapour-compression refrigerant cycle coupled to
+an outdoor-air heat exchanger and an indoor-air heat exchanger.
+Supports both <strong>cooling</strong> (<code class="docutils literal notranslate"><span class="pre">Q_r_iu</span> <span class="pre">&gt;</span> <span class="pre">0</span></code>) and <strong>heating</strong> (<code class="docutils literal notranslate"><span class="pre">Q_r_iu</span> <span class="pre">&lt;</span> <span class="pre">0</span></code>)
+modes.  The indoor load <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> is imposed externally each timestep.</p>
+<p>At each time step the model finds the minimum-power operating point
+(compressor + indoor fan + outdoor fan) via bounded 2-D optimisation
+over the evaporator and condenser approach temperature differences.</p>
+<p>Architecture mirrors <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> — uses the same
+shared utility functions (<code class="docutils literal notranslate"><span class="pre">calc_ref_state</span></code>, <code class="docutils literal notranslate"><span class="pre">calc_HX_perf_for_target_heat</span></code>,
+<code class="docutils literal notranslate"><span class="pre">calc_fan_power_from_dV_fan</span></code>) and the same <code class="docutils literal notranslate"><span class="pre">postprocess_exergy()</span></code>
+pattern, but replaces the tank energy balance with direct air-side
+heat exchange at the indoor unit.</p>
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.OBJ_CAPACITY_LIMITED">
+<span class="sig-prename descclassname"><span class="pre">tmhp.air_source_heat_pump.</span></span><span class="sig-name descname"><span class="pre">OBJ_CAPACITY_LIMITED</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1000000000.0</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.OBJ_CAPACITY_LIMITED" title="Link to this definition">¶</a></dt>
+<dd><p>Objective floor for a capacity-limited operating point (valid operation).</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.OBJ_INFEASIBLE">
+<span class="sig-prename descclassname"><span class="pre">tmhp.air_source_heat_pump.</span></span><span class="sig-name descname"><span class="pre">OBJ_INFEASIBLE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1000000000000.0</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.OBJ_INFEASIBLE" title="Link to this definition">¶</a></dt>
+<dd><p>Objective value for an operating point the cycle cannot reach (invalid).</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.NARROW_FAN_FLOW_RATIO">
+<span class="sig-prename descclassname"><span class="pre">tmhp.air_source_heat_pump.</span></span><span class="sig-name descname"><span class="pre">NARROW_FAN_FLOW_RATIO</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">2.0</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.NARROW_FAN_FLOW_RATIO" title="Link to this definition">¶</a></dt>
+<dd><p>A fan whose largest flow is at most this multiple of its smallest is
+searched by <code class="xref py py-class docutils literal notranslate"><span class="pre">_NarrowFanSearch</span></code>. At a fixed approach temperature a
+coil’s capacity grows roughly as flow^0.7, so a flow ratio of 2 leaves a band
+of approach temperatures about +/-25 % wide – at a 3 K approach that is
+narrower than the spacing of the finest lattice the grid search falls back
+on (1.3 K), and a constant-speed fan leaves a single point.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.INDOOR_UNIT_TYPES">
+<span class="sig-prename descclassname"><span class="pre">tmhp.air_source_heat_pump.</span></span><span class="sig-name descname"><span class="pre">INDOOR_UNIT_TYPES</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('wall_mounted',</span> <span class="pre">'floor_standing')</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.INDOOR_UNIT_TYPES" title="Link to this definition">¶</a></dt>
+<dd><p>Indoor-unit classes with a catalogue airflow law (<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.default_inputs.estimate_max_airflow()</span></code>).
+Cassette and ducted units are not covered: give their <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code>.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.INDOOR_UA_PER_CAPACITY">
+<span class="sig-prename descclassname"><span class="pre">tmhp.air_source_heat_pump.</span></span><span class="sig-name descname"><span class="pre">INDOOR_UA_PER_CAPACITY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.16</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.INDOOR_UA_PER_CAPACITY" title="Link to this definition">¶</a></dt>
+<dd><p>the earlier rule, kept (provisional).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Default indoor-coil conductance per watt of nameplate [W/K per W]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.INDOOR_UA_KEPT_REASON">
+<span class="sig-prename descclassname"><span class="pre">tmhp.air_source_heat_pump.</span></span><span class="sig-name descname"><span class="pre">INDOOR_UA_KEPT_REASON</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&quot;kept</span> <span class="pre">at</span> <span class="pre">the</span> <span class="pre">previous</span> <span class="pre">rule.</span> <span class="pre">The</span> <span class="pre">archive's</span> <span class="pre">wall-mounted</span> <span class="pre">indoor-coil</span> <span class="pre">rows</span> <span class="pre">come</span> <span class="pre">from</span> <span class="pre">one</span> <span class="pre">manufacturer</span> <span class="pre">(Mitsubishi</span> <span class="pre">Electric,</span> <span class="pre">6</span> <span class="pre">product</span> <span class="pre">lines):</span> <span class="pre">their</span> <span class="pre">leaving</span> <span class="pre">approach</span> <span class="pre">is</span> <span class="pre">6.8</span> <span class="pre">K</span> <span class="pre">on</span> <span class="pre">the</span> <span class="pre">declared</span> <span class="pre">duty</span> <span class="pre">but</span> <span class="pre">3.6</span> <span class="pre">K</span> <span class="pre">on</span> <span class="pre">the</span> <span class="pre">printed</span> <span class="pre">discharge-air</span> <span class="pre">temperature,</span> <span class="pre">and</span> <span class="pre">a</span> <span class="pre">second</span> <span class="pre">manufacturer's</span> <span class="pre">pipe</span> <span class="pre">temperatures</span> <span class="pre">suggest</span> <span class="pre">about</span> <span class="pre">3.3</span> <span class="pre">K,</span> <span class="pre">so</span> <span class="pre">the</span> <span class="pre">evidence</span> <span class="pre">does</span> <span class="pre">not</span> <span class="pre">settle</span> <span class="pre">the</span> <span class="pre">value</span> <span class="pre">and</span> <span class="pre">no</span> <span class="pre">estimate</span> <span class="pre">is</span> <span class="pre">issued</span> <span class="pre">(shipping</span> <span class="pre">gate:</span> <span class="pre">2</span> <span class="pre">manufacturers).&quot;</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.INDOOR_UA_KEPT_REASON" title="Link to this definition">¶</a></dt>
+<dd><p>Why the indoor coil keeps that rule instead of an approach-temperature estimate (recorded in
+<code class="docutils literal notranslate"><span class="pre">default_input_estimates[&quot;UA_iu_rated&quot;]</span></code>; archive <code class="docutils literal notranslate"><span class="pre">validation/default_inputs/hx_approach</span></code>).</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.REQUEST_BASIS_TOTAL">
+<span class="sig-prename descclassname"><span class="pre">tmhp.air_source_heat_pump.</span></span><span class="sig-name descname"><span class="pre">REQUEST_BASIS_TOTAL</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'total'</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.REQUEST_BASIS_TOTAL" title="Link to this definition">¶</a></dt>
+<dd><p>the request is the refrigerant-side heat of the indoor
+coil (<code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code>; in cooling its total heat, before the fan’s heat).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">request_basis</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.REQUEST_BASIS_SENSIBLE">
+<span class="sig-prename descclassname"><span class="pre">tmhp.air_source_heat_pump.</span></span><span class="sig-name descname"><span class="pre">REQUEST_BASIS_SENSIBLE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'sensible'</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.REQUEST_BASIS_SENSIBLE" title="Link to this definition">¶</a></dt>
+<dd><p>the request is the net sensible heat the room air gives
+up or receives (<code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code>), a zone’s sensible load.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">request_basis</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.REQUEST_BASIS_KEY">
+<span class="sig-prename descclassname"><span class="pre">tmhp.air_source_heat_pump.</span></span><span class="sig-name descname"><span class="pre">REQUEST_BASIS_KEY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'request_basis'</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.REQUEST_BASIS_KEY" title="Link to this definition">¶</a></dt>
+<dd><p>Result key naming the basis of <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.REQUEST_SOLVES_KEY">
+<span class="sig-prename descclassname"><span class="pre">tmhp.air_source_heat_pump.</span></span><span class="sig-name descname"><span class="pre">REQUEST_SOLVES_KEY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'request_solves</span> <span class="pre">[-]'</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.REQUEST_SOLVES_KEY" title="Link to this definition">¶</a></dt>
+<dd><p>Result key of a row asked on the room’s net sensible heat, and of no other:
+the total-basis solves the search of the request took.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.air_source_heat_pump.</span></span><span class="sig-name descname"><span class="pre">AirSourceHeatPump</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'R32'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_cmp_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_superheat</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_subcool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_ou_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_iu_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.65</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.65</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A_cross_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A_cross_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_a_room</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">27.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_hx_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">11.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_approach_bounds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(1.0,</span> <span class="pre">30.0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vsd_coeffs_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vsd_coeffs_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_disp_cmp</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_cond_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_evap_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_cond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_evap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_cond_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_evap_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_ou_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_ou_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_iu_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_iu_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">compressor_scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_ref_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rated_condition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_ou_evap_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">defrost</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_dis_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_suction_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_cond_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">indoor_unit_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'wall_mounted'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outdoor_wet_coil</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/air_source_heat_pump.html#AirSourceHeatPump"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="../support/refrigerant-thermo.html#tmhp.reference_state.ReferenceStateMixin" title="tmhp.reference_state.ReferenceStateMixin"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReferenceStateMixin</span></code></a>, <a class="reference internal" href="../support/visualization.html#tmhp.compressor_plots.CompressorMapPlotMixin" title="tmhp.compressor_plots.CompressorMapPlotMixin"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapPlotMixin</span></code></a></p>
+<p>Air source heat pump with indoor-unit air heat exchange.</p>
+<p>The refrigerant cycle is resolved via CoolProp with
+user-specified superheat / subcool margins.  A bounded
+2-D optimiser minimises total electrical input
+(<code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">+</span> <span class="pre">E_iu_fan</span> <span class="pre">+</span> <span class="pre">E_ou_fan</span></code>) over the evaporator
+and condenser approach temperatures.</p>
+<p>When the requested duty has no operating point – the compressor runs
+out of speed, or the compressor envelope or a coil binds first – the unit
+runs at its ceiling: flat out (<code class="docutils literal notranslate"><span class="pre">rps_max</span></code>, both fans at their largest
+airflow), or at the largest duty the envelope admits (<a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code></a>).
+Such an hour is reported with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>, a
+<code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> below the request and <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> naming the
+limit; the difference is unmet load (<code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>), not a solver failure.</p>
+<p>Each request is searched for an operating point that delivers it
+exactly: the compressor at or above its minimum speed, the fans inside
+their airflow range, the cycle inside the compressor envelope. There is
+no minimum output set beforehand. Where no such point exists the unit
+does not run for the request: the hour is the off state, the whole
+request unmet (<code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>), with <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> naming why.
+<code class="docutils literal notranslate"><span class="pre">&quot;compressor_min_speed&quot;</span></code> (with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code>) is the
+request below what the compressor delivers at its minimum speed at every
+operating point the search tried; <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> is then the least of
+those deliveries, a diagnostic (<a class="reference internal" href="../support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>). At a large
+lift the overall efficiency falls towards low speed and the discharge
+can run above its limit there: a small request refused that way is off
+with <code class="docutils literal notranslate"><span class="pre">&quot;discharge_temp_above_max&quot;</span></code>.</p>
+<p>The indoor coil is dry unless the room humidity is given. With
+<code class="docutils literal notranslate"><span class="pre">RH_room</span></code> (<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>, <code class="docutils literal notranslate"><span class="pre">max_capacity</span></code>; <code class="docutils literal notranslate"><span class="pre">RH_room_schedule</span></code> in
+<code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>) a cooling coil whose surface – taken at the
+evaporating temperature – is below the room air’s dew point also
+condenses water: <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> is then sensible plus latent heat
+(<code class="docutils literal notranslate"><span class="pre">Q_iu_sensible</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">SHR_iu</span> <span class="pre">[-]</span></code>,
+<code class="docutils literal notranslate"><span class="pre">m_dot_iu_condensate</span> <span class="pre">[kg/s]</span></code>), by the apparatus-dew-point / bypass-factor
+model of <a class="reference internal" href="../support/heat-transfer.html#tmhp.heat_exchanger.calc_HX_perf_for_target_heat" title="tmhp.heat_exchanger.calc_HX_perf_for_target_heat"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.heat_exchanger.calc_HX_perf_for_target_heat()</span></code></a>. Above
+the dew point, in heating and without <code class="docutils literal notranslate"><span class="pre">RH_room</span></code> the coil is the dry one.
+The rated state and the default inputs are those of the dry coil.</p>
+<p>In heating the outdoor coil is a wet coil of its own
+(<code class="docutils literal notranslate"><span class="pre">outdoor_wet_coil=True</span></code>, the default): below the outdoor air’s dew or
+frost point it takes water out of it, at the outdoor humidity of the frost
+correction (<code class="docutils literal notranslate"><span class="pre">RH_out</span></code>, else the frost model’s default, else 0.84), and
+<code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span> <span class="pre">[W]</span></code> is <code class="docutils literal notranslate"><span class="pre">Q_ou_sensible</span> <span class="pre">[W]</span></code> plus <code class="docutils literal notranslate"><span class="pre">Q_ou_latent</span> <span class="pre">[W]</span></code>
+(sublimation below 0.01 degC; <code class="docutils literal notranslate"><span class="pre">m_dot_ou_condensate</span> <span class="pre">[kg/s]</span></code>,
+<code class="docutils literal notranslate"><span class="pre">w_ou_a_in</span></code> / <code class="docutils literal notranslate"><span class="pre">w_ou_a_out</span> <span class="pre">[kg/kg]</span></code>). <code class="docutils literal notranslate"><span class="pre">outdoor_wet_coil=False</span></code> is the
+dry coil.</p>
+<p>A request is the heat of the indoor coil unless <code class="docutils literal notranslate"><span class="pre">request_basis</span></code> says
+otherwise. With <code class="docutils literal notranslate"><span class="pre">request_basis=&quot;sensible&quot;</span></code> (<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>,
+<code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>) it is the net sensible heat the room air gives up or
+receives – a zone’s sensible load – and the model finds the coil duty
+whose <code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code> equals it: more than the request in cooling
+(the indoor fan’s heat, and the latent heat of a wet coil), less in
+heating. <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> are then on that basis, and
+every row names its basis (<code class="docutils literal notranslate"><span class="pre">request_basis</span></code>). Such a row also says how
+many total-basis solves its search took (<code class="docutils literal notranslate"><span class="pre">request_solves</span> <span class="pre">[-]</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
+<li><p><strong>V_cmp_ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dT_superheat</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>dT_subcool</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>UA_ou_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>UA_iu_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>n_ou</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>n_iu</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>dV_ou_fan_a_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dP_ou_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>A_cross_ou</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>eta_ou_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dV_iu_fan_a_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dP_iu_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>A_cross_iu</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>eta_iu_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>hp_capacity</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>T_a_room</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>dT_hx_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>PR_cycle_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>PR_cycle_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>rps_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>rps_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dT_approach_bounds</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>]</span>)</p></li>
+<li><p><strong>vsd_coeffs_ou</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>vsd_coeffs_iu</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>V_disp_cmp</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>UA_cond_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>UA_evap_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>n_cond</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>n_evap</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>UA_cond_design</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>UA_evap_design</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dV_ou_fan_a_design</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dP_ou_fan_design</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>eta_ou_fan_design</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dV_iu_fan_a_design</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dP_iu_fan_design</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>eta_iu_fan_design</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>compressor_scale</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>rps_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>m_dot_ref_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>rated_condition</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>] | <a class="reference internal" href="../support/refrigerant-thermo.html#tmhp.reference_state.RatingCondition" title="tmhp.reference_state.RatingCondition"><code class="xref py py-class docutils literal notranslate"><span class="pre">RatingCondition</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>UA_ou_evap_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dV_ou_fan_a_ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dV_ou_fan_a_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dV_ou_fan_a_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dV_iu_fan_a_ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dV_iu_fan_a_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dV_iu_fan_a_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>E_ou_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>E_iu_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>defrost</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../support/simulation.html#tmhp.defrost.DefrostModel" title="tmhp.defrost.DefrostModel"><code class="xref py py-class docutils literal notranslate"><span class="pre">DefrostModel</span></code></a> | <code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>T_dis_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'auto'</span></code>], <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>]</span>)</p></li>
+<li><p><strong>x_suction_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'auto'</span></code>], <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>]</span>)</p></li>
+<li><p><strong>T_cond_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'auto'</span></code>], <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>]</span>)</p></li>
+<li><p><strong>indoor_unit_type</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
+<li><p><strong>outdoor_wet_coil</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'R32'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_cmp_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_superheat</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_subcool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_ou_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_iu_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.65</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.65</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A_cross_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A_cross_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_a_room</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">27.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_hx_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">11.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_approach_bounds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(1.0,</span> <span class="pre">30.0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vsd_coeffs_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vsd_coeffs_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_disp_cmp</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_cond_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_evap_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_cond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_evap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_cond_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_evap_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_ou_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_ou_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_iu_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_iu_fan_design</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">compressor_scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_ref_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rated_condition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_ou_evap_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">defrost</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_dis_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_suction_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_cond_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">indoor_unit_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'wall_mounted'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outdoor_wet_coil</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/air_source_heat_pump.html#AirSourceHeatPump.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.__init__" title="Link to this definition">¶</a></dt>
+<dd><dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
+<li><p><strong>V_cmp_ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dT_superheat</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>dT_subcool</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>UA_ou_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>UA_iu_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>n_ou</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>n_iu</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>dV_ou_fan_a_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dP_ou_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>A_cross_ou</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>eta_ou_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dV_iu_fan_a_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dP_iu_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>A_cross_iu</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>eta_iu_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>hp_capacity</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>T_a_room</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>dT_hx_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>PR_cycle_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>PR_cycle_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>rps_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>rps_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dT_approach_bounds</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>]</span>)</p></li>
+<li><p><strong>vsd_coeffs_ou</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>vsd_coeffs_iu</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>V_disp_cmp</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>UA_cond_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>UA_evap_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>n_cond</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>n_evap</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>UA_cond_design</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>UA_evap_design</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dV_ou_fan_a_design</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dP_ou_fan_design</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>eta_ou_fan_design</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dV_iu_fan_a_design</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dP_iu_fan_design</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>eta_iu_fan_design</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>compressor_scale</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>rps_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>m_dot_ref_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>rated_condition</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>] | <a class="reference internal" href="../support/refrigerant-thermo.html#tmhp.reference_state.RatingCondition" title="tmhp.reference_state.RatingCondition"><code class="xref py py-class docutils literal notranslate"><span class="pre">RatingCondition</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>UA_ou_evap_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dV_ou_fan_a_ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dV_ou_fan_a_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dV_ou_fan_a_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dV_iu_fan_a_ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dV_iu_fan_a_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>dV_iu_fan_a_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>E_ou_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>E_iu_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>defrost</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../support/simulation.html#tmhp.defrost.DefrostModel" title="tmhp.defrost.DefrostModel"><code class="xref py py-class docutils literal notranslate"><span class="pre">DefrostModel</span></code></a> | <code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
+<li><p><strong>T_dis_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'auto'</span></code>], <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>]</span>)</p></li>
+<li><p><strong>x_suction_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'auto'</span></code>], <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>]</span>)</p></li>
+<li><p><strong>T_cond_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'auto'</span></code>], <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>]</span>)</p></li>
+<li><p><strong>indoor_unit_type</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
+<li><p><strong>outdoor_wet_coil</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.ref">
+<span class="sig-name descname"><span class="pre">ref</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.ref" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.V_cmp_ref">
+<span class="sig-name descname"><span class="pre">V_cmp_ref</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.V_cmp_ref" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.dT_superheat">
+<span class="sig-name descname"><span class="pre">dT_superheat</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.dT_superheat" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.dT_subcool">
+<span class="sig-name descname"><span class="pre">dT_subcool</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.dT_subcool" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.dT_hx_min">
+<span class="sig-name descname"><span class="pre">dT_hx_min</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.dT_hx_min" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.PR_cycle_min">
+<span class="sig-name descname"><span class="pre">PR_cycle_min</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.PR_cycle_min" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.PR_cycle_max">
+<span class="sig-name descname"><span class="pre">PR_cycle_max</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.PR_cycle_max" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.rps_min">
+<span class="sig-name descname"><span class="pre">rps_min</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.rps_min" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.rps_max">
+<span class="sig-name descname"><span class="pre">rps_max</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.rps_max" title="Link to this definition">¶</a></dt>
+<dd><p>The rated-speed search bound until <code class="xref py py-meth docutils literal notranslate"><span class="pre">_initialize_reference_state()</span></code>
+replaces it with <code class="docutils literal notranslate"><span class="pre">default_rps_max(rps_rated)</span></code> (when <code class="docutils literal notranslate"><span class="pre">_rps_max_derived</span></code>).</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.T_dis_max">
+<span class="sig-name descname"><span class="pre">T_dis_max</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.T_dis_max" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.T_cond_max">
+<span class="sig-name descname"><span class="pre">T_cond_max</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.T_cond_max" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.x_suction_min">
+<span class="sig-name descname"><span class="pre">x_suction_min</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.x_suction_min" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.dT_approach_bounds">
+<span class="sig-name descname"><span class="pre">dT_approach_bounds</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.dT_approach_bounds" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.hp_capacity">
+<span class="sig-name descname"><span class="pre">hp_capacity</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.hp_capacity" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.n_ou">
+<span class="sig-name descname"><span class="pre">n_ou</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.n_ou" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.n_iu">
+<span class="sig-name descname"><span class="pre">n_iu</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.n_iu" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.E_ou_fan_rated">
+<span class="sig-name descname"><span class="pre">E_ou_fan_rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.E_ou_fan_rated" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.dP_ou_fan_rated">
+<span class="sig-name descname"><span class="pre">dP_ou_fan_rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.dP_ou_fan_rated" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.eta_ou_fan_rated">
+<span class="sig-name descname"><span class="pre">eta_ou_fan_rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.eta_ou_fan_rated" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.vsd_coeffs_ou">
+<span class="sig-name descname"><span class="pre">vsd_coeffs_ou</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.vsd_coeffs_ou" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.fan_params_ou">
+<span class="sig-name descname"><span class="pre">fan_params_ou</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.fan_params_ou" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.indoor_unit_type">
+<span class="sig-name descname"><span class="pre">indoor_unit_type</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.indoor_unit_type" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.E_iu_fan_rated">
+<span class="sig-name descname"><span class="pre">E_iu_fan_rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.E_iu_fan_rated" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.dP_iu_fan_rated">
+<span class="sig-name descname"><span class="pre">dP_iu_fan_rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.dP_iu_fan_rated" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.eta_iu_fan_rated">
+<span class="sig-name descname"><span class="pre">eta_iu_fan_rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.eta_iu_fan_rated" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.vsd_coeffs_iu">
+<span class="sig-name descname"><span class="pre">vsd_coeffs_iu</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.vsd_coeffs_iu" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.fan_params_iu">
+<span class="sig-name descname"><span class="pre">fan_params_iu</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.fan_params_iu" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.T_a_room">
+<span class="sig-name descname"><span class="pre">T_a_room</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.T_a_room" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.defrost">
+<span class="sig-name descname"><span class="pre">defrost</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../support/simulation.html#tmhp.defrost.DefrostModel" title="tmhp.defrost.DefrostModel"><span class="pre">DefrostModel</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.defrost" title="Link to this definition">¶</a></dt>
+<dd><p>frost-free
+steady state). Set by the constructor.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>EnergyPlus / DOE-2.1E frost adjustment in heating (None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.outdoor_wet_coil">
+<span class="sig-name descname"><span class="pre">outdoor_wet_coil</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.outdoor_wet_coil" title="Link to this definition">¶</a></dt>
+<dd><p>Whether the outdoor coil takes water out of the outdoor air in heating (the wet coil, #279).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity">
+<span class="sig-name descname"><span class="pre">max_capacity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_a_room</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'heating'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid_points</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rel_tol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">RH_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">RH_room</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/air_source_heat_pump.html#AirSourceHeatPump.max_capacity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="Link to this definition">¶</a></dt>
+<dd><p>Largest duty the unit can actually deliver at this condition.</p>
+<p>Nameplate capacity is a label attached to one rating point, not a
+ceiling. A real unit delivers more than nameplate when the outdoor air
+is mild and less when it is severe, because the limit is set by
+whichever of the compressor speed range, the compressor envelope and
+the air-side heat exchangers binds first. Clipping a load schedule at
+nameplate therefore errs in both directions at once. This returns the
+ceiling the model itself implies, so a schedule can be clipped against
+the machine rather than against its label and the shortfall reported as
+a result.</p>
+<p>The ceiling is the unit running flat out: the compressor at
+<code class="docutils literal notranslate"><span class="pre">rps_max</span></code> and both fans at their largest airflow, which is the least
+lift at which that speed’s duty is delivered
+(<code class="xref py py-meth docutils literal notranslate"><span class="pre">_largest_airflow_point()</span></code>). Where that point is outside the
+compressor envelope (pressure ratio, discharge temperature even under
+its control, condensing temperature) or beyond what a coil carries
+inside the approach bounds, the ceiling is the largest duty whose
+least-lift point is an operating point – a unit’s controller holds
+the compressor back to it – found by bisection on the duty.</p>
+<p>The ceiling is not the largest heat any approach pair delivers at
+<code class="docutils literal notranslate"><span class="pre">rps_max</span></code>. An adiabatic compressor turns its losses into delivered
+heat, so starving the outdoor coil of air (a lower evaporating
+pressure, a higher pressure ratio, a lower overall efficiency) can
+raise the heating duty a little while the COP collapses; no unit runs
+its fans that way.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>The answer is only as trustworthy as the compressor correlations at
+the speeds it reaches. Those correlations are fits, and a validation
+carried out at part load does not cover the top of the speed range.
+Check that the returned <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> is credible before using the
+ceiling, and consider lowering <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> to the highest speed the
+validation actually reached.</p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>T0</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Outdoor air temperature [°C].</p></li>
+<li><p><strong>T_a_room</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>) – Room air temperature [°C]. Uses the constructor default if None.</p></li>
+<li><p><strong>mode</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>) – <code class="docutils literal notranslate"><span class="pre">&quot;heating&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;cooling&quot;</span></code>.</p></li>
+<li><p><strong>grid_points</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>) – Unused. The ceiling was once swept on a grid of approach
+temperatures of this resolution; it is solved now. Accepted so
+that existing calls keep running.</p></li>
+<li><p><strong>rel_tol</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Relative width at which the bisection on the duty stops when the
+unit cannot run flat out. A flat-out ceiling and one set by the
+indoor coil are exact.</p></li>
+<li><p><strong>RH_out</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>) – Outdoor relative humidity as a fraction (0-1) for the frost
+correction in heating. None: the frost model’s default.</p></li>
+<li><p><strong>RH_room</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>) – Room relative humidity as a fraction (0-1), for the wet indoor
+coil in cooling (see <a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady" title="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a>). None: the dry coil.
+Not read in heating, whatever is given.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><p><code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> (0.0 when the unit cannot run at all here), the
+approach temperatures there, the electrical input and system COP at
+that point, and <code class="docutils literal notranslate"><span class="pre">binding</span></code> naming what stopped it:
+<code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code> (the speed range), <code class="docutils literal notranslate"><span class="pre">&quot;pressure_ratio&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">&quot;discharge_temperature&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;condensing_temperature&quot;</span></code> (the
+compressor envelope: the next larger duty exceeds <code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code>,
+<code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> under its control, or <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>),
+<code class="docutils literal notranslate"><span class="pre">&quot;cycle&quot;</span></code> (a coil at its largest airflow and the widest
+approach the search admits), <code class="docutils literal notranslate"><span class="pre">&quot;cycle_invalid&quot;</span></code> (the next larger
+duty has no cycle the model can represent – a condensing
+temperature at the critical point; <a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady" title="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a> does not
+settle on that edge) and <code class="docutils literal notranslate"><span class="pre">&quot;infeasible&quot;</span></code> when no duty has an
+operating point.</p>
+<p>In heating with a frosting outdoor coil the ceiling, the input and
+the COP are the mean over frosting and defrost – the heat is
+what <a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady" title="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a> delivers there (where a coil sets
+the ceiling it goes on to pick the point of least input at that
+duty, a little below the input reported here), with the frost of
+the ceiling machine at its own evaporating temperature,
+<code class="docutils literal notranslate"><span class="pre">T_frost_coil</span> <span class="pre">[°C]</span></code> (equal to <code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">[°C]</span></code>, which
+is reported too) – and <code class="docutils literal notranslate"><span class="pre">Q_max_frost_free</span> <span class="pre">[W]</span></code> is the
+frost-free ceiling they come from (<code class="docutils literal notranslate"><span class="pre">defrost_fraction</span> <span class="pre">[-]</span></code> &gt; 0).
+Otherwise the two are equal.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> is the refrigerant-side coil heat, as
+<code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> is: with <code class="docutils literal notranslate"><span class="pre">RH_room</span></code> in cooling it is sensible
+plus latent, and <code class="docutils literal notranslate"><span class="pre">SHR_iu</span> <span class="pre">[-]</span></code> is the sensible share of it there
+(1 for a dry coil and in heating, NaN when the unit cannot run).</p>
+<p><code class="docutils literal notranslate"><span class="pre">Q_room_sensible_at_Q_max</span> <span class="pre">[W]</span></code> is the room’s net sensible heat
+at that ceiling: <code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code> of the state the unit
+runs at there – the coil’s sensible heat less the indoor fan’s
+heat in cooling, plus it in heating, under frost the mean over
+frosting and defrost – and 0.0 when the unit cannot run. It is
+what a request made with <code class="docutils literal notranslate"><span class="pre">request_basis=&quot;sensible&quot;</span></code>
+gets when the search arrives at the ceiling
+(<a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady" title="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a>). It is the net sensible heat at the
+largest coil duty, not a maximum over the coil duties: the two
+are the same wherever the net sensible heat rises with the coil
+duty up to the ceiling, which it did at every one of 444
+conditions of default units of 2.5 to 10 kW (dry and wet
+cooling, heating). A unit with a fan held at one flow can take
+more sensible heat at a smaller coil duty (4 kW unit, outdoor
+fan held, 15 degC outdoor, saturated 35 degC room: 2,705 W at
+the 13.7 kW ceiling, 2,773 W at 13.0 kW; one of 312 conditions
+of six fan-constrained units), so it is not to be read as the
+largest sensible load such a unit can meet.</p>
+</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></span></p>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">RH_room</span></code> in cooling the ceiling is searched together with the
+other two searches of the condition, and each takes the others’
+verified operating points for candidates: where the search on the
+duty finds none, the duty the low-load search ends on (the one
+<a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady" title="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a> cycles a small request at) runs, and the
+ceiling is searched upwards from it; and a flat-out ceiling of a
+unit with a fan held at one flow, on the pressure-ratio floor, is
+what the ordinary search delivers there. The answer is the same
+whatever was solved before. A request for the <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code>
+returned, with the same <code class="docutils literal notranslate"><span class="pre">RH_room</span></code>, is delivered that duty with
+nothing unmet (<a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady" title="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a>): by the search of the
+request where it arrives there, else at this state
+(<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>).</p>
+<p>A fan held at one flow (<code class="docutils literal notranslate"><span class="pre">dV_*_fan_a_min</span> <span class="pre">==</span> <span class="pre">dV_*_fan_a_max</span></code>) leaves
+its coil one approach temperature per duty. On the pressure-ratio
+floor, with both fans held, the duties that run in continuous
+operation can then be a window a fraction of a percent wide (4 kW
+unit, 8 degC outdoor, room 35 degC saturated: 14.31 to 14.35 kW),
+or none. The searches sample the duty – a ladder and a
+bisection, to <code class="docutils literal notranslate"><span class="pre">rel_tol</span></code> here – and can miss a window narrower
+than the spacing of their samples. The result is then
+<code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span> <span class="pre">==</span> <span class="pre">0</span></code> with <code class="docutils literal notranslate"><span class="pre">binding</span> <span class="pre">==</span> <span class="pre">&quot;infeasible&quot;</span></code> (and
+<a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady" title="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a> answers a request with the unit off,
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;hx_not_converged&quot;</span></code>) although a duty inside the
+window would run. Give the fan a flow range, or request a duty
+inside the window.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady">
+<span class="sig-name descname"><span class="pre">analyze_steady</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Q_r_iu</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_a_room</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">return_dict</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">postprocess</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">RH_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">RH_room</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">request_basis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'total'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/air_source_heat_pump.html#AirSourceHeatPump.analyze_steady"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady" title="Link to this definition">¶</a></dt>
+<dd><p>Run a steady-state performance snapshot.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>Q_r_iu</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Indoor thermal load [W]. &gt;0 cooling, &lt;0 heating, 0 off. With the
+default <code class="docutils literal notranslate"><span class="pre">request_basis</span></code> it is the
+heat the refrigerant exchanges with the room air at the indoor
+coil (<code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code>): in cooling the coil’s total heat,
+sensible plus latent, before the indoor fan’s heat. What the room
+receives is reported as <code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code> and
+<code class="docutils literal notranslate"><span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code> (below). With
+<code class="docutils literal notranslate"><span class="pre">request_basis=&quot;sensible&quot;</span></code> it is the net sensible heat
+the room air gives up (cooling) or receives (heating).</p></li>
+<li><p><strong>T0</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Dead-state / outdoor-air temperature [°C].</p></li>
+<li><p><strong>T_a_room</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>) – Room air temperature [°C]. Uses constructor default if None.</p></li>
+<li><p><strong>return_dict</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>) – If True return dict; else single-row DataFrame.</p></li>
+<li><p><strong>postprocess</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>) – If True, apply postprocess_exergy to the output.</p></li>
+<li><p><strong>verbose</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>) – If False, the <a class="reference internal" href="../support/simulation.html#tmhp.operating_limits.OperatingLimitWarning" title="tmhp.OperatingLimitWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code></a> of this call
+is not issued (the row is the same).</p></li>
+<li><p><strong>RH_out</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>) – Outdoor relative humidity as a fraction (0-1), used by the frost
+correction in heating. None: the frost model’s default (0.84).</p></li>
+<li><p><strong>RH_room</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>) – Room relative humidity as a fraction (0-1) at <code class="docutils literal notranslate"><span class="pre">T_a_room</span></code> and
+one standard atmosphere. With it, a cooling coil whose surface –
+taken at the evaporating temperature – is below the room air’s
+dew point condenses water (the wet coil of
+<a class="reference internal" href="../support/heat-transfer.html#tmhp.heat_exchanger.calc_HX_perf_for_target_heat" title="tmhp.heat_exchanger.calc_HX_perf_for_target_heat"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.heat_exchanger.calc_HX_perf_for_target_heat()</span></code></a>).
+The coil heat then includes both sensible and latent cooling. None
+(default): the dry coil, all of the coil heat sensible. Not read
+on a heating request, where the indoor coil is the condenser, nor
+on an off one (<code class="docutils literal notranslate"><span class="pre">Q_r_iu</span> <span class="pre">&lt;=</span> <span class="pre">0</span></code>): anything may be given there. On
+a cooling request a value that is not a number in 0-1 raises
+<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p></li>
+<li><p><strong>request_basis</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>) – What <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> is a request for. <code class="docutils literal notranslate"><span class="pre">&quot;total&quot;</span></code> (default): the
+refrigerant-side heat of the indoor coil, <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code>.
+<code class="docutils literal notranslate"><span class="pre">&quot;sensible&quot;</span></code>: the net sensible heat of the room air,
+<code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code> – the sensible load a zone of a building
+simulation hands over. The coil then has to carry more than the
+request in cooling (the indoor fan’s heat, and with <code class="docutils literal notranslate"><span class="pre">RH_room</span></code>
+the latent heat of the water it condenses) and less in heating
+(the fan’s heat is part of what the room receives), and the
+model finds the coil duty at which <code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code> of the
+row equals the request (see <em>Notes</em>). Any other value raises
+<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><p>Cycle state plus diagnostic flags.</p>
+<p>Two keys are useful for branching:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;converged&quot;</span></code> (bool) — True only when the inner HX optimisation
+and the SciPy optimiser both succeeded.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;failure_reason&quot;</span></code> (str) — one of <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;cycle_invalid&quot;</span></code>
+(the refrigerant cycle itself was infeasible), <code class="docutils literal notranslate"><span class="pre">&quot;pr_above_max&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">&quot;discharge_temp_above_max&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;condensing_temp_above_max&quot;</span></code>
+(the
+compressor envelope refuses the request where it is easiest to
+meet – at its least-lift point – and no smaller duty runs
+either; a request that a smaller duty meets returns that duty
+with <code class="docutils literal notranslate"><span class="pre">capacity_clamped=&quot;max&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> naming
+the limit: <code class="docutils literal notranslate"><span class="pre">&quot;discharge_temperature&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">&quot;condensing_temperature&quot;</span></code> for <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>),
+<code class="docutils literal notranslate"><span class="pre">&quot;hx_not_converged&quot;</span></code> (cycle OK
+but a coil cannot carry the duty inside the approach bounds), or
+<code class="docutils literal notranslate"><span class="pre">&quot;optimizer_failed&quot;</span></code> (SciPy reported <code class="docutils literal notranslate"><span class="pre">success=False</span></code>).</p></li>
+</ul>
+<p>ASHP triggers an off-mode fallback for any of the non-<code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>
+reasons — <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span></code> will be 0 and the COP keys will be NaN
+in that case. Treat <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">!=</span> <span class="pre">&quot;none&quot;</span></code> as “do not
+trust the numbers”.</p>
+<p>Part load is reported on every row: <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code> (signed,
+as asked), <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> (request not delivered, &gt;= 0) and
+<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>. A request with no operating point that delivers
+it is the off state (<code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code> false, no heat, no power, NaN
+COP) with <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> equal to the request’s magnitude and
+the reason in <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>. Where the compressor at its
+minimum speed delivers more than the request at every point the
+search tried, that is <code class="docutils literal notranslate"><span class="pre">&quot;compressor_min_speed&quot;</span></code> with
+<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code> and the least of those deliveries
+in <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>, a diagnostic (<a class="reference internal" href="../support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>);
+<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> is NaN on every other row. A request above
+the ceiling (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>) adds <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code>
+and <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">&quot;discharge_temperature&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;condensing_temperature&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">&quot;pressure_ratio&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;cycle&quot;</span></code>; see
+<a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code></a>).</p>
+<p>Heating at and below the frost model’s outdoor limit (5 degC)
+is the mean over frosting and defrost (<a class="reference internal" href="../support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>),
+evaluated for every candidate of the operating-point search at
+its own evaporating temperature and reported at the row’s, as
+<code class="docutils literal notranslate"><span class="pre">T_frost_coil</span> <span class="pre">[°C]</span></code> (NaN on a row that does not run, in
+cooling and without the frost model):
+<code class="docutils literal notranslate"><span class="pre">defrost_fraction</span> <span class="pre">[-]</span></code> is the share of the runtime spent
+defrosting, <code class="docutils literal notranslate"><span class="pre">frost_capacity_factor</span> <span class="pre">[-]</span></code> and
+<code class="docutils literal notranslate"><span class="pre">frost_power_factor</span> <span class="pre">[-]</span></code> the multipliers of the frosted coil,
+<code class="docutils literal notranslate"><span class="pre">E_defrost</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_defrost</span> <span class="pre">[W]</span></code> the mean power and room
+heat the defrost takes, and <code class="docutils literal notranslate"><span class="pre">Q_ref_iu_frost_free</span> <span class="pre">[W]</span></code> /
+<code class="docutils literal notranslate"><span class="pre">E_tot_frost_free</span> <span class="pre">[W]</span></code> the frost-free cycle the row was solved
+at. Without frost those two repeat <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> and
+<code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code>.</p>
+<p>The indoor coil’s heat is split on every row:
+<code class="docutils literal notranslate"><span class="pre">Q_iu_sensible</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code> (air side, before
+the fan; their sum is <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> within the coil solver’s
+tolerance), <code class="docutils literal notranslate"><span class="pre">SHR_iu</span> <span class="pre">[-]</span></code> their sensible share,
+<code class="docutils literal notranslate"><span class="pre">m_dot_iu_condensate</span> <span class="pre">[kg/s]</span></code> the water condensed, and
+<code class="docutils literal notranslate"><span class="pre">w_iu_a_in</span> <span class="pre">[kg/kg]</span></code> / <code class="docutils literal notranslate"><span class="pre">w_iu_a_out</span> <span class="pre">[kg/kg]</span></code> the humidity ratio
+of the air entering and leaving the unit, with <code class="docutils literal notranslate"><span class="pre">RH_room</span> <span class="pre">[-]</span></code>
+the room humidity used (the three NaN without one). Latent heat
+is zero for a dry coil. <code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code> is the net
+sensible heat the room air gives up (cooling:
+<code class="docutils literal notranslate"><span class="pre">Q_iu_sensible</span> <span class="pre">-</span> <span class="pre">E_iu_fan</span></code>) or receives (heating:
+<code class="docutils literal notranslate"><span class="pre">Q_iu_sensible</span> <span class="pre">+</span> <span class="pre">E_iu_fan</span></code>), the indoor fan’s heat counted.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">RH_room</span></code> in cooling both ends of the range are the wet
+coil’s. A request above its ceiling runs there
+(<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>; <a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code></a> with the
+same <code class="docutils literal notranslate"><span class="pre">RH_room</span></code>). A request equal to the ceiling is delivered
+it, with <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> zero: as an ordinary row
+(<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span></code> <code class="docutils literal notranslate"><span class="pre">None</span></code>) where the search of the request
+delivers that duty, and otherwise as the ceiling’s own state
+(<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> the
+<code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> <a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code></a> reports, to rounding). The
+ceiling’s state also answers a request the search does not
+deliver that is under the ceiling by no more than the 0.1 % the
+ceiling is searched to, which is up to that 0.1 % more than was
+asked (measured on default units: 0.006 %). A request the
+search delivers is an ordinary row at any distance from the
+ceiling. In mild weather, on the pressure-ratio floor,
+the fans’ smallest airflows leave no continuous operation below
+some duty; a smaller request is answered with the unit off
+(<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code>, that duty in
+<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>). Where the
+search above the request finds no such duty, the state the unit
+runs flat out at is taken – the one the ceiling search of
+<a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code></a> starts with – which is the bottom of the
+range when it lies above the request and where the unit
+runs when it lies under it; and where no duty is
+found to run the row is off with
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;hx_not_converged&quot;</span></code> (a fan held at one flow
+can leave a window of duties too narrow for the searches to hit:
+see the notes of <a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code></a>). Without <code class="docutils literal notranslate"><span class="pre">RH_room</span></code>
+such a request is answered as before, with the unit off and
+<code class="docutils literal notranslate"><span class="pre">&quot;cycle_invalid&quot;</span></code>. On a row whose coil removes water
+(<code class="docutils literal notranslate"><span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code> &gt; 0) the exergy columns <code class="docutils literal notranslate"><span class="pre">Xc_iu_hx</span> <span class="pre">[W]</span></code>,
+<code class="docutils literal notranslate"><span class="pre">X_eff_iu_hx</span> <span class="pre">[-]</span></code> and <code class="docutils literal notranslate"><span class="pre">X_eff_sys</span> <span class="pre">[-]</span></code> are NaN
+(<a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.postprocess_exergy" title="tmhp.air_source_heat_pump.AirSourceHeatPump.postprocess_exergy"><code class="xref py py-meth docutils literal notranslate"><span class="pre">postprocess_exergy()</span></code></a>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> are on the basis of
+<code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code>, which <code class="docutils literal notranslate"><span class="pre">request_basis</span></code> names on every row. With
+<code class="docutils literal notranslate"><span class="pre">&quot;total&quot;</span></code>: refrigerant-side coil heat, total (sensible plus
+latent) and before the fan heat – not the room-side
+<code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code>. With <code class="docutils literal notranslate"><span class="pre">&quot;sensible&quot;</span></code>: that
+room-side heat, <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> being what
+<code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code> is short of the request. Every other key
+means the same on either basis: <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code>
+and <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> are coil heat. <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> is on the room
+side: <code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code> plus <code class="docutils literal notranslate"><span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code> over
+<code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code>.</p>
+<p>A row asked with <code class="docutils literal notranslate"><span class="pre">&quot;sensible&quot;</span></code> has one key more, after the
+others: <code class="docutils literal notranslate"><span class="pre">request_solves</span> <span class="pre">[-]</span></code> (int), the number of total-basis
+solves the search of the request took – what the row cost, in
+solves of <code class="docutils literal notranslate"><span class="pre">request_basis=&quot;total&quot;</span></code>. It is 0 for a zero request,
+which is not searched, and never above
+<code class="xref py py-attr docutils literal notranslate"><span class="pre">_ROOM_SENSIBLE_MAX_SOLVES</span></code>; a row short of its request
+that took them all is one the search did not finish (<em>Notes</em>). A
+total-basis row does not have the key.</p>
+</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></span></p>
+</dd>
+<dt class="field-even">Warns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>OperatingLimitWarning</strong> – Once, when the compressor was asked to run and the result is the
+off state (<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> other than <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>) or a running
+point that delivers less than the request (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span>
+<span class="pre">&quot;max&quot;</span></code>): the request, what is delivered, the limit in words and
+what removes it. Issued once per model and limit unless the
+<code class="docutils literal notranslate"><span class="pre">&quot;always&quot;</span></code> filter is set (<a class="reference internal" href="../support/simulation.html#module-tmhp.operating_limits" title="tmhp.operating_limits"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.operating_limits</span></code></a>).</p>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<p>A request on the room’s net sensible heat
+(<code class="docutils literal notranslate"><span class="pre">request_basis=&quot;sensible&quot;</span></code>) is answered with the row of a
+coil duty – the row <code class="docutils literal notranslate"><span class="pre">request_basis=&quot;total&quot;</span></code> returns for that duty,
+key for key, with <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> and
+<code class="docutils literal notranslate"><span class="pre">request_basis</span></code> written over, and <code class="docutils literal notranslate"><span class="pre">request_solves</span> <span class="pre">[-]</span></code> added.
+The duty is searched: the request itself first, then that duty
+scaled by the request over the net sensible heat it gave, then by
+the secant through the last two duties; a search that five solves
+have not ended, with trials on both sides of the request, takes its
+steps from the trials of each side, which is what closes on a duty
+just beyond a kink of the net sensible heat
+(<code class="xref py py-meth docutils literal notranslate"><span class="pre">_solve_room_sensible()</span></code>). <code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code> is read
+from the row as it is
+reported, so a heating request with frost on the outdoor coil is
+matched in its mean. A coil duty the compressor at its minimum speed
+delivers more than (the unit off, <code class="docutils literal notranslate"><span class="pre">&quot;compressor_min_speed&quot;</span></code>) does not
+stop the search: it tries next the least floor delivery that trial’s
+search found (<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> of the trial, a step of the search):
+where the net sensible heat there is above the request, the answer
+is the off row with the whole request unmet.</p>
+<p>The match is to 1e-6 of the request where the first three solves
+reach it, which they do on a row whose coil is dry (no <code class="docutils literal notranslate"><span class="pre">RH_room</span></code>,
+a coil above the room’s dew point, heating) of a unit whose fans
+modulate: such a row is smooth along the duty. Otherwise it is to
+1e-4. On a row that condenses water the operating point of a duty is
+the optimiser’s, located to 1e-3 K of approach and 0.1 W of input,
+and the sensible share of neighbouring wet duties scatters by up to
+that much; a fan held at one flow scatters a dry row by about 1e-5
+(<code class="xref py py-attr docutils literal notranslate"><span class="pre">_ROOM_SENSIBLE_LOOSE_RTOL</span></code>). A row inside the tolerance is
+met, <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> zero. The <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> the row reports is
+the coil duty that was solved, to rounding: asked again for it as
+<code class="docutils literal notranslate"><span class="pre">request_basis=&quot;total&quot;</span></code>, a unit whose fans modulate repeats the row
+(every numeric key to 1e-12 on 2,646 requests of default units, wet
+rows included). A unit with a fan held at one flow repeats it to the
+scatter of its own rows: its search can end on either of two
+operating points for duties one rounding apart (4 kW unit with the
+indoor fan held, 25/35 degC, 4,023.127 W: 568.58 W of input with
+60.9 W at the outdoor fan, or 568.14 W with 54.6 W).</p>
+<p>The search ends without a match on</p>
+<ul class="simple">
+<li><p>a row at a limit: the coil duty asked for is delivered short
+(<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>) with less net sensible heat than
+the request. Above the ceiling of the condition that is the
+ceiling’s row, the largest coil duty the unit delivers
+(<a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code></a>, <code class="docutils literal notranslate"><span class="pre">Q_room_sensible_at_Q_max</span> <span class="pre">[W]</span></code>); the rest is
+<code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>. Where an earlier trial delivered more net
+sensible heat (an indoor fan whose heat grows faster than the
+coil’s sensible heat), that trial is the answer;</p></li>
+<li><p>an off row (<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> other than <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>): the model
+answers the coil duty tried with the unit off. A unit with a fan
+held at one flow can have such duties below its ceiling, and
+duties delivered short (see <a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code></a>); the duties
+around the first one tried are not searched. The answer is the
+trial that comes closest to the request from below, the off row
+(nothing delivered) among them. Where the off row is the first
+trial it is the answer, with the whole request unmet; after a
+trial that delivered some net sensible heat, that trial is;</p></li>
+<li><p>the off row of a coil duty without an operating point
+(<code class="docutils literal notranslate"><span class="pre">&quot;compressor_min_speed&quot;</span></code>), where the duty of that trial’s
+<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> delivers more net sensible heat than the request:
+the whole request is unmet, as on the coil basis;</p></li>
+<li><p>after <code class="xref py py-attr docutils literal notranslate"><span class="pre">_ROOM_SENSIBLE_MAX_SOLVES</span></code> solves, the row that comes
+closest to the request from below, with what is missing in
+<code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>. A unit with its outdoor fan held at one flow can
+pass from one indoor airflow to another between two neighbouring
+coil duties, and its net sensible heat with it (4 kW unit, 35 degC
+outdoor, room 35 degC at 60 %: 1,665 W at a coil duty of 3,571 W,
+2,490 W at 3,586 W); a request between the two is answered with
+the lower row.</p></li>
+</ul>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_dynamic">
+<span class="sig-name descname"><span class="pre">analyze_dynamic</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">simulation_period_sec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt_s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_r_iu_schedule</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T0_schedule</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_a_room_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">result_save_csv_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">RH_out_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">RH_room_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">request_basis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'total'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/air_source_heat_pump.html#AirSourceHeatPump.analyze_dynamic"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_dynamic" title="Link to this definition">¶</a></dt>
+<dd><p>Run a time-stepping dynamic simulation.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>simulation_period_sec</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></span>) – Total simulation duration [s].</p></li>
+<li><p><strong>dt_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></span>) – Time step size [s].</p></li>
+<li><p><strong>Q_r_iu_schedule</strong> (<em>array-like</em>) – Indoor thermal load per step [W].</p></li>
+<li><p><strong>T0_schedule</strong> (<em>array-like</em>) – Outdoor temperature per step [°C].</p></li>
+<li><p><strong>T_a_room_schedule</strong> (<em>array-like</em><em> | </em><em>None</em>) – Room air temperature per step [°C].
+If None, uses constructor default.</p></li>
+<li><p><strong>result_save_csv_path</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>) – Optional CSV output path.</p></li>
+<li><p><strong>RH_out_schedule</strong> (<em>array-like</em><em> | </em><em>None</em>) – Outdoor relative humidity per step, as a fraction (0-1), for the
+frost correction in heating. If None, the frost model’s default.</p></li>
+<li><p><strong>RH_room_schedule</strong> (<em>array-like</em><em> | </em><em>None</em>) – Room relative humidity per step, as a fraction (0-1), for the wet
+indoor coil in cooling (<code class="docutils literal notranslate"><span class="pre">RH_room</span></code> of <a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady" title="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a>).
+If None, the dry coil on every step. One entry per step (a
+list, an array or a Series). Only the cooling steps are read,
+each as <code class="docutils literal notranslate"><span class="pre">RH_room</span></code> of <a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady" title="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a> is: a cooling step
+whose entry is not a number in 0-1 raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> naming
+the step; what a heating or an off step holds (a missing value)
+is not looked at.</p></li>
+<li><p><strong>request_basis</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>) – What the entries of <code class="docutils literal notranslate"><span class="pre">Q_r_iu_schedule</span></code> are requests for, on
+every step: <code class="docutils literal notranslate"><span class="pre">&quot;total&quot;</span></code> (default), the refrigerant-side heat of
+the indoor coil, or <code class="docutils literal notranslate"><span class="pre">&quot;sensible&quot;</span></code>, the net sensible heat
+of the room air – the zone sensible loads of a building
+simulation, with its room temperatures and humidities as
+<code class="docutils literal notranslate"><span class="pre">T_a_room_schedule</span></code> and <code class="docutils literal notranslate"><span class="pre">RH_room_schedule</span></code>
+(<code class="docutils literal notranslate"><span class="pre">request_basis</span></code> of <a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady" title="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a>, which solves each
+step). Any other value raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>. The argument is
+handed to <a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady" title="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a> only where it is not
+<code class="docutils literal notranslate"><span class="pre">&quot;total&quot;</span></code>: a subclass that overrides <a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady" title="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a>
+without it runs a total-basis schedule as before, and has to
+accept it to run another (Python’s <code class="docutils literal notranslate"><span class="pre">TypeError</span></code> otherwise).
+A run on <code class="docutils literal notranslate"><span class="pre">&quot;sensible&quot;</span></code> has one column more,
+<code class="docutils literal notranslate"><span class="pre">request_solves</span> <span class="pre">[-]</span></code>: the total-basis solves of each step.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Per-timestep result DataFrame.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></span></p>
+</dd>
+<dt class="field-even">Warns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>OperatingLimitWarning</strong> – Once, at the end of a run in which the compressor was called but
+did not run on some step, or ran below the request: the steps by
+limit and what they left unserved. The totals are in
+<code class="docutils literal notranslate"><span class="pre">df.attrs[&quot;operating_limits&quot;]</span></code>
+(<a class="reference internal" href="../support/simulation.html#tmhp.operating_limits.summarize_operating_limits" title="tmhp.operating_limits.summarize_operating_limits"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.operating_limits.summarize_operating_limits()</span></code></a>).</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.postprocess_exergy">
+<span class="sig-name descname"><span class="pre">postprocess_exergy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/air_source_heat_pump.html#AirSourceHeatPump.postprocess_exergy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.postprocess_exergy" title="Link to this definition">¶</a></dt>
+<dd><p>Compute ASHP-specific exergy variables.</p>
+<p>Mirrors <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler.postprocess_exergy()</span></code>
+with adaptations for indoor-unit air exchange.</p>
+<p>Pipeline:</p>
+<ol class="arabic simple">
+<li><p>Refrigerant state-point exergy (CoolProp)</p></li>
+<li><p>Electricity = exergy (compressor, IU fan, OU fan)</p></li>
+<li><p>Air exergy (outdoor unit + indoor unit)</p></li>
+<li><p>HX Carnot exergy (condenser, evaporator)</p></li>
+<li><p>Component-level exergy destruction</p></li>
+<li><p>Exergetic efficiency metrics</p></li>
+</ol>
+<p>The air columns (<code class="docutils literal notranslate"><span class="pre">X_a_iu_*</span></code>, <code class="docutils literal notranslate"><span class="pre">X_a_ou_*</span></code>) are the thermal exergy
+of a dry air stream: heat capacity rate times
+<code class="docutils literal notranslate"><span class="pre">(T</span> <span class="pre">-</span> <span class="pre">T0)</span> <span class="pre">-</span> <span class="pre">T0</span> <span class="pre">ln(T</span> <span class="pre">/</span> <span class="pre">T0)</span></code>. A moist-air exergy balance – a
+reference humidity for the dead state, the chemical exergy of the
+water vapour, the condensate leaving the coil – is not modelled. On
+a row whose indoor coil removes water (<code class="docutils literal notranslate"><span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code> &gt; 0) the
+refrigerant side of that coil carries the latent heat while the air
+side counts the temperature change only, so their difference is not
+the coil’s exergy destruction (it comes out negative at a low
+sensible heat ratio). There <code class="docutils literal notranslate"><span class="pre">Xc_iu_hx</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">X_eff_iu_hx</span> <span class="pre">[-]</span></code>
+and <code class="docutils literal notranslate"><span class="pre">X_eff_sys</span> <span class="pre">[-]</span></code> are NaN; every other column, the thermal
+exergy of the air streams included, is reported as on a dry row. Rows
+that remove no water are not touched.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>df</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></span>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump.operating_range">
+<span class="sig-name descname"><span class="pre">operating_range</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">conditions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/air_source_heat_pump.html#AirSourceHeatPump.operating_range"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.operating_range" title="Link to this definition">¶</a></dt>
+<dd><p>Solve standard rating conditions and tabulate whether the heat pump runs at each.</p>
+<p>Call this before a simulation to solve the cycle at each condition.
+Each row shows whether the compressor runs and meets the request,
+delivers a reduced duty or stays off. It includes <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>,
+<code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> and a description of the limit. No
+<a class="reference internal" href="../support/simulation.html#tmhp.operating_limits.OperatingLimitWarning" title="tmhp.OperatingLimitWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code></a> is issued and the model is not
+changed.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>conditions</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code>[<a class="reference internal" href="../support/simulation.html#tmhp.standard_conditions.StandardCondition" title="tmhp.standard_conditions.StandardCondition"><code class="xref py py-class docutils literal notranslate"><span class="pre">StandardCondition</span></code></a>] | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>) – Conditions to solve; <a class="reference internal" href="../support/simulation.html#tmhp.standard_conditions.AIR_TO_AIR" title="tmhp.standard_conditions.AIR_TO_AIR"><code class="xref py py-data docutils literal notranslate"><span class="pre">tmhp.standard_conditions.AIR_TO_AIR</span></code></a>
+(A7/20 … A-15/20 and A35/27 at the nameplate duty) when omitted.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Columns <a class="reference internal" href="../support/simulation.html#tmhp.standard_conditions.COLUMNS" title="tmhp.standard_conditions.COLUMNS"><code class="xref py py-data docutils literal notranslate"><span class="pre">tmhp.standard_conditions.COLUMNS</span></code></a>; see
+<a class="reference internal" href="../support/simulation.html#tmhp.standard_conditions.operating_range" title="tmhp.standard_conditions.operating_range"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.standard_conditions.operating_range()</span></code></a>.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+</section>
+
+<div class="git-last-updated" role="contentinfo">
+  Last updated Dec 18, 2026
+</div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="wshpb.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Water-source boiler API (WSHPB)</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="gshp.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Ground-source space conditioning API (GSHP)</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2025, betlab</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+  <iconify-icon icon="simple-icons:github"></iconify-icon>
+</a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../../_static/documentation_options.js?v=2caa9db7"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../../_static/togglebutton.js?v=b8b12719"></script>
+      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../../_static/shibuya.js?v=cac61aee"></script>
+      <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
+      <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
+      <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
+      <script defer="defer" src="../../_static/js/core/global.js?v=ba5b22ad"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=869007f0"></script>
+      <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
+</html>

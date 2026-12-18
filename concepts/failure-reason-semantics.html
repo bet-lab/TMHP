@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>failure_reason semantics - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Refrigerants and CoolProp" href="refrigerant-and-coolprop.html" /><link rel="prev" title="Thermodynamic cycle architecture" href="cycle-architecture.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>failure_reason semantics - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Reference points and operating limits" href="../developer/reference-operating-limits.html" /><link rel="prev" title="Result keys" href="result-keys.html" />
       <link rel="canonical" href="https://bet-lab.github.io/TMHP/concepts/failure-reason-semantics.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=a4d635a4" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=e1f52cfa" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=8df3c1c4" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Read failure_reason together with hp_is_on, converged and capacity_clamped. A unit can run below the requested duty or remain off without reporting a failure. The values How to branch on it Operati..." />
 
-    <meta property="article:modified_time" content="2026-12-17T23:42:38+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -44,7 +44,19 @@
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/quickstart.html">Start</a></li><li class="link"><a href="index.html">Concepts</a></li><li class="link"><a href="../models/index.html">Models</a></li><li class="link"><a href="../tutorials/index.html">Tutorials</a></li><li class="link"><a href="../integrations/index.html">Integrations</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../validation/index.html">Validation</a></li></ul></nav>
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Getting started</a></li><li class="link"><a href="../models/index.html">Choose a model</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
+            <span>Guides</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-3" aria-labelledby="nav-trigger-3"><li><a href="../tutorials/index.html">How-to guides</a></li><li><a href="../results/index.html">Results & troubleshooting</a></li><li><a href="../integrations/index.html">Integrations</a></li></ul>
+      </li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-4" aria-controls="nav-children-4">
+            <span>Reference</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-4" aria-labelledby="nav-trigger-4"><li><a href="index.html">Model theory</a></li><li><a href="../api/index.html">API reference</a></li><li><a href="../validation/index.html">Validation</a></li></ul>
+      </li></ul></nav>
       <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
   <input type="text" name="q" placeholder="Search" />
   <kbd>/</kbd>
@@ -72,48 +84,69 @@ data-aria-dark="Switch to auto color mode">
   <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
     <div class="sy-lside-inner md:sticky">
       <div class="sy-scrollbar p-6">
-        <div class="globaltoc" data-expand-depth="1"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
 <ul class="current">
-<li class="toctree-l1 _expand"><a class="reference internal" href="../getting-started/index.html">Getting Started</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting-started/index.html">Getting started</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../getting-started/installation.html">Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting-started/quickstart.html">Quick start</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting-started/first-dynamic-simulation.html">Your first dynamic simulation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting-started/minimal-input.html">Minimal input</a></li>
 </ul>
 </li>
-<li class="toctree-l1 current"><a class="reference internal" href="index.html">Concepts</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="why-physics-based.html">Why physics-based?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="cycle-architecture.html">Thermodynamic cycle architecture</a></li>
-<li class="toctree-l2 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> semantics</a></li>
-<li class="toctree-l2"><a class="reference internal" href="refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
-<li class="toctree-l2"><a class="reference internal" href="result-keys.html">Result keys</a></li>
-<li class="toctree-l2"><a class="reference internal" href="scope-and-limits.html">Scope and limits</a></li>
-</ul>
-</li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../models/index.html">Models</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../models/index.html">Choose a model</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP &#8212; space conditioning)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP &#8212; space conditioning)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ground-response.html">Ground response</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ground-flow.html">Coupled ground-loop flow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/reference-state.html">Compressor reference state</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../tutorials/index.html">Tutorials</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read its results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html">Space conditioning and water heating</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#heating-and-cooling-over-a-day">Heating and cooling over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#annual-heating-and-cooling-electricity">Annual heating and cooling electricity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#ground-source-space-conditioning">Ground-source space conditioning</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#hot-water-from-the-ground-or-a-water-loop">Hot water from the ground or a water loop</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Realistic dynamic simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Visualize thermodynamic cycle</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../integrations/index.html">Integrations</a><ul>
+<li class="toctree-l1 current"><a class="reference internal" href="../results/index.html">Results &amp; troubleshooting</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="result-keys.html">Result keys</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../integrations/index.html">Integrations</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../integrations/energyplus-python.html">EnergyPlus Python Plugin</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../integrations/fmu.html">FMI FMU export</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../integrations/compatibility.html">Compatibility testing</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API Reference</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="index.html">Model theory</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="scope-and-limits.html">Scope and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="models/ashpb.html">ASHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="models/gshpb.html">GSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="models/wshpb.html">WSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="models/ashp.html">ASHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="models/gshp.html">GSHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/reference-state.html">Compressor reference state</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ground-response.html">Ground response</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ground-flow.html">Coupled ground-loop flow</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../api/index.html">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashpb.html">Air-source boiler API (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshpb.html">Ground-source boiler API (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/wshpb.html">Water-source boiler API (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashp.html">Air-source space conditioning API (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshp.html">Ground-source space conditioning API (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/configuration.html">Configuration and results</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/support/index.html">Support modules</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/support/heat-transfer.html">Heat transfer &amp; exchangers</a></li>
@@ -127,19 +160,19 @@ data-aria-dark="Switch to auto color mode">
 </li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/adding-a-catalogue.html">Adding a catalogue</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Project Links</span></p>
 <ul>
-<li class="toctree-l1 _expand"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
-<li class="toctree-l1 _expand"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project &#8212; Energy-Exergy Analysis Engine</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
 </ul>
+
         </div>
       </div>
     </div>
@@ -187,7 +220,7 @@ data-aria-dark="Switch to auto color mode">
         <span>/</span>
         <meta itemprop="position" content="1" />
       </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
-        <a itemprop="item" href="index.html"><span itemprop="name">Concepts</span></a>
+        <a itemprop="item" href="../results/index.html"><span itemprop="name">Results &amp; troubleshooting</span></a>
         <span>/</span>
         <meta itemprop="position" content="2" />
       </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
@@ -390,7 +423,7 @@ that duty with <code class="docutils literal notranslate"><span class="pre">capa
 <span class="pre">&quot;source_fluid_freezing&quot;</span></code>, in <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> and in every dynamic
 step. On the speed floor no smaller duty runs. Fill the loop with an
 antifreeze mixture, or a stronger one
-(<code class="docutils literal notranslate"><span class="pre">source_fluid=&quot;MEG-30%&quot;</span></code>; see <a class="reference internal" href="../models/gshpb.html#source-fluid"><span class="std std-ref">Ground-loop liquid and its freezing limit</span></a>).</p></td>
+(<code class="docutils literal notranslate"><span class="pre">source_fluid=&quot;MEG-30%&quot;</span></code>; see <a class="reference internal" href="models/gshpb.html#source-fluid"><span class="std std-ref">Ground-loop liquid and its freezing limit</span></a>).</p></td>
 <td><p>Off row with zero heat and power, and NaN COP.</p></td>
 </tr>
 </tbody>
@@ -962,19 +995,23 @@ with ground-flow control solves its source from the borehole wall instead, so
 no brine temperature can be imposed and <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> refuses it
 (<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>) rather than report a condition it did not solve. The indoor
 air is <code class="docutils literal notranslate"><span class="pre">T_a_room</span></code>.</p>
-<p>The <code class="docutils literal notranslate"><span class="pre">W55</span></code> of a boiler condition is the water <em>leaving</em> the heat pump, which
-is not an input of the boiler models: their sink is the tank water
-<code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code> entering the plate condenser. The table hands a boiler the water
-EN 14511 enters with — the leaving water less the standard’s rise, 5 K up to
-45 °C, 8 K at 55 °C, 10 K at 65 °C
-(<a class="reference internal" href="../api/support/simulation.html#tmhp.standard_conditions.en14511_water_rise" title="tmhp.standard_conditions.en14511_water_rise"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.standard_conditions.en14511_water_rise()</span></code></a>) — and, for
-<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>, the flow that carries the duty at that rise; the
-liquid-source boilers run at their rated circulation flow. It prints both
-temperatures (<code class="docutils literal notranslate"><span class="pre">T_load_side</span> <span class="pre">[°C]</span></code> and <code class="docutils literal notranslate"><span class="pre">T_tank_w</span> <span class="pre">[°C]</span></code>). Near a limit the
-rise can decide whether a point runs. <code class="docutils literal notranslate"><span class="pre">sink_offset_K</span></code> replaces it: the
-water enters that much below the leaving water at the rated circulation flow,
-and <code class="docutils literal notranslate"><span class="pre">sink_offset_K=0</span></code> solves the tank water at the named temperature, the
-stricter case of a tank held at 55 °C:</p>
+<p>For a boiler, <strong>W55</strong> specifies a target of 55 °C for the water
+<em>leaving</em> the heat pump (<code class="docutils literal notranslate"><span class="pre">T_load_side</span> <span class="pre">[°C]</span></code>). The <code class="docutils literal notranslate"><span class="pre">T_tank_w</span> <span class="pre">[°C]</span></code>
+column gives the water <em>entering</em> the condenser. With the default
+plate condensers, <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> sets the inlet as follows.</p>
+<ul class="simple">
+<li><p>ASHPB adjusts the flow for the requested duty and the EN 14511 rise
+(<a class="reference internal" href="../api/support/simulation.html#tmhp.standard_conditions.en14511_water_rise" title="tmhp.standard_conditions.en14511_water_rise"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.standard_conditions.en14511_water_rise()</span></code></a>). W55 uses an
+8 K rise and a 47 °C inlet.</p></li>
+<li><p>GSHPB and WSHPB keep <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code>. Subtract the requested duty
+divided by <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span> <span class="pre">×</span> <span class="pre">c_w</span></code> from the target. At full duty
+the default rise is 5 K, so W55 uses a 50 °C inlet.</p></li>
+</ul>
+<p>The <a class="reference internal" href="../models/reference-state.html"><span class="doc">constructor reference point</span></a> uses
+rated flow for all three families. With no circulation
+(<code class="docutils literal notranslate"><span class="pre">m_dot_w_rated=0</span></code>) the tank is at the named temperature.
+Set <code class="docutils literal notranslate"><span class="pre">sink_offset_K</span></code> to specify how far below the target to set the tank
+at rated flow. A value of zero holds the tank at the named temperature.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">tmhp</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">hp</span> <span class="o">=</span> <span class="n">tmhp</span><span class="o">.</span><span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R32&quot;</span><span class="p">)</span>
@@ -1251,7 +1288,7 @@ each step of <code class="docutils literal notranslate"><span class="pre">analyz
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 17, 2026
+  Last updated Dec 18, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -1259,16 +1296,16 @@ each step of <code class="docutils literal notranslate"><span class="pre">analyz
   </svg>
   <span>Back to top</span>
 </button><div class="navigation flex print:hidden"><div class="navigation-prev">
-    <a href="cycle-architecture.html">
+    <a href="result-keys.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title">Thermodynamic cycle architecture</div></div>
+        <span>Previous</span><div class="title">Result keys</div></div>
     </a>
   </div><div class="navigation-next">
-    <a href="refrigerant-and-coolprop.html">
+    <a href="../developer/reference-operating-limits.html">
       <div class="page-info">
         <span>Next</span>
-        <div class="title">Refrigerants and CoolProp</div>
+        <div class="title">Reference points and operating limits</div>
       </div>
       <i class="i-lucide chevron-right"></i>
     </a>
@@ -1309,10 +1346,10 @@ each step of <code class="docutils literal notranslate"><span class="pre">analyz
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=cac61aee"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
-      <script defer="defer" src="../_static/js/core/cmdk.js?v=74c134ee"></script>
+      <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=d89c266b"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=869007f0"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

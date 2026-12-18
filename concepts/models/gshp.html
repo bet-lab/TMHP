@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="iris" data-content_root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>GSHP theory - TMHP</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="Compressor reference state" href="../../models/reference-state.html" /><link rel="prev" title="ASHP theory" href="ashp.html" />
+      <link rel="canonical" href="https://bet-lab.github.io/TMHP/concepts/models/gshp.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=e1f52cfa" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=8df3c1c4" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="GSHP theory" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/models/gshp.html" />
+<meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
+<meta property="og:description" content="For a working example and the main inputs, see the GSHP guide. Overview: GroundSourceHeatPump solves the refrigerant cycle and the response of the ground loop. Use Q_r_iu for the requested heat rat..." />
+<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
+<meta property="og:image:alt" content="TMHP source and sink family matrix" />
+<meta name="description" content="For a working example and the main inputs, see the GSHP guide. Overview: GroundSourceHeatPump solves the refrigerant cycle and the response of the ground loop. Use Q_r_iu for the requested heat rat..." />
+
+    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../index.html">
+      
+      
+      <strong>TMHP</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../../getting-started/index.html">Getting started</a></li><li class="link"><a href="../../models/index.html">Choose a model</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
+            <span>Guides</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-3" aria-labelledby="nav-trigger-3"><li><a href="../../tutorials/index.html">How-to guides</a></li><li><a href="../../results/index.html">Results & troubleshooting</a></li><li><a href="../../integrations/index.html">Integrations</a></li></ul>
+      </li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-4" aria-controls="nav-children-4">
+            <span>Reference</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-4" aria-labelledby="nav-trigger-4"><li><a href="../index.html">Model theory</a></li><li><a href="../../api/index.html">API reference</a></li><li><a href="../../validation/index.html">Validation</a></li></ul>
+      </li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../getting-started/index.html">Getting started</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/installation.html">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/quickstart.html">Quick start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/first-dynamic-simulation.html">Your first dynamic simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/minimal-input.html">Minimal input</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../models/index.html">Choose a model</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/index.html">How-to guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/configuration-results.html">Set up a model and read its results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html">Space conditioning and water heating</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#heating-and-cooling-over-a-day">Heating and cooling over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#annual-heating-and-cooling-electricity">Annual heating and cooling electricity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#ground-source-space-conditioning">Ground-source space conditioning</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#hot-water-from-the-ground-or-a-water-loop">Hot water from the ground or a water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/realistic-dynamic-simulation.html">Realistic dynamic simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/visualize-the-cycle.html">Visualize thermodynamic cycle</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../results/index.html">Results &amp; troubleshooting</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../failure-reason-semantics.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../integrations/index.html">Integrations</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/energyplus-python.html">EnergyPlus Python Plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/fmu.html">FMI FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/compatibility.html">Compatibility testing</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">Model theory</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../scope-and-limits.html">Scope and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ashpb.html">ASHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="gshpb.html">GSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="wshpb.html">WSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ashp.html">ASHP theory</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">GSHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/reference-state.html">Compressor reference state</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ground-response.html">Ground response</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ground-flow.html">Coupled ground-loop flow</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/index.html">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/ashpb.html">Air-source boiler API (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/gshpb.html">Ground-source boiler API (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/wshpb.html">Water-source boiler API (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/ashp.html">Air-source space conditioning API (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/gshp.html">Ground-source space conditioning API (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/configuration.html">Configuration and results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/support/index.html">Support modules</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/heat-transfer.html">Heat transfer &amp; exchangers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/demand-weather.html">Demand &amp; weather</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/subsystems.html">Subsystems</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/simulation.html">Simulation helpers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/integrations.html">Integrations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/visualization.html">Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/utilities.html">Utilities &amp; constants</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../validation/index.html">Validation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/adding-a-catalogue.html">Adding a catalogue</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project Links</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#overview">Overview</a></li>
+<li><a class="reference internal" href="#defaults-that-follow-the-capacity">Defaults that follow the capacity</a></li>
+<li><a class="reference internal" href="#source-side-mechanics">Source-side mechanics</a></li>
+<li><a class="reference internal" href="#sink-side-mechanics">Sink-side mechanics</a></li>
+<li><a class="reference internal" href="#part-load-the-bottom-of-the-range-and-unmet-load">Part load: the bottom of the range and unmet load</a></li>
+<li><a class="reference internal" href="#cop-boundary">COP boundary</a></li>
+<li><a class="reference internal" href="#empirical-alternative">Empirical alternative</a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">TMHP</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">Model theory</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">GSHP theory</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section class="model-theory" id="gshp-theory">
+<h1>GSHP theory<a class="headerlink" href="#gshp-theory" title="Link to this heading">¶</a></h1>
+<p>For a working example and the main inputs, see the <a class="reference internal" href="../../models/gshp.html"><span class="doc">GSHP guide</span></a>.</p>
+<section id="overview">
+<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> solves the refrigerant cycle and the response
+of the ground loop. Use <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> for the requested heat rate in watts.
+<code class="docutils literal notranslate"><span class="pre">T0</span></code> is the outdoor air temperature in °C. The ground temperature
+defaults to 16 °C.</p>
+<p>For quick parametric studies that do not need the full refrigerant
+cycle, <a class="reference internal" href="../../api/models/gshp.html#tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical" title="tmhp.GroundSourceHeatPumpEmpirical"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GroundSourceHeatPumpEmpirical</span></code></a> provides a simpler
+EnergyPlus EquationFit COP model with the same borehole-response
+backbone.</p>
+</section>
+<section id="defaults-that-follow-the-capacity">
+<span id="gshp-defaults"></span><h2>Defaults that follow the capacity<a class="headerlink" href="#defaults-that-follow-the-capacity" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump(hp_capacity=...,</span> <span class="pre">ref=...)</span></code> is a complete machine.
+Everything on the ground side and the indoor airflow is sized from the
+capacity, so the rating-point COP is the same from 1 to 100 kW:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 26.0%" />
+<col style="width: 44.0%" />
+<col style="width: 30.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Input left out</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>4 kW / 30 kW</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.75</span> <span class="pre">×</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(ρc</span> <span class="pre">×</span> <span class="pre">3</span> <span class="pre">K)</span></code>: the rated source-side heat
+changes the loop temperature by 3 K (about 4.8 K in cooling, where
+the loop carries 1.2 × the capacity). Parallel boreholes share it
+equally.</p></td>
+<td><p>15.4 / 115.3 L/min (25 % ethylene glycol; 14.3 / 107.5 of water)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">E_pmp</span></code></p></td>
+<td><p>ASHRAE pumping grade B, 75 W per ton (21.3 W per kW) of capacity.
+Used when the hydraulic pump model is off.</p></td>
+<td><p>85 / 640 W</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">N_1</span></code>, <code class="docutils literal notranslate"><span class="pre">N_2</span></code>, <code class="docutils literal notranslate"><span class="pre">H_b</span></code> (all three)</p></td>
+<td><p>Smallest near-square field of 100 m boreholes that keeps the rated
+source-side heat within 50 W/m.</p></td>
+<td><p>1 × 1 / 3 × 2</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code></p></td>
+<td><p>Largest blower airflow water-to-air units of that capacity publish:
+<code class="docutils literal notranslate"><span class="pre">0.0491</span> <span class="pre">×</span> <span class="pre">kW</span> <span class="pre">+</span> <span class="pre">0.1305</span></code> m³/s (cooling-rated; both capacities here lie
+outside the 4.7 to 21.6 kW of the catalogue rows, which
+<code class="docutils literal notranslate"><span class="pre">default_input_estimates</span></code> reports as <code class="docutils literal notranslate"><span class="pre">extrapolated</span></code>).</p></td>
+<td><p>1 177 / 5 773 m³/h</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The indoor fan draws <code class="docutils literal notranslate"><span class="pre">E_iu_fan_rated</span></code> at that airflow: the airflow times
+<code class="docutils literal notranslate"><span class="pre">dP_iu_fan_rated</span></code> over <code class="docutils literal notranslate"><span class="pre">eta_iu_fan_rated</span></code> (60 Pa and 0.6) unless the rated
+power is given itself, from a catalogue fan power, as <code class="docutils literal notranslate"><span class="pre">E_iu_fan_rated</span></code> (the
+two ways together are refused).</p>
+<p>The helpers are <a class="reference internal" href="../../api/support/heat-transfer.html#tmhp.ground_defaults.default_ground_flow_lpm" title="tmhp.ground_defaults.default_ground_flow_lpm"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.ground_defaults.default_ground_flow_lpm()</span></code></a>,
+<a class="reference internal" href="../../api/support/heat-transfer.html#tmhp.ground_defaults.default_borefield_layout" title="tmhp.ground_defaults.default_borefield_layout"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.ground_defaults.default_borefield_layout()</span></code></a> and
+<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.pump.default_ground_pump_power()</span></code>. A value you supply replaces its
+default. Giving any one of <code class="docutils literal notranslate"><span class="pre">N_1</span></code>, <code class="docutils literal notranslate"><span class="pre">N_2</span></code> or <code class="docutils literal notranslate"><span class="pre">H_b</span></code> fixes the borefield as
+given (the others take 1, 1 and 100 m); the flow and the pump power still
+follow the capacity unless you give them too.</p>
+<p>Two sizing slips are reported with a <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code> at construction instead
+of being solved silently:</p>
+<ul class="simple">
+<li><p>a U-tube that is <strong>laminar</strong> at the reference flow (<code class="docutils literal notranslate"><span class="pre">Re</span> <span class="pre">&lt;</span> <span class="pre">2300</span></code>, for
+example a flow that was not scaled with the number of parallel boreholes).
+The borehole resistance is evaluated for laminar flow (film coefficient
+<code class="docutils literal notranslate"><span class="pre">Nu</span> <span class="pre">=</span> <span class="pre">3.66</span></code>, interpolated to the turbulent correlation between
+<code class="docutils literal notranslate"><span class="pre">Re</span></code> 2300 and 4000) and roughly doubles. The Reynolds number is the
+model attribute <code class="docutils literal notranslate"><span class="pre">Re_bhe_ref</span></code>.</p></li>
+<li><p>a borefield you sized that carries more than <strong>80 W/m</strong> at the rated
+source-side heat (attribute <code class="docutils literal notranslate"><span class="pre">q_bhe_rated</span></code>).</p></li>
+</ul>
+<p>The default indoor coil (<code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code>) is the effective conductance that,
+at the rated duty and this airflow, leaves the supply air 2.79 K from the
+condensing temperature: the leaving-end approach water-to-air units print at
+their rating point (<a class="reference internal" href="../../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>, <em>Heat-exchanger
+conductance</em>). The same value serves cooling (the coil is dry). The earlier
+default, <code class="docutils literal notranslate"><span class="pre">0.08</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code>, needed an indoor approach of 18 K for the
+default 4 kW unit: supply air at 30 °C and condensing at 38 °C in heating
+from a 20 °C room, supply air at 17 °C and evaporating at 8.6 °C in cooling
+from 27 °C; a larger unit moves less air per kW and needed more (20 K at
+8 kW: supply air at 33 °C and 14 °C). <code class="docutils literal notranslate"><span class="pre">indoor_approach_max_K</span></code> defaults to
+25 K.</p>
+<p>The indoor coil takes the density of the room air it draws in, as the coils of
+<a class="reference internal" href="ashp.html"><span class="doc">ASHP theory</span></a> do (<a class="reference internal" href="ashp.html#ashp-air-density"><span class="std std-ref">Air density</span></a>): <code class="docutils literal notranslate"><span class="pre">dV_iu_a</span> <span class="pre">[m3/s]</span></code> and the fan
+references and limits are volumes at the coil inlet, and the coil NTU, the fan
+heat, the reported air energy flows and the air exergy all use the mass flow
+<code class="docutils literal notranslate"><span class="pre">air_density(T_a_room)</span> <span class="pre">*</span> <span class="pre">dV_iu_a</span></code>. Room air at 20 to 27 °C is 1.7 to 4.0 %
+lighter than the 15 °C standard air (1.225 kg/m³) earlier releases used. For
+the default 4 kW unit as it was then (400 cfm per ton indoors): at a 0 °C
+borehole wall and a 20 °C room the system COP
+is 0.4 % lower at nameplate (3.508 → 3.495) and 0.2 % lower at half load;
+at the ISO 13256-1 cooling point (liquid 25 °C, room 27 °C) the compressor
+runs 1.4 % faster at nameplate.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Until November 2026 the defaults were fixed at the values of the 4 kW
+machine (20.04 L/min, 100 W, one borehole) and the indoor airflow was
+0.0002 m³/s per W (2 880 m³/h for 4 kW), then 5.37e-5 m³/s per W
+(400 cfm per ton, 773 m³/h for 4 kW). A larger machine then ran on the
+small loop: at 30 kW the system COP of rated heating against a 0 °C
+borehole wall fell from 3.8 to 2.1 and some rating points had no
+solution; 100 kW could not be constructed. To reproduce
+results from before, pass <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm=20.04,</span> <span class="pre">E_pmp=100,</span> <span class="pre">N_1=1,</span>
+<span class="pre">N_2=1,</span> <span class="pre">dV_iu_fan_a_rated=0.0002</span> <span class="pre">*</span> <span class="pre">hp_capacity,</span>
+<span class="pre">indoor_approach_max_K=20</span></code>. Fan limits given as absolute flows
+(<code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_min/max</span></code>) are read against the new reference airflow
+unless <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code> is given as well.</p>
+</div>
+</section>
+<section id="source-side-mechanics">
+<h2>Source-side mechanics<a class="headerlink" href="#source-side-mechanics" title="Link to this heading">¶</a></h2>
+<p>Same g-function-based borehole as <a class="reference internal" href="gshpb.html"><span class="doc">GSHPB theory</span></a>. See that page for the
+detailed mechanic and the g-function figure. As there, the borehole is
+dynamic by default (heat capacity of fluid, pipe and grout, fluid transit;
+<code class="docutils literal notranslate"><span class="pre">borehole_dynamics=False</span></code> gives the steady borehole, see
+<a class="reference internal" href="../../models/ground-response.html"><span class="doc">Ground response</span></a>): with 20 min on / 40 min off the fluid entering the
+heat pump is 2.0 K warmer in heating and 3.4 K cooler in cooling than the
+steady borehole gives, and <code class="docutils literal notranslate"><span class="pre">T_bhe</span> <span class="pre">[°C]</span></code> is the physical borehole wall.</p>
+<p><code class="docutils literal notranslate"><span class="pre">source_fluid</span></code> names the ground-loop liquid (<a class="reference internal" href="gshpb.html#source-fluid"><span class="std std-ref">Ground-loop liquid and its freezing limit</span></a>): 25 %
+ethylene glycol by default (<code class="docutils literal notranslate"><span class="pre">&quot;MEG-25%&quot;</span></code>, freezing at -11.0 °C), or
+<code class="docutils literal notranslate"><span class="pre">&quot;water&quot;</span></code>, or another mixture such as <code class="docutils literal notranslate"><span class="pre">&quot;MPG-30%&quot;</span></code>. The loop liquid is
+never colder than its freezing point plus 3 K – -8.0 °C for the default,
+3 °C for water. A heating duty that would chill it further is reduced to the
+largest one that does not (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code>), and when none does the unit
+is off with <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code>. On the compressor’s
+speed floor the running machine has no smaller state, and a duty without an
+operating point does not run: a minimum-speed machine that leaves the liquid
+below the limit is off at every request. The limit is checked only where the
+request has an operating point: a request the speed floor delivers more than
+is off for that (<code class="docutils literal notranslate"><span class="pre">&quot;compressor_min_speed&quot;</span></code>), whatever the liquid would do. Cooling
+warms the loop and is not affected unless the ground itself is below the
+limit. The ISO 13256-1 ground-loop heating point (liquid entering at 0 °C,
+leaving near -3 °C) and a 0 °C borehole wall are antifreeze conditions, which
+the default runs:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPump</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">gshp</span> <span class="o">=</span> <span class="n">GroundSourceHeatPump</span><span class="p">()</span>                                        <span class="c1"># 4 kW, 25 % ethylene glycol</span>
+</span><span data-line="4"><span class="n">gshp</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">Q_r_iu</span><span class="o">=-</span><span class="mi">4000</span><span class="p">,</span> <span class="n">T0</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">T_a_room</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">T_bhe_wall</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>   <span class="c1"># leaves at -6.8 °C, system COP 3.70</span>
+</span><span data-line="5"><span class="n">GroundSourceHeatPump</span><span class="p">(</span><span class="n">source_fluid</span><span class="o">=</span><span class="s2">&quot;water&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span>
+</span><span data-line="6">    <span class="n">Q_r_iu</span><span class="o">=-</span><span class="mi">4000</span><span class="p">,</span> <span class="n">T0</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">T_a_room</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">T_bhe_wall</span><span class="o">=</span><span class="mi">0</span>
+</span><span data-line="7"><span class="p">)</span>                                                                    <span class="c1"># off: source_fluid_freezing</span>
+</span></pre></div>
+</div>
+<p>The default flow keeps the 3 K loop difference with the loop liquid’s heat
+capacity (15.4 L/min of the default glycol for 4 kW, 14.3 of water) and the
+borehole resistance is evaluated with its viscosity at 0 °C, the liquid inlet
+of the heating rating point (0.168 m K/W against 0.163 for water at 4 kW;
+see <a class="reference internal" href="../../api/support/heat-transfer.html#module-tmhp.source_fluid" title="tmhp.source_fluid"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.source_fluid</span></code></a> for the design temperature of the viscosity). In the default 26 mm U-tube the default glycol is
+turbulent down to about 2.6 kW per borehole; a smaller machine, or 25-30 %
+propylene glycol below about 4 kW per borehole, is laminar: the constructor
+then warns and <code class="docutils literal notranslate"><span class="pre">R_b</span></code> is about half as large again, so give a larger
+<code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code> for such a loop. What does not follow the loop liquid
+(the hydraulic pump model, the coupled ground-flow solver, the dynamic
+borehole response) is listed in <a class="reference internal" href="gshpb.html#source-fluid"><span class="std std-ref">Ground-loop liquid and its freezing limit</span></a>.</p>
+<p>In <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> the ground fluid is closed inside each step: the
+borehole wall of step <code class="docutils literal notranslate"><span class="pre">n</span></code> is the step mean of its response to every load
+so far, the step’s own included, and the fluid temperature follows from it
+through <code class="docutils literal notranslate"><span class="pre">R_b*</span></code> and the loop flow. The cycle of a row is solved with the
+<code class="docutils literal notranslate"><span class="pre">T_bhe_f_out</span> <span class="pre">[°C]</span></code> reported in that row, so a heating row always has its
+evaporating temperature below the fluid and a cooling row its condensing
+temperature above it. (Earlier versions solved the cycle with the fluid left
+by the previous step; after an off period the first step then ran on
+undisturbed ground.)</p>
+</section>
+<section id="sink-side-mechanics">
+<h2>Sink-side mechanics<a class="headerlink" href="#sink-side-mechanics" title="Link to this heading">¶</a></h2>
+<p>A zone temperature / load proxy stands in for the building, as in
+<a class="reference internal" href="ashp.html"><span class="doc">ASHP theory</span></a>. The indoor-unit load <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> selects operating mode:
+positive values are cooling, negative values are heating, and zero
+values are off operation.</p>
+</section>
+<section id="part-load-the-bottom-of-the-range-and-unmet-load">
+<h2>Part load: the bottom of the range and unmet load<a class="headerlink" href="#part-load-the-bottom-of-the-range-and-unmet-load" title="Link to this heading">¶</a></h2>
+<p>The compressor modulates between <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> and <code class="docutils literal notranslate"><span class="pre">rps_max</span></code>. A request
+outside what the unit delivers over that range is still answered, and the row
+says how — the same convention as <a class="reference internal" href="ashp.html"><span class="doc">ASHP theory</span></a>.</p>
+<p><strong>A request without an operating point</strong> is not run (<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>).
+There is no minimum output set beforehand: each request is searched for an
+operating point that delivers it, at or above <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> and inside the fan’s
+airflow range. Where the compressor at its minimum speed delivers more at
+every point tried, the row is the off state — no heat, no power (the loop pump
+is off with the compressor), NaN COP — with <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span>
+<span class="pre">&quot;compressor_min_speed&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code>, the whole request in
+<code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> and the least of those deliveries in <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>, a
+diagnostic (NaN on every other row).</p>
+<div class="table-wrapper colwidths-given docutils container" id="gshp-heating-example">
+<table class="docutils align-default" id="gshp-heating-example">
+<caption><span class="caption-text">4 kW R32 unit, heating at 20 °C room and 0 °C borehole wall</span><a class="headerlink" href="#gshp-heating-example" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 16.0%" />
+<col style="width: 16.0%" />
+<col style="width: 16.0%" />
+<col style="width: 16.0%" />
+<col style="width: 16.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Request</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span></code></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">E_tot</span></code></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">cop_sys</span></code></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">Q_bhe</span></code></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">Q_unmet</span></code></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>200 W</p></td>
+<td><p>0 W (off)</p></td>
+<td><p>0 W</p></td>
+<td><p>NaN</p></td>
+<td><p>0 W</p></td>
+<td><p>200 W</p></td>
+</tr>
+<tr class="row-odd"><td><p>1 000 W</p></td>
+<td><p>0 W (off)</p></td>
+<td><p>0 W</p></td>
+<td><p>NaN</p></td>
+<td><p>0 W</p></td>
+<td><p>1 000 W</p></td>
+</tr>
+<tr class="row-even"><td><p>1 065 W (just above <code class="docutils literal notranslate"><span class="pre">Q_min</span></code>)</p></td>
+<td><p>1 065 W</p></td>
+<td><p>361 W</p></td>
+<td><p>2.96</p></td>
+<td><p>751 W</p></td>
+<td><p>0 W</p></td>
+</tr>
+<tr class="row-odd"><td><p>2 000 W</p></td>
+<td><p>2 000 W</p></td>
+<td><p>505 W</p></td>
+<td><p>4.00</p></td>
+<td><p>1 569 W</p></td>
+<td><p>0 W</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The least the speed floor delivers is about 1.06 kW in heating from a 0 °C
+borehole wall and 1.14 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C
+room) — 27 % and 29 % of the nameplate. Just above it the only operating
+points turn the indoor fan down to its smallest airflow, and the COP falls
+(2.96 against 4.00 at 2 kW).</p>
+<p><strong>In a dynamic run</strong> a step without an operating point is an off step:
+it adds no load to the ground history, and the borehole recovers through it as
+through any other off step. The fluid temperatures of every row follow from
+the load it puts on the ground.</p>
+<p><strong>Above the maximum capacity</strong> the unit runs flat out
+(<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>): <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> is the ceiling,
+<code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> repeats it and <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> names what set it.
+<code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code> (signed, as asked) and <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> (the part of the
+request that is not delivered) are on every row.</p>
+<p>A request that is not delivered in full is also said in words:
+<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> issues one <code class="docutils literal notranslate"><span class="pre">tmhp.OperatingLimitWarning</span></code> for a point that
+runs at its ceiling or does not run at all (the request, what is delivered,
+the limit and what removes it), and <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> one at the end of a
+run with the steps stopped or limited and the unmet energy; the totals are in
+<code class="docutils literal notranslate"><span class="pre">df.attrs[&quot;operating_limits&quot;]</span></code> (<a class="reference internal" href="../failure-reason-semantics.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>).</p>
+<p>With the compressor at <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> the delivered heat hardly depends on the
+indoor airflow – it varies by a tenth of a percent across the approaches the
+fan can serve, while the electrical input varies by several percent. The
+ceiling row is therefore not the candidate of largest heat: heat within 0.5 %
+of the largest counts as the same ceiling, and among those candidates the one
+of least total input is reported, normally the fan at its largest airflow
+(the least lift). A ceiling found by bisection on the duty (a coil or an
+envelope limit, <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> other than <code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code>) is solved
+as that duty, so its row is the least-input operating point of the duty too.</p>
+<p>No standby power is added while the unit is off.</p>
+<p>The coupled ground-flow solver (<a class="reference internal" href="../../models/ground-flow.html"><span class="doc">Coupled ground-loop flow</span></a>: a prescribed ground flow,
+or <code class="docutils literal notranslate"><span class="pre">ground_flow_control</span></code> other than plain constant flow) answers the same
+way: a request whose closure puts the compressor on its speed floor at every
+flow tried is the off row with <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code>,
+and <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> is the least floor delivery the flows gave. A variable flow
+that runs the request continuously at some flow runs there.</p>
+</section>
+<section id="cop-boundary">
+<h2>COP boundary<a class="headerlink" href="#cop-boundary" title="Link to this heading">¶</a></h2>
+<p>The physics-based GSHP uses the same final indoor-air delivery definition as
+<a class="reference internal" href="ashp.html"><span class="doc">ASHP theory</span></a>: <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span> <span class="pre">=</span> <span class="pre">abs(Q_a_iu_out</span> <span class="pre">-</span> <span class="pre">Q_a_iu_in)</span> <span class="pre">/</span> <span class="pre">E_tot</span></code>.
+The actual airflow and common outdoor reference temperature define both
+air energy flows. The final outlet includes indoor fan heat once. The
+denominator retains the compressor, indoor fan and <strong>entire ground-loop
+pump</strong> electricity; this boundary may differ from a standard unit rating.
+<code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code>, rated capacity, PLR and the optimisation remain coil-duty based;
+<code class="docutils literal notranslate"><span class="pre">cop_ref</span> <span class="pre">[-]</span></code> remains coil duty divided by compressor electricity.
+Active zero-flow or opposite-mode air delivery is flagged by
+<code class="docutils literal notranslate"><span class="pre">indoor_heat_direction_valid</span> <span class="pre">=</span> <span class="pre">False</span></code> and reported with NaN system COP.
+Off states have zero air energy flows and NaN COP.</p>
+<p>Seasonal performance uses integrated actual air delivery divided by integrated
+system electricity, separately by mode. Legacy outputs through <code class="docutils literal notranslate"><span class="pre">c5d673e</span></code>
+use coil-duty COP; regenerate them before comparing to the final-air metric.
+The empirical alternative and DHW models retain their existing definitions.</p>
+</section>
+<section id="empirical-alternative">
+<h2>Empirical alternative<a class="headerlink" href="#empirical-alternative" title="Link to this heading">¶</a></h2>
+<p><a class="reference internal" href="../../api/models/gshp.html#tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical" title="tmhp.GroundSourceHeatPumpEmpirical"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GroundSourceHeatPumpEmpirical</span></code></a> uses the ClimateMaster TCH072
+ground-loop curves shipped with EnergyPlus (<code class="docutils literal notranslate"><span class="pre">WaterToAirHeatPumps.idf</span></code>). The
+curves give full-load capacity and power at the rated air flow and have no
+part-load term, so the COP does not change with part load (the model has no
+compressor speed, and no request is off below a minimum speed) and a
+request above the available capacity <code class="docutils literal notranslate"><span class="pre">Q_cap</span></code> is served at that ceiling
+with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">=</span> <span class="pre">&quot;max&quot;</span></code>. Outside the fitted range — entering water
+−1.25 to 32.06 °C in heating and 9.85 to 48.72 °C in cooling, entering air
+9.85 to 26.51 °C dry-bulb in heating and 9.85 to 23.73 °C wet-bulb in
+cooling — the unit does not run for that step and <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> is
+<code class="docutils literal notranslate"><span class="pre">&quot;outside_curve_domain&quot;</span></code>. The water temperature is judged at the
+converged entering water of the step, so cold ground that the step’s own
+heat rejection brings into range (or warm ground in heating) still runs. The room (entering-air) temperature is the
+<code class="docutils literal notranslate"><span class="pre">T_a_room</span></code> input (27 / 21 °C when omitted).</p>
+<p>Its conventions differ from the refrigerant-cycle model: the borehole load
+<code class="docutils literal notranslate"><span class="pre">q_b</span></code> is injection-positive W/m, temperatures <code class="docutils literal notranslate"><span class="pre">T_b</span></code>, <code class="docutils literal notranslate"><span class="pre">T_f</span></code>, <code class="docutils literal notranslate"><span class="pre">T_f_in</span></code>
+and <code class="docutils literal notranslate"><span class="pre">T_f_out</span></code> are in kelvin, <code class="docutils literal notranslate"><span class="pre">COP</span></code> is 0 when idle, the entering-water
+temperature is the mean fluid temperature minus half the loop temperature
+change, and refrigerant temperatures for the exergy terms use fixed
+approaches (±3 K to the ground fluid, ∓15 K to the room air). The indoor
+airflow carries the served heat across a 10 K change at the density of the
+room air (<code class="docutils literal notranslate"><span class="pre">dV_a</span></code>); the design airflow of the fan curve is that change in
+15 °C standard air at the rated capacity. The borehole resistance takes water
+at the initial ground temperature <code class="docutils literal notranslate"><span class="pre">T_g</span></code> (1.14 mPa s at 15 °C).</p>
+<p>Use <a class="reference internal" href="../../api/models/gshp.html#tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.system_update" title="tmhp.GroundSourceHeatPumpEmpirical.system_update"><code class="xref py py-meth docutils literal notranslate"><span class="pre">system_update()</span></code></a> to advance the empirical model.</p>
+</section>
+</section>
+
+<div class="git-last-updated" role="contentinfo">
+  Last updated Dec 18, 2026
+</div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="ashp.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">ASHP theory</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="../../models/reference-state.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Compressor reference state</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2025, betlab</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+  <iconify-icon icon="simple-icons:github"></iconify-icon>
+</a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../../_static/documentation_options.js?v=2caa9db7"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../../_static/togglebutton.js?v=b8b12719"></script>
+      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../../_static/shibuya.js?v=cac61aee"></script>
+      <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
+      <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
+      <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
+      <script defer="defer" src="../../_static/js/core/global.js?v=ba5b22ad"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=869007f0"></script>
+      <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
+</html>

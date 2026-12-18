@@ -365,7 +365,7 @@ html[data-color-mode="dark"] {
 
 @media (min-width: 768px) and (max-width: 1024px) {
     .sy-head-links { padding: 0 .65rem; }
-    .sy-head-links .link > a { font-size: .85rem; padding: .4rem; }
+    .sy-head-links .link > :is(a, button) { font-size: .85rem; padding: .4rem; }
     .sy-head-extra .searchbox { width: clamp(105px, 15vw, 150px); }
 }
 
@@ -1188,7 +1188,7 @@ footer.sy-foot { display: none; }
     align-items: center;
     border-bottom: 1px solid var(--rx-hairline);
 }
-.cmdk-close { margin-right: 1rem; font-size: .875rem; }
+.cmdk-close { min-width: 44px; min-height: 44px; margin-right: 1rem; font-size: .875rem; }
 .cmdk-input {
     width: 100%; padding: 14px 18px; border: 0;
     font-family: var(--rx-font-sans); font-size: var(--rx-fs-4);
@@ -1230,8 +1230,20 @@ footer.sy-foot { display: none; }
     margin-inline: .4rem;
     font: .75rem var(--rx-font-mono);
 }
+.sy-head-actions .cmdk-trigger {
+    min-width: 44px;
+    height: 44px;
+    border: 0;
+    padding-inline: .5rem;
+    margin-inline: .25rem;
+    color: var(--rx-accent-11);
+    font: 500 .925rem var(--rx-font-sans);
+}
 .cmdk-trigger:hover { background: var(--rx-accent-3); color: var(--rx-accent-11); }
-@media (max-width: 960px), (hover: none) { .cmdk-trigger { display: none; } }
+.cmdk-trigger:focus-visible { outline: 2px solid var(--rx-accent-11); outline-offset: 2px; }
+@media (hover: none) {
+    .cmdk-item { min-height: 44px; }
+}
 
 /* --- Reading progress + scroll-spy (⑨) --- */
 .reading-progress {
@@ -1340,7 +1352,7 @@ nav.toc a.is-active,
 }
 
 /* Respond to the article column, which can narrow when a sidebar appears. */
-.yue:has(.reference-lookup, .model-navigation) { container-type: inline-size; }
+.yue:has(.reference-lookup, .stackable-table) { container-type: inline-size; }
 @container (max-width: 36rem) {
     .key-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
     .key-filters label:first-child { grid-column: 1 / -1; }
@@ -1412,7 +1424,7 @@ nav.toc a.is-active,
         padding-block: .1rem;
     }
     #result-keys .stackable-table td > p:only-child { margin: 0; }
-    .yue:has(.model-navigation) .stackable-table caption { display: block; }
+    .yue .stackable-table caption { display: block; }
     .yue .table-wrapper .fan-flow-cop.stackable-table tbody tr {
         display: grid;
         grid-template-columns: repeat(4, 1fr);

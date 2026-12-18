@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=a4d635a4" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=e1f52cfa" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=8df3c1c4" />
     <link rel="stylesheet" type="text/css" href="../_static/css/validation-explorer.css?v=23d25974" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,7 +34,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Compare the shipped models with 757 catalogue operating points. The adopted units contribute 505 usable points. Another 244 come from two held catalogues with a different rating standard. Eight poi..." />
 
-    <meta property="article:modified_time" content="2026-12-17T23:42:38+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -45,7 +45,19 @@
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/quickstart.html">Start</a></li><li class="link"><a href="../concepts/index.html">Concepts</a></li><li class="link"><a href="../models/index.html">Models</a></li><li class="link"><a href="../tutorials/index.html">Tutorials</a></li><li class="link"><a href="../integrations/index.html">Integrations</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="#">Validation</a></li></ul></nav>
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Getting started</a></li><li class="link"><a href="../models/index.html">Choose a model</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
+            <span>Guides</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-3" aria-labelledby="nav-trigger-3"><li><a href="../tutorials/index.html">How-to guides</a></li><li><a href="../results/index.html">Results & troubleshooting</a></li><li><a href="../integrations/index.html">Integrations</a></li></ul>
+      </li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-4" aria-controls="nav-children-4">
+            <span>Reference</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-4" aria-labelledby="nav-trigger-4"><li><a href="../concepts/index.html">Model theory</a></li><li><a href="../api/index.html">API reference</a></li><li><a href="#">Validation</a></li></ul>
+      </li></ul></nav>
       <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
   <input type="text" name="q" placeholder="Search" />
   <kbd>/</kbd>
@@ -73,48 +85,69 @@ data-aria-dark="Switch to auto color mode">
   <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
     <div class="sy-lside-inner md:sticky">
       <div class="sy-scrollbar p-6">
-        <div class="globaltoc" data-expand-depth="1"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
 <ul class="current">
-<li class="toctree-l1 _expand"><a class="reference internal" href="../getting-started/index.html">Getting Started</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting-started/index.html">Getting started</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../getting-started/installation.html">Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting-started/quickstart.html">Quick start</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting-started/first-dynamic-simulation.html">Your first dynamic simulation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting-started/minimal-input.html">Minimal input</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../concepts/index.html">Concepts</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/why-physics-based.html">Why physics-based?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/failure-reason-semantics.html"><code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> semantics</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/result-keys.html">Result keys</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/scope-and-limits.html">Scope and limits</a></li>
-</ul>
-</li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../models/index.html">Models</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../models/index.html">Choose a model</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP &#8212; space conditioning)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP &#8212; space conditioning)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ground-response.html">Ground response</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ground-flow.html">Coupled ground-loop flow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/reference-state.html">Compressor reference state</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../tutorials/index.html">Tutorials</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read its results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html">Space conditioning and water heating</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#heating-and-cooling-over-a-day">Heating and cooling over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#annual-heating-and-cooling-electricity">Annual heating and cooling electricity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#ground-source-space-conditioning">Ground-source space conditioning</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#hot-water-from-the-ground-or-a-water-loop">Hot water from the ground or a water loop</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Realistic dynamic simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Visualize thermodynamic cycle</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../integrations/index.html">Integrations</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../results/index.html">Results &amp; troubleshooting</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/failure-reason-semantics.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../integrations/index.html">Integrations</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../integrations/energyplus-python.html">EnergyPlus Python Plugin</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../integrations/fmu.html">FMI FMU export</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../integrations/compatibility.html">Compatibility testing</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API Reference</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../concepts/index.html">Model theory</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/scope-and-limits.html">Scope and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashpb.html">ASHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshpb.html">GSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/wshpb.html">WSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashp.html">ASHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/reference-state.html">Compressor reference state</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ground-response.html">Ground response</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ground-flow.html">Coupled ground-loop flow</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../api/index.html">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashpb.html">Air-source boiler API (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshpb.html">Ground-source boiler API (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/wshpb.html">Water-source boiler API (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashp.html">Air-source space conditioning API (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshp.html">Ground-source space conditioning API (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/configuration.html">Configuration and results</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/support/index.html">Support modules</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/support/heat-transfer.html">Heat transfer &amp; exchangers</a></li>
@@ -134,13 +167,13 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="adding-a-catalogue.html">Adding a catalogue</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Project Links</span></p>
 <ul>
-<li class="toctree-l1 _expand"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
-<li class="toctree-l1 _expand"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project &#8212; Energy-Exergy Analysis Engine</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
 </ul>
+
         </div>
       </div>
     </div>
@@ -358,7 +391,7 @@ maps are read with every figure below:</p>
 of one 46 cm³/rev R290 scroll. Every unit runs on them, whatever its
 refrigerant and its compressor: the rotary and swing compressors of the set
 as much as its scrolls. A particular machine is followed by calibrating the
-maps (<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code>, #189), which no figure on this page
+maps (<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>, #189), which no figure on this page
 does; <a class="reference internal" href="#validation-calibrated-parity"><span class="std std-ref">Calibrated parity</span></a> does it for the air-to-water units.</p></li>
 <li><p><strong>Outside their data they are followed as they are.</strong> The data cover 30 to
 110 rev/s and a hull in pressure ratio and evaporating temperature; outside
@@ -376,7 +409,7 @@ their COP belongs to a smaller operating point and is not compared with the
 catalogue’s full-load COP. Three run at the 120 rev/s speed ceiling and
 deliver 95 to 98 % of the duty: WH-WXG16 at −15 °C outdoor, at 45, 55 and
 65 °C leaving water. All three meet the published duty with the frost and
-defrost adjustment switched off (<a class="reference internal" href="../models/ashpb.html#ashpb-frost"><span class="std std-ref">Frost and defrost</span></a>): the mean over frosting
+defrost adjustment switched off (<a class="reference internal" href="../concepts/models/ashpb.html#ashpb-frost"><span class="std std-ref">Frost and defrost</span></a>): the mean over frosting
 and defrost needs a larger frost-free duty than the ceiling allows. The other
 five are the Samsung unit at 65 °C leaving water, held at 77 to 88 % of the
 duty by the 65 °C condensing limit of R32
@@ -584,11 +617,11 @@ the rating point the three smallest Daikin units, with the highest nameplate
 EER, sit 12 to 16 % low (①). <strong>Air-to-air heating runs low at every outdoor
 temperature but the coldest</strong>, the frost-free ones included: with the frost
 and defrost adjustment (the EnergyPlus DX heating-coil model, its constants
-unchanged; <a class="reference internal" href="../models/ashp.html"><span class="doc">Air-source heat pump (ASHP — space conditioning)</span></a>) the bias is −10.2 % at 0 °C, −11.3 % at
+unchanged; <a class="reference internal" href="../concepts/models/ashp.html#ashp-frost"><span class="std std-ref">ASHP frost and defrost</span></a>) the bias is −10.2 % at 0 °C, −11.3 % at
 −5 °C, −8.1 % at −10 °C and +3.6 % at −15 °C outdoor, against −4.5 % and
 −4.6 % at 6 and 10 °C, where the coil does not frost. Without the adjustment
 the same rows run +10.2 %, +5.7 %, +6.5 % and +17.1 %. <strong>Air-to-water carries
-the same adjustment and runs lowest where it applies</strong> (<a class="reference internal" href="../models/ashpb.html#ashpb-frost"><span class="std std-ref">Frost and defrost</span></a>):
+the same adjustment and runs lowest where it applies</strong> (<a class="reference internal" href="../concepts/models/ashpb.html#ashpb-frost"><span class="std std-ref">Frost and defrost</span></a>):
 the bias is +5.6 % over the 63 points at +7 °C outdoor and above, where the
 coil does not frost, −2.2 % at +2 °C, −1.8 % at −7 °C and −2.9 % below
 −7 °C. Without the adjustment the same rows run +19.3 % at +2 °C, +15.5 % at
@@ -597,7 +630,7 @@ coil does not frost, −2.2 % at +2 °C, −1.8 % at −7 °C and −2.9 % below
 injection machines +3.0 %, −2.4 %, −5.4 % and −7.0 %. <strong>The warm rows run
 high.</strong> The frost-free figure is +2.1 % at +7 °C but +9.5 % over the 27
 points at +25 °C and +19.4 % over the three at +16 °C. Both outdoor coils
-are wet (<a class="reference internal" href="../models/ashpb.html#ashpb-wet-outdoor-coil"><span class="std std-ref">Wet outdoor coil</span></a>, <a class="reference internal" href="../models/ashp.html#ashp-wet-outdoor-coil"><span class="std std-ref">Wet outdoor coil (heating)</span></a>), and the
+are wet (<a class="reference internal" href="../concepts/models/ashpb.html#ashpb-wet-outdoor-coil"><span class="std std-ref">Wet outdoor coil</span></a>, <a class="reference internal" href="../concepts/models/ashp.html#ashp-wet-outdoor-coil"><span class="std std-ref">Wet outdoor coil (heating)</span></a>), and the
 harness gives no outdoor humidity, so every row is run at the default relative
 humidity of 0.84. At +25 °C that air holds three times the water it holds at
 +7 °C, and the latent heat it gives up on the coil raises the evaporating
@@ -608,7 +641,7 @@ moved the headline: with the dry outdoor coil the air-to-water bias was
 coil temperature of the correlation (before #280) +0.0 % and −7.6 %.
 The adjustment is
 evaluated at the evaporating temperature of each operating point
-(<a class="reference internal" href="../models/ashp.html#ashp-frost-coil"><span class="std std-ref">the coil temperature</span></a>, #280), which follows the
+(<a class="reference internal" href="../concepts/models/ashp.html#ashp-frost-coil"><span class="std std-ref">the coil temperature</span></a>, #280), which follows the
 load on the coil; these catalogues are rated at or near full load, so what
 the load changes shows in the part-load trajectory of <a class="reference internal" href="part-load.html"><span class="doc">Part-load behaviour</span></a> and
 <a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>.</p>
@@ -1032,7 +1065,7 @@ entering and leaving water instead (<a class="reference internal" href="adding-a
 <p>Physics-based space-conditioning ASHP/GSHP outputs through commit
 <code class="docutils literal notranslate"><span class="pre">c5d673e</span></code> used coil-duty COP (<code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">/</span> <span class="pre">E_tot</span></code>); results on this page
 use final indoor-air delivery with fan heat counted once
-(<a class="reference internal" href="../models/ashp.html"><span class="doc">Air-source heat pump (ASHP — space conditioning)</span></a>).</p>
+(<a class="reference internal" href="../concepts/models/ashp.html#ashp-fan-control"><span class="std std-ref">ASHP fan control</span></a>).</p>
 </div>
 </section>
 <section id="capacity">
@@ -1093,7 +1126,7 @@ and <code class="docutils literal notranslate"><span class="pre">hold</span></co
 <p>Compressor speed binds three of the air-to-water points, and the condensing
 temperature limit binds five. Probe headroom is the probed duty divided by
 the published duty. For air-to-air, the probe uses
-<a class="reference internal" href="../models/ashp.html#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code></a>. For
+<a class="reference internal" href="../api/models/ashp.html#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code></a>. For
 air-to-water, it requests 1.5 times the published duty at the same outdoor
 temperature, entering water temperature and water flow. The multiplier
 allows the probe to reach limits above the published duty with a bounded
@@ -1121,7 +1154,7 @@ this reason, and its indoor wet bulb with it. The catalogues print the
 sensible and the total capacity; the ratio in the files is their quotient,
 rounded to two decimals. Heating points have no latent component.</p>
 <p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> can also be given the room humidity, and its indoor coil
-then condenses water below the room’s dew point (<a class="reference internal" href="../models/ashp.html#ashp-wet-coil"><span class="std std-ref">Wet indoor coil (cooling)</span></a>). A
+then condenses water below the room’s dew point (<a class="reference internal" href="../concepts/models/ashp.html#ashp-wet-coil"><span class="std std-ref">Wet indoor coil (cooling)</span></a>). A
 one-off study runs the 180 Daikin cooling points both ways — dry, and wet at
 the indoor dry bulb and wet bulb each row is published at
 (<code class="docutils literal notranslate"><span class="pre">validation/wet_coil_shr/simulate.py</span></code>, results in
@@ -1195,7 +1228,7 @@ a ratio below 1, and the model’s coil condenses water on 24 of them.</p>
 <p><strong>COP.</strong> Over these rows the wet coil runs its evaporator 3.1 K warmer than
 the dry one for the same total heat and draws 9.5 % less — less on 180 of the
 180 rows, which is what these conditions give and not a property of a wet coil
-(<a class="reference internal" href="../models/ashp.html#ashp-wet-coil"><span class="std std-ref">Wet indoor coil (cooling)</span></a>). The bias goes from −12.8 % to −3.1 % and the mean
+(<a class="reference internal" href="../concepts/models/ashp.html#ashp-wet-coil"><span class="std std-ref">Wet indoor coil (cooling)</span></a>). The bias goes from −12.8 % to −3.1 % and the mean
 absolute error from 12.8 % to 9.6 %. The gain is not even. It grows with the
 latent load — 15.8 points where the published ratio is below 0.75, 1.5 points
 at 0.95 and above — so the wet coil passes the catalogue at one end and stays
@@ -1474,8 +1507,8 @@ to solve a heating conductance from.</p>
 <span id="validation-calibrated-parity"></span><h2>Calibrated parity<a class="headerlink" href="#calibrated-parity" title="Link to this heading">¶</a></h2>
 <p>Everything above runs the default maps unchanged. A particular machine is
 followed by calibrating the maps to its catalogue
-(<a class="reference internal" href="../models/ashpb.html#ashpb-compressor-calibration"><span class="std std-ref">Calibrating the compressor to a catalogue</span></a>, #189). <code class="docutils literal notranslate"><span class="pre">validation/calibration/run.py</span></code>
-fits <code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code>, with its defaults and the provisional
+(<a class="reference internal" href="../concepts/models/ashpb.html#ashpb-compressor-calibration"><span class="std std-ref">Calibrating the compressor to a catalogue</span></a>, #189). <code class="docutils literal notranslate"><span class="pre">validation/calibration/run.py</span></code>
+fits <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>, with its defaults and the provisional
 adoption rule of #272, to each adopted air-to-water catalogue on the model the
 parity harness builds, and writes the records, a summary and the fixed figures
 of <a class="reference internal" href="../api/support/visualization.html#module-tmhp.compressor_plots" title="tmhp.compressor_plots"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_plots</span></code></a> to <code class="docutils literal notranslate"><span class="pre">validation/results/calibration/</span></code>. The
@@ -1616,9 +1649,9 @@ tables.</p>
 <p class="admonition-title">What has and has not been benchmarked</p>
 <p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> and <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> are benchmarked
 against manufacturer catalogues here. The ground-source and water-source
-families (<a class="reference internal" href="../models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a>,
-<a class="reference internal" href="../models/wshpb.html#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler" title="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code></a>,
-<a class="reference internal" href="../models/gshp.html#tmhp.ground_source_heat_pump.GroundSourceHeatPump" title="tmhp.ground_source_heat_pump.GroundSourceHeatPump"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code></a>, and the
+families (<a class="reference internal" href="../api/models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a>,
+<a class="reference internal" href="../api/models/wshpb.html#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler" title="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code></a>,
+<a class="reference internal" href="../api/models/gshp.html#tmhp.ground_source_heat_pump.GroundSourceHeatPump" title="tmhp.ground_source_heat_pump.GroundSourceHeatPump"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code></a>, and the
 subsystem-augmented variants) share the same refrigerant-cycle core. The
 test suite only checks that the three base models solve a representative
 operating point (<code class="docutils literal notranslate"><span class="pre">tests/test_models_smoke.py</span></code>: one tank-heating point for
@@ -1668,7 +1701,7 @@ catalogues</em> (2025).</p></li>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 17, 2026
+  Last updated Dec 18, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -1728,10 +1761,10 @@ catalogues</em> (2025).</p></li>
       <script defer="defer" src="../_static/js/lib/d3.v7.custom.min.js?v=7bf30acd"></script>
       <script defer="defer" src="../_static/js/widgets/validation-table.js?v=b21722b8"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
-      <script defer="defer" src="../_static/js/core/cmdk.js?v=74c134ee"></script>
+      <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=d89c266b"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=869007f0"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

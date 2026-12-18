@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="iris" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Set up a model and read its results - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Space conditioning and water heating" href="source-workflows.html" /><link rel="prev" title="How-to guides" href="index.html" />
+      <link rel="canonical" href="https://bet-lab.github.io/TMHP/tutorials/configuration-results.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=e1f52cfa" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=8df3c1c4" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Set up a model and read its results" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/configuration-results.html" />
+<meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
+<meta property="og:description" content="Use the same air-source boiler to check a steady heating point and follow the tank temperature over an hour. The optional tmhp.configuration module groups constructor inputs by component and gives ..." />
+<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
+<meta property="og:image:alt" content="TMHP source and sink family matrix" />
+<meta name="description" content="Use the same air-source boiler to check a steady heating point and follow the tank temperature over an hour. The optional tmhp.configuration module groups constructor inputs by component and gives ..." />
+
+    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>TMHP</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Getting started</a></li><li class="link"><a href="../models/index.html">Choose a model</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
+            <span>Guides</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-3" aria-labelledby="nav-trigger-3"><li><a href="index.html">How-to guides</a></li><li><a href="../results/index.html">Results & troubleshooting</a></li><li><a href="../integrations/index.html">Integrations</a></li></ul>
+      </li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-4" aria-controls="nav-children-4">
+            <span>Reference</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-4" aria-labelledby="nav-trigger-4"><li><a href="../concepts/index.html">Model theory</a></li><li><a href="../api/index.html">API reference</a></li><li><a href="../validation/index.html">Validation</a></li></ul>
+      </li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../getting-started/index.html">Getting started</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/installation.html">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/quickstart.html">Quick start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/first-dynamic-simulation.html">Your first dynamic simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/minimal-input.html">Minimal input</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../models/index.html">Choose a model</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">How-to guides</a><ul class="current">
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Set up a model and read its results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="source-workflows.html">Space conditioning and water heating</a></li>
+<li class="toctree-l2"><a class="reference internal" href="source-workflows.html#heating-and-cooling-over-a-day">Heating and cooling over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="source-workflows.html#annual-heating-and-cooling-electricity">Annual heating and cooling electricity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="source-workflows.html#ground-source-space-conditioning">Ground-source space conditioning</a></li>
+<li class="toctree-l2"><a class="reference internal" href="source-workflows.html#hot-water-from-the-ground-or-a-water-loop">Hot water from the ground or a water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="realistic-dynamic-simulation.html">Realistic dynamic simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="swap-refrigerant.html">Swap refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="visualize-the-cycle.html">Visualize thermodynamic cycle</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../results/index.html">Results &amp; troubleshooting</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/failure-reason-semantics.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../integrations/index.html">Integrations</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/energyplus-python.html">EnergyPlus Python Plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/fmu.html">FMI FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/compatibility.html">Compatibility testing</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../concepts/index.html">Model theory</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/scope-and-limits.html">Scope and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashpb.html">ASHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshpb.html">GSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/wshpb.html">WSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashp.html">ASHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/reference-state.html">Compressor reference state</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ground-response.html">Ground response</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ground-flow.html">Coupled ground-loop flow</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../api/index.html">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashpb.html">Air-source boiler API (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshpb.html">Ground-source boiler API (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/wshpb.html">Water-source boiler API (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashp.html">Air-source space conditioning API (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshp.html">Ground-source space conditioning API (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/configuration.html">Configuration and results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/support/index.html">Support modules</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/heat-transfer.html">Heat transfer &amp; exchangers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/demand-weather.html">Demand &amp; weather</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/subsystems.html">Subsystems</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/simulation.html">Simulation helpers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/integrations.html">Integrations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/visualization.html">Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/utilities.html">Utilities &amp; constants</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/adding-a-catalogue.html">Adding a catalogue</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project Links</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#group-inputs-by-component">Group inputs by component</a></li>
+<li><a class="reference internal" href="#read-a-steady-operating-point">Read a steady operating point</a></li>
+<li><a class="reference internal" href="#follow-a-time-series">Follow a time series</a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">TMHP</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">How-to guides</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Set up a model and read its results</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="set-up-a-model-and-read-its-results">
+<h1>Set up a model and read its results<a class="headerlink" href="#set-up-a-model-and-read-its-results" title="Link to this heading">¶</a></h1>
+<p>Use the same air-source boiler to check a steady heating point and follow
+the tank temperature over an hour. The optional <a class="reference internal" href="../api/configuration.html#module-tmhp.configuration" title="tmhp.configuration"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.configuration</span></code></a>
+module groups constructor inputs by component and gives common results
+short names with units. You can use either feature on its own.</p>
+<section id="group-inputs-by-component">
+<h2>Group inputs by component<a class="headerlink" href="#group-inputs-by-component" title="Link to this heading">¶</a></h2>
+<p>Start with a 9 kW boiler. Set its thermostat to start charging below 55 °C
+and stop at 65 °C. The example also sets the minimum compressor speed,
+the rated water temperature rise and the tank height.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
+</span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.configuration</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span data-line="3">    <span class="n">Compressor</span><span class="p">,</span> <span class="n">Controls</span><span class="p">,</span> <span class="n">Equipment</span><span class="p">,</span> <span class="n">HeatExchanger</span><span class="p">,</span> <span class="n">Source</span><span class="p">,</span> <span class="n">Tank</span><span class="p">,</span>
+</span><span data-line="4">    <span class="n">build_model</span><span class="p">,</span> <span class="n">results</span><span class="p">,</span>
+</span><span data-line="5"><span class="p">)</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="n">boiler</span> <span class="o">=</span> <span class="n">build_model</span><span class="p">(</span>
+</span><span data-line="8">    <span class="n">AirSourceHeatPumpBoiler</span><span class="p">,</span>
+</span><span data-line="9">    <span class="n">equipment</span><span class="o">=</span><span class="n">Equipment</span><span class="p">(</span><span class="n">hp_capacity</span><span class="o">=</span><span class="mi">9_000</span><span class="p">,</span> <span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R290&quot;</span><span class="p">),</span>
+</span><span data-line="10">    <span class="n">compressor</span><span class="o">=</span><span class="n">Compressor</span><span class="p">(</span><span class="n">rps_min</span><span class="o">=</span><span class="mf">15.0</span><span class="p">),</span>
+</span><span data-line="11">    <span class="n">source</span><span class="o">=</span><span class="n">Source</span><span class="p">(</span><span class="n">outdoor_wet_coil</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+</span><span data-line="12">    <span class="n">heat_exchanger</span><span class="o">=</span><span class="n">HeatExchanger</span><span class="p">(</span><span class="n">dT_w_rated</span><span class="o">=</span><span class="mf">5.0</span><span class="p">),</span>
+</span><span data-line="13">    <span class="n">controls</span><span class="o">=</span><span class="n">Controls</span><span class="p">(</span><span class="n">T_tank_w_lower_bound</span><span class="o">=</span><span class="mf">55.0</span><span class="p">,</span> <span class="n">T_tank_w_upper_bound</span><span class="o">=</span><span class="mf">65.0</span><span class="p">),</span>
+</span><span data-line="14">    <span class="n">tank</span><span class="o">=</span><span class="n">Tank</span><span class="p">(</span><span class="n">H</span><span class="o">=</span><span class="mf">1.1</span><span class="p">),</span>
+</span><span data-line="15">    <span class="n">T_sup_w</span><span class="o">=</span><span class="mf">12.0</span><span class="p">,</span>
+</span><span data-line="16"><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>The returned object is an ordinary <a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler" title="tmhp.AirSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code></a>.
+All groups are optional. Each is a typed dictionary, so your editor can
+suggest field names. Omitted fields keep the model’s defaults. An explicit
+<code class="docutils literal notranslate"><span class="pre">None</span></code> reaches the constructor, which matters for limits such as
+<code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>.</p>
+<p>Pass other constructor options directly, as with the 12 °C mains water
+temperature <code class="docutils literal notranslate"><span class="pre">T_sup_w</span></code> above. Specify each name once. Passing
+<code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> both in <code class="docutils literal notranslate"><span class="pre">equipment</span></code> and as a separate keyword raises
+<code class="docutils literal notranslate"><span class="pre">TypeError</span></code>, as does giving an air-source model a river velocity.</p>
+<p>The same groups work with the two space-conditioning models and the
+three boilers. Choose fields that your model accepts. For example,
+<code class="docutils literal notranslate"><span class="pre">Source(Ts=16.0,</span> <span class="pre">H_b=100.0)</span></code> sets the ground temperature in °C and
+borehole depth in metres on a ground-source model. On the water-source
+boiler, <code class="docutils literal notranslate"><span class="pre">H_b</span></code> is the length of a submerged coil and <code class="docutils literal notranslate"><span class="pre">v_river</span></code> is the
+water velocity in m/s. See the <a class="reference internal" href="../api/configuration.html"><span class="doc">API reference</span></a>
+for the groups and <a class="reference internal" href="../models/index.html"><span class="doc">model reference</span></a> for defaults.</p>
+</section>
+<section id="read-a-steady-operating-point">
+<h2>Read a steady operating point<a class="headerlink" href="#read-a-steady-operating-point" title="Link to this heading">¶</a></h2>
+<p>Request 6 kW of heat with 45 °C water and outdoor air at 12 °C. Check the
+operating status before interpreting the COP.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">row</span> <span class="o">=</span> <span class="n">boiler</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">T_tank_w</span><span class="o">=</span><span class="mf">45.0</span><span class="p">,</span> <span class="n">T0</span><span class="o">=</span><span class="mf">12.0</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">6_000</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">point</span> <span class="o">=</span> <span class="n">results</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+</span><span data-line="3"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;hp_is_on&quot;</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">&quot;failure_reason&quot;</span><span class="p">])</span>
+</span><span data-line="4"><span class="nb">print</span><span class="p">(</span><span class="n">point</span><span class="o">.</span><span class="n">performance</span><span class="o">.</span><span class="n">system_cop</span><span class="p">,</span> <span class="n">point</span><span class="o">.</span><span class="n">cycle</span><span class="o">.</span><span class="n">discharge_C</span><span class="p">)</span>
+</span><span data-line="5"><span class="nb">print</span><span class="p">(</span><span class="n">point</span><span class="o">.</span><span class="n">tank</span><span class="o">.</span><span class="n">heat_W</span><span class="p">,</span> <span class="n">row</span><span class="p">[</span><span class="s2">&quot;Q_ref_tank [W]&quot;</span><span class="p">])</span>
+</span></pre></div>
+</div>
+<p>Both heat values come from <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code>. The discharge temperature is
+<code class="docutils literal notranslate"><span class="pre">T_ref_cmp_out</span> <span class="pre">[°C]</span></code>. An absent key gives <code class="docutils literal notranslate"><span class="pre">None</span></code>, so
+<code class="docutils literal notranslate"><span class="pre">point.performance.indoor_heat_W</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code> on this boiler. A present
+zero or NaN keeps its original meaning. See <a class="reference internal" href="../concepts/result-keys.html"><span class="doc">Result keys</span></a>
+for the sign convention and <a class="reference internal" href="../results/index.html"><span class="doc">Results &amp; troubleshooting</span></a> for operating limits.</p>
+</section>
+<section id="follow-a-time-series">
+<h2>Follow a time series<a class="headerlink" href="#follow-a-time-series" title="Link to this heading">¶</a></h2>
+<p>Simulate six ten-minute steps. Draw water at 1 L/min in the middle two
+steps. The grouped fields now return pandas Series with the frame’s index.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">dt</span> <span class="o">=</span> <span class="mi">600</span>
+</span><span data-line="4"><span class="n">frame</span> <span class="o">=</span> <span class="n">boiler</span><span class="o">.</span><span class="n">analyze_dynamic</span><span class="p">(</span>
+</span><span data-line="5">    <span class="n">simulation_period_sec</span><span class="o">=</span><span class="mi">3600</span><span class="p">,</span>
+</span><span data-line="6">    <span class="n">dt_s</span><span class="o">=</span><span class="n">dt</span><span class="p">,</span>
+</span><span data-line="7">    <span class="n">T_tank_w_init_C</span><span class="o">=</span><span class="mf">50.0</span><span class="p">,</span>
+</span><span data-line="8">    <span class="n">dhw_usage_schedule</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span> <span class="o">/</span> <span class="mi">60_000</span><span class="p">,</span>
+</span><span data-line="9">    <span class="n">T0_schedule</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mf">12.0</span><span class="p">),</span>
+</span><span data-line="10"><span class="p">)</span>
+</span><span data-line="11"><span class="n">run</span> <span class="o">=</span> <span class="n">results</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>
+</span><span data-line="12"><span class="nb">print</span><span class="p">(</span><span class="n">run</span><span class="o">.</span><span class="n">tank</span><span class="o">.</span><span class="n">temperature_C</span><span class="p">)</span>
+</span><span data-line="13"><span class="nb">print</span><span class="p">(</span><span class="n">run</span><span class="o">.</span><span class="n">keys</span><span class="p">(</span><span class="n">unit</span><span class="o">=</span><span class="s2">&quot;W&quot;</span><span class="p">))</span>
+</span><span data-line="14"><span class="n">power</span> <span class="o">=</span> <span class="n">run</span><span class="o">.</span><span class="n">performance</span><span class="o">.</span><span class="n">power_W</span>
+</span><span data-line="15"><span class="k">if</span> <span class="n">power</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="16">    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Electricity (kWh)&quot;</span><span class="p">,</span> <span class="n">power</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">*</span> <span class="n">dt</span> <span class="o">/</span> <span class="mi">3_600_000</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">run.keys()</span></code> lists all the original columns, including flags and
+model-specific quantities. The unit filter matches the entire bracketed
+unit, so <code class="docutils literal notranslate"><span class="pre">&quot;W&quot;</span></code> excludes <code class="docutils literal notranslate"><span class="pre">&quot;W/K&quot;</span></code>. To see all temperatures together, use
+<code class="docutils literal notranslate"><span class="pre">frame[list(run.keys(unit=&quot;°C&quot;))]</span></code>. The last calculation integrates
+step-average electrical power in watts over the six steps.</p>
+</section>
+</section>
+
+<div class="git-last-updated" role="contentinfo">
+  Last updated Dec 18, 2026
+</div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="index.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">How-to guides</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="source-workflows.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Space conditioning and water heating</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2025, betlab</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+  <iconify-icon icon="simple-icons:github"></iconify-icon>
+</a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=2caa9db7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
+      <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
+      <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=869007f0"></script>
+      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
+</html>

@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Reference points and operating limits - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="prev" title="Adding a catalogue" href="../validation/adding-a-catalogue.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Reference points and operating limits - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Integrations" href="../integrations/index.html" /><link rel="prev" title="failure_reason semantics" href="../concepts/failure-reason-semantics.html" />
       <link rel="canonical" href="https://bet-lab.github.io/TMHP/developer/reference-operating-limits.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=a4d635a4" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=e1f52cfa" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=8df3c1c4" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Developer naming rules: rated means a manufacturer/design reference operating point, not a maximum operating limit. ref denotes a fixed normalization point in flow scaling APIs. Physical/control li..." />
 
-    <meta property="article:modified_time" content="2026-12-16T05:33:46+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -44,7 +44,19 @@
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/quickstart.html">Start</a></li><li class="link"><a href="../concepts/index.html">Concepts</a></li><li class="link"><a href="../models/index.html">Models</a></li><li class="link"><a href="../tutorials/index.html">Tutorials</a></li><li class="link"><a href="../integrations/index.html">Integrations</a></li><li class="link"><a href="../api/index.html">API</a></li><li class="link"><a href="../validation/index.html">Validation</a></li></ul></nav>
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Getting started</a></li><li class="link"><a href="../models/index.html">Choose a model</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
+            <span>Guides</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-3" aria-labelledby="nav-trigger-3"><li><a href="../tutorials/index.html">How-to guides</a></li><li><a href="../results/index.html">Results & troubleshooting</a></li><li><a href="../integrations/index.html">Integrations</a></li></ul>
+      </li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-4" aria-controls="nav-children-4">
+            <span>Reference</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-4" aria-labelledby="nav-trigger-4"><li><a href="../concepts/index.html">Model theory</a></li><li><a href="../api/index.html">API reference</a></li><li><a href="../validation/index.html">Validation</a></li></ul>
+      </li></ul></nav>
       <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
   <input type="text" name="q" placeholder="Search" />
   <kbd>/</kbd>
@@ -72,48 +84,69 @@ data-aria-dark="Switch to auto color mode">
   <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
     <div class="sy-lside-inner md:sticky">
       <div class="sy-scrollbar p-6">
-        <div class="globaltoc" data-expand-depth="1"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
 <ul class="current">
-<li class="toctree-l1 _expand"><a class="reference internal" href="../getting-started/index.html">Getting Started</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting-started/index.html">Getting started</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../getting-started/installation.html">Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting-started/quickstart.html">Quick start</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting-started/first-dynamic-simulation.html">Your first dynamic simulation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting-started/minimal-input.html">Minimal input</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../concepts/index.html">Concepts</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/why-physics-based.html">Why physics-based?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/failure-reason-semantics.html"><code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> semantics</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/result-keys.html">Result keys</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/scope-and-limits.html">Scope and limits</a></li>
-</ul>
-</li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../models/index.html">Models</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../models/index.html">Choose a model</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP &#8212; space conditioning)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP &#8212; space conditioning)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ground-response.html">Ground response</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ground-flow.html">Coupled ground-loop flow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/reference-state.html">Compressor reference state</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../tutorials/index.html">Tutorials</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read its results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html">Space conditioning and water heating</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#heating-and-cooling-over-a-day">Heating and cooling over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#annual-heating-and-cooling-electricity">Annual heating and cooling electricity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#ground-source-space-conditioning">Ground-source space conditioning</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#hot-water-from-the-ground-or-a-water-loop">Hot water from the ground or a water loop</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Realistic dynamic simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Visualize thermodynamic cycle</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../integrations/index.html">Integrations</a><ul>
+<li class="toctree-l1 current"><a class="reference internal" href="../results/index.html">Results &amp; troubleshooting</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../concepts/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/failure-reason-semantics.html">Failure reasons</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Reference points and operating limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../integrations/index.html">Integrations</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../integrations/energyplus-python.html">EnergyPlus Python Plugin</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../integrations/fmu.html">FMI FMU export</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../integrations/compatibility.html">Compatibility testing</a></li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">API Reference</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../concepts/index.html">Model theory</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/scope-and-limits.html">Scope and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashpb.html">ASHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshpb.html">GSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/wshpb.html">WSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashp.html">ASHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/reference-state.html">Compressor reference state</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ground-response.html">Ground response</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ground-flow.html">Coupled ground-loop flow</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../api/index.html">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashpb.html">Air-source boiler API (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshpb.html">Ground-source boiler API (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/wshpb.html">Water-source boiler API (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashp.html">Air-source space conditioning API (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshp.html">Ground-source space conditioning API (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/configuration.html">Configuration and results</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/support/index.html">Support modules</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/support/heat-transfer.html">Heat transfer &amp; exchangers</a></li>
@@ -127,19 +160,19 @@ data-aria-dark="Switch to auto color mode">
 </li>
 </ul>
 </li>
-<li class="toctree-l1 _expand"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/adding-a-catalogue.html">Adding a catalogue</a></li>
 </ul>
 </li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">Reference points and operating limits</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">Project Links</span></p>
 <ul>
-<li class="toctree-l1 _expand"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
-<li class="toctree-l1 _expand"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project &#8212; Energy-Exergy Analysis Engine</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
 </ul>
+
         </div>
       </div>
     </div>
@@ -183,8 +216,12 @@ data-aria-dark="Switch to auto color mode">
         <span>/</span>
         <meta itemprop="position" content="1" />
       </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
-        <strong itemprop="name">Reference points and operating limits</strong>
+        <a itemprop="item" href="../results/index.html"><span itemprop="name">Results &amp; troubleshooting</span></a>
+        <span>/</span>
         <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Reference points and operating limits</strong>
+        <meta itemprop="position" content="3" />
       </li></ol>
     <div class="xl:hidden ml-1">
       <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
@@ -231,7 +268,7 @@ explicit interval; only floating-point endpoint rounding is tolerated.</p>
 with <code class="docutils literal notranslate"><span class="pre">DeprecationWarning</span></code> on explicit use. New absolute inputs take precedence.
 Omitting all new inputs gives the default reference flow (GSHP: capacity-based,
 <code class="docutils literal notranslate"><span class="pre">0.75</span> <span class="pre">×</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(ρc</span> <span class="pre">×</span> <span class="pre">3</span> <span class="pre">K)</span></code>, 14.3 L/min for 4 kW — 20.04 L/min until
-November 2026, see <a class="reference internal" href="../models/gshp.html"><span class="doc">Ground-source heat pump (GSHP — space conditioning)</span></a>; GSHPB 24 L/min; ratio interval 0.2–1.2). <code class="docutils literal notranslate"><span class="pre">dV_b_f_m3s</span></code> remains a reference-flow
+November 2026, see <a class="reference internal" href="../concepts/models/gshp.html#gshp-defaults"><span class="std std-ref">GSHP capacity defaults</span></a>; GSHPB 24 L/min; ratio interval 0.2–1.2). <code class="docutils literal notranslate"><span class="pre">dV_b_f_m3s</span></code> remains a reference-flow
 attribute for compatibility, never the final candidate’s mutable state.</p>
 <p><code class="docutils literal notranslate"><span class="pre">analyze_steady(...,</span> <span class="pre">ground_flow_lpm=24)</span></code> forces an actual candidate; the
 previous <code class="docutils literal notranslate"><span class="pre">ground_flow_ratio</span></code> argument remains a deprecated ratio-to-reference
@@ -318,7 +355,7 @@ seed the ordinary one whenever the coarse pre-scan finds no operating point.</p>
 has, so it can become the capacity limit: the largest duty is then what the
 coil carries at the upper bound, reported with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>
 and <code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;cycle&quot;</span></code>. The ceiling is one least-lift solve
-(<code class="xref py py-meth docutils literal notranslate"><span class="pre">tmhp.AirSourceHeatPump.max_capacity()</span></code>); widen the bounds if the coil
+(<a class="reference internal" href="../api/models/ashp.html#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">tmhp.AirSourceHeatPump.max_capacity()</span></code></a>); widen the bounds if the coil
 is meant to run a larger approach.</p>
 </div>
 <p>The unchanged empirical equation is</p>
@@ -647,7 +684,7 @@ upper set point lies above what its compressor reaches does not charge the
 tank to it; a real controller stops at the unit’s maximum. The thermostat has
 to know that temperature: a dynamic step solves one cycle, at the tank
 temperature its run averages to
-(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.dynamic_context.resolve_step_operation()</span></code>), and applies its heat
+(<a class="reference internal" href="../api/support/simulation.html#tmhp.dynamic_context.resolve_step_operation" title="tmhp.dynamic_context.resolve_step_operation"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.dynamic_context.resolve_step_operation()</span></code></a>), and applies its heat
 over the step, so a cut-out the thermostat does not see is overrun inside a
 long step by an amount that depends on the step (8 kW R410A, 100 L, 65 °C set
 point, called at 54.9 °C: the tank stopped at 62.1 °C after 0.84 kWh with
@@ -687,7 +724,7 @@ the nameplate cut-out understates the temperature such a unit reaches on the
 heat pump alone (R32, 15 kW: 58.0 against about 63 °C). With <code class="docutils literal notranslate"><span class="pre">&quot;reduce_duty&quot;</span></code>
 a dynamic run follows the unit along the limit. The air-source figures below
 are those of the dry outdoor coil (<code class="docutils literal notranslate"><span class="pre">outdoor_wet_coil=False</span></code>; see
-<a class="reference internal" href="../models/ashpb.html"><span class="doc">Air-source heat pump boiler (ASHPB)</span></a> for the wet one).</p>
+<a class="reference internal" href="../concepts/models/ashpb.html#ashpb-wet-outdoor-coil"><span class="std std-ref">Wet outdoor coil</span></a> for the wet one).</p>
 <p><em>The limit as a duty.</em> The cycle condenses at the tank temperature plus
 <code class="docutils literal notranslate"><span class="pre">Q</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code>, so on the limit the compressor delivers
 <code class="docutils literal notranslate"><span class="pre">Q_lim(T)</span> <span class="pre">=</span> <span class="pre">K_tank_hx</span> <span class="pre">(T_reach</span> <span class="pre">−</span> <span class="pre">T)</span></code>, with <code class="docutils literal notranslate"><span class="pre">T_reach</span></code> the bubble point of
@@ -699,7 +736,7 @@ constant <code class="docutils literal notranslate"><span class="pre">C_tank</sp
 unit. An explicit step that applies one cycle’s heat over an hour cannot
 follow that; this is why the default caps the thermostat at the cut-out.</p>
 <p><em>Inside the step.</em> The in-step thermostat
-(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.dynamic_context.simulate_thermostat_step()</span></code>, <code class="docutils literal notranslate"><span class="pre">duty_limit</span></code>)
+(<a class="reference internal" href="../api/support/simulation.html#tmhp.dynamic_context.simulate_thermostat_step" title="tmhp.dynamic_context.simulate_thermostat_step"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.dynamic_context.simulate_thermostat_step()</span></code></a>, <code class="docutils literal notranslate"><span class="pre">duty_limit</span></code>)
 already integrates a linear tank equation exactly between its events. The
 stretch on the limit is one more linear equation, so it is integrated exactly
 too, with the knee (the cut-out) as an event. Within that event model – the
@@ -805,7 +842,7 @@ cycle’s COP and states, so that the tank gets what the events integrated and
 no more: a hold stays at the stop, and the run times are those of the
 events. The excess is not small by construction; what bounds it is the 0.1 %
 within which a cycle counts as delivering the duty asked
-(<code class="xref py py-data docutils literal notranslate"><span class="pre">tmhp.dynamic_context.DUTY_MATCH_RTOL</span></code>), so the rates are lowered by
+(<a class="reference internal" href="../api/support/simulation.html#tmhp.dynamic_context.DUTY_MATCH_RTOL" title="tmhp.dynamic_context.DUTY_MATCH_RTOL"><code class="xref py py-data docutils literal notranslate"><span class="pre">tmhp.dynamic_context.DUTY_MATCH_RTOL</span></code></a>), so the rates are lowered by
 at most 0.0999 %, and a cycle further off withholds the step (<em>Where it
 applies</em>). Measured near that bound: the same unit with a speed floor of
 8 rev/s (<code class="docutils literal notranslate"><span class="pre">rps_min=8</span></code>) at 45 °C outdoor, holding at its stop of 62.48 °C, is
@@ -873,7 +910,7 @@ qualified before it is used, once per source state
 solved at the knee, at the middle of the stretch and at the stop, each time
 asked for the duty the condensing limit leaves there. The stretch qualifies if
 all three run, deliver that duty to 0.1 %
-(<code class="xref py py-data docutils literal notranslate"><span class="pre">tmhp.dynamic_context.DUTY_MATCH_RTOL</span></code>; the measured ratio is
+(<a class="reference internal" href="../api/support/simulation.html#tmhp.dynamic_context.DUTY_MATCH_RTOL" title="tmhp.dynamic_context.DUTY_MATCH_RTOL"><code class="xref py py-data docutils literal notranslate"><span class="pre">tmhp.dynamic_context.DUTY_MATCH_RTOL</span></code></a>; the measured ratio is
 1.000000 where the condensing limit governs) and name no limit but the
 condensing one. The source state is the one the smallest duty is found for,
 and the verdict is kept with it: the outdoor air for ASHPB, the source water
@@ -1125,7 +1162,7 @@ that one cycle and no search, and its steps then cost what <code class="docutils
 their two cycles for every rate (heat, power, flow), <code class="docutils literal notranslate"><span class="pre">cop_ref</span></code> and
 <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code> as the ratios of those means, and the state quantities
 (temperatures, pressures, speed) of the stretch that ran longer
-(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.dynamic_context.merge_running_rows()</span></code>). <code class="docutils literal notranslate"><span class="pre">reduced_duty_fraction</span>
+(<a class="reference internal" href="../api/support/simulation.html#tmhp.dynamic_context.merge_running_rows" title="tmhp.dynamic_context.merge_running_rows"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.dynamic_context.merge_running_rows()</span></code></a>). <code class="docutils literal notranslate"><span class="pre">reduced_duty_fraction</span>
 <span class="pre">[-]</span></code> is the part of the step run on the limit; <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span></code>,
 <code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;condensing_temperature&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> (the mean
 running duty) and <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code> are written as on any reduced step, so the
@@ -1347,7 +1384,7 @@ from the uncontrolled cycle, the band left a window of running approaches
 that the scan could step over (a request of 15 kW at A-6/W50 was then
 “reduced” to 14.7 kW, and to 8.4 kW one step earlier).</p></li>
 <li><p><strong>ASHPB, GSHPB, WSHPB</strong> (<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>) — the solved operating point is
-checked after <code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.dynamic_context.unphysical_cycle_detail()</span></code>. A
+checked after <a class="reference internal" href="../api/support/simulation.html#tmhp.dynamic_context.unphysical_cycle_detail" title="tmhp.dynamic_context.unphysical_cycle_detail"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.dynamic_context.unphysical_cycle_detail()</span></code></a>. A
 request with no operating point for a reason a smaller duty cures – the
 discharge limit, the pressure-ratio ceiling, the source heat exchanger’s
 range (<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_envelope.duty_reduction_binding" title="tmhp.compressor_envelope.duty_reduction_binding"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.compressor_envelope.duty_reduction_binding()</span></code></a>) – is retried at
@@ -1390,7 +1427,7 @@ compressor on its speed floor ends the ladder (smaller requests are the
 same cycles); and a request with no cycle at all is not reduced.</p></li>
 <li><p><strong>Boiler dynamic steps</strong> answer the same way. Each step solves its cycle
 once (at the mean tank temperature of its run, see
-<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.dynamic_context.resolve_step_operation()</span></code>): held by the control
+<a class="reference internal" href="../api/support/simulation.html#tmhp.dynamic_context.resolve_step_operation" title="tmhp.dynamic_context.resolve_step_operation"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.dynamic_context.resolve_step_operation()</span></code></a>): held by the control
 if possible, otherwise at the largest duty that runs, whose heat then
 sets the run time and the step-average rates (the tank reaches its upper
 bound later); a step with no duty that runs is an off step with the
@@ -1475,7 +1512,7 @@ discharge limit (<a class="reference internal" href="../validation/index.html"><
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 16, 2026
+  Last updated Dec 18, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -1483,10 +1520,18 @@ discharge limit (<a class="reference internal" href="../validation/index.html"><
   </svg>
   <span>Back to top</span>
 </button><div class="navigation flex print:hidden"><div class="navigation-prev">
-    <a href="../validation/adding-a-catalogue.html">
+    <a href="../concepts/failure-reason-semantics.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title">Adding a catalogue</div></div>
+        <span>Previous</span><div class="title"><code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> semantics</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="../integrations/index.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Integrations</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
     </a>
   </div></div></div>
     </div>
@@ -1527,10 +1572,10 @@ discharge limit (<a class="reference internal" href="../validation/index.html"><
       <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
       <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
-      <script defer="defer" src="../_static/js/core/cmdk.js?v=74c134ee"></script>
+      <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=d89c266b"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=869007f0"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

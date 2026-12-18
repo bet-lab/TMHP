@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="iris" data-content_root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>ASHP theory - TMHP</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="GSHP theory" href="gshp.html" /><link rel="prev" title="WSHPB theory" href="wshpb.html" />
+      <link rel="canonical" href="https://bet-lab.github.io/TMHP/concepts/models/ashp.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=e1f52cfa" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=8df3c1c4" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="ASHP theory" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/models/ashp.html" />
+<meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
+<meta property="og:description" content="For a working example and the main inputs, see the ASHP guide. Overview: AirSourceHeatPump solves a refrigerant cycle between an outdoor coil and an indoor coil. Use Q_r_iu for the requested heat r..." />
+<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
+<meta property="og:image:alt" content="TMHP source and sink family matrix" />
+<meta name="description" content="For a working example and the main inputs, see the ASHP guide. Overview: AirSourceHeatPump solves a refrigerant cycle between an outdoor coil and an indoor coil. Use Q_r_iu for the requested heat r..." />
+
+    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../index.html">
+      
+      
+      <strong>TMHP</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../../getting-started/index.html">Getting started</a></li><li class="link"><a href="../../models/index.html">Choose a model</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
+            <span>Guides</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-3" aria-labelledby="nav-trigger-3"><li><a href="../../tutorials/index.html">How-to guides</a></li><li><a href="../../results/index.html">Results & troubleshooting</a></li><li><a href="../../integrations/index.html">Integrations</a></li></ul>
+      </li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-4" aria-controls="nav-children-4">
+            <span>Reference</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-4" aria-labelledby="nav-trigger-4"><li><a href="../index.html">Model theory</a></li><li><a href="../../api/index.html">API reference</a></li><li><a href="../../validation/index.html">Validation</a></li></ul>
+      </li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../getting-started/index.html">Getting started</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/installation.html">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/quickstart.html">Quick start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/first-dynamic-simulation.html">Your first dynamic simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/minimal-input.html">Minimal input</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../models/index.html">Choose a model</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/index.html">How-to guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/configuration-results.html">Set up a model and read its results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html">Space conditioning and water heating</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#heating-and-cooling-over-a-day">Heating and cooling over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#annual-heating-and-cooling-electricity">Annual heating and cooling electricity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#ground-source-space-conditioning">Ground-source space conditioning</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#hot-water-from-the-ground-or-a-water-loop">Hot water from the ground or a water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/realistic-dynamic-simulation.html">Realistic dynamic simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/visualize-the-cycle.html">Visualize thermodynamic cycle</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../results/index.html">Results &amp; troubleshooting</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../failure-reason-semantics.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../integrations/index.html">Integrations</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/energyplus-python.html">EnergyPlus Python Plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/fmu.html">FMI FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/compatibility.html">Compatibility testing</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">Model theory</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../scope-and-limits.html">Scope and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ashpb.html">ASHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="gshpb.html">GSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="wshpb.html">WSHPB theory</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">ASHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="gshp.html">GSHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/reference-state.html">Compressor reference state</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ground-response.html">Ground response</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ground-flow.html">Coupled ground-loop flow</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/index.html">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/ashpb.html">Air-source boiler API (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/gshpb.html">Ground-source boiler API (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/wshpb.html">Water-source boiler API (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/ashp.html">Air-source space conditioning API (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/gshp.html">Ground-source space conditioning API (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/configuration.html">Configuration and results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/support/index.html">Support modules</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/heat-transfer.html">Heat transfer &amp; exchangers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/demand-weather.html">Demand &amp; weather</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/subsystems.html">Subsystems</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/simulation.html">Simulation helpers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/integrations.html">Integrations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/visualization.html">Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/utilities.html">Utilities &amp; constants</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../validation/index.html">Validation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/adding-a-catalogue.html">Adding a catalogue</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project Links</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#overview">Overview</a></li>
+<li><a class="reference internal" href="#source-side-mechanics">Source-side mechanics</a></li>
+<li><a class="reference internal" href="#fan-flows-the-point-of-least-power">Fan flows: the point of least power</a></li>
+<li><a class="reference internal" href="#air-density">Air density</a></li>
+<li><a class="reference internal" href="#sink-side-mechanics">Sink-side mechanics</a></li>
+<li><a class="reference internal" href="#indoor-airflow">Indoor airflow</a></li>
+<li><a class="reference internal" href="#wet-indoor-coil-cooling">Wet indoor coil (cooling)</a></li>
+<li><a class="reference internal" href="#wet-outdoor-coil-heating">Wet outdoor coil (heating)</a></li>
+<li><a class="reference internal" href="#part-load-the-bottom-of-the-range-and-unmet-load">Part load: the bottom of the range and unmet load</a></li>
+<li><a class="reference internal" href="#frost-and-defrost">Frost and defrost</a></li>
+<li><a class="reference internal" href="#a-request-on-the-room-s-sensible-load">A request on the room&#8217;s sensible load</a></li>
+<li><a class="reference internal" href="#cop-boundary">COP boundary</a></li>
+<li><a class="reference internal" href="#references">References</a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">TMHP</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">Model theory</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">ASHP theory</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section class="model-theory" id="ashp-theory">
+<h1>ASHP theory<a class="headerlink" href="#ashp-theory" title="Link to this heading">¶</a></h1>
+<p>For a working example and the main inputs, see the <a class="reference internal" href="../../models/ashp.html"><span class="doc">ASHP guide</span></a>.</p>
+<section id="overview">
+<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> solves a refrigerant cycle between an outdoor coil
+and an indoor coil. Use <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> for the requested heat rate in watts.
+Both air temperatures are in °C.</p>
+</section>
+<section id="source-side-mechanics">
+<h2>Source-side mechanics<a class="headerlink" href="#source-side-mechanics" title="Link to this heading">¶</a></h2>
+<p>Outdoor coil with variable-speed fan and an ε-NTU air-side heat
+exchanger — the shared air-source environmental-side model.</p>
+</section>
+<section id="fan-flows-the-point-of-least-power">
+<span id="ashp-fan-control"></span><h2>Fan flows: the point of least power<a class="headerlink" href="#fan-flows-the-point-of-least-power" title="Link to this heading">¶</a></h2>
+<p>The model has no fan controller. At each call it searches the two approach
+temperatures for the operating point of least total electrical input
+(compressor and both fans) that carries the duty; each coil’s air flow
+follows from its approach, inside the fan’s flow limits. The search stops
+within 0.1 W of that input. Where no point carries the duty it ranks by the
+shortfall instead, and on the minimum speed by the input per unit of heat.
+A real unit runs the indoor fan at the step its user
+selects and the outdoor fan on its controller’s map, so the result is close
+to the best the fans can do in this model, not a prediction of a
+controller.</p>
+<p>How much rides on it, for the default 4 kW unit (cooling at 35 °C outdoor and
+a 27 °C room, heating at 7 °C outdoor and a 20 °C room). The search runs the
+indoor fan at its largest flow, 0.232 m³/s, in three of the four cases. In
+heating at 2 kW it stops at 0.229 m³/s, where the total input is within 0.1 W
+of the input at the largest flow, inside the tolerance of the search:</p>
+<div class="table-wrapper colwidths-given fan-flow-cop docutils container" id="ashp-fan-cop">
+<table class="fan-flow-cop docutils align-default" id="ashp-fan-cop">
+<caption><span class="caption-text">System COP by fan flow</span><a class="headerlink" href="#ashp-fan-cop" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 40.0%" />
+<col style="width: 15.0%" />
+<col style="width: 15.0%" />
+<col style="width: 15.0%" />
+<col style="width: 15.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Fan flows</p></th>
+<th class="head"><p>Cooling 2 kW</p></th>
+<th class="head"><p>Heating 2 kW</p></th>
+<th class="head"><p>Cooling 4 kW</p></th>
+<th class="head"><p>Heating 4 kW</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Least power (the model)</p></td>
+<td><p>5.28</p></td>
+<td><p>5.59</p></td>
+<td><p>3.99</p></td>
+<td><p>4.72</p></td>
+</tr>
+<tr class="row-odd"><td><p>Indoor fan held at 70 % of its largest flow</p></td>
+<td><p>5.00</p></td>
+<td><p>5.36</p></td>
+<td><p>3.35</p></td>
+<td><p>4.18</p></td>
+</tr>
+<tr class="row-even"><td><p>Indoor fan held at 50 %</p></td>
+<td><p>4.44</p></td>
+<td><p>4.90</p></td>
+<td><p>2.65</p></td>
+<td><p>3.54</p></td>
+</tr>
+<tr class="row-odd"><td><p>Both fans held at their largest flow</p></td>
+<td><p>5.00</p></td>
+<td><p>5.07</p></td>
+<td><p>3.99</p></td>
+<td><p>4.65</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>With the indoor flow at half, the COP is 16 % and 12 % lower at half load and
+34 % and 25 % lower at nameplate load: the coil needs a larger temperature
+difference to carry the duty, and the compressor pays for it. Holding both
+fans at full flow costs 5 % and 9 % at half load — the outdoor fan draws
+more than the compressor saves — and at most 1.6 % at nameplate load. At half
+the indoor flow the unit no longer carries its nameplate either: its coil
+takes 3.90 kW in cooling and gives 3.98 kW in heating (refrigerant side),
+and the figures in that row are at those duties. A fan is held at one flow
+with equal limits:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPump</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">largest</span> <span class="o">=</span> <span class="n">AirSourceHeatPump</span><span class="p">()</span><span class="o">.</span><span class="n">dV_iu_fan_a_max</span>
+</span><span data-line="4"><span class="n">low_fan</span> <span class="o">=</span> <span class="n">AirSourceHeatPump</span><span class="p">(</span><span class="n">dV_iu_fan_a_min</span><span class="o">=</span><span class="mf">0.5</span> <span class="o">*</span> <span class="n">largest</span><span class="p">,</span> <span class="n">dV_iu_fan_a_max</span><span class="o">=</span><span class="mf">0.5</span> <span class="o">*</span> <span class="n">largest</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p><strong>Rated conditions and use.</strong> A capacity table or a certified rating is
+measured at an indoor airflow the manufacturer declares, and the catalogue
+comparison of <a class="reference internal" href="../../validation/index.html"><span class="doc">Validation</span></a> gives the model that published airflow
+as the indoor fan’s largest flow. The indoor fan at its largest flow is
+therefore the condition the catalogues were measured at: that comparison is
+like with like. In use the indoor fan runs at the step its user selects, or at
+what an automatic setting picks, and the COP falls as the rows above show. The
+outdoor fan is the unit’s own to control in either case, and the search slows
+it with the load as a controller does (0.61 to 0.43 m³/s from nameplate to
+half load in cooling).</p>
+<p><strong>Fan power.</strong> Each fan draws its rated power at its rated (largest) flow and
+less along the fan curve below it. The rated power is the rated flow times
+<code class="docutils literal notranslate"><span class="pre">dP_*_fan_rated</span></code> over <code class="docutils literal notranslate"><span class="pre">eta_*_fan_rated</span></code> (60 Pa and 0.6 when not given), or,
+where a catalogue gives the fan’s power in watts, <code class="docutils literal notranslate"><span class="pre">E_iu_fan_rated</span></code> /
+<code class="docutils literal notranslate"><span class="pre">E_ou_fan_rated</span></code> as given. A power and a pressure or efficiency for the same
+fan are refused: the two would give two rated powers. A motor rating
+(“Fan Motor (W)”) is the most the motor draws, at the largest external static
+pressure it is rated for, so as a rated power it is an upper bound.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPump</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="c1"># LG KSSJB481A indoor unit, 1,765 CFM and a 400 W fan motor</span>
+</span><span data-line="4"><span class="n">unit</span> <span class="o">=</span> <span class="n">AirSourceHeatPump</span><span class="p">(</span><span class="n">dV_iu_fan_a_rated</span><span class="o">=</span><span class="mf">0.833</span><span class="p">,</span> <span class="n">E_iu_fan_rated</span><span class="o">=</span><span class="mf">400.0</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>For a seasonal figure of a unit whose fan setting is known, hold the fan
+there; where it is not, the model’s figure is the favourable end of what the
+fan setting leaves open. A building simulation that knows the room airflow
+of each hour cannot pass it per call yet: the flow limits are constructor
+arguments.</p>
+</section>
+<section id="air-density">
+<span id="ashp-air-density"></span><h2>Air density<a class="headerlink" href="#air-density" title="Link to this heading">¶</a></h2>
+<p>A fan moves a volume of air and a coil exchanges heat with a mass of it. Both
+coils take the density of the air they draw in — outdoor air at <code class="docutils literal notranslate"><span class="pre">T0</span></code> for the
+outdoor coil, room air at <code class="docutils literal notranslate"><span class="pre">T_a_room</span></code> for the indoor coil — as dry air at one
+standard atmosphere (<a class="reference internal" href="../../api/support/heat-transfer.html#tmhp.air_properties.air_density" title="tmhp.air_properties.air_density"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.air_properties.air_density()</span></code></a>):</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 14.0%" />
+<col style="width: 14.0%" />
+<col style="width: 14.0%" />
+<col style="width: 14.0%" />
+<col style="width: 14.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Inlet air [°C]</p></th>
+<th class="head"><p>−25</p></th>
+<th class="head"><p>−7</p></th>
+<th class="head"><p>15</p></th>
+<th class="head"><p>27</p></th>
+<th class="head"><p>35</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Density [kg/m³]</p></td>
+<td><p>1.422</p></td>
+<td><p>1.326</p></td>
+<td><p>1.225</p></td>
+<td><p>1.176</p></td>
+<td><p>1.145</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The airflows the model reports and accepts (<code class="docutils literal notranslate"><span class="pre">dV_ou_a</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_iu_a</span></code>, the fan
+references and limits) are volumes at the coil inlet, so the air mass flow of a
+coil is <code class="docutils literal notranslate"><span class="pre">air_density(T_in)</span> <span class="pre">*</span> <span class="pre">dV</span></code> and its heat capacity rate
+<code class="docutils literal notranslate"><span class="pre">c_a</span> <span class="pre">*</span> <span class="pre">air_density(T_in)</span> <span class="pre">*</span> <span class="pre">dV</span></code>. That one mass flow carries the coil’s NTU,
+the outlet temperature and the fan heat, so within a row</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">c_a * rho(T_in) * dV * (T_out - T_in) = heat from the refrigerant + fan power
+</span></pre></div>
+</div>
+<p>holds on each coil (<code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span></code>, <code class="docutils literal notranslate"><span class="pre">E_ou_fan</span></code> on the outdoor side;
+<code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span></code>, <code class="docutils literal notranslate"><span class="pre">E_iu_fan</span></code> on the indoor side; the refrigerant heat is negative
+where the coil is the evaporator). <code class="docutils literal notranslate"><span class="pre">Q_a_iu_in</span></code> / <code class="docutils literal notranslate"><span class="pre">Q_a_iu_out</span></code> and the air
+exergy flows use the same mass flow. On a wet indoor coil
+(<a class="reference internal" href="#ashp-wet-coil"><span class="std std-ref">Wet indoor coil (cooling)</span></a>) the left-hand side is the sensible part only: the
+air’s temperature change carries the coil’s sensible heat and the fan power,
+<code class="docutils literal notranslate"><span class="pre">-Q_room_sensible</span> <span class="pre">[W]</span></code>, and the refrigerant takes up the latent heat
+<code class="docutils literal notranslate"><span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code> besides (default 4 kW unit, 35/27 °C, 50 % room humidity:
+−3 217.9 W on the air, of which 23.1 W of fan heat, and 759.0 W latent for
+the 4 000 W the refrigerant takes up). A row averaged over frost keeps the
+identity on the indoor side.</p>
+<p>At a fixed fan volume flow, cold outdoor air therefore carries more heat
+capacity than the 15 °C standard air earlier releases assumed at every
+temperature (1.225 kg/m³): 16 % more at −25 °C, 6.5 % less at 35 °C. Room air
+is 2 to 5 % lighter than that standard air (20 to 30 °C). For the default unit
+against the same model with that standard air on both coils (measured on the
+default compressor maps, <code class="docutils literal notranslate"><span class="pre">ossorio-r290-te-2026-11-21</span></code>):</p>
+<ul class="simple">
+<li><p><strong>Heating.</strong> The outdoor coil gains air mass in the cold (below 0 °C the
+evaporating temperature is 0.2 to 0.3 K higher at nameplate capacity,
+0.15 K at half load) and the indoor coil loses 1.7 % at a 20 °C room (the
+condensing temperature is 0.2 to 0.25 K higher at nameplate capacity, about
+0.1 K at half load). The two nearly cancel: the COP is 0.1 % lower at
+7 °C / 20 °C at nameplate capacity and at most 0.4 % higher down to −15 °C,
+at nameplate capacity or half load.</p></li>
+<li><p><strong>Cooling.</strong> Both coils move warm, lighter air. At 35 °C outdoors and a
+27 °C room the evaporating temperature at nameplate capacity is 0.5 K lower
+and the COP 2.7 % lower (1.7 % at half load); at a 30 °C room the COP at
+nameplate capacity is 3.0 % lower, 3.5 % at 45 °C outdoors.</p></li>
+<li><p><strong>Ceiling.</strong> The largest duty the indoor coil carries inside the approach
+bounds (<code class="docutils literal notranslate"><span class="pre">dT_approach_bounds</span></code>) falls with the room-air density, by 1.3 % at
+a 20 °C room. It is the heating ceiling of the default unit in mild
+weather: at 7 °C / 20 °C, 189 % of its nameplate
+(<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;cycle&quot;</span></code>).</p></li>
+</ul>
+<p>The volume flows are the fan’s actual flows at the coil inlet. Rating airflows
+are commonly quoted as standard air (1.204 kg/m³, the mass flow divided by that
+density); at 20 °C the two are the same number, at a 27 °C room the actual flow
+is 2.4 % larger and at 35 °C outdoors 5 % larger. Pass the actual flow when the
+difference matters.</p>
+<p>What stays on the volume flow: the coil conductance follows the fan’s volume
+flow (<code class="docutils literal notranslate"><span class="pre">UA_rated</span> <span class="pre">*</span> <span class="pre">(dV</span> <span class="pre">/</span> <span class="pre">dV_ref)</span> <span class="pre">**</span> <span class="pre">n</span></code>), and the fan power follows its curve
+in the volume flow at the rated static pressure. The fan laws give a pressure
+rise, and so a fan power, proportional to the air density at a fixed volume
+flow; that is not applied. Applied, it would add 16 % to the outdoor fan’s
+power at −25 °C, which is 0.35 to 0.52 % of the total input, and
+take 0.34 to 0.42 % off the total input at 35 °C. Humidity is left out — per cubic metre moist air
+carries 0.2 to 0.4 % more sensible heat capacity than dry air at room and
+summer conditions — and so is altitude (one standard atmosphere; 18 % less
+density at 1 600 m).</p>
+</section>
+<section id="sink-side-mechanics">
+<h2>Sink-side mechanics<a class="headerlink" href="#sink-side-mechanics" title="Link to this heading">¶</a></h2>
+<p>A zone temperature / load proxy stands in for the building. The
+caller supplies indoor-unit load as <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code>: positive values
+select cooling, negative values select heating, and zero values
+represent off operation. There is no tank energy balance.</p>
+</section>
+<section id="indoor-airflow">
+<span id="ashp-indoor-airflow"></span><h2>Indoor airflow<a class="headerlink" href="#indoor-airflow" title="Link to this heading">¶</a></h2>
+<p>The rated indoor airflow defaults to the largest airflow wall-mounted indoor
+units of that capacity publish: <code class="docutils literal notranslate"><span class="pre">0.0320</span> <span class="pre">×</span> <span class="pre">kW</span> <span class="pre">+</span> <span class="pre">0.1035</span></code> m³/s for a
+cooling-rated unit, 0.232 m³/s (209 m³/h per kW) at the default 4 kW
+(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.default_inputs.estimate_max_airflow()</span></code>;
+<a class="reference internal" href="../../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>, <em>Maximum fan airflow</em>).
+<code class="docutils literal notranslate"><span class="pre">indoor_unit_type=&quot;floor_standing&quot;</span></code> selects that class instead. Pass
+<code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code> when the unit’s own figure is known — a cassette or
+ducted unit has no catalogue class and needs it. The rated airflow is also the
+fan’s maximum.</p>
+<p>The airflow decides the supply-air temperature and, through the indoor coil’s
+approach, most of the temperature lift. At the default a unit delivering its
+nameplate capacity supplies air about 14 K from the room: 34 °C in heating at a
+20 °C room, 12 °C in cooling at a 27 °C room, with the refrigerant saturated
+16 K from the room air. (Until November 2026 the default was 193 m³/h per kW,
+400 cfm per ton — the airflow unitary equipment is rated at rather than its
+largest; before that, 720 m³/h per kW moved four times that air: supply air
+5 K from the room, a condensing temperature near 30 °C, and a rated COP above
+what such equipment declares.) The indoor fan draws about 0.6 % of the
+nameplate capacity at rated flow, both fans together 1.5 to 2.1 %.</p>
+<p>Because the fan power is small against the compressor’s, the least-power
+operating point keeps the indoor fan at its largest airflow, to the tolerance
+of the search, from nameplate down to half load (<a class="reference internal" href="#ashp-fan-control"><span class="std std-ref">Fan flows: the point of least power</span></a>).
+Below that, in heating, the compressor’s input is small enough for the fan’s
+to count, and the search turns the fan down: for the default unit at 7 °C
+outdoor and a 20 °C room, to 85 % of its largest airflow at 1.5 kW. The
+supply-air temperature therefore approaches the room temperature at part load.
+A unit that slows its fan for comfort is described with <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_max</span></code>.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The approach-temperature search domain (<code class="docutils literal notranslate"><span class="pre">dT_approach_bounds</span></code>) is 1 to
+30 K. A default unit runs its indoor coil 12 to 24 K from the room air at
+nameplate capacity, depending on its size (2 to 30 kW), so at the rating
+points the box is not what limits it. In mild weather it is: at 7/20 °C
+the delivered heat of a default unit is capped by the indoor coil at its
+largest airflow and the widest approach (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;cycle&quot;</span></code>), at 189 % of the nameplate at 4 kW, 155 %
+at 8 kW and 137 % at 15 kW; a larger unit moves less air per kW. Until
+November 2026 the default was 1 to 20 K, which capped the
+default 4 kW unit near 125 % of its nameplate and cut the rated capacity of
+units above 8 kW.</p>
+</div>
+</section>
+<section id="wet-indoor-coil-cooling">
+<span id="ashp-wet-coil"></span><h2>Wet indoor coil (cooling)<a class="headerlink" href="#wet-indoor-coil-cooling" title="Link to this heading">¶</a></h2>
+<p>Without a room humidity the indoor coil is dry: all of the coil heat is
+sensible and the model removes no moisture. Give the room’s relative humidity
+and a cooling coil that runs below the room air’s dew point also condenses
+water:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPump</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">ashp</span> <span class="o">=</span> <span class="n">AirSourceHeatPump</span><span class="p">()</span>
+</span><span data-line="4"><span class="n">row</span> <span class="o">=</span> <span class="n">ashp</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">Q_r_iu</span><span class="o">=</span><span class="mi">4000</span><span class="p">,</span> <span class="n">T0</span><span class="o">=</span><span class="mf">35.0</span><span class="p">,</span> <span class="n">T_a_room</span><span class="o">=</span><span class="mf">27.0</span><span class="p">,</span> <span class="n">RH_room</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+</span><span data-line="5">
+</span><span data-line="6"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;Q_ref_iu [W]&quot;</span><span class="p">]</span>                <span class="c1"># 4000: what the refrigerant takes up</span>
+</span><span data-line="7"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;Q_iu_sensible [W]&quot;</span><span class="p">]</span>           <span class="c1"># 3241</span>
+</span><span data-line="8"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;Q_iu_latent [W]&quot;</span><span class="p">]</span>             <span class="c1"># 759</span>
+</span><span data-line="9"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;SHR_iu [-]&quot;</span><span class="p">]</span>                  <span class="c1"># 0.81</span>
+</span><span data-line="10"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;m_dot_iu_condensate [kg/s]&quot;</span><span class="p">]</span>  <span class="c1"># 3.08e-4 (1.1 kg/h)</span>
+</span><span data-line="11"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;Q_room_sensible [W]&quot;</span><span class="p">]</span>         <span class="c1"># 3218: sensible, less the indoor fan&#39;s 23 W</span>
+</span><span data-line="12"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;w_iu_a_out [kg/kg]&quot;</span><span class="p">]</span>          <span class="c1"># 0.01007 (room air: 0.01120)</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">RH_room</span></code> is a fraction (0–1) at <code class="docutils literal notranslate"><span class="pre">T_a_room</span></code> and one standard atmosphere;
+<a class="reference internal" href="../../api/models/ashp.html#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code></a> takes the same argument and
+<code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> a <code class="docutils literal notranslate"><span class="pre">RH_room_schedule</span></code>. Heating does not read it (the
+indoor coil is the condenser there), nor does an off point, and <code class="docutils literal notranslate"><span class="pre">None</span></code> — the
+default — is the dry coil, with every result as before. A schedule holds one
+entry per step (a list, an array or a Series). Only the cooling steps are
+read, each as <code class="docutils literal notranslate"><span class="pre">RH_room</span></code> is: a cooling step whose entry is not a number in
+0–1 stops the run with a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> that names the step, and what a
+heating or an off step holds — a missing value, say — is not looked at.</p>
+<p>The coil is the apparatus-dew-point / bypass-factor coil, the family
+EnergyPlus uses for DX cooling coils, written so that it reduces to the dry
+coil. It is also the classic wet-coil analysis — the heat driven by the
+difference between the air’s enthalpy and that of saturated air at the
+surface, with the coil-side resistance entering through the slope of the
+saturated-air enthalpy (Threlkeld, 1970; Braun, Klein &amp; Mitchell, 1989) —
+with the refrigerant-side resistance set to zero, so that the surface is at
+the evaporating temperature.</p>
+<p>With room air at <span class="math notranslate nohighlight">\(T_{in}\)</span>, <span class="math notranslate nohighlight">\(w_{in}\)</span>, the evaporating
+temperature <span class="math notranslate nohighlight">\(T_e\)</span>, the air heat capacity rate <span class="math notranslate nohighlight">\(C\)</span> and the
+effectiveness <span class="math notranslate nohighlight">\(\varepsilon = 1 - e^{-UA/C}\)</span> of the dry coil,</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[Q_s = C\,\varepsilon\,(T_{in} - T_e), \qquad
+Q_l = C\,\varepsilon\,\frac{h_{fg}}{c_a}\,\max\bigl(0,\; w_{in} - w_{sat}(T_e)\bigr),\]</div>
+</div>
+<p>and the refrigerant takes up <span class="math notranslate nohighlight">\(Q_s + Q_l\)</span> (<code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code>). The air
+leaves the coil at <span class="math notranslate nohighlight">\(T_{in} - \varepsilon\,(T_{in} - T_e)\)</span> and
+<span class="math notranslate nohighlight">\(w_{in} - \varepsilon\,\max(0,\, w_{in} - w_{sat}(T_e))\)</span>: on the straight
+line from the room state to saturated air at the coil, a fraction
+<span class="math notranslate nohighlight">\(\varepsilon\)</span> of the way. A wet coil is therefore the dry coil with its
+driving temperature difference enlarged by
+<span class="math notranslate nohighlight">\((h_{fg}/c_a)\,\max(0,\, w_{in} - w_{sat}(T_e))\)</span>
+(<a class="reference internal" href="../../api/support/heat-transfer.html#tmhp.heat_exchanger.wet_coil_latent_difference" title="tmhp.heat_exchanger.wet_coil_latent_difference"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.heat_exchanger.wet_coil_latent_difference()</span></code></a>); where the coil is at
+or above the room’s dew point that term is zero and the coil equation is the
+dry coil’s. The airflow that carries the duty, the two approach temperatures
+and the capacity ceiling are solved as before, with that driving difference.</p>
+<p>That statement is about the coil equation, not about every result. The
+searches around it treat a request the fans’ smallest airflows refuse
+differently once a room humidity is given (<em>the two ends of the operating
+range</em>, below), also where no water condenses: the default 4 kW unit refuses
+<code class="docutils literal notranslate"><span class="pre">analyze_steady(1150,</span> <span class="pre">0,</span> <span class="pre">27)</span></code> (0 W, <code class="docutils literal notranslate"><span class="pre">&quot;cycle_invalid&quot;</span></code>) and, with
+<code class="docutils literal notranslate"><span class="pre">RH_room=0.02</span></code>, off for the coil (0 W, <code class="docutils literal notranslate"><span class="pre">&quot;hx_not_converged&quot;</span></code>: the fans’
+smallest airflows refuse it from below) while 1 160 W runs — with no latent
+heat either way, the coil at −1.5 °C being far above that room’s dew point of
+−24 °C. Room air with no water vapour at all (<code class="docutils literal notranslate"><span class="pre">RH_room=0</span></code>) is solved as the
+dry coil is.</p>
+<p>What the model assumes:</p>
+<ul class="simple">
+<li><p><strong>The surface is at the refrigerant saturation temperature.</strong> The dry coil
+already works that way through its overall <code class="docutils literal notranslate"><span class="pre">UA</span></code>; the wet coil keeps it, so
+condensation starts where the evaporating temperature — not a warmer fin
+surface — reaches the dew point. <code class="docutils literal notranslate"><span class="pre">UA</span></code> is therefore the coil’s effective
+air-side conductance: the refrigerant-side, tube and fin resistance that
+would put the surface above <span class="math notranslate nohighlight">\(T_e\)</span> is not modelled (co-author decision
+on #262). A catalogue cannot pin that resistance: the published sensible
+heat ratio fixes the air side only, and what the resistance does — a lower
+evaporating temperature — shows only in the COP, where it cannot be told
+apart from the compressor’s efficiency. Leaving it out runs the evaporating
+temperature slightly high and the COP slightly high by a nearly constant
+factor, which a compressor calibration to the same catalogue (#189) takes
+up in its efficiency multiplier. On the 180 Daikin cooling rows, a
+refrigerant side of a fifth of the coil’s resistance at the default <code class="docutils literal notranslate"><span class="pre">UA</span></code>
+lowers the evaporating temperature by 0.3–0.9 K (0.5 K on average) and the
+COP by 0.7–3.2 % (1.6 % at the median); one factor per unit leaves 0.2 % on
+average (1.3 % at most). With the <code class="docutils literal notranslate"><span class="pre">UA</span></code> solved instead from each row’s
+published ratio the same resistance lowers the COP by 1.5–12.9 % (5.3 % at
+the median) and one factor per unit leaves 0.8 % (3.3 % at most): the
+larger the resistance, the more that take-up is an approximation. (The
+factor here is one on the COP; the calibration’s multiplier acts on the
+compressor alone.)</p></li>
+<li><p><strong>The same ``UA`` wet and dry.</strong> No wet-surface enhancement and no change of
+fin efficiency; <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code> and its airflow law are those of the dry
+coil. The default (0.16 W/K per W of nameplate) is a provisional rule that
+was not derived for a wet coil.</p></li>
+<li><p><strong>Lewis number 1.</strong> Heat and water vapour are transferred with the same
+effectiveness, which is what puts the leaving air on the straight line.</p></li>
+<li><p><strong>Leaving air no wetter than saturated.</strong> The saturation curve is convex,
+so for a room close to saturation, or a coil far below the dew point, the
+straight line passes above it. The leaving air is then put on the curve at
+the same enthalpy — as the DX cooling coil of EnergyPlus corrects a
+supersaturated outlet (<code class="docutils literal notranslate"><span class="pre">CalcDoe2DXCoil</span></code>; the coil is the
+apparatus-dew-point / bypass-factor coil of its Engineering Reference): the
+total heat and the airflow are unchanged, the supply
+air is warmer and drier than on the line and more of the heat is latent
+(<a class="reference internal" href="../../api/support/heat-transfer.html#tmhp.heat_exchanger.saturated_leaving_state" title="tmhp.heat_exchanger.saturated_leaving_state"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.heat_exchanger.saturated_leaving_state()</span></code></a>). The default unit at
+35/27 °C reaches it at its capacity ceiling from 80 % room humidity, and at
+the nameplate duty only above 95 %.</p></li>
+<li><p><strong>Condensate leaves at the coil temperature</strong>, and <span class="math notranslate nohighlight">\(h_{fg}\)</span> is the
+latent heat of water at <span class="math notranslate nohighlight">\(T_e\)</span> (CoolProp, IAPWS-95: 2 477 kJ/kg at
+10 °C). Below the triple point (0.01 °C) the vapour deposits as frost and
+<span class="math notranslate nohighlight">\(h_{fg}\)</span> is the latent heat of sublimation, the heat of vaporisation
+at the triple point plus the heat of fusion, 333.55 kJ/kg: 2 834 kJ/kg
+(<a class="reference internal" href="../../api/support/heat-transfer.html#tmhp.heat_exchanger.surface_latent_heat" title="tmhp.heat_exchanger.surface_latent_heat"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.heat_exchanger.surface_latent_heat()</span></code></a>; it changes by less than
+0.2 % down to −40 °C). The sensible cooling of the vapour that condenses is
+left out (about 1 % of the latent heat).</p></li>
+<li><p><strong>Dry-air heat capacity and density</strong> for <span class="math notranslate nohighlight">\(C\)</span>, as everywhere in the
+air-side models (<a class="reference internal" href="#air-density">Air density</a>); <span class="math notranslate nohighlight">\(w_{in}\)</span> and <span class="math notranslate nohighlight">\(w_{sat}\)</span> are
+CoolProp humid-air values at 101 325 Pa.</p></li>
+<li><p><strong>No frost layer on the indoor coil.</strong> A coil below 0.01 °C takes water out
+as frost (<span class="math notranslate nohighlight">\(w_{sat}\)</span> over ice, the heat of sublimation), and the frost
+is not followed further: it does not grow, insulate or block the coil. Of
+the cooling rows of the validation, only eight held-out low-ambient Fujitsu
+rows (−10 to 0 °C outdoor) evaporate below 0.01 °C with the default coil.</p></li>
+</ul>
+<div class="table-wrapper colwidths-given docutils container" id="ashp-cooling-balance">
+<table class="docutils align-default" id="ashp-cooling-balance">
+<caption><span class="caption-text">Default 4 kW unit, 35 °C outdoor, 27 °C room, 4 kW coil heat</span><a class="headerlink" href="#ashp-cooling-balance" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 12.0%" />
+<col style="width: 12.0%" />
+<col style="width: 12.0%" />
+<col style="width: 14.0%" />
+<col style="width: 12.0%" />
+<col style="width: 12.0%" />
+<col style="width: 12.0%" />
+<col style="width: 14.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">RH_room</span></code></p></th>
+<th class="head"><p>Dew point [°C]</p></th>
+<th class="head"><p>Tₑ [°C]</p></th>
+<th class="head"><p>Sensible / latent [W]</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">SHR_iu</span></code></p></th>
+<th class="head"><p>Condensate [kg/h]</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">E_tot</span></code> [W]</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">cop_sys</span></code></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>none, 0.3</p></td>
+<td><p>– / 8.0</p></td>
+<td><p>10.8</p></td>
+<td><p>4000 / 0</p></td>
+<td><p>1.00</p></td>
+<td><p>0</p></td>
+<td><p>997</p></td>
+<td><p>3.99</p></td>
+</tr>
+<tr class="row-odd"><td><p>0.4</p></td>
+<td><p>12.3</p></td>
+<td><p>11.7</p></td>
+<td><p>3790 / 210</p></td>
+<td><p>0.95</p></td>
+<td><p>0.31</p></td>
+<td><p>972</p></td>
+<td><p>4.09</p></td>
+</tr>
+<tr class="row-even"><td><p>0.5</p></td>
+<td><p>15.7</p></td>
+<td><p>13.9</p></td>
+<td><p>3241 / 759</p></td>
+<td><p>0.81</p></td>
+<td><p>1.11</p></td>
+<td><p>909</p></td>
+<td><p>4.37</p></td>
+</tr>
+<tr class="row-odd"><td><p>0.6</p></td>
+<td><p>18.6</p></td>
+<td><p>16.0</p></td>
+<td><p>2730 / 1270</p></td>
+<td><p>0.68</p></td>
+<td><p>1.86</p></td>
+<td><p>854</p></td>
+<td><p>4.66</p></td>
+</tr>
+<tr class="row-even"><td><p>0.7</p></td>
+<td><p>21.1</p></td>
+<td><p>17.9</p></td>
+<td><p>2253 / 1747</p></td>
+<td><p>0.56</p></td>
+<td><p>2.56</p></td>
+<td><p>805</p></td>
+<td><p>4.94</p></td>
+</tr>
+<tr class="row-odd"><td><p>0.8</p></td>
+<td><p>23.3</p></td>
+<td><p>19.7</p></td>
+<td><p>1807 / 2193</p></td>
+<td><p>0.45</p></td>
+<td><p>3.22</p></td>
+<td><p>760</p></td>
+<td><p>5.23</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>At a fixed total duty a wetter room needs a smaller temperature difference at
+the coil, so the evaporating temperature rises — while less of the duty is
+sensible cooling. In this example the electrical input falls with it (997 W
+dry, 909 W at 50 %), as it does on 179 of the 180 Daikin catalogue rows
+(<a class="reference internal" href="../../validation/index.html"><span class="doc">Validation</span></a>, <em>Cooling and latent load</em>). That is what these
+conditions give, not a rule. Where the pressure ratio is on its floor a warmer
+evaporator lifts the condensing temperature with it, and the input can rise:
+a 2.5 kW unit delivering 2 kW at 15 °C outdoor and 35 °C room draws 249.0 W
+dry and 251.1 W at 90 % room humidity.</p>
+<p>By default (<code class="docutils literal notranslate"><span class="pre">request_basis=&quot;total&quot;</span></code>), <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> specifies the total heat
+removed by the indoor coil. If a zone model supplies the room’s net
+sensible load, pass that load directly as <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> with
+<code class="docutils literal notranslate"><span class="pre">request_basis=&quot;sensible&quot;</span></code>. The model accounts for the indoor fan’s heat
+and any latent cooling when it finds the required coil duty. See the
+<a class="reference internal" href="#ashp-sensible-request"><span class="std std-ref">worked example</span></a> for both settings.
+Use <code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code> for the zone’s air heat balance and
+<code class="docutils literal notranslate"><span class="pre">m_dot_iu_condensate</span> <span class="pre">[kg/s]</span></code> for its moisture balance.</p>
+<p><strong>The two ends of the operating range</strong> move with the humidity, because the
+coil carries more at a given evaporating temperature:</p>
+<ul>
+<li><p><em>The ceiling.</em> <code class="docutils literal notranslate"><span class="pre">max_capacity(...,</span> <span class="pre">RH_room=...)</span></code> is the ceiling of the wet
+coil, and a request above it runs there (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>). An indoor coil that sets the ceiling of the dry model sets
+a higher one wet: with <code class="docutils literal notranslate"><span class="pre">UA_iu_rated=150</span></code> the default unit delivers
+3 465 W dry at 35/27 °C, 5 835 W at 50 % room humidity (the coil at its
+largest airflow and widest approach in both) and 7 131 W at 80 %, where the
+compressor’s speed binds instead. The ceiling is found by the same search
+as the dry one, on the duty; where the least-lift point of a duty names no
+limit of the machine the search starts it again from other approaches and
+looks above it before it settles, so that a point it merely failed to find
+is not reported as the ceiling. A fan held at one flow, or with a narrow
+range, cannot leave its largest airflow the way the least-lift point
+assumes; where that point is refused by the fans’ smallest airflows the
+duty is solved by the ordinary search before it counts as refused (default
+unit with its outdoor fan held at its largest flow, 15 °C outdoor and a
+saturated 35 °C room: 13.68 kW, the outdoor coil at its widest approach).
+Where the search finds no duty at all, the duty the low-load search of the
+same condition ends on (next item) runs, and the ceiling is searched
+upwards from it. And where a unit with a fan held at one flow runs flat out
+on the pressure-ratio floor, the ceiling is what the ordinary search
+delivers there, 1 to 1.5 % above the least-lift point: the outdoor approach
+asked for no longer moves the condensing temperature but still sets the
+subcooling (10 kW unit with its indoor fan held, −10 °C outdoor and a
+saturated 35 °C room: 35.43 kW against 34.99 kW).</p>
+<p>A request equal to the ceiling is delivered the ceiling: <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> is
+the <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> that <code class="docutils literal notranslate"><span class="pre">max_capacity</span></code> reported with the same <code class="docutils literal notranslate"><span class="pre">RH_room</span></code>
+(to rounding) and <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span> <span class="pre">==</span> <span class="pre">0</span></code>. How the row is labelled depends on
+which search answered it. Where the search of the request itself delivers
+that duty the row is an ordinary one (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code>; 33
+of the 180 conditions below). Where it does not, the row is the ceiling’s
+own state, re-solved, with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> and
+<code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> naming the limit (default 10 kW unit at 46 °C outdoor
+and a 27 °C room at 30 %: 13 771.58 W, on the condensing-temperature
+limit). That second answer is also given to a request that is under the
+ceiling by no more than 0.1 % and that the search of the request does not
+deliver. That search starts from the request’s own least-lift point,
+solved to a looser tolerance than the ceiling’s, and close under the
+ceiling it reads the request as beyond the limit, or as short of it flat
+out, where the ceiling search has verified an operating point. On default
+units of 2 to 10 kW (180 conditions: 20 to 46 °C outdoor, 20 to 32 °C room,
+30 to 80 %) the requests it does not deliver reach from 0.0007 % to
+0.006 % of the ceiling under it, at 147 of the conditions; every request
+0.01 % under is delivered as asked. The 0.1 % is the width the ceiling
+itself is searched to (<code class="docutils literal notranslate"><span class="pre">rel_tol</span></code> of <code class="docutils literal notranslate"><span class="pre">max_capacity</span></code>): the search does
+not tell duties that close apart, so the unit is run at the one it
+verified. Such a row delivers more than was asked, by at most that 0.1 %
+(0.006 % in those conditions). A request the search delivers is not
+touched, whatever its distance from the ceiling.</p>
+</li>
+<li><p><em>Small requests in mild weather.</em> At a low outdoor temperature the cycle
+sits on the pressure-ratio floor (1.5), which holds the condensing
+temperature well above the outdoor air, and each coil has to carry its duty
+at no less than its fan’s smallest airflow. The evaporating temperature that
+would make room for the outdoor coil makes a wet indoor coil carry more
+than a small duty, so below some duty no pair of approaches runs
+continuously: about 1.55 kW for the default unit at 10 °C outdoor, 27 °C
+room and 80 % (the dry coil runs down to about 1.06 kW there). A smaller
+request has no operating point and is answered with the unit off,
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;hx_not_converged&quot;</span></code> (a coil cannot carry so little
+inside its fan’s flow range); no larger duty is run in its place (#278).
+Fans with a high smallest flow put that duty above twice the nameplate:
+with both at 65 % of the largest flow nothing below about 8.4 kW runs at
+15 °C outdoor and a saturated 35 °C room. The least-lift point of a request
+a little above what the unit delivers flat out can be refused the same way;
+the flat-out state — the one the ceiling search starts with, one solve —
+tells the two apart, and where it lies at or under the request the unit
+runs there, as for any request above the ceiling.</p></li>
+</ul>
+<p><strong>A fan held at one flow, and what the searches can miss.</strong> A coil whose fan
+runs at one flow (<code class="docutils literal notranslate"><span class="pre">dV_*_fan_a_min</span></code> equal to <code class="docutils literal notranslate"><span class="pre">dV_*_fan_a_max</span></code>) carries a
+duty at one approach temperature only. On the pressure-ratio floor the
+condensing temperature is held above the outdoor air whatever approach is
+asked for, so with both fans held the two coils balance in a narrow window of
+duties, or at none: the 4 kW unit at 8 °C outdoor and a saturated 35 °C room
+runs continuously between 14.31 and 14.34 kW only (2.5 kW unit, same
+conditions: at no duty — the outdoor coil at its one flow carries at least
+1.9 % more than the cycle rejects, up to the compressor’s largest speed). The
+two searches —
+the operating point of a request and the ceiling —
+sample the duty: a ladder of duties and a bisection between two that differ,
+to 0.1 % for the ceiling. They use each other’s verified points as
+candidates — the ceiling search starts from the duty the low-load search
+ends on where it found none itself, and a request the fans refuse takes the
+flat-out state of the ceiling where it lies at or under it — but a window
+narrower than the spacing of the samples can be missed by all of them. The caller then sees <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span> <span class="pre">==</span> <span class="pre">0</span></code> with
+<code class="docutils literal notranslate"><span class="pre">binding</span> <span class="pre">==</span> <span class="pre">&quot;infeasible&quot;</span></code> from <code class="docutils literal notranslate"><span class="pre">max_capacity</span></code> and an off row with
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;hx_not_converged&quot;</span></code> from <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>, although a
+duty inside the window would run. A held fan can also leave a request under
+the ceiling short instead of off: the row then has
+<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> and an unmet duty although <code class="docutils literal notranslate"><span class="pre">max_capacity</span></code>
+reports more. On a grid of 2.5, 4 and 10 kW units with the outdoor fan held
+at its largest flow (162 wet conditions) no request does so at 25 or 35 °C
+outdoor; at 0, 8 and 15 °C outdoor, and at 46 °C with the room at 90 %
+relative humidity or more, requests up to 20 % under the ceiling are run
+up to 28 % short (4 kW unit, 46 °C outdoor, saturated 27 °C room: ceiling
+7,325 W, a request 0.2 % under it runs at 5,270 W). Requests within 0.1 % of
+the ceiling run at it. Two ways out: leave the fan a flow range
+(the default smallest flow is 15 % of the largest; a held fan is an input,
+not a default), or request a duty inside the window. With fans that modulate
+the duties that run are a wide band and the samples fall inside it.</p>
+<p>A result does not depend on what was solved before it. Inside one
+<code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> run the searches of a wet cooling condition are
+remembered — the ordinary search of a duty, the ceiling — but only as what
+solving them again would give, so a step’s row is the row of that step solved
+alone, in any order of the steps; so is a dry step’s.</p>
+<blockquote>
+<div><p>This is the wet coil’s behaviour only. Without <code class="docutils literal notranslate"><span class="pre">RH_room</span></code> the model is
+left as it was, result for result: a request the fans’ smallest airflows
+refuse on the pressure-ratio floor is answered there with the unit off and
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;cycle_invalid&quot;</span></code> (default unit, 27 °C room, 0 °C
+outdoor: 1 200 W, 30 % of the nameplate, runs and 1 150 W is refused),
+where the 1 150 W request with a room humidity of 20 % is off for the coil
+(<code class="docutils literal notranslate"><span class="pre">&quot;hx_not_converged&quot;</span></code>) and 1 300 W runs.
+A dry request equal to the dry ceiling is likewise answered as before: by
+the dry searches, which run the unit up to 0.012 % under it at 42 of 60
+conditions of the default units (none is answered with the unit off).</p>
+</div></blockquote>
+<p>What it leaves out, beyond the assumptions above:</p>
+<ul class="simple">
+<li><p><strong>The catalogue comparison is not settled by it.</strong> With the default coil
+the model’s sensible heat ratio is above the published one on average and
+moves less with the size of the unit. The wet coil brings the cooling COP
+of the Daikin rows closer to the catalogue on average — the dry coil runs
+them low — but not evenly: above the catalogue on the rows with the most
+latent load, still well below it on those with the least
+(<a class="reference internal" href="../../validation/index.html"><span class="doc">Validation</span></a>, <em>Cooling and latent load</em>). The shipped
+validation results are those of the dry coil.</p></li>
+<li><p><strong>Re-evaporation.</strong> The water that evaporates off a wet coil while the
+compressor is off (the latent degradation of EnergyPlus) is not modelled.</p></li>
+<li><p><strong>Exergy.</strong> <code class="docutils literal notranslate"><span class="pre">X_a_iu_*</span></code> are the thermal exergy of a dry air stream, with
+or without a wet coil. A moist-air exergy balance — a reference humidity
+for the dead state, the chemical exergy of the water vapour, the
+condensate — is not modelled. On a row whose coil removes water the
+refrigerant side of the indoor coil carries the latent heat and the air
+side only the temperature change, so their difference is not the coil’s
+destruction (a 2.5 kW unit at 2 kW, 15 °C outdoor, 35 °C room and 90 %:
+−2.6 W). <code class="docutils literal notranslate"><span class="pre">Xc_iu_hx</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">X_eff_iu_hx</span> <span class="pre">[-]</span></code> and <code class="docutils literal notranslate"><span class="pre">X_eff_sys</span> <span class="pre">[-]</span></code> are
+therefore NaN on those rows; rows that remove no water keep their values.
+(<code class="docutils literal notranslate"><span class="pre">X_eff_sys</span> <span class="pre">[-]</span></code> is the thermal exergy the room air gains over the
+electrical input, and is negative on the dry coil too wherever the outdoor
+air, the dead state, is colder than the room: cooling a room towards the
+dead state lowers its air’s exergy.)</p></li>
+<li><p><strong>Rating and defaults.</strong> The reference state, the default inputs and
+<a class="reference internal" href="../../api/models/ashp.html#tmhp.air_source_heat_pump.AirSourceHeatPump.operating_range" title="tmhp.AirSourceHeatPump.operating_range"><code class="xref py py-meth docutils literal notranslate"><span class="pre">operating_range()</span></code></a> are those of the dry coil.</p></li>
+<li><p>Heating humidification is not modelled. The outdoor coil in heating is a
+wet coil of its own (<a class="reference internal" href="#ashp-wet-outdoor-coil"><span class="std std-ref">Wet outdoor coil (heating)</span></a>).</p></li>
+</ul>
+</section>
+<section id="wet-outdoor-coil-heating">
+<span id="ashp-wet-outdoor-coil"></span><h2>Wet outdoor coil (heating)<a class="headerlink" href="#wet-outdoor-coil-heating" title="Link to this heading">¶</a></h2>
+<p>In heating the outdoor coil is the evaporator, below the outdoor air and, at
+most outdoor states, below its dew point or frost point. By default
+(<code class="docutils literal notranslate"><span class="pre">outdoor_wet_coil=True</span></code>) it is solved as the wet indoor coil above is, with
+the outdoor air at <code class="docutils literal notranslate"><span class="pre">T0</span></code> and its humidity: the heat it takes up,
+<code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span> <span class="pre">[W]</span></code>, is <code class="docutils literal notranslate"><span class="pre">Q_ou_sensible</span> <span class="pre">[W]</span> <span class="pre">+</span> <span class="pre">Q_ou_latent</span> <span class="pre">[W]</span></code>; the water it
+takes out is <code class="docutils literal notranslate"><span class="pre">m_dot_ou_condensate</span> <span class="pre">[kg/s]</span></code>; the air leaves at
+<code class="docutils literal notranslate"><span class="pre">w_ou_a_out</span> <span class="pre">[kg/kg]</span></code>, no wetter than saturated. The airflow the fans’ search
+picks, the approach temperatures and the heating ceiling of
+<a class="reference internal" href="../../api/models/ashp.html#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code></a> are solved with the wet coil’s
+driving difference. <code class="docutils literal notranslate"><span class="pre">outdoor_wet_coil=False</span></code> is the dry coil of earlier
+releases, result for result. Cooling is not affected: the outdoor coil is the
+condenser there (<code class="docutils literal notranslate"><span class="pre">w_ou_a_in</span> <span class="pre">[kg/kg]</span></code> is NaN, <code class="docutils literal notranslate"><span class="pre">Q_ou_sensible</span> <span class="pre">[W]</span></code> is the
+heat it rejects).</p>
+<p>The humidity is that of the frost correction (<em>Frost and defrost</em>, below):
+<code class="docutils literal notranslate"><span class="pre">RH_out</span></code> of the call or <code class="docutils literal notranslate"><span class="pre">RH_out_schedule</span></code> of the run, else the default of
+the <a class="reference internal" href="../../api/support/simulation.html#tmhp.defrost.DefrostModel" title="tmhp.DefrostModel"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.DefrostModel</span></code></a>, else 84 % (also with <code class="docutils literal notranslate"><span class="pre">defrost=None</span></code>).</p>
+<p>The default 4 kW unit heating a 20 °C room at 4 kW, 84 % outdoor humidity,
+frost and defrost included:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 13.0%" />
+<col style="width: 13.0%" />
+<col style="width: 13.0%" />
+<col style="width: 13.0%" />
+<col style="width: 13.0%" />
+<col style="width: 13.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Outdoor</p></th>
+<th class="head"><p>7 °C dry</p></th>
+<th class="head"><p>7 °C wet</p></th>
+<th class="head"><p>2 °C dry</p></th>
+<th class="head"><p>2 °C wet</p></th>
+<th class="head"><p>−7 °C dry</p></th>
+<th class="head"><p>−7 °C wet</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(T_e\)</span> [°C]</p></td>
+<td><p>−0.61</p></td>
+<td><p>1.14</p></td>
+<td><p>−6.23</p></td>
+<td><p>−4.13</p></td>
+<td><p>−14.18</p></td>
+<td><p>−12.94</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Q_ou_latent</span> <span class="pre">[W]</span></code></p></td>
+<td><p>0</p></td>
+<td><p>1,056</p></td>
+<td><p>0</p></td>
+<td><p>975</p></td>
+<td><p>0</p></td>
+<td><p>575</p></td>
+</tr>
+<tr class="row-even"><td><p>Water taken out [kg/h]</p></td>
+<td><p>0</p></td>
+<td><p>1.52</p></td>
+<td><p>0</p></td>
+<td><p>1.24</p></td>
+<td><p>0</p></td>
+<td><p>0.73</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code></p></td>
+<td><p>4.45</p></td>
+<td><p>4.72</p></td>
+<td><p>2.93</p></td>
+<td><p>3.11</p></td>
+<td><p>2.59</p></td>
+<td><p>2.68</p></td>
+</tr>
+<tr class="row-even"><td><p>Ceiling, <code class="docutils literal notranslate"><span class="pre">max_capacity</span></code> [kW]</p></td>
+<td><p>7.55</p></td>
+<td><p>7.55</p></td>
+<td><p>5.81</p></td>
+<td><p>5.94</p></td>
+<td><p>5.12</p></td>
+<td><p>5.33</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Below the triple point of water (0.01 °C) the water deposits as frost and the
+latent heat is that of sublimation (2 834 kJ/kg,
+<a class="reference internal" href="../../api/support/heat-transfer.html#tmhp.heat_exchanger.surface_latent_heat" title="tmhp.heat_exchanger.surface_latent_heat"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.heat_exchanger.surface_latent_heat()</span></code></a>). The coil equation takes the
+frost out of the air and stops there: the frost layer, its growth and the
+defrost are the frost correction’s, which multiplies the frost-free cycle of
+the wet coil as it multiplied that of the dry one. The two do not count the
+same thing twice (<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>, the catalogue check of #279). As on the
+indoor coil the surface is at the evaporating temperature; a real fin surface
+is warmer, takes water out only from more humid air and takes out less, so
+the latent heat here is an upper bound for the same <code class="docutils literal notranslate"><span class="pre">UA</span></code>. <code class="docutils literal notranslate"><span class="pre">UA</span></code>, the
+reference state and the default inputs are those of the dry coil, and the
+outdoor-air exergy flows are those of a dry air stream: on a wet row
+<code class="docutils literal notranslate"><span class="pre">Xc_ou_hx</span> <span class="pre">[W]</span></code> includes the latent heat the refrigerant takes up and
+overstates the coil’s destruction.</p>
+</section>
+<section id="part-load-the-bottom-of-the-range-and-unmet-load">
+<span id="ashp-part-load"></span><h2>Part load: the bottom of the range and unmet load<a class="headerlink" href="#part-load-the-bottom-of-the-range-and-unmet-load" title="Link to this heading">¶</a></h2>
+<p>The compressor modulates between <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> and <code class="docutils literal notranslate"><span class="pre">rps_max</span></code>. A request outside
+what the unit delivers over that range is still answered, and the row says how.</p>
+<p><strong>A request without an operating point</strong> is not run (<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>).
+There is no minimum output set beforehand: each request is searched for an
+operating point that delivers it exactly — the compressor at or above
+<code class="docutils literal notranslate"><span class="pre">rps_min</span></code>, the fans inside their airflow range, the approaches inside their
+bounds, the cycle inside the compressor envelope — and where there is none,
+the row is the off state of the condition — no heat, no power, NaN COP, as
+for a zero request — and says why:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span>
+<span class="pre">&quot;min&quot;</span></code> where the compressor at its minimum speed delivers more than the
+request at every operating point the search tried; <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> is
+<code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code>. Another limit that refuses the request gives its own
+reason (<code class="docutils literal notranslate"><span class="pre">&quot;discharge_temp_above_max&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;hx_not_converged&quot;</span></code>, …).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> is the whole request (its magnitude), <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code> the
+request as asked.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> is, on a <code class="docutils literal notranslate"><span class="pre">&quot;compressor_min_speed&quot;</span></code> row, the least the speed
+floor was found to deliver there: a diagnostic of the search, not a
+threshold. It is NaN on every other row.</p></li>
+<li><p>The COP keys and the exergy efficiencies are NaN, the exergy flows zero:
+there is neither heat nor power, and a ratio of the two has no value (zero
+would claim a unit that drew power for nothing). A COP over a run is the
+ratio of the summed heat to the summed power, which an off step does not
+change.</p></li>
+</ul>
+<p>The search ranks a candidate on the speed floor that delivers more than the
+request after every operating point of the request, and among such
+candidates by the heat they deliver: it moves towards where the floor
+delivers least, next to which the operating points of a small request lie.
+Those are at wider approaches — a coil turned down to its fan’s smallest
+airflow — and their COP is lower: the default unit at 7/20 °C heating runs
+1.2 kW at a COP of 5.48 with the outdoor fan at 0.17 m³/s, against 5.67 at
+1.4 kW; at 35/27 °C cooling 1.0 kW at 3.47 with the indoor fan at its
+smallest airflow, against 4.79 at 1.4 kW. Among the operating points of a
+request the ranking is the least input, as at any load.</p>
+<p>With frost on the outdoor coil the frost-free cycle of the frosted duty is
+searched the same way, and <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> of a frosted off row is the mean the
+least floor delivery makes over frosting and defrost.</p>
+<p>At a large lift the compressor efficiency falls towards low speed, and the
+compressor envelope (<a class="reference internal" href="../../developer/reference-operating-limits.html"><span class="doc">Reference points and operating limits</span></a>) can
+refuse a point before <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> is reached, for the discharge
+temperature, which the falling efficiency drives above <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> even
+with the discharge-temperature control used up. The default 4 kW unit does
+not reach that case at −15 to −25 °C outdoors and 20 to 27 °C indoors with
+R32, R410A, R290, R134a, R407C or R1234yf (<a class="reference internal" href="ashpb.html"><span class="doc">ASHPB theory</span></a> names boiler cases
+that do). Where it happens, a request refused that way is the off row with
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;discharge_temp_above_max&quot;</span></code>; no larger duty is run in
+its place.</p>
+<p><strong>Above the maximum capacity</strong> the unit runs flat out
+(<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>): <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> is the ceiling,
+<code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> repeats it, <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> names what set it and
+<code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> is the part of the request that is not delivered.
+<code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code> (signed, as asked) and <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> are on every row, so a
+schedule’s unmet energy is the sum of <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> times the time step.</p>
+<p>A request that is not delivered in full is also said in words:
+<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> issues one <code class="docutils literal notranslate"><span class="pre">tmhp.OperatingLimitWarning</span></code> for a point that
+runs at its ceiling or does not run at all (the request, what is delivered,
+the limit and what removes it), and <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> one at the end of a
+run with the steps stopped or limited and the unmet energy; the totals are in
+<code class="docutils literal notranslate"><span class="pre">df.attrs[&quot;operating_limits&quot;]</span></code> (<a class="reference internal" href="../failure-reason-semantics.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>).</p>
+<p>The ceiling is the unit running <strong>flat out</strong>: the compressor at <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> and
+both fans at their largest airflow. A coil carries a duty with the smallest
+temperature difference at its largest airflow, so this is the least lift — the
+smallest pressure ratio and the coolest discharge — at which that speed’s duty
+is delivered; if this point is outside the compressor envelope, so is every
+other approach pair delivering the duty. It is solved directly (both approach
+temperatures as a fixed point, about twenty cycle evaluations), not searched
+for. Where it is outside the envelope, or beyond what a coil carries inside
+the approach bounds, a unit’s controller holds the compressor back, and the
+ceiling is the largest duty whose least-lift point is an operating point,
+bisected to 0.1 %.</p>
+<p>What stops the unit is in <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code>, with the names the
+water-heating models use (<a class="reference internal" href="../failure-reason-semantics.html"><span class="doc">failure_reason semantics</span></a>):</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 70.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code></p></th>
+<th class="head"><p>What the next larger duty runs into</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code></p></td>
+<td><p>The speed range: the compressor is at <code class="docutils literal notranslate"><span class="pre">rps_max</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;discharge_temperature&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>, with the suction already as wet as the
+discharge-temperature control allows.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;condensing_temperature&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, the highest condensing pressure of the compressor
+envelope (<a class="reference internal" href="../../developer/reference-operating-limits.html"><span class="doc">Reference points and operating limits</span></a>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;pressure_ratio&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;cycle&quot;</span></code></p></td>
+<td><p>A coil at its largest airflow and the widest approach the search
+admits (<code class="docutils literal notranslate"><span class="pre">dT_approach_bounds</span></code>). The compressor is clear of its own
+limits and the other fan still has a range, so the row is the
+least-power point at that duty.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The same holds below the ceiling. The envelope need not be monotone in the
+duty: where the compressor is less efficient and its discharge hotter at mid
+speed than flat out, a duty can be refused although a larger one runs (the
+4 kW R32 unit as a bare constructor built it until November 2026 –
+18.7 cm³/rev, 0.8 m³/s outdoors, the efficiency map of then – at −25 °C
+outdoor / 24 °C room: 2.3 kW had no operating point, 3.6 kW had; the present
+default unit runs at every duty up to its 3.4 kW ceiling there). Such a
+request runs at the largest duty below it that has one, again with
+<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> and the binding that names the limit, as the
+water-heating models do. A request is switched off (<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>) only
+when no smaller duty runs either, and the reason is then the limit its own
+least-lift point breaks — not the one an arbitrary probe of the search
+happened to break.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The ceiling is not the largest heat any pair of approach temperatures
+delivers at <code class="docutils literal notranslate"><span class="pre">rps_max</span></code>. An adiabatic compressor turns its losses into
+delivered heat, so starving a coil of air (a higher pressure ratio, a lower
+overall efficiency) can raise the heating duty by up to a tenth while the
+COP falls by up to a quarter; no unit runs its fans that way. Earlier
+versions ranked capacity-limited candidates by delivered heat and returned
+such states — the default R290 unit at −15 °C / 18 °C with the outdoor fan at
+18 % of its airflow and a COP of 1.9 against 2.8.</p>
+</div>
+<p>What the off row does not contain: no standby or crankcase power is added
+while the unit is off, and the indoor fan is off with the compressor.</p>
+</section>
+<section id="frost-and-defrost">
+<span id="ashp-frost"></span><h2>Frost and defrost<a class="headerlink" href="#frost-and-defrost" title="Link to this heading">¶</a></h2>
+<p>In heating the outdoor coil runs below the outdoor air. Below about 5 °C it is
+below freezing and colder than the air’s dew point, so frost begins to build on it,
+capacity and power fall, and the unit periodically stops heating to melt the
+frost. A catalogue figure at 2 °C or −7 °C is the mean over that; the
+frost-free cycle the model solves is not.</p>
+<p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> therefore applies the frost adjustment EnergyPlus uses
+for its DX heating coils (<code class="docutils literal notranslate"><span class="pre">Coil:Heating:DX:SingleSpeed</span></code>, on-demand
+reverse-cycle defrost; from DOE-2.1E), with its published constants unchanged
+(<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>), at a coil temperature <span class="math notranslate nohighlight">\(T_{coil}\)</span>:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\Delta\omega = \max\left(10^{-6},\ \omega_{out} - \omega_{sat}(T_{coil})\right), \qquad
+t_{frac} = \frac{1}{1 + 0.01446/\Delta\omega}\]</div>
+</div>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\text{capacity multiplier} = 0.875\,(1 - t_{frac}), \qquad
+\text{power multiplier} = 0.954\,(1 - t_{frac})\]</div>
+</div>
+<p>at and below an outdoor temperature of 5 °C, and no correction above it.</p>
+<p id="ashp-frost-coil"><strong>The coil temperature.</strong> EnergyPlus estimates it from the outdoor air alone,
+<span class="math notranslate nohighlight">\(T_{coil} = 0.82\,T_{out} - 8.589\)</span>: the coil of a unit running flat
+out. Here it is the evaporating temperature <code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span></code> of the
+operating point (#280), which carries the load on the coil, the outdoor
+airflow and the wet coil’s latent heat. The operating-point search evaluates
+the correction for every candidate it tries – every pair of coil approaches
+– at that candidate’s evaporating temperature. A request <code class="docutils literal notranslate"><span class="pre">Q</span></code> has to be met
+by the mean over frosting and defrost, so each candidate’s frost-free cycle
+is solved at <code class="docutils literal notranslate"><span class="pre">(Q</span> <span class="pre">+</span> <span class="pre">Q_defrost)</span> <span class="pre">/</span> <span class="pre">capacity</span> <span class="pre">multiplier</span></code> of its own frost, and
+the candidates are ranked by the mean input. A warmer coil frosts less and
+costs more outdoor-fan power or a larger approach; the search weighs the
+two. No frost state is fixed before the cycle is solved, and there is no
+loop between the two. <code class="docutils literal notranslate"><span class="pre">DefrostModel(coil_temperature=&quot;correlation&quot;)</span></code> keeps
+EnergyPlus’ estimate at every operating point.</p>
+<p>Two things to keep in mind. The constants 0.01446, 0.875 and 0.954 were
+fitted with the correlation’s coil temperature and are not refitted here:
+at the evaporating temperature they are an extrapolation. And the
+evaporating temperature is colder than the fin surface the frost grows on
+(by the refrigerant-side film and the fin), so read there the air is further
+above saturation and the correction sees more frost than the surface
+collects. The default unit evaporates 3 to 5 K warmer than the correlation’s
+coil at 2 °C all the same.</p>
+<p>The row is averaged:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> is the mean delivered heat — the request, unless the larger
+frost-free duty runs into the capacity ceiling, in which case the shortfall
+is in <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>. The ceiling under frost is the frost-free ceiling
+times the capacity multiplier of the ceiling machine’s own frost, less
+<code class="docutils literal notranslate"><span class="pre">Q_defrost</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">defrost_fraction</span> <span class="pre">[-]</span></code> is <code class="docutils literal notranslate"><span class="pre">t_frac</span></code>; <code class="docutils literal notranslate"><span class="pre">frost_capacity_factor</span> <span class="pre">[-]</span></code> and
+<code class="docutils literal notranslate"><span class="pre">frost_power_factor</span> <span class="pre">[-]</span></code> are the two multipliers; <code class="docutils literal notranslate"><span class="pre">T_frost_coil</span> <span class="pre">[°C]</span></code> is
+the coil temperature they were evaluated at, the row’s own
+<code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">[°C]</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span></code> is the frost-free compressor power times <code class="docutils literal notranslate"><span class="pre">power</span> <span class="pre">multiplier</span> <span class="pre">+</span>
+<span class="pre">t_frac</span></code> (heating, then defrosting); <code class="docutils literal notranslate"><span class="pre">E_defrost</span> <span class="pre">[W]</span></code> is the defrosting
+part. The outdoor fan follows the power multiplier, and the indoor fan’s
+power is averaged with the heat it delivers.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Q_defrost</span> <span class="pre">[W]</span></code> is the heat a reverse-cycle defrost takes from the room
+(<code class="docutils literal notranslate"><span class="pre">0.01</span> <span class="pre">·</span> <span class="pre">t_frac</span> <span class="pre">·</span> <span class="pre">(7.222</span> <span class="pre">−</span> <span class="pre">T_out)</span> <span class="pre">·</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">1.01667</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Q_ref_iu_frost_free</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">E_tot_frost_free</span> <span class="pre">[W]</span></code> are the frost-free
+cycle the row was solved at; heat and flow rates of the row are that cycle’s
+times the delivered-heat factor, and state points are that cycle’s.</p></li>
+</ul>
+<div class="table-wrapper colwidths-given docutils container" id="ashp-frost-adjustment">
+<table class="docutils align-default" id="ashp-frost-adjustment">
+<caption><span class="caption-text">Frost adjustment at 2 °C and 84 % relative humidity, by coil temperature</span><a class="headerlink" href="#ashp-frost-adjustment" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 20.0%" />
+<col style="width: 20.0%" />
+<col style="width: 20.0%" />
+<col style="width: 20.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Coil [°C]</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">defrost_fraction</span></code></p></th>
+<th class="head"><p>Capacity multiplier</p></th>
+<th class="head"><p>Power multiplier</p></th>
+<th class="head"><p>COP multiplier</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>2</p></td>
+<td><p>0.0001</p></td>
+<td><p>0.875</p></td>
+<td><p>0.954</p></td>
+<td><p>0.917</p></td>
+</tr>
+<tr class="row-odd"><td><p>0</p></td>
+<td><p>0.0001</p></td>
+<td><p>0.875</p></td>
+<td><p>0.954</p></td>
+<td><p>0.917</p></td>
+</tr>
+<tr class="row-even"><td><p>−2</p></td>
+<td><p>0.031</p></td>
+<td><p>0.848</p></td>
+<td><p>0.924</p></td>
+<td><p>0.887</p></td>
+</tr>
+<tr class="row-odd"><td><p>−4</p></td>
+<td><p>0.063</p></td>
+<td><p>0.820</p></td>
+<td><p>0.894</p></td>
+<td><p>0.857</p></td>
+</tr>
+<tr class="row-even"><td><p>−6.9</p></td>
+<td><p>0.098</p></td>
+<td><p>0.789</p></td>
+<td><p>0.860</p></td>
+<td><p>0.823</p></td>
+</tr>
+<tr class="row-odd"><td><p>−10</p></td>
+<td><p>0.125</p></td>
+<td><p>0.765</p></td>
+<td><p>0.835</p></td>
+<td><p>0.798</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The frost point of that air is −0.4 °C. A coil at or above it collects
+nothing, and <span class="math notranslate nohighlight">\(\Delta\omega\)</span> sits on its floor: only the fixed losses
+remain (the COP multiplier 0.917), down to the frost point and through
+0 °C. EnergyPlus corrects only a coil below 0 °C; at the evaporating
+temperature of every candidate that would put a step into the search’s
+objective, so here the correction goes on, continuous in the coil
+temperature. −6.9 °C is the coil of the correlation at 2 °C.</p>
+<p id="ashp-frost-load"><strong>Part load.</strong> A unit that delivers less evaporates warmer and collects less
+frost; nothing else is added for the load (the load weighting of earlier
+releases is gone, #280). The default 4 kW unit against a 20 °C room:</p>
+<div class="table-wrapper colwidths-given docutils container" id="ashp-frost-load-cop">
+<table class="docutils align-default" id="ashp-frost-load-cop">
+<caption><span class="caption-text">System COP under frost, by load (84 % relative humidity), wet outdoor coil</span><a class="headerlink" href="#ashp-frost-load-cop" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 28.0%" />
+<col style="width: 18.0%" />
+<col style="width: 18.0%" />
+<col style="width: 18.0%" />
+<col style="width: 18.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Request</p></th>
+<th class="head"><p>2 °C</p></th>
+<th class="head"><p>0 °C</p></th>
+<th class="head"><p>−7 °C</p></th>
+<th class="head"><p>−15 °C</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>3 kW</p></td>
+<td><p>3.77</p></td>
+<td><p>3.60</p></td>
+<td><p>3.08</p></td>
+<td><p>2.58</p></td>
+</tr>
+<tr class="row-odd"><td><p>2 kW</p></td>
+<td><p>4.24</p></td>
+<td><p>4.03</p></td>
+<td><p>3.42</p></td>
+<td><p>2.84</p></td>
+</tr>
+<tr class="row-even"><td><p>2 kW, <code class="docutils literal notranslate"><span class="pre">coil_temperature=&quot;correlation&quot;</span></code></p></td>
+<td><p>3.90</p></td>
+<td><p>3.76</p></td>
+<td><p>3.30</p></td>
+<td><p>2.81</p></td>
+</tr>
+<tr class="row-odd"><td><p>1 kW</p></td>
+<td><p>4.68</p></td>
+<td><p>4.43</p></td>
+<td><p>3.70</p></td>
+<td><p>3.02</p></td>
+</tr>
+<tr class="row-even"><td><p>0.5 kW</p></td>
+<td><p>off</p></td>
+<td><p>off</p></td>
+<td><p>off</p></td>
+<td><p>off</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">T_frost_coil</span> <span class="pre">[°C]</span></code> at 3 kW</p></td>
+<td><p>−2.73</p></td>
+<td><p>−4.79</p></td>
+<td><p>−11.93</p></td>
+<td><p>−19.87</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">T_frost_coil</span> <span class="pre">[°C]</span></code> at 1 kW</p></td>
+<td><p>−1.09</p></td>
+<td><p>−2.98</p></td>
+<td><p>−9.92</p></td>
+<td><p>−17.80</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The fixed losses (12.5 % of the capacity, 4.6 % of the power) apply at every
+load; only the deposition follows the coil. 0.5 kW has no operating point at
+any of the four temperatures, and the unit is off for it (#278,
+<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>): the least the search finds the compressor to
+deliver at its speed floor, as the mean over its own frost (<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>),
+is 0.83, 0.79, 0.67 and 0.55 kW. A unit held at its capacity ceiling frosts
+at the evaporating temperature of the ceiling machine, whatever was asked. <a class="reference internal" href="../../api/models/ashp.html#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code></a>
+reports that ceiling (<code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code>, with the frost-free one as
+<code class="docutils literal notranslate"><span class="pre">Q_max_frost_free</span> <span class="pre">[W]</span></code> and its coil as <code class="docutils literal notranslate"><span class="pre">T_frost_coil</span> <span class="pre">[°C]</span></code>): at 2 °C a
+mean of 6.05 kW from a frost-free 7.55 kW, the coil at −5.53 °C. What the
+evaporating temperature assumes: the airflow over the coil is the one the
+search chooses for the frost-free cycle, and the frost layer does not change
+it.</p>
+<p>The outdoor humidity is an optional input: <code class="docutils literal notranslate"><span class="pre">analyze_steady(...,</span> <span class="pre">RH_out=0.7)</span></code>
+and <code class="docutils literal notranslate"><span class="pre">analyze_dynamic(...,</span> <span class="pre">RH_out_schedule=...)</span></code> take a relative humidity as a
+fraction. Without it the model uses 84 %, the humidity of the EN 14511 rating
+condition A2 (dry bulb 2 °C, wet bulb 1 °C). Below 0 °C it is relative to
+saturation over ice (<a class="reference internal" href="../../api/support/simulation.html#tmhp.defrost.humidity_ratio" title="tmhp.defrost.humidity_ratio"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.defrost.humidity_ratio()</span></code></a>), where a weather
+station’s relative humidity and dew point are usually over liquid water: 80 %
+over water at −20 °C is 97 % over ice (<a class="reference internal" href="#ashp-frost-band"><span class="std std-ref">what that is worth</span></a>). <code class="docutils literal notranslate"><span class="pre">defrost=None</span></code> switches the
+correction off, and a <a class="reference internal" href="../../api/support/simulation.html#tmhp.defrost.DefrostModel" title="tmhp.DefrostModel"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.DefrostModel</span></code></a> sets the outdoor limit, the
+coil temperature, the options below and the default humidity.</p>
+<p>Three more things differ from EnergyPlus besides the coil temperature, so
+that nothing has to be entered: EnergyPlus asks for a curve of defrost power,
+and here the compressor draws, while it defrosts, what it draws while it
+heats; the humidity is an input with a default rather than a weather file’s;
+and the correction goes on above 0 °C at the evaporating temperature, as
+above. The onset at 5 °C is EnergyPlus’ switch: the COP of the default unit
+steps from 3.56 to 4.56 between 5.0 and 5.5 °C at nameplate capacity. The
+5 °C limit is a setting of the defrost controller, not the temperature at
+which a coil frosts over; <code class="docutils literal notranslate"><span class="pre">DefrostModel(transition_K=3)</span></code> spreads the switch
+over 3 K below it (the default before #280), the mean of a unit that frosts
+for a share of the time rising from nothing at 5 °C to all of it at 2 °C.</p>
+<p id="ashp-frost-dry"><strong>Dry air.</strong> The frosted-coil multipliers 0.875 and 0.954 apply whenever the
+outdoor air is below the limit, whatever its humidity, as in EnergyPlus. They
+are what a coil loses, on average, to the frost it carries between two
+defrosts, and the rating conditions they describe are humid (EN 14511 puts the
+wet bulb 1 K below the dry bulb: 84 % at 2 °C, 75 % at −7 °C). At −5 °C and
+50 % relative humidity the air cannot deposit on the coil of the default unit
+delivering 2 kW — its frost point, −12.9 °C, is below the coil at −10.1 °C —
+and the correction still multiplies the COP by 0.917, with a defrost time of
+0.01 % of the runtime: 3.62 against 4.02 frost-free. A frost-point band ends
+the correction where the frost does:
+<code class="docutils literal notranslate"><span class="pre">DefrostModel(frost_point_band_K=3.0)</span></code> (the default before #280) does not
+correct air whose frost point is at or below the coil, and grows the fixed
+losses linearly to their full size as the frost point rises 3 K above it
+(<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>, <em>Options</em>). With the band that unit draws the
+frost-free figure. The band does not reach above 0 °C: a coil at or above
+0 °C is not corrected with it, which at the evaporating temperature puts a
+step into the search’s objective where the coil crosses 0 °C in air whose
+frost point is above it.</p>
+<p id="ashp-frost-band"><strong>How much the band matters.</strong> The width of the frost-point band is an input
+without a measurement behind it. The study of it
+(<code class="docutils literal notranslate"><span class="pre">validation/frost_band_sensitivity/</span></code>) evaluates the frost model alone at
+the coil of the correlation with the 3 K onset (the rated load of the
+defaults before #280). The band changes the multipliers only where the frost
+point of the air is within its width of the coil: air drier than a rating
+condition, and humid air colder than about −20 °C. In air as humid as a test
+room (85 % and more) down to −20 °C a band of 0 K and 3 K give the same
+figures and 6 K differs by at most 0.04 in the COP multiplier; on the whole
+grid, −30 to 5 °C and 30 to 100 %, the largest difference from 3 K is 0.08
+(0 K at −18 °C and 60 %), where a band of zero switches the whole fixed loss
+on at the frost point.</p>
+<div class="table-wrapper colwidths-given docutils container" id="ashp-frost-band-cop">
+<table class="docutils align-default" id="ashp-frost-band-cop">
+<caption><span class="caption-text">COP multiplier at the rated load with a frost-point band of 0 / 3 / 6 K</span><a class="headerlink" href="#ashp-frost-band-cop" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 16.0%" />
+<col style="width: 21.0%" />
+<col style="width: 21.0%" />
+<col style="width: 21.0%" />
+<col style="width: 21.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Outdoor</p></th>
+<th class="head"><p>60 %</p></th>
+<th class="head"><p>70 %</p></th>
+<th class="head"><p>85 %</p></th>
+<th class="head"><p>100 %</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>2 °C</p></td>
+<td><p>0.884 / 0.896 / 0.931</p></td>
+<td><p>0.858 / 0.858 / 0.880</p></td>
+<td><p>0.821 / 0.821 / 0.821</p></td>
+<td><p>0.787 / 0.787 / 0.787</p></td>
+</tr>
+<tr class="row-odd"><td><p>−5 °C</p></td>
+<td><p>0.902 / 0.935 / 0.960</p></td>
+<td><p>0.887 / 0.887 / 0.920</p></td>
+<td><p>0.864 / 0.864 / 0.867</p></td>
+<td><p>0.842 / 0.842 / 0.842</p></td>
+</tr>
+<tr class="row-even"><td><p>−10 °C</p></td>
+<td><p>0.911 / 0.962 / 0.978</p></td>
+<td><p>0.900 / 0.905 / 0.945</p></td>
+<td><p>0.885 / 0.885 / 0.900</p></td>
+<td><p>0.870 / 0.870 / 0.870</p></td>
+</tr>
+<tr class="row-odd"><td><p>−15 °C</p></td>
+<td><p>0.915 / 0.986 / 0.992</p></td>
+<td><p>0.909 / 0.935 / 0.963</p></td>
+<td><p>0.899 / 0.899 / 0.925</p></td>
+<td><p>0.889 / 0.889 / 0.891</p></td>
+</tr>
+<tr class="row-even"><td><p>−20 °C</p></td>
+<td><p>1.000 / 1.000 / 1.000</p></td>
+<td><p>0.914 / 0.961 / 0.979</p></td>
+<td><p>0.907 / 0.907 / 0.945</p></td>
+<td><p>0.901 / 0.901 / 0.915</p></td>
+</tr>
+<tr class="row-odd"><td><p>−25 °C</p></td>
+<td><p>1.000 / 1.000 / 1.000</p></td>
+<td><p>0.916 / 0.984 / 0.991</p></td>
+<td><p>0.912 / 0.927 / 0.962</p></td>
+<td><p>0.908 / 0.908 / 0.936</p></td>
+</tr>
+<tr class="row-even"><td><p>−30 °C</p></td>
+<td><p>1.000 / 1.000 / 1.000</p></td>
+<td><p>1.000 / 1.000 / 1.000</p></td>
+<td><p>0.915 / 0.954 / 0.976</p></td>
+<td><p>0.913 / 0.913 / 0.952</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrapper colwidths-given docutils container" id="ashp-frost-band-capacity">
+<table class="docutils align-default" id="ashp-frost-band-capacity">
+<caption><span class="caption-text">Capacity multiplier at the rated load with a frost-point band of 0 / 3 / 6 K</span><a class="headerlink" href="#ashp-frost-band-capacity" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 16.0%" />
+<col style="width: 21.0%" />
+<col style="width: 21.0%" />
+<col style="width: 21.0%" />
+<col style="width: 21.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Outdoor</p></th>
+<th class="head"><p>60 %</p></th>
+<th class="head"><p>70 %</p></th>
+<th class="head"><p>85 %</p></th>
+<th class="head"><p>100 %</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>2 °C</p></td>
+<td><p>0.845 / 0.862 / 0.914</p></td>
+<td><p>0.821 / 0.821 / 0.852</p></td>
+<td><p>0.787 / 0.787 / 0.787</p></td>
+<td><p>0.756 / 0.756 / 0.756</p></td>
+</tr>
+<tr class="row-odd"><td><p>−5 °C</p></td>
+<td><p>0.861 / 0.909 / 0.947</p></td>
+<td><p>0.847 / 0.847 / 0.896</p></td>
+<td><p>0.826 / 0.826 / 0.830</p></td>
+<td><p>0.807 / 0.807 / 0.807</p></td>
+</tr>
+<tr class="row-even"><td><p>−10 °C</p></td>
+<td><p>0.869 / 0.945 / 0.969</p></td>
+<td><p>0.860 / 0.866 / 0.924</p></td>
+<td><p>0.846 / 0.846 / 0.866</p></td>
+<td><p>0.832 / 0.832 / 0.832</p></td>
+</tr>
+<tr class="row-odd"><td><p>−15 °C</p></td>
+<td><p>0.873 / 0.979 / 0.988</p></td>
+<td><p>0.867 / 0.905 / 0.948</p></td>
+<td><p>0.858 / 0.858 / 0.896</p></td>
+<td><p>0.849 / 0.849 / 0.852</p></td>
+</tr>
+<tr class="row-even"><td><p>−20 °C</p></td>
+<td><p>1.000 / 1.000 / 1.000</p></td>
+<td><p>0.872 / 0.941 / 0.969</p></td>
+<td><p>0.866 / 0.866 / 0.922</p></td>
+<td><p>0.860 / 0.860 / 0.881</p></td>
+</tr>
+<tr class="row-odd"><td><p>−25 °C</p></td>
+<td><p>1.000 / 1.000 / 1.000</p></td>
+<td><p>0.874 / 0.975 / 0.987</p></td>
+<td><p>0.871 / 0.892 / 0.944</p></td>
+<td><p>0.867 / 0.867 / 0.906</p></td>
+</tr>
+<tr class="row-even"><td><p>−30 °C</p></td>
+<td><p>1.000 / 1.000 / 1.000</p></td>
+<td><p>1.000 / 1.000 / 1.000</p></td>
+<td><p>0.873 / 0.930 / 0.964</p></td>
+<td><p>0.871 / 0.871 / 0.929</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<figure class="align-default" id="ashp-frost-band-figure">
+<a class="reference internal image-reference" href="../../_images/frost_band_sensitivity.svg"><img alt="COP and capacity multipliers of the frost adjustment against outdoor temperature at four humidities, for a frost-point band of 0, 3 and 6 K and without one" src="../../_images/frost_band_sensitivity.svg" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">The multipliers of the tables against the outdoor dry bulb. Without a band
+the fixed losses stay in air that deposits nothing, which is EnergyPlus’
+rule (the rest is the study’s frost model: the correlation’s coil and the
+transition between 2 and 5 °C); a band of zero switches them at the frost point; 3 K
+and 6 K spread that step over the band.</span><a class="headerlink" href="#ashp-frost-band-figure" title="Link to this image">¶</a></p>
+</figcaption>
+</figure>
+<p>Over a heating season the band matters less than these tables suggest: a
+part-loaded coil, at the evaporating temperature of its operating point, is
+warmer than the correlation’s, and where the weather file’s dew point is
+taken at its word most cold hours are humid ones. The season below is the
+shipped model’s, the correction at the evaporating temperature, run with
+each band; the shipped default has none (the column <em>No band</em>), and every
+setting is compared with 3 K, the onset of the release before #280. The
+default 4 kW unit against a 20 °C room, in three cold climates of the United
+States: the load is a straight line from nothing at 16 °C outdoor to the
+nameplate capacity at the site’s 99.6 % heating design temperature, counted at
+the indoor coil; resistance heat makes up what the unit does not deliver; and
+each hour of the typical year (NREL TMY3) is taken at its own temperature and
+humidity, in bins of 1 K and 5 %. The humidity of such a file can be read in
+two ways that are far apart in cold air, and its two columns do not settle
+which is meant, so the season is computed for both: from the dew point, taken
+as one over liquid water (the meteorological convention) and converted to the
+model’s humidity over ice, and from the relative-humidity column as it is.
+Below −20 °C in Fairbanks 82 % of the hours are at 85 % or more under the
+first reading and 7 % under the second.</p>
+<div class="table-wrapper colwidths-given docutils container" id="ashp-frost-season-energy">
+<table class="docutils align-default" id="ashp-frost-season-energy">
+<caption><span class="caption-text">Electricity of a heating season against a band of 3 K (humidity read from the dew point / from the relative-humidity column)</span><a class="headerlink" href="#ashp-frost-season-energy" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 28.0%" />
+<col style="width: 14.0%" />
+<col style="width: 14.0%" />
+<col style="width: 15.0%" />
+<col style="width: 15.0%" />
+<col style="width: 14.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Site (ASHRAE 169 zone)</p></th>
+<th class="head"><p>Heating hours (below −10 °C)</p></th>
+<th class="head"><p>Seasonal COP, 3 K</p></th>
+<th class="head"><p>No band</p></th>
+<th class="head"><p>0 K</p></th>
+<th class="head"><p>6 K</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Denver, CO (5B, cool and dry)</p></td>
+<td><p>5,509 (117)</p></td>
+<td><p>4.18 / 4.22</p></td>
+<td><p>+5.5 % / +6.4 %</p></td>
+<td><p>+1.2 % / +1.5 %</p></td>
+<td><p>−1.7 % / −1.5 %</p></td>
+</tr>
+<tr class="row-odd"><td><p>Helena, MT (6B, cold and dry)</p></td>
+<td><p>6,624 (459)</p></td>
+<td><p>3.92 / 3.97</p></td>
+<td><p>+4.6 % / +5.9 %</p></td>
+<td><p>+1.5 % / +2.2 %</p></td>
+<td><p>−2.1 % / −1.7 %</p></td>
+</tr>
+<tr class="row-even"><td><p>Fairbanks, AK (8, subarctic)</p></td>
+<td><p>7,441 (2,926)</p></td>
+<td><p>2.83 / 2.95</p></td>
+<td><p>+2.7 % / +6.9 %</p></td>
+<td><p>+1.0 % / +3.9 %</p></td>
+<td><p>−3.4 % / −1.9 %</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Within a site and a reading, a band of 0 or 6 K moves a season’s electricity
+by −3.4 to +3.9 % against 3 K, and dropping the band (the fixed losses
+in any air below 5 °C, as shipped) by 2.7 to 6.9 %: the shipped default is
+the most pessimistic of the four settings at every site and reading. The
+reading of the weather file’s humidity moves it by as much: 1.0 % (Denver),
+1.4 % (Helena) and 4.2 % (Fairbanks) with 3 K.</p>
+<p>What the literature says about it. No measurement of capacity or COP against
+the excess of the frost point over a known coil temperature was found, so 3 K
+stays an assumption; what was found bears on where frosting begins. The
+frosting map of Zhu et al. (2015, <em>Applied Thermal Engineering</em> 90, 782–791)
+draws its condensing line, above which frost can form below 6 °C, at a
+relative humidity of 40 to 57.8 % (as reported by Zhang et al. 2018,
+<em>Energies</em> 11, 2642); the frost point reaches the coil of the correlation at
+48 % at 0 °C. The map grades the frosting region into mild, moderate and
+severe zones and gives no loss of capacity or COP across them. One
+variable-frequency vapour-injection unit in a severe cold region had a
+critical humidity of 80.60 % at 1 °C and 62.75 % at −26.5 °C, which its
+authors relate to the heating load (Wei et al. 2020, <em>Renewable Energy</em> 161,
+184–199; abstract only). And a ductless unit monitored in Fairbanks spent 8 to
+15 % of the heating run time defrosting in the temperature bins from −17.5 to
+−32.5 °C under its factory control, which also defrosts on a timer, while its
+authors saw it defrost before any significant frost had built up in their
+example below −20 °C (Munk et al. 2026, <em>Energies</em> 19, 733, Table 4 and
+Figure 1). The correction here is that of a demand defrost: a unit that
+defrosts on a timer loses more in dry air than this model says, with or
+without the band.</p>
+<p>What it leaves out: the room is not cooled in time during a defrost — its
+effect is in the mean.</p>
+</section>
+<section id="a-request-on-the-room-s-sensible-load">
+<span id="ashp-sensible-request"></span><h2>A request on the room’s sensible load<a class="headerlink" href="#a-request-on-the-room-s-sensible-load" title="Link to this heading">¶</a></h2>
+<p>By default, <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> is the heat of the indoor coil. A building simulation
+hands over something else: the zone’s <strong>sensible</strong> load, the heat its air
+node has to lose or gain. The two differ by the indoor fan’s heat in both
+modes and, with a wet coil, by the latent heat. Asked for 4 kW as coil heat,
+the default unit takes 3 218 W of sensible heat out of a 27 °C / 50 % room —
+782 W short of a zone that wanted 4 kW. <code class="docutils literal notranslate"><span class="pre">request_basis=&quot;sensible&quot;</span></code>
+asks for the room’s net sensible heat instead:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPump</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">ashp</span> <span class="o">=</span> <span class="n">AirSourceHeatPump</span><span class="p">()</span>
+</span><span data-line="4"><span class="n">zone</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">T0</span><span class="o">=</span><span class="mf">35.0</span><span class="p">,</span> <span class="n">T_a_room</span><span class="o">=</span><span class="mf">27.0</span><span class="p">,</span> <span class="n">RH_room</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+</span><span data-line="5">
+</span><span data-line="6"><span class="n">coil</span> <span class="o">=</span> <span class="n">ashp</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">Q_r_iu</span><span class="o">=</span><span class="mi">4000</span><span class="p">,</span> <span class="o">**</span><span class="n">zone</span><span class="p">)</span>   <span class="c1"># request_basis=&quot;total&quot;, the default</span>
+</span><span data-line="7"><span class="n">room</span> <span class="o">=</span> <span class="n">ashp</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">Q_r_iu</span><span class="o">=</span><span class="mi">4000</span><span class="p">,</span> <span class="o">**</span><span class="n">zone</span><span class="p">,</span> <span class="n">request_basis</span><span class="o">=</span><span class="s2">&quot;sensible&quot;</span><span class="p">)</span>
+</span><span data-line="8">
+</span><span data-line="9"><span class="n">coil</span><span class="p">[</span><span class="s2">&quot;Q_room_sensible [W]&quot;</span><span class="p">]</span>   <span class="c1"># 3218</span>
+</span><span data-line="10"><span class="n">room</span><span class="p">[</span><span class="s2">&quot;Q_room_sensible [W]&quot;</span><span class="p">]</span>   <span class="c1"># 4000</span>
+</span><span data-line="11"><span class="n">room</span><span class="p">[</span><span class="s2">&quot;Q_ref_iu [W]&quot;</span><span class="p">]</span>          <span class="c1"># about 5.94 kW of coil heat</span>
+</span><span data-line="12"><span class="n">room</span><span class="p">[</span><span class="s2">&quot;SHR_iu [-]&quot;</span><span class="p">]</span>            <span class="c1"># 0.68 (0.81 at a coil heat of 4000 W)</span>
+</span><span data-line="13"><span class="n">room</span><span class="p">[</span><span class="s2">&quot;Q_iu_latent [W]&quot;</span><span class="p">]</span>       <span class="c1"># 1914</span>
+</span><span data-line="14"><span class="n">room</span><span class="p">[</span><span class="s2">&quot;E_tot [W]&quot;</span><span class="p">]</span>             <span class="c1"># 1647 (909 W for a coil heat of 4000 W)</span>
+</span><span data-line="15"><span class="n">room</span><span class="p">[</span><span class="s2">&quot;Q_request [W]&quot;</span><span class="p">]</span>         <span class="c1"># 4000, on the basis the row names:</span>
+</span><span data-line="16"><span class="n">room</span><span class="p">[</span><span class="s2">&quot;request_basis&quot;</span><span class="p">]</span>         <span class="c1"># &quot;sensible&quot;</span>
+</span><span data-line="17"><span class="n">room</span><span class="p">[</span><span class="s2">&quot;Q_unmet [W]&quot;</span><span class="p">]</span>           <span class="c1"># 0.0</span>
+</span></pre></div>
+</div>
+<p>Use it wherever the load comes from a zone heat balance: with the zone’s air
+temperature as <code class="docutils literal notranslate"><span class="pre">T_a_room</span></code>, its relative humidity as <code class="docutils literal notranslate"><span class="pre">RH_room</span></code> and the
+sensible load as <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> (cooling positive, heating negative), the row
+delivers that load to the air node. <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> takes the same
+argument for a whole run. The example below uses a cooling hour and a
+heating hour. For a year of hourly loads, use the time checks in
+<a class="reference internal" href="../../tutorials/source-workflows.html#annual-electricity"><span class="std std-ref">Annual heating and cooling electricity</span></a> and pass the zone humidity and sensible load
+for each hour.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPump</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">df</span> <span class="o">=</span> <span class="n">AirSourceHeatPump</span><span class="p">()</span><span class="o">.</span><span class="n">analyze_dynamic</span><span class="p">(</span>
+</span><span data-line="4">    <span class="n">simulation_period_sec</span><span class="o">=</span><span class="mi">2</span> <span class="o">*</span> <span class="mi">3600</span><span class="p">,</span>
+</span><span data-line="5">    <span class="n">dt_s</span><span class="o">=</span><span class="mi">3600</span><span class="p">,</span>
+</span><span data-line="6">    <span class="n">Q_r_iu_schedule</span><span class="o">=</span><span class="p">[</span><span class="mi">4000</span><span class="p">,</span> <span class="o">-</span><span class="mi">3000</span><span class="p">],</span>      <span class="c1"># sensible room load [W]</span>
+</span><span data-line="7">    <span class="n">T0_schedule</span><span class="o">=</span><span class="p">[</span><span class="mf">35.0</span><span class="p">,</span> <span class="mf">7.0</span><span class="p">],</span>           <span class="c1"># outdoor air [°C]</span>
+</span><span data-line="8">    <span class="n">T_a_room_schedule</span><span class="o">=</span><span class="p">[</span><span class="mf">27.0</span><span class="p">,</span> <span class="mf">20.0</span><span class="p">],</span>    <span class="c1"># room air [°C]</span>
+</span><span data-line="9">    <span class="n">RH_out_schedule</span><span class="o">=</span><span class="p">[</span><span class="mf">0.6</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">],</span>
+</span><span data-line="10">    <span class="n">RH_room_schedule</span><span class="o">=</span><span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span>
+</span><span data-line="11">    <span class="n">request_basis</span><span class="o">=</span><span class="s2">&quot;sensible&quot;</span><span class="p">,</span>
+</span><span data-line="12"><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>Keep the default, <code class="docutils literal notranslate"><span class="pre">&quot;total&quot;</span></code>, where the number is the coil’s heat: a
+catalogue’s capacity before the fan’s heat, a rating point, a coil load an
+air-loop model has already worked out.</p>
+<p><strong>What the model does.</strong> It finds the coil duty at which the row’s
+<code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code> equals the request and returns the row of that duty —
+the row <code class="docutils literal notranslate"><span class="pre">request_basis=&quot;total&quot;</span></code> gives for it, key for key. Only
+<code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> are on the requested basis, and
+<code class="docutils literal notranslate"><span class="pre">request_basis</span></code> says which it is; <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> and
+<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> stay coil heat. One key is added after them,
+<code class="docutils literal notranslate"><span class="pre">request_solves</span> <span class="pre">[-]</span></code>: the number of total-basis solves the search took. In
+cooling the coil carries more than the request: the fan’s heat (4 023 W for
+4 kW with a dry coil at 35/27 °C) and, below the room’s dew point, the latent
+heat that comes with the sensible cooling. In heating it carries less: the
+fan’s heat is part of what the room receives (3 977 W for 4 kW at 7/20 °C).
+The latent heat is not a request: a zone’s moisture balance takes
+<code class="docutils literal notranslate"><span class="pre">m_dot_iu_condensate</span> <span class="pre">[kg/s]</span></code> (or <code class="docutils literal notranslate"><span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code>) from the row.</p>
+<p><strong>Below the range, and frost.</strong> <code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code> is read as the row
+reports it. A coil duty the speed floor delivers more than is the unit off;
+the search then tries the least floor delivery that trial’s search found
+(<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> of that trial), and where the net sensible heat there is
+already above the request, the answer is the off row, the whole request
+unmet (300 W at 30/26 °C on the default unit). A wet coil duty the fans’
+smallest airflows refuse is too small for the coil, and the search goes on
+upwards from it. The indoor fan is off
+with the compressor; a zone model with a continuously running fan has to add
+that fan’s heat to the load itself. In heating with frost the row is the
+mean over frosting and defrost, and that mean equals the request (3 kW at
+0 °C and 85 %: a coil heat of 2 982 W in the mean).</p>
+<p><strong>At the ceiling</strong> the row is the ceiling’s — the largest coil duty the unit
+delivers (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>) — and <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> is what the
+room is short of: 5.5 kW of sensible cooling in the room above returns
+4 951 W with 549 W unmet, at a coil heat of 8 035 W.
+<a class="reference internal" href="../../api/models/ashp.html#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code></a> reports the net sensible heat
+of that row next to <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code>, as <code class="docutils literal notranslate"><span class="pre">Q_room_sensible_at_Q_max</span> <span class="pre">[W]</span></code>. It is
+the net sensible heat at the largest coil duty, not a maximum searched over
+the coil duties. On the default units that is also the largest net
+sensible heat the unit has: over 444 conditions of three default units
+(2.5 to 10 kW; cooling at 20–46 °C outdoor with the room at 22–30 °C, dry
+and at 30–100 % humidity; heating at −15 to 7 °C), 39 coil duties each, no
+duty under the ceiling moved more sensible heat than the ceiling’s row.
+Under the ceiling the net sensible heat does not rise with the coil duty
+everywhere. Where condensation sets in, the next larger duty can take less
+sensible heat (2.5 kW unit, 46 °C outdoor, room 27 °C at 65 %: 1 079 W at a
+coil heat of 1 094 W, 1 059 W at 1 216 W; the one such condition of the
+444). A request in such a stretch is met at one of the duties that have it;
+where the trials all fall short the search goes on towards larger duties.
+Where such a stretch ends the net sensible heat has a kink along the coil
+duty. A search that five solves have not ended takes its steps from the
+trials on each side of the request — the line through the two nearest
+trials of a side, which lies along the stretch the request is on — and that
+closes on a duty just beyond a kink.</p>
+<p><strong>How close.</strong> <code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code> equals the request to 1e-6 of it where
+the first three solves reach that, which they do on a row whose coil is dry
+(no <code class="docutils literal notranslate"><span class="pre">RH_room</span></code>, a coil above the room’s dew point, heating) of a unit whose
+fans modulate. Otherwise the match is to 1e-4: the operating point of a wet
+coil is the optimiser’s, located to 0.001 K of approach and 0.1 W of input,
+and the sensible share of neighbouring wet duties scatters by up to that
+much; a fan held at one flow scatters a dry row by about 1e-5. A row inside
+the tolerance is met, with <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> zero. On 2 646 requests of the
+three default units (the conditions above, from 5 % to 250 % of the
+nameplate) every request under the ceiling was met: 1 093 of the 1 102
+dry-coil and heating rows to 1e-6 (the other nine to 9e-6), all 848 wet rows
+to 1e-4 (half of them to 8e-6); the other 696 are rows at the ceiling.</p>
+<p><strong>What it costs.</strong> Every trial is a total-basis solve, and the row says how
+many it took (<code class="docutils literal notranslate"><span class="pre">request_solves</span> <span class="pre">[-]</span></code>; a run on this basis has the column). A
+dry-coil or heating request takes three (the request, a first guess from it,
+one secant step), a wet one four on average, a request above the ceiling one
+or two; twelve is the most a request may take, and eight the most one of
+these requests took (ten among 528 requests around the kink above). Over the
+same 2 646 requests the run took 3.0 times the wall time of those requests on
+the total basis: 2.9 times on the dry-coil and heating rows, 5.0 times on the
+wet ones (their trials are at larger duties than the request), 1.8 times at
+the ceiling. A dynamic run
+solves each step as <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> does, in either basis, and a row does
+not depend on the steps before it.</p>
+<p><strong>What it does not do.</strong></p>
+<ul class="simple">
+<li><p><em>A request the model answers with the unit off stays off.</em> Where the coil
+duty the search tries has no operating point (<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> other than
+<code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>), the row is that off row with the whole request unmet; and a
+coil duty delivered short under the ceiling is reported as it is. A unit
+with a fan held at one flow has such duties (<em>A fan held at one flow, and
+what the searches can miss</em>, above); the search does not look around them.</p></li>
+<li><p><em>A fan held at one flow can leave a request without a duty.</em> With the
+outdoor fan held, the operating point of neighbouring coil duties can pass
+from one indoor airflow to another, and the net sensible heat with it
+(4 kW unit, 35 °C outdoor, room 35 °C at 60 %: 1 665 W at a coil heat of
+3 571 W, 2 490 W at 3 586 W). A request between the two is answered with
+the lower row and the difference as <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> (7 of 2 268 requests
+of six fan-constrained 4 kW units, six of them with the outdoor fan held).
+On such a unit the ceiling’s row need not have the largest net sensible
+heat either (outdoor fan held, 15 °C outdoor, saturated 35 °C room:
+2 705 W at the 13.7 kW ceiling, 2 773 W at 13.0 kW; one of 312
+conditions): a request above the ceiling’s is then met where the search
+finds a duty that has it, and otherwise answered with the ceiling’s row.
+<code class="docutils literal notranslate"><span class="pre">Q_room_sensible_at_Q_max</span> <span class="pre">[W]</span></code> is the ceiling row’s figure there too:
+do not size such a unit’s largest sensible load by it.</p></li>
+<li><p><em>A step of the wet operating point can leave a request without a duty.</em>
+The operating point of a wet duty is the optimiser’s, and between two
+neighbouring duties the net sensible heat can step by more than the
+tolerance (2 kW unit, 20 °C outdoor, room 32 °C at 80 %: 286.949 W at a
+coil heat of 848.7111 W, 287.056 W at 848.7114 W). A request inside the
+step is answered with the lower row and the difference — 0.05 W of 287 W
+there — as <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>, with <code class="docutils literal notranslate"><span class="pre">request_solves</span> <span class="pre">[-]</span></code> at twelve (3 of
+251 requests from 100 to 350 W at that condition; none of the 2 646
+above).</p></li>
+<li><p><em>A request below the unit’s range is not run.</em> Where even the smallest
+continuous duty gives more net sensible heat than the request, the row is
+the off row with the whole request unmet, as on the total basis.</p></li>
+</ul>
+</section>
+<section id="cop-boundary">
+<h2>COP boundary<a class="headerlink" href="#cop-boundary" title="Link to this heading">¶</a></h2>
+<p>With the default <code class="docutils literal notranslate"><span class="pre">request_basis</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> is the coil requirement before
+fan heat, not net room delivery (<a class="reference internal" href="#a-request-on-the-room-s-sensible-load">A request on the room’s sensible load</a>
+asks for the latter).
+It retains its sign convention and governs compressor speed, rated capacity,
+part-load ratio and the operating-point search. <code class="docutils literal notranslate"><span class="pre">cop_ref</span> <span class="pre">[-]</span></code> remains
+<code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span> <span class="pre">/</span> <span class="pre">E_cmp</span> <span class="pre">[W]</span></code>. <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> are on the
+same basis: refrigerant-side coil heat. What the room receives is reported
+under its own names — <code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span></code>, the coil’s sensible heat with
+the indoor fan’s heat counted (3 977 W of a 4 000 W dry-coil request at
+35/27 °C), and, with a wet coil, <code class="docutils literal notranslate"><span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code>.</p>
+<p>The space-conditioning system metric is
+<code class="docutils literal notranslate"><span class="pre">abs(Q_a_iu_out</span> <span class="pre">[W]</span> <span class="pre">-</span> <span class="pre">Q_a_iu_in</span> <span class="pre">[W])</span> <span class="pre">/</span> <span class="pre">E_tot</span> <span class="pre">[W]</span></code> — with a wet coil that
+sensible difference plus <code class="docutils literal notranslate"><span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code>, over <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code>. Both air energy
+flows use the actual indoor airflow and the same outdoor reference temperature.
+The final outlet already includes indoor fan heat: net cooling equals coil
+duty minus indoor fan power, while net heating equals coil duty plus that
+power. Do not add or subtract it a second time. The denominator includes
+compressor, indoor fan and outdoor fan electricity.</p>
+<p><code class="docutils literal notranslate"><span class="pre">indoor_heat_direction_valid</span></code> identifies delivery in the requested mode.
+Opposite-direction transfer or zero airflow during active operation gives
+NaN system COP; off operation has zero air energy flows and NaN COP.
+This reporting diagnostic does not alter the coil-load solver.</p>
+<p>Without <code class="docutils literal notranslate"><span class="pre">RH_room</span></code> the coil is dry and the model reports sensible cooling,
+not total latent-plus-sensible cooling or a certified rating. With it
+(<a class="reference internal" href="#wet-indoor-coil-cooling">Wet indoor coil (cooling)</a>) the numerator of <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> is what the
+room air gives up in total: <code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span> <span class="pre">+</span> <span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code>, that
+is, the coil’s sensible and latent heat less the indoor fan’s heat.
+Catalogue comparisons must use the catalogue’s
+own capacity and electrical-input boundary. Earlier results through commit
+<code class="docutils literal notranslate"><span class="pre">c5d673e</span></code> used <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">/</span> <span class="pre">E_tot</span></code> and must be labelled as coil-duty COP.
+For a seasonal performance factor, sum actual mode-specific air delivery
+times timestep duration and divide by summed system electricity times duration;
+an arithmetic mean of hourly COP is a different statistic.</p>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">¶</a></h2>
+<p>Braun, J. E., Klein, S. A., &amp; Mitchell, J. W. (1989). Effectiveness models
+for cooling towers and cooling coils. <em>ASHRAE Transactions</em>, 95(2), 164-174.</p>
+<p>Threlkeld, J. L. (1970). <em>Thermal Environmental Engineering</em> (2nd ed.).
+Prentice-Hall.</p>
+</section>
+</section>
+
+<div class="git-last-updated" role="contentinfo">
+  Last updated Dec 18, 2026
+</div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="wshpb.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">WSHPB theory</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="gshp.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">GSHP theory</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2025, betlab</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+  <iconify-icon icon="simple-icons:github"></iconify-icon>
+</a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../../_static/documentation_options.js?v=2caa9db7"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../../_static/togglebutton.js?v=b8b12719"></script>
+      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../../_static/shibuya.js?v=cac61aee"></script>
+      <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+      <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
+      <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
+      <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
+      <script defer="defer" src="../../_static/js/core/global.js?v=ba5b22ad"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=869007f0"></script>
+      <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
+</html>

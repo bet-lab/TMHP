@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="_static/css/custom.css?v=a4d635a4" />
+    <link rel="stylesheet" type="text/css" href="_static/css/custom.css?v=e1f52cfa" />
     <link rel="stylesheet" type="text/css" href="_static/css/integration-diagrams.css?v=8df3c1c4" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -37,7 +37,19 @@
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="getting-started/quickstart.html">Start</a></li><li class="link"><a href="concepts/index.html">Concepts</a></li><li class="link"><a href="models/index.html">Models</a></li><li class="link"><a href="tutorials/index.html">Tutorials</a></li><li class="link"><a href="integrations/index.html">Integrations</a></li><li class="link"><a href="api/index.html">API</a></li><li class="link"><a href="validation/index.html">Validation</a></li></ul></nav>
+      <nav class="sy-head-links"><ul><li class="link"><a href="getting-started/index.html">Getting started</a></li><li class="link"><a href="models/index.html">Choose a model</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
+            <span>Guides</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-3" aria-labelledby="nav-trigger-3"><li><a href="tutorials/index.html">How-to guides</a></li><li><a href="results/index.html">Results & troubleshooting</a></li><li><a href="integrations/index.html">Integrations</a></li></ul>
+      </li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-4" aria-controls="nav-children-4">
+            <span>Reference</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-4" aria-labelledby="nav-trigger-4"><li><a href="concepts/index.html">Model theory</a></li><li><a href="api/index.html">API reference</a></li><li><a href="validation/index.html">Validation</a></li></ul>
+      </li></ul></nav>
       <div class="sy-head-extra flex items-center print:hidden"><div class="sy-head-socials">
   <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
     <iconify-icon icon="simple-icons:github"></iconify-icon>
@@ -562,11 +574,11 @@ mermaid.initialize(
 window.addEventListener("load", load);
 window.runMermaid = runMermaid;</script>
       <script defer="defer" src="_static/js/core/glossary.js?v=bee67767"></script>
-      <script defer="defer" src="_static/js/core/cmdk.js?v=74c134ee"></script>
+      <script defer="defer" src="_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="_static/js/core/reference.js?v=d89c266b"></script>
+      <script defer="defer" src="_static/js/core/reference.js?v=869007f0"></script>
       <script defer="defer" src="_static/js/widgets/integration-diagrams.js?v=632270dd"></script>
     <script src="_static/searchtools.js"></script>
     <script src="_static/language_data.js"></script></body>

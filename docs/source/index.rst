@@ -58,7 +58,8 @@ Explore the library
    :doc:`Check the validation results <validation/index>` against manufacturer
    catalogues for air-to-water and air-to-air units.
 
-   Look up :doc:`result keys <concepts/result-keys>` or browse the :doc:`Python API <api/index>`.
+   Look up :doc:`result keys <concepts/result-keys>`, :doc:`diagnose an unexpected result <results/index>`
+   or browse the :doc:`Python API <api/index>`.
 
 .. rst-class:: point-note
 
@@ -71,14 +72,14 @@ Explore the library
    :caption: Documentation
    :hidden:
 
-   getting-started/index
-   concepts/index
+   Getting started <getting-started/index>
    models/index
-   tutorials/index
+   How-to guides <tutorials/index>
+   results/index
    integrations/index
+   concepts/index
    api/index
    validation/index
-   developer/reference-operating-limits
 
 .. toctree::
    :maxdepth: 1

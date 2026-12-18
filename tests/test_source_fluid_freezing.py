@@ -186,10 +186,10 @@ def test_documented_table_lists_every_preset():
 
 
 def test_model_page_table_states_the_values_of_the_code():
-    """docs/source/models/gshpb.rst lists freezing point and limit to 0.1 K."""
+    """docs/source/concepts/models/gshpb.rst lists freezing point and limit to 0.1 K."""
     from pathlib import Path
 
-    page = (Path(__file__).resolve().parents[1] / "docs/source/models/gshpb.rst").read_text(encoding="utf-8")
+    page = (Path(__file__).resolve().parents[1] / "docs/source/concepts/models/gshpb.rst").read_text(encoding="utf-8")
     assert '    * - ``"MEG-25%"`` (default of GSHP and GSHPB)\n      - -11.0 °C\n      - -8.0 °C\n' in page
     for row in source_fluid_table(("MPG-20%", "MPG-25%", "MPG-30%", "MEG-30%", "ethanol-20%")):
         listed = (

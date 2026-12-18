@@ -1,9 +1,12 @@
-======
-Models
-======
+.. _models:
+
+==============
+Choose a model
+==============
 
 Choose the source and the demand to find a Python class and a steady-state
-example. All temperatures are in °C and all loads are in watts.
+example. Temperatures in these examples are in °C and loads are in watts.
+For constructor options and method signatures, see the :doc:`/api/index`.
 
 .. raw:: html
 
@@ -208,6 +211,3 @@ not one of the refrigerant-cycle-core families in the matrix above.
     wshpb
     ashp
     gshp
-    ground-response
-    ground-flow
-    reference-state

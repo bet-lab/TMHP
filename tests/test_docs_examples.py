@@ -2,12 +2,13 @@
 
 import math
 import re
+import textwrap
 import warnings
 from pathlib import Path
 
 import pytest
 
-from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+from ._expected_warnings import DYNAMIC_BELOW_DUTY, ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
 
 pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
 
@@ -25,19 +26,20 @@ def _rst_python_blocks(path: Path) -> list[str]:
             index += 1
             continue
 
+        indent = len(lines[index]) - len(lines[index].lstrip())
         index += 1
-        while index < len(lines) and not lines[index].strip():
+        while index < len(lines) and lines[index].strip().startswith(":"):
             index += 1
 
         block_lines: list[str] = []
         while index < len(lines):
             line = lines[index]
-            if not line.startswith("   ") and line.strip():
+            if line.strip() and len(line) - len(line.lstrip()) <= indent:
                 break
-            block_lines.append(line[3:] if line.startswith("   ") else "")
+            block_lines.append(line)
             index += 1
 
-        blocks.append("\n".join(block_lines).strip())
+        blocks.append(textwrap.dedent("\n".join(block_lines)).strip())
 
     return blocks
 
@@ -186,3 +188,138 @@ def test_result_keys_example_is_copy_runnable() -> None:
         assert quoted, words
         assert quoted.group(1) == f"{row[key] / 1000.0:.1f}", (key, quoted.group(1), row[key])
     assert math.isclose(row["Q_ref_iu [W]"] + row["Q_unmet [W]"], 9000.0, rel_tol=1e-9)
+
+
+def test_indoor_fan_example_uses_declared_power_and_airflow() -> None:
+    """The complete fan example must construct the unit with both catalogue inputs."""
+    code = _find_block(_rst_python_blocks(REPO_ROOT / "docs/source/concepts/models/ashp.rst"), "E_iu_fan_rated=400.0")
+    scope = {}
+    exec(code, scope)
+    assert scope["unit"].dV_iu_fan_a_rated == pytest.approx(0.833)
+    assert scope["unit"].E_iu_fan_rated == pytest.approx(400.0)
+
+
+def test_solar_preheat_saves_compressor_energy_for_the_same_daytime_draw() -> None:
+    """A dry collector cannot preheat make-up water, even on a clear day."""
+    blocks = _rst_python_blocks(REPO_ROOT / "docs/source/concepts/models/ashpb.rst")
+    scope = {}
+    for marker in ('start_time="2026-03-20"', "site.get_clearsky", "saving = daily_kwh"):
+        exec(_find_block(blocks, marker), scope)
+    solar, base, dt = scope["df"], scope["base"], scope["dt_s"]
+    for run in (solar, base):
+        assert len(run) * dt == 86400
+        assert run["dV_mix_w_out [m3/s]"].sum() * dt == pytest.approx(0.12)
+        assert run["Q_dhw_unmet [W]"].sum() == pytest.approx(0, abs=1e-6)
+    assert solar["stc_active [-]"].any()
+    assert solar["Q_stc_w_out [W]"].sum() > solar["Q_stc_w_in [W]"].sum()
+    assert solar["T_tank_w [°C]"].iloc[-1] == pytest.approx(base["T_tank_w [°C]"].iloc[-1], abs=0.05)
+    expected = (base["E_cmp [W]"].sum() - solar["E_cmp [W]"].sum()) * dt / 3.6e6
+    assert expected > 0
+    assert scope["saving"] == pytest.approx(expected)
+
+
+@pytest.mark.filterwarnings(DYNAMIC_BELOW_DUTY)
+def test_first_dynamic_walkthrough_computes_service_limits_and_cop():
+    """The example should work on an always-full tank, with no variable-level columns."""
+    scope = {}
+    for code in _rst_python_blocks(REPO_ROOT / "docs/source/getting-started/first-dynamic-simulation.rst"):
+        exec(code, scope)
+    df = scope["df"]
+    assert len(df) == 1440
+    assert scope["service"]["Q_dhw_request [kWh]"] == 0
+    assert scope["limits"]["off_steps [-]"] == 0
+    assert scope["cop_day"] > 0
+    assert "tank_level [-]" not in df
+
+
+def test_space_and_hot_water_examples_deliver_the_scheduled_loads():
+    """Exercise the daily ASHP/GSHP comparison and the two liquid-source boiler runs."""
+    air, _, ground, water = _rst_python_blocks(REPO_ROOT / "docs/source/tutorials/source-workflows.rst")
+    scope = {}
+    exec(air, scope)
+    exec(ground, scope)
+    for key in ("air", "ground"):
+        df = scope[key]
+        assert len(df) == 24
+        assert (df["mode"] == "heating").sum() == 6
+        assert (df["mode"] == "cooling").sum() == 5
+        assert df["Q_unmet [W]"].sum() == pytest.approx(0)
+        assert df["E_tot [W]"].sum() > df["E_cmp [W]"].sum() > 0
+    scope = {}
+    exec(water, scope)
+    for key in ("borehole", "water"):
+        df = scope[key]
+        assert df["dV_mix_w_out [m3/s]"].sum() * scope["dt_s"] == pytest.approx(0.03)
+        assert df["Q_dhw_unmet [W]"].sum() == pytest.approx(0)
+        assert df["E_tot [W]"].sum() > 0
+
+
+@pytest.mark.parametrize(("year", "count"), [(2026, 8760), (2028, 8784)])
+def test_annual_example_counts_each_hour_and_rejects_duplicate_times(year, count, tmp_path, monkeypatch, capsys):
+    """Two active hours at opposite ends of a real calendar keep both the integration and sign checks cheap."""
+    import pandas as pd
+
+    monkeypatch.chdir(tmp_path)
+    day, annual, *_ = _rst_python_blocks(REPO_ROOT / "docs/source/tutorials/source-workflows.rst")
+    scope = {}
+    exec(day, scope)
+    capsys.readouterr()
+    times = pd.date_range(f"{year}-01-01", periods=count, freq="h", name="time")
+    hours = pd.DataFrame({"load_W": 0, "outdoor_C": 7.0, "room_C": 20.0}, index=times)
+    hours.iloc[0] = [-2000, 7, 20]
+    hours.iloc[-1] = [2000, 32, 26]
+    hours.to_csv("hourly.csv")
+    exec(annual, scope)
+    rows = scope["annual"]
+    assert len(rows) == count
+    assert rows["time [h]"].iloc[-1] == count - 1
+    assert rows["mode"].iloc[[0, -1]].tolist() == ["heating", "cooling"]
+    printed = capsys.readouterr().out.splitlines()
+    for line, step in zip(printed[:2], (0, -1), strict=True):
+        assert float(line.split()[-1]) == pytest.approx(rows["E_tot [W]"].iloc[step] / 1000)
+    hours.index = times.where(times != times[1], times[0])
+    hours.to_csv("hourly.csv")
+    with pytest.raises(ValueError, match="consecutive"):
+        exec(annual, scope)
+
+
+@pytest.mark.parametrize("family", ["ashp", "gshp", "ashpb", "gshpb", "wshpb"])
+def test_model_guide_delivers_the_quoted_duty_and_system_cop(family):
+    """Each guide's first example should deliver its stated heat and COP without clipping."""
+    path = REPO_ROOT / f"docs/source/models/{family}.rst"
+    scope = {}
+    exec(_rst_python_blocks(path)[0], scope)
+    result = scope["result"]
+    assert result["hp_is_on"] and result["failure_reason"] == "none"
+    assert result["capacity_clamped"] is None
+    key = "Q_ref_tank [W]" if family.endswith("b") else "Q_ref_iu [W]"
+    page = " ".join(path.read_text(encoding="utf-8").split())
+    assert f"{result[key]:,.0f} W" in page
+    assert f"COP of {result['cop_sys [-]']:.2f}" in page
+
+
+@pytest.mark.filterwarnings(STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED)
+@pytest.mark.parametrize("family", ["ashp", "gshp", "ashpb", "gshpb", "wshpb"])
+def test_theory_examples_work_without_imports_from_the_model_guide(family):
+    """Individually copied examples should work, including those nested in tabs."""
+    blocks = _rst_python_blocks(REPO_ROOT / f"docs/source/concepts/models/{family}.rst")
+    assert blocks
+    for block in blocks:
+        # The solar comparison above exercises these three consecutive blocks in one namespace.
+        if any(marker in block for marker in ('start_time="2026-03-20"', "site.get_clearsky", "saving = daily_kwh")):
+            continue
+        exec(block, {})
+
+
+@pytest.mark.filterwarnings(DYNAMIC_BELOW_DUTY)
+def test_readme_steady_and_dynamic_examples_use_available_outputs():
+    """The two README examples run independently and read fields available in each mode."""
+    blocks = _markdown_python_blocks(REPO_ROOT / "README.md")
+    steady, dynamic = {}, {}
+    exec(_find_block(blocks, "result = ashpb.analyze_steady"), steady)
+    exec(_find_block(blocks, "df = ashpb.analyze_dynamic"), dynamic)
+    assert steady["result"]["Q_ref_tank [W]"] == pytest.approx(8000)
+    df = dynamic["df"]
+    assert len(df) == 1440
+    assert df["runtime_fraction [-]"].between(0, 1).all()
+    assert df["E_tot [W]"].sum() > 0

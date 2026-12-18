@@ -66,9 +66,10 @@ How to read a result
   kept the compressor on. Rates are step averages. Temperatures, pressures
   and speed describe the running machine.
 
-In the *Where* column a family name alone means the key is in both
-``analyze_steady`` and ``analyze_dynamic``; ``(s)`` marks steady only, ``(d)``
-dynamic only; ``all`` is all five families in both. The families are ASHP
+In the *Where* column a family name alone covers both methods.
+``(s)`` means steady only, ``(d)`` means dynamic only and ``all`` covers
+all five families. A qualifier names the option required for that key.
+The families are ASHP
 (:class:`~tmhp.AirSourceHeatPump`), GSHP
 (:class:`~tmhp.GroundSourceHeatPump`), ASHPB
 (:class:`~tmhp.AirSourceHeatPumpBoiler`), GSHPB
@@ -171,8 +172,8 @@ What was asked for, what was delivered, and how a request outside the modulation
       - ASHP
       - What ``Q_request [W]`` and ``Q_unmet [W]`` are: ``"total"`` (default), refrigerant-side heat of the indoor coil, or ``"sensible"``, the net sensible heat of the room air, as the ``request_basis`` argument of ``analyze_steady`` / ``analyze_dynamic`` asked. Every other key means the same on either basis: ``Q_ref_iu [W]``, ``Q_max [W]`` and ``Q_min [W]`` are coil heat. On every row, off ones included.
     * - ``request_solves [-]``
-      - ASHP
-      - Only on a row asked with ``request_basis="sensible"`` (a run on that basis has the column, a total-basis row or run does not): the number of total-basis solves the search of the request took, an integer -- what the row cost, in solves of the default basis. 0 for a zero request, which is not searched; otherwise 1 to 12, the search's budget. A row short of its request away from the ceiling (``Q_unmet [W]`` above zero, ``capacity_clamped`` not ``"max"``) that took all twelve is one no duty tried had the request for (:doc:`/models/ashp`, *A request on the room's sensible load*).
+      - ASHP with ``request_basis="sensible"``
+      - Only on a row asked with ``request_basis="sensible"`` (a run on that basis has the column, a total-basis row or run does not): the number of total-basis solves the search of the request took, an integer -- what the row cost, in solves of the default basis. 0 for a zero request, which is not searched; otherwise 1 to 12, the search's budget. A row short of its request away from the ceiling (``Q_unmet [W]`` above zero, ``capacity_clamped`` not ``"max"``) that took all twelve is one no duty tried had the request for (:doc:`/concepts/models/ashp`, *A request on the room's sensible load*).
     * - ``Q_max [W]``
       - all
       - On a ``"max"`` row, the duty delivered (the ceiling); in a boiler's dynamic step the running machine's, not the step average (``Q_ref_tank [W]`` is ``Q_max [W]`` times ``runtime_fraction [-]``). NaN on every other row.
@@ -195,10 +196,10 @@ What was asked for, what was delivered, and how a request outside the modulation
       - ASHPB (d), GSHPB (d), WSHPB (d)
       - ``"condensing_limit"`` on a step in which the compressor envelope stopped the run, or kept it at the duty that holds the water around the coil at the envelope stop, while the thermostat called (or a minimum run time held it): the tank temperature at which the nameplate duty would condense above ``T_cond_max``. It is a normal end of the run, not a failure (``failure_reason`` stays ``"none"``); the row's heat and power are the step means. ``"boiling_limit"`` when the 100 °C cut-out did so. ``None`` on every other step.
     * - ``reduced_duty_fraction [-]``
-      - ASHPB (d), GSHPB (d), WSHPB (d)
+      - ASHPB (d), GSHPB (d), WSHPB (d) with ``condensing_limit_control="reduce_duty"``
       - Only on the rows of a boiler built with ``condensing_limit_control="reduce_duty"``: the part of the step the compressor ran at reduced duty on the condensing limit, past the tank temperature at which the nameplate duty condenses on ``T_cond_max`` (part of ``runtime_fraction [-]``; 0 on a step that did not). Such a step has ``capacity_clamped == "max"`` and ``capacity_binding == "condensing_temperature"``; its rates are the means of the full-duty and the reduced stretch, its temperatures, pressures and speed those of the stretch that ran longer.
     * - ``reduced_duty_withheld``
-      - ASHPB (d), GSHPB (d), WSHPB (d)
+      - ASHPB (d), GSHPB (d), WSHPB (d) with ``condensing_limit_control="reduce_duty"``
       - Only on the rows of a boiler built with ``condensing_limit_control="reduce_duty"``. Reduced-duty charging applies where the condensing limit governs the whole stretch from the nameplate cut-out to the charging limit, which is checked once per source state with three cycles (:ref:`operating-limits reference <reduced-duty-charging>`). Where it does not, the step is solved exactly as ``"stop"`` solves it, and on the rows in which the nameplate cut-out then acted (``hp_stop_reason == "condensing_limit"``) this key names what withheld the charging: the ``capacity_binding`` of the cycle that was held below the limit's duty (``"source_fluid_freezing"``, ``"pressure_ratio"``, ``"outdoor_coil"``, ``"discharge_temperature"``, ``"compressor"`` for the speed ceiling), the ``failure_reason`` of the cycle that did not run (``"source_fluid_freezing"``, ``"discharge_temp_above_max"``), ``"no_smaller_duty"`` where no continuous duty below the nameplate runs, or ``"cycle"`` where there is no name to give: the stretch had qualified but a cycle of the step itself had no operating point, missed the duty its stretch was integrated with by more than 0.1 % (less or more), or named another limit as holding it; or a cycle of the check did not run without a ``failure_reason``, or has ``"cycle"`` as its ``capacity_binding``. The value does not say which of these it was, nor which limit. Where it comes from the step's own cycle, which steps carry it depends on where their cycles land, so the charge can then depend on the step size. ``None`` on every other row, a stop at the boiling point (``hp_stop_reason == "boiling_limit"``) included.
 
 Heat rates
@@ -258,7 +259,7 @@ temperature of the row and can be negative; only their differences are heat rate
       - Latent heat the indoor coil takes from the room air in cooling: ``m_dot_iu_condensate [kg/s]`` times the latent heat of water at the evaporating temperature. 0 unless ``RH_room`` is given and the coil is below the room air's dew point. ``Q_iu_sensible + Q_iu_latent`` equals ``Q_ref_iu [W]`` within the coil solver's tolerance (1e-5 of the duty).
     * - ``Q_room_sensible [W]``
       - ASHP
-      - Net sensible heat the room air gives up in cooling (``Q_iu_sensible − E_iu_fan``) or receives in heating (``Q_iu_sensible + E_iu_fan``): the coil's sensible heat with the indoor fan's heat counted, the magnitude of ``Q_a_iu_out − Q_a_iu_in``. Negative in cooling where the fan heat exceeds the coil's sensible cooling. This, not ``Q_ref_iu [W]``, is the sensible load a zone model takes off its air node; the moisture it loses is ``m_dot_iu_condensate [kg/s]``. With ``request_basis="sensible"`` it is what the request is matched with (:doc:`/models/ashp`, *A request on the room's sensible load*).
+      - Net sensible heat the room air gives up in cooling (``Q_iu_sensible − E_iu_fan``) or receives in heating (``Q_iu_sensible + E_iu_fan``): the coil's sensible heat with the indoor fan's heat counted, the magnitude of ``Q_a_iu_out − Q_a_iu_in``. Negative in cooling where the fan heat exceeds the coil's sensible cooling. This, not ``Q_ref_iu [W]``, is the sensible load a zone model takes off its air node; the moisture it loses is ``m_dot_iu_condensate [kg/s]``. With ``request_basis="sensible"`` it is what the request is matched with (:doc:`/concepts/models/ashp`, *A request on the room's sensible load*).
     * - ``Q_tank_loss [W]``
       - ASHPB, GSHPB, WSHPB
       - Heat lost through the tank wall to its surroundings (``T_sur``); 0 in ``analyze_steady``.
@@ -331,7 +332,7 @@ All ``E_*`` are electrical input, ≥ 0, and 0 on an off row. COPs are NaN on an
 Frost and defrost (ASHP, ASHPB)
 ===============================
 
-Present on every ASHP and ASHPB row; neutral (0 or 1) in cooling, above the frosting limit and with ``defrost=False``. In an ASHPB dynamic frame ``E_defrost``, ``Q_defrost`` and the two frost-free rates are step averages like the other rates. See :doc:`/models/ashp` and :doc:`/models/ashpb`.
+Present on every ASHP and ASHPB row; neutral (0 or 1) in cooling, above the frosting limit and with ``defrost=False``. In an ASHPB dynamic frame ``E_defrost``, ``Q_defrost`` and the two frost-free rates are step averages like the other rates. See :doc:`/concepts/models/ashp` and :doc:`/concepts/models/ashpb`.
 
 .. list-table::
     :class: key-index
@@ -692,8 +693,10 @@ as the temperature.)
       - ASHPB, GSHPB, WSHPB
       - Make-up water entering the tank.
     * - ``tank_level [-]``
-      - ASHPB (s), GSHPB, WSHPB
-      - Tank fill level, 1 = full.
+      - ASHPB (s), GSHPB, WSHPB. ASHPB (d) only with a variable level.
+      - Tank fill fraction, 1 = full. In ASHPB dynamic runs, enable
+        ``tank_always_full=False`` or ``prevent_simultaneous_flow=True`` to
+        include this column.
     * - ``dT_ref_tank [K]``
       - ASHPB (s), GSHPB, WSHPB
       - Condensing approach the cycle ran at: condensing temperature minus tank temperature.
@@ -1054,19 +1057,16 @@ Keys that appear only in some results
 =====================================
 
 These are not in every default result. Composed variants (solar thermal, PV
-and storage, UV lamp) add their own columns, described on :doc:`/models/ashpb`
-and :doc:`/models/gshpb`.
+and storage, UV lamp) add their own columns, described on :doc:`/concepts/models/ashpb`
+and :doc:`/concepts/models/gshpb`.
 
-A result has the same keys on every row and in every run of the same machine,
-in every family: what does not apply to a row is ``None`` or NaN
-(``capacity_binding`` when no limit applies, ``Q_max [W]`` away from a ceiling, the compressor
-efficiencies of an off row, GSHP's approach keys of a point that was not
-solved). In a dynamic frame a name that does not apply reads as missing
-(``isna()``). Two things still depend on how the result was asked for, not on
-what the point did: the exergy columns (``X_*``) of ASHP and GSHP are written
-by every dynamic run and by ASHP's ``analyze_steady(postprocess=True)``, and
-the diagnostics of GSHP's coupled ground-flow solver are on that solver's rows
-only (below).
+Check ``row.keys()`` or ``df.columns`` for the model, method and options
+you chose. Within a frame an unavailable value can be ``None`` or NaN,
+for example an off step's COP. Use ``isna()`` to find missing values.
+An option can add an entire column. For example, ASHP's sensible-load
+mode adds ``request_solves [-]`` and variable-level ASHPB runs add
+``tank_level [-]``. The exergy columns of ASHP and GSHP appear in
+dynamic runs and in ASHP's ``analyze_steady(postprocess=True)``.
 
 .. list-table::
     :class: key-index
@@ -1077,22 +1077,23 @@ only (below).
       - Appears when
       - Meaning
     * - ``failure_detail``
-      - ASHPB (s), GSHPB (s), WSHPB (s) and GSHP. A boiler returns ``None`` unless it fails with
+      - ASHPB (s), GSHPB (s), WSHPB (s) and GSHP
+      - Which check rejected the point. See :doc:`failure-reason-semantics`.
+        A boiler returns ``None`` unless it fails with
         ``cycle_invalid``, ASHPB with ``hx_not_converged``, or GSHPB and WSHPB
         with ``source_fluid_freezing``. GSHP returns ``None`` unless it fails with
         ``source_fluid_freezing``.
-      - Which check rejected the point; see :doc:`failure-reason-semantics`.
     * - ``dV_mix_w_out_unmet [m3/s]``
-      - ASHPB, GSHPB, WSHPB when the tank level varies
-        (``tank_always_full=False`` or ``prevent_simultaneous_flow=True``), dynamic
+      - ASHPB (d), GSHPB (d), WSHPB (d) when the tank level varies
+        (``tank_always_full=False`` or ``prevent_simultaneous_flow=True``)
       - Scheduled hot-water flow the tank could not supply at its lowest
         level.
     * - ``T_tank_w_top [°C]``, ``T_tank_w_bottom [°C]``, ``T_tank_w_out [°C]``
-      - GSHPB with ``tank_model="stratified"`` or ``"hybrid"``, dynamic
+      - GSHPB (d) with ``tank_model="stratified"`` or ``"hybrid"``
       - Top-node, bottom-node and draw-off temperatures of the multi-node
         tank.
     * - ``T_ref_cond_sat_l_peak [°C]``
-      - GSHPB with ``tank_model="stratified"`` or ``"hybrid"``, dynamic
+      - GSHPB (d) with ``tank_model="stratified"`` or ``"hybrid"``
       - Highest condensing temperature (bubble point) of the step's run:
         the level the run ends on when it warms the water around the coil,
         the condensing limit on a step held at the envelope stop. No heated

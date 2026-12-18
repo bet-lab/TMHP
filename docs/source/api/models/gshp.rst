@@ -1,0 +1,29 @@
+===========================================
+Ground-source space conditioning API (GSHP)
+===========================================
+
+For a worked example, see the :doc:`GSHP guide </models/gshp>`.
+The empirical model uses :meth:`~tmhp.GroundSourceHeatPumpEmpirical.system_update`
+in place of the cycle model’s simulation methods.
+
+.. container:: reference-links
+
+   :meth:`~tmhp.GroundSourceHeatPump.analyze_steady`
+   :meth:`~tmhp.GroundSourceHeatPump.analyze_dynamic`
+   :doc:`Result keys </concepts/result-keys>`
+
+GroundSourceHeatPump
+====================
+
+.. automodule:: tmhp.ground_source_heat_pump
+    :members:
+    :undoc-members:
+    :show-inheritance:
+
+GroundSourceHeatPumpEmpirical
+=============================
+
+.. automodule:: tmhp.gshp_empirical
+    :members:
+    :undoc-members:
+    :show-inheritance:

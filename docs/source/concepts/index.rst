@@ -1,11 +1,11 @@
-========
-Concepts
-========
+.. _concepts:
 
-Background reading for TMHP. These pages cover *why* the library
-is built the way it is — what physics-based cycle solving buys you,
-how the model pieces fit together across system families, and how to
-interpret the diagnostic fields each call returns.
+============
+Model theory
+============
+
+Follow heat from the source through the refrigerant cycle to the tank or
+room. For help interpreting a simulation, see :doc:`/results/index`.
 
 .. grid:: 2
     :gutter: 3
@@ -25,26 +25,12 @@ interpret the diagnostic fields each call returns.
         and how the same core cycle is reused across released
         cycle-resolved families.
 
-    .. grid-item-card:: ``failure_reason`` semantics
-        :link: failure-reason-semantics
-        :link-type: doc
-
-        The four diagnostic values returned by ``analyze_steady``
-        and how to branch on them.
-
     .. grid-item-card:: Refrigerants and CoolProp
         :link: refrigerant-and-coolprop
         :link-type: doc
 
         Subcritical vs supercritical operation, why CoolProp is the
         backing dependency, and how to swap refrigerants safely.
-
-    .. grid-item-card:: Result keys
-        :link: result-keys
-        :link-type: doc
-
-        Every key a result carries: meaning, unit, sign, and which
-        family returns it.
 
     .. grid-item-card:: Scope and limits
         :link: scope-and-limits
@@ -53,13 +39,30 @@ interpret the diagnostic fields each call returns.
         What the models refuse, what they simplify, and how each
         limit shows in a result.
 
+Theory by model
+===============
+
+.. container:: next-steps
+
+   **Hot water** · :doc:`Air (ASHPB) <models/ashpb>` · :doc:`Ground (GSHPB) <models/gshpb>` · :doc:`Water (WSHPB) <models/wshpb>`
+
+   **Space conditioning** · :doc:`Air (ASHP) <models/ashp>` · :doc:`Ground (GSHP) <models/gshp>`
+
+   **Shared calculations** · :doc:`Compressor reference state </models/reference-state>` · :doc:`Ground response </models/ground-response>` · :doc:`Ground-loop flow </models/ground-flow>`
+
 .. toctree::
     :maxdepth: 1
     :hidden:
 
     why-physics-based
     cycle-architecture
-    failure-reason-semantics
     refrigerant-and-coolprop
-    result-keys
     scope-and-limits
+    models/ashpb
+    models/gshpb
+    models/wshpb
+    models/ashp
+    models/gshp
+    /models/reference-state
+    /models/ground-response
+    /models/ground-flow

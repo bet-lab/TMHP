@@ -1,40 +1,46 @@
-=========
-Tutorials
-=========
+.. _tutorials:
 
-Focused, end-to-end walkthroughs that pick up where Getting Started
-leaves off. Each tutorial is self-contained — copy the snippet,
-change one or two values, and you have a working starting point for
-your own analysis.
+=============
+How-to guides
+=============
 
-.. grid:: 2
-    :gutter: 3
+After the :doc:`quick start </getting-started/quickstart>`, choose the
+calculation you want to run. Each guide includes Python you can adapt to
+your equipment and load.
 
-    .. grid-item-card:: Swap refrigerants
-        :link: swap-refrigerant
-        :link-type: doc
+.. container:: next-steps
 
-        Sweep R32, R290, R410A, R134a at one operating point and
-        compare COP — no recalibration required.
+   :doc:`Set up a model and read its results <configuration-results>`.
+   Group inputs by component and inspect a steady point or a time series.
 
-    .. grid-item-card:: Realistic dynamic simulation
-        :link: realistic-dynamic-simulation
-        :link-type: doc
+   :doc:`Run space conditioning and water heating examples <source-workflows>`.
+   Compare the source conditions and load signs for each application.
 
-        Extend the 24-hour Getting Started example with a real DHW
-        draw profile, a sinusoidal outdoor schedule, and CSV output.
+   :doc:`Simulate a day of hot water use <realistic-dynamic-simulation>`.
+   Supply draws and outdoor temperatures, follow the thermostat and save
+   the results as CSV.
 
-    .. grid-item-card:: Visualize the thermodynamic cycle
-        :link: visualize-the-cycle
-        :link-type: doc
+   :ref:`Calculate annual electricity use <annual-electricity>`.
+   Convert step-average power to energy over the full schedule.
 
-        Plot a solved refrigerant cycle on a pressure–enthalpy
-        chart using only CoolProp and Matplotlib.
+   :ref:`Preheat mains water with a solar collector <solar-preheat-example>`.
+   Compare compressor energy with and without preheating.
+
+   :doc:`Swap refrigerants <swap-refrigerant>`. Compare pressures, power
+   and COP for four refrigerants at a common operating point.
+
+   :doc:`Plot the refrigerant cycle <visualize-the-cycle>`. Locate all
+   seven states on a pressure–enthalpy diagram.
+
+For the next step, :doc:`diagnose unexpected results </results/index>`
+or :doc:`connect to EnergyPlus or an FMI master </integrations/index>`.
 
 .. toctree::
     :maxdepth: 1
     :hidden:
 
-    swap-refrigerant
+    configuration-results
+    source-workflows
     realistic-dynamic-simulation
+    swap-refrigerant
     visualize-the-cycle

@@ -1,6 +1,6 @@
 """The frost sections of the model pages quote the default machines: these tests keep the figures the model's (#208).
 
-``docs/source/models/ashp.rst`` and ``ashpb.rst`` ("Frost and defrost") carry
+``docs/source/concepts/models/ashp.rst`` and ``ashpb.rst`` ("Frost and defrost") carry
 tables and sentences with numbers computed from a bare ``AirSourceHeatPump()``
 and ``AirSourceHeatPumpBoiler()``. The default machine has changed several
 times (catalogue inputs, R290 for the boiler, the compressor map) and the
@@ -54,12 +54,12 @@ def _build(cls, **kwargs):
 
 @pytest.fixture(scope="module")
 def ashp_page() -> str:
-    return (DOCS / "models" / "ashp.rst").read_text()
+    return (DOCS / "concepts" / "models" / "ashp.rst").read_text()
 
 
 @pytest.fixture(scope="module")
 def ashpb_page() -> str:
-    return (DOCS / "models" / "ashpb.rst").read_text()
+    return (DOCS / "concepts" / "models" / "ashpb.rst").read_text()
 
 
 def _cop_multiplier(frost) -> float:

@@ -2091,12 +2091,13 @@ def solved_unless_both(scope: str, n: float) -> None:
         assert build(scope, **{k: v for k, v in given.items() if k != name}).reference_state is not None, name
 
 
-def ground_ua_calls(scope: str, model: Any) -> dict[str, list[tuple[Any, ...]]]:
+def ground_ua_calls(scope: str, model: Any) -> tuple[dict[str, list[tuple[Any, ...]]], dict[str, dict[str, Any]]]:
     """The arguments a cooling (GSHP only) and a heating run pass to the ground exchanger's conductance, and its
-    value, by mode."""
+    value, by mode; and the results of the runs."""
     module = model_module(scope)
     original = module.ground_hx_UA
     calls: dict[str, list[tuple[Any, ...]]] = {}
+    results: dict[str, dict[str, Any]] = {}
     mode = [""]
 
     def spy(*args: Any) -> float:
@@ -2113,16 +2114,16 @@ def ground_ua_calls(scope: str, model: Any) -> dict[str, list[tuple[Any, ...]]]:
         patch.setattr(module, "ground_hx_UA", spy)
         for mode[0], call in modes:
             with quiet():
-                result = model.analyze_steady(**call)
-            assert running(result) and result["mode"] == mode[0], result
-    return calls
+                results[mode[0]] = model.analyze_steady(**call)
+            assert running(results[mode[0]]) and results[mode[0]]["mode"] == mode[0], results[mode[0]]
+    return calls, results
 
 
 def ground_ua_roles(scope: str, n: float) -> None:
     """A ``ground_hx_ua_per_capacity`` alone sets the rated conductance the ground heat exchanger is solved with in
     ``n`` roles: the condenser of a cooling run and the evaporator of a heating run (by default the two differ)."""
     model = build(scope, ground_hx_ua_per_capacity=0.05)
-    calls = ground_ua_calls(scope, model)
+    calls = ground_ua_calls(scope, model)[0]
     assert len(calls) == n, calls
     for mode, made in calls.items():
         assert all(call[0] == pytest.approx(0.05 * model.hp_capacity, rel=1e-12) for call in made), (mode, made)
@@ -2130,25 +2131,33 @@ def ground_ua_roles(scope: str, n: float) -> None:
 
 
 def ground_ua_flows(scope: str, n: float) -> None:
-    """With ``variable_ground_hx_UA`` the conductance a run solves with is the stated formula of the run's ``n``
-    flows, the loop liquid's and the refrigerant's, and it follows each of them changed on its own."""
-    model = build(scope, variable_ground_hx_UA=True)
+    """With ``variable_ground_hx_UA`` the conductance a run reports (``UA_ground [W/K]``) is the stated formula of the
+    ``n`` flows the run reports, the loop liquid's (``ground_flow [m3/s]`` over ``ground_flow_ref_lpm``) and the
+    refrigerant's (``m_dot_ref [kg/s]`` over ``m_dot_ref_rated``), and the model's conductance follows each of them
+    changed on its own. The coupled solver (``ground_flow_control="optimal_power"``) takes both flows off their
+    rated values, so a flow the model passes wrongly, or fixes at its rated value, changes the conductance."""
+    model = build(scope, variable_ground_hx_UA=True, ground_flow_control="optimal_power")
     settings = model._ground_settings
     f = [signature_default(scope, f"ground_hx_{k}_fraction") for k in ("fluid", "refrigerant", "constant")]
     e = [signature_default(scope, f"ground_hx_{k}_exponent") for k in ("fluid", "refrigerant")]
-    m_rated = settings["m_dot_ref_rated"]
+    V_rated, m_rated = settings["volume_flow_ref"], settings["m_dot_ref_rated"]
+    assert V_rated == pytest.approx(model.ground_flow_ref_lpm / 60_000.0, rel=1e-12)
+    rated = {"cooling": model.UA_ground_rated, "heating": model.UA_ground_evap_rated} if scope == "GSHP" else {}
 
     def stated(UA_rated: float, ratio: float, m_ref: float) -> float:
         return UA_rated / (f[0] * ratio ** -e[0] + f[1] * (m_ref / m_rated) ** -e[1] + f[2])
 
     function = model_module(scope).ground_hx_UA
-    for mode, made in ground_ua_calls(scope, model).items():
-        UA_rated, ratio, m_ref, value = made[-1]
-        assert abs(m_ref / m_rated - 1.0) > 0.01, (mode, m_ref, m_rated)  # the run is off the rated flow
-        assert value == pytest.approx(stated(UA_rated, ratio, m_ref), rel=1e-12), mode
-        alone = ((0.5 * ratio, m_ref), (ratio, 0.5 * m_ref))
-        assert len(alone) == n
-        for r, m in alone:
+    for mode, result in ground_ua_calls(scope, model)[1].items():
+        UA_rated = rated.get(mode, getattr(model, "UA_ground", None))
+        ratio = result["ground_flow [m3/s]"] / V_rated
+        m_ref = result["m_dot_ref [kg/s]"]
+        flows = (ratio, m_ref / m_rated)
+        assert len(flows) == n
+        assert all(abs(share - 1.0) > 0.01 for share in flows), (mode, flows)  # both off their rated values
+        value = result["UA_ground [W/K]"]
+        assert value == pytest.approx(stated(UA_rated, ratio, m_ref), rel=1e-9), (mode, value)
+        for r, m in ((0.5 * ratio, m_ref), (ratio, 0.5 * m_ref)):
             changed = function(settings, UA_rated, r, m)
             assert changed == pytest.approx(stated(UA_rated, r, m), rel=1e-12), (mode, r, m)
             assert changed != pytest.approx(value, rel=1e-6), (mode, r, m)

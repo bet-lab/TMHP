@@ -1515,3 +1515,32 @@ def test_wshpb_has_no_fan_and_sets_its_conductances_at_construction(page: str) -
     conductances = (small.UA_water, small.UA_tank_hx)
     _steady(small, T_tank_w=45.0, Q_ref_tank=5000.0, T_source=12.0)
     assert (small.UA_water, small.UA_tank_hx) == conductances  # a solve does not change them
+
+
+def test_a_forced_optimizing_ground_loop_gives_the_constant_operating_point(page: str) -> None:
+    from tests.test_reference_flow_limits import ground_model, run
+
+    (quantities,) = _in_sentence(
+        page,
+        r"Forced with ``ground_flow_lpm`` to the constant setpoint, ``ground_flow_control=\"optimal_power\"`` gives "
+        r"the operating point of ``ground_flow_control=\"constant\"``: the same ([^.]+)\.",
+    )
+    keys = {
+        "ground UA": ["UA_ground [W/K]"],
+        "effective borehole resistance": ["R_b_eff [mK/W]"],
+        "refrigerant flow": ["m_dot_ref [kg/s]"],
+        "compressor pressures": ["P_ref_cmp_in [Pa]", "P_ref_cmp_out [Pa]"],
+        "pump, compressor and total power": ["E_pmp [W]", "E_cmp [W]", "E_tot [W]"],
+    }
+    assert quantities == ", ".join(list(keys)[:-1]) + ", and " + list(keys)[-1]
+    for cls in (tmhp.GroundSourceHeatPump, tmhp.GroundSourceHeatPumpBoiler):
+        with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
+            warnings.simplefilter("ignore")
+            constant_model = ground_model(cls, control="constant")
+            setpoint = constant_model._ground_settings["volume_flow_constant"] * 60000
+            constant = run(constant_model)
+            forced = run(ground_model(cls, control="optimal_power"), setpoint)
+        assert constant["converged"] and forced["converged"]
+        assert forced["ground_flow [m3/s]"] == pytest.approx(constant["ground_flow [m3/s]"], rel=1e-12)
+        for key in (key for group in keys.values() for key in group):
+            assert forced[key] == pytest.approx(constant[key], rel=1e-10), (cls.__name__, key)

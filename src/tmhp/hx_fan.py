@@ -86,7 +86,9 @@ def calc_fan_operating_point(
     dV_fan : float
         Current flow rate [m³/s].
     fan_params : dict
-        Must contain ``fan_design_flow_rate`` and ``fan_design_power``.
+        The fan's rated airflow [m³/s] and power [W], each read from the first
+        of ``fan_ref_*``, ``fan_rated_*`` and ``fan_design_*`` that is present
+        (``fan_ref_flow_rate`` and ``fan_ref_power`` and so on).
     vsd_coeffs : dict
         VSD Curve coefficients (``c1`` through ``c5``).
     is_active : bool

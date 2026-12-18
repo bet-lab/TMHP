@@ -243,7 +243,7 @@ Air side
       - ``defrost_fraction [-]``, ``frost_capacity_factor [-]``,
         ``E_defrost [W]``, ``T_frost_coil [°C]``; ``Q_ref_iu_frost_free [W]`` (ASHP) or
         ``Q_ref_tank_frost_free [W]`` (ASHPB) is the cycle that was solved
-        (:doc:`/models/ashp`, :doc:`/models/ashpb`)
+        (:ref:`ASHP <ashp-frost>`, :ref:`ASHPB <ashpb-frost>`)
 
 Ground and source water
 -----------------------
@@ -286,7 +286,7 @@ Ground and source water
     * - Source water as a temperature (WSHPB)
       - The source is a prescribed water temperature around a submerged
         coil; the water body itself is not modelled
-      - ``Ts [°C]`` repeats the input (:doc:`/models/wshpb`)
+      - ``Ts [°C]`` repeats the input (:doc:`/concepts/models/wshpb`)
 
 Demand side
 -----------
@@ -308,7 +308,7 @@ Demand side
         (``tank_model``). Tank properties are those of water at constant
         density and specific heat
       - ``T_tank_w [°C]`` is the single tank temperature
-        (:doc:`/models/gshpb`, *Tank backends*)
+        (:ref:`GSHPB tank backends <gshpb-tank-backends>`)
     * - Hot water that is not delivered
       - A draw the tank cannot serve at the set point is not an error
       - ``Q_dhw_unmet [W]`` per step and one ``DHWUnmetWarning`` per run

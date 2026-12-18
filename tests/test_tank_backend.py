@@ -18,12 +18,13 @@ import pytest
 # analyze_dynamic precomputes a g-function (needs pygfunction).
 pytest.importorskip("pygfunction")
 
+import tmhp  # noqa: E402
 from tmhp import GroundSourceHeatPumpBoiler  # noqa: E402
 from tmhp.compressor_envelope import condensing_tank_cutout  # noqa: E402
 from tmhp.constants import c_w, rho_w  # noqa: E402
 from tmhp.hybrid_tank import HybridStratifiedTank  # noqa: E402
 from tmhp.stratified_tank import StratifiedTank  # noqa: E402
-from tmhp.subsystems import SolarThermalCollector, UVLamp  # noqa: E402
+from tmhp.subsystems import PhotovoltaicSystem, SolarThermalCollector, UVLamp  # noqa: E402
 
 NODAL = ["stratified", "hybrid"]
 T_INIT = 56.0
@@ -176,7 +177,20 @@ def test_multinode_rejects_subsystems(model):
     with pytest.raises(NotImplementedError):
         _gshpb(tank_model=model, stc=SolarThermalCollector(A_stc=1.0))
     with pytest.raises(NotImplementedError):
+        _gshpb(tank_model=model, pv=PhotovoltaicSystem())
+    with pytest.raises(NotImplementedError):
         _gshpb(tank_model=model, uv=UVLamp(lamp_watts=40.0, exposure_sec=600.0))
+
+
+@pytest.mark.parametrize("model", NODAL)
+@pytest.mark.parametrize(
+    "scenario",
+    [tmhp.GSHPB_STC_tank, tmhp.GSHPB_STC_preheat, tmhp.GSHPB_STC_ground, tmhp.GSHPB_STC_routed, tmhp.GSHPB_PV_ESS],
+)
+def test_multinode_rejects_solar_scenarios_at_construction(model, scenario):
+    subsystem = dict(pv=PhotovoltaicSystem()) if scenario is tmhp.GSHPB_PV_ESS else dict(stc=SolarThermalCollector())
+    with pytest.raises(NotImplementedError, match=rf"{model}.*subsystems.*lumped"):
+        scenario(tank_model=model, **subsystem)
 
 
 @pytest.mark.parametrize("model", NODAL)
@@ -231,6 +245,33 @@ def test_cycle_sink_temperature_of_a_stratified_tank_is_below_its_mean(model):
 # ---------------------------------------------------------------------------
 # dynamic runs
 # ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("sun", [False, True])
+def test_lumped_solar_tank_stores_the_reported_heat(sun):
+    """With no draw or compressor, only the collector, pump and losses change storage."""
+    stc = SolarThermalCollector(A_stc=4.0, start_time="2026-06-21 12:00")
+    dt = 60.0
+    initial = 65.0
+    hp = tmhp.GSHPB_STC_tank(stc=stc, tank_model="lumped", dt_s=dt, t_max_s=86400.0)
+    df = hp.analyze_dynamic(
+        simulation_period_sec=10 * dt,
+        dt_s=dt,
+        T_tank_w_init_C=initial,
+        dhw_usage_schedule=np.zeros(10),
+        T0_schedule=np.full(10, 28.0),
+        I_DN_schedule=np.full(10, 800.0 if sun else 0.0),
+        I_dH_schedule=np.full(10, 100.0 if sun else 0.0),
+    )
+    assert not df["hp_is_on"].any()
+    solar = df["Q_solar_tank [W]"]
+    if sun:
+        assert (solar > 0.0).all()
+    else:
+        assert (solar == 0.0).all()
+        assert (df["E_stc_pump [W]"] == 0.0).all()
+    stored = hp.C_tank * np.diff(df["T_tank_w [°C]"], prepend=initial) / dt
+    np.testing.assert_allclose(stored, solar + df["E_stc_pump [W]"] - df["Q_tank_loss [W]"], atol=1e-5)
 
 
 def test_one_node_stratified_tank_reproduces_the_lumped_tank(lumped_day):

@@ -1426,6 +1426,48 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         result_save_csv_path=None,
         T_sur_schedule=None,
     ) -> pd.DataFrame:
+        """Simulate a hot-water tank heated by a submerged source loop.
+
+        Supply one value per step for each schedule. The water surrounding
+        the source coil determines the temperature of the circulating
+        fluid together with that step's heat extraction.
+
+        Parameters
+        ----------
+        simulation_period_sec : float
+            Total duration [s].
+        dt_s : float
+            Time step [s].
+        T_tank_w_init_C : float
+            Initial tank water temperature [°C].
+        dhw_usage_schedule : array-like
+            Requested mixed-water draw at the tap [m³/s].
+        T0_schedule : array-like
+            Outdoor temperature for the exergy reference [°C].
+        I_DN_schedule : array-like | None
+            Direct-normal irradiance [W/m²] for solar inputs. Defaults to zero.
+        I_dH_schedule : array-like | None
+            Diffuse-horizontal irradiance [W/m²] for solar inputs. Defaults to zero.
+        T_sup_w_schedule : array-like | None
+            Mains make-up water temperature [°C]. Defaults to the tank inlet setting.
+        T_source_w_schedule : array-like | None
+            Temperature of the water around the source coil [°C].
+            Defaults to ``Ts`` at every step.
+        tank_level_init : float
+            Initial fill fraction. Defaults to 1 (full).
+        result_save_csv_path : str | None
+            Optional path for the result CSV.
+        T_sur_schedule : array-like | None
+            Temperature around the tank for heat losses [°C]. Defaults
+            to the model's current ``T_sur``.
+
+        Returns
+        -------
+        pd.DataFrame
+            One row per interval. ``time [s]`` is the interval start,
+            ``T_tank_w [°C]`` the final tank temperature and ``E_tot [W]``
+            the mean electrical power over the interval.
+        """
         validate_dynamic(locals())
 
         time = np.arange(0, simulation_period_sec, dt_s)

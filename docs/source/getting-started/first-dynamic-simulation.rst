@@ -64,8 +64,10 @@ What the result contains
 ========================
 
 ``analyze_dynamic`` returns a ``pandas.DataFrame`` with one row per
-time step. The columns are the same units-bracketed keys you get from
-``analyze_steady``, grouped roughly into:
+time step. The available columns depend on the model and its options.
+Some quantities appear in both methods. Others are specific to a run,
+such as the step time and compressor runtime. See the
+:doc:`result key tables </concepts/result-keys>` for availability.
 
 - **Cycle state points** — ``P_ref_*`` pressures, ``T_ref_*``, ``h_ref_*``,
   ``s_ref_*`` at compressor / expander / evaporator / condenser nodes,
@@ -91,12 +93,12 @@ time step. The columns are the same units-bracketed keys you get from
   step), ``runtime_fraction [-]`` (the fraction it ran, 0-1),
   ``hp_starts [-]`` (compressor starts in the step) and
   ``failure_reason``.
-- **Tank state** — ``T_tank_w [°C]`` at the end of the step,
-  ``tank_level [-]``. A tank whose level varies
-  (``tank_always_full=False`` or ``prevent_simultaneous_flow``) also
-  reports ``dV_mix_w_out_unmet [m3/s]``: hot-water demand it could not
-  supply because it had drained to its lowest level
-  (``dV_mix_w_out [m3/s]`` is then the water delivered).
+- **Tank state** — Read ``T_tank_w [°C]`` at the end of the step. The
+  default ASHPB tank stays full and omits ``tank_level [-]`` in dynamic
+  runs. Set ``tank_always_full=False`` or ``prevent_simultaneous_flow=True``
+  to track the fill fraction and ``dV_mix_w_out_unmet [m3/s]``, the flow
+  the tank could not supply. ``dV_mix_w_out [m3/s]`` measures delivery.
+
 - **Hot-water service** — ``Q_dhw_request [W]``, the heat the draw
   schedule asks for (the scheduled flow at the service set point
   ``T_mix_w_out``, counted from the mains temperature), and
@@ -193,8 +195,8 @@ Common next moves
   or the GSHPB counterparts) and pass the additional schedules
   (``I_DN_schedule`` direct-normal and ``I_dH_schedule`` diffuse-horizontal
   irradiance, ``T_sup_w_schedule``) as
-  documented under :doc:`../models/ashpb` and
-  :doc:`../models/gshpb`.
+  documented under :doc:`/api/models/ashpb` and
+  :doc:`/api/models/gshpb`.
 
 .. _time-step-and-thermostat:
 
@@ -253,7 +255,7 @@ heat-exchanger approach ``hp_capacity / K_tank_hx``. The approach is
 7.01 K, so the stop is 67.99 °C for the default R290 boilers
 (``T_cond_max`` 75 °C) and 57.99 °C for an R32 ASHPB (65 °C).
 With the default ``condensing_limit_control="stop"``, a requested upper set
-point above the stop is capped there (see :doc:`../models/gshpb`); the
+point above the stop is capped there (see :ref:`GSHPB default sizing <gshpb-defaults>`); the
 default 65 °C of the R290 GSHPB and WSHPB lies below it. The stop matters when a minimum run time would carry the
 run past it, and the protection stop outranks the minimum run time. With
 ``min_on_time_s=1800``, a 2 h run from 50 °C with no draw and a 7 °C

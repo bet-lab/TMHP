@@ -4,8 +4,8 @@
 # ///
 """Exercise a local Sphinx build as GitHub Pages under /TMHP/, without a server.
 
-Install the browser once with `uv run --no-project --with playwright playwright install chromium --only-shell`.
-After building either data profile, run `uv run scripts/check_docs_ui.py [docs/build/html]`.
+After building either data profile, run
+`uv run scripts/check_docs_ui.py --install chromium [docs/build/html]`.
 """
 
 from __future__ import annotations
@@ -13,6 +13,8 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import unquote, urlsplit
@@ -35,6 +37,175 @@ def search(page: Page, start: str) -> None:
     expect(page.get_by_role("option", selected=True)).to_contain_text("getting-started/quickstart")
     query.press("Enter")
     expect(page).to_have_url(BASE + "getting-started/quickstart.html")
+
+
+def reference_search(page: Page) -> None:
+    """Check real index entries and their destinations, including same-page results."""
+    from playwright.sync_api import expect
+
+    page.goto(BASE + "api/index.html")
+    for query, target in (
+        ("ASHPB", "models/ashpb.html"),
+        ("AirSourceHeatPumpBoiler", "api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler"),
+        ("GroundSourceHeatPumpEmpirical", "api/models/gshp.html#tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical"),
+        ("analyze_dynamic", "api/models/ashp.html#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_dynamic"),
+        (
+            "T_source",
+            "api/models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.analyze_steady",
+        ),
+        ("cop_sys", "concepts/result-keys.html#key-cop_sys"),
+        ("failure_reason", "concepts/result-keys.html#key-failure_reason"),
+    ):
+        page.keyboard.press("Control+k")
+        field = page.get_by_role("combobox", name="Find a page")
+        field.fill(query)
+        expect(page.get_by_role("listbox").get_by_role("option", selected=True)).to_contain_text(query)
+        field.press("Enter")
+        expect(page).to_have_url(BASE + target)
+        expect(field).to_be_hidden()
+        if "#" in target:
+            expect(page.locator(":target")).to_be_visible()
+
+
+def touch_search(page: Page) -> None:
+    """Reach a result without a keyboard on phones and tablets, keeping full-text search available."""
+    from playwright.sync_api import expect
+
+    original = page.viewport_size
+    assert original
+    try:
+        for width in (390, 768, 1024):
+            page.set_viewport_size({"width": width, "height": original["height"]})
+            page.goto(BASE)
+            page.evaluate("document.fonts.ready")
+            trigger = page.get_by_role("button", name="Find a page, API or result key")
+            expect(trigger).to_have_text("Find", use_inner_text=True)
+            bounds = trigger.bounding_box()
+            assert bounds and bounds["width"] >= 44 and bounds["height"] >= 44, (width, bounds)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+            if width == 390:
+                page.locator("button[aria-controls='head-nav']").tap()
+            expect(page.locator(".searchbox input[name=q]")).to_be_visible()
+            if width == 390:
+                page.locator("button[aria-controls='head-nav']").tap()
+            trigger.tap()
+            dialog = page.get_by_role("dialog", name="Find a page, API or result key")
+            field = dialog.get_by_role("combobox")
+            expect(field).to_be_focused()
+            dialog.get_by_role("button", name="Close").tap()
+            expect(trigger).to_be_focused()
+            trigger.tap()
+            field.fill("cop_sys")
+            dialog.get_by_role("option", name=re.compile("cop_sys")).tap()
+            expect(page).to_have_url(BASE + "concepts/result-keys.html#key-cop_sys")
+            expect(page.locator(":target")).to_contain_text("cop_sys [-]")
+    finally:
+        page.set_viewport_size(original)
+
+
+def navigation(page: Page, mobile: bool) -> None:
+    """Keep the home menu compact, the current section open and old fragments reachable."""
+    from playwright.sync_api import expect
+
+    page.goto(BASE)
+    sidebar = page.locator(".globaltoc > ul:first-of-type")
+    if mobile:
+        page.locator("button[aria-controls='lside']").tap()
+    entries = sidebar.locator(":scope > li > a")
+    expect(entries).to_have_text(
+        [
+            "Getting started",
+            "Choose a model",
+            "How-to guides",
+            "Results & troubleshooting",
+            "Integrations",
+            "Model theory",
+            "API reference",
+            "Validation",
+        ]
+    )
+    expect(entries.last).to_be_in_viewport()
+    entries.filter(has_text="Results & troubleshooting").click()
+    expect(page).to_have_url(BASE + "results/index.html")
+    if mobile:
+        page.locator("button[aria-controls='lside']").tap()
+    expect(sidebar.get_by_role("link", name="Result keys", exact=True)).to_be_visible()
+    expect(sidebar.locator(":scope > li > ul:visible")).to_have_count(1)
+
+    page.goto(BASE)
+    if mobile:
+        page.locator("button[aria-controls='head-nav']").tap()
+    header = page.locator(".sy-head-links")
+    if not mobile:
+        header.get_by_role("button", name="Reference").press("Enter")
+    header.get_by_role("link", name="API reference").click()
+    expect(page).to_have_url(BASE + "api/index.html")
+
+
+def model_bookmarks(page: Page) -> None:
+    """Check where permalinks from the original single-page guides actually land."""
+    from playwright.sync_api import expect
+
+    for section, bookmark in (
+        ("api", "models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.analyze_steady"),
+        ("concepts", "models/ashpb.html#source-side-mechanics"),
+        ("concepts", "models/ashp.html#ashp-frost-coil"),
+    ):
+        page.goto(BASE + bookmark)
+        expect(page).to_have_url(BASE + section + "/" + bookmark)
+        expect(page.locator(":target")).to_be_visible()
+    for family in ("ashpb", "gshpb"):
+        for anchor, variant in (("usage", "preheat"), ("id1", "tank")):
+            bookmark = f"models/{family}.html#{anchor}"
+            page.goto(BASE + bookmark)
+            expect(page).to_have_url(BASE + "api/" + bookmark)
+            expect(page.locator(":target")).to_contain_text(f"{family.upper()}_STC_{variant}")
+
+    for family, number, content in (
+        ("ashp", 1, "System COP by fan flow"),
+        ("ashp", 2, "Default 4 kW unit, 35 °C outdoor"),
+        ("ashp", 3, "Frost adjustment at 2 °C"),
+        ("ashp", 4, "System COP under frost"),
+        ("ashp", 5, "COP multiplier at the rated load"),
+        ("ashp", 6, "Capacity multiplier at the rated load"),
+        ("ashp", 7, "frost_band_sensitivity.svg"),
+        ("ashp", 8, "Electricity of a heating season"),
+        ("ashpb", 2, "system_schematic.png"),
+        ("ashpb", 3, "The default 15 kW unit delivering 8 kW"),
+        ("ashpb", 4, "pv_ess_energy_balance.svg"),
+        ("gshp", 1, "4 kW R32 unit, heating at 20 °C"),
+        ("gshpb", 2, "g_function_curve.svg"),
+    ):
+        page.goto(BASE + f"models/{family}.html#id{number}")
+        expect(page).to_have_url(re.compile(rf"/concepts/models/{family}\.html#"))
+        target = page.locator(":target")
+        if content.endswith((".svg", ".png")):
+            expect(target.locator("img")).to_have_attribute("src", re.compile(re.escape(content) + "$"))
+        else:
+            expect(target.locator("caption")).to_contain_text(content)
+
+
+def model_tables(page: Page, mobile: bool) -> None:
+    """Keep theory tables readable after moving them out of the model guides."""
+    for family in ("ashp", "ashpb", "gshp", "gshpb"):
+        page.goto(BASE + f"concepts/models/{family}.html")
+        page.evaluate("document.fonts.ready")
+        tables = page.locator(".yue table").evaluate_all(r"""tables => tables.map(table => {
+            const box = table.closest(".table-wrapper");
+            const headers = [...table.tHead.rows[0].cells].map(cell => cell.textContent.trim());
+            const labelled = [...table.tBodies[0].rows].every(row => [...row.cells].every((cell, i) =>
+                cell.dataset.column === headers[i] && !headers[i].includes("\\(") &&
+                getComputedStyle(cell, "::before").content !== "none"));
+            return {display: getComputedStyle(table).display, labelled,
+                    width: box.clientWidth, content: box.scrollWidth};
+        })""")
+        assert tables, family
+        for i, table in enumerate(tables, 1):
+            if mobile:
+                assert table["display"] == "block" and table["labelled"], (family, i, table)
+                assert table["content"] <= table["width"], (family, i, table)
+            else:
+                assert table["display"] == "table", (family, i, table)
 
 
 def models(page: Page) -> None:
@@ -451,8 +622,10 @@ def cycle(page: Page, root: Path, mobile: bool) -> None:
         # Force only R290's metrics to wrap, independent of the installed fonts.
         wrap = page.add_style_tag(content="#cwStage .cw-plot:last-child .cw-metrics > * { flex-basis: 100% }")
         try:
-            boxes = charts.locator("rect.cw-grid").evaluate_all(
-                "nodes => nodes.map(node => node.getBoundingClientRect().toJSON())"
+            # Query and measure in one frame so a redraw cannot detach the two grid rectangles.
+            boxes = page.locator("#cwStage").evaluate(
+                """stage => Array.from(stage.querySelectorAll("svg rect.cw-grid"),
+                    node => node.getBoundingClientRect().toJSON())"""
             )
             left, right = boxes
             assert left["right"] < right["left"], boxes
@@ -798,8 +971,14 @@ def check(browser: Browser, root: Path, width: int) -> None:
         page = context.new_page()
         page.set_default_timeout(8000)
         page.on("pageerror", lambda error: errors.append(f"{page.url} {error}"))
+        if mobile:
+            touch_search(page)
         search(page, "")
         search(page, "concepts/why-physics-based.html")
+        reference_search(page)
+        navigation(page, mobile)
+        model_bookmarks(page)
+        model_tables(page, mobile)
         models(page)
         figure_zoom(page)
         integrations(page)
@@ -820,9 +999,20 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("html", nargs="?", type=Path, default=Path("docs/build/html"))
-    root = parser.parse_args().html.resolve()
+    parser.add_argument(
+        "--install",
+        choices=("chromium", "chromium-with-deps"),
+        help="Install the headless browser matching this script's Playwright version before testing.",
+    )
+    args = parser.parse_args()
+    root = args.html.resolve()
     if not (root / "index.html").is_file():
         parser.error(f"No Sphinx build found in {root}")
+    if args.install:
+        install = [sys.executable, "-m", "playwright", "install", "--only-shell", "chromium"]
+        if args.install == "chromium-with-deps":
+            install.append("--with-deps")
+        subprocess.run(install, check=True)
     with sync_playwright() as playwright, playwright.chromium.launch() as browser:
         for width in (1440, 390):
             check(browser, root, width)

@@ -34,8 +34,13 @@ def test_model_family_matrix_matches_public_time_boundaries() -> None:
     assert "WaterSourceHeatPumpBoiler" in text
     assert "``Q_r_iu > 0`` cooling, ``Q_r_iu < 0`` heating" in text
 
-    assert "step" in AirSourceHeatPumpBoiler.__dict__
-    assert "step" in GroundSourceHeatPumpBoiler.__dict__
+    boiler = AirSourceHeatPumpBoiler()
+    inputs = {"n": 0, "current_time_s": 0, "T0": 15, "dV_mix_w_out": 0, "T_sup_w": 10, "T_sur": 20}
+    _, row = boiler.step(boiler.make_initial_state(45), inputs, 60)
+    assert "hp_is_on" in row
+    with pytest.raises(NotImplementedError, match="analyze_dynamic"):
+        GroundSourceHeatPumpBoiler().step(None, inputs, 60)
+    assert "Only ASHPB supports `step()`" in _read("README.md")
     assert "step" not in WaterSourceHeatPumpBoiler.__dict__
     assert "step" not in AirSourceHeatPump.__dict__
     assert "step" not in GroundSourceHeatPump.__dict__
@@ -60,7 +65,7 @@ def test_docs_do_not_claim_unreleased_water_source_space_conditioning() -> None:
 # --- Result-key dictionary (docs/source/concepts/result-keys.rst) ---------------
 #
 # Every key a released family returns with its default options has to be named
-# on that page. The check is one-directional and deliberately light: one default
+# on that page with the right method. The check covers one default
 # machine per family, a handful of steady points (running, off, below the minimum
 # speed, above the maximum) and three dynamic steps. A key that only a rarer path
 # produces is caught by the collection script the page was written from, not here.
@@ -68,7 +73,7 @@ def test_docs_do_not_claim_unreleased_water_source_space_conditioning() -> None:
 RESULT_KEYS_PAGE = "docs/source/concepts/result-keys.rst"
 
 
-def _documented_result_keys(family: str | None = None) -> set[str]:
+def _documented_result_keys(family: str | None = None, mode: str | None = None) -> set[str]:
     """Read searchable current names from the family and shared state-point tables."""
     keys: set[str] = set()
     tables = _read(RESULT_KEYS_PAGE).split(".. list-table::")[1:]
@@ -81,7 +86,8 @@ def _documented_result_keys(family: str | None = None) -> set[str]:
         elif ":class: key-index" in header:
             for row in rows[1:]:
                 names, where, _ = row.split("\n      - ", 2)
-                if family is None or re.search(rf"\b(?:all|{family})\b", where):
+                matches = re.findall(rf"\b(?:all|{family})\b(?: \(([sd])\))?", where)
+                if family is None or any(not tag or mode is None or mode == tag for tag in matches):
                     keys.update(re.findall(r"``([^`]+)``", names))
     return keys
 
@@ -129,17 +135,18 @@ _RESULT_KEY_CASES = {
 @pytest.mark.parametrize("family", sorted(_RESULT_KEY_CASES))
 def test_every_result_key_is_in_the_result_key_dictionary(family: str) -> None:
     """Each model filter must surface every output its model actually returns."""
-    documented = _documented_result_keys(family)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         steady, dynamic = _RESULT_KEY_CASES[family]()
 
     assert len(steady) > 50 and len(dynamic) > 50, "the probe returned too little to mean anything"
-    missing = sorted((steady | dynamic) - documented)
-    assert not missing, (
-        f"{family} returns keys missing from its filter in {RESULT_KEYS_PAGE}: {missing}. "
-        "Add them to the page (meaning, unit, sign, families)."
-    )
+    for mode, keys in (("s", steady), ("d", dynamic)):
+        documented = _documented_result_keys(family, mode)
+        assert not keys - documented, f"{family} ({mode}) missing from {RESULT_KEYS_PAGE}: {sorted(keys - documented)}"
+        unexpected = (documented & (steady | dynamic)) - keys
+        if family == "ASHPB" and mode == "d":
+            unexpected.discard("tank_level [-]")  # Only present in variable-level runs, exercised below.
+        assert not unexpected, f"{family} ({mode}) promises unavailable keys: {sorted(unexpected)}"
     # Renamed keys are gone, not aliased (#96, round 5; tests/test_result_key_names.py).
     old = sorted((steady | dynamic) & set(RENAMED_RESULT_KEYS))
     assert not old, f"{family} still returns renamed result keys: {old}"
@@ -178,3 +185,17 @@ def test_reason_lookup_covers_each_limit_once_and_reports_the_speed_floor() -> N
     assert reasons.keys() == {"none"} | {limit.reason for limit in LIMITS if limit.reason}
     _, result = reasons[BELOW_MIN_CAPACITY]
     assert MIN_CAPACITY_KEY in result
+
+
+@pytest.mark.parametrize(
+    ("family", "model"),
+    [("ASHPB", AirSourceHeatPumpBoiler), ("GSHPB", GroundSourceHeatPumpBoiler), ("WSHPB", WaterSourceHeatPumpBoiler)],
+)
+def test_variable_tank_level_adds_documented_dynamic_columns(family, model):
+    """The default air-source run alone omits the tank level. Unmet flow needs a variable level in every boiler."""
+    documented = _documented_result_keys(family, "d")
+    for options in ({}, {"tank_always_full": False}, {"prevent_simultaneous_flow": True}):
+        frame = model(**options).analyze_dynamic(600, 600, 50.0, [1e-5], [10.0])
+        assert ("tank_level [-]" in frame) == (family != "ASHPB" or bool(options))
+        assert ("dV_mix_w_out_unmet [m3/s]" in frame) == bool(options)
+        assert set(frame.columns) <= documented

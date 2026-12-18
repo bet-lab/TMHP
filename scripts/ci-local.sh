@@ -9,7 +9,7 @@
 # Usage:
 #   scripts/ci-local.sh              # sync + ruff + ruff format + mypy + pytest (coverage >= 88 %)
 #   scripts/ci-local.sh --no-sync    # skip `uv sync` (environment already installed)
-#   scripts/ci-local.sh --docs       # also build the Sphinx docs with -W --keep-going
+#   scripts/ci-local.sh --docs       # also build the Sphinx docs and check them in Chromium
 #   scripts/ci-local.sh -h|--help
 #
 # Keep the step list in sync with .github/workflows/tests.yml.
@@ -82,6 +82,9 @@ if [[ $do_docs -eq 1 ]]; then
         run_step "sync-docs" uv sync --group docs --extra integrations --locked
     fi
     run_step "docs" make -C docs html SPHINXOPTS="-W --keep-going" DOCS_DATA_PROFILE="ci" DOCS_FRESH_DATA=1
+    if [[ ${step_codes[${#step_codes[@]}-1]} -eq 0 ]]; then
+        run_step "docs-ui" uv run scripts/check_docs_ui.py --install chromium
+    fi
 fi
 
 commit="$(git rev-parse HEAD 2>/dev/null || echo unknown)"

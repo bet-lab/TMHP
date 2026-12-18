@@ -10,12 +10,15 @@ Per-step dynamic context
 
 .. automodule:: tmhp.dynamic_context
     :members:
-    :undoc-members:
+    :no-undoc-members:
     :show-inheritance:
-    :no-index:
 
 Energy & exergy helpers
 =======================
+
+For the source of a re-exported function, see its defining module under
+:mod:`tmhp.thermodynamics`, :mod:`tmhp.cop`, :mod:`tmhp.g_function`,
+:mod:`tmhp.hx_fan`, :mod:`tmhp.heat_exchanger` or :mod:`tmhp.uv_treatment`.
 
 .. automodule:: tmhp.enex_functions
     :members:

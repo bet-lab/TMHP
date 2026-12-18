@@ -2,9 +2,14 @@
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 
 import os
+import re
 import sys
 
+from docutils import nodes
+from sphinx import addnodes
 from sphinx.application import Sphinx
+from sphinx.environment import BuildEnvironment
+from sphinx.util import logging
 
 # Add the src directory to sys.path so autodoc can find the TMHP package.
 src_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "src"))
@@ -98,17 +103,27 @@ html_theme_options = {
     # keeps headings, links, and the active-nav indicator on one consistent hue.
     "accent_color": "iris",
     "github_url": "https://github.com/bet-lab/TMHP",
-    # Expand top-level toctree captions in the sidebar by default so the main
-    # sections are visible without the reader hunting for them.
-    "globaltoc_expand_depth": 1,
+    # Keep all eight tasks visible and expand the reader's current section.
+    "globaltoc_expand_depth": 0,
     "nav_links": [
-        {"title": "Start", "url": "getting-started/quickstart"},
-        {"title": "Concepts", "url": "concepts/index"},
-        {"title": "Models", "url": "models/index"},
-        {"title": "Tutorials", "url": "tutorials/index"},
-        {"title": "Integrations", "url": "integrations/index"},
-        {"title": "API", "url": "api/index"},
-        {"title": "Validation", "url": "validation/index"},
+        {"title": "Getting started", "url": "getting-started/index"},
+        {"title": "Choose a model", "url": "models/index"},
+        {
+            "title": "Guides",
+            "children": [
+                {"title": "How-to guides", "url": "tutorials/index"},
+                {"title": "Results & troubleshooting", "url": "results/index"},
+                {"title": "Integrations", "url": "integrations/index"},
+            ],
+        },
+        {
+            "title": "Reference",
+            "children": [
+                {"title": "Model theory", "url": "concepts/index"},
+                {"title": "API reference", "url": "api/index"},
+                {"title": "Validation", "url": "validation/index"},
+            ],
+        },
     ],
     # Social-card image shown when the docs are linked on GitHub, Slack, etc.
     "og_image_url": "https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg",
@@ -199,6 +214,10 @@ git_exclude_patterns = ["api/generated/*", "index.rst"]
 # -- Page-specific widgets ----------------------------------------------------
 
 _PAGE_ASSETS = {
+    **{
+        f"models/{family}": {"js": ("js/core/model-links.js",)}
+        for family in ("ashp", "ashpb", "gshp", "gshpb", "wshpb")
+    },
     "validation/index": {
         "css": ("css/validation-explorer.css",),
         "js": ("js/lib/d3.v7.custom.min.js", "js/widgets/validation-table.js"),
@@ -215,19 +234,141 @@ def _track_page_assets(app: Sphinx, docname: str, _source: list[str]) -> None:
     for paths in _PAGE_ASSETS.get(docname, {}).values():
         for path in paths:
             app.env.note_dependency(f"_static/{path}")
+    if docname.startswith("models/") and docname in _PAGE_ASSETS:
+        for section in ("api", "concepts"):
+            app.env.note_dependency(f"{section}/{docname}.rst")
+
+
+# The former all-in-one guides used Sphinx's order-dependent IDs for
+# caption permalinks. Keep those URLs tied to the same tables and figures.
+_LEGACY_MODEL_BOOKMARKS = {
+    "ashp-fan-cop": "id1",
+    "ashp-cooling-balance": "id2",
+    "ashp-frost-adjustment": "id3",
+    "ashp-frost-load-cop": "id4",
+    "ashp-frost-band-cop": "id5",
+    "ashp-frost-band-capacity": "id6",
+    "ashp-frost-band-figure": "id7",
+    "ashp-frost-season-energy": "id8",
+    "ashpb-system-diagram": "id2",
+    "ashpb-frost-example": "id3",
+    "ashpb-pv-ess-balance": "id4",
+    "gshp-heating-example": "id1",
+    "gshpb-g-function-figure": "id2",
+}
+
+
+def _keep_model_bookmarks(app: Sphinx, doctree: nodes.document, docname: str) -> None:
+    """Attach moved fragments to their guide links, keeping local sections first."""
+    if app.builder.format != "html" or not docname.startswith("models/") or docname not in _PAGE_ASSETS:
+        return
+    existing = set(doctree.ids)
+    for section in ("api", "concepts"):
+        destination = f"{section}/{docname}"
+        href = app.builder.get_relative_uri(docname, destination)
+        link = next((node for node in doctree.findall(nodes.reference) if node.get("refuri") == href), None)
+        if link is None or destination not in app.env.found_docs:
+            continue
+        for anchor, target in app.env.get_doctree(destination).ids.items():
+            # Explicit labels may belong to paragraphs, tables or figures. Skip
+            # generated table IDs and named external links, which have no local target.
+            if anchor in existing or target.get("refuri"):
+                continue
+            if not (
+                isinstance(target, nodes.section) or target.get("names") or anchor.startswith(("tmhp.", "module-tmhp."))
+            ):
+                continue
+            ids = [anchor]
+            if (legacy := _LEGACY_MODEL_BOOKMARKS.get(anchor)) and legacy not in existing:
+                # Docutils renders a secondary ID as a span inside the marker.
+                ids.append(legacy)
+            link += nodes.inline("", "", ids=ids, classes=["moved-anchor"])
+            existing.update(ids)
+
+
+def _viewcode_definitions(_app: Sphinx, module: str, _fullname: str) -> str | None:
+    """Keep source backlinks on definitions when a second API page repeats their signatures."""
+    # Viewcode stores one module name per source file but one page per object.
+    # Following these re-exports can pair a definition's name with the alias page.
+    # Each defining module has its own automodule directive and source links.
+    if module in {"tmhp.enex_functions", "tmhp.integrations", "tmhp.visualization"}:
+        return module
+    return None
+
+
+def _index_api(app: Sphinx, doctree: nodes.document) -> None:
+    """Resolve public imports to the defining module, including class members."""
+    if not app.env.docname.startswith("api/"):
+        return
+    import tmhp
+
+    python = app.env.get_domain("py")
+    standard = app.env.get_domain("std")
+    for signature in doctree.findall(addnodes.desc_signature):
+        name = signature.get("fullname", "")
+        root = name.partition(".")[0]
+        if root not in tmhp.__all__ or signature.get("module") != getattr(tmhp, root).__module__:
+            continue
+        canonical = python.objects.get(f"{signature['module']}.{name}")
+        if not canonical or canonical.docname != app.env.docname:
+            continue
+        python.note_object(f"tmhp.{name}", canonical.objtype, canonical.node_id, aliased=True)
+        # Constructors also appear as __init__. Index their arguments just once.
+        if not app.env.docname.startswith("api/models/") or name.endswith(".__init__"):
+            continue
+        for parameter in signature.findall(addnodes.desc_parameter):
+            argument = next(parameter.findall(addnodes.desc_sig_name), None)
+            if argument is not None:
+                standard.note_object("model-parameter", f"{name}.{argument.astext()}", canonical.node_id)
+
+
+def _check_public_api(app: Sphinx, env: BuildEnvironment) -> None:
+    """Make a missing public import fail the docs job even without a nitpicky build."""
+    import tmhp
+
+    objects = env.get_domain("py").objects
+    missing = [name for name in tmhp.__all__ if f"tmhp.{name}" not in objects]
+    if missing:
+        logging.getLogger(__name__).warning("Missing public TMHP references: %s", ", ".join(missing))
+
+
+def _index_result_keys(app: Sphinx, doctree: nodes.document) -> None:
+    """Give the result dictionary static row anchors and searchable, unit-bearing names."""
+    if app.env.docname != "concepts/result-keys":
+        return
+    standard = app.env.get_domain("std")
+    for table in doctree.findall(nodes.table):
+        if not {"key-index", "state-index"}.intersection(table["classes"]):
+            continue
+        for row in next(table.findall(nodes.tbody)).findall(nodes.row):
+            # State-point rows list all four properties. Other rows list keys in column one.
+            source = row if "state-index" in table["classes"] else row[0]
+            for key in source.findall(nodes.literal):
+                name = key.astext()
+                if not row["ids"]:
+                    # Match reference.js so existing links into the dictionary still work.
+                    row["ids"].append("key-" + re.sub(r"[^a-zA-Z0-9_]+", "-", name).rstrip("-"))
+                standard.note_object("result-key", name, row["ids"][0])
 
 
 def _add_page_assets(app: Sphinx, pagename: str, _template: str, _context: dict, _doctree: object) -> None:
     """Let Sphinx version each asset and load dependencies before their widgets."""
     assets = _PAGE_ASSETS.get(pagename)
     if assets:
-        for priority, path in enumerate(assets["css"], start=810):
+        for priority, path in enumerate(assets.get("css", ()), start=810):
             app.add_css_file(path, priority=priority)
         for path in assets["js"]:
             app.add_js_file(path, loading_method="defer")
 
 
 def setup(app: Sphinx) -> None:
-    """Scope widget assets and rebuild dependencies to their pages."""
+    """Keep navigation, search and page assets in sync with the published documents."""
+    app.add_object_type("result-key", "result-key", objname="Result key")
+    app.add_object_type("model-parameter", "model-parameter", objname="Model parameter")
+    app.connect("viewcode-follow-imported", _viewcode_definitions)
+    app.connect("doctree-read", _index_api)
+    app.connect("doctree-read", _index_result_keys)
+    app.connect("env-updated", _check_public_api)
+    app.connect("doctree-resolved", _keep_model_bookmarks)
     app.connect("source-read", _track_page_assets)
     app.connect("html-page-context", _add_page_assets)

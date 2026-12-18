@@ -2365,6 +2365,8 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             Dead-state temperature [°C] (exergy reference only).
         T_a_room : float | None
             Room air temperature [°C]. Uses the constructor default if None.
+        return_dict : bool
+            Return a dictionary by default or a single-row DataFrame if false.
         T_bhe_wall : float | None
             Borehole wall temperature [°C]. The fluid temperature leaving the
             borefield is then closed against it through ``R_b*`` and the loop
@@ -2372,8 +2374,12 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             relation the coupled ground-flow solver uses. When omitted, the
             fluid leaves the borefield at the model state ``T_bhe_f_out``
             (the constructor ``Ts`` before any dynamic run).
-        ground_flow_lpm, ground_flow_ratio : float | None
-            Prescribed ground flow; selects the coupled ground-flow solver.
+        ground_flow_ratio : float | None
+            Deprecated fraction of the reference loop flow. Supply this
+            or ``ground_flow_lpm``, never both.
+        ground_flow_lpm : float | None
+            Prescribed total ground-loop flow [L/min]. Supplying a flow
+            selects the coupled ground-flow solver.
 
         Returns
         -------
@@ -2530,6 +2536,28 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         :mod:`tmhp.min_capacity`):
         the ground history takes no load for it, and the borehole recovers
         through it as through any other off step.
+
+        Parameters
+        ----------
+        simulation_period_sec : int
+            Total duration [s]. A new run starts a fresh borehole history.
+        dt_s : int
+            Time step [s]. Supply one schedule value per step.
+        Q_r_iu_schedule : array-like
+            Indoor coil duty [W]. Negative for heating, positive for
+            cooling and zero for off.
+        T0_schedule : array-like
+            Outdoor air temperature for the exergy reference [°C].
+        T_a_room_schedule : array-like | None
+            Room air temperature [°C]. Defaults to the model's ``T_a_room``.
+        result_save_csv_path : str | None
+            Optional path for the result CSV.
+
+        Returns
+        -------
+        pd.DataFrame
+            One row per step with the indoor duty, system power, ground
+            response, unmet load and operating limits.
 
         Warns
         -----

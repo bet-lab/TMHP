@@ -360,7 +360,7 @@ the rating point the three smallest Daikin units, with the highest nameplate
 EER, sit 12 to 16 % low (①). **Air-to-air heating runs low at every outdoor
 temperature but the coldest**, the frost-free ones included: with the frost
 and defrost adjustment (the EnergyPlus DX heating-coil model, its constants
-unchanged; :doc:`/models/ashp`) the bias is −10.2 % at 0 °C, −11.3 % at
+unchanged; :ref:`ASHP frost and defrost <ashp-frost>`) the bias is −10.2 % at 0 °C, −11.3 % at
 −5 °C, −8.1 % at −10 °C and +3.6 % at −15 °C outdoor, against −4.5 % and
 −4.6 % at 6 and 10 °C, where the coil does not frost. Without the adjustment
 the same rows run +10.2 %, +5.7 %, +6.5 % and +17.1 %. **Air-to-water carries
@@ -767,7 +767,7 @@ injection stratum above, stated rather than corrected for.
     Physics-based space-conditioning ASHP/GSHP outputs through commit
     ``c5d673e`` used coil-duty COP (``Q_ref_iu / E_tot``); results on this page
     use final indoor-air delivery with fan heat counted once
-    (:doc:`../models/ashp`).
+    (:ref:`ASHP fan control <ashp-fan-control>`).
 
 
 Capacity

@@ -8,6 +8,9 @@ fixed compressor-map and calibration figures.
 Plotting facade
 ===============
 
+The diagram functions are defined in :mod:`tmhp.mollier_diagram` and
+the simulation summary in :func:`tmhp.simulation_summary.print_simulation_summary`.
+
 .. automodule:: tmhp.visualization
     :members:
     :undoc-members:

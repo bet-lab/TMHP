@@ -665,19 +665,23 @@ no brine temperature can be imposed and ``operating_range()`` refuses it
 (``ValueError``) rather than report a condition it did not solve. The indoor
 air is ``T_a_room``.
 
-The ``W55`` of a boiler condition is the water *leaving* the heat pump, which
-is not an input of the boiler models: their sink is the tank water
-``T_tank_w`` entering the plate condenser. The table hands a boiler the water
-EN 14511 enters with — the leaving water less the standard's rise, 5 K up to
-45 °C, 8 K at 55 °C, 10 K at 65 °C
-(:func:`tmhp.standard_conditions.en14511_water_rise`) — and, for
-``AirSourceHeatPumpBoiler``, the flow that carries the duty at that rise; the
-liquid-source boilers run at their rated circulation flow. It prints both
-temperatures (``T_load_side [°C]`` and ``T_tank_w [°C]``). Near a limit the
-rise can decide whether a point runs. ``sink_offset_K`` replaces it: the
-water enters that much below the leaving water at the rated circulation flow,
-and ``sink_offset_K=0`` solves the tank water at the named temperature, the
-stricter case of a tank held at 55 °C:
+For a boiler, **W55** specifies a target of 55 °C for the water
+*leaving* the heat pump (``T_load_side [°C]``). The ``T_tank_w [°C]``
+column gives the water *entering* the condenser. With the default
+plate condensers, ``operating_range()`` sets the inlet as follows.
+
+* ASHPB adjusts the flow for the requested duty and the EN 14511 rise
+  (:func:`tmhp.standard_conditions.en14511_water_rise`). W55 uses an
+  8 K rise and a 47 °C inlet.
+* GSHPB and WSHPB keep ``m_dot_w_rated``. Subtract the requested duty
+  divided by ``m_dot_w_rated × c_w`` from the target. At full duty
+  the default rise is 5 K, so W55 uses a 50 °C inlet.
+
+The :doc:`constructor reference point </models/reference-state>` uses
+rated flow for all three families. With no circulation
+(``m_dot_w_rated=0``) the tank is at the named temperature.
+Set ``sink_offset_K`` to specify how far below the target to set the tank
+at rated flow. A value of zero holds the tank at the named temperature.
 
 .. code-block:: python
 

@@ -3,7 +3,7 @@
 ``validation/frost_band_sensitivity/`` asks how much depends on
 ``DefrostModel.frost_point_band_K`` (3 K, an input no measurement fixes): the
 rated-load multipliers over outdoor temperature and humidity, and a heating
-season in three cold climates. ``docs/source/models/ashp.rst`` ("How much the
+season in three cold climates. ``docs/source/concepts/models/ashp.rst`` ("How much the
 band matters") quotes its tables. Here:
 
 * the committed tables are what the model gives (the multipliers in full; one
@@ -52,7 +52,7 @@ def _quiet():
 
 @pytest.fixture(scope="module")
 def page() -> str:
-    return (DOCS / "models" / "ashp.rst").read_text()
+    return (DOCS / "concepts" / "models" / "ashp.rst").read_text()
 
 
 @pytest.fixture(scope="module")

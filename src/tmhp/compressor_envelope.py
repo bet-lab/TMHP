@@ -818,7 +818,7 @@ def smallest_duty_on_condensing_limit(
     ``T_reach - floor / K_tank_hx`` (:func:`condensing_tank_reach`), or
     ``T_zero - floor / K`` on another duty line ``line = (T_zero, K)`` (a
     frosting coil's: the duties are then the mean over frosting and defrost,
-    :meth:`tmhp.AirSourceHeatPumpBoiler._duty_line`); the floor
+    ``AirSourceHeatPumpBoiler._duty_line``); the floor
     depends on that temperature only through the condensing pressure, weakly,
     so a fixed-point iteration from the nameplate cut-out closes in two or
     three evaluations (to :data:`_FLOOR_CLOSE_K`). A trial the limit refuses

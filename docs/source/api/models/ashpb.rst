@@ -1,0 +1,46 @@
+=============================
+Air-source boiler API (ASHPB)
+=============================
+
+For a worked example, see the :doc:`ASHPB guide </models/ashpb>`.
+The solar and battery variants inherit the simulation methods of
+:class:`~tmhp.AirSourceHeatPumpBoiler`.
+
+.. container:: reference-links
+
+   :meth:`~tmhp.AirSourceHeatPumpBoiler.analyze_steady`
+   :meth:`~tmhp.AirSourceHeatPumpBoiler.analyze_dynamic`
+   :meth:`~tmhp.AirSourceHeatPumpBoiler.step`
+   :doc:`Result keys </concepts/result-keys>`
+
+AirSourceHeatPumpBoiler
+=======================
+
+.. automodule:: tmhp.air_source_heat_pump_boiler
+    :members:
+    :undoc-members:
+    :show-inheritance:
+
+ASHPB_STC_preheat
+=================
+
+.. automodule:: tmhp.ashpb_stc_preheat
+    :members:
+    :undoc-members:
+    :show-inheritance:
+
+ASHPB_STC_tank
+==============
+
+.. automodule:: tmhp.ashpb_stc_tank
+    :members:
+    :undoc-members:
+    :show-inheritance:
+
+ASHPB_PV_ESS
+============
+
+.. automodule:: tmhp.ashpb_pv_ess
+    :members:
+    :undoc-members:
+    :show-inheritance:

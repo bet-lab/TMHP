@@ -1,4 +1,4 @@
-/** Page search alongside Shibuya's full-text search. Uses the built Sphinx index. */
+/** Find pages, Python objects, inputs and result keys in the built Sphinx index. */
 (function () {
   "use strict";
 
@@ -7,32 +7,95 @@
   let pages;
   let active = 0;
 
-  /** Read Sphinx's JSON payload without replacing Search on the full-text results page. */
-  async function loadPages() {
-    const response = await fetch(new URL("searchindex.js", root));
+  /** Under file://, a script tag can read the local index where fetch cannot. */
+  function localIndex(url) {
+    if (typeof Search !== "undefined") return Search._index;
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      let payload;
+      window.Search = { setIndex: index => { payload = index; } };
+      script.src = url;
+      script.onload = script.onerror = () => {
+        delete window.Search;
+        script.remove();
+        if (payload) resolve(payload);
+        else reject(new Error("Missing local Sphinx index"));
+      };
+      document.head.appendChild(script);
+    });
+  }
+
+  /** Keep Shibuya's full-text results page and its Search object untouched. */
+  async function loadIndex() {
+    const url = new URL("searchindex.js", root);
+    if (url.protocol === "file:") return localIndex(url);
+    const response = await fetch(url);
     if (!response.ok) throw new Error(response.statusText);
     const text = await response.text();
     const match = /^Search\.setIndex\(([\s\S]+)\);?$/.exec(text.trim());
     if (!match) throw new Error("Unexpected Sphinx index format");
-    const { docnames, titles } = JSON.parse(match[1]);
-    return docnames.map((name, i) => ({
+    return JSON.parse(match[1]);
+  }
+
+  /** Sphinx compresses anchors equal to the object name or the type-prefixed name. */
+  async function loadPages() {
+    const { docnames, titles, objects, objnames } = await loadIndex();
+    const items = docnames.map((name, i) => ({
       url: new URL(name + ".html", root).href,
       title: titles[i] || name,
       name,
+      // A family abbreviation selects its guide ahead of its theory and API pages.
+      keyword: name.startsWith("models/") ? name.slice(7) : name,
+      page: true,
     }));
+    for (const [prefix, entries] of Object.entries(objects)) {
+      for (const [i, type, , anchor, name] of entries) {
+        const kind = objnames[type][1];
+        const full = prefix ? prefix + "." + name : name;
+        const url = new URL(items[i].url);
+        url.hash = anchor === "-" ? kind + "-" + full : anchor || full;
+        const member = ["method", "attribute", "property"].includes(kind);
+        const title = member ? prefix.split(".").pop() + "." + name : name;
+        let context = docnames[i];
+        if (kind === "model-parameter") context = prefix;
+        if (kind === "result-key") context = "Result keys";
+        items.push({ url: url.href, title, name: context, keyword: name.split(" [")[0], full });
+      }
+    }
+    return items;
+  }
+
+  /** Exact symbol or guide names beat partial matches, including related parameters. */
+  function find(items, query) {
+    if (!query) return items.filter(item => item.page);
+    const exact = [], starts = [], contains = [];
+    for (const item of items) {
+      const keyword = item.keyword.toLowerCase();
+      const title = item.title.toLowerCase();
+      const full = item.full?.toLowerCase();
+      if (query === keyword || query === title || query === full || query === "tmhp." + title) {
+        exact.push(item);
+      } else if (keyword.startsWith(query) || title.startsWith(query)) {
+        starts.push(item);
+      } else if (title.includes(query) || full?.includes(query) || (item.page && item.name.includes(query))) {
+        contains.push(item);
+      }
+    }
+    // Short prefixes may match thousands of objects. Keep the keyboard list responsive.
+    return [...exact, ...starts, ...contains].slice(0, 60);
   }
 
   const modal = document.createElement("dialog");
   modal.className = "cmdk-modal";
-  modal.setAttribute("aria-label", "Find a page");
+  modal.setAttribute("aria-label", "Find a page, API or result key");
   modal.innerHTML = `
     <div class="cmdk-controls">
-      <input class="cmdk-input" placeholder="Find a page" autofocus autocomplete="off"
-        aria-label="Find a page" role="combobox" aria-controls="cmdk-list"
+      <input class="cmdk-input" placeholder="Find a page, API or result key" autofocus autocomplete="off"
+        aria-label="Find a page, API or result key" role="combobox" aria-controls="cmdk-list"
         aria-expanded="true" aria-autocomplete="list">
       <button type="button" class="cmdk-close">Close</button>
     </div>
-    <ul class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Pages"></ul>
+    <ul class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Search results"></ul>
     <p class="cmdk-empty" role="status"></p>
   `;
   document.body.appendChild(modal);
@@ -58,10 +121,8 @@
 
   /** Filter the page list and initially select its first match for Enter. */
   function render(items) {
-    const query = input.value.trim().toLowerCase();
-    const matches = items.filter(({ title, name }) =>
-      title.toLowerCase().includes(query) || name.toLowerCase().includes(query)
-    );
+    const query = input.value.trim().toLowerCase().replace(/\(\)$/, "");
+    const matches = find(items, query);
     list.replaceChildren();
     for (const [i, page] of matches.entries()) {
       const option = document.createElement("li");
@@ -74,10 +135,13 @@
       path.textContent = page.name;
       option.appendChild(path);
       option.addEventListener("pointermove", () => { if (i !== active) select(i); });
-      option.addEventListener("click", () => location.assign(page.url));
+      option.addEventListener("click", () => {
+        close();
+        location.assign(page.url);
+      });
       list.appendChild(option);
     }
-    status.textContent = matches.length ? "" : "No pages match “" + query + "”.";
+    status.textContent = matches.length ? "" : "No results for “" + query + "”.";
     select(0);
   }
 
@@ -88,7 +152,7 @@
       render(await pages);
     } catch {
       pages = null;
-      status.textContent = "Page list unavailable. ";
+      status.textContent = "Search index unavailable. ";
       const fallback = document.createElement("a");
       const target = new URL("search.html", root);
       target.searchParams.set("q", input.value);
@@ -137,16 +201,35 @@
   });
 
   const box = document.querySelector(".searchbox");
-  if (box) {
+  const actions = document.querySelector(".sy-head-actions");
+  if (box && actions) {
     const trigger = document.createElement("button");
     trigger.type = "button";
     trigger.className = "cmdk-trigger";
-    trigger.textContent = /mac/i.test(navigator.platform) ? "⌘ K" : "Ctrl K";
-    trigger.title = "Find a page";
-    trigger.setAttribute("aria-label", "Find a page");
+    trigger.title = "Find a page, API or result key";
+    trigger.setAttribute("aria-label", trigger.title);
     trigger.setAttribute("aria-haspopup", "dialog");
-    trigger.addEventListener("click", open);
-    box.after(trigger);
+    trigger.setAttribute("aria-keyshortcuts", "Control+K Meta+K");
+    trigger.addEventListener("click", () => {
+      // Some touch browsers do not focus a tapped button before showing a dialog.
+      trigger.focus({ preventScroll: true });
+      open();
+    });
+
+    // Shibuya puts its full-text box inside the collapsed menu on phones.
+    // Move the single button across breakpoints so it stays in the header.
+    const compact = matchMedia("(max-width: 960px), (hover: none)");
+    function positionTrigger() {
+      if (compact.matches) {
+        trigger.textContent = "Find";
+        actions.prepend(trigger);
+      } else {
+        trigger.textContent = /mac/i.test(navigator.platform) ? "⌘ K" : "Ctrl K";
+        box.after(trigger);
+      }
+    }
+    compact.addEventListener("change", positionTrigger);
+    positionTrigger();
   }
   window.tmhpCmdK = { open, close };
 })();

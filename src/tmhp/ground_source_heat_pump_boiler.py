@@ -369,6 +369,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     )
     _RATING_FAMILY = "GSHPB"
     _RATING_DEFAULT_MODE = "heating"
+    # Solar scenarios install their own subsystem after this constructor runs,
+    # outside _subsystems. They declare the tank restriction on the class.
+    _REQUIRES_LUMPED_TANK = False
 
     def __init__(
         self,
@@ -827,8 +830,10 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # stop (_envelope_stop; NaN: not in this step).
         self._coil_stop_mean_C: float = math.nan
         if tank_model in NODAL_TANK_MODELS:
-            if self._subsystems:
-                raise NotImplementedError(f"{tank_model} tank_model does not yet support subsystems (stc/pv/uv)")
+            if self._subsystems or self._REQUIRES_LUMPED_TANK:
+                raise NotImplementedError(
+                    f"tank_model={tank_model!r} does not yet support subsystems (stc/pv/uv). Use tank_model='lumped'."
+                )
             if not tank_always_full:
                 raise NotImplementedError(
                     f"{tank_model} tank_model assumes an always-full tank (tank_always_full=True)"
@@ -3182,6 +3187,17 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Dead-state / outdoor-air temperature [°C] (for exergy calculations).
         return_dict : bool
             If ``True`` return dict; else single-row DataFrame.
+        ground_flow_ratio : float | None
+            Deprecated fraction of the reference loop flow. Supply this
+            or ``ground_flow_lpm``, never both.
+        ground_flow_lpm : float | None
+            Prescribed total ground-loop flow [L/min]. Supplying a flow
+            selects the coupled ground-flow solver.
+        T_bhe_wall : float | None
+            Borehole wall temperature [°C] for the coupled ground-flow
+            solver. With a prescribed flow or active flow control, this
+            lets the solver determine the fluid temperature from the wall.
+            The default constant-flow path uses ``T_source``.
 
         Returns
         -------

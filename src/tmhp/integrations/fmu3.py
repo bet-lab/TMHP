@@ -5,9 +5,11 @@ This adapter mirrors :mod:`tmhp.integrations.fmu` at the TMHP boundary but uses
 FMI 3.0 Co-Simulation only: the FMU owns the ASHPB dynamic state and advances it
 once for each importer communication step.
 
-Build::
+After installing the ``integrations`` extra, build from the repository root::
 
-    pythonfmu3 build -f src/tmhp/integrations/fmu3.py .
+    uv run --no-sync pythonfmu3 build -f src/tmhp/integrations/fmu3.py -d .
+
+See :doc:`/integrations/fmu` for validation and a simulation with FMPy.
 
 The adapter intentionally does not expose FMI 3.0 clocks, Scheduled Execution,
 or array variables. Those features are useful for embedded controls and

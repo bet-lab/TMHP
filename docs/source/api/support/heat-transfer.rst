@@ -14,6 +14,13 @@ abstractions used by GSHP/GSHPB.
     :undoc-members:
     :show-inheritance:
 
+Coil performance
+================
+
+.. automodule:: tmhp.heat_exchanger
+    :members:
+    :show-inheritance:
+
 Air-side fan & heat exchanger
 =============================
 

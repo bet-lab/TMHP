@@ -13,10 +13,12 @@ figure stands, and checked against the code:
 
 A figure inside inline code counts too where the code states a formula: its coefficients, exponents and
 defaults are bound like any other figure, to the constants or results of the code. Code that is only a name
-holds no figure (the digits of ``c1`` or ``N_1`` are part of the name).
+holds no figure (the digits of ``c1`` or ``N_1`` are part of the name), but a rating label does: the 7 and 55 of
+``A7/W55`` are its temperatures (:data:`LABEL`).
 
 A figure that states nothing about the code (a standard's name or edition, a citation, a quantity's definition)
-is listed in :data:`EXEMPT` with the reason. A figure in words ("a microsecond") is bound in :data:`WORDS`. The
+is listed in :data:`EXEMPT` with the reason. A figure in words ("a microsecond", "six", "half") is bound in
+:data:`WORDS`. The
 last tests count the figures of every entry and intro and require each to be bound or exempt exactly once, so that
 a new figure cannot appear unchecked; and they check that the result literals and result columns the meanings name
 are ones the code can emit.
@@ -31,6 +33,7 @@ import inspect
 import io
 import math
 import re
+import sys
 import warnings
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -44,7 +47,9 @@ import scipy.optimize
 import tmhp
 import tmhp._source_boiler
 import tmhp.compressor_efficiency
+import tmhp.compressor_envelope
 import tmhp.g_function
+import tmhp.ground_flow_control
 import tmhp.heat_exchanger
 import tmhp.hx_fan
 from tmhp import (
@@ -72,7 +77,7 @@ from tmhp.compressor_envelope import (
 from tmhp.constants import c_w, water_viscosity
 from tmhp.default_inputs import _hx_stratum, estimate_hx_UA, hx_duty_per_nameplate
 from tmhp.defrost import DefrostModel, outdoor_humidity
-from tmhp.dynamic_context import EVENT_TIME_TOL_S, DutyLimit, simulate_thermostat_step
+from tmhp.dynamic_context import EVENT_TIME_TOL_S, T_WATER_BOIL_C, DutyLimit, simulate_thermostat_step
 from tmhp.ground_defaults import (
     BOREHOLE_DESIGN_LINEAR_LOAD,
     LAMINAR_REYNOLDS_LIMIT,
@@ -103,6 +108,9 @@ INTRO = "(intro)"
 #: A figure as the count reads it: a number, with its sign, that is not the tail of a word or of another number
 #: (in inline code too: the digits of a name such as ``c1`` or ``N_1`` are not a figure).
 FIGURE = re.compile(r"(?<![\w.])[-−]?\d+(?:\.\d+)?")
+#: A rating condition's label (EN 14511's ``A7/W55``: outdoor air 7 °C, water leaving at 55 °C): the temperatures
+#: after the letters are figures, although they are the tails of a word.
+LABEL = re.compile(r"(?<![\w.])[ABW](-?\d+)/W(\d+)(?![\w.])")
 
 
 # ---------------------------------------------------------------------------
@@ -129,9 +137,18 @@ def entries() -> Iterator[tuple[str, str]]:
                 yield scope, entry.name
 
 
-def figures(scope: str, arg: str) -> list[re.Match[str]]:
-    """The figures of a text, those of the formulas in inline code included."""
-    return list(FIGURE.finditer(text(scope, arg)))
+def figures(scope: str, arg: str) -> list[tuple[int, str]]:
+    """The figures of a text with their offsets, those of the formulas in inline code and of rating labels
+    included."""
+    meaning = text(scope, arg)
+    labels = list(LABEL.finditer(meaning))
+    inside = [(match.start(i), match.group(i)) for match in labels for i in (1, 2)]
+    plain = [
+        (match.start(), match.group())
+        for match in FIGURE.finditer(meaning)
+        if not any(label.start() <= match.start() < label.end() for label in labels)
+    ]
+    return sorted(inside + plain)
 
 
 def read(scope: str, arg: str, template: str) -> list[tuple[str, int]]:
@@ -215,12 +232,27 @@ def barely_wet_limit(scope: str) -> float:
     return T_dry - (T_dry - discharge_limit(scope)) * 5e-4 / (1.0 - float(wet[QUALITY_KEY]))
 
 
+def wet_stage_bounds() -> tuple[float, float]:
+    """The suction quality from which the discharge-temperature control has no wet stage, as both of its paths in
+    :mod:`tmhp.compressor_envelope` write it: the predicted one (``u_min = min(x_min - 1.0, 0.0)``, the wet
+    stage's lowest step) and the bracketing one (``if x_min >= 1.0``: the dry state)."""
+    predicted = inspect.getsource(tmhp.compressor_envelope._control_predicted)
+    bracketed = inspect.getsource(tmhp.compressor_envelope._control_bracketed)
+    lowest = re.findall(r"\bu_min = min\(x_min - ([\d.]+), 0\.0\)", predicted)
+    dry = re.findall(r"\bif x_min >= ([\d.]+):", bracketed)
+    assert len(lowest) == 1 and len(dry) == 1, (lowest, dry)
+    return float(lowest[0]), float(dry[0])
+
+
 def superheat_only(scope: str, x_suction_min: float) -> None:
     """``x_suction_min`` = the figure keeps the suction dry where a value just below it lets the control wet it.
 
-    The limit needs a suction quality just below 1: 1e-3 below the figure the control wets the suction and the
-    unit runs, and at the figure it does not wet it.
+    The figure is the quality bound of the code itself (:func:`wet_stage_bounds`), which a run cannot pin: a
+    bound a hair below it wets the suction by as little. The run shows what the bound does, with a limit that needs
+    a suction quality just below 1: 1e-3 below the figure the control wets the suction and the unit runs, and at
+    the figure it does not wet it.
     """
+    assert wet_stage_bounds() == (x_suction_min, x_suction_min), wet_stage_bounds()
     limit = barely_wet_limit(scope)
     below = steady(scope, build(scope, T_dis_max=limit, x_suction_min=x_suction_min - 1e-3))
     assert running(below) and below[QUALITY_KEY] < 1.0, below
@@ -464,16 +496,30 @@ def design_load(scope: str, capacity: float) -> float:
     return BOREHOLE_DESIGN_LINEAR_LOAD
 
 
+#: Hourly steps of the schedule run: more than a day, so that the hours of the second day show the period.
+SCHEDULE_STEPS = 30
+
+
 @functools.cache
-def schedule_period(scope: str) -> float:
-    """Hours from the start of a run to the next hourly step a one-hour window ``(0, 1)`` lets the compressor run."""
-    n = 30
+def schedule_run(scope: str) -> tuple[float, frozenset[float]]:
+    """A run of hourly steps with a one-hour window ``(0, 1)``: the hours from its start to the next step the window
+    lets the compressor run, and every hour of the day the model gives its schedule (rounded to 1e-6 h)."""
+    n = SCHEDULE_STEPS
     extra = {"T_source_w_schedule": np.full(n, 10.0)} if scope == "WSHPB" else {}
     kwargs: dict[str, Any] = dict(hp_on_schedule=[(0.0, 1.0)])
     if scope == "GSHPB":
         kwargs["t_max_s"] = 2 * 86_400.0
     model = build(scope, **kwargs)
-    with quiet(), contextlib.redirect_stderr(io.StringIO()):
+    module = sys.modules[MODELS[scope].__module__]
+    original = module.check_hp_schedule_active
+    hours: set[float] = set()
+
+    def spy(hour: float, schedule: list[tuple[float, float]]) -> bool:
+        hours.add(round(hour, 6))
+        return original(hour, schedule)
+
+    with quiet(), contextlib.redirect_stderr(io.StringIO()), pytest.MonkeyPatch.context() as patch:
+        patch.setattr(module, "check_hp_schedule_active", spy)
         frame = model.analyze_dynamic(
             n * 3600,
             3600,
@@ -486,7 +532,21 @@ def schedule_period(scope: str) -> float:
         )
     on = frame["hp_is_on"].to_numpy(dtype=bool)
     assert on[0]
-    return float(np.flatnonzero(on[1:])[0] + 1)
+    return float(np.flatnonzero(on[1:])[0] + 1), frozenset(hours)
+
+
+def schedule_period(scope: str) -> float:
+    return schedule_run(scope)[0]
+
+
+def schedule_repeats(scope: str, period: float) -> None:
+    """The hour a step's schedule reads is its start time modulo the figure [h], at every step of the run.
+
+    The steps start on the whole hours from 0 to :data:`SCHEDULE_STEPS` - 1, so a period other than 24 h gives
+    hours of the second day that differ from those of the first (23.25 h gives 0.75 h at 24 h).
+    """
+    stated = {round(k % period, 6) for k in range(SCHEDULE_STEPS)}
+    assert schedule_run(scope)[1] == stated, sorted(schedule_run(scope)[1] ^ stated)
 
 
 #: The in-step thermostat every boiler runs a step with (dynamic_context.simulate_thermostat_step).
@@ -524,11 +584,13 @@ def taken(scope: str, **kwargs: Any) -> Any:
 
 
 def no_minimum_run(scope: str, seconds: float) -> None:
-    """The constructor takes it, and a compressor that has just started stops at the set point as one with no
-    minimum run time does."""
+    """The constructor takes it, and a compressor that has just started with the tank at the set point stops at
+    once, as one with no minimum run time does: any minimum longer than an instant would run it that long."""
     taken(scope, min_on_time_s=seconds)
-    kw = dict(T_start_C=64.9, running_prev=True, phase_age_s=0.0)
-    assert thermostat(min_on_time_s=seconds, **kw) == thermostat(**kw)
+    kw = dict(T_start_C=THERMOSTAT["T_upper"], running_prev=True, phase_age_s=0.0)
+    run = thermostat(min_on_time_s=seconds, **kw)
+    assert run == thermostat(**kw)
+    assert run.runtime_fraction == 0.0, run.runtime_fraction
 
 
 def no_minimum_rest(scope: str, seconds: float) -> None:
@@ -888,10 +950,12 @@ def const(number: float) -> Callable[[str], float]:
 class Bound:
     """Figures at the ``{}`` of ``template`` in ``arg`` of ``scope``, checked against the code.
 
-    ``value(scope)`` gives the figures (one number or a tuple), or ``rule(scope, *figures)`` checks what the
-    code does with them. A value is compared exactly at the digits the page shows
+    ``value(scope)`` gives the figures (one number or a tuple), and ``rule(scope, *figures)`` checks what the
+    code does with them; a row has one or both. A value is compared exactly at the digits the page shows
     (:func:`tests._docs_figures.states`); ``computed`` marks one a solve, a run or a property call gives, which
     may differ in its last digits between platforms and gets the allowance of :func:`tests._docs_figures.quotes`.
+    ``result(scope)``, where a figure is a constant of the code and also what a run gives, is that run's value,
+    compared with the allowance.
     """
 
     scope: str
@@ -900,6 +964,7 @@ class Bound:
     value: Callable[[str], Any] | None = None
     rule: Callable[..., None] | None = None
     computed: bool = False
+    result: Callable[[str], Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -1082,6 +1147,13 @@ BOUND: list[Bound] = [
         "(loop liquid entering the evaporator at {} °C, water leaving the tank heat exchanger at {} °C)",
         standard_point,
     ),
+    # --- rating labels (EN 14511: the source's letter and temperature, then the leaving water's) ---
+    Bound("ASHPB", "hp_capacity", "(A{}/W{} by default)", lambda s: rating(s, "heating")),
+    Bound("ASHPB", "rated_condition", "EN 14511-2 A{}/W{} (outdoor", lambda s: rating(s, "heating")),
+    Bound("GSHPB", "hp_capacity", "B{}/W{} by default", lambda s: rating(s, "heating")),
+    Bound("GSHPB", "rated_condition", "EN 14511-2 B{}/W{} (loop", lambda s: rating(s, "heating")),
+    Bound("WSHPB", "hp_capacity", "W{}/W{} by default", lambda s: rating(s, "heating")),
+    Bound("WSHPB", "rated_condition", "EN 14511-2 W{}/W{} point", lambda s: rating(s, "heating")),
     # --- heat exchangers ---
     *each(BOILERS, "UA_tank_hx", "(``m_dot_w_rated`` {})", rule=lambda s, f: _coil_without_flow(s, f)),
     *each(
@@ -1173,8 +1245,14 @@ BOUND: list[Bound] = [
             others=lambda v: dict(tank_always_full=False, tank_level_lower_bound=0.0),
         ),
     ),
-    *each(BOILERS, "hp_on_schedule", "modulo {} h", value=schedule_period, computed=True),
-    *each(BOILERS, "min_on_time_s", "cut-out, {} °C at most", value=lambda s: boiling_cutout(), computed=True),
+    *each(BOILERS, "hp_on_schedule", "modulo {} h", rule=schedule_repeats, result=schedule_period),
+    *each(
+        BOILERS,
+        "min_on_time_s",
+        "cut-out, {} °C at most",
+        value=const(T_WATER_BOIL_C),
+        result=lambda s: boiling_cutout(),
+    ),
     *each(BOILERS, "min_on_time_s", "{}: no minimum.", rule=no_minimum_run),
     *each(BOILERS, "min_off_time_s", "{}: no minimum.", rule=no_minimum_rest),
     *each(BOILERS, "min_off_time_s", "a value of {}, or one too small to count", rule=holds_at_cutout),
@@ -1478,11 +1556,172 @@ EXEMPT: list[Exempt] = [
 
 #: Time units a figure in words names [s].
 TIME_WORDS = {"nanosecond": 1e-9, "microsecond": 1e-6, "millisecond": 1e-3, "second": 1.0}
+#: Counts and shares a figure in words names.
+COUNT_WORDS = {
+    word: float(n)
+    for n, word in enumerate(
+        ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"), 1
+    )
+}
+WORD_VALUES = {**TIME_WORDS, **COUNT_WORDS, "half": 0.5}
+
+
+def pump_map_counts(head: float, power: float) -> bool:
+    """Whether a pump map with this many head and input-power coefficients is taken."""
+    parameters = dict(
+        head_coefficients=[0.0] * int(head),
+        power_coefficients=[0.0] * int(power),
+        speed_min=0.1,
+        speed_max=1.0,
+        flow_per_speed_min_m3_h=0.1,
+        flow_per_speed_max_m3_h=10.0,
+    )
+    try:
+        PumpPerformanceMap(parameters)
+    except ValueError as error:
+        assert "coefficients" in str(error), error
+        return False
+    return True
+
+
+def pump_coefficients(which: int) -> Callable[..., None]:
+    """The map takes the stated number of coefficients of one kind (``which`` 0: head, 1: input power), and
+    refuses one fewer and one more whatever the number of the other kind."""
+
+    def counts(n: float, other: int) -> tuple[float, float]:
+        return (n, other) if which == 0 else (other, n)
+
+    def rule(scope: str, n: float) -> None:
+        others = range(1, 13)
+        assert any(pump_map_counts(*counts(n, other)) for other in others), n
+        for wrong in (n - 1, n + 1):
+            assert not any(pump_map_counts(*counts(wrong, other)) for other in others), wrong
+
+    return rule
+
+
+def flows_tried(scope: str, n: float) -> None:
+    """``"optimal_power"`` first tries ``n`` evenly spaced flows from the least to the most.
+
+    The model's flow choice is :func:`tmhp.ground_flow_control.select_ground_flow`, called here with a loop whose
+    reference and constant flows lie outside the range (so that only the evenly spaced ones are tried) and which
+    has no operating point at any flow (so that no minimisation follows).
+    """
+    assert sys.modules[MODELS[scope].__module__].select_ground_flow is tmhp.ground_flow_control.select_ground_flow
+    tried: list[float] = []
+
+    def evaluate(ratio: float) -> dict[str, Any]:
+        tried.append(ratio)
+        return {"converged": False, "failure_reason": "ground_hx_capacity_insufficient"}
+
+    settings = dict(
+        control="optimal_power",
+        volume_flow_ref=1.0,
+        volume_flow_constant=1.0,
+        volume_flow_min=2.0,
+        volume_flow_max=3.0,
+        min_ratio=2.0,
+        max_ratio=3.0,
+    )
+    tmhp.ground_flow_control.select_ground_flow(evaluate, settings)
+    assert tried == pytest.approx(np.linspace(2.0, 3.0, int(n)).tolist(), rel=1e-12), tried
+
+
+FRACTIONS = re.compile(r"ground_hx_\w+_fraction")
+
+
+def fractions_in_sum(scope: str, n: float) -> None:
+    """The constructor has ``n`` resistance fractions, and each of them enters the sum that must be 1."""
+    names = [name for name in inspect.signature(MODELS[scope].__init__).parameters if FRACTIONS.fullmatch(name)]
+    assert len(names) == n, names
+    shares = dict(zip(names, (0.5, 0.3, 0.2), strict=True))
+    build(scope, **shares)
+    for name in names:
+        rejects(scope, "sum to", **{**shares, name: step(shares[name], 1)})
+
+
+#: The options the sentence names as using the properties of water, in its order: the pump pressure loss,
+#: ``variable_Rb``, the coupled ground-flow solver's loop-temperature closure and the dynamic borehole.
+WATER_OPTIONS: tuple[dict[str, Any], ...] = (
+    dict(hydraulic_pump=True),
+    dict(variable_Rb=True),
+    dict(ground_flow_control="optimal_power"),
+    dict(borehole_dynamics=True),
+)
+
+
+def water_warning(scope: str, **kwargs: Any) -> bool:
+    """Whether a model with an antifreeze mixture chosen explicitly warns that the loop is evaluated as water."""
+    with warnings.catch_warnings(record=True) as caught, contextlib.redirect_stdout(io.StringIO()):
+        warnings.simplefilter("always")
+        MODELS[scope](source_fluid="MEG-25%", **kwargs)
+    return any("is applied to the freezing limit" in str(w.message) for w in caught)
+
+
+def first_options_warn(scope: str, n: float) -> None:
+    """Each of the first ``n`` options of :data:`WATER_OPTIONS` issues the UserWarning, and the others do not."""
+    assert not water_warning(scope)
+    for i, option in enumerate(WATER_OPTIONS):
+        assert water_warning(scope, **option) == (i < n), option
+
+
+#: The arguments that describe the field: any of them given, the caller's field is checked against the load.
+FIELD_ARGS = ("N_1", "N_2", "H_b")
+
+
+def any_field_argument(scope: str, n: float) -> None:
+    """There are ``n`` field arguments, and a field any one of them describes warns above 80 W/m."""
+    assert len(FIELD_ARGS) == n
+    given = dict(N_1=1, N_2=1, H_b=200.0)
+    for name in FIELD_ARGS:
+        field_warning(lambda load, name=name: {name: given[name], "hp_capacity": capacity_for(load, 200.0)})(
+            scope, 80.0
+        )
+
+
+def outdoor_conductances(scope: str, n: float) -> None:
+    """The air-to-air unit has ``n`` outdoor-coil conductances, the condenser's and the evaporator's."""
+    names = [name for name in inspect.signature(MODELS[scope].__init__).parameters if name.startswith("UA_ou")]
+    assert len(names) == n, names
+
+
+def legs(scope: str) -> list[list[tuple[float, float]]]:
+    """The leg centres, in units of ``D_s``, of every U-tube the constructor computes ``R_b`` with (pygfunction's
+    ``SingleUTube``)."""
+    import pygfunction
+
+    original = pygfunction.pipes.SingleUTube
+    found: list[list[tuple[float, float]]] = []
+
+    def spy(pos: list[tuple[float, float]], *args: Any, **kwargs: Any) -> Any:
+        found.append([tuple(p) for p in pos])
+        return original(pos, *args, **kwargs)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(pygfunction.pipes, "SingleUTube", spy)
+        build(scope)
+    assert found, scope
+    D_s = signature_default(scope, "D_s")
+    return [[(x / D_s, y / D_s) for x, y in pos] for pos in found]
+
+
+def leg_count(scope: str, n: float) -> None:
+    """The computed ``R_b`` is that of a U-tube with ``n`` legs."""
+    assert {len(pos) for pos in legs(scope)} == {n}
+
+
+def shank_spacing(scope: str, share: float, n: float) -> None:
+    """``D_s`` is ``share`` of the distance between the centres of the ``n`` legs, on either side of the axis."""
+    for pos in legs(scope):
+        assert len(pos) == n, pos
+        (x0, y0), (x1, y1) = pos
+        assert share * math.hypot(x1 - x0, y1 - y0) == pytest.approx(1.0, rel=1e-12), pos
+        assert (x0 + x1, y0 + y1) == pytest.approx((0.0, 0.0), abs=1e-12), pos
 
 
 @dataclass(frozen=True)
 class Words:
-    """A figure in words at the ``{}`` of ``template`` (one word of :data:`TIME_WORDS`), checked by ``rule``."""
+    """Figures in words at the ``{}`` of ``template`` (words of :data:`WORD_VALUES`), checked by ``rule``."""
 
     scope: str
     arg: str
@@ -1490,7 +1729,20 @@ class Words:
     rule: Callable[..., None]
 
 
-WORDS: list[Words] = [Words(s, "min_off_time_s", "treats times below a {} as instants", instant) for s in BOILERS]
+WORDS: list[Words] = [
+    *[Words(s, "min_off_time_s", "treats times below a {} as instants", instant) for s in BOILERS],
+    *[Words(s, "pump_map", "``head_coefficients`` ({}, head", pump_coefficients(0)) for s in GROUND],
+    *[Words(s, "pump_map", "``power_coefficients`` ({}, electric", pump_coefficients(1)) for s in GROUND],
+    *[Words(s, "ground_flow_control", "; {} evenly spaced flows are tried", flows_tried) for s in GROUND],
+    *[Words(s, "ground_hx_fluid_fraction", "The {} fractions must sum", fractions_in_sum) for s in GROUND],
+    *[Words(s, "source_fluid", "one of the first {} issues a UserWarning", first_options_warn) for s in GROUND],
+    Words("GSHPB", "N_1", "When any of the {} is given", any_field_argument),
+    Words("ASHP", "rated_condition", "the {} conductances take air", outdoor_conductances),
+    *[Words(s, "D_s", "{} the distance between the centres of the {} U-tube legs", shank_spacing) for s in GROUND],
+    Words("WSHPB", "D_s", "{} the distance between the centres of the coil's {} legs", shank_spacing),
+    Words("WSHPB", "H_b", "a U-tube whose {} legs each run", leg_count),
+    Words("WSHPB", "R_b", "a U-tube whose {} legs lie", leg_count),
+]
 
 
 def _row_id(row: Bound | Exempt | Words) -> str:
@@ -1506,17 +1758,18 @@ def _row_id(row: Bound | Exempt | Words) -> str:
 def test_a_figure_is_what_the_code_gives(row: Bound) -> None:
     cells = [cell for cell, _ in read(row.scope, row.arg, row.template)]
     what = f"{row.scope} {row.arg}: {row.template!r}"
+    assert row.rule or row.value or row.result, what
     if row.rule is not None:
         row.rule(row.scope, *(value(cell) for cell in cells))
-        return
-    assert row.value is not None
-    expected = row.value(row.scope)
-    assert expected is not None, what
-    numbers = expected if isinstance(expected, tuple) else (expected,)
-    assert len(numbers) == len(cells), what
-    compare = quotes if row.computed else states
-    for cell, number in zip(cells, numbers, strict=True):
-        compare(cell, float(number), what)
+    for how, compare in ((row.value, quotes if row.computed else states), (row.result, quotes)):
+        if how is None:
+            continue
+        expected = how(row.scope)
+        assert expected is not None, what
+        numbers = expected if isinstance(expected, tuple) else (expected,)
+        assert len(numbers) == len(cells), what
+        for cell, number in zip(cells, numbers, strict=True):
+            compare(cell, float(number), what)
 
 
 @pytest.mark.parametrize("row", [pytest.param(row, id=_row_id(row)) for row in EXEMPT])
@@ -1530,7 +1783,8 @@ def test_a_figure_in_words_is_what_the_code_gives(row: Words) -> None:
     pattern = r"(\w+)".join(re.escape(part) for part in flat(row.template).split("{}"))
     found = re.findall(pattern, text(row.scope, row.arg))
     assert len(found) == 1, f"{row.scope} {row.arg}: the phrase {row.template!r} occurs {len(found)} times"
-    row.rule(row.scope, TIME_WORDS[found[0]])
+    words = found[0] if isinstance(found[0], tuple) else (found[0],)
+    row.rule(row.scope, *(WORD_VALUES[word.lower()] for word in words))
 
 
 def _coverage() -> dict[tuple[str, str], dict[int, list[str]]]:
@@ -1547,7 +1801,7 @@ def test_every_figure_is_bound_or_exempt_once() -> None:
     covered = _coverage()
     unread, twice, not_figures = [], [], []
     for scope, arg in entries():
-        found = {match.start(): match.group() for match in figures(scope, arg)}
+        found = dict(figures(scope, arg))
         rows = covered.get((scope, arg), {})
         unread += [f"{scope} {arg}: {fig!r} at {at}" for at, fig in found.items() if at not in rows]
         twice += [

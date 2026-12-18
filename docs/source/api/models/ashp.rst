@@ -21,7 +21,7 @@ AirSourceHeatPump
 Deprecated arguments
 ====================
 
-The constructor still accepts these older names, each with a
-``DeprecationWarning``; pass the arguments under *Use instead*.
+The :class:`~tmhp.AirSourceHeatPump` constructor still accepts these older names, each
+with a ``DeprecationWarning``; pass the arguments under *Use instead*.
 
 .. deprecated-arguments:: AirSourceHeatPump

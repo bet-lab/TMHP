@@ -157,3 +157,6 @@ def test_each_model_api_page_tables_its_older_arguments() -> None:
         page = (API / f"{scope.lower()}.rst").read_text(encoding="utf-8")
         assert page.count(".. deprecated-arguments::") == 1, scope
         assert f".. deprecated-arguments:: {cls.__name__}\n" in page, scope
+        # The page may render other classes (GSHP's curve-fit model): the table names whose constructor it is.
+        intro = f"The :class:`~tmhp.{cls.__name__}` constructor still accepts these older names"
+        assert intro in " ".join(page.split()), scope

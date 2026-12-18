@@ -799,14 +799,53 @@ def test_the_tank_heat_exchanger(page: str) -> None:
     _quotes(lift, model.hp_capacity / model.K_tank_hx, "ashpb.rst, nameplate approach to the tank water")
     # Without circulating water the plate carries UA_tank_hx itself.
     assert _boiler(m_dot_w_rated=0.0, UA_tank_hx=2000.0).K_tank_hx == 2000.0
-    # The tank water is the water entering the plate, and a call can take another flow.
+    # Where nothing frosts the cycle condenses the delivered heat.
     rated = model.analyze_steady(T_tank_w=45.0, T0=7.0, Q_ref_tank=8000.0)
-    slow = model.analyze_steady(T_tank_w=45.0, T0=7.0, Q_ref_tank=8000.0, m_dot_w=0.2)
     assert rated["T_tank_w [°C]"] == 45.0
+    assert rated["Q_ref_tank_frost_free [W]"] == pytest.approx(8000.0, rel=1e-9)
     assert rated["dT_ref_tank [K]"] == pytest.approx(8000.0 / model.K_tank_hx, rel=1e-6)
-    assert slow["C_w_tank [W/K]"] == pytest.approx(0.2 * c_w) and slow["dT_ref_tank [K]"] > rated["dT_ref_tank [K]"]
     # No circulation pump: the input is the compressor and the outdoor fan.
     assert rated["E_tot [W]"] == pytest.approx(rated["E_cmp [W]"] + rated["E_ou_fan [W]"], rel=1e-12)
+
+
+#: The approach to the tank water: what it is, and the default unit's example at two flows.
+TANK_APPROACH = (
+    "``T_tank_w`` is the temperature of the water entering the plate; the refrigerant condenses above it by "
+    "``dT_ref_tank [K]``, the heat the cycle condenses over the plate's conductance at the call's circulation flow. "
+    "That heat is the frost-free cycle's, ``Q_ref_tank_frost_free [W]``, which is ``Q_ref_tank`` where nothing "
+    "frosts; the conductance is ``K_tank_hx`` at ``m_dot_w_rated`` and is recomputed for a call that gives "
+    "``m_dot_w``. The default unit delivering {} kW to a {} °C tank at {} °C and {} % outdoor air condenses {} W, {} "
+    "K above the tank water over {} W/K ({} kW alone would give {} K); with ``m_dot_w={}`` kg/s it condenses {} W "
+    "over {} W/K, {} K above."
+)
+
+
+def test_the_tank_approach_is_the_frost_free_heat_over_the_conductance_of_the_call(page: str) -> None:
+    (request, tank, T0, RH, heat, approach, k_hx, request_again, alone, flow, slow_heat, slow_k, slow_approach) = _read(
+        page, TANK_APPROACH
+    )
+    assert request_again == request
+    model = _boiler()
+    point = dict(T_tank_w=_value(tank), T0=_value(T0), Q_ref_tank=1000.0 * _value(request), RH_out=_value(RH) / 100.0)
+    rated = model.analyze_steady(**point)
+    slow = model.analyze_steady(**point, m_dot_w=_value(flow))
+    for row in (rated, slow):
+        assert row["failure_reason"] == "none" and row["Q_ref_tank [W]"] == pytest.approx(point["Q_ref_tank"])
+    # The rated flow: the frost-free heat over K_tank_hx, not the delivered heat.
+    assert rated["Q_ref_tank_frost_free [W]"] > rated["Q_ref_tank [W]"]
+    assert rated["dT_ref_tank [K]"] == pytest.approx(rated["Q_ref_tank_frost_free [W]"] / model.K_tank_hx, rel=1e-9)
+    _quotes(heat, rated["Q_ref_tank_frost_free [W]"], "ashpb.rst, frost-free heat at the rated flow")
+    _quotes(k_hx, model.K_tank_hx, "ashpb.rst, conductance at the rated flow")
+    _quotes(approach, rated["dT_ref_tank [K]"], "ashpb.rst, approach at the rated flow")
+    _quotes(alone, point["Q_ref_tank"] / model.K_tank_hx, "ashpb.rst, the delivered heat over K_tank_hx")
+    # Another flow: the conductance of that flow.
+    capacity_rate = _value(flow) * c_w
+    k_slow = capacity_rate * (1.0 - np.exp(-model.UA_tank_hx / capacity_rate))
+    assert slow["C_w_tank [W/K]"] == pytest.approx(capacity_rate)
+    assert slow["dT_ref_tank [K]"] == pytest.approx(slow["Q_ref_tank_frost_free [W]"] / k_slow, rel=1e-9)
+    _quotes(slow_heat, slow["Q_ref_tank_frost_free [W]"], "ashpb.rst, frost-free heat at the other flow")
+    _quotes(slow_k, k_slow, "ashpb.rst, conductance at the other flow")
+    _quotes(slow_approach, slow["dT_ref_tank [K]"], "ashpb.rst, approach at the other flow")
 
 
 # ---------------------------------------------------------------------------

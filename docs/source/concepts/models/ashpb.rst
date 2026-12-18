@@ -816,8 +816,15 @@ Tank heat exchanger
 The condenser is an external plate heat exchanger. Water drawn from the tank
 passes through the plate and returns to the tank.
 ``T_tank_w`` is the temperature of the water entering the plate; the
-refrigerant condenses above it by the approach the duty needs,
-``Q_ref_tank / K_tank_hx``.
+refrigerant condenses above it by ``dT_ref_tank [K]``, the heat the cycle
+condenses over the plate's conductance at the call's circulation flow. That
+heat is the frost-free cycle's, ``Q_ref_tank_frost_free [W]``, which is
+``Q_ref_tank`` where nothing frosts; the conductance is ``K_tank_hx`` at
+``m_dot_w_rated`` and is recomputed for a call that gives ``m_dot_w``. The
+default unit delivering 8 kW to a 45 °C tank at 2 °C and 84 % outdoor air
+condenses 9,516 W, 4.45 K above the tank water over 2,140 W/K (8 kW alone
+would give 3.74 K); with ``m_dot_w=0.2`` kg/s it condenses 9,471 W over
+828 W/K, 11.44 K above.
 
 .. list-table::
     :header-rows: 1

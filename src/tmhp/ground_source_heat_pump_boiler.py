@@ -617,10 +617,11 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             tank set points are capped below it as ``condensing_limit_control`` says.
         T_dis_max [°C]
             Highest compressor discharge temperature. ``"auto"``: the refrigerant's protection value, 150 for R32 and
-            135 for every other refrigerant. None: no limit. Above it the discharge-temperature control lowers the
-            suction superheat towards 0 and then the suction quality towards ``x_suction_min``. A state that the control
-            cannot bring inside the limit is refused: the request is delivered short or leaves the unit off, as the
-            introduction says (``failure_reason == "discharge_temp_above_max"`` when this limit leaves it off).
+            135 for every other refrigerant. None: no limit. A number must lie within [0, 300]. Above it the
+            discharge-temperature control lowers the suction superheat towards 0 and then the suction quality towards
+            ``x_suction_min``. A state that the control cannot bring inside the limit is refused: the request is
+            delivered short or leaves the unit off, as the introduction says (``failure_reason ==
+            "discharge_temp_above_max"`` when this limit leaves it off).
         x_suction_min
             Lowest suction vapour quality the discharge-temperature control may reach once the superheat is 0 (wet
             compression). ``"auto"``: the refrigerant's value, 0.9 for every refrigerant. 1 limits the control to

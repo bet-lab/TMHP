@@ -1,14 +1,15 @@
 """``capacity_binding`` names the limit active at the operating point returned.
 
 An 8 kW R290 ASHPB at a 55 °C tank and -12 °C outdoor air delivers the same
-point at its speed ceiling for every request above it. The request's own
-solve runs at that ceiling up to 20 kW; from 21 to 29 kW the outdoor coil
-refuses it (``"hx_not_converged"``, short at its largest airflow), and from
-30 kW on the pressure-ratio ceiling does (``"pr_above_max"``). A refused
-request is reduced through the duty search onto the same point, and the
-name must follow the point, not the limit the search stopped on: every
-request reports ``"compressor"``. Only the request differs: the rest of the
-result is the same for every request.
+point at its speed ceiling for every request above it, up to 40 kW, the
+largest request checked here. The request's own solve runs at that ceiling
+up to 20 kW; from 21 to 29 kW the outdoor coil refuses it
+(``"hx_not_converged"``, short at its largest airflow), and from 30 to 40 kW
+the pressure-ratio ceiling does (``"pr_above_max"``). A refused request is
+reduced through the duty search onto the same point, and the name must
+follow the point, not the limit the search stopped on: every request
+reports ``"compressor"``. Only the request differs: the rest of the result
+is the same for every request.
 """
 
 from __future__ import annotations

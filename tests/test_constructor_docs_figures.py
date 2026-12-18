@@ -18,7 +18,7 @@ holds no figure (the digits of ``c1`` or ``N_1`` are part of the name), but a ra
 
 A figure that states nothing about the code (a standard's name or edition, a citation, a quantity's definition)
 is listed in :data:`EXEMPT` with the reason. A figure in words ("a microsecond", "six", "half") is bound in
-:data:`WORDS`. The
+:data:`WORDS`, or listed in :data:`WORDS_EXEMPT` where it is part of a name ("single-stage"). The
 last tests count the figures of every entry and intro and require each to be bound or exempt exactly once, so that
 a new figure cannot appear unchecked; and they check that the result literals and result columns the meanings name
 are ones the code can emit.
@@ -74,7 +74,7 @@ from tmhp.compressor_envelope import (
     default_condensing_temp_max,
     default_discharge_temp_max,
 )
-from tmhp.constants import c_w, water_viscosity
+from tmhp.constants import c_w, mu_w, rho_w, water_viscosity
 from tmhp.default_inputs import _hx_stratum, estimate_hx_UA, hx_duty_per_nameplate
 from tmhp.defrost import DefrostModel, outdoor_humidity
 from tmhp.dynamic_context import EVENT_TIME_TOL_S, T_WATER_BOIL_C, DutyLimit, simulate_thermostat_step
@@ -300,6 +300,34 @@ def standard_point(scope: str) -> tuple[float, float]:
     source, load = rating(scope, condition.mode)
     assert condition.source.T_in_C == source
     return source, load
+
+
+@functools.cache
+def rated_model(scope: str, mode: str | None) -> Any:
+    """The default model, or one rated in ``mode`` where the default is rated in the other mode."""
+    model = default(scope)
+    if mode is None or model.reference_state.condition.mode == mode:
+        return model
+    return build(scope, rated_condition={"mode": mode})
+
+
+def rated_state_point(scope: str, mode: str | None = None) -> tuple[float, float]:
+    """The source and load temperatures of the state the model is rated at, as its rating solve took them.
+
+    The source temperature is the one entering the source side. For a boiler the load temperature is the water
+    leaving the tank heat exchanger: the water entering it in the rating state plus the rise the rated
+    circulation flow takes at the solved condenser heat (no rise without circulating water, where the coil works
+    against a tank at that temperature). For the air-to-air and water-to-air units it is the indoor air entering
+    the coil.
+    """
+    state = rated_model(scope, mode).reference_state
+    condition = state.condition
+    assert mode is None or condition.mode == mode, condition.mode
+    load = condition.load
+    T_load = load.T_in_C
+    if scope in BOILERS and load.fluid == "water":
+        T_load += state.Q_cond / (load.volume_flow * rho_w * c_w)
+    return condition.source.T_in_C, T_load
 
 
 def fan_range() -> tuple[float, float]:
@@ -1108,6 +1136,7 @@ BOUND: list[Bound] = [
         "rated_condition",
         "(outdoor air at {} °C, water leaving the tank heat exchanger at {} °C)",
         standard_point,
+        result=rated_state_point,
     ),
     Bound(
         "ASHPB",
@@ -1115,9 +1144,19 @@ BOUND: list[Bound] = [
         "is sized with air at {} °C whatever",
         rule=ua_with_air("UA_ou_rated", "outdoor_coil|fin_tube|evaporating", "heating", "dV_fan_a_rated"),
     ),
-    Bound("ASHP", "rated_condition", "T1 cooling (outdoor air at {} °C, indoor air at {} °C)", standard_point),
     Bound(
-        "ASHP", "rated_condition", "H1 (outdoor air at {} °C, indoor air at {} °C)", lambda s: rating("ASHP", "heating")
+        "ASHP",
+        "rated_condition",
+        "T1 cooling (outdoor air at {} °C, indoor air at {} °C)",
+        standard_point,
+        result=rated_state_point,
+    ),
+    Bound(
+        "ASHP",
+        "rated_condition",
+        "H1 (outdoor air at {} °C, indoor air at {} °C)",
+        lambda s: rating("ASHP", "heating"),
+        result=lambda s: rated_state_point(s, "heating"),
     ),
     Bound(
         "ASHP",
@@ -1130,12 +1169,19 @@ BOUND: list[Bound] = [
             ),
         ),
     ),
-    Bound("GSHP", "rated_condition", "(liquid entering at {} °C, indoor air at {} °C dry bulb)", standard_point),
+    Bound(
+        "GSHP",
+        "rated_condition",
+        "(liquid entering at {} °C, indoor air at {} °C dry bulb)",
+        standard_point,
+        result=rated_state_point,
+    ),
     Bound(
         "GSHP",
         "rated_condition",
         "point is liquid entering at {} °C and indoor air at {} °C)",
         lambda s: rating("GSHP", "heating"),
+        result=lambda s: rated_state_point(s, "heating"),
     ),
     Bound(
         "GSHPB",
@@ -1143,20 +1189,28 @@ BOUND: list[Bound] = [
         "(loop liquid entering the ground-loop evaporator at {} °C at ``ground_flow_ref_lpm``, water leaving the tank "
         "heat exchanger at {} °C)",
         standard_point,
+        result=rated_state_point,
     ),
     Bound(
         "WSHPB",
         "rated_condition",
         "(loop liquid entering the evaporator at {} °C, water leaving the tank heat exchanger at {} °C)",
         standard_point,
+        result=rated_state_point,
     ),
-    # --- rating labels (EN 14511: the source's letter and temperature, then the leaving water's) ---
-    Bound("ASHPB", "hp_capacity", "(A{}/W{} by default)", lambda s: rating(s, "heating")),
-    Bound("ASHPB", "rated_condition", "EN 14511-2 A{}/W{} (outdoor", lambda s: rating(s, "heating")),
-    Bound("GSHPB", "hp_capacity", "B{}/W{} by default", lambda s: rating(s, "heating")),
-    Bound("GSHPB", "rated_condition", "EN 14511-2 B{}/W{} (loop", lambda s: rating(s, "heating")),
-    Bound("WSHPB", "hp_capacity", "W{}/W{} by default", lambda s: rating(s, "heating")),
-    Bound("WSHPB", "rated_condition", "EN 14511-2 W{}/W{} point", lambda s: rating(s, "heating")),
+    # --- rating labels (EN 14511: the source's letter and temperature, then the leaving water's): the standard's
+    # temperatures, and those of the state the model is rated at ---
+    *[
+        Bound(scope, arg, template, lambda s: rating(s, "heating"), result=lambda s: rated_state_point(s, "heating"))
+        for scope, arg, template in (
+            ("ASHPB", "hp_capacity", "(A{}/W{} by default)"),
+            ("ASHPB", "rated_condition", "EN 14511-2 A{}/W{} (outdoor"),
+            ("GSHPB", "hp_capacity", "B{}/W{} by default"),
+            ("GSHPB", "rated_condition", "EN 14511-2 B{}/W{} (loop"),
+            ("WSHPB", "hp_capacity", "W{}/W{} by default"),
+            ("WSHPB", "rated_condition", "EN 14511-2 W{}/W{} point"),
+        )
+    ],
     # --- heat exchangers ---
     *each(BOILERS, "UA_tank_hx", "(``m_dot_w_rated`` {})", rule=lambda s, f: _coil_without_flow(s, f)),
     *each(
@@ -1566,7 +1620,7 @@ COUNT_WORDS = {
         ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"), 1
     )
 }
-WORD_VALUES = {**TIME_WORDS, **COUNT_WORDS, "half": 0.5}
+WORD_VALUES = {**TIME_WORDS, **COUNT_WORDS, "single": 1.0, "both": 2.0, "once": 1.0, "twice": 2.0, "half": 0.5}
 
 
 def pump_map_counts(head: float, power: float) -> bool:
@@ -1731,6 +1785,152 @@ def shank_spacing(scope: str, share: float, n: float) -> None:
         assert (x0 + x1, y0 + y1) == pytest.approx((0.0, 0.0), abs=1e-12), pos
 
 
+def u_tubes(scope: str, n: float) -> None:
+    """The computed ``R_b`` is that of ``n`` U-tube(s) in the borehole: each cross-section holds ``2 n`` legs."""
+    for pos in legs(scope):
+        assert len(pos) == 2 * n, pos
+
+
+def model_module(scope: str) -> Any:
+    return sys.modules[MODELS[scope].__module__]
+
+
+def lumped_tank_nodes(scope: str, n: float) -> None:
+    """The lumped tank is ``n`` fully mixed node(s): no multi-node tank is built, and each step of a dynamic run
+    solves the energy balance for ``n`` tank temperature(s) holding the heat capacity of the whole tank."""
+    model = build(scope, tank_model="lumped")
+    assert model._tank is None
+    module = model_module(scope)
+    original = module.solve_lumped_tank
+    solved: list[tuple[int, float]] = []
+
+    def spy(residual: Callable[..., Any], T_guess_K: float, **kwargs: Any) -> float:
+        solved.append((int(np.size(T_guess_K)), kwargs["C_tank"]))
+        return original(residual, T_guess_K, **kwargs)
+
+    steps = 2
+    with quiet(), contextlib.redirect_stderr(io.StringIO()), pytest.MonkeyPatch.context() as patch:
+        patch.setattr(module, "solve_lumped_tank", spy)
+        model.analyze_dynamic(
+            steps * 3600,
+            3600,
+            50.0,
+            np.full(steps, 0.2 / 60.0),
+            np.full(steps, 5.0),
+            T_sup_w_schedule=np.full(steps, 15.0),
+            T_sur_schedule=np.full(steps, 20.0),
+        )
+    assert len(solved) == steps, solved
+    for size, capacity in solved:
+        assert size == n, size
+        assert capacity == pytest.approx(rho_w * c_w * model.V_tank_full, rel=1e-12)
+
+
+def coils_at_whole_flow(scope: str, n: float) -> None:
+    """The source heat of a coil of six parallel pipes is that of ``n`` coil(s) of length ``H_b`` with ``R_b`` at the
+    whole loop flow ``m``: ``Q = n eps m c_p (T_water - T_in)``, ``eps = 1 - exp(-H_b / (R_b m c_p))``."""
+    model = build(scope, N_1=2, N_2=3)
+    fluid = model.source_fluid
+    m_cp = model.dV_b_f_m3s * fluid.rho * fluid.cp
+    T_water_K, Q = 283.15, 4_000.0
+    T_in_K = model._source_fluid_K(T_water_K, Q)[1]
+    eps = -math.expm1(-model.H_b / (model.R_b * m_cp))
+    assert n * eps * m_cp * (T_water_K - T_in_K) == pytest.approx(Q, rel=1e-12)
+
+
+#: A heating call of the air-to-air and the water-to-air unit (CALLS holds a cooling one).
+HEATING_CALLS: dict[str, dict[str, float]] = {
+    "ASHP": dict(Q_r_iu=-3_000.0, T0=7.0),
+    "GSHP": dict(Q_r_iu=-3_000.0, T0=5.0),
+}
+
+
+def indoor_conductances(scope: str, n_values: float, n_modes: float) -> None:
+    """The indoor coil is solved with ``n_values`` rated conductance(s), ``UA_iu_rated``, over ``n_modes`` modes: the
+    modes the unit is rated in, each run once."""
+    model = default(scope)
+    module = model_module(scope)
+    original = module.calc_HX_perf_for_target_heat
+    seen: dict[str, set[float]] = {}
+    mode = [""]
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        if kwargs.get("A_cross") == model.A_cross_iu and kwargs.get("dV_fan_ref") == model.dV_iu_fan_a_ref:
+            seen.setdefault(mode[0], set()).add(kwargs["UA_rated"])
+        return original(*args, **kwargs)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(module, "calc_HX_perf_for_target_heat", spy)
+        for mode[0], call in (("cooling", CALLS[scope]), ("heating", HEATING_CALLS[scope])):
+            with quiet():
+                result = model.analyze_steady(**call)
+            assert running(result) and result["mode"] == mode[0], result
+    assert set(seen) == set(RATING_STANDARDS[scope]) and len(seen) == n_modes, seen
+    conductances = set().union(*seen.values())
+    assert conductances == {model.UA_iu_rated} and len(conductances) == n_values, conductances
+
+
+def branches_in_loss(scope: str, n: float) -> None:
+    """The loop's pipe loss is that of ``n`` U-tube branch(es) of length ``2 H_b`` carrying one borehole's share of
+    the flow, in a field of four boreholes in parallel (water properties, as the entry says)."""
+    model = build(scope, N_1=2, N_2=2, hydraulic_pump=True)
+    settings = model._ground_settings
+    assert settings["n_boreholes"] == 4
+    state = model_module(scope).ground_flow_state(settings, 1.0)
+    assert state["m_dot_borehole"] == pytest.approx(state["m_dot"] / 4, rel=1e-12)
+    branch = calc_pipe_pressure_drop(
+        state["m_dot_borehole"],
+        2.0 * settings["H_b"],
+        settings["pipe_inner_diameter"],
+        rho_w,
+        mu_w,
+        settings["pipe_roughness"],
+    )
+    assert state["dp_bhe"] == pytest.approx(n * branch, rel=1e-12)
+
+
+def rb_at_every_flow(scope: str, n: float) -> None:
+    """With ``variable_Rb`` False the loop takes ``n`` value(s) of ``R_b*`` over the least, the reference and the most
+    loop flow, the model's ``R_b``; with True each of these flows takes its own."""
+    for variable in (False, True):
+        settings = build(scope, variable_Rb=variable)._ground_settings
+        ratios = (settings["min_ratio"], 1.0, settings["max_ratio"])
+        values = {model_module(scope).ground_flow_state(settings, ratio)["R_b"] for ratio in ratios}
+        if variable:
+            assert len(values) == len(ratios), values
+        else:
+            assert values == {settings["R_b"]} and len(values) == n, values
+
+
+def computed_at_construction(scope: str, n: float) -> None:
+    """``R_b`` None is computed ``n`` time(s) by the constructor and not again in a run."""
+    original = tmhp.g_function.calc_submerged_coil_thermal_resistance
+    calls = [0]
+
+    def spy(*args: Any, **kwargs: Any) -> float:
+        calls[0] += 1
+        return original(*args, **kwargs)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(tmhp.g_function, "calc_submerged_coil_thermal_resistance", spy)
+        model = build(scope)
+        assert calls[0] == n, calls
+        assert running(steady(scope, model))
+        assert calls[0] == n, calls
+
+
+def window_split(scope: str, n: float) -> None:
+    """A window across midnight is refused; as ``n`` windows, one up to midnight and one from it, it is taken and
+    runs the compressor within it and not outside it."""
+    rejects(scope, "hp_on_schedule", hp_on_schedule=[(22.0, 2.0)])
+    pieces = [(22.0, 24.0), (0.0, 2.0)]
+    assert len(pieces) == n
+    taken(scope, hp_on_schedule=pieces)
+    active = model_module(scope).check_hp_schedule_active
+    for hour, on in ((23.0, True), (1.0, True), (12.0, False), (21.0, False), (3.0, False)):
+        assert active(hour, pieces) == on, hour
+
+
 @dataclass(frozen=True)
 class Words:
     """Figures in words at the ``{}`` of ``template`` (words of :data:`WORD_VALUES`), checked by ``rule``."""
@@ -1754,6 +1954,28 @@ WORDS: list[Words] = [
     Words("WSHPB", "D_s", "{} the distance between the centres of the coil's {} legs", shank_spacing),
     Words("WSHPB", "H_b", "a U-tube whose {} legs each run", leg_count),
     Words("WSHPB", "R_b", "a U-tube whose {} legs lie", leg_count),
+    Words("GSHPB", "tank_model", '``"lumped"``: {} fully mixed node', lumped_tank_nodes),
+    Words("WSHPB", "N_1", "is that of {} coil of length ``H_b``", coils_at_whole_flow),
+    *[
+        Words(s, "UA_iu_rated", "``dV_iu_fan_a_rated``, {} value in {} modes", indoor_conductances)
+        for s in ("ASHP", "GSHP")
+    ],
+    *[Words(s, "hydraulic_pump", "Darcy-Weisbach loss of {} U-tube branch", branches_in_loss) for s in GROUND],
+    *[Words(s, "R_b", "multipole method for a {} U-tube", u_tubes) for s in GROUND],
+    *[Words(s, "variable_Rb", "False uses {} ``R_b*`` at every flow", rb_at_every_flow) for s in GROUND],
+    Words("WSHPB", "R_b", "None: computed {} at construction", computed_at_construction),
+    *[Words(s, "hp_on_schedule", "Split a window across midnight in {};", window_split) for s in BOILERS],
+]
+
+#: Figures in words that are part of a name, not a count of the code.
+CATEGORY = "part of the name of a kind of equipment or system the curve or value is taken from, not a count of the code"
+WORDS_EXEMPT: list[Exempt] = [
+    *exempt(("ASHPB", "ASHP", "GSHPB", "WSHPB"), "PR_cycle_max", "the limit of a {}-stage scroll", CATEGORY),
+    Exempt("GSHP", "PR_cycle_max", "the {}-stage scroll limit", CATEGORY),
+    Exempt("ASHPB", "vsd_coeffs", "the PNNL-26917 {}-zone VAV curve", CATEGORY),
+    Exempt("ASHP", "vsd_coeffs_ou", "the PNNL-26917 {}-zone VAV curve", CATEGORY),
+    *exempt(("ASHP", "GSHP"), "vsd_coeffs_iu", "the {}-zone VAV curve of PNNL", CATEGORY),
+    Exempt("ASHP", "dV_ou_fan_a_rated", "airflow {}-split outdoor units", CATEGORY),
 ]
 
 
@@ -1790,13 +2012,24 @@ def test_an_exempt_figure_is_on_the_page(row: Exempt) -> None:
     assert row.reason
 
 
+def read_words(scope: str, arg: str, template: str) -> tuple[str, ...]:
+    """The words at the ``{}`` of ``template`` in the entry; the phrase occurs exactly once."""
+    pattern = r"(\w+)".join(re.escape(part) for part in flat(template).split("{}"))
+    found = re.findall(pattern, text(scope, arg))
+    assert len(found) == 1, f"{scope} {arg}: the phrase {template!r} occurs {len(found)} times"
+    return found[0] if isinstance(found[0], tuple) else (found[0],)
+
+
 @pytest.mark.parametrize("row", [pytest.param(row, id=_row_id(row)) for row in WORDS])
 def test_a_figure_in_words_is_what_the_code_gives(row: Words) -> None:
-    pattern = r"(\w+)".join(re.escape(part) for part in flat(row.template).split("{}"))
-    found = re.findall(pattern, text(row.scope, row.arg))
-    assert len(found) == 1, f"{row.scope} {row.arg}: the phrase {row.template!r} occurs {len(found)} times"
-    words = found[0] if isinstance(found[0], tuple) else (found[0],)
+    words = read_words(row.scope, row.arg, row.template)
     row.rule(row.scope, *(WORD_VALUES[word.lower()] for word in words))
+
+
+@pytest.mark.parametrize("row", [pytest.param(row, id=_row_id(row)) for row in WORDS_EXEMPT])
+def test_an_exempt_figure_in_words_is_on_the_page(row: Exempt) -> None:
+    assert all(word.lower() in WORD_VALUES for word in read_words(row.scope, row.arg, row.template))
+    assert row.reason
 
 
 def _coverage() -> dict[tuple[str, str], dict[int, list[str]]]:

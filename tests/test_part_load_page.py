@@ -460,8 +460,8 @@ def test_floor_note_quotes_the_fan_and_air_side_of_the_sweeps(page: str) -> None
 def test_floor_note_quotes_the_shortfall_penalty(page: str) -> None:
     """'A candidate that falls more than 2 % short of the request is given a penalty in place of that figure, scaled
     by one plus its fractional shortfall': the objective's shortfall allowance
-    (``tmhp._opt_utils.DEFAULT_SHORTFALL_TOLERANCE``). Within it a candidate is scored on its input per unit of heat,
-    scaled to the request; beyond it, on the penalty the caller passes (the boiler's default ``PENALTY``, the
+    (``tmhp._opt_utils.DEFAULT_SHORTFALL_TOLERANCE``). Within it, up to and including a shortfall of exactly 2 %, a
+    candidate is scored on its input per unit of heat, scaled to the request; beyond it, on the penalty the caller passes (the boiler's default ``PENALTY``, the
     air-to-air unit's ``OBJ_INFEASIBLE``) times one plus the shortfall, whatever its input. The page states no ranking
     between the two, which the code does not guarantee once a candidate's input exceeds the penalty.
 
@@ -491,6 +491,14 @@ def test_floor_note_quotes_the_shortfall_penalty(page: str) -> None:
     assert inside == pytest.approx(2_500.0 / delivered_inside * request, rel=1e-12)
     beyond = specific_energy_objective(2_500.0, request * (1.0 - 1.1 * allowance), request)
     assert inside < PENALTY <= beyond
+    # The boundary itself, as both searches call the objective (surplus credited, ``Q_storable=math.inf``): a
+    # candidate exactly 2 % short is scored on its input, one 2.002 % short on the penalty.
+    at_edge, past_edge = request * (1.0 - allowance), request * (1.0 - 1.001 * allowance)
+    for penalty in (PENALTY, OBJ_INFEASIBLE):
+        edge = specific_energy_objective(2_500.0, at_edge, request, math.inf, penalty=penalty)
+        assert edge == pytest.approx(2_500.0 / at_edge * request, rel=1e-12)
+        past = specific_energy_objective(2_500.0, past_edge, request, math.inf, penalty=penalty)
+        assert past == pytest.approx(penalty * (1.0 + 1.001 * allowance), rel=1e-12)
     for penalty in (PENALTY, OBJ_INFEASIBLE):
         for shortfall in (1.1 * allowance, 0.5):
             for E_tot in (1.0, 2_500.0, 5.0e7):

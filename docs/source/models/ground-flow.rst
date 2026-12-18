@@ -172,12 +172,16 @@ flow if in range, and a bounded scalar refinement. This numerical search is
 checked against explicit flow sweeps; it is not a proof of a global minimum
 for arbitrary disconnected feasible domains.
 
-Inspect ``converged``, ``hx_feasible`` and ``failure_reason``. In the coupled mode,
-all-infeasible cases return zero delivered heat and operating power, NaN COP
-and NaN selected flow. Diagnostics retain attempted HX available/required
-heat and capacity ratio. Compressor load limits are distinguished from
-``ground_hx_capacity_insufficient``. These diagnostics apply to the coupled
-mode only.
+Inspect ``converged``, ``hx_feasible`` and ``failure_reason``. In both modes a
+ground exchanger that cannot carry the duty is reported as
+``ground_hx_capacity_insufficient``, distinct from the compressor's limits,
+and the row has zero delivered heat and operating power and NaN COP. Only the
+coupled mode keeps what the attempt found: ``hx_feasible`` is false, the
+selected flow ratio (``ground_flow_ratio``) is NaN, and the heat the exchanger
+offered and the heat the cycle required are kept in ``Q_HX_available [W]``,
+``Q_ref_required [W]``, ``hx_capacity_margin [W]`` and ``hx_capacity_ratio``.
+A failed row of the default mode reports ``hx_feasible`` as true, the flow
+ratio as zero, those heats as zero and the capacity ratio as NaN.
 
 Results include ``ground_flow_ratio``, ``dV_bhe_f [m3/s]``,
 ``m_dot_borehole [kg/s]``, ``R_b_eff [mK/W]``, ``UA_ground [W/K]``,

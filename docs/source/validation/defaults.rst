@@ -1099,7 +1099,11 @@ records and 98.7 % of the 9,044 medium-temperature ones do the same), and the
 A-to-D gradient lands inside the certified p10–p90 in all thirty runs: median
 2.50 modelled against 2.63 certified for the low-temperature application and
 2.96 against 2.86 for the medium-temperature one. Frost lowers point A and so
-steepens both; without it the two medians are 2.19 and 2.61.
+steepens both; without it the two medians are 2.19 and 2.61. The gradient
+criterion is not a sharp one: a compressor description with no speed
+dependence at all, its efficiencies frozen at their rated point, met it in
+every run, so a pass does not show that the compressor's dependence on speed
+is right.
 
 **The level passes in nineteen of the thirty runs.** Nineteen runs have all
 four points inside the certified p10–p90. In the other eleven, eight of the

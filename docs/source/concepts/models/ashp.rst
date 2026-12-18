@@ -355,8 +355,11 @@ What the model assumes:
   evaporating temperature — shows only in the COP, where it cannot be told
   apart from the compressor's efficiency. Leaving it out runs the evaporating
   temperature slightly high and the COP slightly high by a nearly constant
-  factor, which a compressor calibration to the same catalogue
-  (:func:`tmhp.calibrate_compressor`) takes up in its efficiency multiplier. On the 180 Daikin cooling rows, a
+  factor, which a compressor calibration to the same catalogue takes up in
+  its efficiency multiplier. :func:`tmhp.calibrate_compressor` solves the rows
+  of a water-heating catalogue by default; an air-to-air catalogue needs an
+  adapter that solves its rows, passed as ``adapter``, and the library has
+  none. On the 180 Daikin cooling rows, a
   refrigerant side of a fifth of the coil's resistance at the default ``UA``
   lowers the evaporating temperature by 0.3–0.9 K (0.5 K on average) and the
   COP by 0.7–3.2 % (1.6 % at the median); one factor per unit leaves 0.2 % on
@@ -833,9 +836,11 @@ water-heating models use (:doc:`/concepts/failure-reason-semantics`):
 
 The same holds below the ceiling. The envelope need not be monotone in the
 duty: where the compressor is less efficient and its discharge hotter at mid
-speed than flat out, a duty can be refused although a larger one runs (the
-default 4 kW unit runs at every duty up to its 3.4 kW ceiling at −25 °C
-outdoor / 24 °C room). Such a
+speed than flat out, a duty can be refused although a larger one runs. The
+default 4 kW unit does not show this at −25 °C outdoor and a 24 °C room: it
+runs every duty from 0.45 kW, the least its speed floor delivers there, up
+to its ceiling of 3.47 kW, and a smaller request is off with
+``failure_reason == "compressor_min_speed"``. Such a
 request runs at the largest duty below it that has one, again with
 ``capacity_clamped == "max"`` and the binding that names the limit, as the
 water-heating models do. A request is switched off (``failure_reason``) only

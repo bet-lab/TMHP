@@ -317,6 +317,27 @@ def test_ground_exchanger_default_is_the_approach_temperature_method() -> None:
     _quotes(proportional, rule.UA_ground_rated, "ground-flow.rst, proportional rule at 8 kW")
 
 
+def test_both_ground_flow_modes_name_an_undersized_ground_exchanger() -> None:
+    """ground-flow.rst, *Feasibility and reporting*: what each mode reports for a ground exchanger too small."""
+    page = _flat(_read(DOCS / "models" / "ground-flow.rst"))
+    assert "In both modes a ground exchanger that cannot carry the duty is reported as" in page
+    assert "Only the coupled mode keeps what the attempt found" in page
+    diagnostics = ("Q_HX_available [W]", "Q_ref_required [W]", "hx_capacity_margin [W]")
+    rows = {}
+    for mode, control in (("default", {}), ("coupled", {"ground_flow_control": "optimal_power"})):
+        # 4 kW of heating through an evaporator of 40 W/K: no ground-side approach carries it.
+        model = GroundSourceHeatPump(UA_ground_evap_rated=40.0, **control)
+        rows[mode] = row = model.analyze_steady(-4000.0, 10.0, 20.0, return_dict=True)
+        assert row["failure_reason"] == "ground_hx_capacity_insufficient", mode
+        assert row["Q_ref_iu [W]"] == 0.0 and row["E_tot [W]"] == 0.0 and math.isnan(row["cop_sys [-]"]), mode
+    default, coupled = rows["default"], rows["coupled"]
+    assert coupled["hx_feasible"] is False and math.isnan(coupled["ground_flow_ratio"])
+    assert all(coupled[key] != 0.0 for key in diagnostics) and 0.0 < coupled["hx_capacity_ratio"] < 1.0
+    assert coupled["Q_HX_available [W]"] < coupled["Q_ref_required [W]"]
+    assert default["hx_feasible"] is True and default["ground_flow_ratio"] == 0.0
+    assert all(default[key] == 0.0 for key in diagnostics) and math.isnan(default["hx_capacity_ratio"])
+
+
 def test_ground_response_example_runs() -> None:
     page = _read(DOCS / "models" / "ground-response.rst")
     start = page.index("   import numpy as np\n\n   from tmhp import GroundSourceHeatPumpBoiler")

@@ -149,8 +149,7 @@ Indoor approach search domain
 -----------------------------
 
 GSHP exposes ``indoor_approach_min_K`` / ``indoor_approach_max_K`` separately
-from airflow limits. Defaults are 1–25 K: the rated
-duty of the default indoor coil at 400 cfm/ton needs 21.6 K. An expanded water-flow interval can
+from airflow limits. Defaults are 1–25 K. An expanded water-flow interval can
 require an indoor approach above 20 K to close the HX while respecting the
 compressor pressure-ratio floor. A 26 °C cooling study
 uses 1–25 K (minimum evaporating temperature 1 °C). These are numerical cycle

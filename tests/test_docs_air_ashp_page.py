@@ -245,3 +245,47 @@ def test_a_wet_indoor_coil_has_no_exergy_destruction_of_its_own(page: str) -> No
     _quotes(difference, balance, "ashp.rst, refrigerant less air exergy of a wet indoor coil")
     assert balance < 0.0  # negative: not a destruction
     assert all(math.isnan(row[key]) for key in ("Xc_iu_hx [W]", "X_eff_iu_hx [-]", "X_eff_sys [-]"))
+
+
+def test_every_duty_between_the_floor_and_the_ceiling_runs_in_the_cold(page: str) -> None:
+    capacity, T0, room, floor, top, reason = _read(
+        page,
+        "The default {} kW unit does not show this at {} °C outdoor and a {} °C room: it runs every duty from {} kW, "
+        "the least its speed floor delivers there, up to its ceiling of {} kW, and a smaller request is off with "
+        '``failure_reason == "{w}"``.',
+    )
+    unit = _unit()
+    assert unit.hp_capacity == 1000.0 * _value(capacity)
+    T0, room = _value(T0), _value(room)
+    ceiling = unit.max_capacity(T0, room, mode="heating")["Q_max [W]"]
+    _quotes(top, ceiling / 1000.0, "ashp.rst, heating ceiling in the cold")
+    below = unit.analyze_steady(-500.0 * _value(floor), T0, room, return_dict=True)  # half the floor: heating
+    assert (below["failure_reason"], below["capacity_clamped"]) == (reason, "min")
+    least = below["Q_min [W]"]
+    _quotes(floor, least / 1000.0, "ashp.rst, least duty of the speed floor in the cold")
+    # Every duty between the two runs as asked: no refusal below a duty that runs.
+    n = 24
+    for i in range(n + 1):
+        duty = least * 1.001 + (ceiling * 0.999 - least * 1.001) * i / n
+        row = unit.analyze_steady(-duty, T0, room, return_dict=True)
+        assert row["failure_reason"] == "none" and row["capacity_clamped"] is None, duty
+        assert row["Q_unmet [W]"] == 0.0, duty
+
+
+def test_the_calibration_solves_water_heating_rows_by_default() -> None:
+    """The page: ``calibrate_compressor`` solves water-heating rows by default, and no air-to-air adapter ships."""
+    import inspect
+
+    from tmhp import compressor_calibration
+
+    default = inspect.signature(compressor_calibration.calibrate_compressor).parameters["adapter"].default
+    assert default is None  # None: BoilerCatalogue
+    adapters = [
+        obj
+        for _, obj in inspect.getmembers(compressor_calibration, inspect.isclass)
+        if obj.__module__ == compressor_calibration.__name__ and callable(getattr(obj, "solve", None))
+    ]
+    assert [obj.__name__ for obj in adapters if obj is not compressor_calibration.CatalogueAdapter] == [
+        "BoilerCatalogue"
+    ]
+    assert compressor_calibration.BoilerCatalogue().name.startswith("AirSourceHeatPumpBoiler")

@@ -1335,6 +1335,55 @@ def test_defaults_rated_speed_table_matches_the_constructors() -> None:
     assert f"Its speed ceiling, 120 rev/s, lies above the {n_high:g} rev/s the efficiency data reach" in flat
 
 
+def test_an_explicit_displacement_is_rated_as_given() -> None:
+    """A ``V_cmp_ref`` passed to the constructor is the displacement the machine is rated with.
+
+    The six machines of the rated-speed table, each given 42 cm³/rev per 9 kW whatever the refrigerant (a
+    displacement that is too large for R32 and too small for R290 and R134a): every one is constructible, the
+    explicit displacement is kept, and its rated speed moves against the catalogue one as the displacement does.
+    One machine, GSHP 4 kW R32, is then rated below the speed range of the efficiency data; none above it.
+    """
+    from tmhp import (
+        AirSourceHeatPump,
+        AirSourceHeatPumpBoiler,
+        GroundSourceHeatPump,
+        GroundSourceHeatPumpBoiler,
+        WaterSourceHeatPumpBoiler,
+    )
+    from tmhp.compressor_efficiency import DOMAIN
+    from tmhp.default_inputs import estimate_displacement
+    from tmhp.reference_state import ReferenceStateError
+
+    per_W = 42.0e-6 / 9000.0
+    machines = (
+        (AirSourceHeatPump, 4000.0, "R32"),
+        (AirSourceHeatPumpBoiler, 15000.0, "R290"),
+        (GroundSourceHeatPump, 4000.0, "R32"),
+        (GroundSourceHeatPumpBoiler, 8000.0, "R290"),
+        (GroundSourceHeatPumpBoiler, 8000.0, "R134a"),
+        (WaterSourceHeatPumpBoiler, 8000.0, "R290"),
+    )
+    n_low, n_high = DOMAIN.rps_range
+    below, above, unbuildable = [], [], []
+    for cls, capacity, ref in machines:
+        label = (cls.__name__, capacity, ref)
+        try:
+            given = cls(hp_capacity=capacity, ref=ref, V_cmp_ref=per_W * capacity)
+        except ReferenceStateError:
+            unbuildable.append(label)
+            continue
+        assert given.V_cmp_ref == per_W * capacity, label
+        catalogue = cls(hp_capacity=capacity, ref=ref)
+        larger = given.V_cmp_ref > estimate_displacement(capacity, ref).value
+        # The larger displacement reaches the rated duty at the lower speed.
+        assert (given.rps_rated < catalogue.rps_rated) == larger, label
+        if given.rps_rated < n_low:
+            below.append(label)
+        if given.rps_rated > n_high:
+            above.append(label)
+    assert (below, above, unbuildable) == ([(GroundSourceHeatPump.__name__, 4000.0, "R32")], [], [])
+
+
 def test_defaults_trend_verdict_prose_matches_the_study() -> None:
     """Counts, medians, percentiles and speeds of the EN 14825 paragraphs are the committed study's."""
     from tmhp.compressor_efficiency import DOMAIN
@@ -1372,6 +1421,9 @@ def test_defaults_trend_verdict_prose_matches_the_study() -> None:
         f"of the {int(reference.n[('low', 'A')]):,} certified low-temperature records and 98.7 % of the "
         f"{int(reference.n[('medium', 'A')]):,} medium-temperature ones"
     ) in flat
+    # The limit of the criterion stays stated: a description without speed dependence met it in every run.
+    assert "The gradient criterion is not a sharp one: a compressor description with no speed dependence" in flat
+    assert "so a pass does not show that the compressor's dependence on speed is right" in flat
 
     # Level: since the frost correction at the evaporating temperature (#280) nineteen runs pass, and every miss
     # is point B below the certified p10.

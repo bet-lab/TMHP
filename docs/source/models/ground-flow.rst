@@ -1,11 +1,10 @@
 Coupled ground-loop flow
 ========================
 
-GSHP and GSHPB offer an opt-in ground-loop model. The default remains constant
+GSHP and GSHPB offer an opt-in ground-loop model. The default is constant
 flow, prescribed pump power, fixed UA and fixed effective borehole resistance.
-Multi-borehole normalization is corrected in **all** modes: the signed
-field-total extraction is divided by total active length, ``N_1 * N_2 * H_b``.
-This intentionally changes legacy multi-borehole temperatures.
+In **all** modes the signed field-total extraction of a multi-borehole field is
+divided by the total active length, ``N_1 * N_2 * H_b``.
 
 Example
 -------
@@ -53,8 +52,8 @@ The independent air-side ``UA_iu_rated`` reproduces the
 2.79 K leaving-end approach of water-to-air indoor coils at the rated indoor
 airflow, 1082 W/K at 8 kW. The physical UAs remain attached to the same
 hardware in cooling and heating.
-The deprecated ``UA_cond``/``UA_evap`` inputs retain their historical cycle-role
-mapping only when explicitly supplied; physical inputs take precedence.
+The deprecated ``UA_cond``/``UA_evap`` inputs keep their cycle-role mapping
+only when explicitly supplied; physical inputs take precedence.
 
 A proportional coefficient is a reduced-order engineering sizing assumption,
 not an empirical correlation from Longo (2009). Approximately 3 L/min/kW water
@@ -112,8 +111,8 @@ In dynamic simulations, each candidate uses the ground response averaged over
 the current step, including the candidate's own load, without committing a
 load pulse. Only the selected operating point updates
 history. An external GSHPB ground coupler must provide the optional
-``preview_wall_temperature_rise(n, time_arr, q_unit)`` method to use the new
-coupled flow mode; legacy couplers still work with the default model.
+``preview_wall_temperature_rise(n, time_arr, q_unit)`` method to use the
+coupled flow mode; a coupler without it works with the default model.
 
 Module boundaries and assumptions
 ---------------------------------
@@ -143,7 +142,7 @@ Module boundaries and assumptions
   ``dp_common`` is a deprecated reference-loss alias, with a migration warning;
   it is never an absolute operating-point constant. Low-level pump calls with
   nonzero auxiliary loss require ``volume_flow_ref`` [m³/s]. Constant pump efficiency
-  is assumed; pump electrical input heats the water as in the legacy model.
+  is assumed; pump electrical input heats the water, as in the default model.
   ``pipe_inner_diameter`` defaults to 2*r_in and must match it if supplied.
 * ``heat_exchanger`` uses a constant-temperature refrigerant-side approximation:
   effectiveness = 1 - exp(-UA/(m cp)). UA is the inverse sum of water-side,
@@ -173,12 +172,12 @@ flow if in range, and a bounded scalar refinement. This numerical search is
 checked against explicit flow sweeps; it is not a proof of a global minimum
 for arbitrary disconnected feasible domains.
 
-Inspect ``converged``, ``hx_feasible`` and ``failure_reason``. In the new mode,
+Inspect ``converged``, ``hx_feasible`` and ``failure_reason``. In the coupled mode,
 all-infeasible cases return zero delivered heat and operating power, NaN COP
 and NaN selected flow. Diagnostics retain attempted HX available/required
 heat and capacity ratio. Compressor load limits are distinguished from
-``ground_hx_capacity_insufficient``. This stricter behavior is opt-in; old
-legacy diagnostic behavior is unchanged.
+``ground_hx_capacity_insufficient``. These diagnostics apply to the coupled
+mode only.
 
 Results include ``ground_flow_ratio``, ``dV_bhe_f [m3/s]``,
 ``m_dot_borehole [kg/s]``, ``R_b_eff [mK/W]``, ``UA_ground [W/K]``,

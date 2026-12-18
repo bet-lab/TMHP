@@ -88,13 +88,8 @@ The default indoor coil (``UA_iu_rated``) is the effective conductance that,
 at the rated duty and this airflow, leaves the supply air 2.79 K from the
 condensing temperature: the leaving-end approach water-to-air units print at
 their rating point (:doc:`/validation/defaults`, *Heat-exchanger
-conductance*). The same value serves cooling (the coil is dry). The earlier
-default, ``0.08 × hp_capacity``, needed an indoor approach of 18 K for the
-default 4 kW unit: supply air at 30 °C and condensing at 38 °C in heating
-from a 20 °C room, supply air at 17 °C and evaporating at 8.6 °C in cooling
-from 27 °C; a larger unit moves less air per kW and needed more (20 K at
-8 kW: supply air at 33 °C and 14 °C). ``indoor_approach_max_K`` defaults to
-25 K.
+conductance*). The same value serves cooling (the coil is dry).
+``indoor_approach_max_K`` defaults to 25 K.
 
 The indoor coil takes the density of the room air it draws in, as the coils of
 :doc:`ashp` do (:ref:`ashp-air-density`): ``dV_iu_a [m3/s]`` and the fan
@@ -106,18 +101,11 @@ a 0 °C borehole wall and a 20 °C room has a system COP of 3.633 at nameplate.
 
 .. note::
 
-   Until November 2026 the defaults were fixed at the values of the 4 kW
-   machine (20.04 L/min, 100 W, one borehole) and the indoor airflow was
-   0.0002 m³/s per W (2 880 m³/h for 4 kW), then 5.37e-5 m³/s per W
-   (400 cfm per ton, 773 m³/h for 4 kW). A larger machine then ran on the
-   small loop: at 30 kW the system COP of rated heating against a 0 °C
-   borehole wall fell from 3.8 to 2.1 and some rating points had no
-   solution; 100 kW could not be constructed. To reproduce
-   results from before, pass ``ground_flow_ref_lpm=20.04, E_pmp=100, N_1=1,
-   N_2=1, dV_iu_fan_a_rated=0.0002 * hp_capacity,
-   indoor_approach_max_K=20``. Fan limits given as absolute flows
-   (``dV_iu_fan_a_min/max``) are read against the new reference airflow
-   unless ``dV_iu_fan_a_rated`` is given as well.
+   Fan limits given as absolute flows (``dV_iu_fan_a_min/max``) are read
+   against the default reference airflow unless ``dV_iu_fan_a_rated`` is
+   given as well. The arguments that reproduce results of the fixed defaults
+   these replaced are in the `changelog
+   <https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md>`__.
 
 Source-side mechanics
 =====================
@@ -176,9 +164,7 @@ so far, the step's own included, and the fluid temperature follows from it
 through ``R_b*`` and the loop flow. The cycle of a row is solved with the
 ``T_bhe_f_out [°C]`` reported in that row, so a heating row always has its
 evaporating temperature below the fluid and a cooling row its condensing
-temperature above it. (Earlier versions solved the cycle with the fluid left
-by the previous step; after an off period the first step then ran on
-undisturbed ground.)
+temperature above it.
 
 Sink-side mechanics
 ===================
@@ -300,9 +286,8 @@ Active zero-flow or opposite-mode air delivery is flagged by
 Off states have zero air energy flows and NaN COP.
 
 Seasonal performance uses integrated actual air delivery divided by integrated
-system electricity, separately by mode. Legacy outputs through ``c5d673e``
-use coil-duty COP; regenerate them before comparing to the final-air metric.
-The empirical alternative and DHW models retain their existing definitions.
+system electricity, separately by mode. The empirical alternative and DHW
+models keep their own COP definitions.
 
 Empirical alternative
 =====================

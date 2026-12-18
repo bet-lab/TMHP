@@ -525,7 +525,8 @@ def test_the_withheld_hour_of_the_r32_unit_at_minus_15(page: str, step: int) -> 
 
 
 BREAK = (
-    "The break: the {} kW {w} unit with the {w} coil and set points of {}–{} °C, one hour from {} °C, reaches {} °C "
+    "breaks the charge. The {} kW {w} unit with the {w} coil and set points of {}–{} °C, one hour from {} °C, reaches "
+    "{} °C "
     'with {} kWh at {} °C but stops at {} °C with {} kWh at {} °C (``reduced_duty_withheld == "{w}"``).'
 )
 

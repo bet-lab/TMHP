@@ -129,7 +129,7 @@ LOAD_TABLE = (
 )
 LOAD_TEXT = (
     "The fixed losses ({} % of the capacity, {} % of the power) apply at every load; only the deposition follows the "
-    "coil. 0.5 kW has no operating point at any of the four temperatures, and the unit is off for it (#278, "
+    "coil. 0.5 kW has no operating point at any of the four temperatures, and the unit is off for it ("
     ":mod:`tmhp.min_capacity`): the least the search finds the compressor to deliver at its speed floor, as the mean "
     "over its own frost (``Q_min [W]``), is {}, {}, {} and {} kW."
 )
@@ -254,8 +254,8 @@ def boilers() -> dict[str, AirSourceHeatPumpBoiler]:
 #: The dry-air paragraph of the ASHPB page, from its first figure to its end.
 ASHPB_DRY_AIR = (
     "At {} °C and {} % relative humidity the default {} kW unit delivering {} kW to a {} °C tank draws {} W, where the "
-    "frost-free cycle draws {} W; with a frost-point band (``DefrostModel(frost_point_band_K={})``, the default "
-    "before #280) the air, whose frost point is below the coil, is not corrected and the unit draws the frost-free "
+    "frost-free cycle draws {} W; with a frost-point band (``DefrostModel(frost_point_band_K={})``) the air, whose "
+    "frost point is below the coil, is not corrected and the unit draws the frost-free "
     "figure. At {} % it draws {} W against {} W with the band, and at the rating humidity, {} %, {} W either way."
 )
 

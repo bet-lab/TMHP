@@ -177,8 +177,8 @@ the 4 000 W the refrigerant takes up). A row averaged over frost keeps the
 identity on the indoor side.
 
 At a fixed fan volume flow, cold outdoor air therefore carries more heat
-capacity than the 15 °C standard air earlier releases assumed at every
-temperature (1.225 kg/m³): 16 % more at −25 °C, 6.5 % less at 35 °C. Room air
+capacity than standard air at 15 °C (1.225 kg/m³): 16 % more at −25 °C, 6.5 %
+less at 35 °C. Room air
 is 2 to 5 % lighter than that standard air (20 to 30 °C). For the default unit
 against the same model with that standard air on both coils:
 
@@ -243,11 +243,7 @@ The airflow decides the supply-air temperature and, through the indoor coil's
 approach, most of the temperature lift. At the default a unit delivering its
 nameplate capacity supplies air about 14 K from the room: 34 °C in heating at a
 20 °C room, 12 °C in cooling at a 27 °C room, with the refrigerant saturated
-16 K from the room air. (Until November 2026 the default was 193 m³/h per kW,
-400 cfm per ton — the airflow unitary equipment is rated at rather than its
-largest; before that, 720 m³/h per kW moved four times that air: supply air
-5 K from the room, a condensing temperature near 30 °C, and a rated COP above
-what such equipment declares.) The indoor fan draws about 0.6 % of the
+16 K from the room air. The indoor fan draws about 0.6 % of the
 nameplate capacity at rated flow, both fans together 1.5 to 2.1 %.
 
 Because the fan power is small against the compressor's, the least-power
@@ -268,10 +264,7 @@ A unit that slows its fan for comfort is described with ``dV_iu_fan_a_max``.
    the delivered heat of a default unit is capped by the indoor coil at its
    largest airflow and the widest approach (``capacity_clamped == "max"``,
    ``capacity_binding == "cycle"``), at 189 % of the nameplate at 4 kW, 155 %
-   at 8 kW and 137 % at 15 kW; a larger unit moves less air per kW. Until
-   November 2026 the default was 1 to 20 K, which capped the
-   default 4 kW unit near 125 % of its nameplate and cut the rated capacity of
-   units above 8 kW.
+   at 8 kW and 137 % at 15 kW; a larger unit moves less air per kW.
 
 .. _ashp-wet-coil:
 
@@ -356,14 +349,14 @@ What the model assumes:
   condensation starts where the evaporating temperature — not a warmer fin
   surface — reaches the dew point. ``UA`` is therefore the coil's effective
   air-side conductance: the refrigerant-side, tube and fin resistance that
-  would put the surface above :math:`T_e` is not modelled (co-author decision
-  on #262). A catalogue cannot pin that resistance: the published sensible
+  would put the surface above :math:`T_e` is not modelled. A catalogue cannot
+  pin that resistance: the published sensible
   heat ratio fixes the air side only, and what the resistance does — a lower
   evaporating temperature — shows only in the COP, where it cannot be told
   apart from the compressor's efficiency. Leaving it out runs the evaporating
   temperature slightly high and the COP slightly high by a nearly constant
-  factor, which a compressor calibration to the same catalogue (#189) takes
-  up in its efficiency multiplier. On the 180 Daikin cooling rows, a
+  factor, which a compressor calibration to the same catalogue
+  (:func:`tmhp.calibrate_compressor`) takes up in its efficiency multiplier. On the 180 Daikin cooling rows, a
   refrigerant side of a fifth of the coil's resistance at the default ``UA``
   lowers the evaporating temperature by 0.3–0.9 K (0.5 K on average) and the
   COP by 0.7–3.2 % (1.6 % at the median); one factor per unit leaves 0.2 % on
@@ -551,7 +544,7 @@ coil carries more at a given evaporating temperature:
   room and 80 % (the dry coil runs down to about 1.06 kW there). A smaller
   request has no operating point and is answered with the unit off,
   ``failure_reason == "hx_not_converged"`` (a coil cannot carry so little
-  inside its fan's flow range); no larger duty is run in its place (#278).
+  inside its fan's flow range); no larger duty is run in its place.
   Fans with a high smallest flow put that duty above twice the nameplate:
   with both at 65 % of the largest flow nothing below about 8.4 kW runs at
   15 °C outdoor and a saturated 35 °C room. The least-lift point of a request
@@ -654,8 +647,8 @@ takes out is ``m_dot_ou_condensate [kg/s]``; the air leaves at
 ``w_ou_a_out [kg/kg]``, no wetter than saturated. The airflow the fans' search
 picks, the approach temperatures and the heating ceiling of
 :meth:`~tmhp.AirSourceHeatPump.max_capacity` are solved with the wet coil's
-driving difference. ``outdoor_wet_coil=False`` is the dry coil of earlier
-releases, result for result. Cooling is not affected: the outdoor coil is the
+driving difference. ``outdoor_wet_coil=False`` solves the outdoor coil dry,
+with no latent heat. Cooling is not affected: the outdoor coil is the
 condenser there (``w_ou_a_in [kg/kg]`` is NaN, ``Q_ou_sensible [W]`` is the
 heat it rejects).
 
@@ -719,7 +712,7 @@ latent heat is that of sublimation (2 834 kJ/kg,
 frost out of the air and stops there: the frost layer, its growth and the
 defrost are the frost correction's, which multiplies the frost-free cycle of
 the wet coil as it multiplied that of the dry one. The two do not count the
-same thing twice (:mod:`tmhp.defrost`, the catalogue check of #279). As on the
+same thing twice (:mod:`tmhp.defrost` checks it against the catalogues). As on the
 indoor coil the surface is at the evaporating temperature; a real fin surface
 is warmer, takes water out only from more humid air and takes out less, so
 the latent heat here is an upper bound for the same ``UA``. ``UA``, the
@@ -841,10 +834,8 @@ water-heating models use (:doc:`/concepts/failure-reason-semantics`):
 The same holds below the ceiling. The envelope need not be monotone in the
 duty: where the compressor is less efficient and its discharge hotter at mid
 speed than flat out, a duty can be refused although a larger one runs (the
-4 kW R32 unit as a bare constructor built it until November 2026 --
-18.7 cm³/rev, 0.8 m³/s outdoors, the efficiency map of then -- at −25 °C
-outdoor / 24 °C room: 2.3 kW had no operating point, 3.6 kW had; the present
-default unit runs at every duty up to its 3.4 kW ceiling there). Such a
+default 4 kW unit runs at every duty up to its 3.4 kW ceiling at −25 °C
+outdoor / 24 °C room). Such a
 request runs at the largest duty below it that has one, again with
 ``capacity_clamped == "max"`` and the binding that names the limit, as the
 water-heating models do. A request is switched off (``failure_reason``) only
@@ -858,10 +849,8 @@ happened to break.
    delivers at ``rps_max``. An adiabatic compressor turns its losses into
    delivered heat, so starving a coil of air (a higher pressure ratio, a lower
    overall efficiency) can raise the heating duty by up to a tenth while the
-   COP falls by up to a quarter; no unit runs its fans that way. Earlier
-   versions ranked capacity-limited candidates by delivered heat and returned
-   such states — the default R290 unit at −15 °C / 18 °C with the outdoor fan at
-   18 % of its airflow and a COP of 1.9 against 2.8.
+   COP falls by up to a quarter; no unit runs its fans that way, and the
+   search does not return such states.
 
 What the off row does not contain: no standby or crankcase power is added
 while the unit is off, and the indoor fan is off with the compressor.
@@ -899,7 +888,7 @@ at and below an outdoor temperature of 5 °C, and no correction above it.
 **The coil temperature.** EnergyPlus estimates it from the outdoor air alone,
 :math:`T_{coil} = 0.82\,T_{out} - 8.589`: the coil of a unit running flat
 out. Here it is the evaporating temperature ``T_ref_evap_sat`` of the
-operating point (#280), which carries the load on the coil, the outdoor
+operating point, which carries the load on the coil, the outdoor
 airflow and the wet coil's latent heat. The operating-point search evaluates
 the correction for every candidate it tries -- every pair of coil approaches
 -- at that candidate's evaporating temperature. A request ``Q`` has to be met
@@ -993,8 +982,8 @@ temperature. −6.9 °C is the coil of the correlation at 2 °C.
 .. _ashp-frost-load:
 
 **Part load.** A unit that delivers less evaporates warmer and collects less
-frost; nothing else is added for the load (the load weighting of earlier
-releases is gone, #280). The default 4 kW unit against a 20 °C room:
+frost; nothing else is added for the load. The default 4 kW unit against a
+20 °C room:
 
 .. list-table:: System COP under frost, by load (84 % relative humidity), wet outdoor coil
    :name: ashp-frost-load-cop
@@ -1044,8 +1033,8 @@ releases is gone, #280). The default 4 kW unit against a 20 °C room:
 
 The fixed losses (12.5 % of the capacity, 4.6 % of the power) apply at every
 load; only the deposition follows the coil. 0.5 kW has no operating point at
-any of the four temperatures, and the unit is off for it (#278,
-:mod:`tmhp.min_capacity`): the least the search finds the compressor to
+any of the four temperatures, and the unit is off for it
+(:mod:`tmhp.min_capacity`): the least the search finds the compressor to
 deliver at its speed floor, as the mean over its own frost (``Q_min [W]``),
 is 0.83, 0.79, 0.67 and 0.55 kW. A unit held at its capacity ceiling frosts
 at the evaporating temperature of the ceiling machine, whatever was asked. :meth:`~tmhp.AirSourceHeatPump.max_capacity`
@@ -1076,7 +1065,7 @@ above. The onset at 5 °C is EnergyPlus' switch: the COP of the default unit
 steps from 3.56 to 4.56 between 5.0 and 5.5 °C at nameplate capacity. The
 5 °C limit is a setting of the defrost controller, not the temperature at
 which a coil frosts over; ``DefrostModel(transition_K=3)`` spreads the switch
-over 3 K below it (the default before #280), the mean of a unit that frosts
+over 3 K below it, the mean of a unit that frosts
 for a share of the time rising from nothing at 5 °C to all of it at 2 °C.
 
 .. _ashp-frost-dry:
@@ -1091,7 +1080,7 @@ delivering 2 kW — its frost point, −12.9 °C, is below the coil at −10.1 �
 and the correction still multiplies the COP by 0.917, with a defrost time of
 0.01 % of the runtime: 3.62 against 4.02 frost-free. A frost-point band ends
 the correction where the frost does:
-``DefrostModel(frost_point_band_K=3.0)`` (the default before #280) does not
+``DefrostModel(frost_point_band_K=3.0)`` does not
 correct air whose frost point is at or below the coil, and grows the fixed
 losses linearly to their full size as the frost point rises 3 K above it
 (:mod:`tmhp.defrost`, *Options*). With the band that unit draws the
@@ -1105,8 +1094,8 @@ frost point is above it.
 **How much the band matters.** The width of the frost-point band is an input
 without a measurement behind it. The study of it
 (``validation/frost_band_sensitivity/``) evaluates the frost model alone at
-the coil of the correlation with the 3 K onset (the rated load of the
-defaults before #280). The band changes the multipliers only where the frost
+the coil of the correlation (a unit at its rated load) with the 3 K onset.
+The band changes the multipliers only where the frost
 point of the air is within its width of the coil: air drier than a rating
 condition, and humid air colder than about −20 °C. In air as humid as a test
 room (85 % and more) down to −20 °C a band of 0 K and 3 K give the same
@@ -1222,9 +1211,9 @@ Over a heating season the band matters less than these tables suggest: a
 part-loaded coil, at the evaporating temperature of its operating point, is
 warmer than the correlation's, and where the weather file's dew point is
 taken at its word most cold hours are humid ones. The season below is the
-shipped model's, the correction at the evaporating temperature, run with
-each band; the shipped default has none (the column *No band*), and every
-setting is compared with 3 K, the onset of the release before #280. The
+model's, the correction at the evaporating temperature, run with each band;
+the default has none (the column *No band*), and every setting is compared
+with a band of 3 K. The
 default 4 kW unit against a 20 °C room, in three cold climates of the United
 States: the load is a straight line from nothing at 16 °C outdoor to the
 nameplate capacity at the site's 99.6 % heating design temperature, counted at
@@ -1509,8 +1498,8 @@ not total latent-plus-sensible cooling or a certified rating. With it
 room air gives up in total: ``Q_room_sensible [W] + Q_iu_latent [W]``, that
 is, the coil's sensible and latent heat less the indoor fan's heat.
 Catalogue comparisons must use the catalogue's
-own capacity and electrical-input boundary. Earlier results through commit
-``c5d673e`` used ``Q_ref_iu / E_tot`` and must be labelled as coil-duty COP.
+own capacity and electrical-input boundary. ``Q_ref_iu / E_tot`` is a
+coil-duty COP, not the system COP; label it so where it is used.
 For a seasonal performance factor, sum actual mode-specific air delivery
 times timestep duration and divide by summed system electricity times duration;
 an arithmetic mean of hourly COP is a different statistic.

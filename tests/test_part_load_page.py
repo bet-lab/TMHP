@@ -447,7 +447,7 @@ def test_floor_note_quotes_the_fan_and_air_side_of_the_sweeps(page: str) -> None
     assert len(water) and len(air)
     note = _flat(_section(page, "Below the speed floor the model does not run", "Panel (b)"))
     assert (
-        f"the outdoor fan now stays above {math.floor(100 * water.fan_fraction.min()):.0f} % of rated flow over the "
+        f"the outdoor fan stays above {math.floor(100 * water.fan_fraction.min()):.0f} % of rated flow over the "
         f"whole sweep and the air-side temperature drop stays within {water.air_dT_K.max():.2f} K"
     ) in note
     assert (
@@ -525,14 +525,14 @@ def test_trajectory_claims_hold(page: str, trajectory: pd.DataFrame, band: pd.Da
 
 
 def test_trajectory_check_counts_quote_the_study(page: str) -> None:
-    """'the present defaults pass that shape check in 30 and the level check ... in 19', as the committed verdict has it."""
+    """'the defaults pass that shape check in 30 and the level check ... in 19', as the committed verdict has it."""
     verdict = pd.read_csv(REPO_ROOT / "validation" / "data" / "en14825_trend_verdict.csv")
     defaults = verdict[verdict.variant == "defaults"]
     text = _flat(page)
     assert "counts the number of cases whose COP(D)/COP(A) lies inside the certified population's p10–p90" in text
     assert f"runs this trajectory for {len(defaults)} cases" in text
     assert (
-        f"On the study's {len(defaults)} cases the present defaults pass that shape check in "
+        f"On the study's {len(defaults)} cases the defaults pass that shape check in "
         f"{int(defaults.C3_gradient.sum())} and the level check (every point inside its p10–p90) in "
         f"{int(defaults.C2_level.sum())}"
     ) in text

@@ -427,8 +427,7 @@ def test_speed_ceiling_rule_quotes_the_catalogues_and_the_default_machines(page:
     # multiplier, and the rated speed above which the multiplier takes over.
     floor, multiplier = _in_sentence(
         page,
-        rf"``None``: ``max\({_N}, {_N} × rps_rated\)`` \(until November 2026 "
-        r"``max\(min\(2 × rps_rated, 120\), 1\.5 × rps_rated\)``\)\.",
+        rf"``None``: ``max\({_N}, {_N} × rps_rated\)``\.",
     )
     threshold, kept = _in_sentence(
         page,
@@ -1451,7 +1450,7 @@ def test_r1234yf_request_below_the_ladder_rung(page: str) -> None:
 def test_suction_qualities_of_the_full_duty_points(page: str, r32_boiler) -> None:
     full, a, b, tank_ab, c, tank_c, *qualities = _in_sentence(
         page,
-        rf"With them the control acts more widely: the same boiler delivers its full {_N} kW at A{_N} and A{_N} "
+        rf"On the default boiler with R32 the control acts at full duty: it delivers its full {_N} kW at A{_N} and A{_N} "
         rf"against a {_N} °C tank and at A{_N} against a {_N} °C tank, with suction qualities of {_N}, {_N} and "
         rf"{_N}\.",
     )

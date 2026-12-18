@@ -88,7 +88,7 @@ Common to all families
         ``T_dis_max=None`` switches the check off) even under the
         discharge-temperature control (suction superheat down to 0 K, then
         wet suction down to ``x_suction_min``, by default 0.9 for every
-        refrigerant for now), at the requested duty and at every smaller
+        refrigerant), at the requested duty and at every smaller
         duty the model tried. A
         request that a *smaller* duty meets is not a failure: it returns that
         duty with ``capacity_clamped == "max"`` and ``capacity_binding ==
@@ -115,8 +115,8 @@ Common to all families
         ``capacity_binding == "condensing_temperature"`` (steady and
         dynamic). The reason is reported when no duty fits — the tank, room
         or ground is itself at the limit — and for a boiler request whose
-        condensing temperature would be above the critical point (formerly
-        ``cycle_invalid``) when a tenth of it is still above the limit.
+        condensing temperature would be above the critical point when a
+        tenth of it is still above the limit.
       - Off row with zero heat and power, and NaN COP.
 
 .. _compressor-min-speed:

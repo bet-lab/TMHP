@@ -68,8 +68,6 @@ def calc_fan_operating_point(
     normative 16% requirement or a universal electrical floor. The amended
     body 6.5.3.2.1(b) removes the old 30% power sentence without adding 16%.
     Its airflow turndown provision includes the design minimum outdoor air.
-    Evidence: references/fan_model/01_ashrae_90_1_fan_curve.png through
-    04_ashrae_addendum_u_normative.png, captured in Windows Chrome via CDP.
     Generic 0.15--1.0 is a TMHP assumption, not a heat-pump requirement.
     Nondefault user coefficients define a custom curve with explicit limits.
     A raw demand is clamped here; HX solvers must separately close heat duty.

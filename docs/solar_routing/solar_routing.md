@@ -53,9 +53,9 @@ plane, with the sun position of each hour.
 
 | policy        | solar→ground [kWh] | solar→tank [kWh] | T_bhe mean [°C] | T_bhe min [°C] | T_bhe end [°C] |
 | ------------- | ------------------ | ---------------- | --------------- | -------------- | -------------- |
-| always-ground | 216.7              | 0.0              | 16.5            | 15.2           | 16.2           |
+| always-ground | 216.8              | 0.0              | 16.5            | 15.2           | 16.2           |
 | always-tank   | 0.0                | 22.6             | 15.4            | 14.8           | 15.2           |
-| greedy        | 216.7              | 0.0              | 16.5            | 15.2           | 16.2           |
+| greedy        | 216.8              | 0.0              | 16.5            | 15.2           | 16.2           |
 
 (The compressor's condensing-temperature cap is on by default. For R32 it is 65 °C,
 so the heat pump stops the tank at 58.0 °C (the cap less the 7.0 K tank
@@ -82,8 +82,8 @@ Findings:
   `always-tank` collects only 22.6 kWh in 7 days against 217 kWh for
   `always-ground`.
 - **The ground stays warm in this short run.** With the heat pump's extraction
-  over a week, the 2×100 m field moves by about 1 K (14.8–16.5 °C wall
-  temperature); ground charging lifts it about 1 K above the tank policies. The
+  over a week, the borehole wall stays within 14.8–17.6 °C over the three policies;
+  ground charging lifts its mean by about 1 K above the tank policy (16.5 against 15.4 °C). The
   week is too short for the seasonal effect that ground charging is for.
 - **The greedy default acts like always-ground here.** It routes to the tank only
   while the tank is below its lower set point (60 °C asked, 53.0 °C after the R32

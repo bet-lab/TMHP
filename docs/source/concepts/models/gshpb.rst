@@ -272,8 +272,11 @@ liquid or any other limit.
 (``T_bhe_f_in [°C]``). The 3 K is the distance between that liquid and the
 evaporator surface: with the default source heat exchanger and flow the
 refrigerant evaporates 3.1 K below the leaving liquid at the B0/W55 rating
-(3.6 K at B0/W35), so the margin keeps the refrigerant, and the plate it boils on, at or above the
-freezing point. It is also inside the range of manufacturers' installation
+(3.6 K at B0/W35). The limit is checked on the leaving liquid only: where the
+evaporator approach is larger the evaporating refrigerant can sit below the
+freezing point (at ``T_tank_w=35``, ``T_source=-5.1`` and 8 kW the liquid leaves
+at -7.9 °C, 3.0 K above the freezing point of -10.97 °C, and the refrigerant
+evaporates at -11.2 °C). The limit is also inside the range of manufacturers' installation
 rules, which ask for a freezing point 10-15 °F below the lowest *entering*
 loop temperature (2.6-5.3 K below the leaving liquid at a 3 K loop
 difference) and for antifreeze whenever the loop may enter below 40-45 °F.

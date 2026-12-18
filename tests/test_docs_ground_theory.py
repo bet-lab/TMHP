@@ -10,6 +10,7 @@ is a rounding of the model's value.
 from __future__ import annotations
 
 import inspect
+import math
 import re
 import textwrap
 import warnings
@@ -201,12 +202,22 @@ def test_system_cops_of_the_default_machines(
     _quotes(w55, rows.loc["B0/W55", "cop_sys [-]"], "gshpb.rst, boiler B0/W55 system COP")
 
 
-def test_g_function_ignores_the_constructor_step() -> None:
-    """The page says no result depends on the constructor's ``dt_s``: the g-function grid starts at one hour."""
-    from tmhp.g_function import GFunction
-
-    source = inspect.getsource(GFunction._setup)
-    assert "self.t_min = 3600.0" in source
+def test_g_function_lag_time_does_not_depend_on_the_constructor_step(gshpb_page: str) -> None:
+    """The page: the g-function is tabulated from one hour whatever ``dt_s`` is, linear from zero below."""
+    words = {"one": 1, "two": 2, "three": 3}
+    (word,) = re.findall(r"tabulated from a lag time of (\w+) hour", _flat(gshpb_page))
+    lag = words[word] * 3600.0
+    grids = []
+    for dt_s in (600.0, 3600.0):
+        model = GroundSourceHeatPumpBoiler(H_b=100.0, dt_s=dt_s, t_max_s=48 * 3600.0, borehole_dynamics=False)
+        g = model._gfunc_interp
+        assert g.x[0] == 0.0 and g.x[1] == lag, (
+            f"dt_s={dt_s}: the first tabulated lag is {g.x[1]} s, the page says {lag} s"
+        )
+        assert g(0.25 * lag) == pytest.approx(0.25 * g.y[1])  # linear from zero below the first node
+        grids.append((g.x[:5].copy(), g.y[:5].copy()))
+    assert grids[0][0] == pytest.approx(grids[1][0])
+    assert grids[0][1] == pytest.approx(grids[1][1])
 
 
 # ---------------------------------------------------------------------------
@@ -239,9 +250,14 @@ def test_gshp_speed_floor_table(gshp_page: str, gshp: GroundSourceHeatPump) -> N
     for label, request in requests.items():
         row = gshp.analyze_steady(Q_r_iu=-request, T0=0.0, T_a_room=20.0, T_bhe_wall=0.0)
         for name, cell in zip(header, rows[label], strict=True):
-            if "NaN" in cell or "off" in cell:
-                continue
-            _quotes(re.sub(r"[ W]", "", cell), row[keys[name]], f"gshp.rst, speed-floor table, {label}, {name}")
+            number = row[keys[name]]
+            if cell == "NaN":
+                assert math.isnan(number), f"gshp.rst, {label}, {name}: the page says NaN, the model gives {number}"
+            elif cell.endswith("(off)"):
+                assert row["failure_reason"] == "compressor_min_speed", f"gshp.rst, {label}: the page says off"
+                _quotes(re.sub(r"[ W]|\(off\)", "", cell), number, f"gshp.rst, off row, {label}, {name}")
+            else:
+                _quotes(re.sub(r"[ W]", "", cell), number, f"gshp.rst, speed-floor table, {label}, {name}")
         if request < 1065.0:
             assert row["failure_reason"] == "compressor_min_speed" and row["Q_unmet [W]"] == request
     (floor,) = _sentence(gshp_page, "The least the speed floor delivers is about {} kW in heating from a 0 °C")

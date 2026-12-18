@@ -16,9 +16,10 @@ defaults are bound like any other figure, to the constants or results of the cod
 holds no figure (the digits of ``c1`` or ``N_1`` are part of the name).
 
 A figure that states nothing about the code (a standard's name or edition, a citation, a quantity's definition)
-is listed in :data:`EXEMPT` with the reason. A figure in words ("a microsecond") is bound in :data:`WORDS`. The last tests count the figures of every entry and intro and require
-each to be bound or exempt exactly once, so that a new figure cannot appear unchecked; and they check that the
-result literals and result columns the meanings name are ones the code can emit.
+is listed in :data:`EXEMPT` with the reason. A figure in words ("a microsecond") is bound in :data:`WORDS`. The
+last tests count the figures of every entry and intro and require each to be bound or exempt exactly once, so that
+a new figure cannot appear unchecked; and they check that the result literals and result columns the meanings name
+are ones the code can emit.
 """
 
 from __future__ import annotations

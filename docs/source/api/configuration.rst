@@ -14,19 +14,17 @@ example and :doc:`/concepts/result-keys` for the underlying fields.
    :class:`~tmhp.configuration.Cycle`
    :class:`~tmhp.configuration.TankResults`
 
-Reading the type signatures
-===========================
+Return types
+============
 
-.. py:data:: tmhp.configuration._Model
+``build_model`` returns an instance of the class you pass: pass
+``AirSourceHeatPumpBoiler`` to get an ``AirSourceHeatPumpBoiler``.
 
-   The model type passed to ``build_model``. Pass ``AirSourceHeatPumpBoiler``
-   to get an instance of that class.
-
-.. py:data:: tmhp.configuration._Value
-
-   The type of each result field. A steady point gives a ``float``, and
-   a dynamic run gives a ``pandas.Series`` with the original index. A field
-   that the selected model does not report is ``None``.
+``results`` gives each field the type of the result it reads. A steady
+result dictionary gives a ``float``, and a dynamic result frame gives a
+``pandas.Series`` with the frame's index. A field that the model does not
+report is ``None``. The signatures below write these two types as type
+variables.
 
 Classes and functions
 =====================

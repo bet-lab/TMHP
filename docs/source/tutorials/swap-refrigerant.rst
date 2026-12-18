@@ -218,8 +218,9 @@ Reference table
       - n/a
       - Transcritical sanitary hot water (60–90 °C), supermarket refrigeration.
         **Not supported by TMHP**: the cycle assumes subcritical
-        compression, and the boiler families fail on R744 with a CoolProp
-        ``ValueError``.
+        compression, and the boiler constructors refuse R744 with a
+        ``ValueError`` because its critical temperature (31.0 °C) is not
+        above the delivery set point (40 °C by default).
 
     * - **R717**
       - NH\ :sub:`3` (ammonia)
@@ -454,12 +455,14 @@ Refrigerant catalogue
         the gas-cooler side) — requires purpose-built compressors,
         heat exchangers, and instrumentation. Sub-cooler /
         expander details dominate COP. TMHP does **not** support it:
-        the cycle assumes subcritical single-stage compression, and the
-        boiler families (``AirSourceHeatPumpBoiler`` and the ground- and
-        water-source counterparts) raise a CoolProp ``ValueError`` in
-        ``analyze_steady`` because the condensing temperature exceeds the
-        critical temperature — see
-        :doc:`../concepts/refrigerant-and-coolprop`.
+        the cycle assumes subcritical single-stage compression. The
+        boiler constructors (``AirSourceHeatPumpBoiler`` and the ground-
+        and water-source counterparts) raise a ``ValueError`` before any
+        point is solved: "ref='R744': its critical temperature (31.0 degC)
+        is not above the delivery set point T_mix_w_out=40.0 degC …". The
+        space-conditioning constructors raise ``ReferenceStateError``
+        because the rating point would condense above the critical
+        temperature — see :doc:`../concepts/refrigerant-and-coolprop`.
 
         *Typical use*: sanitary-water heat pumps (Japan, Europe),
         commercial / supermarket refrigeration, transport
@@ -525,8 +528,8 @@ guide:
 *Transcritical sanitary hot water (≥ 65 °C, cold return)*
     R744 — the only mainstream refrigerant whose cycle is
     optimised for this duty. The cycle is transcritical, which TMHP
-    does not support (``analyze_steady`` fails with a CoolProp
-    ``ValueError``); use a dedicated transcritical model and see
+    does not support (the boiler constructor raises a ``ValueError``);
+    use a dedicated transcritical model and see
     :doc:`../concepts/refrigerant-and-coolprop`.
 
 *Industrial refrigeration and process cooling*

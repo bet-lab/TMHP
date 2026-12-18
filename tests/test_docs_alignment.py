@@ -182,6 +182,7 @@ def test_reason_lookup_covers_each_limit_once_and_reports_the_speed_floor() -> N
             reason = value.strip("`")
             assert reason not in reasons, reason
             reasons[reason] = fields
+    # The lookup covers the result rows' values; the curve-fit GSHP's own values have their own table.
     assert reasons.keys() == {"none"} | {limit.reason for limit in LIMITS if limit.reason}
     _, result = reasons[BELOW_MIN_CAPACITY]
     assert MIN_CAPACITY_KEY in result

@@ -2,8 +2,10 @@
 Simulation helpers
 ==================
 
-Per-step state, energy / exergy helpers, and the stdout summary tables
-emitted at the end of a dynamic run.
+Per-step state, energy / exergy helpers, and summary tables of a dynamic
+run. The ``print_*`` functions of :mod:`tmhp.simulation_summary` print
+their tables to stdout when you call them with a result frame; no model
+calls them for you.
 
 Per-step dynamic context
 ========================

@@ -5,9 +5,14 @@ EnergyPlus Python Plugin
 TMHP's current EnergyPlus adapter exposes
 :class:`~tmhp.AirSourceHeatPumpBoiler` as a
 ``PlantComponent:UserDefined`` surrogate. EnergyPlus still owns the
-plant loop, timestep, load dispatch, and storage-tank objects; TMHP
+plant loop, timestep, load dispatch, and whatever the loop serves; TMHP
 answers each plant-solver call with a refrigerant-cycle-resolved steady
 state through :meth:`~tmhp.AirSourceHeatPumpBoiler.analyze_steady`.
+
+The sample the CI runs (``tests/energyplus/plant.idf``) is a plant loop
+held at 40 °C that serves a scheduled ``LoadProfile:Plant`` demand; it has
+no water heater. Serving a storage tank such as ``WaterHeater:Mixed`` uses
+the same component and the same plugin, but no CI run covers it.
 
 Use this path when you have an EnergyPlus model and want the heat pump
 to be more physical than an empirical catalogue curve fit, without
@@ -25,7 +30,7 @@ EnergyPlus is still launched as a normal EnergyPlus simulation; it
 starts an embedded Python interpreter and calls the plugin when the IDF
 declares the relevant plugin instance and calling manager (`EnergyPlus
 Python Plugin documentation
-<https://bigladdersoftware.com/epx/docs/9-3/input-output-reference/group-python-plugins.html>`_).
+<https://bigladdersoftware.com/epx/docs/24-2/input-output-reference/group-python-plugins.html>`_).
 
 The broader EnergyPlus Python API exposes functional, runtime, and data
 exchange interfaces. The data exchange API is the part TMHP uses here:
@@ -34,8 +39,8 @@ runtime callback methods (`EnergyPlus Python API
 <https://energyplus.readthedocs.io/en/latest/api.html>`_).
 
 For TMHP, this is a narrow and useful boundary. EnergyPlus keeps the
-IDF, weather file, schedules, plant loop iteration, storage tank, sizing,
-and reporting. The current ASHPB adapter only replaces the heat-pump
+IDF, weather file, schedules, plant loop iteration, the demand the loop
+serves, sizing, and reporting. The current ASHPB adapter only replaces the heat-pump
 component response with a cycle-resolved steady solve, then returns
 outlet temperature, mass-flow request, electricity, and diagnostics to
 EnergyPlus.
@@ -90,7 +95,7 @@ Compare refrigerants at one operating point
 -------------------------------------------
 
 Set ``TMHP_ASHPB_REF`` before each run to change the refrigerant while
-EnergyPlus keeps the same building and storage tank. The plugin uses
+EnergyPlus keeps the same building and plant loop. The plugin uses
 the 15 kW ASHPB reference model with each refrigerant's default settings.
 
 With outdoor air at 5 °C and 84% relative humidity and inlet water at
@@ -136,7 +141,7 @@ How one plant call works
 ========================
 
 Before the run, ``TmhpPlantInit`` sets the design flow and capacity
-limits. EnergyPlus then advances the plant loop and storage tank.
+limits. EnergyPlus then advances the plant loop and the demand it serves.
 Step through one heating request to see how the plugin translates a
 steady cycle result into actuator values and metered electricity.
 
@@ -235,7 +240,8 @@ as 100%, and with the default, so a run shows how much of it fell back to
      - Outlet temperature actuator
      - Inlet temperature plus the heat put into the loop (``q_loop``, never
        more than the load request) divided by ``m_dot * cp``, at most
-       ``TOUT_MAX`` (95 °C).
+       ``TOUT_MAX`` (95 °C). When the inlet is already above it, the
+       outlet equals the inlet.
    * - TMHP -> EnergyPlus
      - Mass-flow actuator
      - Requests design flow when load is present and EnergyPlus has not
@@ -243,10 +249,12 @@ as 100%, and with the default, so a run shows how much of it fell back to
    * - TMHP -> EnergyPlus
      - ``tmhp_E_cmp_J``
      - Timestep electricity of the whole system (compressor **and** outdoor
-       fan, ``E_tot``) in joules. The name is historical.
+       fan), scaled to the heat delivered to the loop
+       (``E_tot × q_loop / Q_cycle``; :ref:`ep-metered-power`), in joules.
+       The name is kept for IDF compatibility.
    * - TMHP -> EnergyPlus
      - ``tmhp_E_cmp_W``
-     - Optional system power in watts, scaled to the delivered heat.
+     - Optional: the same system power in watts.
 
 Configuration
 =============
@@ -317,7 +325,7 @@ power always belong to the same operating state:
 
 .. code-block:: text
 
-   q_loop  = min(Q_cycle, load request, m_dot * cp * (TOUT_MAX - T_in))
+   q_loop  = min(Q_cycle, load request, max(0, m_dot * cp * (TOUT_MAX - T_in)))
    E_meter = E_tot * q_loop / Q_cycle
 
 ``Q_cycle`` and ``E_tot`` are the heat and electricity of the solved, continuously
@@ -327,22 +335,25 @@ running cycle; ``q_loop / Q_cycle`` is the share of the timestep it runs.
   an operating point that delivers it; there is no minimum output set
   beforehand. A request none delivers -- the compressor at its minimum speed
   delivers more -- is not run: ``analyze_steady`` returns the off row
-  (``failure_reason == "compressor_min_speed"``;
-  :ref:`boiler-steady-min-capacity`), and the plugin hands the loop no heat and
-  meters no electricity for that call. EnergyPlus's own controls -- the
-  storage tank's thermostat -- keep asking; once a request has an operating
-  point the machine runs at it continuously. No on/off averaging is done in the plugin
-  or in the model, so the host's thermostat is the only on/off control (#269:
-  the default cycling mean used to meter an on/off loss on every small request
-  of a tank held at its set point, on top of the host's own switching).
+  (``failure_reason == "compressor_min_speed"``; :ref:`compressor-min-speed`
+  and the *A request without an operating point* paragraph of
+  :class:`~tmhp.AirSourceHeatPumpBoiler`), and the plugin hands the loop no
+  heat and meters no electricity for that call. EnergyPlus's own plant
+  controls -- a scheduled load, or a storage tank's thermostat -- keep asking;
+  once a request has an operating point the machine runs at it continuously.
+  No on/off averaging is done in the plugin or in the model, so the host's
+  controls are the only on/off control.
 * **Outlet limit.** Heat that would push the outlet above ``TOUT_MAX`` is not
   delivered, and the electricity that would have produced it is not metered.
+  An inlet at or above ``TOUT_MAX`` gets no heat, and no electricity is
+  metered.
 
 Why this uses ``analyze_steady()``
 ==================================
 
 EnergyPlus is already the dynamic simulation environment. It owns the
-plant loop iteration, the storage tank, and the timestep integration.
+plant loop iteration, any storage tank on the loop, and the timestep
+integration.
 The plugin therefore asks TMHP for a steady component response:
 
 .. code-block:: python

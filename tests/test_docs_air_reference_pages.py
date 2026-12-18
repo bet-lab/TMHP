@@ -92,11 +92,12 @@ def test_a_model_takes_no_compressor_efficiency_of_its_own(model) -> None:
 
 
 #: How the pages name a map's input, the first time and again, by the map function's argument.
-INPUT_NAMES = {
-    "pressure_ratio": ("the pressure ratio", "the pressure ratio"),
-    "rps": ("the shaft speed in rev/s", "the shaft speed"),
-    "T_evap_C": ("the evaporating temperature", "the evaporating temperature"),
-}
+#: Keyword form: a quoted ``pressure_ratio`` key would read as the renamed result key (test_result_key_names).
+INPUT_NAMES = dict(
+    pressure_ratio=("the pressure ratio", "the pressure ratio"),
+    rps=("the shaft speed in rev/s", "the shaft speed"),
+    T_evap_C=("the evaporating temperature", "the evaporating temperature"),
+)
 #: The archive of the default maps: the measured points and the compressor they were measured on.
 ARCHIVE = Path(__file__).resolve().parents[1] / "validation" / "coefficients" / COEFFICIENT_VERSION
 

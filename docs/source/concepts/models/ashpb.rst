@@ -131,7 +131,7 @@ draw:
    :header-rows: 1
    :widths: 30 35 35
 
-   * -
+   * - ``condensing_limit_control``
      - ``"stop"``
      - ``"reduce_duty"``
    * - thermostat band
@@ -175,7 +175,8 @@ carried state that says "running" since that start -- or, with a minimum rest
 time (``min_off_time_s``), rests for that time and restarts, each restart a
 counted start. A tank that is above the stop of its step (warmer air has
 lowered the stop, or the run starts there) cools to it first and is held from
-then on, as one start (the R32 unit with set points of 63–66 °C, from 62.78 °C
+then on, as one start (the R32 unit with set points of 63–66 °C, capped with a
+warning to 63–63.30 °C at the rating point's 7 °C outdoor air, from 62.78 °C
 at 35 °C outdoor, with a draw of 0.6 L/min of 40 °C mixed water,
 ``dV_mix_w_out`` 1e-5 m³/s: the stop is 62.28 °C, and the run has one start
 with 60 s, 600 s and 3600 s steps; without the draw the tank cools only to
@@ -582,7 +583,7 @@ described in :doc:`/validation/defaults` and in the coefficient archive
    without the control (``T_dis_max=None``) it discharges at 160 and 191 °C
    there. The discharge-temperature control holds ``T_dis_max`` (150 °C) by
    lowering the suction superheat and then letting the suction go wet down to
-   ``x_suction_min`` (by default 0.9 for every refrigerant for now): at those
+   ``x_suction_min`` (by default 0.9 for every refrigerant): at those
    two rows with a suction quality of 0.994 and 0.936. A
    request it cannot hold runs at the largest
    smaller duty that it can (``capacity_clamped == "max"``), or is refused

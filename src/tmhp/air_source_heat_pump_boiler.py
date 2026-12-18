@@ -53,6 +53,7 @@ import pandas as pd
 from scipy.optimize import OptimizeResult, brentq, minimize_scalar
 from tqdm import tqdm
 
+from . import _air_exergy
 from . import calc_util as cu
 from ._boiler_results import (
     complete_capacity_keys,
@@ -3283,6 +3284,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Initial fractional tank level (0–1).
         result_save_csv_path : str | None
             Optional CSV output path.
+        T_sur_schedule : array-like | None
+            Temperature around the tank for heat losses [°C], one value
+            per step. If omitted, use the model's current ``T_sur``.
         RH_out_schedule : array-like | None
             Outdoor relative humidity per step, as a fraction (0-1), for the
             frost correction. If None, the frost model's default.
@@ -3434,140 +3438,14 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         pd.DataFrame
             DataFrame with exergy columns appended.
         """
-        from .thermodynamics import (
-            calc_exergy_flow,
-            calc_refrigerant_exergy,
-            convert_electricity_to_exergy,
+        return _air_exergy.boiler_exergy(
+            df,
+            ref=self.ref,
+            C_tank=self.C_tank,
+            dt=self.dt,
+            air_heat_capacity_rate=air_heat_capacity_rate,
+            mixed_water_exergy=mixed_water_exergy,
         )
-
-        df = df.copy()
-        T0_K = cu.C2K(df["T0 [°C]"])
-        T_tank_K = cu.C2K(df["T_tank_w [°C]"])
-
-        # ── 1. Refrigerant exergy (uses pre-computed h/s from calc_ref_state)
-        df = calc_refrigerant_exergy(df, self.ref, T0_K)
-
-        # ── 2. Electricity = exergy ────────────────────────
-        df = convert_electricity_to_exergy(df)
-
-        # ── 3. Air exergy (outdoor unit) ───────────────────
-        if "dV_ou_a [m3/s]" in df.columns and "T_ou_a_in [°C]" in df.columns:
-            # Same air mass as the cycle solve: density at the coil inlet.
-            G_a = air_heat_capacity_rate(df["dV_ou_a [m3/s]"], df["T_ou_a_in [°C]"])
-            Tin = cu.C2K(df["T_ou_a_in [°C]"])
-            Tmid = cu.C2K(df["T_ou_a_mid [°C]"])
-            Tout = cu.C2K(df["T_ou_a_out [°C]"]) if "T_ou_a_out [°C]" in df.columns else Tin
-            df["X_a_ou_in [W]"] = calc_exergy_flow(G_a, Tin, T0_K)
-            df["X_a_ou_out [W]"] = calc_exergy_flow(G_a, Tout, T0_K)
-            df["X_a_ou_mid [W]"] = calc_exergy_flow(G_a, Tmid, T0_K)
-
-        # ── 4. HX exergy (Carnot form) ─────────────────────
-        Q_ref_tank = df["Q_ref_tank [W]"].fillna(0)
-        Q_ref_ou = df["Q_ref_ou [W]"].fillna(0)
-        df["X_ref_tank [W]"] = np.where(
-            Q_ref_tank > 0,
-            # Condenser heat at the bubble-point condensing temperature: the value
-            # T_ref_cond_sat_v repeated before it reported a zeotrope's dew point.
-            Q_ref_tank * (1 - T0_K / cu.C2K(df["T_ref_cond_sat_l [°C]"])),
-            0.0,
-        )
-        df["X_ref_ou [W]"] = np.where(
-            Q_ref_ou > 0,
-            Q_ref_ou * (1 - T0_K / cu.C2K(df["T_ref_evap_sat [°C]"])),
-            0.0,
-        )
-
-        # ── 5. Water exergy (inlet / outlet) ───────────────
-        df["X_tank_w_in [W]"] = calc_exergy_flow(
-            c_w * rho_w * df["dV_tank_w_in [m3/s]"].fillna(0),
-            cu.C2K(df["T_tank_w_in [°C]"]),
-            T0_K,
-        )
-        df["X_tank_w_out [W]"] = calc_exergy_flow(
-            c_w * rho_w * df["dV_tank_w_out [m3/s]"].fillna(0),
-            cu.C2K(df["T_tank_w [°C]"]),
-            T0_K,
-        )
-        # 0 on a step without a draw (its T_mix_w_out is NaN), as the other water streams.
-        df["X_mix_w_out [W]"] = mixed_water_exergy(df, T0_K)
-        df["X_mix_sup_w_in [W]"] = calc_exergy_flow(
-            c_w * rho_w * df["dV_mix_sup_w_in [m3/s]"].fillna(0),
-            cu.C2K(df["T_sup_w [°C]"]),
-            T0_K,
-        )
-
-        # ── 6. Heat loss exergy ────────────────────────────
-        df["X_tank_loss [W]"] = df["Q_tank_loss [W]"] * (1 - T0_K / T_tank_K)
-
-        # ── 7. Tank stored exergy ──────────────────────────
-        tank_level = df["tank_level [-]"] if "tank_level [-]" in df.columns else 1.0
-        C_tank_actual = self.C_tank * tank_level
-        T_tank_K_prev = T_tank_K.shift(1)
-        df["Xst_tank [W]"] = (1 - T0_K / T_tank_K) * C_tank_actual * (T_tank_K - T_tank_K_prev) / self.dt
-        df.loc[df.index[0], "Xst_tank [W]"] = 0.0
-
-        # ── 8. Removed Subsystem exergy (protocol) ─────────
-        # Subsystems handle their own exergy via _postprocess hook.
-
-        # ── 9. Total exergy input (system-level) ──────────
-        X_tot = df["E_cmp [W]"] + df["E_ou_fan [W]"]
-        if "X_uv [W]" in df.columns:
-            X_tot = X_tot + df["X_uv [W]"].fillna(0)
-        df["X_tot [W]"] = X_tot
-
-        # ── 10. Component exergy destruction ───────────────
-        # Xc = ΣX_in − ΣX_out ≥ 0 (2nd law)
-        df["Xc_cmp [W]"] = df["X_cmp [W]"] + df["X_ref_cmp_in [W]"] - df["X_ref_cmp_out [W]"]
-        ref_tank_active = Q_ref_tank > 0
-        df["Xc_ref_tank [W]"] = np.where(
-            ref_tank_active,
-            df["X_ref_cmp_out [W]"] - df["X_ref_exp_in [W]"] - df["X_ref_tank [W]"],
-            0.0,
-        )
-        df["Xc_exp [W]"] = df["X_ref_exp_in [W]"] - df["X_ref_exp_out [W]"]
-        df["Xc_ou_hx [W]"] = (df["X_ref_exp_out [W]"] + df["X_a_ou_in [W]"]) - (
-            df["X_ref_cmp_in [W]"] + df["X_a_ou_mid [W]"]
-        )
-        df["Xc_ou_fan [W]"] = df["X_ou_fan [W]"] + df["X_a_ou_mid [W]"] - df["X_a_ou_out [W]"]
-        df["Xc_mix [W]"] = df["X_tank_w_out [W]"] + df["X_mix_sup_w_in [W]"] - df["X_mix_w_out [W]"]
-
-        # 10g. Storage tank
-        X_in_tank = df["X_ref_tank [W]"].fillna(0) + df["X_tank_w_in [W]"].fillna(0)
-        if "X_uv [W]" in df.columns:
-            X_in_tank = X_in_tank + df["X_uv [W]"].fillna(0)
-
-        X_out_tank = df["Xst_tank [W]"]  # X_tank_loss is intentionally excluded here: it is treated as
-        # part of the tank's exergy consumption rather than an outflow.
-        if "X_tank_w_out [W]" in df.columns:
-            X_out_tank = X_out_tank + df["X_tank_w_out [W]"].fillna(0)
-
-        df["Xc_tank [W]"] = X_in_tank - X_out_tank
-
-        # ── 11. Exergetic efficiency metrics ───────────────
-        df["X_eff_ref [-]"] = df["X_ref_tank [W]"] / df["X_cmp [W]"].replace(0, np.nan)
-        df["X_eff_sys [-]"] = df["X_ref_tank [W]"] / df["X_tot [W]"].replace(0, np.nan)
-
-        df["X_eff_tank [-]"] = 1 - df["Xc_tank [W]"] / X_in_tank.replace(0, np.nan)
-
-        X_in_mix = df["X_tank_w_out [W]"].fillna(0) + df["X_mix_sup_w_in [W]"].fillna(0)
-        df["X_eff_mix [-]"] = 1 - df["Xc_mix [W]"] / X_in_mix.replace(0, np.nan)
-
-        X_in_cmp = df["X_cmp [W]"] + df["X_ref_cmp_in [W]"]
-        df["X_eff_cmp [-]"] = 1 - df["Xc_cmp [W]"] / X_in_cmp.replace(0, np.nan)
-
-        df["X_eff_ref_tank [-]"] = 1 - df["Xc_ref_tank [W]"] / df["X_ref_cmp_out [W]"].replace(0, np.nan)
-
-        df["X_eff_exp [-]"] = 1 - df["Xc_exp [W]"] / df["X_ref_exp_in [W]"].replace(0, np.nan)
-
-        a_ou_in = df["X_a_ou_in [W]"].fillna(0) if "X_a_ou_in [W]" in df.columns else 0.0
-        X_in_ref_ou = df["X_ref_exp_out [W]"] + a_ou_in
-        df["X_eff_ou_hx [-]"] = 1 - df["Xc_ou_hx [W]"] / X_in_ref_ou.replace(0, np.nan)
-
-        a_ou_mid = df["X_a_ou_mid [W]"].fillna(0) if "X_a_ou_mid [W]" in df.columns else 0.0
-        X_in_ou_fan = df["X_ou_fan [W]"] + a_ou_mid
-        df["X_eff_ou_fan [-]"] = 1 - df["Xc_ou_fan [W]"] / X_in_ou_fan.replace(0, np.nan)
-
-        return df
 
     # =============================================================
     # Standard-condition check

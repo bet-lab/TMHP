@@ -318,7 +318,8 @@ def _index_api(app: Sphinx, doctree: nodes.document) -> None:
         model = next(description.findall(addnodes.desc_signature))["fullname"].removesuffix(".__init__")
         for row in next(table.findall(nodes.tbody)).findall(nodes.row):
             argument = row[0].astext()
-            row["ids"].append(nodes.make_id(f"argument-{model}-{argument}"))
+            # Keep the case: GSHP, GSHPB and WSHPB take both R_b and r_b.
+            row["ids"].append("argument-" + re.sub(r"[^A-Za-z0-9_]+", "-", f"{model}-{argument}"))
             rows[model, argument] = row["ids"][0]
     for signature in doctree.findall(addnodes.desc_signature):
         name = signature.get("fullname", "")

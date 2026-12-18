@@ -55,7 +55,7 @@ def reference_search(page: Page) -> None:
         ),
         ("cop_sys", "concepts/result-keys.html#key-cop_sys"),
         ("n_cond", "api/models/ashp.html#deprecated-ashp-n-cond"),
-        ("v_river", "api/models/wshpb.html#argument-watersourceheatpumpboiler-v-river"),
+        ("v_river", "api/models/wshpb.html#argument-WaterSourceHeatPumpBoiler-v_river"),
         ("failure_reason", "concepts/result-keys.html#key-failure_reason"),
     ):
         page.keyboard.press("Control+k")

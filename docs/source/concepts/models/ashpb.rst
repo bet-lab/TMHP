@@ -1154,7 +1154,8 @@ UV lamp
 -------
 
 A :class:`~tmhp.subsystems.UVLamp` (``uv=`` on the base boilers and the PV +
-ESS variants) switches on ``num_switching`` times per ``period_sec`` for
+ESS variants; the STC variants do not simulate a lamp and refuse ``uv=``)
+switches on ``num_switching`` times per ``period_sec`` for
 ``exposure_sec`` each. Each step reports the lamp's step-average power
 ``E_uv [W]`` (the schedule integrated over the step, so a 12 s exposure is
 12 s of lamp energy at any ``dt_s``) and the heat it gives the tank water,

@@ -28,7 +28,7 @@ The base class and all variants report ``E_tot [W]`` as the whole electric
 draw: compressor ``E_cmp`` + source-loop pump ``E_pmp`` + the collector-loop
 pump ``E_stc_pump`` (tank, ground, routed; the mains-driven preheat has none)
 + the UV lamp ``E_uv`` (the base class and ``GSHPB_PV_ESS`` with ``uv=``; the
-STC variants do not simulate a ``uv=`` lamp and warn if one is passed). The
+STC variants do not simulate a ``uv=`` lamp and refuse one). The
 lamp is counted once: ``GSHPB_PV_ESS`` routes the base class's ``E_tot``.
 A model run twice with the same inputs gives the same result.
 

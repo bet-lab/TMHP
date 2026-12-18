@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP’s FMUs and its EnergyPlus plugin run inside other programs: an FMI importer, a Modelica tool, Simulink, EnergyPlus. Whether they work there is a property of the host as much as of TMHP. The FM..." />
 
-    <meta property="article:modified_time" content="2026-12-17T23:42:22+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T01:19:48+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -321,9 +321,9 @@ about 3e-12. It does not record String signals, so
 FMU only when it is set after <code class="docutils literal notranslate"><span class="pre">oms_instantiate</span></code> (see Running
 OMSimulator). OMSimulator 2.1.3
 refuses the FMI 3.0 archive (“Unsupported FMI version”); those
-receipts say <code class="docutils literal notranslate"><span class="pre">blocked</span></code>. About one run in sixteen dies at process
-exit after a complete run; the receipt notes it (see Running
-OMSimulator).</p></td>
+receipts say <code class="docutils literal notranslate"><span class="pre">blocked</span></code>. A crash at process exit after a complete
+run (1 of 1500 runs with the adapters’ defaults) is noted in the
+receipt (see Running OMSimulator).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference external" href="https://simulationresearch.lbl.gov/modelica/">Modelica Buildings Library</a> 14.0.0</p></td>
 <td><p>TMHP FMU coupled to the Buildings weather reader in OMSimulator,
@@ -662,11 +662,23 @@ and counts in the comparison. Every call of the script prints its status,
 and the script stops at the first call that does not return OK. L1 passes
 when OMSimulator wrote results, every call of the script printed OK and the
 process exited with 0.</p>
-<p>With the TMHP FMU loaded, OMSimulator 2.1.3 dies with SIGSEGV or SIGABRT at
-process exit in about one run in sixteen, after every call returned OK and
-the result file was closed (<a class="reference external" href="https://github.com/bet-lab/TMHP/issues/315">issue #315</a>). PythonFMU finalizes Python
-from an exit handler, and that teardown writes into memory scipy has already
-freed. L1 counts such an exit as clean only when the signal is SIGSEGV or
+<p>With the TMHP FMU loaded, OMSimulator 2.1.3 can die with SIGSEGV or SIGABRT at
+process exit, after every call returned OK and the result file was closed
+(<a class="reference external" href="https://github.com/bet-lab/TMHP/issues/315">issue #315</a>). PythonFMU
+finalizes Python from an exit handler. In that teardown scipy’s <code class="docutils literal notranslate"><span class="pre">_uarray</span></code>
+extension frees its exception type while a dictionary still refers to it, and
+the write into the freed block caused a SIGSEGV in 16 of 360 runs of S2-3600;
+the FMU adapters now hold one reference to that type that is never released,
+and about 5000 runs with it had no SIGSEGV. The SIGABRT comes later in the
+exit, when glibc finds the heap corrupted as a library’s destructor frees
+memory: with that reference 9 of 1980 runs aborted, and all 7 whose stack was
+recorded did so while numpy’s OpenBLAS joined its worker threads. Run as an
+FMU, the adapters now set <code class="docutils literal notranslate"><span class="pre">OPENBLAS_NUM_THREADS=1</span></code> before numpy loads unless
+the environment already sets it, since the FMU’s scalar solves do not use BLAS
+threads. With that default 1 of 1500 runs aborted, in libgfortran’s
+destructor; with the variable set in the environment instead, 0 of 1500. What
+corrupts the heap is not known.
+L1 still counts such an exit as clean only when the signal is SIGSEGV or
 SIGABRT and every call of the script, <code class="docutils literal notranslate"><span class="pre">oms_delete</span></code> included, printed OK; the
 receipt then carries a note naming the crash. Another signal, a crash before
 that, a non-zero exit code or a missing result file still fails L1, and L2
@@ -818,7 +830,7 @@ the FMI++ TRNSYS FMU Export Utility, <a class="reference external" href="https:/
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 17, 2026
+  Last updated Dec 18, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

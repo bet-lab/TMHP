@@ -1640,29 +1640,38 @@ def fractions_in_sum(scope: str, n: float) -> None:
         rejects(scope, "sum to", **{**shares, name: step(shares[name], 1)})
 
 
-#: The options the sentence names as using the properties of water, in its order: the pump pressure loss,
-#: ``variable_Rb``, the coupled ground-flow solver's loop-temperature closure and the dynamic borehole.
-WATER_OPTIONS: tuple[dict[str, Any], ...] = (
-    dict(hydraulic_pump=True),
-    dict(variable_Rb=True),
-    dict(ground_flow_control="optimal_power"),
-    dict(borehole_dynamics=True),
+#: The options the sentence names as using the properties of water, in its order, each with the part of the
+#: UserWarning that names it: the pump pressure loss, ``variable_Rb``, the coupled ground-flow solver's
+#: loop-temperature closure and the dynamic borehole.
+WATER_OPTIONS: tuple[tuple[dict[str, Any], str], ...] = (
+    (dict(hydraulic_pump=True), "the hydraulic pump model computes the pipe loss"),
+    (dict(variable_Rb=True), "the flow-dependent borehole resistance"),
+    (dict(ground_flow_control="optimal_power"), "the coupled ground-flow solver"),
+    (dict(borehole_dynamics=True), "borehole"),
 )
 
 
-def water_warning(scope: str, **kwargs: Any) -> bool:
-    """Whether a model with an antifreeze mixture chosen explicitly warns that the loop is evaluated as water."""
+def water_warning(scope: str, **kwargs: Any) -> str:
+    """The UserWarning a model with an antifreeze mixture chosen explicitly issues because the loop is evaluated
+    as water ("" if none)."""
     with warnings.catch_warnings(record=True) as caught, contextlib.redirect_stdout(io.StringIO()):
         warnings.simplefilter("always")
         MODELS[scope](source_fluid="MEG-25%", **kwargs)
-    return any("is applied to the freezing limit" in str(w.message) for w in caught)
+    found = [str(w.message) for w in caught if "is applied to the freezing limit" in str(w.message)]
+    assert len(found) <= 1, found
+    return found[0] if found else ""
 
 
 def first_options_warn(scope: str, n: float) -> None:
-    """Each of the first ``n`` options of :data:`WATER_OPTIONS` issues the UserWarning, and the others do not."""
+    """Each of the first ``n`` options of :data:`WATER_OPTIONS` issues the UserWarning, naming that option; the
+    others issue none."""
     assert not water_warning(scope)
-    for i, option in enumerate(WATER_OPTIONS):
-        assert water_warning(scope, **option) == (i < n), option
+    for i, (option, named) in enumerate(WATER_OPTIONS):
+        message = water_warning(scope, **option)
+        if i < n:
+            assert named in message, (option, message)
+        else:
+            assert not message, (option, message)
 
 
 #: The arguments that describe the field: any of them given, the caller's field is checked against the load.

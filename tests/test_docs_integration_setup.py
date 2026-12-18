@@ -12,6 +12,7 @@ from __future__ import annotations
 import ast
 import importlib.util
 import inspect
+import os
 import re
 import subprocess
 import sys
@@ -25,7 +26,10 @@ from tests._docs_figures import flat, quotes, sentence
 from tests._expected_warnings import ENVELOPE_BELOW_SET_POINT
 from tests.energyplus import run_smoke
 from tmhp import AirSourceHeatPumpBoiler
+from tmhp.calc_util import C2K
+from tmhp.enex_functions import calc_mixing_valve_temp
 from tmhp.integrations import energyplus_plugin as plugin
+from tmhp.integrations._fmi_common import preset_kwargs
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DOCS = REPO_ROOT / "docs" / "source"
@@ -256,12 +260,15 @@ def test_the_meters_section_is_what_the_sample_declares_and_the_ci_checks() -> N
     meters = list(run_smoke.METERS)
     assert meters == ["Heating:Electricity", "Electricity:Plant", "Electricity:Facility"]
     assert f"adds it to ``{meters[0]}``, ``{meters[1]}`` and ``{meters[2]}``" in section
-    only_plugin = [meter for meter, alone in run_smoke.METERS.items() if alone]
-    assert only_plugin == [meters[0]]
+    with_pump = [meter for meter, pump in run_smoke.METERS.items() if pump]
+    assert with_pump == meters[1:]
     assert (
         f"The CI checks each hour that ``{meters[0]}`` equals the plugin's energy and that the plant and facility "
-        "meters hold at least it." in section
+        "meters equal it plus the pump's electricity." in section
     )
+    key, variable = run_smoke.PUMP_ELECTRICITY
+    assert re.findall(rf"^Output:Variable, (\w+), {variable}, Hourly;$", idf, re.M | re.I) == ["Pump"]
+    assert key == "PUMP"
     assert f"(``{subcategory}`` in the sample) is optional" in section
     assert re.findall(r"^Output:Meter, ([^,]+), Hourly;$", idf, re.M) == meters
 
@@ -287,6 +294,18 @@ def _environment_reads() -> dict[str, str | None]:
     return reads
 
 
+def _numeric_environment_reads() -> set[str]:
+    """The environment variables the plugin converts with ``float()`` when it loads."""
+    tree = ast.parse((ADAPTERS / "energyplus_plugin.py").read_text(encoding="utf-8"))
+    return {
+        read.args[0].value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "float" and node.args
+        for read in [node.args[0]]
+        if isinstance(read, ast.Call) and ast.unparse(read.func) == "os.environ.get"
+    }
+
+
 def test_the_configuration_table_lists_every_variable_the_plugin_reads() -> None:
     table = _raw("integrations/energyplus-python.rst").split("Configuration\n=============")[1]
     table = table.split(".. _ep-metered-power:")[0]
@@ -299,8 +318,20 @@ def test_the_configuration_table_lists_every_variable_the_plugin_reads() -> None
     for name, default in reads.items():
         if default not in (None, "", "0"):
             assert f"Default ``{default}``" in rows[name], name
+    numbers = _numeric_environment_reads()
     for name in ("TMHP_ASHPB_VDISP_CC", "TMHP_ASHPB_FAN_M3S"):
-        assert "Required, finite and positive, when ``TMHP_ASHPB_PRESET`` is set; ignored otherwise." in rows[name]
+        assert name in numbers, name
+        assert (
+            "Required, finite and positive, when ``TMHP_ASHPB_PRESET`` is set; not used otherwise, but read as a "
+            "number when the plugin loads, so leave it unset rather than empty." in rows[name]
+        )
+        loaded = subprocess.run(
+            [sys.executable, "-c", "import tmhp.integrations.energyplus_plugin"],
+            env={**os.environ, name: "", "TMHP_ASHPB_PRESET": ""},
+            capture_output=True,
+            text=True,
+        )
+        assert loaded.returncode != 0 and "could not convert string to float" in loaded.stderr, name
     assert reads["TMHP_ASHPB_PRESET"] == "" and "Default empty: the model's own defaults." in rows["TMHP_ASHPB_PRESET"]
     with pytest.raises(ValueError, match="V_cmp_disp_cc must be finite and > 0"):
         plugin._ashpb_model_kwargs(ref="R290", hp_capacity=15000.0, preset="validated_rule_set")
@@ -394,15 +425,32 @@ def test_the_fmu_settings_it_does_not_expose_are_the_model_defaults() -> None:
     lower, upper = sentence(section, "the heat pump charges the tank from {} °C to {} °C")
     quotes(lower, model.T_tank_w_lower_bound, "lower set point")
     quotes(upper, model.T_tank_w_upper_bound, "upper set point")
-    (delivered,) = sentence(section, "delivered at {} °C, mixed with mains water")
+    (delivered,) = sentence(section, "mixed with mains water down to {} °C; while the tank is cooler than that")
     quotes(delivered, model.T_mix_w_out, "mixed-water temperature")
+    assert "while the tank is cooler than that, the tank water is delivered as it is." in section
+    mains, target = C2K(15.0), C2K(model.T_mix_w_out)
+    assert calc_mixing_valve_temp(C2K(60.0), mains, target)["T_mix_w_out"] == pytest.approx(model.T_mix_w_out)
+    assert calc_mixing_valve_temp(C2K(30.0), mains, target)["T_mix_w_out"] == pytest.approx(30.0)
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         r32 = AirSourceHeatPumpBoiler(ref="R32", hp_capacity=15000.0)
-    assert any("compressor envelope of R32" in str(w.message) for w in caught)
-    lower, upper = sentence(section, 'with ``ref = "R32"`` the tank is charged from {} °C to {} °C')
+        kwargs = preset_kwargs(
+            "validated_rule_set", ref="R32", hp_capacity=15000.0, V_cmp_disp_cc=30.0, dV_fan_a_rated=1.5
+        )
+        preset = AirSourceHeatPumpBoiler(ref="R32", hp_capacity=15000.0, **kwargs)
+    assert sum("compressor envelope of R32" in str(w.message) for w in caught) == 2
+    (limit,) = sentence(section, "caps the upper set point at its condensing limit, {} °C, less the tank heat")
+    quotes(limit, r32.T_cond_max, "R32 condensing limit")
+    lower, upper, preset_lower, preset_upper = sentence(
+        section,
+        'With ``ref = "R32"`` the tank is charged from {} °C to {} °C without a preset, and from {} °C to {} °C '
+        "with the ``validated_rule_set`` preset, whose larger tank heat exchanger has a smaller approach.",
+    )
     quotes(lower, r32.T_tank_w_lower_bound, "R32 lower set point")
     quotes(upper, r32.T_tank_w_upper_bound, "R32 upper set point")
+    quotes(preset_lower, preset.T_tank_w_lower_bound, "R32 lower set point, preset")
+    quotes(preset_upper, preset.T_tank_w_upper_bound, "R32 upper set point, preset")
+    assert preset.K_tank_hx > r32.K_tank_hx
     assert "The FMU's default refrigerant is ``R32``, not the model's ``R290``." in section
 
 

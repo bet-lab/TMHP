@@ -14,7 +14,7 @@ judged by what holds whatever the model computes (#321).
   inlet temperature, the flow it requested and the specific heat); every hour the plant ran has a sample; the model
   saw the design day's humidity in percent; the hourly J equal W × 3600 s; the ``Metered`` plugin variable
   reaches EnergyPlus's meters (``Heating:Electricity`` holds the hourly J, and the plant and facility
-  electricity meters hold at least them); the plant ran and its peak is within its nameplate electric
+  electricity meters hold them plus the pump's electricity); the plant ran and its peak is within its nameplate electric
   input; and the heat EnergyPlus records across the TMHP component and the pump equals the heat the load
   takes out over the day.
 
@@ -60,9 +60,10 @@ LOOP_VARIABLES = {
 
 
 #: The hourly meters the sample's ``Metered`` plugin variable (resource Electricity, group Plant, end use
-#: Heating) adds to, and whether the plugin's energy is all they hold: the pump's electricity is on the
-#: plant and facility meters too.
-METERS = {"Heating:Electricity": True, "Electricity:Plant": False, "Electricity:Facility": False}
+#: Heating) adds to, and whether they also hold the pump's electricity, the sample's only other electric use.
+METERS = {"Heating:Electricity": False, "Electricity:Plant": True, "Electricity:Facility": True}
+#: The pump's hourly electricity in the sample: (component, variable).
+PUMP_ELECTRICITY = ("PUMP", "Pump Electricity Energy")
 
 
 def hourly_values(db: sqlite3.Connection, key: str, units: str, aggregation: str) -> list[float]:
@@ -115,24 +116,27 @@ def nameplate_electric_input(model_kwargs: dict[str, Any]) -> float:
     return hp.reference_state.E_cmp + hp.E_fan_rated
 
 
-def hourly_meter(db: sqlite3.Connection, meter: str) -> list[float]:
-    """Require one finite, nonnegative value of an hourly electricity meter [J] in each design-day hour."""
+def hourly_energy(db: sqlite3.Connection, name: str, key: str | None = None) -> list[float]:
+    """Require one finite, nonnegative hourly electricity value [J] of a meter (no ``key``) or of a
+    component's variable in each design-day hour."""
     rows = db.execute(
         """
         SELECT t.Hour, d.Value
           FROM ReportData AS d
           JOIN ReportDataDictionary AS v USING (ReportDataDictionaryIndex)
           JOIN Time AS t USING (TimeIndex)
-         WHERE v.Name = ? AND v.Units = 'J' AND v.ReportingFrequency = 'Hourly' AND t.Interval = 60
+         WHERE v.Name = ? AND v.IsMeter = ? AND (? IS NULL OR upper(v.KeyValue) = ?)
+           AND v.Units = 'J' AND v.ReportingFrequency = 'Hourly' AND t.Interval = 60
          ORDER BY t.Hour
         """,
-        (meter,),
+        (name, int(key is None), key, key),
     ).fetchall()
+    what = name if key is None else f"{name} of {key}"
     if [hour for hour, _ in rows] != list(range(1, 25)):
-        raise ValueError(f"Expected hours 1–24 of the meter {meter}, got {rows}")
+        raise ValueError(f"Expected hours 1–24 of {what}, got {rows}")
     values = [value for _, value in rows]
     if any(not _is_number(value) or not math.isfinite(value) or value < 0 for value in values):
-        raise ValueError(f"Invalid {meter} meter values: {values}")
+        raise ValueError(f"Invalid {what} values: {values}")
     return values
 
 
@@ -140,19 +144,18 @@ def check_meters(database: Path, energies: Sequence[float]) -> None:
     """The plugin's ``Metered`` energy is on EnergyPlus's meters, hour by hour (L4).
 
     ``Heating:Electricity`` holds exactly the plugin's hourly energy; ``Electricity:Plant`` and
-    ``Electricity:Facility`` hold at least it.
+    ``Electricity:Facility`` hold exactly it plus the pump's electricity.
     """
     with sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True) as db:
-        meters = {meter: hourly_meter(db, meter) for meter in METERS}
-    for meter, only_plugin in METERS.items():
-        for hour, (metered, energy) in enumerate(zip(meters[meter], energies, strict=True), 1):
-            same = math.isclose(metered, energy, rel_tol=1e-9, abs_tol=1e-5)
-            if not (same or (not only_plugin and metered > energy)):
-                relation = "equal" if only_plugin else "hold at least"
-                raise ValueError(
-                    f"Hour {hour}: the {meter} meter, {metered} J, does not {relation} the plugin's {energy} J"
-                )
-    print(f"meters verified: {', '.join(METERS)} hold the plugin's hourly energy")
+        meters = {meter: hourly_energy(db, meter) for meter in METERS}
+        pump = hourly_energy(db, PUMP_ELECTRICITY[1], PUMP_ELECTRICITY[0])
+    for meter, with_pump in METERS.items():
+        for hour, (metered, energy, pumped) in enumerate(zip(meters[meter], energies, pump, strict=True), 1):
+            expected = energy + pumped if with_pump else energy
+            if not math.isclose(metered, expected, rel_tol=1e-9, abs_tol=1e-5):
+                what = f"the plugin's {energy} J and the pump's {pumped} J" if with_pump else f"the plugin's {energy} J"
+                raise ValueError(f"Hour {hour}: the {meter} meter, {metered} J, does not equal {what}")
+    print(f"meters verified: {', '.join(METERS)} hold the plugin's hourly energy (plant and facility with the pump's)")
 
 
 def check_operation(energies: Sequence[float], powers: Sequence[float], *, nameplate: float) -> list[int]:

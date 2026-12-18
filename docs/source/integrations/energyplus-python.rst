@@ -254,7 +254,7 @@ and facility meters hold only the pump's electricity. ``Metered`` needs the
 resource type, the group and the end use; the end-use subcategory
 (``TMHP`` in the sample) is optional. The CI checks each hour that
 ``Heating:Electricity`` equals the plugin's energy and that the plant and
-facility meters hold at least it.
+facility meters equal it plus the pump's electricity.
 
 Input / output boundary
 =======================
@@ -342,10 +342,14 @@ variables:
        empty: the model's own defaults.
    * - ``TMHP_ASHPB_VDISP_CC``
      - Compressor displacement in cm³ for the preset. Required, finite and
-       positive, when ``TMHP_ASHPB_PRESET`` is set; ignored otherwise.
+       positive, when ``TMHP_ASHPB_PRESET`` is set; not used otherwise, but
+       read as a number when the plugin loads, so leave it unset rather
+       than empty.
    * - ``TMHP_ASHPB_FAN_M3S``
      - Rated outdoor-fan air flow in m³/s for the preset. Required, finite
-       and positive, when ``TMHP_ASHPB_PRESET`` is set; ignored otherwise.
+       and positive, when ``TMHP_ASHPB_PRESET`` is set; not used otherwise,
+       but read as a number when the plugin loads, so leave it unset rather
+       than empty.
    * - ``TMHP_UD_NAME``
      - ``PlantComponent:UserDefined`` object name. Default
        ``ASHPB_UserDefined``.

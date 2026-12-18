@@ -991,8 +991,8 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             to ``E_tot`` and ``heat_to_water_fraction`` of it to the tank water as heat. A multi-node tank refuses
             it (NotImplementedError).
 
-        Dead state
-        ----------
+        Arguments without effect
+        ------------------------
         T0 [°C]
             Dead-state temperature of the exergy analysis, stored as ``T0_K``. No calculation uses it:
             ``analyze_steady`` takes the dead state from its own ``T0`` argument and a dynamic run from the

@@ -87,10 +87,18 @@ def test_an_off_step_reports_a_cop_of_zero() -> None:
     assert len(off) and len(on)
     assert (off["cop_sys"] == 0.0).all()
     assert (on["cop_sys"] > 0.0).all()
-    assert on["cop_sys"].to_numpy() == pytest.approx((on["Q_ref_tank"] / on["E_tot"]).to_numpy())
+    assert (on["E_tot"] > on["E_cmp"]).all()  # so the two denominators give different COPs
     page = _page("integrations/fmu.rst")
-    assert "``cop_sys`` is therefore 0, not NaN" in page
-    assert "0 on a step on which the compressor did not run (``hp_is_on`` false)" in page
+    # The runtime bullet.
+    assert "On a step on which the compressor did not run, ``cop_sys`` is therefore 0, not NaN" in page
+    # The output table: the row's formula, evaluated on the run, and its off-step value.
+    row = page.split("* - Output - ``cop_sys`` -")[1].split("* -")[0]
+    ((heat, power),) = re.findall(r"\(equal to ``(\w+) / (\w+)``\)", row)
+    assert on["cop_sys"].to_numpy() == pytest.approx((on[heat] / on[power]).to_numpy())
+    assert "0 on a step on which the compressor did not run (``hp_is_on`` false)" in row
+    from tmhp.integrations._fmi_common import VARIABLE_DESCRIPTIONS
+
+    assert f"({heat} / {power})" in VARIABLE_DESCRIPTIONS["cop_sys"]
 
 
 # --- EnergyPlus plugin ------------------------------------------------------------------------------------
@@ -101,16 +109,29 @@ def test_the_plugin_meters_system_power_scaled_to_the_delivered_heat() -> None:
 
     res = {"E_tot [W]": 3000.0, "E_cmp [W]": 2800.0, "Q_ref_tank [W]": 8000.0, "failure_reason": "none"}
     cp, m_dot = 4180.0, 0.05
-    t_in = plugin.TOUT_MAX - 6000.0 / (m_dot * cp)  # outlet headroom: 6 kW of the 8 kW cycle
-    q_loop, e_meter = plugin.metered_heat_and_power(res, q_request=8000.0, t_in=t_in, m_dot=m_dot, cp=cp)
-    assert q_loop == pytest.approx(6000.0)
-    assert e_meter == pytest.approx(3000.0 * 6000.0 / 8000.0)
+    # The guide's formula block, evaluated as written, against the plugin. Each case makes another
+    # term of the min() bind: the cycle, the request, the outlet headroom.
+    guide = _raw("integrations/energyplus-python.rst").split(".. _ep-metered-power:")[1]
+    block = guide.split(".. code-block:: text\n\n")[1].split("\n\n", 1)[0]
+    formulas = {name.strip(): formula.strip() for name, formula in (line.split("=", 1) for line in block.splitlines())}
+    assert set(formulas) == {"q_loop", "E_meter"}, formulas
+    for q_request, headroom_W in ((9000.0, 9500.0), (5000.0, 9500.0), (9000.0, 6000.0)):
+        t_in = plugin.TOUT_MAX - headroom_W / (m_dot * cp)
+        names = {"Q_cycle": 8000.0, "load_request": q_request, "m_dot": m_dot, "cp": cp, "TOUT_MAX": plugin.TOUT_MAX}
+        names |= {"T_in": t_in, "E_tot": res["E_tot [W]"], "E_cmp": res["E_cmp [W]"], "min": min}
+        q_written = eval(formulas["q_loop"].replace("load request", "load_request"), {}, names)  # noqa: S307
+        e_written = eval(formulas["E_meter"], {}, names | {"q_loop": q_written})  # noqa: S307
+        q_loop, e_meter = plugin.metered_heat_and_power(res, q_request=q_request, t_in=t_in, m_dot=m_dot, cp=cp)
+        assert (q_written, e_written) == pytest.approx((q_loop, e_meter)), (q_request, headroom_W)
+    # The prose: system total, and the same expression wherever the metering is described.
+    assert "The metered power is the **system total** ``E_tot`` of the solved cycle" in flat(guide)
     for text in (
         _page("api/support/integrations.rst"),
         _page("integrations/energyplus-python.rst"),
         flat(plugin.TmhpPlantSurrogate.__doc__ or ""),
     ):
-        assert "E_tot × q_loop / Q_cycle" in text.replace("*", "×")
+        written = re.findall(r"``(\w+) [×*] q_loop / Q_cycle``", text)
+        assert written and set(written) == {"E_tot"}, written
         assert "instantaneous cycle power" not in text and "Exposes compressor electricity" not in text
         assert "IDF compatibility" in text
 

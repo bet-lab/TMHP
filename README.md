@@ -92,9 +92,9 @@ Each time step solves a closed refrigerant cycle coupled to the surrounding syst
 | Sub-model                | Method                                                                                                |
 | ------------------------ | ----------------------------------------------------------------------------------------------------- |
 | Refrigerant state points | [CoolProp](http://www.coolprop.org) (REFPROP-grade equation of state)                                 |
-| Compressor work          | Three measured maps — volumetric efficiency η_v, overall efficiency η_ov (at the inverter input) and heat-loss share f_loss — fitted to 134 measured points of one 46 cm³ R290 scroll compressor and evaluated at pressure ratio, shaft speed and evaporating temperature; no isentropic or electromechanical efficiency is defined. Match a specific machine with `CompressorMapScale` or `calibrate_compressor` |
+| Compressor work          | Three measured maps — volumetric efficiency η_v, overall efficiency η_ov (at the inverter input) and heat-loss share f_loss — fitted to 134 measured points of one 46 cm³ R290 scroll compressor. η_v and η_ov are evaluated at pressure ratio, shaft speed and evaporating temperature, f_loss at pressure ratio and shaft speed. No isentropic or electromechanical efficiency is defined. Match a specific machine with `CompressorMapScale` or `calibrate_compressor` |
 | Condenser / evaporator   | ε-NTU (effectiveness-NTU) heat exchanger model                                                        |
-| Outdoor unit fan         | ASHRAE 90.1-style variable-speed-drive (VSD) power curve + air-side ε-NTU                             |
+| Outdoor unit fan         | Single-zone VAV fan power curve of PNNL-26917 with a floor of 10 % of rated power + air-side ε-NTU     |
 | Ground heat exchanger    | g-function (ground thermal response) via [pygfunction](https://github.com/MassimoCimmino/pygfunction), with borehole heat capacity and fluid transit by default |
 | PV / solar thermal       | [pvlib](https://pvlib-python.readthedocs.io)-driven irradiance & power                                |
 | Cycle closure            | Internal minimization → optimal evaporating temperature                                               |

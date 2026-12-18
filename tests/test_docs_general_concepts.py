@@ -13,15 +13,20 @@ import inspect
 import json
 import math
 import re
+import traceback
 import warnings
 from pathlib import Path
 
+import CoolProp.CoolProp as CP
 import numpy as np
 import pytest
 from scripts.data.gen_glossary import build_glossary
 
 import tmhp
 import tmhp.compressor_efficiency as ce
+import tmhp.compressor_envelope as envelope
+import tmhp.gshp_empirical as gshp_empirical
+import tmhp.hx_fan as hx_fan
 from tests._docs_figures import flat
 from tests._docs_figures import quotes as _quotes
 from tests._docs_figures import sentence as _sentence
@@ -44,6 +49,13 @@ MIXTURES = {
     "HEOS::R32[0.7]&R1234yf[0.3]": "Unable to use input parameter [Tcrit]",
     "HEOS::R32[0.5]&R125[0.5]": "phase envelope must be built",
 }
+#: How README (Markdown) and the reStructuredText pages write the symbol of each map quantity.
+SYMBOLS = {
+    "md": {"eta_v": "η_v", "eta_ov": "η_ov", "f_loss": "f_loss"},
+    "rst": {"eta_v": r"η\ :sub:`v`", "eta_ov": r"η\ :sub:`ov`", "f_loss": r"f\ :sub:`loss`"},
+}
+#: The words the pages use for each argument of the map functions of compressor_efficiency.
+MAP_INPUTS = {"pressure_ratio": "pressure ratio", "rps": "shaft speed", "T_evap_C": "evaporating temperature"}
 
 
 @pytest.fixture(autouse=True)
@@ -65,22 +77,68 @@ def _default(cls: type, name: str) -> object:
     return inspect.signature(cls).parameters[name].default
 
 
+def _critical_C(ref: str) -> float:
+    return float(CP.PropsSI("Tcrit", ref)) - 273.15
+
+
 # --- The compressor ---------------------------------------------------------------------------------------
 
 
+def _map_names() -> dict[str, str]:
+    """What compressor_efficiency calls each quantity: ``eta_v`` -> ``volumetric efficiency``."""
+    names = dict(re.findall(r"``(\w+)`` -- ([a-z][a-z -]*[a-z]) ``", flat(ce.__doc__ or "")))
+    assert set(ce.QUANTITIES) <= names.keys(), names
+    return names
+
+
+def _map_inputs(quantity: str) -> str:
+    """The arguments of ``map_<quantity>`` in the pages' words: ``pressure ratio and shaft speed``."""
+    words = [MAP_INPUTS[name] for name in inspect.signature(getattr(ce, f"map_{quantity}")).parameters]
+    return ", ".join(words[:-1]) + " and " + words[-1]
+
+
 def test_the_compressor_is_described_by_its_three_maps() -> None:
-    """README and the concept page describe the maps of compressor_efficiency, not an isentropic model."""
+    """README and the concept page name each map, the data it was fitted to and the inputs it takes."""
     module = flat(ce.__doc__ or "")
-    assert "134 measured points of a 46 cm3 R290 scroll" in module
+    ((points, volume),) = re.findall(r"fitted to the (\d+) measured points of a (\d+) cm3 R290 scroll", module)
     assert "No isentropic or electromechanical efficiency is defined" in module
     assert ce.QUANTITIES == ("eta_v", "eta_ov", "f_loss")
-    assert "inverter input" in module
-    for text in (_readme(), _page("concepts/why-physics-based.rst")):
+    assert "electrical input at the **inverter input**" in module
+    names = _map_names()
+    assert _map_inputs("eta_v") == _map_inputs("eta_ov")  # the pages give the two one list of inputs
+    for text, style in ((_readme(), "md"), (_page("concepts/why-physics-based.rst"), "rst")):
+        s = SYMBOLS[style]
+        expected = (
+            f"Three measured maps — {names['eta_v']} {s['eta_v']}, {names['eta_ov']} {s['eta_ov']} "
+            f"(at the inverter input) and {names['f_loss']} {s['f_loss']} — fitted to {points} measured points "
+            f"of one {volume} cm³ R290 scroll compressor. {s['eta_v']} and {s['eta_ov']} are evaluated at "
+            f"{_map_inputs('eta_v')}, {s['f_loss']} at {_map_inputs('f_loss')}. No isentropic or "
+            "electromechanical efficiency is defined."
+        )
+        assert expected in text, style
         assert "Isentropic + volumetric + mechanical" not in text
-        assert "fitted to 134 measured points of one 46 cm³ R290 scroll compressor" in text
-        assert "no isentropic or electromechanical efficiency is defined" in text.lower()
         assert "CompressorMapScale" in text and "calibrate_compressor" in text
     assert {"CompressorMapScale", "calibrate_compressor"} <= set(tmhp.__all__)
+
+
+def test_the_fan_row_names_the_default_fan_curve() -> None:
+    """README and the concept page name the fan curve the air-source models use by default."""
+    curve = hx_fan.SINGLE_ZONE_VAV_COEFFICIENTS
+    assert AirSourceHeatPumpBoiler().vsd_coeffs == curve
+    assert AirSourceHeatPump().vsd_coeffs_ou == curve
+    assert "PNNL-26917" in inspect.getsource(hx_fan.calc_fan_operating_point)
+    # The floor is on the power ratio: at 15 % airflow the polynomial alone is below it.
+    flow = 0.15
+    polynomial = sum(curve[f"c{k + 1}"] * flow**k for k in range(5))
+    assert polynomial < curve["power_min_ratio"]
+    point = hx_fan.calc_fan_operating_point(
+        flow, {"fan_design_flow_rate": 1.0, "fan_design_power": 100.0}, curve, is_active=True
+    )
+    assert point["power_W"] == pytest.approx(100.0 * curve["power_min_ratio"])
+    for text in (_readme(), _page("concepts/why-physics-based.rst")):
+        (floor,) = _sentence(text, "Single-zone VAV fan power curve of PNNL-26917 with a floor of {} % of rated power")
+        assert float(floor) == pytest.approx(100.0 * curve["power_min_ratio"])
+        assert "ASHRAE 90.1-style" not in text
 
 
 def test_the_operating_range_row_quotes_the_data_domain_of_the_maps() -> None:
@@ -119,36 +177,95 @@ def test_a_space_conditioning_unit_refuses_r744_with_a_reference_state_error(cls
 
 
 def test_the_pages_say_where_r744_fails() -> None:
+    """The tutorial's critical temperature, set point and quoted message are the ones the code gives."""
     tutorial = _page("tutorials/swap-refrigerant.rst")
     assert "CoolProp ``ValueError``" not in tutorial and "analyze_steady`` fails" not in tutorial
-    assert "is not above the delivery set point T_mix_w_out=40.0 degC" in tutorial
-    assert "(40 °C by default)" in tutorial
-    assert "ReferenceStateError" in tutorial
+    critical, set_point = _sentence(
+        tutorial,
+        "the boiler constructors refuse R744 with a ``ValueError`` because its critical temperature ({} °C) "
+        "is not above the delivery set point ({} °C by default).",
+    )
+    _quotes(critical, _critical_C("R744"), "R744 critical temperature")
+    (quoted,) = re.findall(r'raise a ``ValueError`` before any point is solved: "(.+?) …"\.', tutorial)
+    for cls in BOILERS:
+        assert float(set_point) == _default(cls, "T_mix_w_out")
+        with pytest.raises(ValueError) as refused:
+            cls(ref="R744")
+        assert not isinstance(refused.value, ReferenceStateError)
+        assert str(refused.value).startswith(quoted), cls.__name__
+    # The space-conditioning units: the rating point would condense above the critical temperature.
+    assert "The space-conditioning constructors raise ``ReferenceStateError`` because the rating point" in tutorial
+    above = re.escape(f"at or above the critical temperature of R744 ({_critical_C('R744'):.1f} °C)")
+    for cls in SPACE:
+        with pytest.raises(ReferenceStateError, match=above):
+            cls(ref="R744")
+    assert ".. _refused-outside-models:" in (DOCS / "concepts/scope-and-limits.rst").read_text(encoding="utf-8")
+
+
+def test_a_refrigerant_must_condense_below_its_critical_temperature_at_the_rating_point() -> None:
+    """why-physics-based, refrigerant row: the condition, the rated condensing temperatures and R41."""
     why = _page("concepts/why-physics-based.rst")
     assert "Anything CoolProp supports works" not in why
-    assert ":ref:`refused-outside-models`" in why
-    assert ".. _refused-outside-models:" in (DOCS / "concepts/scope-and-limits.rst").read_text(encoding="utf-8")
+    assert "works when it condenses below its critical temperature at the family's rating point" in why
+    water, air, ground = _sentence(
+        why,
+        "With default settings the rating point condenses at about {} °C in the water heaters, {} °C in "
+        "``AirSourceHeatPump`` and {} °C in ``GroundSourceHeatPump``.",
+    )
+    rated = {}
+    for cell, classes in ((water, BOILERS), (air, (AirSourceHeatPump,)), (ground, (GroundSourceHeatPump,))):
+        for cls in classes:
+            rated[cls] = cls().reference_state.T_cond_sat_C
+            _quotes(cell, rated[cls], f"{cls.__name__} rated condensing temperature")
+    r41, set_point, r744 = _sentence(
+        why,
+        "R41 (critical temperature {} °C) is therefore refused by the water heaters although their delivery "
+        "set point is {} °C; R744 ({} °C) and user-defined ``HEOS::`` mixtures are refused by every family "
+        "(:ref:`refused-outside-models`).",
+    )
+    _quotes(r41, _critical_C("R41"), "R41 critical temperature")
+    _quotes(r744, _critical_C("R744"), "R744 critical temperature")
+    for cls in BOILERS:
+        assert _default(cls, "T_mix_w_out") == float(set_point) < _critical_C("R41") < rated[cls]
+        message = rf"condensing temperature {rated[cls]:.1f} °C .* critical temperature of R41 \({r41} °C\)"
+        with pytest.raises(ReferenceStateError, match=message):
+            cls(ref="R41")
 
 
 @pytest.mark.parametrize("cls", (*BOILERS, *SPACE), ids=lambda c: c.__name__)
 @pytest.mark.parametrize("ref", sorted(MIXTURES))
 def test_a_mixture_fails_in_coolprop_at_construction(cls: type, ref: str) -> None:
-    """With the default displacement, whatever T_cond_max is (scope-and-limits, mixtures row)."""
+    """With the default displacement, sized at the rating point, whatever T_cond_max is (scope-and-limits)."""
+    assert _default(cls, "V_cmp_ref") is None  # no displacement given: the default one is sized
     for options in ({}, {"T_cond_max": None}):
-        with pytest.raises(ValueError, match=re.escape(MIXTURES[ref])):
+        with pytest.raises(ValueError, match=re.escape(MIXTURES[ref])) as failed:
             cls(ref=ref, **options)
+        frames = {frame.name for frame in traceback.extract_tb(failed.value.__traceback__)}
+        assert "_default_displacement" in frames, frames
 
 
 def test_a_mixture_with_a_displacement_still_fails() -> None:
-    with pytest.raises(ValueError, match=re.escape(MIXTURES["HEOS::R32[0.7]&R1234yf[0.3]"])):
-        AirSourceHeatPumpBoiler(ref="HEOS::R32[0.7]&R1234yf[0.3]", V_cmp_ref=2e-5)
-    with pytest.raises(ValueError, match="no default T_cond_max"):
-        AirSourceHeatPumpBoiler(ref="HEOS::R32[0.5]&R125[0.5]", V_cmp_ref=2e-5)
-    with pytest.raises(ReferenceStateError):
-        AirSourceHeatPump(ref="HEOS::R32[0.5]&R125[0.5]", V_cmp_ref=2e-5, T_cond_max=None)
+    """The mixtures row: which failure goes with the default displacement and which with ``V_cmp_ref``."""
     page = _page("concepts/scope-and-limits.rst")
-    for ref, message in MIXTURES.items():
-        assert f'"{message} …" for ``{ref}``' in page, ref
+    assert (
+        "With the default compressor displacement every family raises CoolProp's ``ValueError`` while it sizes "
+        "the compressor at the rating point, whatever ``T_cond_max`` is:"
+    ) in page
+    quoted = re.findall(r'"([^"]+) …" for ``(HEOS::[^`]+)``', page)
+    assert dict((ref, message) for message, ref in quoted) == MIXTURES
+    (first, first_message), (second, _) = ((ref, message) for message, ref in quoted)
+    assert (
+        "With ``V_cmp_ref`` given, the first fails the same way and the second raises TMHP's ``ValueError`` "
+        "(no default ``T_cond_max`` for a mixture); with ``T_cond_max=None`` as well, ``AirSourceHeatPump`` "
+        "raises ``ReferenceStateError``"
+    ) in page
+    with pytest.raises(ValueError, match=re.escape(first_message)):
+        AirSourceHeatPumpBoiler(ref=first, V_cmp_ref=2e-5)
+    with pytest.raises(ValueError, match="no default T_cond_max") as refused:
+        AirSourceHeatPumpBoiler(ref=second, V_cmp_ref=2e-5)
+    assert "phase envelope" not in str(refused.value)
+    with pytest.raises(ReferenceStateError):
+        AirSourceHeatPump(ref=second, V_cmp_ref=2e-5, T_cond_max=None)
     assert "the default ``T_cond_max`` is not defined for a mixture" not in page
 
 
@@ -199,17 +316,27 @@ def test_the_figure_alt_text_quotes_the_recorded_cop_ranges() -> None:
 
 
 def test_wshpb_ts_repeats_the_schedule_in_a_run_and_the_constructor_in_a_point() -> None:
+    """The scope page names the schedule ``Ts`` repeats and the key a steady ``T_source`` lands in."""
     page = _page("concepts/scope-and-limits.rst")
+    (schedule_name,) = re.findall(r"In ``analyze_dynamic``, ``Ts \[°C\]`` repeats the step's ``(\w+)`` value", page)
+    (source_key,) = re.findall(
+        r"In ``analyze_steady``, ``T_source`` is the loop fluid leaving the source-water coil and appears as "
+        r"``(\w+ \[°C\])``",
+        page,
+    )
     (default,) = _sentence(page, "``Ts [°C]`` there is the constructor's ``Ts`` (default {} °C)")
     _quotes(default, _default(WaterSourceHeatPumpBoiler, "Ts"), "WSHPB Ts")
-    row = WaterSourceHeatPumpBoiler().analyze_steady(T_tank_w=50.0, T_source=10.0, Q_ref_tank=4000.0)
-    assert row["Ts [°C]"] == _default(WaterSourceHeatPumpBoiler, "Ts")
-    assert row["T_bhe_f_out [°C]"] == pytest.approx(10.0)
-    schedule = np.array([8.0, 9.0, 10.0, 11.0])
-    frame = WaterSourceHeatPumpBoiler().analyze_dynamic(
-        2400, 600, 50.0, np.full(4, 1e-5), schedule, T_source_w_schedule=schedule
-    )
-    assert frame["Ts [°C]"].to_numpy() == pytest.approx(schedule)
+    T_source = 10.0
+    row = WaterSourceHeatPumpBoiler().analyze_steady(T_tank_w=50.0, T_source=T_source, Q_ref_tank=4000.0)
+    assert row["Ts [°C]"] == _default(WaterSourceHeatPumpBoiler, "Ts") != T_source
+    assert row[source_key] == pytest.approx(T_source)
+    assert row["T_bhe_f_in [°C]"] != pytest.approx(T_source)  # the coil inlet is the other key
+    # Two schedules that differ at every step, so the page has to name the right one.
+    schedules = {"T0_schedule": np.array([0.0, 1.0, 2.0, 3.0]), "T_source_w_schedule": np.array([8.0, 9.0, 10.0, 11.0])}
+    frame = WaterSourceHeatPumpBoiler().analyze_dynamic(2400, 600, 50.0, np.full(4, 1e-5), **schedules)
+    for name, values in schedules.items():
+        repeats = bool(np.allclose(frame["Ts [°C]"].to_numpy(), values))
+        assert repeats == (name == schedule_name), name
 
 
 def test_only_the_air_source_unit_takes_a_sensible_room_load() -> None:
@@ -237,20 +364,84 @@ def test_gshp_reduces_a_refused_duty_and_the_page_says_so() -> None:
         assert f'``"{binding}"``' in section, binding
 
 
-def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes() -> None:
+def test_each_family_finds_the_largest_duty_to_its_own_tolerance() -> None:
+    """*A request above a limit*: the relative width each family's search stops at, as the page gives it."""
     page = _page("concepts/failure-reason-semantics.rst")
-    section = page.split("Curve-fit GSHP (``GroundSourceHeatPumpEmpirical``)")[1].split("A request above a limit")[0]
-    assert "``outside_curve_domain``" in section and "``not_converged``" in section
-    (iterations, tolerance) = _sentence(section, "within {} iterations (to {} K)")
-    match = re.search(r"max_iter, tol = (\d+), ([\d.e-]+)", inspect.getsource(GroundSourceHeatPumpEmpirical))
-    assert match, "the entering-water iteration of system_update() has moved"
+    boiler, air, ground = _sentence(
+        page,
+        "(found to {} % of the request by a boiler, to {} % by ``AirSourceHeatPump`` and {} % by "
+        "``GroundSourceHeatPump``)",
+    )
+    gshp = inspect.signature(GroundSourceHeatPump._capacity_limited_operating_point).parameters["rel_tol"].default
+    assert "self._capacity_limited_operating_point(Q_r_iu, T0, T_a_room, wall_K)" in inspect.getsource(
+        GroundSourceHeatPump
+    )  # called with its default tolerance
+    for cell, rel_tol, what in (
+        (boiler, envelope._REDUCTION_REL_TOL, "boilers (compressor_envelope)"),
+        (air, AirSourceHeatPump._REDUCTION_REL_TOL, "AirSourceHeatPump"),
+        (ground, gshp, "GroundSourceHeatPump"),
+    ):
+        assert float(cell) == pytest.approx(100.0 * rel_tol), what
+
+
+def _reason_rows(section: str) -> dict[str, list[str]]:
+    """The ``reason-index`` rows of a section of raw reStructuredText: value -> its flattened cells."""
+    table = section.split(":class: reason-index")[1]
+    rows = {}
+    for chunk in table.split("\n    * - ")[1:]:
+        label, *cells = chunk.split("\n      - ")
+        rows[label.strip()] = [flat(cell).strip() for cell in cells]
+    return rows
+
+
+def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each row of the curve-fit GSHP's reasons, checked against a run that produces it."""
+    raw = (DOCS / "concepts/failure-reason-semantics.rst").read_text(encoding="utf-8")
+    section = raw.split("Curve-fit GSHP (``GroundSourceHeatPumpEmpirical``)")[1].split("A request above a limit")[0]
+    rows = _reason_rows(section)
+    assert set(rows) == {"Value", "``outside_curve_domain``", "``not_converged``"}
+    domain, unsettled = rows["``outside_curve_domain``"], rows["``not_converged``"]
+    assert domain[0].startswith("The entering air, or the entering water once it has converged, is outside")
+    assert "fitted range of the EquationFit curves (``tmhp.cop.GSHP_EQFIT_DOMAIN``)" in domain[0]
+    assert "``failure_detail`` names the variable and its value" in domain[0]
+    assert domain[1].startswith("The unit is off for the step")
+    assert unsettled[0].startswith("The loop fluid temperature did not settle against the borehole response")
+    assert unsettled[1] == "The same off step as ``outside_curve_domain``."
+    (iterations, tolerance) = _sentence(unsettled[0], "within {} iterations (to {} K at the borehole inlet)")
+    source = inspect.getsource(GroundSourceHeatPumpEmpirical.system_update)
+    match = re.search(r"max_iter, tol = (\d+), ([\d.e-]+)", source)
+    assert match, "the loop-fluid iteration of system_update() has moved"
     assert int(iterations) == int(match.group(1)) and float(tolerance) == float(match.group(2))
+    assert "abs(T_f_in - T_f_in_old) < tol" in source  # T_f_in: the fluid entering the borehole
+
+    def off_step(model: GroundSourceHeatPumpEmpirical) -> None:
+        assert not model.converged and math.isnan(model.COP) and math.isnan(model.COP_sys)
+        assert model.Q_iu == 0.0 and model.E_cmp == 0.0 and model.q_b == 0.0
+
+    # outside_curve_domain: room air above the heating curve's range.
     model = GroundSourceHeatPumpEmpirical(sim_hours=4, T_g=10.0)
-    model.Q_r_iu, model.T0, model.T_a_room = -8000.0, 0.0, 30.0  # room air above the heating curve
+    model.Q_r_iu, model.T0, model.T_a_room = -8000.0, 0.0, 30.0
     model.system_update()
-    assert model.failure_reason == "outside_curve_domain" and model.failure_detail
-    assert not model.converged and math.isnan(model.COP) and math.isnan(model.COP_sys)
-    assert model.Q_iu == 0.0 and model.E_cmp == 0.0
+    assert model.failure_reason == "outside_curve_domain"
+    assert re.search(r"\bw=[\d.]+ outside the fitted range .*\(= 30\.00 °C\)", model.failure_detail or ""), (
+        model.failure_detail
+    )
+    off_step(model)
+
+    # not_converged: curves whose output alternates every call never let the loop settle.
+    calls = []
+
+    def alternating(T_a_K: float, T_w_K: float, y: float, mode: str) -> tuple[float, float]:
+        calls.append(T_w_K)
+        return (0.4, 0.5) if len(calls) % 2 else (1.2, 1.0)
+
+    monkeypatch.setattr(gshp_empirical, "gshp_equation_fit_ratios", alternating)
+    model = GroundSourceHeatPumpEmpirical(sim_hours=4, T_g=10.0)
+    model.Q_r_iu, model.T0, model.T_a_room = -8000.0, 0.0, 20.0
+    model.system_update()
+    assert model.failure_reason == "not_converged" and model.failure_detail is None
+    assert len(calls) == 1 + int(iterations)  # the entering-air check, then every iteration
+    off_step(model)
     assert not hasattr(model, "analyze_steady")
 
 
@@ -272,6 +463,11 @@ def test_the_glossary_names_the_three_compressor_quantities() -> None:
     assert "η_v = ṁ / (ρ₁ V N)" in glossary["eta-v"]["def"]
     assert "inverter input" in glossary["eta-ov"]["def"]
     assert "f_loss = Q_cmp_loss / E_cmp" in glossary["f-loss"]["def"]
+    names = _map_names()
+    for quantity, term in (("eta_v", "eta-v"), ("eta_ov", "eta-ov"), ("f_loss", "f-loss")):
+        assert glossary[term]["name"] == f"{SYMBOLS['md'][quantity]} ({names[quantity]})", term
+        inputs = f"scroll compressor in {_map_inputs(quantity)}."
+        assert inputs in flat(glossary[term]["def"]), term
     module = ce.__doc__ or ""
     assert "eta_v = m_dot / (rho_1 V N)" in module and "f_loss = Q_cmp_loss / E_cmp" in module
     committed = json.loads((DOCS / "_static/data/glossary.json").read_text(encoding="utf-8"))

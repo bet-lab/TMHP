@@ -255,8 +255,8 @@ uses two values of its own besides ``none``:
         no load on the borehole, ``COP`` and ``COP_sys`` NaN and
         ``converged == False``.
     * - ``not_converged``
-      - The entering-water temperature did not settle against the borehole
-        response within 20 iterations (to 0.01 K).
+      - The loop fluid temperature did not settle against the borehole
+        response within 20 iterations (to 0.01 K at the borehole inlet).
       - The same off step as ``outside_curve_domain``.
 
 A request above a limit

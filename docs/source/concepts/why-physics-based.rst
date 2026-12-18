@@ -45,10 +45,15 @@ The three structural limits of curve fits
       - Baked into the fitted coefficients. Changing R410A → R290
         requires a new dataset.
       - The refrigerant is a constructor argument (``ref="R290"``). A
-        pure or pseudo-pure CoolProp refrigerant works when its critical
-        temperature is above the condensing temperature the duty needs —
-        for a water heater, above the delivery set point. R744 and
-        user-defined ``HEOS::`` mixtures are refused at construction
+        pure or pseudo-pure CoolProp refrigerant works when it condenses
+        below its critical temperature at the family's rating point and
+        at the condensing temperatures the duty needs. With default
+        settings the rating point condenses at about 57 °C in the water
+        heaters, 44 °C in ``AirSourceHeatPump`` and 33 °C in
+        ``GroundSourceHeatPump``. R41 (critical temperature 44.1 °C) is
+        therefore refused by the water heaters although their delivery
+        set point is 40 °C; R744 (31.0 °C) and user-defined ``HEOS::``
+        mixtures are refused by every family
         (:ref:`refused-outside-models`).
     * - **State visibility**
       - Cycle state is hidden behind the fit. You see |cop|; you
@@ -119,15 +124,17 @@ coefficients.
       - Three measured maps — volumetric efficiency η\ :sub:`v`,
         overall efficiency η\ :sub:`ov` (at the inverter input) and
         heat-loss share f\ :sub:`loss` — fitted to 134 measured points of
-        one 46 cm³ R290 scroll compressor and evaluated at pressure
-        ratio, shaft speed and evaporating temperature. No isentropic or
-        electromechanical efficiency is defined. A specific machine is
-        matched with :class:`~tmhp.CompressorMapScale` or
+        one 46 cm³ R290 scroll compressor. η\ :sub:`v` and η\ :sub:`ov`
+        are evaluated at pressure ratio, shaft speed and evaporating
+        temperature, f\ :sub:`loss` at pressure ratio and shaft speed. No
+        isentropic or electromechanical efficiency is defined. A specific
+        machine is matched with :class:`~tmhp.CompressorMapScale` or
         :func:`~tmhp.calibrate_compressor`.
     * - Condenser / evaporator
       - |epsilon-ntu| heat exchanger model.
     * - Outdoor unit fan
-      - ASHRAE 90.1-style VSD power curve, air-side ε-NTU.
+      - Single-zone VAV fan power curve of PNNL-26917 with a floor of
+        10 % of rated power, air-side ε-NTU.
     * - Borehole (GSHP)
       - g-function via
         `pygfunction <https://github.com/MassimoCimmino/pygfunction>`_.

@@ -1495,27 +1495,29 @@ def coil_at_bottom(scope: str, less: float) -> None:
 #: The duty each model's call of :data:`CALLS` requests, which :func:`rps_max_default` raises fivefold.
 DUTY_ARG = {"ASHPB": "Q_ref_tank", "ASHP": "Q_r_iu", "GSHP": "Q_r_iu", "GSHPB": "Q_ref_tank", "WSHPB": "Q_ref_tank"}
 
-#: The models whose default run at five times the call's duty stops at the compressor's speed. GSHP stops first at
-#: its indoor coil (``capacity_binding`` "cycle", below ``rps_max``), so its run does not show the speed.
-SPEED_BOUND = ("ASHPB", "ASHP", "GSHPB", "WSHPB")
+
+def speed_bound_model(scope: str) -> Any:
+    """The model whose run at five times the call's duty stops at the compressor's speed: the default model, except
+    GSHP, whose default indoor coil stops it first (``capacity_binding`` "cycle" at 105.6 rev/s, below ``rps_max``
+    120); with twice the coil's ``UA_iu_rated`` the compressor's speed stops it."""
+    return build(scope, UA_iu_rated=2.0 * default(scope).UA_iu_rated) if scope == "GSHP" else default(scope)
 
 
 def rps_max_default(scope: str, absolute: float, per_rated: float) -> None:
     """``rps_max`` None is ``max(absolute, per_rated rps_rated)``: each term wins at one rated speed. It is the
-    highest speed a run takes: the default model asked for five times the call's duty runs at it, stopped by the
-    compressor (for the models of :data:`SPEED_BOUND`)."""
+    highest speed a run takes: the model asked for five times the call's duty runs at it, stopped by the compressor
+    (:func:`speed_bound_model`)."""
     for rated in (40.0, 100.0):
         model = build(scope, rps_rated=rated)
         assert model.rps_max == max(absolute, per_rated * rated), (rated, model.rps_max)
-    if scope in SPEED_BOUND:
-        model = default(scope)
-        call = dict(CALLS[scope])
-        call[DUTY_ARG[scope]] *= 5.0
-        with quiet():
-            result = model.analyze_steady(**call)
-        expected = max(absolute, per_rated * model.rps_rated)
-        assert running(result) and result["capacity_binding"] == "compressor", result
-        assert result["cmp_rpm [rpm]"] / 60.0 == pytest.approx(expected, rel=1e-9), (expected, result["cmp_rpm [rpm]"])
+    model = speed_bound_model(scope)
+    call = dict(CALLS[scope])
+    call[DUTY_ARG[scope]] *= 5.0
+    with quiet():
+        result = model.analyze_steady(**call)
+    expected = max(absolute, per_rated * model.rps_rated)
+    assert running(result) and result["capacity_binding"] == "compressor", result
+    assert result["cmp_rpm [rpm]"] / 60.0 == pytest.approx(expected, rel=1e-9), (expected, result["cmp_rpm [rpm]"])
 
 
 def face_velocity(area: str, coil: str) -> Callable[..., None]:

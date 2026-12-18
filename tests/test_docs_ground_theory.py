@@ -317,25 +317,62 @@ def test_ground_exchanger_default_is_the_approach_temperature_method() -> None:
     _quotes(proportional, rule.UA_ground_rated, "ground-flow.rst, proportional rule at 8 kW")
 
 
-def test_both_ground_flow_modes_name_an_undersized_ground_exchanger() -> None:
-    """ground-flow.rst, *Feasibility and reporting*: what each mode reports for a ground exchanger too small."""
+def _gshp_short(**control):
+    # 4 kW of heating at a 10 °C wall; the evaporator conductance is the default's sixth.
+    model = GroundSourceHeatPump(UA_ground_evap_rated=100.0, **control)
+    return model, lambda **kw: model.analyze_steady(-4000.0, 10.0, 20.0, return_dict=True, **kw)
+
+
+def _gshpb_short(**control):
+    # 8 kW into a 35 °C tank from 10 °C brine through a ground exchanger of 200 W/K.
+    model = GroundSourceHeatPumpBoiler(UA_ground=200.0, **control)
+    return model, lambda **kw: model.analyze_steady(35.0, 10.0, 8000.0, **kw)
+
+
+DIAGNOSTICS = ("Q_HX_available [W]", "Q_ref_required [W]", "hx_capacity_margin [W]")
+
+
+def _off(row: dict, delivered: str) -> None:
+    assert row["failure_reason"] == "ground_hx_capacity_insufficient"
+    assert row[delivered] == 0.0 and row["E_tot [W]"] == 0.0 and math.isnan(row["cop_sys [-]"])
+
+
+@pytest.mark.parametrize(("build", "delivered"), [(_gshp_short, "Q_ref_iu [W]"), (_gshpb_short, "Q_ref_tank [W]")])
+def test_coupled_and_prescribed_flow_stop_on_an_undersized_ground_exchanger(build, delivered) -> None:
+    """ground-flow.rst, *Feasibility and reporting*, first item: no reduced duty, the attempt kept."""
     page = _flat(_read(DOCS / "models" / "ground-flow.rst"))
-    assert "In both modes a ground exchanger that cannot carry the duty is reported as" in page
-    assert "Only the coupled mode keeps what the attempt found" in page
-    diagnostics = ("Q_HX_available [W]", "Q_ref_required [W]", "hx_capacity_margin [W]")
-    rows = {}
-    for mode, control in (("default", {}), ("coupled", {"ground_flow_control": "optimal_power"})):
-        # 4 kW of heating through an evaporator of 40 W/K: no ground-side approach carries it.
-        model = GroundSourceHeatPump(UA_ground_evap_rated=40.0, **control)
-        rows[mode] = row = model.analyze_steady(-4000.0, 10.0, 20.0, return_dict=True)
-        assert row["failure_reason"] == "ground_hx_capacity_insufficient", mode
-        assert row["Q_ref_iu [W]"] == 0.0 and row["E_tot [W]"] == 0.0 and math.isnan(row["cop_sys [-]"]), mode
-    default, coupled = rows["default"], rows["coupled"]
-    assert coupled["hx_feasible"] is False and math.isnan(coupled["ground_flow_ratio"])
-    assert all(coupled[key] != 0.0 for key in diagnostics) and 0.0 < coupled["hx_capacity_ratio"] < 1.0
-    assert coupled["Q_HX_available [W]"] < coupled["Q_ref_required [W]"]
-    assert default["hx_feasible"] is True and default["ground_flow_ratio"] == 0.0
-    assert all(default[key] == 0.0 for key in diagnostics) and math.isnan(default["hx_capacity_ratio"])
+    assert "In the coupled mode, and with a prescribed ``ground_flow_lpm``, neither model reduces the duty." in page
+    assert "The row is off with ``ground_hx_capacity_insufficient``" in page
+    _, coupled = build(ground_flow_control="optimal_power")
+    model, constant = build()
+    for row in (coupled(), constant(ground_flow_lpm=model.ground_flow_ref_lpm)):
+        _off(row, delivered)
+        assert row["hx_feasible"] is False and math.isnan(row["ground_flow_ratio"])
+        assert all(row[key] != 0.0 for key in DIAGNOSTICS) and 0.0 < row["hx_capacity_ratio"] < 1.0
+        assert row["Q_HX_available [W]"] < row["Q_ref_required [W]"]
+
+
+def test_default_mode_reduces_the_duty_on_an_undersized_ground_exchanger() -> None:
+    """ground-flow.rst, *Feasibility and reporting*, second item: the reduced duty and each model's binding."""
+    page = _flat(_read(DOCS / "models" / "ground-flow.rst"))
+    assert "In the default mode both models run at the largest smaller duty the exchanger carries" in page
+    (gshpb_binding,) = re.findall(r'GSHPB names the limit as ``capacity_binding="(\w+)"``', page)
+    (gshp_binding,) = re.findall(r'GSHP reports ``capacity_binding="(\w+)"``', page)
+    for (_, run), delivered, binding, request in (
+        (_gshp_short(), "Q_ref_iu [W]", gshp_binding, 4000.0),
+        (_gshpb_short(), "Q_ref_tank [W]", gshpb_binding, 8000.0),
+    ):
+        row = run()
+        assert row["failure_reason"] == "none" and row["capacity_clamped"] == "max"
+        assert row["capacity_binding"] == binding
+        assert 0.0 < abs(row[delivered]) < request
+        assert abs(row[delivered]) == pytest.approx(row["Q_max [W]"])
+    # Off only when no smaller duty runs: 4 kW through 40 W/K.
+    row = GroundSourceHeatPump(UA_ground_evap_rated=40.0).analyze_steady(-4000.0, 10.0, 20.0, return_dict=True)
+    _off(row, "Q_ref_iu [W]")
+    assert "A GSHP row is off only when no smaller duty runs" in page
+    assert row["hx_feasible"] is True and row["ground_flow_ratio"] == 0.0
+    assert all(row[key] == 0.0 for key in DIAGNOSTICS) and math.isnan(row["hx_capacity_ratio"])
 
 
 def test_ground_response_example_runs() -> None:

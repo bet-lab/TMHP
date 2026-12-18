@@ -153,11 +153,11 @@ Module boundaries and assumptions
   provides the ground-specific closure, root and flow search. System classes
   retain the cycle, load-side control and tank orchestration.
 
-The thermophysical water properties remain the library's constant values.
-Detailed HX geometry, header networks, compressor-model refactoring and field
-measurement validation are outside this change. Existing public functions in
-``enex_functions``, ``hx_fan``, ``g_function`` and ``heat_transfer`` remain imports
-of the corresponding implementations.
+The water properties are the library's constant values. The model has no
+detailed heat-exchanger geometry or header network, and it is not validated
+against field measurements. The public functions in ``enex_functions``,
+``hx_fan``, ``g_function`` and ``heat_transfer`` are imports of the
+corresponding implementations.
 
 Feasibility and reporting
 -------------------------
@@ -172,16 +172,25 @@ flow if in range, and a bounded scalar refinement. This numerical search is
 checked against explicit flow sweeps; it is not a proof of a global minimum
 for arbitrary disconnected feasible domains.
 
-Inspect ``converged``, ``hx_feasible`` and ``failure_reason``. In both modes a
-ground exchanger that cannot carry the duty is reported as
-``ground_hx_capacity_insufficient``, distinct from the compressor's limits,
-and the row has zero delivered heat and operating power and NaN COP. Only the
-coupled mode keeps what the attempt found: ``hx_feasible`` is false, the
-selected flow ratio (``ground_flow_ratio``) is NaN, and the heat the exchanger
-offered and the heat the cycle required are kept in ``Q_HX_available [W]``,
-``Q_ref_required [W]``, ``hx_capacity_margin [W]`` and ``hx_capacity_ratio``.
-A failed row of the default mode reports ``hx_feasible`` as true, the flow
-ratio as zero, those heats as zero and the capacity ratio as NaN.
+Inspect ``converged``, ``hx_feasible`` and ``failure_reason``. The modes treat a
+ground exchanger too small for the request differently.
+
+* In the coupled mode, and with a prescribed ``ground_flow_lpm``, neither model
+  reduces the duty. The row is off with ``ground_hx_capacity_insufficient``,
+  distinct from the compressor's limits: zero delivered heat and operating
+  power and NaN COP. The row keeps what the attempt found: ``hx_feasible`` is
+  false, the selected flow ratio (``ground_flow_ratio``) is NaN, and the heat
+  the exchanger offered and the heat the cycle required are kept in
+  ``Q_HX_available [W]``, ``Q_ref_required [W]``, ``hx_capacity_margin [W]``
+  and ``hx_capacity_ratio``.
+* In the default mode both models run at the largest smaller duty the
+  exchanger carries, with ``failure_reason`` ``"none"``,
+  ``capacity_clamped="max"`` and that duty in ``Q_max [W]``. GSHPB names the
+  limit as ``capacity_binding="source_heat_exchanger"``; GSHP reports
+  ``capacity_binding="cycle"``. A GSHP row is off only when no smaller duty
+  runs; it then reports ``ground_hx_capacity_insufficient`` with
+  ``hx_feasible`` true, the flow ratio zero, those heats zero and the capacity
+  ratio NaN.
 
 Results include ``ground_flow_ratio``, ``dV_bhe_f [m3/s]``,
 ``m_dot_borehole [kg/s]``, ``R_b_eff [mK/W]``, ``UA_ground [W/K]``,
@@ -197,12 +206,12 @@ For resistance units and flow conventions, see the
 Reference flow is independent of limits
 ---------------------------------------
 
-The new API separates ``ground_flow_ref_lpm`` (fixed normalization),
+Four flow inputs have separate roles: ``ground_flow_ref_lpm`` (fixed normalization),
 ``ground_flow_constant_lpm`` (constant command) and ``ground_flow_min_lpm`` /
 ``ground_flow_max_lpm`` (search limits). Increasing the maximum never changes
 the water denominator, reference UA or reference/setpoint Rb* anchors. UA and
 fan power may exceed reference values. See :doc:`../developer/reference-operating-limits`
-for full migration, fan limits and compatibility defaults.
+for the ground-loop and fan inputs, their limits and their defaults.
 
 
 Auxiliary pressure drop and operating limits

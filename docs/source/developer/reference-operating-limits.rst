@@ -907,8 +907,8 @@ it was asked, what it delivered and its ``capacity_binding``). And the 600 s
 and 3600 s rows say nothing at all, because their cycles did not land on the
 limit: a run without that value is not shown to be free of one
 (``tests/test_reduced_duty_charge.py`` pins this case). More sampling points
-would move the gap, not close it; following another limit inside the step is
-the later work named under *What it does not cover*.
+would move the gap, not close it, because the model does not follow another
+limit inside the step (*What it does not cover*).
 
 Which source states those are depends on the machine. The verdict is the
 stretch check's, so it depends on the machine and the source state alone, not

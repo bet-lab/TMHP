@@ -1340,7 +1340,8 @@ def test_an_explicit_displacement_is_rated_as_given() -> None:
 
     The six machines of the rated-speed table, each given 42 cm³/rev per 9 kW whatever the refrigerant (a
     displacement that is too large for R32 and too small for R290 and R134a): every one is constructible, the
-    explicit displacement is kept, and its rated speed moves against the catalogue one as the displacement does.
+    explicit displacement is kept, its rated speed is the one listed here, and it moves against the catalogue one
+    as the displacement does.
     One machine, GSHP 4 kW R32, is then rated below the speed range of the efficiency data; none above it.
     """
     from tmhp import (
@@ -1355,17 +1356,18 @@ def test_an_explicit_displacement_is_rated_as_given() -> None:
     from tmhp.reference_state import ReferenceStateError
 
     per_W = 42.0e-6 / 9000.0
+    # Machine and the rated speed it gets with that displacement, to one decimal [rev/s].
     machines = (
-        (AirSourceHeatPump, 4000.0, "R32"),
-        (AirSourceHeatPumpBoiler, 15000.0, "R290"),
-        (GroundSourceHeatPump, 4000.0, "R32"),
-        (GroundSourceHeatPumpBoiler, 8000.0, "R290"),
-        (GroundSourceHeatPumpBoiler, 8000.0, "R134a"),
-        (WaterSourceHeatPumpBoiler, 8000.0, "R290"),
+        (AirSourceHeatPump, 4000.0, "R32", "30.6"),
+        (AirSourceHeatPumpBoiler, 15000.0, "R290", "69.0"),
+        (GroundSourceHeatPump, 4000.0, "R32", "25.0"),
+        (GroundSourceHeatPumpBoiler, 8000.0, "R290", "79.7"),
+        (GroundSourceHeatPumpBoiler, 8000.0, "R134a", "109.7"),
+        (WaterSourceHeatPumpBoiler, 8000.0, "R290", "60.6"),
     )
     n_low, n_high = DOMAIN.rps_range
     below, above, unbuildable = [], [], []
-    for cls, capacity, ref in machines:
+    for cls, capacity, ref, rated in machines:
         label = (cls.__name__, capacity, ref)
         try:
             given = cls(hp_capacity=capacity, ref=ref, V_cmp_ref=per_W * capacity)
@@ -1373,6 +1375,7 @@ def test_an_explicit_displacement_is_rated_as_given() -> None:
             unbuildable.append(label)
             continue
         assert given.V_cmp_ref == per_W * capacity, label
+        assert f"{given.rps_rated:.1f}" == rated, label
         catalogue = cls(hp_capacity=capacity, ref=ref)
         larger = given.V_cmp_ref > estimate_displacement(capacity, ref).value
         # The larger displacement reaches the rated duty at the lower speed.

@@ -513,6 +513,491 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # the compressor slows down and keeps charging). See the class docstring.
         condensing_limit_control: str = CONTROL_STOP,
     ) -> None:
+        """Set up a ground-source heat pump boiler: its refrigerant cycle, ground loop, borefield, tank and controls.
+
+        Every argument has a default, so ``GroundSourceHeatPumpBoiler()`` is an 8 kW R290 machine on one 200 m
+        borehole. An argument left as None is derived as its entry says; the values estimated from equipment data are
+        recorded in ``default_input_estimates``.
+
+        Compressor
+        ----------
+        ref
+            Refrigerant, as a CoolProp fluid name. The defaults of ``V_cmp_ref``, ``T_cond_max``, ``T_dis_max`` and
+            ``x_suction_min`` depend on it. The cycle is subcritical, so a refrigerant whose critical temperature is not
+            above ``T_mix_w_out`` raises ValueError.
+        V_cmp_ref [m³/rev]
+            Swept displacement of the compressor per revolution: the refrigerant mass flow is
+            ``V_cmp_ref rho_suc eta_v rps`` (suction density ``rho_suc``, volumetric efficiency ``eta_v``, speed
+            ``rps``). None: the displacement that catalogue inverter twin-rotary compressors of ``ref`` have for
+            ``hp_capacity`` taken as their catalogue cooling capacity
+            (:func:`tmhp.default_inputs.estimate_displacement`), recorded in ``default_input_estimates``.
+        dT_superheat [K]
+            Suction superheat at the evaporator outlet. It is capped at the evaporator approach less ``dT_hx_min``,
+            and the discharge-temperature control lowers it towards 0 when the discharge is above ``T_dis_max``.
+        dT_subcool [K]
+            Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``.
+        dT_hx_min [K]
+            Smallest temperature difference kept between the refrigerant leaving a heat exchanger and the fluid
+            entering it: the superheat is at most the evaporator approach less ``dT_hx_min`` and the subcooling at
+            most the condenser approach less ``dT_hx_min``, neither below 0.
+        hp_capacity [W]
+            Nameplate capacity: the heating duty to the tank water at the rating condition (``rated_condition``,
+            B0/W55 by default), at which ``rps_rated`` is solved. It sizes the defaults of ``V_cmp_ref``,
+            ``m_dot_w_rated``, ``UA_tank_hx``, ``UA_ground`` and ``E_pmp``, and through the rated source-side heat
+            ``0.75 hp_capacity`` those of ``ground_flow_ref_lpm`` and the borefield (``N_1``, ``N_2``). A dynamic run
+            charges the tank at this duty, or at the smaller duty an operating limit leaves; at 50 or less the
+            thermostat never calls the compressor.
+        compressor_scale
+            Scaling of the compressor maps, a :class:`~tmhp.compressor_efficiency.CompressorMapScale`. The maps
+            (volumetric efficiency ``eta_v``, overall efficiency ``eta_ov`` and heat-loss share ``f_loss``) are
+            fitted to one measured 46 cm³ R290 scroll; a scale matches them to another machine, and
+            :func:`tmhp.calibrate_compressor` fits one to a catalogue. None: the maps as they are. Anything else, a
+            subclass of CompressorMapScale included, raises TypeError.
+        rps_min [rev/s]
+            Lowest compressor speed of every solve, the solve of the rated speed included. Give it positive and
+            below ``rps_max`` (below 150 when ``rps_max`` is None); otherwise ValueError. A steady request smaller than
+            what the compressor delivers at this speed leaves the unit off
+            (``failure_reason == "compressor_min_speed"``); a dynamic run meets smaller loads by switching the
+            compressor on and off.
+        rps_max [rev/s]
+            Highest compressor speed. None: ``max(120, 1.5 rps_rated)``, set once ``rps_rated`` is known; the rated
+            speed itself is then searched up to 150. A given value also bounds the search for the rated speed. A
+            steady request that needs more is delivered at this speed, short of the request
+            (``capacity_clamped == "max"``).
+        rps_rated [rev/s]
+            Compressor speed of the reference state, at which the machine delivers ``hp_capacity`` at the rating
+            condition. None: solved there between ``rps_min`` and ``rps_max``; a capacity that no speed in that
+            range delivers, or a rating point that condenses above ``T_cond_max``, raises ``ReferenceStateError``.
+            A given value is used as given. It sets the default ``rps_max`` and is the denominator of the reported
+            speed ratio ``n_star [-]``.
+        m_dot_ref_rated [kg/s]
+            Refrigerant mass flow of the reference state, the refrigerant flow at which ``variable_ground_hx_UA``
+            states ``UA_ground``. None: the mass flow of the state that delivers ``hp_capacity`` at the rating
+            condition, solved even when ``rps_rated`` is given (that solve does not use the given speed); with
+            ``rps_rated`` given, a state that cannot be solved leaves it None and issues a RuntimeWarning. With both
+            given, nothing is solved and ``reference_state`` is None.
+        rated_condition
+            Rating condition of the reference state. None: the model's standard point, EN 14511-2 B0/W55 (loop
+            liquid entering the ground-loop evaporator at 0 °C at ``ground_flow_ref_lpm``, water leaving the tank
+            heat exchanger at 55 °C). A mapping with any of the keys ``mode``, ``source_T_C``, ``load_T_C`` and
+            ``standard`` changes that point (other keys raise ValueError, and a changed temperature without
+            ``standard`` is named "user-specified rating condition"); a
+            :class:`~tmhp.reference_state.RatingCondition` is used as given, its heat-exchanger sides included.
+            ``"heating"`` is the only mode; another raises ValueError.
+
+        Operating limits
+        ----------------
+        PR_cycle_min
+            Lowest compressor pressure ratio, condensing over evaporating pressure. A cycle below it is raised onto
+            it: the condensing pressure becomes ``PR_cycle_min`` times the evaporating pressure. Must be at least 1
+            and below ``PR_cycle_max``.
+        PR_cycle_max
+            Highest compressor pressure ratio; the default is the limit of a single-stage scroll. A cycle above it
+            has no operating point. A request that needs more is delivered short, at the largest duty inside it
+            (``capacity_clamped == "max"``), or leaves the unit off (``failure_reason == "pr_above_max"``) when no
+            smaller duty runs.
+        T_cond_max [°C]
+            Highest condensing temperature of the compressor envelope (a dew point for a blend). ``"auto"``: the
+            refrigerant's value (R290 75, R32, R410A and R407C 65, R134a 80, R1234yf 75, R1234ze(E) 90, R600a 100,
+            R717 70), never above the dew point at 0.9 of the critical pressure, which alone is the value for a
+            refrigerant not listed. None: no limit. A given value is used as given and must lie below the critical
+            temperature. When the reference state is solved, a rating point that condenses above it is refused
+            (see ``rps_rated``). A duty that condenses above it is reduced to the largest duty inside it (the unit
+            is off when none is), and the tank set points are capped below it as ``condensing_limit_control`` says.
+        T_dis_max [°C]
+            Highest compressor discharge temperature. ``"auto"``: the refrigerant's protection value, 150 for R32
+            and 135 for every other refrigerant. None: no limit. Above it the discharge-temperature control lowers
+            the suction superheat towards 0 and then the suction quality towards ``x_suction_min``. A state that
+            the control cannot bring inside the limit is cured by a smaller duty (``capacity_clamped == "max"``);
+            with none, or at the lowest speed, the unit is off (``failure_reason == "discharge_temp_above_max"``).
+        x_suction_min
+            Lowest suction vapour quality the discharge-temperature control may reach once the superheat is 0 (wet
+            compression). ``"auto"``: the refrigerant's value, 0.9 for every refrigerant. 1 limits the control to
+            the superheat. None: no discharge-temperature control at all. A number must lie in (0, 1].
+        condensing_limit_control
+            What a dynamic run does where ``hp_capacity`` condenses on ``T_cond_max``, which happens with the tank
+            at ``T_cond_max`` (the bubble point of that pressure for a blend) less ``hp_capacity / K_tank_hx``.
+            ``"stop"``: the charge ends there, and a ``T_tank_w_upper_bound`` above that tank temperature is
+            lowered to it; a multi-node tank stops where the water around the coil gets there and holds that water
+            there while the thermostat calls. ``"reduce_duty"``: an inverter unit that slows down and keeps charging
+            at the largest duty inside the limit, down to its smallest continuous duty; the upper set point is
+            lowered only where that smallest duty meets the limit with the loop liquid entering at ``Ts``
+            (``charge_limit_reference_C``), and each step applies the limit of its own source. Where another limit
+            governs that stretch (the ground loop's freezing limit) or no cycle runs on it, a step is solved as with
+            ``"stop"`` and ``reduced_duty_withheld`` names why. ``"reduce_duty"`` needs ``tank_model="lumped"``
+            (ValueError otherwise). A lowered set point comes with an
+            :class:`~tmhp.operating_limits.OperatingLimitWarning`, and the values asked for stay in
+            ``T_tank_w_setpoints_requested``. ``analyze_steady`` is the same with either value. Any other value
+            raises ValueError.
+
+        Heat exchangers
+        ---------------
+        UA_tank_hx [W/K]
+            Conductance of the tank heat exchanger, an external plate condenser fed with tank water by a circulation
+            pump (the tank water is the water entering it). Per kelvin of condensing temperature above the tank
+            water it carries ``K_tank_hx = C_w (1 - exp(-UA_tank_hx / C_w))`` with ``C_w = m_dot_w_rated c_w``, or
+            ``UA_tank_hx`` itself without circulating water (``m_dot_w_rated`` 0). None: the effective conductance
+            that reproduces the leaving-end approach of brazed-plate water condensers at ``hp_capacity`` and
+            ``m_dot_w_rated`` (:func:`tmhp.default_inputs.estimate_hx_UA`), recorded in
+            ``default_input_estimates``. Give it when ``m_dot_w_rated`` is 0: None then raises ValueError. Must be
+            positive. A multi-node tank places ``K_tank_hx`` in its nodes (``condenser_node``).
+        dT_w_rated [K]
+            Water temperature rise across the tank heat exchanger at ``hp_capacity``, used only for the default
+            ``m_dot_w_rated``.
+        m_dot_w_rated [kg/s]
+            Water flow through the tank heat exchanger (the circulation flow) at which ``UA_tank_hx`` is stated and
+            with which the model runs, in ``analyze_steady``, in a dynamic run and at the rating condition. None:
+            ``hp_capacity / (c_w dT_w_rated)``. 0: no circulating water, a coil in or around the tank whose
+            ``UA_tank_hx`` works against the tank temperature.
+        UA_ground [W/K]
+            Effective conductance of the ground-loop evaporator (loop liquid to refrigerant) at
+            ``ground_flow_ref_lpm``. None: the conductance that reproduces the leaving-end approach water-to-air
+            units print for their coaxial source-side exchangers in heating, ``C ln(1 + Q / (C dT_out))`` with ``C``
+            the heat-capacity rate of ``source_fluid`` at ``ground_flow_ref_lpm`` and ``Q`` the catalogue evaporator
+            duty per watt of heating nameplate times ``hp_capacity`` (:func:`tmhp.default_inputs.estimate_hx_UA`),
+            recorded in ``default_input_estimates``. Must be positive and finite.
+        variable_ground_hx_UA
+            True scales the ground-loop evaporator's conductance with both flows through it,
+            ``UA = UA_ground / (f_fluid (V / V_rated)^-n_fluid + f_ref (m_ref / m_ref_rated)^-n_ref + f_const)``,
+            with ``V`` the ground-loop flow, ``V_rated`` the flow ``ground_flow_ref_lpm``, ``m_ref`` the refrigerant
+            mass flow, ``m_ref_rated`` the flow ``m_dot_ref_rated`` and the fractions and exponents the
+            ``ground_hx_*`` arguments. It needs ``m_dot_ref_rated``, given or derived (ValueError otherwise), and
+            makes the model use the coupled ground-flow solver (``ground_flow_control``). False keeps ``UA_ground``
+            at every flow.
+        ground_hx_fluid_fraction
+            Share of the rated ground heat-exchanger resistance on the loop-liquid side (``f_fluid`` of
+            ``variable_ground_hx_UA``), in [0, 1]. The three fractions must sum to 1 (ValueError otherwise), which
+            is checked even when ``variable_ground_hx_UA`` is False.
+        ground_hx_refrigerant_fraction
+            Share of the rated ground heat-exchanger resistance on the refrigerant side (``f_ref``), in [0, 1].
+        ground_hx_constant_fraction
+            Share of the rated ground heat-exchanger resistance that changes with neither flow (``f_const``), in
+            [0, 1].
+        ground_hx_fluid_exponent
+            Exponent of the loop-liquid flow ratio (``n_fluid`` of ``variable_ground_hx_UA``). Must be positive.
+        ground_hx_refrigerant_exponent
+            Exponent of the refrigerant mass-flow ratio (``n_ref`` of ``variable_ground_hx_UA``). Must be positive.
+
+        Ground loop
+        -----------
+        source_fluid
+            Liquid of the ground loop: ``"water"``; an antifreeze mixture by mass ``"<base>-<percent>%"`` with base
+            ``MEG`` (ethylene glycol), ``MPG`` (propylene glycol) or ``ethanol`` and 5 to 60 %, whose freezing point
+            and properties CoolProp gives at 0 °C; or a :class:`~tmhp.source_fluid.SourceFluid`. None:
+            ``"MEG-25%"``, which freezes at -11.0 °C. Anything else raises ValueError. Its density, heat capacity,
+            viscosity and conductivity enter the source-side heat balance, the defaults of ``ground_flow_ref_lpm``
+            and ``UA_ground``, the laminar-flow check and the computed ``R_b``. The loop liquid is kept at or above
+            its operating limit (the freezing point plus 3 K unless a ``SourceFluid`` sets its own): a heating duty
+            that would cool it further is reduced (``capacity_binding == "source_fluid_freezing"``), and with no
+            such duty the unit is off (``failure_reason == "source_fluid_freezing"``). The pump pressure loss,
+            ``variable_Rb``, the loop-temperature closure of the coupled ground-flow solver and the dynamic borehole
+            use the properties of water; a fluid other than water chosen explicitly with one of the first three
+            issues a UserWarning.
+        ground_flow_ref_lpm [L/min]
+            Ground-loop flow of the whole field at the rated point, shared equally by the parallel boreholes.
+            ``UA_ground``, the computed ``R_b``, ``dp_aux_ref`` and the source side of the rating condition are
+            stated at this flow, the variable conductance and the auxiliary pressure loss scale with the flow
+            divided by it, and the other ``ground_flow_*_lpm`` default from it. None:
+            ``0.75 hp_capacity / (rho c_p 3 K)`` with the density and heat capacity of ``source_fluid``, the flow at
+            which the rated source-side heat changes the loop temperature by 3 K. This default issues a UserWarning
+            when its U-tube flow is laminar (Reynolds number below 2300, with the viscosity of ``source_fluid`` at
+            0 °C and the bore ``2 r_in``); a given flow is not checked.
+        ground_flow_constant_lpm [L/min]
+            Ground-loop flow of the whole field under ``ground_flow_control="constant"``. None:
+            ``ground_flow_ref_lpm``. It must lie within ``[ground_flow_min_lpm, ground_flow_max_lpm]`` (ValueError
+            otherwise). A value other than ``ground_flow_ref_lpm`` makes the model use the coupled ground-flow
+            solver. The dynamic borehole is built for this flow.
+        ground_flow_min_lpm [L/min]
+            Lowest ground-loop flow of the whole field the flow control may choose, and the lowest flow
+            ``analyze_steady(ground_flow_lpm=...)`` accepts. None: ``0.2 ground_flow_ref_lpm``. Require it
+            positive and below ``ground_flow_max_lpm``.
+        ground_flow_max_lpm [L/min]
+            Highest ground-loop flow of the whole field the flow control may choose, and the highest flow
+            ``analyze_steady(ground_flow_lpm=...)`` accepts. None: ``1.2 ground_flow_ref_lpm``.
+        ground_flow_control
+            How the ground-loop flow is chosen at each operating point. ``"constant"``: ``ground_flow_constant_lpm``.
+            ``"optimal_power"``: the flow within ``[ground_flow_min_lpm, ground_flow_max_lpm]`` that minimises the
+            total electric input ``E_tot``; nine evenly spaced flows, ``ground_flow_ref_lpm`` and
+            ``ground_flow_constant_lpm`` are tried, then a bounded minimisation refines the best, and the hydraulic
+            pump model is on. Any other string raises ValueError. ``"optimal_power"``, ``variable_ground_hx_UA``,
+            ``variable_Rb``, the hydraulic pump model and a ``ground_flow_constant_lpm`` other than
+            ``ground_flow_ref_lpm`` each make every operating point solve the loop flow, the pump power and the loop
+            temperatures together (the coupled ground-flow solver).
+        variable_ground_flow
+            True selects ``ground_flow_control="optimal_power"`` whatever ``ground_flow_control`` says. False leaves
+            the choice to ``ground_flow_control``.
+        E_pmp [W]
+            Electric power of the ground-loop pump while the compressor runs; the pump is off with the unit. It is
+            counted in ``E_tot``, and its heat warms the loop liquid by ``E_pmp / (m_dot c_p)`` before it reaches
+            the heat pump. With the hydraulic pump model on (``hydraulic_pump``) the power comes from the pressure
+            loss instead and this value is not used. None: 75 W per ton of ``hp_capacity`` (21.3 W per kW, ASHRAE
+            pumping grade B). Must not be negative.
+        hydraulic_pump
+            True computes the pump power from the loop pressure loss, ``E_pmp = dp V / pump_efficiency`` (or from
+            ``pump_map``), instead of using the fixed ``E_pmp``. ``dp`` is the Darcy-Weisbach loss of one U-tube
+            branch of length ``2 H_b`` (water properties, ``pipe_inner_diameter``, ``pipe_roughness``) plus
+            ``dp_aux_ref (V / V_rated)^dp_aux_exponent``, with ``V_rated`` the flow ``ground_flow_ref_lpm``.
+            ``pump_map``, ``ground_flow_control="optimal_power"`` and ``dp_aux_ref > 0`` switch the model on
+            whatever this says. True makes the model use the coupled ground-flow solver.
+        pump_efficiency
+            Overall efficiency of the ground-loop pump (electric input to hydraulic power) in the hydraulic pump
+            model without ``pump_map``, in (0, 1].
+        pump_map
+            Catalogue fit of the ground-loop pump: a mapping with ``head_coefficients`` (six, head in m over
+            ``[s**2, q s, q**2, q**3 / s, s, 1]``), ``power_coefficients`` (seven, electric input in W over
+            ``[1, s, s**2, s**3, q s**2, q**2 s, q**3]``), ``speed_min``, ``speed_max``,
+            ``flow_per_speed_min_m3_h`` and ``flow_per_speed_max_m3_h``, with ``q`` the flow in m³/h and ``s`` the
+            speed fraction. When given, the hydraulic pump model is on and the pump power is read from the map at
+            the speed that delivers the loop pressure loss at the loop flow, without extrapolating past its domain.
+            An invalid map raises ValueError at construction.
+        pipe_inner_diameter [m]
+            Inner diameter of the U-tube pipe in the pump pressure loss. None: ``2 r_in``; a value given must equal
+            ``2 r_in`` (ValueError otherwise).
+        pipe_roughness [m]
+            Absolute roughness of the U-tube pipe wall in the friction factor of the pump pressure loss. It does not
+            enter ``R_b``. Must not be negative.
+        dp_aux_ref [Pa]
+            Pressure loss of the loop outside the boreholes (header, heat exchanger, valves, piping) at
+            ``ground_flow_ref_lpm``, added to the U-tube loss as ``dp_aux_ref (V / V_rated)^dp_aux_exponent``. A
+            positive value switches the hydraulic pump model on. Must not be negative.
+        dp_aux_exponent
+            Exponent of the flow ratio in the auxiliary pressure loss; 2 describes a turbulent system resistance.
+            Must be positive.
+
+        Boreholes
+        ---------
+        N_1
+            Number of boreholes along the first side of the rectangular field. None: when ``N_1``, ``N_2`` and
+            ``H_b`` are all None, the smallest near-square field of 200 m boreholes that keeps the rated
+            source-side heat ``0.75 hp_capacity`` within 50 W/m; otherwise 1. When any of the three is given, a
+            field that carries more than 80 W/m at that heat issues a UserWarning.
+        N_2
+            Number of boreholes along the second side of the rectangular field. None: as for ``N_1``.
+        B [m]
+            Distance between neighbouring boreholes, the same along both sides.
+        D_b [m]
+            Buried depth: the distance from the ground surface to the top of each borehole, for the g-function.
+        H_b [m]
+            Length of each borehole below ``D_b``. It sets the total borehole length, the g-function, the axial
+            correction of ``R_b`` and the U-tube length of the pump pressure loss. None: 200 m, whether or not
+            ``N_1`` or ``N_2`` is given.
+        r_b [m]
+            Borehole radius, for the g-function and the computed ``R_b``. Require ``r_out < r_b``.
+        r_out [m]
+            Outer radius of each U-tube pipe. Require ``r_in < r_out < r_b``.
+        r_in [m]
+            Inner radius of each U-tube pipe; ``2 r_in`` is the pipe diameter of the convection inside it, of the
+            pump pressure loss and of the laminar-flow check of the default ``ground_flow_ref_lpm``.
+        D_s [m]
+            Shank spacing: half the distance between the centres of the two U-tube legs, which sit at ``+D_s`` and
+            ``-D_s`` from the borehole axis.
+        k_p [W/(m·K)]
+            Thermal conductivity of the pipe wall, for the computed ``R_b`` and the dynamic borehole.
+        k_g [W/(m·K)]
+            Thermal conductivity of the grout, for the computed ``R_b``.
+        R_b [m·K/W]
+            Effective borehole thermal resistance ``R_b*`` between the mean loop-liquid temperature and the borehole
+            wall. None: computed from the cross-section by the multipole method for a single U-tube (pygfunction;
+            ``k_s``, ``k_g``, ``k_p``, ``r_b``, ``r_out``, ``r_in``, ``D_s`` and the properties of ``source_fluid``,
+            its viscosity at 0 °C, at the flow per borehole at ``ground_flow_ref_lpm``), then corrected for the
+            thermal short-circuit along the borehole as ``boundary_condition`` says. A value given is used at every
+            flow; do not combine it with ``variable_Rb`` (ValueError).
+        boundary_condition
+            Axial condition of the short-circuit correction that turns the local resistance into ``R_b*`` when
+            ``R_b`` is computed: ``"uniform_temperature"`` gives ``R_b eta coth(eta)`` and ``"uniform_heat_flux"``
+            gives ``R_b (1 + eta^2 / 3)``, with ``eta = H_b / (m_dot c_p sqrt(R_b R_a))`` per borehole. Any other
+            string raises ValueError. It does not change the g-function, which is always computed for a uniform
+            borehole-wall temperature, and has no effect when ``R_b`` is given.
+        variable_Rb
+            True evaluates ``R_b*`` at each ground-loop flow from the borehole cross-section, interpolated over the
+            configured flow range and computed with the heat capacity of water. It needs ``R_b`` left None
+            (ValueError otherwise), makes the model use the coupled ground-flow solver and keeps the borehole steady
+            (``borehole_dynamics``). False uses one ``R_b*`` at every flow.
+        borehole_dynamics
+            Whether the ground response includes the heat capacity of fluid, pipe and grout and the fluid transit
+            through the U-tube (:mod:`tmhp.borehole_capacity`). None: included wherever the model can use it, the
+            steady borehole otherwise, as with a ``ground_coupler``, ``variable_Rb``, a ``ground_flow_control``
+            other than ``"constant"``, a loop flow too low to calibrate against ``R_b`` or a cross-section that
+            cannot be mapped onto the equivalent cylinder. The outcome is ``model.borehole_dynamics``
+            (``"transit"`` or ``"off"``) and the reason ``model.borehole_dynamics_note``. True raises ValueError
+            with that reason instead of falling back. False is the steady borehole (a resistance without heat
+            capacity). Any other value raises ValueError.
+
+        Ground
+        ------
+        k_s [W/(m·K)]
+            Thermal conductivity of the ground. With ``c_s`` and ``rho_s`` it sets the diffusivity
+            ``k_s / (c_s rho_s)`` of the g-function; it also enters the computed ``R_b`` and the dynamic borehole.
+        c_s [J/(kg·K)]
+            Specific heat capacity of the ground.
+        rho_s [kg/m³]
+            Density of the ground.
+        Ts [°C]
+            Undisturbed ground temperature. The borehole wall and the loop liquid start at it, and the wall
+            temperature is ``Ts`` less the ground's response to the borehole load history (that of the g-function,
+            or of ``ground_coupler``). The ``"reduce_duty"`` set-point cap is evaluated with the loop liquid
+            entering the heat pump at ``Ts`` (``charge_limit_reference_C``).
+        t_max_s [s]
+            Longest run the g-function grid is prepared for at construction; the grid extends to ``1.5 t_max_s``.
+            A longer run recomputes the grid instead of extrapolating, so results do not depend on it.
+        dt_s [s]
+            Time step kept with the g-function at construction. It does not shape the grid or any response;
+            ``analyze_dynamic`` steps with the ``dt_s`` passed to it.
+        ground_coupler
+            Ground-response backend, an object with the ``reset(n_steps, time_arr)`` and
+            ``wall_temperature_rise(n, time_arr, q_unit)`` methods of :class:`~tmhp.ground_coupling.GroundCoupler`.
+            It takes over the borehole-wall response from the model's g-function: the wall is ``Ts`` less the rise
+            it returns for the step's ground load per metre of borehole. None: the g-function of the rectangular
+            field, with the dynamic borehole of ``borehole_dynamics``. A coupler given keeps the borehole steady
+            (``borehole_dynamics``).
+
+        Tank
+        ----
+        r0 [m]
+            Inner radius of the cylindrical tank. With ``H`` it gives the full volume ``pi r0^2 H`` and the water's
+            heat capacity; the wall layers start at it.
+        H [m]
+            Height of the tank, of its water and of its side wall.
+        T_tank_w_upper_bound [°C]
+            Upper set point of the tank thermostat: a running compressor stops when the tank water (the volume
+            average of a multi-node tank) reaches it. A value above the tank temperature the compressor envelope
+            allows is lowered to that temperature, as ``condensing_limit_control`` says. An
+            :class:`~tmhp.operating_limits.OperatingLimitWarning` is issued when
+            ``T_tank_w_upper_bound + hp_capacity / K_tank_hx`` is at or above the critical temperature of ``ref``.
+            Must be above ``T_tank_w_lower_bound``.
+        T_tank_w_lower_bound [°C]
+            Lower set point of the tank thermostat: the compressor is called when the tank water falls to it, within
+            ``hp_on_schedule``. When the upper set point is lowered to a limit, a lower set point that is not below
+            that limit is moved down to keep the band's width.
+        tank_model
+            Tank model. ``"lumped"``: one fully mixed node. ``"stratified"``: ``n_tank_nodes`` stacked nodes
+            (:class:`~tmhp.stratified_tank.StratifiedTank`, finite volumes sub-stepped to a Courant number of at
+            most 1). ``"hybrid"``: the same nodes with a tracked thermocline
+            (:class:`~tmhp.hybrid_tank.HybridStratifiedTank`). A multi-node tank has the volume, height and wall
+            conductance of the lumped one; its thermostat reads the volume-average temperature, the hot-water draw
+            leaves the top node, and the condenser is a coil in the tank (``condenser_node``) that heats only nodes
+            colder than the condensing temperature. It needs ``tank_always_full=True`` and no ``stc``, ``pv`` or
+            ``uv`` (NotImplementedError otherwise), and refuses ``prevent_simultaneous_flow=True`` and
+            ``condensing_limit_control="reduce_duty"`` (ValueError). Any other string raises ValueError.
+        n_tank_nodes
+            Number of nodes of a multi-node tank (``tank_model`` ``"stratified"`` or ``"hybrid"``). The lumped tank
+            does not use it, but it must be a positive integer with every tank model.
+        condenser_node
+            Node of a multi-node tank that holds the whole condenser coil, ``K_tank_hx``: 0 is the top node,
+            ``n_tank_nodes - 1`` the bottom one, and a negative index counts from the bottom. It must index one of
+            the ``n_tank_nodes`` nodes (ValueError otherwise). None: ``K_tank_hx`` spread evenly over the nodes, a
+            coil spanning the tank. The lumped tank does not use it.
+
+        Tank wall
+        ---------
+        x_shell [m]
+            Thickness of the tank shell, the inner layer of the side wall, the top and the bottom.
+        x_ins [m]
+            Thickness of the insulation outside the shell.
+        k_shell [W/(m·K)]
+            Thermal conductivity of the shell.
+        k_ins [W/(m·K)]
+            Thermal conductivity of the insulation.
+        h_o [W/(m²·K)]
+            Heat transfer coefficient from the outer surface of the tank to the surrounding air.
+        T_sur [°C]
+            Temperature of the air around the tank. The tank loses ``UA_tank_wall (T_tank - T_sur)``, where
+            ``UA_tank_wall`` combines the shell and the insulation (radial conduction through the side wall, plane
+            conduction through the top and the bottom) with ``h_o`` outside. It is the value a dynamic run uses
+            when ``analyze_dynamic`` gets no ``T_sur_schedule``. Each step of a run keeps its own value on the
+            model, so a later run without a schedule uses the last step's value. ``analyze_steady`` has no wall
+            loss.
+
+        Tank water level
+        ----------------
+        tank_always_full
+            Whether mains water replaces every draw at once, so that the tank stays full. False: the level varies;
+            the draw lowers it, a refill valve opens when it falls to ``tank_level_lower_bound`` and closes when it
+            is back at ``tank_level_upper_bound``, and a draw the tank cannot pass at its lowest level is reported
+            as ``dV_mix_w_out_unmet [m3/s]``. A multi-node tank needs True.
+        tank_level_lower_bound
+            Fill level, as a fraction of the full volume, at which the refill valve opens. Used only when
+            ``tank_always_full`` is False. Must lie in [0, 1] and below ``tank_level_upper_bound``.
+        tank_level_upper_bound
+            Fill level, as a fraction of the full volume, at which the refill valve closes. Used only when
+            ``tank_always_full`` is False. Must lie in [0, 1].
+        dV_tank_w_in_refill [m³/s]
+            Make-up water flow while the refill valve is open: with ``tank_always_full`` False, and between draws
+            with ``prevent_simultaneous_flow``. A step in which this flow would overshoot the target level takes
+            the part that reaches it.
+        prevent_simultaneous_flow
+            Whether make-up water and the hot-water draw are kept apart in a tank kept full
+            (``tank_always_full=True``): a step that draws takes no make-up, and a step without a draw refills at
+            ``dV_tank_w_in_refill`` until the tank is full, so the level varies. With ``tank_always_full=False`` it
+            changes nothing. A multi-node tank refuses True (ValueError).
+
+        Hot-water draw
+        --------------
+        T_mix_w_out [°C]
+            Delivery temperature of the mixing valve at the tank outlet: the valve mixes tank water (the water
+            leaving the top of a multi-node tank) with mains water to reach it, and delivers tank water unmixed when
+            the tank is not hotter. A refrigerant whose critical temperature is not above it raises ValueError. A
+            warning is issued when it is above ``T_tank_w_upper_bound`` or not above ``T_tank_w_in``.
+        T_tank_w_in [°C]
+            Mains water temperature: the make-up water entering the tank and the cold side of the mixing valve. It
+            is the value a dynamic run uses when ``analyze_dynamic`` gets no ``T_sup_w_schedule``. With a schedule,
+            the rows' ``T_tank_w_in [°C]`` and, for the lumped tank, their ``T_mix_w_out [°C]`` are still computed
+            with this value. ``analyze_steady`` draws no water and only reports it.
+        dV_mix_w_out_max [m³/s]
+            Largest hot-water flow at the mixing-valve outlet. It is stored as ``dV_mix_w_out_max`` and no
+            calculation uses it: the draw of a dynamic run is the ``dhw_usage_schedule`` of ``analyze_dynamic``.
+            Must be positive.
+
+        Heat-pump schedule
+        ------------------
+        hp_on_schedule
+            Hours of the day in which the heat pump may run, a list of ``(start_hour, end_hour)`` windows with
+            ``0 <= start_hour <= end_hour <= 24``. The hour is a step's start time in the run modulo 24 h, and it is
+            in a window when ``start_hour <= hour < end_hour``. Outside every window the compressor is off,
+            whatever the tank temperature and the minimum run time. None: ``[(0.0, 24.0)]``, always. An empty list
+            has no window, so the heat pump never runs. Split a window across midnight in two;
+            ``start_hour == end_hour`` is an empty window.
+        min_on_time_s [s]
+            Minimum compressor run time: a compressor that started runs at least this long, past the upper set
+            point if need be, but not past the tank cut-out (the tank temperature at which ``hp_capacity`` condenses
+            on ``T_cond_max``, 100 °C at most; in a multi-node tank, the water around the coil reaching it). 0: no
+            minimum.
+        min_off_time_s [s]
+            Minimum compressor rest time: after a stop the compressor waits at least this long before a call can
+            start it again. 0: no minimum. With ``"reduce_duty"`` a compressor stopped on the condensing limit
+            rests this long and restarts, instead of holding the tank there.
+
+        Solar and battery subsystems
+        ----------------------------
+        stc
+            Solar thermal collector, a :class:`~tmhp.subsystems.SolarThermalCollector`. None: no collector. The
+            model stores it and has ``analyze_dynamic`` pass the irradiance schedules, but it steps only the
+            subsystems that have a ``step`` method, which a SolarThermalCollector does not have, so the collector
+            adds no heat and no result columns. Give the collector to a solar variant instead:
+            :class:`~tmhp.gshpb_stc_preheat.GSHPB_STC_preheat` (the collector preheats the mains water),
+            :class:`~tmhp.gshpb_stc_tank.GSHPB_STC_tank` (a collector loop on the tank),
+            :class:`~tmhp.gshpb_stc_ground.GSHPB_STC_ground` (a collector loop on the borehole field) or
+            :class:`~tmhp.gshpb_stc_routed.GSHPB_STC_routed` (each step sends the collector heat to the tank or the
+            borehole field). A multi-node tank refuses it (NotImplementedError).
+        pv
+            Photovoltaic system, a :class:`~tmhp.subsystems.PhotovoltaicSystem`. None: no photovoltaic system. The
+            model stores it but steps only the subsystems that have a ``step`` method, which a PhotovoltaicSystem
+            does not have, so it changes no result. Give it to the battery variant instead,
+            :class:`~tmhp.gshpb_pv_ess.GSHPB_PV_ESS`, which supplies the heat pump from the photovoltaic system, a
+            battery and the grid. A multi-node tank refuses it (NotImplementedError).
+        uv
+            UV disinfection lamp in the tank, a :class:`~tmhp.subsystems.UVLamp` or an object with its ``step``
+            and ``assemble_results`` methods. None: no lamp. Each step adds the lamp's step-average electric power
+            to ``E_tot`` and ``heat_to_water_fraction`` of it to the tank water as heat. A multi-node tank refuses
+            it (NotImplementedError).
+
+        Dead state
+        ----------
+        T0 [°C]
+            Dead-state temperature of the exergy analysis, stored as ``T0_K``. No calculation uses it:
+            ``analyze_steady`` takes the dead state from its own ``T0`` argument and a dynamic run from the
+            ``T0_schedule`` of ``analyze_dynamic``.
+        """
         validate_ctor("GSHPB", locals())
         warn_deprecated_arguments("GSHPB", locals())
         self.condensing_limit_control: str = resolve_condensing_limit_control(condensing_limit_control)

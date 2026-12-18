@@ -183,6 +183,125 @@ def test_the_pages_name_the_environment_the_results_were_made_in() -> None:
     assert "rel=1e-6" in _read(ROOT / "tests" / "test_validation_results_current.py")
 
 
+RESULTS = ROOT / "validation" / "results"
+
+
+def _weighted_cop_mape(summary) -> float:
+    return float((summary.cop_MAPE_pct * summary.points_usable).sum() / summary.points_usable.sum())
+
+
+def test_what_each_output_of_step_5_is_computed_from(tmp_path, monkeypatch) -> None:
+    """The site data need ``summary.csv`` and the catalogue files as well; Gate A and the figure the unit CSVs alone."""
+    import shutil
+
+    from scripts.data import gen_validation_data as site
+    from validation.parity import rated_point
+
+    page = _flat(_read(ADDING))
+    assert (
+        "**5. Refresh what is read from the results.** Three outputs are computed from the results and are "
+        "committed: - the site's data (``scripts.data.gen_validation_data``): "
+        "``docs/source/_static/data/validation-points.json`` from the unit CSVs, and ``validation-summary.json`` from "
+        "``validation/results/summary.csv`` and, for its air-to-water injection strata, the catalogue files; "
+        "- Gate A (``validation.parity.rated_point``, into ``validation/results/gate_a/``), from the unit CSVs alone; "
+        "- the parity figure (``scripts.validation.parity_figure``, ``docs/source/_static/validation_parity.svg`` and "
+        "``.png``), from the unit CSVs alone."
+    ) in page
+    for module in (
+        "scripts.data.gen_validation_data",
+        "validation.parity.rated_point",
+        "scripts.validation.parity_figure",
+    ):
+        assert f" -m {module}\n" in _read(REGEN), module  # what regen-validation.sh runs
+    # The unit CSVs alone, without summary.csv.
+    for path in RESULTS.glob("*.csv"):
+        if path.name != "summary.csv":
+            shutil.copy(path, tmp_path / path.name)
+    d = rated_point.load_points(tmp_path)  # Gate A: rated points, residual bins and headline from these
+    assert len(rated_point.rated_rows(d)) and len(rated_point.residual_bins(d)) and len(rated_point.headline(d))
+    monkeypatch.setattr(site, "RESULTS", tmp_path)
+    assert site.build_validation_points()  # the points: the unit CSVs are enough
+    with pytest.raises(SystemExit, match="summary.csv"):
+        site.build_validation_summary()  # the summary is not
+    # With summary.csv, the summary's strata still read the catalogue files.
+    monkeypatch.setattr(site, "RESULTS", RESULTS)
+
+    def no_catalogue_files(*_args, **_kwargs):
+        raise RuntimeError("the catalogue files were read")
+
+    monkeypatch.setattr(parity_run, "load_all", no_catalogue_files)
+    with pytest.raises(RuntimeError, match="catalogue files"):
+        site.build_validation_summary()
+    # The parity figure reads the unit CSVs and nothing else.
+    figure = _read(ROOT / "scripts" / "validation" / "parity_figure.py")
+    assert figure.count("read_csv") == 1 and 'RESULTS.glob("*.csv")) if p.name != "summary.csv"' in figure
+    assert not re.search(r"\byaml\b|load_all|json\.load|read_text|open\(", figure)
+
+
+def test_what_the_standards_and_the_held_units_are_kept_apart_in() -> None:
+    """Standards and held units are kept apart in the adopted COP statistics only."""
+    import contextlib
+    import io
+
+    import pandas as pd
+
+    page = _flat(_read(ADDING))
+    for sentence in (
+        "so the COP statistics of the adopted units are kept apart by standard: the harness prints one per model "
+        "class and standard, and Gate A's headline and the air-to-water injection and discharge-control strata are "
+        "split the same way.",
+        "The other figures do not separate standards: the harness's capacity statistics are per status and model "
+        "class, the parity figure's panel statistics and Gate A's residual bins per model class, and the site "
+        "summary's ``cop_mape_pct`` pools every unit.",
+        "``hold`` keeps it out of the COP statistics of the adopted units: the harness's per-standard figures, Gate "
+        "A's headline, rated-point count and residual bins, the strata, and the parity figure's panel statistics, "
+        "which draw a held unit as a grey ring without counting it.",
+        "The harness still runs a held unit and writes its results, and prints its capacity statistics apart from "
+        "the adopted units'.",
+        "The site's data include it: its points are in ``validation-points.json`` with their status, and "
+        "``validation-summary.json`` counts it in its unit and point totals and in ``cop_mape_pct``, the COP MAPE of "
+        "all units weighted by their evaluated points.",
+    ):
+        assert sentence in page, sentence
+    summary = pd.read_csv(RESULTS / "summary.csv")
+    manifest = json.loads((RESULTS / "manifest.json").read_text(encoding="utf-8"))
+    adopted, held = summary[summary.status == "adopted"], summary[summary.status == "hold"]
+    assert len(held), "no held unit: the statements about held units are untested"
+    # The harness prints one COP figure per (model class, standard) of the adopted units, and the
+    # capacity statistics per status and model class.
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        parity_run._print_summary(summary, manifest)
+    printed = out.getvalue()
+    cop_lines = re.findall(r"^  (\w+)\s+(.+?)\s*: (\d+) units, .*point-weighted COP MAPE", printed, flags=re.MULTILINE)
+    expected = {(cls, std, str(len(g))) for (cls, std), g in adopted.groupby(["model_class", "rating_standard"])}
+    assert set(cop_lines) == expected and len(cop_lines) == len(expected)
+    capacity = manifest["capacity_by_status_and_model_class"]
+    assert set(capacity) == set(summary.status)
+    for status, by_class in capacity.items():
+        assert set(by_class) == set(summary[summary.status == status].model_class), status
+    assert re.search(r"^  \w+\s+held capacity:", printed, flags=re.MULTILINE)
+    # Gate A: the headline per class and standard over adopted units; the residual bins per class.
+    gate = json.loads((RESULTS / "gate_a" / "gate_a_summary.json").read_text(encoding="utf-8"))
+    assert {(h["model_class"], h["rating_standard"]) for h in gate["headline"]} == {c[:2] for c in expected}
+    assert sum(h["units"] for h in gate["headline"]) == len(adopted)
+    bins = pd.read_csv(RESULTS / "gate_a" / "residual_bins.csv")
+    assert "model_class" in bins and "rating_standard" not in bins
+    rated = pd.read_csv(RESULTS / "gate_a" / "rated_points.csv")
+    assert gate["rated_total"] == int((rated.status == "adopted").sum()) < len(rated)
+    # The strata: per standard, adopted units only.
+    strata = parity_run.injection_strata(summary)
+    assert set(strata.rating_standard) <= set(adopted.rating_standard) and "rating_standard" in strata
+    for row in manifest["discharge_control_strata"]:
+        assert (row["model_class"], row["rating_standard"]) in {c[:2] for c in expected}
+    # The site summary counts every unit, held ones included.
+    site = json.loads((ROOT / "docs" / "source" / "_static" / "data" / "validation-summary.json").read_text())
+    assert site["units"] == len(summary) and site["points"] == int(summary.points.sum())
+    assert site["cop_mape_pct"] == round(_weighted_cop_mape(summary), 2) != round(_weighted_cop_mape(adopted), 2)
+    points = json.loads((ROOT / "docs" / "source" / "_static" / "data" / "validation-points.json").read_text())
+    assert {p["status"] for p in points} == {"adopted", "hold"}
+
+
 def test_the_registry_needs_the_whole_archive() -> None:
     from validation.extraction import build_registry
 

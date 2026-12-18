@@ -115,10 +115,18 @@ totals and averages repeated in the ``class_`` columns. The binding counts
 are JSON objects keyed by the model's limit labels.
 
 **5. Refresh what is read from the results.** Three outputs are computed from
-the unit CSVs alone and are committed: the site's data
-(``docs/source/_static/data/validation-points.json`` and
-``validation-summary.json``), Gate A (``validation/results/gate_a/``) and the
-parity figure (``docs/source/_static/validation_parity.svg`` and ``.png``).
+the results and are committed:
+
+- the site's data (``scripts.data.gen_validation_data``):
+  ``docs/source/_static/data/validation-points.json`` from the unit CSVs, and
+  ``validation-summary.json`` from ``validation/results/summary.csv`` and,
+  for its air-to-water injection strata, the catalogue files;
+- Gate A (``validation.parity.rated_point``, into
+  ``validation/results/gate_a/``), from the unit CSVs alone;
+- the parity figure (``scripts.validation.parity_figure``,
+  ``docs/source/_static/validation_parity.svg`` and ``.png``), from the unit
+  CSVs alone.
+
 ``tests/test_study_results_current.py`` checks that Gate A matches the
 results, and ``tests/test_parity_provenance.py`` that the figure states the
 adopted statistics.
@@ -180,18 +188,32 @@ The catalogue file
     The standard the document says the grid was rated under: ``EN 14511``,
     ``AHRI 210/240``, ``ISO 5151`` or ``unknown``. The standard fixes the
     test conditions and the COP boundary (net or gross capacity, indoor fan
-    heat), so results are never pooled across standards: the harness reports
-    one headline per standard and model class. A file without the field is
-    ``unknown``. The adopted air-to-water catalogues state no standard and
-    form the ``unknown`` group, so a new air-to-water unit with a stated
-    standard is reported in a group of its own.
+    heat), so the COP statistics of the adopted units are kept apart by
+    standard: the harness prints one per model class and standard, and Gate
+    A's headline and the air-to-water injection and discharge-control strata
+    are split the same way. The other figures do not separate standards: the
+    harness's capacity statistics are per status and model class, the parity
+    figure's panel statistics and Gate A's residual bins per model class, and
+    the site summary's ``cop_mape_pct`` pools every unit. A file without the
+    field is ``unknown``. The adopted air-to-water catalogues state no
+    standard and form the ``unknown`` group, so a new air-to-water unit with a
+    stated standard has COP statistics of its own and is pooled with the
+    others in the rest.
 
 ``status`` and ``hold_reason``
     ``adopted`` (the default) puts the unit in the validation set. ``hold``
-    keeps it out of every headline figure; the harness still runs it and
-    writes its results as a diagnostic. A held file must say why in
-    ``hold_reason``, and the loader refuses one that does not. Omit
-    ``hold_reason`` for an adopted unit.
+    keeps it out of the COP statistics of the adopted units: the harness's
+    per-standard figures, Gate A's headline, rated-point count and residual
+    bins, the strata, and the parity figure's panel statistics, which draw a
+    held unit as a grey ring without counting it. The harness still runs a
+    held unit and writes its results, and prints its capacity statistics
+    apart from the adopted units'. The site's data include it: its points are
+    in ``validation-points.json`` with their status, and
+    ``validation-summary.json`` counts it in its unit and point totals and in
+    ``cop_mape_pct``, the COP MAPE of all units weighted by their evaluated
+    points. A held file must say why in ``hold_reason``,
+    and the loader refuses one that does not. Omit ``hold_reason`` for an
+    adopted unit.
 
 ``published_inputs``
     Values the manufacturer publishes *about this machine*. The accepted keys

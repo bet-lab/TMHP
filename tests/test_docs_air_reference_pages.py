@@ -115,7 +115,7 @@ def test_each_map_is_a_function_of_what_the_page_says(reference_page: str, where
     archive = json.loads((ARCHIVE / "coefficients.json").read_text())
     with (ARCHIVE / "ossorio_thesis_r290_134.csv").open() as rows:
         measured = sum(1 for _ in csv.DictReader(rows))
-    assert int(_value(points)) == archive["points"] == measured, where
+    assert _value(points) == archive["points"] == measured, where
     archived = re.match(r"(\d+) cm3/rev R290 scroll", archive["compressor"])
     assert archived and _value(displacement) == float(archived.group(1)), where
     assert "No isentropic or electromechanical efficiency is defined" in text, where

@@ -198,11 +198,18 @@ VERDICT_ROWS = {
 }
 
 
+def _whole(cell: str) -> int:
+    """A whole degree as the page writes it; ``2.9`` is refused, not truncated."""
+    figure = _value(cell)
+    assert figure == round(figure), cell
+    return int(round(figure))
+
+
 def _degrees(cell: str) -> list[list[int]]:
     """The runs of whole degrees of a cell such as ``6 to 45 °C, −12 to −1 °C`` or ``2 °C``."""
     runs = []
     for part in cell.removesuffix(" °C").split(" °C, "):
-        ends = [int(_value(x)) for x in part.split(" to ")]
+        ends = [_whole(x) for x in part.split(" to ")]
         assert len(ends) in (1, 2) and ends == sorted(ends), cell
         runs.append(list(range(ends[0], ends[-1] + 1)))
     return runs
@@ -239,9 +246,7 @@ def _verdict(model, T0: float) -> tuple[str, str | None]:
 def test_the_verdict_table_covers_each_degree_of_its_range_once(page: str) -> None:
     rows = _table(page, VERDICT_TABLE)
     assert set(rows) - {"Verdict"} == set(VERDICT_ROWS)
-    lo, hi = (
-        int(_value(x)) for x in _sentence(page, "The table gives the verdict of each whole degree from {} to {} °C")
-    )
+    lo, hi = (_whole(x) for x in _sentence(page, "The table gives the verdict of each whole degree from {} to {} °C"))
     for column, header in enumerate(rows["Verdict"]):
         degrees = [T for label in VERDICT_ROWS for run in _degrees(rows[label][column]) for T in run]
         assert sorted(degrees) == list(range(lo, hi + 1)), header
@@ -260,7 +265,7 @@ def test_what_withholds_reduced_duty_charging_by_outdoor_temperature(page: str, 
 
 def test_the_warm_withheld_degrees_are_the_frost_correction(page: str) -> None:
     rows = _table(page, VERDICT_TABLE)
-    lo, hi = (int(_value(x)) for x in _sentence(page, "Between {} and {} °C it is the frost correction that withholds"))
+    lo, hi = (_whole(x) for x in _sentence(page, "Between {} and {} °C it is the frost correction that withholds"))
     warm = [
         T
         for label in ('withheld, ``"condensing_temperature"``', 'withheld, ``"compressor"``')
@@ -270,9 +275,11 @@ def test_the_warm_withheld_degrees_are_the_frost_correction(page: str) -> None:
     ]
     assert (min(warm), max(warm)) == (lo, hi)
     frost_free_lo, frost_free_hi = (
-        int(_value(x))
+        _whole(x)
         for x in _sentence(page, "with ``defrost=None`` both units qualify at every whole degree from {} to {} °C")
     )
+    # The frost-free range is a real range and covers every degree the frost correction withholds.
+    assert frost_free_lo < frost_free_hi and set(warm) <= set(range(frost_free_lo, frost_free_hi + 1))
     for header in rows["Verdict"]:
         model = _boiler(**_unit_of(header), defrost=None)
         for T0 in range(frost_free_lo, frost_free_hi + 1):
@@ -281,8 +288,7 @@ def test_the_warm_withheld_degrees_are_the_frost_correction(page: str) -> None:
 
 def test_a_lower_speed_ceiling_withholds_with_the_compressor(page: str) -> None:
     lo, hi = (
-        int(_value(x))
-        for x in _sentence(page, '(the R290 unit with ``rps_max=100``: ``"compressor"`` from {} to {} °C)')
+        _whole(x) for x in _sentence(page, '(the R290 unit with ``rps_max=100``: ``"compressor"`` from {} to {} °C)')
     )
     model = _boiler(**_unit_of("R290, set points 70–72 °C"), rps_max=100.0)
     assert _verdict(model, float(lo)) == _verdict(model, float(hi)) == ("withheld", "compressor")

@@ -640,9 +640,10 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         dT_subcool [K]
             Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``.
         dT_hx_min [K]
-            Smallest temperature difference kept between the refrigerant leaving a heat exchanger and the fluid
-            entering it: the superheat is at most the evaporator approach less ``dT_hx_min`` and the subcooling at
-            most the condenser approach less ``dT_hx_min``, neither below 0.
+            Temperature difference that caps the superheat and the subcooling: the superheat is at most the
+            evaporator approach less ``dT_hx_min`` and the subcooling at most the condenser approach less
+            ``dT_hx_min``, neither below 0. It does not bound the approach itself: a smaller approach runs with no
+            superheat or subcooling.
         hp_capacity [W]
             Nameplate capacity: the load-side duty the machine delivers at the rating condition
             (``rated_condition``), at which ``rps_rated`` is solved. The catalogue defaults of the arguments left as
@@ -681,8 +682,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             keys ``mode``, ``source_T_C``, ``load_T_C`` and ``standard`` changes that point (other keys raise
             ValueError, and a changed temperature without ``standard`` is named "user-specified rating
             condition"); a :class:`~tmhp.reference_state.RatingCondition` is used as given, its heat-exchanger
-            sides included. The standard point is EN 14511-2 A7/W55 (outdoor air at 7 °C, water leaving
-            the tank heat exchanger at 55 °C) and ``"heating"`` is the only mode. Its outdoor air temperature is
+            sides included and its mode not checked. The standard point is EN 14511-2 A7/W55 (outdoor air at 7 °C,
+            water leaving the tank heat exchanger at 55 °C), and ``"heating"`` is the only mode a mapping accepts
+            (another raises ValueError). Its outdoor air temperature is
             where the ``"reduce_duty"`` set-point cap is evaluated (``charge_limit_reference_C``); the default
             ``UA_ou_rated`` is sized with air at 7 °C whatever this argument gives.
 
@@ -694,22 +696,25 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             and below ``PR_cycle_max``.
         PR_cycle_max
             Highest compressor pressure ratio; the default is the limit of a single-stage scroll. A cycle above it
-            has no operating point. A request that needs more is delivered short, at the largest duty
-            inside it (``capacity_clamped == "max"``).
+            has no operating point. A request that needs more is delivered short, at the largest smaller duty that
+            runs inside it (``capacity_clamped == "max"``); when no smaller duty runs, the unit is off
+            (``failure_reason == "pr_above_max"``).
         T_cond_max [°C]
             Highest condensing temperature of the compressor envelope (a dew point for a blend). ``"auto"``: the
             refrigerant's value (R290 75, R32, R410A and R407C 65, R134a 80, R1234yf 75, R1234ze(E) 90, R600a 100,
             R717 70), never above the dew point at 0.9 of the critical pressure, which alone is the value for a
             refrigerant not listed. None: no limit. A given value is used as given and must lie below the critical
             temperature. When the reference state is solved, a rating point that condenses above it is refused
-            (see ``rps_rated``). A duty that condenses above it is reduced to the largest duty inside it,
-            and the tank set points are capped below it as ``condensing_limit_control`` says.
+            (see ``rps_rated``). A duty that condenses above it is reduced to the largest smaller duty that runs
+            inside it; when none runs, the unit is off (``failure_reason == "condensing_temp_above_max"``). The
+            tank set points are capped below it as ``condensing_limit_control`` says.
         T_dis_max [°C]
             Highest compressor discharge temperature. ``"auto"``: the refrigerant's protection value, 150 for R32
             and 135 for every other refrigerant. None: no limit. Above it the discharge-temperature control lowers
-            the suction superheat towards 0 and then the suction quality towards ``x_suction_min``. A
-            state that the control cannot bring inside the limit is cured by a smaller duty
-            (``capacity_clamped == "max"``).
+            the suction superheat towards 0 and then the suction quality towards ``x_suction_min``. A state that
+            the control cannot bring inside the limit is cured by the largest smaller duty that runs inside it
+            (``capacity_clamped == "max"``); when none runs, the unit is off
+            (``failure_reason == "discharge_temp_above_max"``).
         x_suction_min
             Lowest suction vapour quality the discharge-temperature control may reach once the superheat is 0 (wet
             compression). ``"auto"``: the refrigerant's value, 0.9 for every refrigerant. 1 limits the control to
@@ -765,10 +770,11 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         Outdoor-unit fan
         ----------------
         dV_fan_a_rated [m³/s]
-            Rated airflow of the outdoor fan, its largest: ``UA_ou_rated``, ``E_fan_rated`` and the default airflow
-            limits are stated at it. None: the largest fan airflow that air-to-water outdoor units of this heating
-            capacity publish (:func:`tmhp.default_inputs.estimate_max_airflow`), recorded in
-            ``default_input_estimates``. A given ``dV_fan_a_ref`` replaces it.
+            Rated airflow of the outdoor fan, by default its largest (see ``dV_fan_a_max``): ``UA_ou_rated``,
+            ``E_fan_rated`` and the default airflow limits are stated at it. None: the largest fan airflow that
+            air-to-water outdoor units of this heating capacity publish
+            (:func:`tmhp.default_inputs.estimate_max_airflow`), recorded in ``default_input_estimates``. A given
+            ``dV_fan_a_ref`` replaces it.
         dV_fan_a_ref [m³/s]
             Outdoor airflow at which ``UA_ou_rated`` and ``E_fan_rated`` are stated, the same quantity as
             ``dV_fan_a_rated``. When given it replaces ``dV_fan_a_rated``. None: ``dV_fan_a_rated``.
@@ -878,7 +884,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         --------------
         T_mix_w_out [°C]
             Delivery temperature of the mixing valve at the tank outlet: the valve mixes tank water with mains
-            water to reach it, and delivers tank water unmixed when the tank is not hotter. A refrigerant whose
+            water to reach it. It delivers mains water alone when the mains water is not colder than it, and
+            otherwise tank water unmixed when the tank is not hotter than it. A refrigerant whose
             critical temperature is not above it raises ValueError. A warning is issued when it is above
             ``T_tank_w_upper_bound`` or not above the mains water temperature. The mains water is at
             ``T_sup_w``.
@@ -902,8 +909,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             window across midnight in two; ``start_hour == end_hour`` is an empty window.
         min_on_time_s [s]
             Minimum compressor run time: a compressor that started runs at least this long, past the upper set
-            point if need be, but not past the tank cut-out (the tank temperature at which ``hp_capacity`` condenses
-            on ``T_cond_max``, 100 °C at most). 0: no minimum.
+            point if need be, but not past the tank cut-out, 100 °C at most: with ``"stop"`` the tank temperature
+            at which ``hp_capacity`` condenses on ``T_cond_max``, with ``"reduce_duty"`` the one at which the
+            smallest continuous duty does. 0: no minimum.
         min_off_time_s [s]
             Minimum compressor rest time: after a stop the compressor waits at least this long before a call can
             start it again. 0: no minimum. With ``"reduce_duty"`` a compressor stopped on the condensing limit

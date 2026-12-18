@@ -1,0 +1,275 @@
+"""The operating-limits page quotes the default machines and the committed results: keep those figures current.
+
+``docs/source/developer/reference-operating-limits.rst`` gives the ground-loop
+reference flows, the speed ceiling's rule with the rated speeds of the
+default machines, the tank cut-outs the thermostat band is capped at, and a
+few operating points held by the pressure-ratio ceiling or the
+discharge-temperature control. Each figure is read off the page here and
+compared with what the model (or ``validation/results``) gives: a quoted
+figure passes if it is a rounding of the value (:mod:`tests._docs_figures`).
+The page also opens with a table of every ``capacity_binding`` value, which
+must list exactly the values of :data:`tmhp.operating_limits.LIMITS`.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import re
+import warnings
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import tmhp
+from tests._docs_figures import flat as _flat
+from tests._docs_figures import quotes as _quotes
+from tests._docs_figures import sentence as _sentence
+from tests._docs_figures import table as _table
+from tmhp.compressor_efficiency import InvalidCompressorEfficiency, check_efficiencies
+from tmhp.compressor_envelope import RPS_MAX_ABSOLUTE, condensing_tank_cutout
+from tmhp.operating_limits import LIMITS
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGE_PATH = ROOT / "docs" / "source" / "developer" / "reference-operating-limits.rst"
+RESULTS = ROOT / "validation" / "results"
+
+
+@pytest.fixture(scope="module")
+def page() -> str:
+    return PAGE_PATH.read_text(encoding="utf-8")
+
+
+@pytest.fixture(autouse=True)
+def _quiet():
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        yield
+
+
+def _build(cls, **kwargs):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return cls(**kwargs)
+
+
+def _steady(model, **point) -> dict:
+    with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
+        warnings.simplefilter("ignore")
+        return model.analyze_steady(return_dict=True, **point)
+
+
+# ---------------------------------------------------------------------------
+# Reading capacity_binding
+# ---------------------------------------------------------------------------
+
+
+def test_the_page_opens_with_the_capacity_binding_table(page: str) -> None:
+    """The first section is the user-facing one; the developer naming rules follow it."""
+    headings = re.findall(r"^(\S.*)\n-{3,}$", page, flags=re.MULTILINE)
+    assert headings[:2] == ["Reading ``capacity_binding``", "Developer reference: naming rules"], headings[:3]
+
+
+def test_the_capacity_binding_table_lists_every_binding(page: str) -> None:
+    rows = _table(page, "Reading ``capacity_binding``")
+    listed = [label.strip("`").strip('"') for label in rows if label != "``capacity_binding``"]
+    expected = [limit.binding for limit in LIMITS if limit.binding is not None]
+    assert sorted(listed) == sorted(expected)
+    assert len(listed) == len(set(listed))
+    # The constructor input that sets each envelope limit is named in its row.
+    for binding, name in (
+        ("discharge_temperature", "T_dis_max"),
+        ("condensing_temperature", "T_cond_max"),
+        ("pressure_ratio", "PR_cycle_max"),
+        ("compressor", "rps_max"),
+    ):
+        assert name in " ".join(rows[f'``"{binding}"``']), binding
+
+
+# ---------------------------------------------------------------------------
+# Ground loop
+# ---------------------------------------------------------------------------
+
+
+def test_default_ground_reference_flows(page: str) -> None:
+    gshp, gshpb = _build(tmhp.GroundSourceHeatPump), _build(tmhp.GroundSourceHeatPumpBoiler)
+    gshp_water = _build(tmhp.GroundSourceHeatPump, source_fluid="water")
+    gshpb_water = _build(tmhp.GroundSourceHeatPumpBoiler, source_fluid="water")
+    assert gshp.source_fluid.name == gshpb.source_fluid.name == "MEG-25%"
+    assert 'loop liquid, 25 % ethylene glycol (``source_fluid="MEG-25%"``)' in _flat(page)
+    flow, cap, flow_b, cap_b, water, water_b = _sentence(
+        page,
+        "that is {} L/min for the default {} kW GSHP and {} L/min for the default {} kW GSHPB ({} and {} L/min "
+        "with water)",
+    )
+    _quotes(flow, gshp.ground_flow_ref_lpm, "GSHP reference flow")
+    _quotes(cap, gshp.hp_capacity / 1000.0, "GSHP capacity")
+    _quotes(flow_b, gshpb.ground_flow_ref_lpm, "GSHPB reference flow")
+    _quotes(cap_b, gshpb.hp_capacity / 1000.0, "GSHPB capacity")
+    _quotes(water, gshp_water.ground_flow_ref_lpm, "GSHP reference flow with water")
+    _quotes(water_b, gshpb_water.ground_flow_ref_lpm, "GSHPB reference flow with water")
+    low, high = _sentence(page, "The default ratio interval is {}–{} of that reference.")
+    for model in (gshp, gshpb):
+        _quotes(low, model.ground_flow_min_lpm / model.ground_flow_ref_lpm, "lowest ratio")
+        _quotes(high, model.ground_flow_max_lpm / model.ground_flow_ref_lpm, "highest ratio")
+
+
+# ---------------------------------------------------------------------------
+# Speed ceiling
+# ---------------------------------------------------------------------------
+
+
+def test_speed_ceiling_rule_quotes_the_catalogues_and_the_default_machines(page: str) -> None:
+    frames = [pd.read_csv(p) for p in sorted(RESULTS.glob("*.csv")) if p.name != "summary.csv"]
+    points = pd.concat(frames, ignore_index=True)
+    adopted = points[points.status == "adopted"]
+    top = adopted.loc[adopted.n_star.idxmax()]
+    ratio, source, sink, rps = _sentence(
+        page,
+        f"catalogues run at up to {{}} × their rated speed ({top.unit} at {{}} °C outdoor and {{}} °C leaving "
+        "water, {} rev/s)",
+    )
+    _quotes(ratio, top.n_star, "largest speed over rated speed")
+    _quotes(source, top.t_source_C, "outdoor temperature")
+    _quotes(sink, top.t_sink_C, "leaving water temperature")
+    _quotes(rps, top.rps, "speed")
+
+    defaults = [
+        _build(cls)
+        for cls in (
+            tmhp.AirSourceHeatPump,
+            tmhp.AirSourceHeatPumpBoiler,
+            tmhp.GroundSourceHeatPump,
+            tmhp.GroundSourceHeatPumpBoiler,
+            tmhp.WaterSourceHeatPumpBoiler,
+        )
+    ]
+    # "No default machine is rated that high ... every default machine has rps_max = 120 rev/s."
+    assert all(m.rps_rated <= 80.0 and m.rps_max == RPS_MAX_ABSOLUTE for m in defaults)
+    fastest = max(defaults, key=lambda m: m.rps_rated)
+    assert isinstance(fastest, tmhp.GroundSourceHeatPumpBoiler) and fastest.ref == "R290"
+    r134a = _build(tmhp.GroundSourceHeatPumpBoiler, ref="R134a")
+    r290_rps, r134a_rps = _sentence(page, "at {} rev/s with its default R290 and {} rev/s with R134a")
+    _quotes(r290_rps, fastest.rps_rated, "GSHPB rated speed, R290")
+    _quotes(r134a_rps, r134a.rps_rated, "GSHPB rated speed, R134a")
+    assert r134a.rps_max == RPS_MAX_ABSOLUTE
+    assert f"``rps_max`` = {RPS_MAX_ABSOLUTE:g} rev/s" in _flat(page)
+
+
+# ---------------------------------------------------------------------------
+# Thermostat band and the cut-out
+# ---------------------------------------------------------------------------
+
+
+def test_cut_outs_and_the_capped_band(page: str) -> None:
+    r410a, r32, r290 = _sentence(
+        page, "with the default tank heat exchanger {} °C for R410A, {} °C for R32 and {} °C for R290"
+    )
+    for cell, ref in ((r410a, "R410A"), (r32, "R32"), (r290, "R290")):
+        machines = [
+            _build(tmhp.AirSourceHeatPumpBoiler, ref=ref, hp_capacity=8000.0),
+            _build(tmhp.AirSourceHeatPumpBoiler, ref=ref),
+            _build(tmhp.GroundSourceHeatPumpBoiler, ref=ref),
+            _build(tmhp.WaterSourceHeatPumpBoiler, ref=ref),
+        ]
+        for model in machines:  # "the same at every capacity and in all three boiler families"
+            _quotes(cell, condensing_tank_cutout(model), f"{type(model).__name__} {ref} cut-out")
+    ashpb = _build(tmhp.AirSourceHeatPumpBoiler, ref="R410A")
+    asked_low, asked_high, low, high = _sentence(page, "the ASHPB's {}–{} °C becomes {}–{} °C with R410A")
+    assert ashpb.T_tank_w_setpoints_requested == (float(asked_low), float(asked_high))
+    _quotes(low, ashpb.T_tank_w_lower_bound, "capped lower set point")
+    _quotes(high, ashpb.T_tank_w_upper_bound, "capped upper set point")
+    for ref in ("R290", "R134a"):  # "65 °C with R290 or R134a" is untouched
+        kept = _build(tmhp.AirSourceHeatPumpBoiler, ref=ref)
+        assert kept.T_tank_w_upper_bound == 65.0 == kept.T_tank_w_setpoints_requested[1]
+
+
+def test_one_hour_charge_to_the_cut_out(page: str) -> None:
+    capacity, volume, start, outdoor, heat, stop = _sentence(
+        page,
+        "the {} kW R410A air-source boiler with its default {} L tank, one hour from {} °C at {} °C outdoor, "
+        "delivers {} kWh of heat and stops at {} °C with 60 s and with 600 s steps alike",
+    )
+    for dt in (60.0, 600.0):
+        n = int(3600.0 / dt)
+        model = _build(tmhp.AirSourceHeatPumpBoiler, ref="R410A", hp_capacity=float(capacity) * 1000.0)
+        _quotes(volume, model.V_tank_full * 1000.0, "default tank volume")
+        with contextlib.redirect_stderr(io.StringIO()):
+            df = model.analyze_dynamic(n * dt, dt, float(start), np.zeros(n), np.full(n, float(outdoor)))
+        assert (df["failure_reason"] == "none").all() and df["capacity_binding"].isna().all()
+        _quotes(heat, float(df["Q_ref_tank [W]"].sum() * dt) / 3.6e6, f"heat delivered, {dt:g} s steps")
+        _quotes(stop, float(df["T_tank_w [°C]"].max()), f"tank temperature at the stop, {dt:g} s steps")
+
+
+# ---------------------------------------------------------------------------
+# Operating points held by a limit
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def r32_boiler():
+    return _build(tmhp.AirSourceHeatPumpBoiler, ref="R32")
+
+
+def test_pressure_ratio_ceiling_and_the_running_range_at_a_minus_20(page: str, r32_boiler) -> None:
+    assert r32_boiler.hp_capacity == 15000.0
+    point = dict(T_tank_w=60.0, T0=-20.0)
+    full = _steady(r32_boiler, Q_ref_tank=r32_boiler.hp_capacity, **point)
+    assert full["capacity_clamped"] == "max" and full["capacity_binding"] == "pressure_ratio"
+    (held,) = _sentence(page, "against a 60 °C tank, is held at {} kW by it.")
+    _quotes(held, full["Q_ref_tank [W]"] / 1000.0, "duty held by the pressure ratio")
+    low, high = _sentence(
+        page,
+        "60 °C tank runs from about {} kW, where its speed floor sets the least duty, to {} kW, where the "
+        "pressure-ratio ceiling holds it",
+    )
+    _quotes(high, full["Q_ref_tank [W]"] / 1000.0, "top of the running range")
+    below = _steady(r32_boiler, Q_ref_tank=1500.0, **point)
+    assert below["failure_reason"] == "compressor_min_speed" and not below["hp_is_on"]
+    _quotes(low, below["Q_min [W]"] / 1000.0, "least duty at the speed floor")
+    above = _steady(r32_boiler, Q_ref_tank=1.05 * below["Q_min [W]"], **point)
+    assert above["hp_is_on"] and above["failure_reason"] == "none"
+
+
+def test_r1234yf_request_below_the_ladder_rung(page: str) -> None:
+    model = _build(tmhp.AirSourceHeatPumpBoiler, ref="R1234yf")
+    row = _steady(model, Q_ref_tank=model.hp_capacity, T_tank_w=65.0, T0=-15.0)
+    assert row["capacity_clamped"] == "max" and row["capacity_binding"] == "pressure_ratio"
+    request, delivered = _sentence(
+        page, "R1234yf at A−15 against a 65 °C tank: a {} kW request runs at {} kW, below the 25 % rung"
+    )
+    _quotes(request, model.hp_capacity / 1000.0, "request")
+    _quotes(delivered, row["Q_ref_tank [W]"] / 1000.0, "duty delivered")
+    assert row["Q_ref_tank [W]"] < 0.25 * model.hp_capacity
+
+
+def test_suction_qualities_of_the_full_duty_points(page: str, r32_boiler) -> None:
+    qualities = _sentence(page, "with suction qualities of {}, {} and {}. A penalty")
+    for cell, (outdoor, tank) in zip(qualities, ((-7.0, 55.0), (-10.0, 55.0), (-15.0, 50.0)), strict=True):
+        row = _steady(r32_boiler, Q_ref_tank=r32_boiler.hp_capacity, T_tank_w=tank, T0=outdoor)
+        assert row["capacity_clamped"] is None and row["discharge_control"], (outdoor, tank)
+        assert row["Q_ref_tank [W]"] == pytest.approx(r32_boiler.hp_capacity, rel=1e-9)
+        _quotes(cell, row["x_ref_cmp_in [-]"], f"suction quality at A{outdoor:g}, {tank:g} °C tank")
+
+
+# ---------------------------------------------------------------------------
+# Statements the code contradicts
+# ---------------------------------------------------------------------------
+
+
+def test_no_clipping_of_the_overall_efficiency(page: str) -> None:
+    """``eta_ov`` above one is infeasible, not set to one; the page says only that."""
+    with pytest.raises(InvalidCompressorEfficiency):
+        check_efficiencies(1.0, 1.01, 0.1)
+    text = _flat(page)
+    assert "Values above one are set to one" not in text
+    assert "nothing is clipped" in text
+
+
+def test_no_stale_statements(page: str) -> None:
+    text = _flat(page)
+    assert "no shell heat loss" not in text and "``Q_cmp_loss = f_loss E_cmp``" in text
+    assert "references/fan_model" not in text  # an untracked folder
+    assert "the current paper, these are" not in text

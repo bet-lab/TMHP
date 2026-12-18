@@ -1,8 +1,78 @@
 Reference points and operating limits
 =====================================
 
-Developer naming rules
-----------------------
+Reading ``capacity_binding``
+----------------------------
+
+A running result with ``capacity_clamped == "max"`` delivered less than it was
+asked for: ``Q_max [W]`` is the duty delivered and ``Q_request [W]`` the duty
+requested. ``capacity_binding`` names the limit that held the delivered duty
+down. Find the value in the table, then change what the last column names.
+A result that was not reduced carries ``None`` (an empty cell in a data
+frame), except at the speed ceiling (``"compressor"`` below). A unit that did not run at all reports a
+``failure_reason`` instead; look it up in
+:doc:`/concepts/failure-reason-semantics`.
+
+.. list-table::
+    :header-rows: 1
+    :widths: 24 38 38
+
+    * - ``capacity_binding``
+      - The limit it reached
+      - What to change
+    * - ``"discharge_temperature"``
+      - The compressor discharge temperature reached ``T_dis_max``, with the
+        suction superheat already at 0 K and the suction wetted down to
+        ``x_suction_min``.
+      - Reduce the temperature lift: a lower tank or supply temperature, or a
+        warmer source. Use a refrigerant that discharges cooler (R290,
+        R134a), or pass ``T_dis_max`` for a compressor with another limit.
+    * - ``"condensing_temperature"``
+      - The condensing temperature reached ``T_cond_max``, the top of the
+        compressor envelope.
+      - Lower the temperature the heat is delivered at (the tank set points of
+        a boiler). Use a refrigerant with a higher limit (R290, R134a), or
+        pass ``T_cond_max`` for a compressor with another limit.
+    * - ``"pressure_ratio"``
+      - The compressor pressure ratio reached ``PR_cycle_max``, the
+        single-stage limit.
+      - Reduce the temperature lift, or pass ``PR_cycle_max`` for a
+        compressor with another limit.
+    * - ``"source_fluid_freezing"``
+      - The source-loop liquid reached its operating limit, its freezing
+        point plus 3 K.
+      - Use an antifreeze mixture, or a stronger one
+        (``source_fluid="MEG-30%"``), or take less heat from the source.
+    * - ``"outdoor_coil"``
+      - The outdoor coil of the air-source boiler cannot absorb the
+        evaporator duty at the fan's largest airflow.
+      - Reduce the request, or give the outdoor coil and fan of the actual
+        unit (``UA_ou_rated``, ``dV_fan_a_max``).
+    * - ``"source_heat_exchanger"``
+      - The source heat exchanger cannot absorb the evaporator duty at the
+        approach temperatures the search admits.
+      - Reduce the request, raise the source temperature or flow, or enlarge
+        the source heat exchanger.
+    * - ``"cycle"``
+      - A coil is at its largest airflow and at the widest approach
+        temperature the search admits (``dT_approach_bounds``).
+      - Reduce the request, or size the machine for it with ``hp_capacity``,
+        which scales the coils and the compressor. Widen
+        ``dT_approach_bounds`` if the coil is meant to run a larger approach.
+    * - ``"compressor"``
+      - The compressor runs at its speed ceiling ``rps_max``. A request met
+        at that speed without any reduction reports the same value.
+      - Size the machine for the load with ``hp_capacity``, reduce the
+        request, or pass ``rps_max`` for a compressor that turns faster.
+
+An off row at the speed floor (``failure_reason == "compressor_min_speed"``)
+also carries ``capacity_binding == "compressor"``, with
+``capacity_clamped == "min"``: the compressor at ``rps_min`` delivers more
+than the request, and ``Q_min [W]`` is the least duty it delivers.
+Each limit is described in the sections below.
+
+Developer reference: naming rules
+---------------------------------
 
 ``rated`` means a manufacturer/design reference operating point, not a
 maximum operating limit. ``ref`` denotes a fixed normalization point in flow
@@ -27,18 +97,25 @@ GSHP and GSHPB accept independent field-total values in L/min:
 * ``ground_flow_constant_lpm``: actual constant-flow setpoint (defaults to ref).
 * ``ground_flow_min_lpm`` and ``ground_flow_max_lpm``: variable-flow limits.
 
-For the current paper, these are 24, 24, 9.6 and 36 L/min. A 36 L/min candidate
-has ratio 1.5 to the unchanged 24 L/min reference. The constant strategy always
-uses 24 L/min. Constant setpoints must lie within the declared control interval; the
-reference remains a normalization and interpolation anchor. Do not infer an additional hardware
+For example, a study that keeps the reference and the constant setpoint at
+24 L/min and lets the flow vary over 9.6–36 L/min passes 24, 24, 9.6 and
+36 L/min. A 36 L/min candidate then has ratio 1.5 to the unchanged 24 L/min
+reference, and the constant strategy always uses 24 L/min. Constant setpoints
+must lie within the declared control interval; the reference remains a
+normalization and interpolation anchor. Do not infer an additional hardware
 cap from the reference. Prescribed variable candidates must lie inside the
 explicit interval; only floating-point endpoint rounding is tolerated.
 
 The previous ``dV_b_f_lpm`` and ratio-limit constructor inputs remain adapters,
 with ``DeprecationWarning`` on explicit use. New absolute inputs take precedence.
-Omitting all new inputs gives the default reference flow (GSHP: capacity-based,
-``0.75 × hp_capacity / (ρc × 3 K)``, 14.3 L/min for 4 kW — 20.04 L/min until
-November 2026, see :ref:`GSHP capacity defaults <gshp-defaults>`; GSHPB 24 L/min; ratio interval 0.2–1.2). ``dV_b_f_m3s`` remains a reference-flow
+Omitting all new inputs gives the default reference flow, the same
+capacity-based rule for both families: ``0.75 × hp_capacity / (ρc × 3 K)``,
+with ``ρc`` the volumetric heat capacity of the loop liquid. With the default
+loop liquid, 25 % ethylene glycol (``source_fluid="MEG-25%"``), that is
+15.4 L/min for the default 4 kW GSHP and 30.8 L/min for the default 8 kW GSHPB
+(14.3 and 28.7 L/min with water); see
+:ref:`GSHP capacity defaults <gshp-defaults>`. The default ratio interval is
+0.2–1.2 of that reference. ``dV_b_f_m3s`` remains a reference-flow
 attribute for compatibility, never the final candidate's mutable state.
 
 ``analyze_steady(..., ground_flow_lpm=24)`` forces an actual candidate; the
@@ -161,11 +238,10 @@ without inserting a 16% sentence. Its minimum-airflow provision includes
 the design minimum outdoor-air rate and is an upper limit on the selectable
 minimum, not a universal command to clamp every fan to at least 15%.
 Single-zone VAV is outside the foreword's described change. No universal
-heat-pump electrical floor is inferred or added. Original Windows Chrome
-PDF/HTML highlights and capture metadata are archived in
-``references/fan_model/``. The generic 0.15--1.0 envelope remains a TMHP
-modeling choice. Direct equation values at x=0.10/0.15/0.50/1.00 are
-0.0254062/0.044401675/0.299975/0.9991, without renormalizing coefficients.
+heat-pump electrical floor is inferred or added. The generic 0.15--1.0
+envelope remains a TMHP modeling choice. Direct equation values at
+x=0.10/0.15/0.50/1.00 are 0.0254062/0.044401675/0.299975/0.9991, without
+renormalizing coefficients.
 
 ``calc_UA_from_dV_fan`` supports the new ``dV_fan_ref`` keyword and its existing
 rated positional argument. UA scaling stays independent of fan power bounds
@@ -256,14 +332,6 @@ projected conditions. Coupled optimization explicitly includes the ground-HX
 duty-equality boundary at the PR floor; the shipped efficiency coefficients and
 existing HX, load and optimization verification tolerances remain unchanged.
 
-Compressor efficiency range (2026-11-12)
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-The temporary 2026-10-07 policy of passing fitted efficiencies above one
-through unchanged has ended (issue #96). Values above one are set to one, the
-bound each efficiency approaches; nonpositive and nonfinite efficiencies remain
-invalid.
-
 Compressor operating envelope (2026-11-13)
 ------------------------------------------
 
@@ -289,9 +357,12 @@ of it.
         safety maximum 135 °C; Danfoss DSF (R32) external discharge-gas
         protection opening at ≤ 150 °C. Unit controllers act earlier on the
         discharge *pipe* (Daikin room units: frequency drop from about
-        100 °C, stop at 110–120 °C); the model uses the protection value
-        because it has no shell heat loss and puts all compressor loss
-        into the gas. A point above the limit is not an operating point.
+        100 °C, stop at 110–120 °C). The model uses the protection value: its
+        discharge temperature is that of the gas leaving the compressor, from
+        the energy balance with the map's shell heat loss
+        ``Q_cmp_loss = f_loss E_cmp`` (above), not the pipe temperature a
+        unit controller reads. A point above the limit is not an operating
+        point.
         Only the R410A and R32 values rest on a protection value published
         for the fluid; the others are provisional.
     * - ``x_suction_min`` (constructor, keyword)
@@ -307,11 +378,9 @@ of it.
     * - ``PR_cycle_max``
       - 11 for every family (was 20 for the boilers, 5 for GSHP).
       - Single-stage scroll hardware limit. Higher ratios are two-stage or
-        injection machines. With the present defaults it binds at high lift
-        inside the discharge limit (the 15 kW R32 boiler at −20 °C against a
-        60 °C tank is held at 4.3 kW by it). When it was set (2026-11-13, with
-        the earlier efficiency map) only R134a / R1234yf boiler points at
-        PR 11–15.4 reached it inside the discharge limit.
+        injection machines. It binds at high lift inside the discharge
+        limit: the default 15 kW air-source boiler with R32, asked for 15 kW
+        at −20 °C outdoor against a 60 °C tank, is held at 4.45 kW by it.
     * - ``rps_max``
       - ``None``: ``max(120, 1.5 × rps_rated)`` (until November 2026
         ``max(min(2 × rps_rated, 120), 1.5 × rps_rated)``).
@@ -319,13 +388,13 @@ of it.
         the top of variable-speed scroll and rotary ranges and a property of
         the compressor, not of the nameplate
         (:func:`tmhp.compressor_envelope.default_rps_max`); the adopted
-        catalogues run at up to 2.59 × their rated speed (WH-UQ09HE8 at
-        −15 °C / 55 °C, 118 rev/s). A machine rated above 80 rev/s keeps
-        1.5 × its rated speed, the catalogue maximum-to-rated capacity ratio:
-        the default ground-source boiler, rated at B0/W55, is rated at
-        84 rev/s with R290 and 97 with R134a. The former fixed 150 rev/s let
-        the compressor alone deliver 2.5–5.9 × nameplate. A user value is
-        kept.
+        catalogues run at up to 2.12 × their rated speed (WH-WXG09ME8 at
+        −15 °C outdoor and 65 °C leaving water, 74.0 rev/s). A machine rated
+        above 80 rev/s keeps 1.5 × its rated speed, the catalogue
+        maximum-to-rated capacity ratio. No default machine is rated that
+        high: the fastest is the ground-source boiler, rated at B0/W55 at
+        66.7 rev/s with its default R290 and 71.8 rev/s with R134a, so every
+        default machine has ``rps_max`` = 120 rev/s. A user value is kept.
     * - ``rps_min``
       - 15 rev/s
       - Unchanged.
@@ -442,39 +511,39 @@ like the other limits a smaller duty cures:
 
 **The thermostat band is capped at the envelope's cut-out.** A boiler whose
 upper set point lies above what its compressor reaches does not charge the
-tank to it; a real controller stops at the unit's maximum. The thermostat has
-to know that temperature: a dynamic step solves one cycle, at the tank
-temperature its run averages to
-(:func:`tmhp.dynamic_context.resolve_step_operation`), and applies its heat
-over the step, so a cut-out the thermostat does not see is overrun inside a
-long step by an amount that depends on the step (8 kW R410A, 100 L, 65 °C set
-point, called at 54.9 °C: the tank stopped at 62.1 °C after 0.84 kWh with
-60 s steps and at 65.0 °C after 1.19 kWh with 600 s steps, and with short
-steps every later step was a called-but-refused one).
-So at construction (:func:`tmhp.compressor_envelope.limit_tank_setpoints_to_envelope`):
+tank to it; a real controller stops at the unit's maximum. A dynamic step
+stops the compressor at the cut-out inside the step whatever the band
+(``hp_stop_reason == "condensing_limit"``). With an upper set point above the
+cut-out the call would still stand there, and the compressor would hold the
+tank at the cut-out against its losses instead of ending the call and letting
+the tank cool to the lower set point. The thermostat therefore has to know
+that temperature, and at construction
+(:func:`tmhp.compressor_envelope.limit_tank_setpoints_to_envelope`):
 
 * the cut-out is the tank temperature at which the nameplate duty condenses
   on the limit, ``T_cond_max`` (as the cycle's bubble point) less
   ``hp_capacity / K_tank_hx`` (``K_tank_hx``: the heat the tank heat
   exchanger carries per kelvin of condensing temperature above the tank
-  water) -- 59.9 °C for R410A, 60.0 °C for R32, 69.9 °C for R290 with the
-  tank heat exchanger of before November 2026 (a 5 K approach, no circulating
-  water);
+  water) -- with the default tank heat exchanger 57.9 °C for R410A, 58.0 °C
+  for R32 and 68.0 °C for R290, the same at every capacity and in all three
+  boiler families;
 * a ``T_tank_w_upper_bound`` above it is replaced by it, and a
   ``T_tank_w_lower_bound`` that is not below it is moved down to keep the
-  width of the band (the ASHPB's 60–65 °C becomes 54.9–59.9 °C with R410A);
+  width of the band (the ASHPB's 60–65 °C becomes 52.9–57.9 °C with R410A);
 * a ``UserWarning`` says what was changed, and
   ``T_tank_w_setpoints_requested`` keeps the values asked for.
 
 Up to the cut-out the machine runs at its nameplate duty and the thermostat
-ends the run inside the step, as at any set point: the same machine, one hour
-from 50 °C, takes 1.165 kWh and stops at 59.9 °C with 60 s and with 600 s
-steps alike. A set point
-inside the envelope is untouched and nothing warns -- 65 °C with R290 or
-R134a, which is why ASHPB, GSHPB and WSHPB default to R290. The duty reduction above
-then serves ``analyze_steady`` and the steps that go past the cut-out all the
-same: a stratified tank whose coil-side water is hotter than the sensor, a
-minimum run time, a set point moved after construction.
+ends the run inside the step, as at any set point: the 8 kW R410A air-source
+boiler with its default 151 L tank, one hour from 50 °C at 10 °C outdoor,
+delivers 1.40 kWh of heat and stops at 57.9 °C with 60 s and with 600 s steps
+alike. A set point inside the envelope is untouched and nothing warns -- 65 °C
+with R290 or R134a, which is why ASHPB, GSHPB and WSHPB default to R290. A
+step whose run would pass the cut-out -- an upper set point moved above it
+after construction, or a minimum run time -- stops at the cut-out in the same
+way, with no duty reduction. The duty reduction above serves
+``analyze_steady`` and a stratified tank whose coil-side water is hotter than
+the sensor.
 
 .. _reduced-duty-charging:
 
@@ -1056,7 +1125,7 @@ delivered 12.6 kW with ``k = 0`` and 8.3 kW with ``k = 0.5``.)
 The table has not been measured again with the present maps. With them the
 control acts more widely: the same boiler delivers its full 15 kW at A−7 and
 A−10 against a 55 °C tank and at A−15 against a 50 °C tank, with suction
-qualities of 0.96, 0.94 and 0.93. A penalty would therefore act on points
+qualities of 0.971, 0.950 and 0.934. A penalty would therefore act on points
 that run at full duty (an inference; not measured).
 
 .. _discharge-control-against-catalogues:
@@ -1138,15 +1207,15 @@ How each family answers a point the control cannot hold:
   at a large lift the compressor efficiency falls towards low speed, the
   discharge runs hotter there, past ``T_dis_max`` even at
   ``x_suction_min``, and such a request has no operating point; no larger
-  duty is run in its place (:mod:`tmhp.min_capacity`, since #278). Before,
-  the smallest duty that runs above it was searched
+  duty is run in its place (:mod:`tmhp.min_capacity`). The search for the
+  smallest duty that runs above a refused one
   (:func:`tmhp.compressor_envelope.raise_duty_within_envelope`: 5 to 200 % of
-  the nameplate from the bottom, the boundary bisected to 0.5 %) and set the
-  bottom of the range; that search is kept for the boilers' tank control,
-  which needs the smallest duty that runs (the 15 kW R32 boiler at A−20
-  against a 60 °C tank: 2.1 to 4.3 kW run, between the discharge limit below
-  and the pressure-ratio ceiling above). Of the 2026-11-15 sweep (5,796
-  boiler points, with the efficiency map of then), 73 requests refused for
+  the nameplate from the bottom, the boundary bisected to 0.5 %) serves only
+  the boilers' tank control, which needs the smallest duty that runs. The
+  range that runs can be narrow: the 15 kW R32 boiler at A−20 against a
+  60 °C tank runs from about 1.7 kW, where its speed floor sets the least
+  duty, to 4.45 kW, where the pressure-ratio ceiling holds it. Of the
+  2026-11-15 sweep (5,796 boiler points, with the efficiency map of then), 73 requests refused for
   the discharge temperature while a larger one ran; they were met by on/off
   cycling then, and are the unit off for that limit now.
   The limits are not monotone in the duty together: above the duties
@@ -1154,9 +1223,8 @@ How each family answers a point the control cannot hold:
   discharge temperature does (at low speed the efficiency falls). So when no
   rung runs, two neighbouring rungs refused for different reasons are
   bisected by reason, which finds a running range narrower than the ladder
-  spacing (with the efficiency map of before November 2026, R1234yf
-  A-15/W65: 4.0--5.7 kW of a 15 kW request; with the present defaults that
-  request runs at 3.3 kW, held by the pressure ratio). Three short
+  spacing (R1234yf at A−15 against a 65 °C tank: a 15 kW request runs at
+  3.61 kW, below the 25 % rung, held by the pressure ratio). Three short
   cuts keep "no duty runs" cheap: a request refused by the pressure ratio,
   or by a coil short at full airflow, has its 10 % rung solved first, and if
   that is refused the same way nothing in between is tried (those limits

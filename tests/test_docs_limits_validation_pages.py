@@ -167,7 +167,12 @@ def test_the_pages_name_the_environment_the_results_were_made_in() -> None:
     assert re.search(rf'name = "coolprop"\nversion = "{re.escape(coolprop)}"', lock)
     assert f"uv sync --locked --all-groups --python {python}" in page
     readme = _flat(_read(README))
-    assert f"Regenerate on Linux x86-64 with Python {python}, the environment `results/manifest.json` records" in readme
+    readme_platform, readme_python, readme_coolprop = re.search(
+        r"Regenerate on (.+?) with Python (\S+) and CoolProp (\S+), the environment `results/manifest\.json` records",
+        readme,
+    ).groups()
+    assert {"Linux x86-64": "Linux-x86_64"}[readme_platform] == manifest["platform"]
+    assert (readme_python, readme_coolprop) == (python, manifest["coolprop"])
     # No workflow regenerates the results, as the page says.
     assert "No CI job regenerates the results." in page
     for workflow in (ROOT / ".github" / "workflows").glob("*.yml"):

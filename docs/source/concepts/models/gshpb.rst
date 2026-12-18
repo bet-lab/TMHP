@@ -1,3 +1,5 @@
+.. rst-class:: model-theory
+
 ============
 GSHPB theory
 ============

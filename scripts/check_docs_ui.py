@@ -185,6 +185,29 @@ def model_bookmarks(page: Page) -> None:
             expect(target.locator("caption")).to_contain_text(content)
 
 
+def model_tables(page: Page, mobile: bool) -> None:
+    """Keep theory tables readable after moving them out of the model guides."""
+    for family in ("ashp", "ashpb", "gshp", "gshpb"):
+        page.goto(BASE + f"concepts/models/{family}.html")
+        page.evaluate("document.fonts.ready")
+        tables = page.locator(".yue table").evaluate_all(r"""tables => tables.map(table => {
+            const box = table.closest(".table-wrapper");
+            const headers = [...table.tHead.rows[0].cells].map(cell => cell.textContent.trim());
+            const labelled = [...table.tBodies[0].rows].every(row => [...row.cells].every((cell, i) =>
+                cell.dataset.column === headers[i] && !headers[i].includes("\\(") &&
+                getComputedStyle(cell, "::before").content !== "none"));
+            return {display: getComputedStyle(table).display, labelled,
+                    width: box.clientWidth, content: box.scrollWidth};
+        })""")
+        assert tables, family
+        for i, table in enumerate(tables, 1):
+            if mobile:
+                assert table["display"] == "block" and table["labelled"], (family, i, table)
+                assert table["content"] <= table["width"], (family, i, table)
+            else:
+                assert table["display"] == "table", (family, i, table)
+
+
 def models(page: Page) -> None:
     """Selecting a source changes the example, and closing the enlarged figure restores focus."""
     from playwright.sync_api import expect
@@ -955,6 +978,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         reference_search(page)
         navigation(page, mobile)
         model_bookmarks(page)
+        model_tables(page, mobile)
         models(page)
         figure_zoom(page)
         integrations(page)

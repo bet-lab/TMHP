@@ -1352,7 +1352,7 @@ nav.toc a.is-active,
 }
 
 /* Respond to the article column, which can narrow when a sidebar appears. */
-.yue:has(.reference-lookup, .model-navigation) { container-type: inline-size; }
+.yue:has(.reference-lookup, .stackable-table) { container-type: inline-size; }
 @container (max-width: 36rem) {
     .key-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
     .key-filters label:first-child { grid-column: 1 / -1; }
@@ -1424,7 +1424,7 @@ nav.toc a.is-active,
         padding-block: .1rem;
     }
     #result-keys .stackable-table td > p:only-child { margin: 0; }
-    .yue:has(.model-navigation) .stackable-table caption { display: block; }
+    .yue .stackable-table caption { display: block; }
     .yue .table-wrapper .fan-flow-cop.stackable-table tbody tr {
         display: grid;
         grid-template-columns: repeat(4, 1fr);

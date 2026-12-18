@@ -1,3 +1,5 @@
+.. rst-class:: model-theory
+
 ===========
 ASHP theory
 ===========
@@ -413,7 +415,7 @@ What the model assumes:
 
     * - ``RH_room``
       - Dew point [°C]
-      - :math:`T_e` [°C]
+      - Tₑ [°C]
       - Sensible / latent [W]
       - ``SHR_iu``
       - Condensate [kg/h]

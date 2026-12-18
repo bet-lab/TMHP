@@ -203,7 +203,8 @@ Python version.
   packages for both FMUs. On Linux the FMI 2.0 FMU also needs ``libpython``
   preloaded with ``LD_PRELOAD``; the FMI 3.0 FMU opens it itself, and a
   preload decides which Python it runs. On Windows the host must find
-  ``python3.dll`` (:ref:`compat-fmusim`).
+  ``python3.dll`` (:ref:`compat-fmusim`). Simulink on Linux also needs
+  ``PYTHONHOME`` set to the interpreter's prefix (:ref:`compat-simulink`).
 - **One BLAS thread.** Run as an FMU in a process that has not loaded NumPy,
   the adapters set ``OPENBLAS_NUM_THREADS=1`` unless the environment already
   sets it. The setting then holds for the whole host process and the
@@ -341,17 +342,18 @@ keeps its default. Among them:
 - the tank: 151 L (radius ``r0`` 0.2 m, height ``H`` 1.2 m);
 - the set points: the heat pump charges the tank from 60 °C to 65 °C;
 - the hot water drawn through ``dhw_draw``: a mixing valve blends tank and
-  mains water to 40 °C; it passes the tank water alone while the tank is
-  cooler than that, and the mains water alone while the mains is at least
-  that warm.
+  mains water to 40 °C. It passes the mains water alone while the mains is
+  at least that warm, and otherwise the tank water alone while the tank is
+  cooler than that.
 
 The FMU's default refrigerant is ``R32``, not the model's ``R290``. The R32
 compressor envelope caps the upper set point at its condensing limit,
 65 °C, less the tank heat exchanger's approach at the nominal capacity, and
 building the model issues a warning. With ``ref = "R32"`` the tank is
-charged from 53.0 °C to 58.0 °C without a preset, and from 55.0 °C to
-60.0 °C with the ``validated_rule_set`` preset, whose larger tank heat
-exchanger has a smaller approach. To change any of these settings, edit the
+charged from 53.0 °C to 58.0 °C without a preset, with a 7.0 K approach,
+and from 55.0 °C to 60.0 °C with the ``validated_rule_set`` preset, whose
+tank heat exchanger works against the tank temperature without circulating
+water and has a 5.0 K approach. To change any of these settings, edit the
 constructor call in the adapter file before building, or run the model in
 Python.
 

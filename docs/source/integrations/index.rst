@@ -119,8 +119,8 @@ Two adapter paths are supported:
         :link-type: doc
 
         Use TMHP as a ``PlantComponent:UserDefined`` surrogate. EnergyPlus
-        owns the plant loop and tank state; TMHP answers each plant-solver
-        call through ``analyze_steady()``.
+        owns the plant loop and tank state; TMHP answers each heating request
+        through ``analyze_steady()``.
 
     .. grid-item-card:: FMI FMU
         :link: fmu

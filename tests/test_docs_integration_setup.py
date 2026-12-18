@@ -116,12 +116,27 @@ def test_the_overview_opens_with_what_runs_where() -> None:
         ("integrations/fmu.rst", "Only the ASHPB is exported as an FMU; run the other models in Python."),
         ("integrations/index.rst", "Every model runs directly in Python."),
         (
+            "integrations/index.rst",
+            "EnergyPlus owns the plant loop and tank state; TMHP answers each heating request through "
+            "``analyze_steady()``.",
+        ),
+        (
+            "integrations/fmu.rst",
+            "Simulink on Linux also needs ``PYTHONHOME`` set to the interpreter's prefix (:ref:`compat-simulink`).",
+        ),
+        (
             "integrations/energyplus-python.rst",
             "TMHP answers each heating request with a refrigerant-cycle-resolved steady state through "
             ":meth:`~tmhp.AirSourceHeatPumpBoiler.analyze_steady`, and reuses it when the rounded inputs repeat.",
         ),
     ):
         assert sentence_ in flat(_raw(relative)), relative
+
+
+def test_simulink_sets_the_python_home_the_fmu_page_names() -> None:
+    runner = (REPO_ROOT / "tests" / "compat" / "hosts" / "simulink" / "run.py").read_text(encoding="utf-8")
+    assert 'env["PYTHONHOME"] = sys.base_prefix' in runner
+    assert "``PYTHONHOME`` set to the interpreter's prefix" in flat(_raw("integrations/compatibility.rst"))
 
 
 def test_the_plugin_solves_only_heating_requests_and_reuses_repeated_inputs() -> None:
@@ -216,12 +231,16 @@ def test_matlab_needs_the_integrations_extra() -> None:
 def test_the_guide_installs_tmhp_as_the_ci_does() -> None:
     workflow = WORKFLOW.read_text(encoding="utf-8")
     (ci_install,) = re.findall(r"run: (uv sync [^\n]+)", workflow)
+    (ci_python,) = re.findall(r'UV_PYTHON: "([\d.]+)"', workflow)
     contract = _raw("integrations/energyplus-python.rst").split("Runtime contract\n================")[1]
     blocks = re.findall(r"\.\. code-block:: bash\n\n((?: {6}[^\n]*\n)+)", contract)
-    assert [block.strip() for block in blocks] == [ci_install] == ["uv sync --locked --no-dev --no-editable"]
+    assert ci_install == "uv sync --locked --no-dev --no-editable" and ci_python == "3.12"
+    assert [block.strip() for block in blocks] == [ci_install.replace("uv sync", f"uv sync --python {ci_python}")]
+    assert f"Install TMHP into a Python {ci_python} environment" in flat(contract)
     template = (REPO_ROOT / "tests" / "energyplus" / "run_smoke.py").read_text(encoding="utf-8")
     assert 'site_packages=sysconfig.get_path("purelib")' in template
-    assert "``python -c \"import sysconfig; print(sysconfig.get_path('purelib'))\"``" in flat(contract)
+    assert ".venv/bin/python -m tests.energyplus.run_smoke" in workflow
+    assert "``.venv/bin/python -c \"import sysconfig; print(sysconfig.get_path('purelib'))\"``" in flat(contract)
 
 
 def test_an_editable_install_is_not_found_from_its_site_packages_alone() -> None:
@@ -466,11 +485,11 @@ def test_the_fmu_settings_it_does_not_expose_are_the_model_defaults() -> None:
     lower, upper = sentence(section, "the heat pump charges the tank from {} °C to {} °C")
     quotes(lower, model.T_tank_w_lower_bound, "lower set point")
     quotes(upper, model.T_tank_w_upper_bound, "upper set point")
-    (delivered,) = sentence(section, "a mixing valve blends tank and mains water to {} °C; it passes the tank water")
+    (delivered,) = sentence(section, "a mixing valve blends tank and mains water to {} °C. It passes the mains")
     quotes(delivered, model.T_mix_w_out, "mixed-water temperature")
     assert (
-        "it passes the tank water alone while the tank is cooler than that, and the mains water alone while the "
-        "mains is at least that warm." in section
+        "It passes the mains water alone while the mains is at least that warm, and otherwise the tank water "
+        "alone while the tank is cooler than that." in section
     )
     target = C2K(model.T_mix_w_out)
     for tank, mains, out, tank_share in ((60.0, 15.0, model.T_mix_w_out, None), (30.0, 15.0, 30.0, 1.0)):
@@ -490,16 +509,19 @@ def test_the_fmu_settings_it_does_not_expose_are_the_model_defaults() -> None:
     assert sum("compressor envelope of R32" in str(w.message) for w in caught) == 2
     (limit,) = sentence(section, "caps the upper set point at its condensing limit, {} °C, less the tank heat")
     quotes(limit, r32.T_cond_max, "R32 condensing limit")
-    lower, upper, preset_lower, preset_upper = sentence(
+    lower, upper, approach, preset_lower, preset_upper, preset_approach = sentence(
         section,
-        'With ``ref = "R32"`` the tank is charged from {} °C to {} °C without a preset, and from {} °C to {} °C '
-        "with the ``validated_rule_set`` preset, whose larger tank heat exchanger has a smaller approach.",
+        'With ``ref = "R32"`` the tank is charged from {} °C to {} °C without a preset, with a {} K approach, '
+        "and from {} °C to {} °C with the ``validated_rule_set`` preset, whose tank heat exchanger works against "
+        "the tank temperature without circulating water and has a {} K approach.",
     )
     quotes(lower, r32.T_tank_w_lower_bound, "R32 lower set point")
     quotes(upper, r32.T_tank_w_upper_bound, "R32 upper set point")
+    quotes(approach, r32.hp_capacity / r32.K_tank_hx, "tank heat-exchanger approach")
     quotes(preset_lower, preset.T_tank_w_lower_bound, "R32 lower set point, preset")
     quotes(preset_upper, preset.T_tank_w_upper_bound, "R32 upper set point, preset")
-    assert preset.K_tank_hx > r32.K_tank_hx
+    quotes(preset_approach, preset.hp_capacity / preset.K_tank_hx, "tank heat-exchanger approach, preset")
+    assert kwargs["m_dot_w_rated"] == 0.0 and r32.m_dot_w_rated > 0.0
     assert "The FMU's default refrigerant is ``R32``, not the model's ``R290``." in section
 
 

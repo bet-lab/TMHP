@@ -532,6 +532,8 @@ and the mains temperature still come from the S1 table.
   sees the ``E_tot`` the FMU reported at the start of the step, so the sum
   leaves out the last row.
 
+.. _compat-simulink:
+
 Running Simulink
 ----------------
 

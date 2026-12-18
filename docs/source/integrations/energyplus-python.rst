@@ -74,7 +74,7 @@ Set it up in three steps:
 
    .. code-block:: bash
 
-      uv sync --locked --no-dev --no-editable
+      uv sync --python 3.12 --locked --no-dev --no-editable
 
    EnergyPlus puts each search path at the front of ``sys.path`` but does
    not read the ``.pth`` files in it, and an editable install reaches the
@@ -82,7 +82,7 @@ Set it up in three steps:
    checkout's ``src`` folder as a second search path.
 2. Name the environment's ``site-packages`` folder in
    ``PythonPlugin:SearchPaths``. The environment's Python prints it with
-   ``python -c "import sysconfig; print(sysconfig.get_path('purelib'))"``.
+   ``.venv/bin/python -c "import sysconfig; print(sysconfig.get_path('purelib'))"``.
 3. Verify an import-only smoke plugin first. A wrong-ABI native wheel
    such as CoolProp can fail before the plant callback reaches useful
    logging.

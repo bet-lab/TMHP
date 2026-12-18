@@ -46,13 +46,15 @@ entries are listed newest first by that date.
   - Of the boiler sweep of 2026-11-15 (5,796 points, with the efficiency map
     of then), 73 requests refused for the discharge temperature while a
     larger one ran were met by on/off cycling; the unit is off for them now.
-  - Part-load study (`validation/fixed_boundary_plr/decompose`, COP of the
-    running cycle): with the floor at the most efficient floor machine, the
-    COP rose by 7.4 % from full load to the speed floor for the R32
-    air-to-water model at 7 °C air and water entering at 42.5 °C, and by
-    +22 to +35 % for the air-to-air model at pressure ratios of 2.4 to 2.6
-    at full load. In the 9 kW R32 air-to-water sweep under the same
-    conditions the outdoor fan stayed above 50 % of rated flow and the
+  - Part-load study (`validation/fixed_boundary_plr/decompose`, system COP
+    `cop_sys`): with the floor at the most efficient floor machine, the COP
+    rose by 7.4 % from full load to the last point of the sweep that ran
+    unclamped above the speed floor (15.90 rev/s) for the R32 air-to-water
+    model at 7 °C air and water entering at 42.5 °C, and by +22 to +35 % to
+    that point for the air-to-air model at pressure ratios of 2.4 to 2.6 at
+    full load (15.30 and 16.74 rev/s). To the 15 rev/s floor itself the rises
+    were 7.6 % and +23 to +36 %. In the 9 kW R32 air-to-water sweep under the
+    same conditions the outdoor fan stayed above 50 % of rated flow and the
     air-side temperature drop within 3.92 K, and in the air-to-air sweep
     above 41 % and within 6.6 K, when the turned-down points were not run.
 - The frost correction of the outdoor coil is evaluated at the evaporating
@@ -95,10 +97,11 @@ entries are listed newest first by that date.
   maps. The result keys this changed are listed under *Removed*.
   - `eta_v` may exceed one; it was capped at one.
   - The part-load study froze the three efficiencies at their full-load
-    values; it no longer does. Frozen, the COP of the running cycle of the
-    R32 air-to-water model at 7 °C air and water entering at 42.5 °C rose by
-    19.8 % from full load to the speed floor: the gain of the heat exchangers
-    alone.
+    values; it no longer does. Frozen, the system COP `cop_sys` of the R32
+    air-to-water model at 7 °C air and water entering at 42.5 °C rose by
+    19.8 % from full load to the last point of the sweep that ran unclamped
+    above the speed floor (15.75 rev/s), and by 20.4 % to the 15 rev/s floor:
+    the gain of the heat exchangers alone.
   - The constructed dip-compressor case of the reduced-duty charge was an
     isentropic efficiency `0.8 - 0.4 exp(-((rps - 35) / 3) ** 2)` beside the
     maps; it is written on `eta_ov` with the map's `f_loss`.
@@ -266,8 +269,11 @@ entries are listed newest first by that date.
     dV_iu_fan_a_rated=0.0002 * hp_capacity, indoor_approach_max_K=20`.
   - With the constants, the 4 kW R32 ASHP (18.7 cm³/rev, 0.8 m³/s outdoors,
     the efficiency map of then) at −25 °C outdoor and 24 °C room had no
-    operating point at 2.3 kW and had one at 3.6 kW. On the part-load figure
-    point B was on the speed floor as well.
+    operating point at 2.3 kW and had one at 3.6 kW.
+  - With the constants, on the part-load figure of the 9 kW R32 air-to-water
+    model (frost and defrost on), point B of the EN 14825 trajectory (2 °C
+    outdoor air, 30 °C leaving water, 3.24 kW requested) ran on the speed
+    floor and delivered 3.45 kW, the mean over frosting and defrost.
 - ASHP `dT_approach_bounds` is 1 to 30 K instead of 1 to 20 K (merged
   2026-11-16). At 20 K a default unit reached its nameplate at 35/27 °C only
   up to 8 kW (98 % at 9 kW, 89 % at 15 kW; a floor-standing unit 96 % at any
@@ -455,13 +461,14 @@ entries are listed newest first by that date.
   hardware efficiency, one of three causes, and carried the median of the
   coil back-out across without its band (merged 2026-10-06).
 - The operating-point search of ASHP and ASHPB ranks candidates by
-  electrical input per unit of heat delivered and refuses those that fall
-  short of the request (merged 2026-10-03). It minimised absolute electrical
-  input, so among candidates at the speed floor the one that delivered less
-  heat won: it matched a request below the floor by starving the outdoor
-  coil, with the outdoor fan at its 5 % bound and an air-side temperature
-  drop of 17 K against a catalogue maximum near 8 K. Point C of the
-  medium-temperature EN 14825 trajectory was such a point.
+  electrical input per unit of heat delivered and gives a penalty to those
+  that fall more than 2 % short of the request (merged 2026-10-03). It
+  minimised absolute electrical input, so among candidates at the speed
+  floor the one that delivered less heat won: it matched a request below the
+  floor by starving the outdoor coil, with the outdoor fan at its 5 % bound
+  and an air-side temperature drop of 17 K against a catalogue maximum near
+  8 K. Point C of the medium-temperature EN 14825 trajectory was such a
+  point.
 - At a compressor speed bound the ASHPB tank-side condenser is closed on the
   heat the compressor delivers at that speed, not on the request (merged
   2026-10-03). The condenser's approach came from the requested duty, so

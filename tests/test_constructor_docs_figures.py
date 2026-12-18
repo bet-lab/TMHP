@@ -1082,8 +1082,8 @@ BOUND: list[Bound] = [
     Bound(
         "GSHP",
         "rps_max",
-        "at least {} % of the most heat",
-        lambda s: 100.0 * (1.0 - GroundSourceHeatPump._CEILING_HEAT_RTOL),
+        "within about {} % of that heat",
+        lambda s: 100.0 * GroundSourceHeatPump._CEILING_HEAT_RTOL,
     ),
     *each(
         ("ASHPB", "ASHP", "GSHPB", "WSHPB"), "PR_cycle_min", "Must be at least {} and", rule=at_least("PR_cycle_min")

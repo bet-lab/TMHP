@@ -6,16 +6,19 @@ Reading ``capacity_binding``
 
 A running result with ``capacity_clamped == "max"`` delivered less than it was
 asked for: ``Q_max [W]`` is the duty delivered and ``Q_request [W]`` the duty
-requested. One case differs: an ``AirSourceHeatPump`` asked with
+requested. ``Q_max [W]`` is a magnitude, while ``Q_request [W]`` keeps the
+sign of the request, negative for heating in ``AirSourceHeatPump`` and
+``GroundSourceHeatPump``, so compare ``Q_max [W]`` with
+``abs(Q_request [W])``. One case differs: an ``AirSourceHeatPump`` asked with
 ``request_basis="sensible"`` takes ``Q_request [W]`` as the room's net
 sensible heat, while ``Q_max [W]`` stays the refrigerant-side heat of the
-indoor coil. Compare that request with ``Q_room_sensible [W]``, the net
-sensible heat the room gave up or received; ``Q_unmet [W]`` is the shortfall
-on that basis. ``capacity_binding`` names the limit that held the delivered
-duty down. Find the value in the table, then change what the last column
-names. A result that was not reduced carries ``None`` (an empty cell in a data
-frame), except at the speed ceiling (``"compressor"`` below). A unit that did
-not run at all reports a ``failure_reason`` instead; look it up in
+indoor coil. Compare ``abs(Q_request [W])`` with ``Q_room_sensible [W]``, the
+net sensible heat the room gave up or received; ``Q_unmet [W]`` is the
+shortfall on that basis. ``capacity_binding`` names the limit that held the
+delivered duty down. Find the value in the table, then change what the last
+column names. A result that was not reduced carries ``None`` (an empty cell in
+a data frame), except at the speed ceiling (``"compressor"`` below). A unit
+that did not run at all reports a ``failure_reason`` instead; look it up in
 :doc:`/concepts/failure-reason-semantics`.
 
 .. list-table::
@@ -30,7 +33,8 @@ not run at all reports a ``failure_reason`` instead; look it up in
         suction control on (the default), the suction superheat is then
         already at 0 K and the suction wetted down to ``x_suction_min``; with
         ``x_suction_min=None`` the control is off and the limit is reached at
-        the superheat the cycle otherwise runs (``dT_superheat``).
+        the set superheat ``dT_superheat``, capped at the evaporator approach
+        minus ``dT_hx_min``.
       - Reduce the temperature lift: a lower tank or supply temperature, or a
         warmer source. Use a refrigerant that discharges cooler (R290,
         R134a), or pass ``T_dis_max`` for a compressor with another limit.

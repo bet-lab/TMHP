@@ -134,7 +134,10 @@ def test_the_plugin_meters_system_power_scaled_to_the_delivered_heat() -> None:
     assert "An inlet at or above ``TOUT_MAX`` gets no heat, and no electricity is metered." in flat(guide)
     # The outlet actuator: the inlet plus the heat delivered, or the inlet when nothing is delivered.
     assert "t_out = t_in + q / (m_dot * cp) if q > 0.0 else t_in" in inspect.getsource(plugin)
-    outlet_cell = _page("integrations/energyplus-python.rst")
+    (outlet_row,) = re.findall(
+        r"\n\s*- Outlet temperature actuator\n(.*?)\n\s*\* - ", _raw("integrations/energyplus-python.rst"), re.S
+    )
+    outlet_cell = flat(outlet_row)
     assert "When the inlet is already above it, the outlet equals the inlet." in outlet_cell
     (ceiling,) = re.findall(r"at most ``TOUT_MAX`` \((\d+(?:\.\d+)?) °C\)", outlet_cell)
     assert float(ceiling) == plugin.TOUT_MAX

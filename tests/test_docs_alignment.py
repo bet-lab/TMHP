@@ -34,8 +34,13 @@ def test_model_family_matrix_matches_public_time_boundaries() -> None:
     assert "WaterSourceHeatPumpBoiler" in text
     assert "``Q_r_iu > 0`` cooling, ``Q_r_iu < 0`` heating" in text
 
-    assert "step" in AirSourceHeatPumpBoiler.__dict__
-    assert "step" in GroundSourceHeatPumpBoiler.__dict__
+    boiler = AirSourceHeatPumpBoiler()
+    inputs = {"n": 0, "current_time_s": 0, "T0": 15, "dV_mix_w_out": 0, "T_sup_w": 10, "T_sur": 20}
+    _, row = boiler.step(boiler.make_initial_state(45), inputs, 60)
+    assert "hp_is_on" in row
+    with pytest.raises(NotImplementedError, match="analyze_dynamic"):
+        GroundSourceHeatPumpBoiler().step(None, inputs, 60)
+    assert "Only ASHPB supports `step()`" in _read("README.md")
     assert "step" not in WaterSourceHeatPumpBoiler.__dict__
     assert "step" not in AirSourceHeatPump.__dict__
     assert "step" not in GroundSourceHeatPump.__dict__

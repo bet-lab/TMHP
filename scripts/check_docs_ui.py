@@ -140,6 +140,12 @@ def navigation(page: Page, mobile: bool) -> None:
         header.get_by_role("button", name="Reference").press("Enter")
     header.get_by_role("link", name="API reference").click()
     expect(page).to_have_url(BASE + "api/index.html")
+
+
+def model_bookmarks(page: Page) -> None:
+    """Check where permalinks from the original single-page guides actually land."""
+    from playwright.sync_api import expect
+
     for section, bookmark in (
         ("api", "models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.analyze_steady"),
         ("concepts", "models/ashpb.html#source-side-mechanics"),
@@ -149,12 +155,34 @@ def navigation(page: Page, mobile: bool) -> None:
         expect(page).to_have_url(BASE + section + "/" + bookmark)
         expect(page.locator(":target")).to_be_visible()
     for family in ("ashpb", "gshpb"):
-        # Keep the guide's old usage link local even when the API also has a Usage section.
-        bookmark = BASE + f"models/{family}.html#usage"
-        page.goto(bookmark)
-        expect(page.locator("#base-usage #usage:target")).to_have_count(1)
-        expect(page.locator("#base-usage h2")).to_be_in_viewport()
-        expect(page).to_have_url(bookmark)
+        for anchor, variant in (("usage", "preheat"), ("id1", "tank")):
+            bookmark = f"models/{family}.html#{anchor}"
+            page.goto(BASE + bookmark)
+            expect(page).to_have_url(BASE + "api/" + bookmark)
+            expect(page.locator(":target")).to_contain_text(f"{family.upper()}_STC_{variant}")
+
+    for family, number, content in (
+        ("ashp", 1, "System COP by fan flow"),
+        ("ashp", 2, "Default 4 kW unit, 35 °C outdoor"),
+        ("ashp", 3, "Frost adjustment at 2 °C"),
+        ("ashp", 4, "System COP under frost"),
+        ("ashp", 5, "COP multiplier at the rated load"),
+        ("ashp", 6, "Capacity multiplier at the rated load"),
+        ("ashp", 7, "frost_band_sensitivity.svg"),
+        ("ashp", 8, "Electricity of a heating season"),
+        ("ashpb", 2, "system_schematic.png"),
+        ("ashpb", 3, "The default 15 kW unit delivering 8 kW"),
+        ("ashpb", 4, "pv_ess_energy_balance.svg"),
+        ("gshp", 1, "4 kW R32 unit, heating at 20 °C"),
+        ("gshpb", 2, "g_function_curve.svg"),
+    ):
+        page.goto(BASE + f"models/{family}.html#id{number}")
+        expect(page).to_have_url(re.compile(rf"/concepts/models/{family}\.html#"))
+        target = page.locator(":target")
+        if content.endswith((".svg", ".png")):
+            expect(target.locator("img")).to_have_attribute("src", re.compile(re.escape(content) + "$"))
+        else:
+            expect(target.locator("caption")).to_contain_text(content)
 
 
 def models(page: Page) -> None:
@@ -571,8 +599,10 @@ def cycle(page: Page, root: Path, mobile: bool) -> None:
         # Force only R290's metrics to wrap, independent of the installed fonts.
         wrap = page.add_style_tag(content="#cwStage .cw-plot:last-child .cw-metrics > * { flex-basis: 100% }")
         try:
-            boxes = charts.locator("rect.cw-grid").evaluate_all(
-                "nodes => nodes.map(node => node.getBoundingClientRect().toJSON())"
+            # Query and measure in one frame so a redraw cannot detach the two grid rectangles.
+            boxes = page.locator("#cwStage").evaluate(
+                """stage => Array.from(stage.querySelectorAll("svg rect.cw-grid"),
+                    node => node.getBoundingClientRect().toJSON())"""
             )
             left, right = boxes
             assert left["right"] < right["left"], boxes
@@ -924,6 +954,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         search(page, "concepts/why-physics-based.html")
         reference_search(page)
         navigation(page, mobile)
+        model_bookmarks(page)
         models(page)
         figure_zoom(page)
         integrations(page)

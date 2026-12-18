@@ -24,6 +24,7 @@ variants extend it with subsystems:
   electricity to the compressor and auxiliaries before drawing grid.
 
 .. figure:: ../../_static/system_schematic.png
+    :name: ashpb-system-diagram
     :alt: Reference ASHPB instantiation with outdoor unit,
         refrigerant loop, hot-water tank, and mixing valve.
     :align: center
@@ -407,6 +408,7 @@ humidity (``defrost=False`` is the frost-free cycle; all with the wet outdoor
 coil, :ref:`ashpb-wet-outdoor-coil`):
 
 .. list-table:: The default 15 kW unit delivering 8 kW to a 45 °C tank
+    :name: ashpb-frost-example
     :header-rows: 1
     :widths: 30 12 12 12 12 12 12
 
@@ -1111,6 +1113,7 @@ from ``ess.SOC_init`` again, so the same model run twice gives the same result.
    # as you would for ASHPB_STC_preheat.
 
 .. figure:: ../../_static/pv_ess_energy_balance.svg
+    :name: ashpb-pv-ess-balance
     :alt: Two-panel daily energy balance for the PV + ESS scenario.
         Panel (a) is the timeseries of PV generation, HP load, and
         grid import. Panel (b) is the stacked-bar daily ledger of

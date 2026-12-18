@@ -61,7 +61,7 @@ TMHP keeps the heat-pump thermodynamics in one reusable model boundary instead o
 
 | Integration path | Use it when | TMHP boundary |
 | --- | --- | --- |
-| [Native Python](https://bet-lab.github.io/TMHP/getting-started/) | You are running design studies, validation, notebooks, or regression tests directly in Python | All released model families have `analyze_steady()` and `analyze_dynamic()`. ASHPB and GSHPB also have `step()` |
+| [Native Python](https://bet-lab.github.io/TMHP/getting-started/) | You are running design studies, validation, notebooks, or regression tests directly in Python | All five model families support `analyze_steady()` and `analyze_dynamic()`. Only ASHPB supports `step()` |
 | [EnergyPlus Python Plugin](https://bet-lab.github.io/TMHP/integrations/energyplus-python.html) | EnergyPlus should keep the IDF, schedules, plant loop, tank state, meters, and reporting | TMHP answers each plant-solver request through the current steady ASHPB reference adapter |
 | [FMI FMU](https://bet-lab.github.io/TMHP/integrations/fmu.html) | A co-simulation master such as FMPy, Modelica tooling, OMSimulator, Dymola, or Simulink should drive the heat pump as an external component | TMHP provides separate FMI 2.0 and FMI 3.0 adapters over the current ASHPB dynamic boundary: weather, draw, tank, power, heat, COP, and diagnostics |
 
@@ -217,7 +217,7 @@ print("Electricity (kWh)", df["E_tot [W]"].sum() * dt_s / 3.6e6)
 
 ## Models
 
-All five families expose `analyze_steady()` and `analyze_dynamic()`. The latter returns a DataFrame with one row per step. [Column availability](https://bet-lab.github.io/TMHP/concepts/result-keys.html) depends on the family, method and options. ASHPB and GSHPB also expose `step()`. The FMI adapters use ASHPB.
+All five families expose `analyze_steady()` and `analyze_dynamic()`. The latter returns a DataFrame with one row per step. [Column availability](https://bet-lab.github.io/TMHP/concepts/result-keys.html) depends on the family, method and options. The FMI adapters advance ASHPB one `step()` at a time. For GSHPB, pass the full schedule to `analyze_dynamic()` so the borehole model can use the load history. Calling `step()` on GSHPB raises `NotImplementedError`.
 
 ASHPB always uses one mixed tank and has no `tank_model` argument. Only the base GSHPB supports `tank_model="stratified"` or `"hybrid"`, with an always-full tank and no subsystems.
 

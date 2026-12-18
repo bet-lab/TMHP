@@ -139,4 +139,4 @@ Where to go next
 - Drive a multi-day or annual run by concatenating schedules and
   passing the longer ``simulation_period_sec``.
 - Plug in subsystems (STC, PV/ESS) — see
-  :doc:`../models/ashpb`.
+  :doc:`/api/models/ashpb`.

@@ -38,6 +38,8 @@ same as for the air-source variants — see :doc:`ashpb`, "Solar inputs and the
 collector model". The STC scenario logic is shared by both families
 (``tmhp._stc_scenarios``).
 
+.. _gshpb-defaults:
+
 Default sizing
 ==============
 
@@ -480,6 +482,7 @@ fields other than a rectangular grid are set up with :mod:`tmhp.borefield`.
 All of this is described in :doc:`/models/ground-response`.
 
 .. figure:: ../../_static/g_function_curve.svg
+    :name: gshpb-g-function-figure
     :alt: g-function vs ln(t/t_s) for three rectangular borehole
         field geometries: 1×1, 2×2, and 4×4.
     :align: center
@@ -528,6 +531,8 @@ are the ones the step's energy balance was solved with.
 ``dV_mix_w_out [m3/s]`` is then the mixed water delivered and
 ``dV_mix_w_out_unmet [m3/s]`` the demand the tank could not supply. Such a
 run starts with ``tank_level_init`` of at least ``TANK_LEVEL_MIN``.
+
+.. _gshpb-tank-backends:
 
 Tank backends
 -------------

@@ -15,6 +15,8 @@ Overview
 inlet temperature in °C. Set ``Q_ref_tank`` to the heat rate requested
 by the tank in watts.
 
+.. _wshpb-defaults:
+
 Default sizing
 ==============
 

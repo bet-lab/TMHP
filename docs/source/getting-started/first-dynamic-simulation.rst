@@ -195,8 +195,8 @@ Common next moves
   or the GSHPB counterparts) and pass the additional schedules
   (``I_DN_schedule`` direct-normal and ``I_dH_schedule`` diffuse-horizontal
   irradiance, ``T_sup_w_schedule``) as
-  documented under :doc:`../models/ashpb` and
-  :doc:`../models/gshpb`.
+  documented under :doc:`/api/models/ashpb` and
+  :doc:`/api/models/gshpb`.
 
 .. _time-step-and-thermostat:
 
@@ -255,7 +255,7 @@ heat-exchanger approach ``hp_capacity / K_tank_hx``. The approach is
 7.01 K, so the stop is 67.99 °C for the default R290 boilers
 (``T_cond_max`` 75 °C) and 57.99 °C for an R32 ASHPB (65 °C).
 With the default ``condensing_limit_control="stop"``, a requested upper set
-point above the stop is capped there (see :doc:`../models/gshpb`); the
+point above the stop is capped there (see :ref:`GSHPB default sizing <gshpb-defaults>`); the
 default 65 °C of the R290 GSHPB and WSHPB lies below it. The stop matters when a minimum run time would carry the
 run past it, and the protection stop outranks the minimum run time. With
 ``min_on_time_s=1800``, a 2 h run from 50 °C with no draw and a 7 °C

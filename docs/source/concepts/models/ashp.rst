@@ -44,6 +44,7 @@ heating at 2 kW it stops at 0.229 m³/s, where the total input is within 0.1 W
 of the input at the largest flow, inside the tolerance of the search:
 
 .. list-table:: System COP by fan flow
+   :name: ashp-fan-cop
    :class: fan-flow-cop
    :header-rows: 1
    :widths: 40 15 15 15 15
@@ -221,6 +222,8 @@ A zone temperature / load proxy stands in for the building. The
 caller supplies indoor-unit load as ``Q_r_iu``: positive values
 select cooling, negative values select heating, and zero values
 represent off operation. There is no tank energy balance.
+
+.. _ashp-indoor-airflow:
 
 Indoor airflow
 ==============
@@ -404,6 +407,7 @@ What the model assumes:
   rows (−10 to 0 °C outdoor) evaporate below 0.01 °C with the default coil.
 
 .. list-table:: Default 4 kW unit, 35 °C outdoor, 27 °C room, 4 kW coil heat
+    :name: ashp-cooling-balance
     :header-rows: 1
     :widths: 12 12 12 14 12 12 12 14
 
@@ -717,6 +721,8 @@ outdoor-air exergy flows are those of a dry air stream: on a wet row
 ``Xc_ou_hx [W]`` includes the latent heat the refrigerant takes up and
 overstates the coil's destruction.
 
+.. _ashp-part-load:
+
 Part load: the bottom of the range and unmet load
 =================================================
 
@@ -852,6 +858,8 @@ happened to break.
 What the off row does not contain: no standby or crankcase power is added
 while the unit is off, and the indoor fan is off with the compressor.
 
+.. _ashp-frost:
+
 Frost and defrost
 =================
 
@@ -926,6 +934,7 @@ The row is averaged:
   times the delivered-heat factor, and state points are that cycle's.
 
 .. list-table:: Frost adjustment at 2 °C and 84 % relative humidity, by coil temperature
+   :name: ashp-frost-adjustment
    :header-rows: 1
    :widths: 20 20 20 20 20
 
@@ -980,6 +989,7 @@ frost; nothing else is added for the load (the load weighting of earlier
 releases is gone, #280). The default 4 kW unit against a 20 °C room:
 
 .. list-table:: System COP under frost, by load (84 % relative humidity), wet outdoor coil
+   :name: ashp-frost-load-cop
    :header-rows: 1
    :widths: 28 18 18 18 18
 
@@ -1098,6 +1108,7 @@ grid, −30 to 5 °C and 30 to 100 %, the largest difference from 3 K is 0.08
 on at the frost point.
 
 .. list-table:: COP multiplier at the rated load with a frost-point band of 0 / 3 / 6 K
+   :name: ashp-frost-band-cop
    :header-rows: 1
    :widths: 16 21 21 21 21
 
@@ -1143,6 +1154,7 @@ on at the frost point.
      - 0.913 / 0.913 / 0.952
 
 .. list-table:: Capacity multiplier at the rated load with a frost-point band of 0 / 3 / 6 K
+   :name: ashp-frost-band-capacity
    :header-rows: 1
    :widths: 16 21 21 21 21
 
@@ -1188,6 +1200,7 @@ on at the frost point.
      - 0.871 / 0.871 / 0.929
 
 .. figure:: /_static/frost_band_sensitivity.svg
+   :name: ashp-frost-band-figure
    :alt: COP and capacity multipliers of the frost adjustment against outdoor temperature at four humidities, for a frost-point band of 0, 3 and 6 K and without one
    :width: 100%
 
@@ -1218,6 +1231,7 @@ Below −20 °C in Fairbanks 82 % of the hours are at 85 % or more under the
 first reading and 7 % under the second.
 
 .. list-table:: Electricity of a heating season against a band of 3 K (humidity read from the dew point / from the relative-humidity column)
+   :name: ashp-frost-season-energy
    :header-rows: 1
    :widths: 28 14 14 15 15 14
 

@@ -133,4 +133,4 @@ the model calculates the borehole temperature.
 
 Compare delivered hot water and final ``T_tank_w [°C]`` as well as
 electricity. A tank that finishes colder has less energy stored.
-See :doc:`/models/gshpb` and :doc:`/models/wshpb` for loop settings.
+See :ref:`GSHPB sizing <gshpb-defaults>` and :ref:`WSHPB sizing <wshpb-defaults>` for loop settings.

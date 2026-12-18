@@ -3,11 +3,11 @@
   "use strict";
 
   function followBookmark() {
-    const target = document.getElementById(location.hash.slice(1));
-    if (!target?.classList.contains("moved-anchor")) return;
+    const target = document.getElementById(location.hash.slice(1))?.closest(".moved-anchor");
+    if (!target) return;
     const link = target.parentElement;
     const destination = new URL(link.href);
-    destination.hash = location.hash;
+    destination.hash = target.id;
     location.replace(destination);
   }
 

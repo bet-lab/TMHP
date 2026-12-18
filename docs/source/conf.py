@@ -239,16 +239,30 @@ def _track_page_assets(app: Sphinx, docname: str, _source: list[str]) -> None:
             app.env.note_dependency(f"{section}/{docname}.rst")
 
 
+# The former all-in-one guides used Sphinx's order-dependent IDs for
+# caption permalinks. Keep those URLs tied to the same tables and figures.
+_LEGACY_MODEL_BOOKMARKS = {
+    "ashp-fan-cop": "id1",
+    "ashp-cooling-balance": "id2",
+    "ashp-frost-adjustment": "id3",
+    "ashp-frost-load-cop": "id4",
+    "ashp-frost-band-cop": "id5",
+    "ashp-frost-band-capacity": "id6",
+    "ashp-frost-band-figure": "id7",
+    "ashp-frost-season-energy": "id8",
+    "ashpb-system-diagram": "id2",
+    "ashpb-frost-example": "id3",
+    "ashpb-pv-ess-balance": "id4",
+    "gshp-heating-example": "id1",
+    "gshpb-g-function-figure": "id2",
+}
+
+
 def _keep_model_bookmarks(app: Sphinx, doctree: nodes.document, docname: str) -> None:
     """Attach moved fragments to their guide links, keeping local sections first."""
     if app.builder.format != "html" or not docname.startswith("models/") or docname not in _PAGE_ASSETS:
         return
     existing = set(doctree.ids)
-    # Both collector modules have a Usage heading too. Old guide bookmarks
-    # should still open the local example regardless of the imported API.
-    if docname in {"models/ashpb", "models/gshpb"} and "usage" not in existing:
-        doctree.ids["base-usage"]["ids"].append("usage")
-        existing.add("usage")
     for section in ("api", "concepts"):
         destination = f"{section}/{docname}"
         href = app.builder.get_relative_uri(docname, destination)
@@ -264,8 +278,12 @@ def _keep_model_bookmarks(app: Sphinx, doctree: nodes.document, docname: str) ->
                 isinstance(target, nodes.section) or target.get("names") or anchor.startswith(("tmhp.", "module-tmhp."))
             ):
                 continue
-            link += nodes.inline("", "", ids=[anchor], classes=["moved-anchor"])
-            existing.add(anchor)
+            ids = [anchor]
+            if (legacy := _LEGACY_MODEL_BOOKMARKS.get(anchor)) and legacy not in existing:
+                # Docutils renders a secondary ID as a span inside the marker.
+                ids.append(legacy)
+            link += nodes.inline("", "", ids=ids, classes=["moved-anchor"])
+            existing.update(ids)
 
 
 def _viewcode_definitions(_app: Sphinx, module: str, _fullname: str) -> str | None:

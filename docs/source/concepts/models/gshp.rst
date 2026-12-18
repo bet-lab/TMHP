@@ -21,6 +21,8 @@ cycle, :class:`tmhp.GroundSourceHeatPumpEmpirical` provides a simpler
 EnergyPlus EquationFit COP model with the same borehole-response
 backbone.
 
+.. _gshp-defaults:
+
 Defaults that follow the capacity
 =================================
 
@@ -206,6 +208,7 @@ is off with the compressor), NaN COP — with ``failure_reason ==
 diagnostic (NaN on every other row).
 
 .. list-table:: 4 kW R32 unit, heating at 20 °C room and 0 °C borehole wall
+   :name: gshp-heating-example
    :header-rows: 1
    :widths: 20 16 16 16 16 16
 

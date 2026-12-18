@@ -38,7 +38,7 @@ The previous ``dV_b_f_lpm`` and ratio-limit constructor inputs remain adapters,
 with ``DeprecationWarning`` on explicit use. New absolute inputs take precedence.
 Omitting all new inputs gives the default reference flow (GSHP: capacity-based,
 ``0.75 × hp_capacity / (ρc × 3 K)``, 14.3 L/min for 4 kW — 20.04 L/min until
-November 2026, see :doc:`../models/gshp`; GSHPB 24 L/min; ratio interval 0.2–1.2). ``dV_b_f_m3s`` remains a reference-flow
+November 2026, see :ref:`GSHP capacity defaults <gshp-defaults>`; GSHPB 24 L/min; ratio interval 0.2–1.2). ``dV_b_f_m3s`` remains a reference-flow
 attribute for compatibility, never the final candidate's mutable state.
 
 ``analyze_steady(..., ground_flow_lpm=24)`` forces an actual candidate; the
@@ -488,7 +488,7 @@ the nameplate cut-out understates the temperature such a unit reaches on the
 heat pump alone (R32, 15 kW: 58.0 against about 63 °C). With ``"reduce_duty"``
 a dynamic run follows the unit along the limit. The air-source figures below
 are those of the dry outdoor coil (``outdoor_wet_coil=False``; see
-:doc:`/models/ashpb` for the wet one).
+:ref:`ashpb-wet-outdoor-coil` for the wet one).
 
 *The limit as a duty.* The cycle condenses at the tank temperature plus
 ``Q / K_tank_hx``, so on the limit the compressor delivers

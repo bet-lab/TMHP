@@ -634,7 +634,8 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             there while the thermostat calls. ``"reduce_duty"``: an inverter unit that slows down and keeps charging
             at the largest duty inside the limit, down to its smallest continuous duty; the upper set point is
             lowered only where that smallest duty meets the limit with the loop liquid entering at ``Ts``
-            (``charge_limit_reference_C``), and each step applies the limit of its own source. Where another limit
+            (``charge_limit_reference_C``), or, where no duty below ``hp_capacity`` runs there at the tank
+            temperature of ``"stop"``, to that temperature; each step applies the limit of its own source. Where another limit
             governs that stretch (the ground loop's freezing limit) or no cycle runs on it, a step is solved as with
             ``"stop"`` and ``reduced_duty_withheld`` names why. ``"reduce_duty"`` needs ``tank_model="lumped"``
             (ValueError otherwise). A lowered set point comes with an

@@ -462,7 +462,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             ``"stop"``: the charge ends there, and a ``T_tank_w_upper_bound`` above that tank temperature is
             lowered to it. ``"reduce_duty"``: an inverter unit that slows down and keeps charging at the largest
             duty inside the limit, down to its smallest continuous duty; the upper set point is lowered only where
-            that smallest duty meets the limit. A lowered set point comes with an
+            that smallest duty meets the limit, or, where no duty below ``hp_capacity`` runs at the tank
+            temperature of ``"stop"``, to that temperature. A lowered set point comes with an
             :class:`~tmhp.operating_limits.OperatingLimitWarning`, and the values asked for stay in
             ``T_tank_w_setpoints_requested``. ``analyze_steady`` is the same with either value. Any other value
             raises ValueError. The ``"reduce_duty"`` cap is evaluated as ``Ts`` says
@@ -504,7 +505,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             ``T_source_w_schedule`` is None. The ``"reduce_duty"`` set-point cap of ``condensing_limit_control`` is
             evaluated with ``analyze_steady`` at ``T_source=Ts``, that is with the loop liquid entering the heat
             pump at ``Ts``, and this value is kept as ``charge_limit_reference_C``. ``analyze_steady`` takes the
-            loop temperature from its own ``T_source`` and reports this value as ``Ts [°C]``.
+            loop temperature from its own ``T_source`` (reported as ``T_bhe_f_out [°C]``); its ``Ts [°C]`` is this
+            argument.
         source_fluid
             Liquid of the source loop, circulating between the heat pump and the coil: ``"water"``; an antifreeze
             mixture by mass ``"<base>-<percent>%"`` with base ``MEG`` (ethylene glycol), ``MPG`` (propylene glycol)
@@ -543,10 +545,10 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         H_b [m]
             Length of the coil, along which ``R_b`` applies: it returns the loop liquid at ``T_in + Q / (m c_p)``
             with ``Q = eps m c_p (T_water - T_in)`` and ``eps = 1 - exp(-H_b / (R_b m c_p))``, ``m`` the loop mass
-            flow and ``T_water`` the source water, so the liquid never leaves warmer than the water. With the
+            flow and ``T_water`` the source water, so the liquid leaves between ``T_in`` and ``T_water``. With the
             computed ``R_b`` the coil is a U-tube whose two legs each run this length. None:
-            ``max(200 m, 0.75 hp_capacity / (50 W/m))`` when ``N_1`` and ``N_2`` are None too, the length at which
-            the rated source-side heat is 50 W/m, and 200 otherwise. A coil described by the caller (any of
+            ``max(200 m, 0.75 hp_capacity / (50 W/m))`` when ``N_1`` and ``N_2`` are None too, so that the rated
+            source-side heat is at most 50 W/m, and 200 otherwise. A coil described by the caller (any of
             ``N_1``, ``N_2``, ``H_b`` given) issues a UserWarning when the rated source-side heat
             ``0.75 hp_capacity`` is above 80 W per metre of ``H_b``.
         r_out [m]

@@ -2595,11 +2595,13 @@ def warning_share(given: dict[str, Any], length: float, load_at: tuple[str, str]
 
 
 def coil_design_load(scope: str, load: float) -> None:
-    """The default coil is the length at which the rated source-side heat (the share of ``hp_capacity`` the page
-    states) is ``load`` [W/m], where that is above the shortest coil."""
-    capacity = 60_000.0
-    model = build(scope, hp_capacity=capacity)
-    assert field_share(scope) * capacity / model.H_b == pytest.approx(load, rel=1e-12), model.H_b
+    """The default coil keeps the rated source-side heat (the share of ``hp_capacity`` the page states) at most
+    ``load`` [W/m]: at 60 kW, above the shortest coil, it is ``load``; at the default ``hp_capacity`` the shortest
+    coil holds it below."""
+    big = build(scope, hp_capacity=60_000.0)
+    assert field_share(scope) * big.hp_capacity / big.H_b == pytest.approx(load, rel=1e-12), big.H_b
+    small = default(scope)
+    assert field_share(scope) * small.hp_capacity / small.H_b < load, small.H_b
 
 
 def attr(name: str) -> Callable[[str], float]:
@@ -3034,7 +3036,7 @@ BOUND: list[Bound] = [
     Bound(
         "WSHPB",
         "H_b",
-        "heat is {} W/m,",
+        "heat is at most {} W/m,",
         rule=coil_design_load,
     ),
     Bound(
@@ -4170,3 +4172,32 @@ def test_the_result_columns_a_meaning_names_are_ones_the_results_can_hold() -> N
         if f"{match[1]} [{match[2]}]" not in code_strings()
     ]
     assert not missing, missing
+
+
+@pytest.mark.parametrize("scope", ["ASHPB", "GSHPB", "WSHPB"])
+def test_reduce_duty_lowers_to_the_stop_temperature_where_no_smaller_duty_runs(scope: str) -> None:
+    """``condensing_limit_control``: with ``"reduce_duty"`` the upper set point goes to the tank temperature of
+    ``"stop"`` where no duty below ``hp_capacity`` runs there (a pressure-ratio cap of 2.5 refuses them), and
+    above it where a smaller duty runs (the default cap)."""
+    assert "where no duty below ``hp_capacity`` runs" in text(scope, "condensing_limit_control")
+    assert 'at the tank temperature of ``"stop"``, to that temperature' in text(scope, "condensing_limit_control")
+    asked = dict(T_tank_w_upper_bound=78.0, T_tank_w_lower_bound=45.0)
+    with quiet():
+        capped = {
+            c: build(scope, condensing_limit_control=c, PR_cycle_max=2.5, **asked) for c in ("reduce_duty", "stop")
+        }
+        free = {c: build(scope, condensing_limit_control=c, **asked) for c in ("reduce_duty", "stop")}
+    assert capped["stop"].T_tank_w_upper_bound < 78.0
+    assert capped["reduce_duty"].T_tank_w_upper_bound == capped["stop"].T_tank_w_upper_bound
+    assert free["reduce_duty"].T_tank_w_upper_bound > free["stop"].T_tank_w_upper_bound + 1.0
+
+
+def test_wshpb_steady_reports_its_own_source_and_the_constructor_ts() -> None:
+    """``Ts``: ``analyze_steady`` takes the loop temperature from its own ``T_source``, reported as
+    ``T_bhe_f_out [°C]``, and its ``Ts [°C]`` is the constructor's ``Ts``."""
+    assert "(reported as ``T_bhe_f_out [°C]``); its ``Ts [°C]`` is this argument" in text("WSHPB", "Ts")
+    with quiet():
+        result = build("WSHPB", Ts=16.0).analyze_steady(45.0, 10.0, 6000.0)
+    assert running(result), result
+    assert result["Ts [°C]"] == 16.0
+    assert result["T_bhe_f_out [°C]"] == pytest.approx(10.0, abs=1e-9)

@@ -6,7 +6,7 @@ argument's meaning in the tables (:mod:`tmhp._constructor_docs`). A figure there
 figure stands, and checked against the code:
 
 * a value (:class:`Bound` with ``value``): what the code gives, from the constructed model, a module constant or
-  a run, compared at the digits the page shows (:func:`tests._docs_figures.quotes`);
+  a run, rounded to the digits the page shows and compared exactly (:func:`tests._docs_figures.states`);
 * a rule (:class:`Bound` with ``rule``): the figures go into a check of what the code does with them, for
   instance that the constructor refuses a value just outside an interval the entry states and takes its closed
   ends.
@@ -90,7 +90,7 @@ from tmhp.pump import WATT_PER_TON, PumpPerformanceMap, calc_parallel_borefield_
 from tmhp.reference_state import RATING_STANDARDS
 from tmhp.source_fluid import PROPERTY_REFERENCE_C, WATER
 
-from ._docs_figures import NUMBER, flat, quotes, states, value
+from ._docs_figures import NUMBER, flat, states, value
 
 MODELS: dict[str, type] = {
     "ASHPB": AirSourceHeatPumpBoiler,
@@ -335,6 +335,19 @@ def fan_range() -> tuple[float, float]:
     low = resolve_fan_flow_limits(1.0, 0.0, 1.0)[0]
     high = resolve_fan_flow_limits(1.0, 0.0, 10.0)[1]
     return low, high
+
+
+@functools.cache
+def iu_clipped(scope: str) -> tuple[float, float]:
+    """The indoor fan's lowest and highest airflow a model with the generic ASHRAE curve (``vsd_coeffs_iu``) runs
+    with when given 0.05 and 1.5 times ``dV_iu_fan_a_rated``, over that airflow: the limits its fan model gets."""
+    rated = default(scope).dV_iu_fan_a_rated
+    curve = dict(tmhp.hx_fan.ASHRAE_VSD_COEFFICIENTS)
+    model = build(scope, vsd_coeffs_iu=curve, dV_iu_fan_a_min=0.05 * rated, dV_iu_fan_a_max=1.5 * rated)
+    assert tmhp.hx_fan.is_generic_fan_curve(model.vsd_coeffs_iu)
+    params = model.fan_params_iu
+    assert (params["fan_min_flow_rate"], params["fan_max_flow_rate"]) == (model.dV_iu_fan_a_min, model.dV_iu_fan_a_max)
+    return model.dV_iu_fan_a_min / rated, model.dV_iu_fan_a_max / rated
 
 
 def fan_power_ratio(scope: str, side: str) -> float:
@@ -600,9 +613,47 @@ def thermostat(**kwargs: Any) -> Any:
     return simulate_thermostat_step(**{**THERMOSTAT, **kwargs})
 
 
-def boiling_cutout() -> float:
-    """The tank temperature a minimum run time cannot carry a charge past [°C]."""
-    run = thermostat(T_start_C=95.0, T_lower=90.0, T_upper=99.0, min_on_time_s=3600.0)
+def boiler_run(scope: str, steps: int, dt: float, T_start: float, draw: float, **kwargs: Any) -> Any:
+    """A dynamic run of a boiler with a constant draw [m³/s], mains water at 10 °C, outdoor or source at 5 °C (the
+    WSHPB's source water at 10 °C) and surroundings at 20 °C; ``kwargs`` go to the constructor."""
+    extra = {"T_source_w_schedule": np.full(steps, 10.0)} if scope == "WSHPB" else {}
+    model = build(scope, **kwargs)
+    with quiet(), contextlib.redirect_stderr(io.StringIO()):
+        return model.analyze_dynamic(
+            steps * dt,
+            dt,
+            T_start,
+            np.full(steps, draw),
+            np.full(steps, 5.0),
+            T_sup_w_schedule=np.full(steps, 10.0),
+            T_sur_schedule=np.full(steps, 20.0),
+            **extra,
+        )
+
+
+@functools.cache
+def boiling_cutout(scope: str) -> float:
+    """The tank temperature a minimum run time cannot carry a charge past [°C], in the model's own run.
+
+    The cut-out the boiler hands its in-step thermostat (``resolve_step_operation``) is read in a run where the
+    coil's condensing cut-out lies above boiling (150 °C), so only the boiling limit can set it; the thermostat
+    then runs a charge that a minimum run time would carry far beyond it, and the temperature it stops at is the
+    result.
+    """
+    module = model_module(scope)
+    original = module.resolve_step_operation
+    limits: list[float] = []
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        limits.append(kwargs["T_limit_C"])
+        return original(*args, **kwargs)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(module, "resolve_step_operation", spy)
+        patch.setattr(module, "condensing_tank_cutout", lambda *args, **kwargs: 150.0)
+        boiler_run(scope, 2, 3600.0, 50.0, 0.2 / 60.0)
+    limit = one(limits)
+    run = thermostat(T_start_C=95.0, T_lower=90.0, T_upper=99.0, min_on_time_s=3600.0, T_limit_C=limit)
     return 95.0 + run.runtime_fraction * THERMOSTAT["dt"] * THERMOSTAT["Q_on"] / THERMOSTAT["C"]
 
 
@@ -982,11 +1033,12 @@ class Bound:
     """Figures at the ``{}`` of ``template`` in ``arg`` of ``scope``, checked against the code.
 
     ``value(scope)`` gives the figures (one number or a tuple), and ``rule(scope, *figures)`` checks what the
-    code does with them; a row has one or both. A value is compared exactly at the digits the page shows
-    (:func:`tests._docs_figures.states`); ``computed`` marks one a solve, a run or a property call gives, which
-    may differ in its last digits between platforms and gets the allowance of :func:`tests._docs_figures.quotes`.
-    ``result(scope)``, where a figure is a constant of the code and also what a run gives, is that run's value,
-    compared with the allowance.
+    code does with them; a row has one or both. ``result(scope)``, where a figure is a constant of the code and
+    also what the model gives (a run, its rating state), is that outcome. Every value and result is rounded to
+    the digits the page shows and compared exactly (:func:`tests._docs_figures.states`), those a solve, a run or
+    a property call gives included: a figure stands for the values that round to it, so 54.45 is not "55". The
+    computed ones lie at least 0.16 of their last digit away from a rounding boundary, far beyond what differs
+    between platforms.
     """
 
     scope: str
@@ -994,7 +1046,6 @@ class Bound:
     template: str
     value: Callable[[str], Any] | None = None
     rule: Callable[..., None] | None = None
-    computed: bool = False
     result: Callable[[str], Any] | None = None
 
 
@@ -1063,24 +1114,23 @@ BOUND: list[Bound] = [
     ),
     Bound("WSHPB", INTRO, "is an {} kW R290 machine", lambda s: default(s).hp_capacity / 1000.0),
     # --- superheat, subcooling and the discharge-temperature control ---
-    *each(NOT_GSHP, "dT_superheat", "lowers it towards {} when", value=superheat_when_wet, computed=True),
-    Bound("GSHP", "dT_superheat", "lowers it towards {} K while", superheat_when_wet, computed=True),
+    *each(NOT_GSHP, "dT_superheat", "lowers it towards {} when", value=superheat_when_wet),
+    Bound("GSHP", "dT_superheat", "lowers it towards {} K while", superheat_when_wet),
     Bound(
         "GSHP",
         "dT_superheat",
         "``min(dT_superheat, max({}, evaporator approach",
         lambda s: capped(s)[0],
-        computed=True,
     ),
-    Bound("GSHP", "dT_subcool", "``min(dT_subcool, max({}, condenser approach", lambda s: capped(s)[1], computed=True),
+    Bound("GSHP", "dT_subcool", "``min(dT_subcool, max({}, condenser approach", lambda s: capped(s)[1]),
     *each(NOT_GSHP, "dT_hx_min", "neither below {}.", rule=capped_floor),
     Bound("GSHP", "dT_hx_min", "and to {} where that is negative", rule=capped_floor),
-    *each(NOT_GSHP, "T_dis_max", "suction superheat towards {} and then", value=superheat_when_wet, computed=True),
-    Bound("GSHP", "T_dis_max", "superheat lowered towards {} K", superheat_when_wet, computed=True),
+    *each(NOT_GSHP, "T_dis_max", "suction superheat towards {} and then", value=superheat_when_wet),
+    Bound("GSHP", "T_dis_max", "superheat lowered towards {} K", superheat_when_wet),
     *each(NOT_GSHP, "T_dis_max", "{} for R32 and {} for every other refrigerant", value=lambda s: discharge_defaults()),
     Bound("GSHP", "T_dis_max", "{} for R32 and {} for every other refrigerant", lambda s: discharge_defaults()),
     *each(tuple(MODELS), "T_dis_max", "within [{}, {}]", rule=interval("T_dis_max")),
-    *each(NOT_GSHP, "x_suction_min", "once the superheat is {} (wet", value=superheat_when_wet, computed=True),
+    *each(NOT_GSHP, "x_suction_min", "once the superheat is {} (wet", value=superheat_when_wet),
     *each(NOT_GSHP, "x_suction_min", "value, {} for every refrigerant", value=lambda s: quality_default()),
     Bound("GSHP", "x_suction_min", "{} for every refrigerant", lambda s: quality_default()),
     *each(NOT_GSHP, "x_suction_min", "{} limits the control to the superheat", rule=superheat_only),
@@ -1302,7 +1352,7 @@ BOUND: list[Bound] = [
         "min_on_time_s",
         "cut-out, {} °C at most",
         value=const(T_WATER_BOIL_C),
-        result=lambda s: boiling_cutout(),
+        result=boiling_cutout,
     ),
     *each(BOILERS, "min_on_time_s", "{}: no minimum.", rule=no_minimum_run),
     *each(BOILERS, "min_off_time_s", "{}: no minimum.", rule=no_minimum_rest),
@@ -1328,7 +1378,6 @@ BOUND: list[Bound] = [
         "source_fluid",
         "which freezes at {} °C.",
         value=lambda s: default(s).source_fluid.T_freeze_C,
-        computed=True,
     ),
     *each(
         (*GROUND, "WSHPB"),
@@ -1343,14 +1392,13 @@ BOUND: list[Bound] = [
         lambda s: WATER.limit_C if default(s).source_fluid is WATER else None,
     ),
     Bound("WSHPB", "source_fluid", "its viscosity at {} °C enters", rule=viscosity_at),
-    *each(GROUND, "ground_flow_ref_lpm", "temperature by {} K.", value=design_dT, computed=True),
-    Bound("WSHPB", "dV_b_f_lpm", "temperature by {} K (", design_dT, computed=True),
+    *each(GROUND, "ground_flow_ref_lpm", "temperature by {} K.", value=design_dT),
+    Bound("WSHPB", "dV_b_f_lpm", "temperature by {} K (", design_dT),
     Bound(
         "WSHPB",
         "dV_b_f_lpm",
         "({} L/min per kW of water)",
         lambda s: default(s).dV_b_f_m3s * 60_000.0 / (default(s).hp_capacity / 1000.0),
-        computed=True,
     ),
     *each(GROUND, "ground_flow_ref_lpm", "(Reynolds number below {},", value=const(LAMINAR_REYNOLDS_LIMIT)),
     Bound("WSHPB", "dV_b_f_lpm", "(Reynolds number below {},", const(LAMINAR_REYNOLDS_LIMIT)),
@@ -1414,7 +1462,7 @@ BOUND: list[Bound] = [
         "above {} W per metre",
         rule=field_warning(lambda load: dict(H_b=100.0, hp_capacity=capacity_for(load, 100.0))),
     ),
-    Bound("WSHPB", "v_river", "at about {} °C", lambda s: river_temperature(), computed=True),
+    Bound("WSHPB", "v_river", "at about {} °C", lambda s: river_temperature()),
     *each(GROUND, "t_max_s", "Above {} s the", rule=grid_depends_above),
     Bound("WSHPB", "T0", "within [{}, {}].", rule=interval("T0")),
     # --- formulas in inline code ---
@@ -1449,7 +1497,7 @@ BOUND: list[Bound] = [
         "Require ``{} <= dV_iu_fan_a_min <= dV_iu_fan_a_max``",
         rule=at_least("dV_iu_fan_a_min", "0 <= min"),
     ),
-    *each(("ASHP", "GSHP"), "dV_iu_fan_a_min", "``[{}, {}] * dV_iu_fan_a_rated``", value=lambda s: fan_range()),
+    *each(("ASHP", "GSHP"), "dV_iu_fan_a_min", "``[{}, {}] * dV_iu_fan_a_rated``", value=iu_clipped),
     Bound(
         "ASHPB",
         "A_cross",
@@ -1614,12 +1662,24 @@ COUNT_WORDS = {
         ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"), 1
     )
 }
-WORD_VALUES = {**TIME_WORDS, **COUNT_WORDS, "single": 1.0, "both": 2.0, "once": 1.0, "twice": 2.0, "half": 0.5}
+WORD_VALUES = {
+    **TIME_WORDS,
+    **COUNT_WORDS,
+    "single": 1.0,
+    "both": 2.0,
+    "pair": 2.0,
+    "dual": 2.0,
+    "double": 2.0,
+    "triple": 3.0,
+    "once": 1.0,
+    "twice": 2.0,
+    "half": 0.5,
+}
 
 
-def pump_map_counts(head: float, power: float) -> bool:
-    """Whether a pump map with this many head and input-power coefficients is taken."""
-    parameters = dict(
+def pump_parameters(head: float, power: float) -> dict[str, Any]:
+    """A pump map with this many head and input-power coefficients."""
+    return dict(
         head_coefficients=[0.0] * int(head),
         power_coefficients=[0.0] * int(power),
         speed_min=0.1,
@@ -1627,8 +1687,12 @@ def pump_map_counts(head: float, power: float) -> bool:
         flow_per_speed_min_m3_h=0.1,
         flow_per_speed_max_m3_h=10.0,
     )
+
+
+def pump_map_counts(head: float, power: float) -> bool:
+    """Whether a pump map with this many head and input-power coefficients is taken."""
     try:
-        PumpPerformanceMap(parameters)
+        PumpPerformanceMap(pump_parameters(head, power))
     except ValueError as error:
         assert "coefficients" in str(error), error
         return False
@@ -1637,16 +1701,22 @@ def pump_map_counts(head: float, power: float) -> bool:
 
 def pump_coefficients(which: int) -> Callable[..., None]:
     """The map takes the stated number of coefficients of one kind (``which`` 0: head, 1: input power), and
-    refuses one fewer and one more whatever the number of the other kind."""
+    refuses one fewer and one more whatever the number of the other kind; the model's constructor, given the
+    map as ``pump_map``, does the same."""
 
     def counts(n: float, other: int) -> tuple[float, float]:
         return (n, other) if which == 0 else (other, n)
 
     def rule(scope: str, n: float) -> None:
         others = range(1, 13)
-        assert any(pump_map_counts(*counts(n, other)) for other in others), n
+        taken_with = [other for other in others if pump_map_counts(*counts(n, other))]
+        assert taken_with, n
         for wrong in (n - 1, n + 1):
             assert not any(pump_map_counts(*counts(wrong, other)) for other in others), wrong
+        other = int(one(taken_with))
+        build(scope, pump_map=pump_parameters(*counts(n, other)))
+        for wrong in (n - 1, n + 1):
+            rejects(scope, "coefficients", pump_map=pump_parameters(*counts(wrong, other)))
 
     return rule
 
@@ -1740,9 +1810,29 @@ def any_field_argument(scope: str, n: float) -> None:
 
 
 def outdoor_conductances(scope: str, n: float) -> None:
-    """The air-to-air unit has ``n`` outdoor-coil conductances, the condenser's and the evaporator's."""
+    """The air-to-air unit has ``n`` outdoor-coil conductances, and its runs solve the outdoor coil with them:
+    ``UA_ou_rated`` as the condenser in cooling, ``UA_ou_evap_rated`` as the evaporator in heating."""
     names = [name for name in inspect.signature(MODELS[scope].__init__).parameters if name.startswith("UA_ou")]
     assert len(names) == n, names
+    model = default(scope)
+    module = model_module(scope)
+    original = module.calc_HX_perf_for_target_heat
+    seen: dict[str, set[float]] = {}
+    mode = [""]
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        if kwargs.get("A_cross") == model.A_cross_ou:
+            seen.setdefault(mode[0], set()).add(kwargs["UA_rated"])
+        return original(*args, **kwargs)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(module, "calc_HX_perf_for_target_heat", spy)
+        for mode[0], call in (("cooling", CALLS[scope]), ("heating", HEATING_CALLS[scope])):
+            with quiet():
+                result = model.analyze_steady(**call)
+            assert running(result) and result["mode"] == mode[0], result
+    assert seen == {"cooling": {model.UA_ou_rated}, "heating": {model.UA_ou_evap_rated}}, seen
+    assert len(set().union(*seen.values())) == n
 
 
 def legs(scope: str) -> list[list[tuple[float, float]]]:
@@ -1865,22 +1955,23 @@ def indoor_conductances(scope: str, n_values: float, n_modes: float) -> None:
 
 
 def branches_in_loss(scope: str, n: float) -> None:
-    """The loop's pipe loss is that of ``n`` U-tube branch(es) of length ``2 H_b`` carrying one borehole's share of
-    the flow, in a field of four boreholes in parallel (water properties, as the entry says)."""
-    model = build(scope, N_1=2, N_2=2, hydraulic_pump=True)
+    """The pump power a run reports is ``dp V / pump_efficiency`` with ``dp`` the loss of ``n`` U-tube branch(es)
+    of length ``2 H_b`` carrying one borehole's share of the run's flow, in a field of four boreholes in parallel
+    (water properties, as the entry says), plus ``dp_aux_ref (V / V_rated)^dp_aux_exponent``."""
+    model = build(scope, N_1=2, N_2=2, hydraulic_pump=True, dp_aux_ref=500.0)
     settings = model._ground_settings
     assert settings["n_boreholes"] == 4
-    state = model_module(scope).ground_flow_state(settings, 1.0)
-    assert state["m_dot_borehole"] == pytest.approx(state["m_dot"] / 4, rel=1e-12)
+    result = steady(scope, model)
+    assert running(result), result
+    V = result["ground_flow [m3/s]"]
+    m_branch = V * rho_w / 4
     branch = calc_pipe_pressure_drop(
-        state["m_dot_borehole"],
-        2.0 * settings["H_b"],
-        settings["pipe_inner_diameter"],
-        rho_w,
-        mu_w,
-        settings["pipe_roughness"],
+        m_branch, 2.0 * model.H_b, settings["pipe_inner_diameter"], rho_w, mu_w, settings["pipe_roughness"]
     )
-    assert state["dp_bhe"] == pytest.approx(n * branch, rel=1e-12)
+    aux = 500.0 * (V / settings["volume_flow_ref"]) ** signature_default(scope, "dp_aux_exponent")
+    stated = (n * branch + aux) * V / signature_default(scope, "pump_efficiency")
+    assert aux < n * branch  # the branch loss is most of the pump power
+    assert result["E_pmp [W]"] == pytest.approx(stated, rel=1e-9), (result["E_pmp [W]"], stated)
 
 
 def rb_at_every_flow(scope: str, n: float) -> None:
@@ -1914,15 +2005,193 @@ def computed_at_construction(scope: str, n: float) -> None:
 
 
 def window_split(scope: str, n: float) -> None:
-    """A window across midnight is refused; as ``n`` windows, one up to midnight and one from it, it is taken and
-    runs the compressor within it and not outside it."""
+    """A window across midnight is refused; as ``n`` windows, one up to midnight and one from it, it is taken, and a
+    dynamic run of 25 hourly steps with a draw that keeps the tank calling runs the compressor in the hours of
+    each window (22 and 23 h, 0 and 1 h, and 0 h again on the next day) and in no other."""
     rejects(scope, "hp_on_schedule", hp_on_schedule=[(22.0, 2.0)])
     pieces = [(22.0, 24.0), (0.0, 2.0)]
     assert len(pieces) == n
     taken(scope, hp_on_schedule=pieces)
-    active = model_module(scope).check_hp_schedule_active
-    for hour, on in ((23.0, True), (1.0, True), (12.0, False), (21.0, False), (3.0, False)):
-        assert active(hour, pieces) == on, hour
+    steps = 25
+    extra = {"t_max_s": 2 * 86_400.0} if scope == "GSHPB" else {}
+    frame = boiler_run(scope, steps, 3600.0, 30.0, 0.2 / 60.0, hp_on_schedule=pieces, **extra)
+    hours = np.flatnonzero(frame["hp_is_on"].to_numpy(dtype=bool)).tolist()
+    windows = [k for k in range(steps) if any(start <= k % 24 < end for start, end in pieces)]
+    assert hours == windows == [0, 1, 22, 23, 24], (hours, windows)
+
+
+def one_borehole(scope: str, n: float) -> None:
+    """The default field is ``n`` borehole(s)."""
+    assert default(scope).n_boreholes == n
+
+
+def ascending(count: int) -> tuple[float, ...]:
+    """``count`` increasing positive temperature differences [K]: 2, 3, ..."""
+    return tuple(float(k) for k in range(2, 2 + count))
+
+
+def approach_pair(scope: str, n: float) -> None:
+    """``dT_approach_bounds`` takes ``n`` values and the model searches with them; one fewer or one more is
+    refused."""
+    assert taken(scope, dT_approach_bounds=ascending(int(n))).dT_approach_bounds == ascending(int(n))
+    for wrong in (int(n) - 1, int(n) + 1):
+        rejects(scope, "dT_approach_bounds", dT_approach_bounds=ascending(wrong))
+
+
+def approach_bounds_positive(scope: str, n: float) -> None:
+    """Each of the ``n`` bounds is refused at 0 on its own, by an error that names that bound."""
+    for i in range(int(n)):
+        bounds = list(ascending(int(n)))
+        bounds[i] = 0.0
+        rejects(scope, rf"dT_approach_bounds\[{i}\]", dT_approach_bounds=tuple(bounds))
+
+
+def coil_approaches(result: dict[str, Any]) -> tuple[float, float]:
+    """The approaches of the air-to-air unit's evaporator and condenser in a run [K]: the air entering the
+    evaporator less the evaporating temperature, and the condensing temperature less the air entering the
+    condenser."""
+    indoor, outdoor = result["T_iu_a_in [°C]"], result["T_ou_a_in [°C]"]
+    evaporator_air, condenser_air = (indoor, outdoor) if result["mode"] == "cooling" else (outdoor, indoor)
+    return evaporator_air - result["T_ref_evap_sat [°C]"], result["T_ref_cond_sat_l [°C]"] - condenser_air
+
+
+def approach_bounds_coils(scope: str, n: float) -> None:
+    """The bounds hold for ``n`` coils, the evaporator and the condenser: with the lower bound raised to 13 K, a
+    cooling and a heating run keep both approaches within the bounds, where with the default bounds each of them
+    lies below 13 K in one of the runs."""
+    low, high = 13.0, 30.0
+    free, bounded = default(scope), build(scope, dT_approach_bounds=(low, high))
+    runs: list[tuple[tuple[float, float], tuple[float, float]]] = []
+    for call in (CALLS[scope], HEATING_CALLS[scope]):
+        with quiet():
+            results = (free.analyze_steady(**call), bounded.analyze_steady(**call))
+        assert all(running(result) for result in results), results
+        runs.append((coil_approaches(results[0]), coil_approaches(results[1])))
+    assert len(runs[0][0]) == n
+    for coil in range(int(n)):
+        assert min(run[0][coil] for run in runs) < low, (coil, runs)
+        for _, approaches in runs:
+            assert low - 1e-6 <= approaches[coil] <= high, (coil, runs)
+
+
+def limits_clipped(scope: str, n: float) -> None:
+    """The ``n`` limits given outside the band are each clipped onto it."""
+    limits = iu_clipped(scope)
+    assert len(limits) == n
+    assert limits[0] > 0.05 and limits[1] < 1.5, limits
+
+
+def solved_unless_both(scope: str, n: float) -> None:
+    """Nothing is solved (``reference_state`` None) when the ``n`` arguments are all given; with any of them left
+    out the reference state is solved."""
+    given = dict(rps_rated=60.0, m_dot_ref_rated=0.02)
+    assert len(given) == n
+    assert build(scope, **given).reference_state is None
+    for name in given:
+        assert build(scope, **{k: v for k, v in given.items() if k != name}).reference_state is not None, name
+
+
+def ground_ua_calls(scope: str, model: Any) -> dict[str, list[tuple[Any, ...]]]:
+    """The arguments a cooling (GSHP only) and a heating run pass to the ground exchanger's conductance, and its
+    value, by mode."""
+    module = model_module(scope)
+    original = module.ground_hx_UA
+    calls: dict[str, list[tuple[Any, ...]]] = {}
+    mode = [""]
+
+    def spy(*args: Any) -> float:
+        value = original(*args)
+        calls.setdefault(mode[0], []).append((*args[1:], value))
+        return value
+
+    modes = (
+        (("cooling", CALLS[scope]), ("heating", HEATING_CALLS[scope]))
+        if scope == "GSHP"
+        else (("heating", CALLS[scope]),)
+    )
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(module, "ground_hx_UA", spy)
+        for mode[0], call in modes:
+            with quiet():
+                result = model.analyze_steady(**call)
+            assert running(result) and result["mode"] == mode[0], result
+    return calls
+
+
+def ground_ua_roles(scope: str, n: float) -> None:
+    """A ``ground_hx_ua_per_capacity`` alone sets the rated conductance the ground heat exchanger is solved with in
+    ``n`` roles: the condenser of a cooling run and the evaporator of a heating run (by default the two differ)."""
+    model = build(scope, ground_hx_ua_per_capacity=0.05)
+    calls = ground_ua_calls(scope, model)
+    assert len(calls) == n, calls
+    for mode, made in calls.items():
+        assert all(call[0] == pytest.approx(0.05 * model.hp_capacity, rel=1e-12) for call in made), (mode, made)
+    assert default(scope).UA_ground_evap_rated != default(scope).UA_ground_rated
+
+
+def ground_ua_flows(scope: str, n: float) -> None:
+    """With ``variable_ground_hx_UA`` the conductance a run solves with is the stated formula of the run's ``n``
+    flows, the loop liquid's and the refrigerant's, and it follows each of them changed on its own."""
+    model = build(scope, variable_ground_hx_UA=True)
+    settings = model._ground_settings
+    f = [signature_default(scope, f"ground_hx_{k}_fraction") for k in ("fluid", "refrigerant", "constant")]
+    e = [signature_default(scope, f"ground_hx_{k}_exponent") for k in ("fluid", "refrigerant")]
+    m_rated = settings["m_dot_ref_rated"]
+
+    def stated(UA_rated: float, ratio: float, m_ref: float) -> float:
+        return UA_rated / (f[0] * ratio ** -e[0] + f[1] * (m_ref / m_rated) ** -e[1] + f[2])
+
+    function = model_module(scope).ground_hx_UA
+    for mode, made in ground_ua_calls(scope, model).items():
+        UA_rated, ratio, m_ref, value = made[-1]
+        assert abs(m_ref / m_rated - 1.0) > 0.01, (mode, m_ref, m_rated)  # the run is off the rated flow
+        assert value == pytest.approx(stated(UA_rated, ratio, m_ref), rel=1e-12), mode
+        alone = ((0.5 * ratio, m_ref), (ratio, 0.5 * m_ref))
+        assert len(alone) == n
+        for r, m in alone:
+            changed = function(settings, UA_rated, r, m)
+            assert changed == pytest.approx(stated(UA_rated, r, m), rel=1e-12), (mode, r, m)
+            assert changed != pytest.approx(value, rel=1e-6), (mode, r, m)
+
+
+def spacing_both_sides(scope: str, n: float) -> None:
+    """The field the g-function is computed for has the spacing ``B`` along ``n`` sides: a field of 2 by 3
+    boreholes with ``B`` = 7 m has them 7 m apart along each."""
+    import pygfunction
+
+    original = pygfunction.borefield.Borefield.rectangle_field.__func__
+    fields: list[Any] = []
+
+    def spy(cls: type, *args: Any, **kwargs: Any) -> Any:
+        fields.append(original(cls, *args, **kwargs))
+        return fields[-1]
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(pygfunction.borefield.Borefield, "rectangle_field", classmethod(spy))
+        build(scope, N_1=2, N_2=3, B=7.0)
+    assert fields, scope
+    for field in fields:
+        sides = [np.diff(np.unique(np.round(axis, 9))) for axis in (field.x, field.y)]
+        assert len(sides) == n
+        for gaps in sides:
+            assert gaps.size and gaps == pytest.approx(7.0, rel=1e-12), sides
+
+
+def schedule_in_both(scope: str, n: float) -> None:
+    """A multi-node tank's rows take the mains water of ``T_sup_w_schedule`` (10 °C) in ``n`` columns, whatever
+    ``T_tank_w_in`` the constructor got: they report it as ``T_tank_w_in [°C]``, and ``T_mix_w_out [°C]`` is the
+    mix of it with the water leaving the top in the flows the valve takes."""
+    columns = ("T_tank_w_in [°C]", "T_mix_w_out [°C]")
+    assert len(columns) == n
+    runs = [boiler_run(scope, 2, 600.0, 60.0, 1e-4, tank_model="stratified", T_tank_w_in=T) for T in (15.0, 10.0)]
+    frame = runs[0]
+    hot, cold = frame["dV_tank_w_out [m3/s]"].to_numpy(), frame["dV_mix_sup_w_in [m3/s]"].to_numpy()
+    assert (hot > 0).all() and (cold > 0).all(), (hot, cold)  # the valve mixes
+    mixed = (hot * frame["T_tank_w_out [°C]"].to_numpy() + cold * 10.0) / (hot + cold)
+    assert (frame["T_tank_w_in [°C]"].to_numpy() == 10.0).all()
+    assert frame["T_mix_w_out [°C]"].to_numpy() == pytest.approx(mixed, rel=1e-9)
+    for column in columns:
+        assert runs[0][column].to_numpy() == pytest.approx(runs[1][column].to_numpy(), rel=1e-12), column
 
 
 @dataclass(frozen=True)
@@ -1959,6 +2228,20 @@ WORDS: list[Words] = [
     *[Words(s, "variable_Rb", "False uses {} ``R_b*`` at every flow", rb_at_every_flow) for s in GROUND],
     Words("WSHPB", "R_b", "None: computed {} at construction", computed_at_construction),
     *[Words(s, "hp_on_schedule", "Split a window across midnight in {};", window_split) for s in BOILERS],
+    Words("GSHPB", INTRO, "machine on {} 200 m borehole", one_borehole),
+    Words("ASHP", "dT_approach_bounds", "a ``(min, max)`` {} that bounds", approach_pair),
+    Words("ASHP", "dT_approach_bounds", "that bounds {} coils:", approach_bounds_coils),
+    Words("ASHP", "dT_approach_bounds", "{} must be positive and", approach_bounds_positive),
+    *[
+        Words(s, "dV_iu_fan_a_min", "``vsd_coeffs_iu``) {} limits are clipped", limits_clipped)
+        for s in ("ASHP", "GSHP")
+    ],
+    Words("GSHP", "m_dot_ref_rated", "are {} given nothing is solved", solved_unless_both),
+    *[Words(s, "m_dot_ref_rated", "With {} given, nothing is solved", solved_unless_both) for s in NOT_GSHP],
+    Words("GSHP", "ground_hx_ua_per_capacity", "and {} roles use it", ground_ua_roles),
+    *[Words(s, "variable_ground_hx_UA", "with {} flows through it", ground_ua_flows) for s in GROUND],
+    *[Words(s, "B", "the same along {} sides", spacing_both_sides) for s in GROUND],
+    Words("GSHPB", "T_tank_w_in", "use the schedule in {}.", schedule_in_both),
 ]
 
 #: Figures in words that are part of a name, not a count of the code.
@@ -1989,7 +2272,7 @@ def test_a_figure_is_what_the_code_gives(row: Bound) -> None:
     assert row.rule or row.value or row.result, what
     if row.rule is not None:
         row.rule(row.scope, *(value(cell) for cell in cells))
-    for how, compare in ((row.value, quotes if row.computed else states), (row.result, quotes)):
+    for how in (row.value, row.result):
         if how is None:
             continue
         expected = how(row.scope)
@@ -1997,7 +2280,7 @@ def test_a_figure_is_what_the_code_gives(row: Bound) -> None:
         numbers = expected if isinstance(expected, tuple) else (expected,)
         assert len(numbers) == len(cells), what
         for cell, number in zip(cells, numbers, strict=True):
-            compare(cell, float(number), what)
+            states(cell, float(number), what)
 
 
 @pytest.mark.parametrize("row", [pytest.param(row, id=_row_id(row)) for row in EXEMPT])
@@ -2006,12 +2289,18 @@ def test_an_exempt_figure_is_on_the_page(row: Exempt) -> None:
     assert row.reason
 
 
+def find_words(scope: str, arg: str, template: str) -> list[tuple[str, int]]:
+    """The words at the ``{}`` of ``template`` in the entry, with their offsets; the phrase occurs exactly once."""
+    pattern = r"(\w+)".join(re.escape(part) for part in flat(template).split("{}"))
+    found = list(re.finditer(pattern, text(scope, arg)))
+    assert len(found) == 1, f"{scope} {arg}: the phrase {template!r} occurs {len(found)} times"
+    match = found[0]
+    return [(match.group(i), match.start(i)) for i in range(1, (match.re.groups or 0) + 1)]
+
+
 def read_words(scope: str, arg: str, template: str) -> tuple[str, ...]:
     """The words at the ``{}`` of ``template`` in the entry; the phrase occurs exactly once."""
-    pattern = r"(\w+)".join(re.escape(part) for part in flat(template).split("{}"))
-    found = re.findall(pattern, text(scope, arg))
-    assert len(found) == 1, f"{scope} {arg}: the phrase {template!r} occurs {len(found)} times"
-    return found[0] if isinstance(found[0], tuple) else (found[0],)
+    return tuple(word for word, _ in find_words(scope, arg, template))
 
 
 @pytest.mark.parametrize("row", [pytest.param(row, id=_row_id(row)) for row in WORDS])
@@ -2024,6 +2313,34 @@ def test_a_figure_in_words_is_what_the_code_gives(row: Words) -> None:
 def test_an_exempt_figure_in_words_is_on_the_page(row: Exempt) -> None:
     assert all(word.lower() in WORD_VALUES for word in read_words(row.scope, row.arg, row.template))
     assert row.reason
+
+
+#: Words of :data:`WORD_VALUES` the entries mostly use for something else than a count: "one" as a pronoun ("a
+#: larger one is delivered short"), "once" as a conjunction ("once the superheat is 0") and "second" as an ordinal
+#: ("the second side"). Where one of them counts, its row binds it, but the coverage below does not ask for them.
+UNCOUNTED = ("one", "once", "second")
+COUNTED = re.compile(r"\b(" + "|".join(w for w in WORD_VALUES if w not in UNCOUNTED) + r")\b", re.IGNORECASE)
+
+
+def test_every_figure_in_words_is_bound_or_exempt_once() -> None:
+    """Every count word of :data:`WORD_VALUES` but the :data:`UNCOUNTED` in every entry and intro ("both", "pair",
+    "two"…) is read by exactly one row of :data:`WORDS` or :data:`WORDS_EXEMPT`, so that a count in words cannot
+    appear unchecked."""
+    covered: dict[tuple[str, str], dict[int, list[str]]] = {}
+    for kind, rows in (("bound", WORDS), ("exempt", WORDS_EXEMPT)):
+        for row in rows:
+            for _, offset in find_words(row.scope, row.arg, row.template):
+                covered.setdefault((row.scope, row.arg), {}).setdefault(offset, []).append(kind)
+    unread, twice = [], []
+    for scope, arg in entries():
+        rows = covered.get((scope, arg), {})
+        for match in COUNTED.finditer(text(scope, arg)):
+            kinds = rows.get(match.start(), [])
+            where = f"{scope} {arg}: {match.group()!r} at {match.start()}"
+            unread += [where] if not kinds else []
+            twice += [f"{where} ({kinds})"] if len(kinds) > 1 else []
+    assert not unread, "figures in words neither bound nor exempt:\n" + "\n".join(unread)
+    assert not twice, "figures in words read by two rows:\n" + "\n".join(twice)
 
 
 def _coverage() -> dict[tuple[str, str], dict[int, list[str]]]:

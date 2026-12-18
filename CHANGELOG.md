@@ -151,9 +151,10 @@ behind a change are in its issue or pull request, not here.
   45 °C, 8 K at 55 °C, 10 K at 65 °C) at the flow that carries the duty at
   that rise. In `operating_range()`, GSHPB and WSHPB get the rise of their
   rated circulating flow (5 K at the nameplate duty by default), and a boiler
-  with `m_dot_w_rated=0` gets the leaving water itself. The default `sink_offset_K`
-  of `operating_range()` is `None` instead of 2.5 K, and the constant
-  `tmhp.standard_conditions.LEAVING_WATER_TO_TANK_K` (2.5 K) is removed.
+  with `m_dot_w_rated=0` gets the leaving water itself. The default
+  `sink_offset_K` of `operating_range()` is `None` instead of 2.5 K, and the
+  constant `tmhp.standard_conditions.LEAVING_WATER_TO_TANK_K` (2.5 K) is
+  removed.
 - Result keys that differed between the families for the same quantity have
   one name each ([#96](https://github.com/bet-lab/TMHP/issues/96), merged
   2026-11-14). There is no alias. The compressor keys changed again with

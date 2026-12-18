@@ -26,6 +26,7 @@ default and the curve rose by 17 % (#154).
 
 from __future__ import annotations
 
+import inspect
 import io
 import math
 import re
@@ -462,14 +463,21 @@ def test_floor_note_quotes_the_shortfall_penalty(page: str) -> None:
     (``tmhp._opt_utils.DEFAULT_SHORTFALL_TOLERANCE``). Within it a candidate is scored on its input per unit of heat,
     scaled to the request; beyond it, on the penalty the caller passes (the boiler's default ``PENALTY``, the
     air-to-air unit's ``OBJ_INFEASIBLE``) times one plus the shortfall, whatever its input. The page states no ranking
-    between the two, which the code does not guarantee once a candidate's input exceeds the penalty."""
+    between the two, which the code does not guarantee once a candidate's input exceeds the penalty.
+
+    'the air-to-air unit scores a candidate already at its top compressor speed on its shortfall in watts instead':
+    its objective (``AirSourceHeatPump._optimize_operation``) returns ``OBJ_CAPACITY_LIMITED`` plus the shortfall [W]
+    for a candidate at ``rps_max`` before it calls the objective above; the boiler's (``_OutdoorSearch._rank``) has no
+    such branch."""
     from tmhp._opt_utils import DEFAULT_SHORTFALL_TOLERANCE, PENALTY, specific_energy_objective
-    from tmhp.air_source_heat_pump import OBJ_INFEASIBLE
+    from tmhp.air_source_heat_pump import OBJ_INFEASIBLE, AirSourceHeatPump
+    from tmhp.air_source_heat_pump_boiler import _OutdoorSearch
 
     note = _flat(_section(page, "Below the speed floor the model does not run", "Panel (b)"))
     match = re.search(
         r"A candidate that falls more than (\d+) % short of the request is given a penalty in place of that figure, "
-        r"scaled by one plus its fractional shortfall",
+        r"scaled by one plus its fractional shortfall; the air-to-air unit scores a candidate already at its top "
+        r"compressor speed on its shortfall in watts instead\.",
         note,
     )
     assert match, "the speed-floor note should state what a candidate short of the request is given"
@@ -488,17 +496,30 @@ def test_floor_note_quotes_the_shortfall_penalty(page: str) -> None:
             for E_tot in (1.0, 2_500.0, 5.0e7):
                 value = specific_energy_objective(E_tot, request * (1.0 - shortfall), request, penalty=penalty)
                 assert value == pytest.approx(penalty * (1.0 + shortfall), rel=1e-12)
+    # The air-to-air exception at the top speed, ahead of the objective above; the boiler has none.
+    a2a = inspect.getsource(AirSourceHeatPump._optimize_operation)
+    top = re.search(
+        r'if perf\.get\("capacity_clamped"\) == CAPACITY_CLAMPED_MAX:(.*?)return OBJ_CAPACITY_LIMITED \+ shortfall',
+        a2a,
+        re.S,
+    )
+    assert top, "the air-to-air objective should score a candidate at the top speed by its shortfall"
+    assert "shortfall: float = max(abs(Q_r_iu) - delivered, 0.0)" in top.group(1)
+    assert a2a.index("return OBJ_CAPACITY_LIMITED + shortfall") < a2a.index("specific_energy_objective(")
+    boiler = inspect.getsource(_OutdoorSearch._rank)
+    assert "specific_energy_objective(" in boiler
+    assert "CAPACITY_CLAMPED_MAX" not in boiler and '"max"' not in boiler
 
 
 def test_floor_note_quotes_the_floor_match_tolerance(page: str) -> None:
-    """'a run on the speed floor delivers at most about 0.01 % more than the request': the searches' tolerance
+    """'A run on the speed floor delivers at most about 0.01 % more than the request': the searches' tolerance
     (``tmhp._opt_utils.FLOOR_MATCH_RTOL``), which the off decision shares (``tmhp.min_capacity.MIN_CAPACITY_RTOL``),
     and which no running row of the committed fixed-boundary sweeps exceeds."""
     from tmhp._opt_utils import FLOOR_MATCH_RTOL
     from tmhp.min_capacity import MIN_CAPACITY_RTOL
 
     note = _flat(_section(page, "Below the speed floor the model does not run", "Panel (b)"))
-    match = re.search(r"a run on the speed floor delivers at most about (\d+(?:\.\d+)?) % more than the request", note)
+    match = re.search(r"A run on the speed floor delivers at most about (\d+(?:\.\d+)?) % more than the request", note)
     assert match, "the speed-floor note should state how far above the request a floor run can deliver"
     assert float(match.group(1)) / 100.0 == pytest.approx(FLOOR_MATCH_RTOL, rel=1e-12)
     assert MIN_CAPACITY_RTOL == FLOOR_MATCH_RTOL

@@ -280,8 +280,10 @@ follow from the compressor maps and the outdoor coil.
     The search compares candidates on electrical input per unit of heat
     delivered (:mod:`tmhp._opt_utils`). A candidate that falls more than 2 %
     short of the request is given a penalty in place of that figure, scaled by
-    one plus its fractional shortfall, and a run on the speed floor delivers
-    at most about 0.01 % more than the request. There is no minimum output set
+    one plus its fractional shortfall; the air-to-air unit scores a candidate
+    already at its top compressor speed on its shortfall in watts instead. A
+    run on the speed floor delivers at most about 0.01 % more than the
+    request. There is no minimum output set
     beforehand, and a request runs wherever an operating point delivers it --
     at the bottom of the range that is a point with the outdoor fan turned down
     towards its smallest airflow (15 % of rated by default). A request no

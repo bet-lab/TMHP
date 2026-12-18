@@ -494,9 +494,12 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
         An argument whose entry gives a capacity-based default is sized from ``hp_capacity`` when left at None, so a
         model can be built from ``hp_capacity`` and ``ref`` alone. A value given always replaces its default. A request
-        that an operating limit refuses is reduced by a duty search: a ladder of smaller trial duties, then a bisection
-        towards the request. The request is delivered short at the running duty the search finds, which need not be the
-        largest that runs; when the search finds none, the unit is off.
+        above what the compressor delivers at ``rps_max`` runs at that speed, except where the entry of ``rps_max`` says
+        it is off. A request that the indoor coil or the ground loop cannot carry goes to a duty search: a ladder of
+        smaller trial duties, then a bisection towards the request; the request is delivered short at the running duty
+        the search finds, which need not be the largest that runs, and when it finds none the unit is off. A request
+        that another operating limit refuses at every point the operating-point search tries leaves the unit off with
+        that limit's ``failure_reason``. A smaller request can therefore run where a larger one is off.
 
         Compressor
         ----------
@@ -535,10 +538,11 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``0 < rps_min < rps_max``.
         rps_max [rev/s]
             Highest compressor speed. None: the rated speed is searched up to 150, after which ``rps_max`` becomes
-            ``max(120, 1.5 * rps_rated)``. A request that needs more is reduced by the duty search
-            (``capacity_clamped == "max"``). With the coupled ground-flow solver (see ``ground_flow_control``), or a
-            ``ground_flow_lpm`` given to ``analyze_steady``, it leaves the unit off instead, with
-            ``failure_reason == "compressor_max_speed"`` or the reason of a heat exchanger that fails first, such as
+            ``max(120, 1.5 * rps_rated)``. A request above what the compressor delivers at this speed runs at it, at the
+            point of least input among those that deliver the most heat (``capacity_clamped == "max"``,
+            ``capacity_binding == "compressor"``). With the coupled ground-flow solver (see ``ground_flow_control``), or
+            a ``ground_flow_lpm`` given to ``analyze_steady``, it leaves the unit off instead, with ``failure_reason ==
+            "compressor_max_speed"`` or the reason of a heat exchanger that fails first, such as
             ``"ground_hx_capacity_insufficient"``.
         rps_rated [rev/s]
             Compressor speed at the rating condition. None: the speed at which the cycle delivers ``hp_capacity``
@@ -571,13 +575,15 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             point above it is rejected.
         T_cond_max [°C]
             Highest condensing temperature (saturation temperature, dew point for a blend), compared as a pressure.
-            ``"auto"``: by refrigerant, 65 for R410A, R32 and R407C, 70 for R717, 75 for R290 and R1234yf, 80 for
-            R134a, 90 for R1234ze(E) and 100 for R600a, never above the dew point at 0.9 times the critical
-            pressure, which alone is the value for any other refrigerant. None switches the check off. A number
-            must lie below the critical temperature of ``ref``. A candidate operating point above it is rejected,
-            so a request that needs one is reduced by the duty search
-            (``capacity_binding == "condensing_temperature"``); with the coupled ground-flow solver such a request
-            leaves the unit off instead.
+            ``"auto"``: by refrigerant, 65 for R410A, R32 and R407C, 70 for R717, 75 for R290 and R1234yf, 80 for R134a,
+            90 for R1234ze(E) and 100 for R600a, never above the dew point at 0.9 times the critical pressure, which
+            alone is the value for any other refrigerant. None switches the check off. A number must lie below the
+            critical temperature of ``ref``. A candidate operating point above it is rejected. A request that needs one
+            is delivered short at a duty that condenses within it where the operating-point search or the duty search
+            reaches one (``capacity_binding == "condensing_temperature"``), and otherwise leaves the unit off, with
+            ``failure_reason == "condensing_temp_above_max"`` or the reason of another limit met first, such as
+            ``"ground_hx_capacity_insufficient"``; with the coupled ground-flow solver such a request leaves the unit
+            off.
         T_dis_max [°C]
             Highest compressor discharge temperature. ``"auto"``: 150 for R32 and 135 for every other refrigerant.
             None switches the limit and its control off. A number must lie within [0, 300]. A candidate above it is

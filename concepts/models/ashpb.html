@@ -34,7 +34,7 @@
 refrigerant loop, hot-water tank, and mixing valve." />
 <meta name="description" content="For a working example and the main inputs, see the ASHPB guide. Overview: solves the closed refrigerant cycle every step against an outdoor coil (ε-NTU air-side) and an external plate condenser thr..." />
 
-    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T23:17:40+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -338,7 +338,7 @@ keeps charging, which is what <code class="docutils literal notranslate"><span c
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> (default)</p></td>
 <td><p>ends the charge at the envelope stop above; the set points are capped
-there. Results are those of every release so far.</p></td>
+there.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;reduce_duty&quot;</span></code></p></td>
 <td><p>runs on past the envelope stop at the largest duty inside the limit,
@@ -521,10 +521,8 @@ and 3600 s steps alike, the rows of <code class="docutils literal notranslate"><
 states and the other cases).</p>
 <p><code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> is not changed by the option. The dynamic run’s floor is
 the least duty the speed floor delivers, the <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>
-reports on the off row of a smaller request (since #278; before, it was the
-duty of the most efficient floor machine, and <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> ran up to a
-kelvin above that charging limit by widening the outdoor coil’s approach).</p>
-<p><strong>Which control each option stands for, and the default</strong> (#227). The two
+reports on the off row of a smaller request.</p>
+<p><strong>Which control each option stands for, and the default.</strong> The two
 options are two kinds of control found in manufacturers’ manuals:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">&quot;reduce_duty&quot;</span></code> is an inverter compressor’s high-pressure limiting. Above
@@ -547,28 +545,24 @@ booster heater. The boilers have none, so a set point above the end of the
 charge is capped (with a warning), and the heat a booster would add is not
 in the results.</p></li>
 </ul>
-<p>The start and the end are kept as they are (co-author decision on #227,
-2026-11-22). The start is the protection limit itself: no data was found on
-the margin between the pressure at which a controller starts limiting and the
-pressure of its high-pressure switch. The end is the duty at the speed floor;
-it is to be checked against the manufacturers’ published envelopes (the
-highest leaving water temperature by outdoor temperature).</p>
-<p>The default stays <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>. It changes to <code class="docutils literal notranslate"><span class="pre">&quot;reduce_duty&quot;</span></code> once all of
-these hold:</p>
+<p>The start is the protection limit itself: no data was found on the margin
+between the pressure at which a controller starts limiting and the pressure
+of its high-pressure switch. The end is the duty at the speed floor; it has
+not been compared with the manufacturers’ published envelopes (the highest
+leaving water temperature by outdoor temperature).</p>
+<p>The default is <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>. Before choosing <code class="docutils literal notranslate"><span class="pre">&quot;reduce_duty&quot;</span></code>, weigh:</p>
 <ol class="arabic simple">
-<li><p>The withheld outdoor states no longer break the charge, or the annual
-effect of the break has been measured and accepted. The break: the 15 kW
-R290 unit with the dry coil and set points of 70–72 °C, one hour from
-60 °C, reaches
+<li><p>An outdoor state that withholds the reduced duty breaks the charge. The
+15 kW R290 unit with the dry coil and set points of 70–72 °C, one hour
+from 60 °C, reaches
 72.00 °C with 2.114 kWh at −12 °C but stops at 67.99 °C with 1.456 kWh at
 −13 °C (<code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span> <span class="pre">==</span> <span class="pre">&quot;pressure_ratio&quot;</span></code>).</p></li>
-<li><p>The cost of a year with hourly outdoor states is acceptable. A week of
-hourly steps of the R32 unit (set points 60–62 °C) takes 17.6 s against
-2.7 s with <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>.</p></li>
-<li><p>The per-refrigerant limits of #229 are settled; they move the start and
-the end.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code> with a stratified or hybrid tank, which
-refuses <code class="docutils literal notranslate"><span class="pre">&quot;reduce_duty&quot;</span></code>, gets a default that depends on the tank model.</p></li>
+<li><p>The run time. A week of hourly steps of the R32 unit (set points
+60–62 °C) takes 17.6 s against 2.7 s with <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>.</p></li>
+<li><p>The start and the end move with the refrigerant’s limits of the compressor
+envelope (<a class="reference internal" href="../../developer/reference-operating-limits.html"><span class="doc">Reference points and operating limits</span></a>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code> with a stratified or hybrid tank refuses
+<code class="docutils literal notranslate"><span class="pre">&quot;reduce_duty&quot;</span></code>.</p></li>
 </ol>
 <p>Figures of the R32 example (the hour, the two cycles on a T-h diagram, and
 the start and end by outdoor temperature) are in
@@ -637,8 +631,7 @@ continuously.</p>
 runs at <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> (or the duty a limit leaves, never below the least
 duty the speed floor delivers) for <code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code> of a step. The
 tank stores what the compressor delivers, so no request without an operating
-point arises there. This control is not part of the rule above; it is left as
-it is (#278).</p>
+point arises there. This control is not part of the rule above.</p>
 </section>
 <section id="frost-and-defrost">
 <span id="ashpb-frost"></span><h2>Frost and defrost<a class="headerlink" href="#frost-and-defrost" title="Link to this heading">¶</a></h2>
@@ -649,7 +642,7 @@ EnergyPlus DX heating-coil model with on-demand reverse-cycle defrost, its
 constants unchanged, switched on at and below 5 °C), on by default, in
 <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> and in the cycle of every dynamic step. The coil
 temperature of the correction is the evaporating temperature of the
-operating point (#280; <a class="reference internal" href="ashp.html#ashp-frost-coil"><span class="std std-ref">the coil temperature</span></a>):</p>
+operating point (<a class="reference internal" href="ashp.html#ashp-frost-coil"><span class="std std-ref">the coil temperature</span></a>):</p>
 <ul class="simple">
 <li><p>The operating-point search evaluates the correction for every outdoor
 approach it tries, at that candidate’s <code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span></code>. A request is met
@@ -790,7 +783,7 @@ coil, <a class="reference internal" href="#ashpb-wet-outdoor-coil"><span class="
 <p>With frost the unit runs a frost-free duty of about 9.5 kW to deliver the
 mean 8 kW, yet evaporates no colder than the frost-free 8 kW cycle near
 freezing: the search buys a lighter frost with more outdoor air. The
-correlation’s coil is 3 to 5 K colder than the evaporating temperature
+correlation’s coil is 4 to 5 K colder than the evaporating temperature
 between 0 and 4 °C and collects much more frost there; at −15 °C the two are
 within 2 K. At 4 kW the unit frosts less (2.92 at 2 °C, evaporating at
 −1.14 °C, against 3.26 frost-free): the fixed losses of the frosted coil
@@ -803,7 +796,7 @@ any air below 5 °C, also air whose frost point is below the evaporating
 temperature (<a class="reference internal" href="ashp.html#ashp-frost-dry"><span class="std std-ref">dry air</span></a>). At −5 °C and 50 % relative
 humidity the default 15 kW unit delivering 10 kW to a 40 °C tank draws
 3,734 W, where the frost-free cycle draws 3,391 W; with a frost-point band
-(<code class="docutils literal notranslate"><span class="pre">DefrostModel(frost_point_band_K=3.0)</span></code>, the default before #280) the air,
+(<code class="docutils literal notranslate"><span class="pre">DefrostModel(frost_point_band_K=3.0)</span></code>) the air,
 whose frost point is below the coil, is not corrected and the unit draws the
 frost-free figure. At 60 % it draws 3,737 W against 3,391 W with the band,
 and at the rating humidity, 84 %, 3,787 W either way.</p>
@@ -826,7 +819,7 @@ of <a class="reference internal" href="../../api/support/refrigerant-thermo.html
 mass flow, the overall efficiency <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> the electrical input
 <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">=</span> <span class="pre">m_dot</span> <span class="pre">(h_2s</span> <span class="pre">-</span> <span class="pre">h_1)</span> <span class="pre">/</span> <span class="pre">eta_ov</span></code>, and the heat-loss share <code class="docutils literal notranslate"><span class="pre">f_loss</span></code>
 the heat the shell gives off, <code class="docutils literal notranslate"><span class="pre">Q_cmp_loss</span> <span class="pre">=</span> <span class="pre">f_loss</span> <span class="pre">E_cmp</span></code>; the discharge
-enthalpy follows from the energy balance (#274). Every family takes the same
+enthalpy follows from the energy balance. Every family takes the same
 maps, whatever its refrigerant and compressor: they are fitted to 134
 measured points of one 46 cm³/rev R290 scroll, not to heat-pump catalogues,
 and are evaluated at the pressure ratio, the shaft speed in rev/s and the
@@ -864,14 +857,11 @@ machine by scaling them: <code class="docutils literal notranslate"><span class=
 the three quantities (<code class="docutils literal notranslate"><span class="pre">k_v</span></code>, <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>, <code class="docutils literal notranslate"><span class="pre">k_f</span></code>) and shape factors that move
 and stretch the <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map about its peak (<code class="docutils literal notranslate"><span class="pre">delta_N</span></code>, <code class="docutils literal notranslate"><span class="pre">w_N</span></code>,
 <code class="docutils literal notranslate"><span class="pre">delta_r</span></code>, <code class="docutils literal notranslate"><span class="pre">w_r</span></code>); <code class="docutils literal notranslate"><span class="pre">model.plot_compressor_map()</span></code> draws the scaled map
-against the default. The earlier default models – the semi-empirical models
-of 2026-11-15, the quadratic map of 2026-10-06 and the correlations before it
-– are no longer in the library; their archives are kept in
-<code class="docutils literal notranslate"><span class="pre">validation/coefficients/</span></code> (<code class="docutils literal notranslate"><span class="pre">README.md</span></code>).</p>
+against the default.</p>
 <section id="calibrating-the-compressor-to-a-catalogue">
 <span id="ashpb-compressor-calibration"></span><h3>Calibrating the compressor to a catalogue<a class="headerlink" href="#calibrating-the-compressor-to-a-catalogue" title="Link to this heading">¶</a></h3>
 <p><a class="reference internal" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a> finds the scale that makes a model follow a
-product’s published operating points (#189). Give it a function that builds
+product’s published operating points. Give it a function that builds
 the model for a scale, and the catalogue as a table:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 </span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">,</span> <span class="n">calibrate_compressor</span>
@@ -942,8 +932,9 @@ and judged against the last adopted one:</p>
 <code class="docutils literal notranslate"><span class="pre">ln(COP_model</span> <span class="pre">/</span> <span class="pre">COP_catalogue)</span></code> drops by at least 10 % against the last
 adopted stage, each new factor’s 95 % interval excludes its identity, no two
 free factors correlate beyond <code class="docutils literal notranslate"><span class="pre">|rho|</span> <span class="pre">=</span> <span class="pre">0.95</span></code>, and no new factor rests on its
-search bound (<a class="reference internal" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.AdoptionRule" title="tmhp.compressor_calibration.AdoptionRule"><code class="xref py py-class docutils literal notranslate"><span class="pre">AdoptionRule</span></code></a>). <strong>The rule
-is provisional</strong> until the adoption rule of #272 is settled. The interval is
+search bound (<a class="reference internal" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.AdoptionRule" title="tmhp.compressor_calibration.AdoptionRule"><code class="xref py py-class docutils literal notranslate"><span class="pre">AdoptionRule</span></code></a>). <strong>The
+thresholds of the rule have no study behind them</strong>; <code class="docutils literal notranslate"><span class="pre">rule=AdoptionRule(...)</span></code>
+sets others. The interval is
 the linearised one at the optimum (Student t on the residual degrees of
 freedom); read it as how flat the error valley is, not as a probability,
 since a catalogue’s residuals are mostly the model’s systematic gap. A factor
@@ -961,9 +952,9 @@ reject a row or a candidate.</p>
 back; a record fitted on other default maps (another
 <code class="docutils literal notranslate"><span class="pre">COEFFICIENT_VERSION</span></code>) is refused, since the same factors on other maps
 describe another machine. Limitation: <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> and <code class="docutils literal notranslate"><span class="pre">k_f</span></code> move
-independently, so the shell heat loss is not tied to the overall efficiency
-(#275). The air-to-air models (<a class="reference internal" href="ashp.html"><span class="doc">ASHP theory</span></a>) have no catalogue adapter yet
-(#193). The calibrated parity of the air-to-water catalogues is in
+independently, so the shell heat loss is not tied to the overall efficiency.
+The validation harness has no catalogue adapter for the air-to-air models
+(<a class="reference internal" href="ashp.html"><span class="doc">ASHP theory</span></a>). The calibrated parity of the air-to-water catalogues is in
 <a class="reference internal" href="../../validation/index.html#validation-calibrated-parity"><span class="std std-ref">Calibrated parity</span></a>.</p>
 </section>
 </section>
@@ -988,7 +979,7 @@ standard atmosphere (<a class="reference internal" href="../../api/support/heat-
 −25 °C, 1.26 at 7 °C, 1.15 at 35 °C). <code class="docutils literal notranslate"><span class="pre">NTU_ou</span> <span class="pre">[-]</span></code>, the outlet temperature
 <code class="docutils literal notranslate"><span class="pre">T_ou_a_out</span></code> (fan heat included) and the air exergy flows use that one mass
 flow, so <code class="docutils literal notranslate"><span class="pre">c_a</span> <span class="pre">*</span> <span class="pre">rho(T0)</span> <span class="pre">*</span> <span class="pre">dV_ou_a</span> <span class="pre">*</span> <span class="pre">(T_ou_a_out</span> <span class="pre">-</span> <span class="pre">T0)</span> <span class="pre">=</span> <span class="pre">E_ou_fan</span> <span class="pre">-</span> <span class="pre">Q_ref_ou</span></code>
-within a row. Against the 15 °C standard air of earlier releases the COP at
+within a row. Against standard air at 15 °C (1.225 kg/m³) the COP at
 nameplate capacity is 0.2 % higher at A7/W35 and 0.2 to 0.7 % higher at −7 °C;
 from 25 to 45 °C outdoors it is typically 0.2 to 0.5 % lower. See <a class="reference internal" href="ashp.html#ashp-air-density"><span class="std std-ref">Air density</span></a> for what is left on
 the volume flow and what is left out.</p>
@@ -1003,8 +994,8 @@ coil at Lewis number 1: its driving difference is the dry-bulb difference
 <code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span> <span class="pre">[W]</span></code> is <code class="docutils literal notranslate"><span class="pre">Q_ou_sensible</span> <span class="pre">[W]</span> <span class="pre">+</span> <span class="pre">Q_ou_latent</span> <span class="pre">[W]</span></code>, and the air leaves
 no wetter than saturated. The latent heat lets the coil carry its duty at a
 warmer evaporating temperature and a smaller airflow. <code class="docutils literal notranslate"><span class="pre">outdoor_wet_coil=False</span></code>
-is the dry coil of earlier releases, result for result; the new keys then
-report the humidity with no water taken out.</p>
+solves the coil dry; the humidity keys then report the humidity with no water
+taken out.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">model</span> <span class="o">=</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">()</span>                         <span class="c1"># wet outdoor coil</span>
@@ -1088,7 +1079,7 @@ out less. The latent heat here is an upper bound of that of the same
 <li><p><strong>No double counting with the frost correction.</strong> The EnergyPlus multipliers
 describe what frost growth and defrost cost a coil relative to its own
 frost-free performance; the wet coil changes that frost-free performance.
-The check against ten catalogue units is in <a class="reference internal" href="../../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a> (#279).</p></li>
+The check against ten catalogue units is in <a class="reference internal" href="../../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>.</p></li>
 <li><p><strong>Rating and defaults.</strong> The reference state and the default <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code>
 are those of the dry coil; <code class="docutils literal notranslate"><span class="pre">UA</span></code> is the same wet and dry.</p></li>
 <li><p><strong>Exergy.</strong> The outdoor-air exergy flows are those of a dry air stream; the
@@ -1504,8 +1495,7 @@ column on the left would push more of the right-hand bar from
 <p>ASHPB runs in the shared catalogue parity harness together with the
 air-to-air ASHP: 17 manufacturer units are registered and 15 are adopted
 into the headline figures (the Samsung EHS Mono HT Quiet R32 14 kW unit is
-one of them). The earlier 15-point Samsung comparison used a dedicated
-parameter set and is superseded. See <a class="reference internal" href="../../validation/index.html"><span class="doc">Validation</span></a> for the
+one of them). See <a class="reference internal" href="../../validation/index.html"><span class="doc">Validation</span></a> for the
 parity plot, per-unit results and the held catalogues.</p>
 </section>
 </section>

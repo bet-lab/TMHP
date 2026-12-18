@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Look up a dictionary key from analyze_steady or a column from analyze_dynamic. The letters(s) and(d) mark keys that appear only in steady results or only in dynamic runs. Status and flags Electrica..." />
 
-    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T23:17:40+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -735,7 +735,7 @@ temperature of the row and can be negative; only their differences are heat rate
 </tr>
 <tr class="row-odd" id="key-eta_v"><td><p><code class="docutils literal notranslate"><span class="pre">eta_v</span> <span class="pre">[-]</span></code></p></td>
 <td><p>all</p></td>
-<td><p>Volumetric efficiency at this point, <code class="docutils literal notranslate"><span class="pre">ṁ</span> <span class="pre">/</span> <span class="pre">(ρ_1</span> <span class="pre">V</span> <span class="pre">N)</span></code>; it may exceed one (#274).</p></td>
+<td><p>Volumetric efficiency at this point, <code class="docutils literal notranslate"><span class="pre">ṁ</span> <span class="pre">/</span> <span class="pre">(ρ_1</span> <span class="pre">V</span> <span class="pre">N)</span></code>; it may exceed one.</p></td>
 </tr>
 <tr class="row-even" id="key-eta_ov"><td><p><code class="docutils literal notranslate"><span class="pre">eta_ov</span> <span class="pre">[-]</span></code></p></td>
 <td><p>all</p></td>
@@ -1086,8 +1086,7 @@ reuses these names for its source-water coil.</p>
 <p>Boiler families. Flows are step means in a dynamic row. A stream that does not flow reports 0 for its flow, its
 enthalpy flow and its exergy flow, and NaN for its temperature (there is no water to have one), in the three
 boilers alike: on a step without a draw <code class="docutils literal notranslate"><span class="pre">dV_mix_w_out</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_mix_w_out</span></code> and <code class="docutils literal notranslate"><span class="pre">X_mix_w_out</span></code> are 0 and
-<code class="docutils literal notranslate"><span class="pre">T_mix_w_out</span></code> is NaN. (ASHPB used to report that heat and exergy as NaN, GSHPB and WSHPB the valve’s set point
-as the temperature.)</p>
+<code class="docutils literal notranslate"><span class="pre">T_mix_w_out</span></code> is NaN.</p>
 <div class="table-wrapper colwidths-given key-index docutils container">
 <table class="key-index docutils align-default">
 <colgroup>
@@ -1684,13 +1683,14 @@ apply).</p></td>
 </section>
 <section id="renamed-keys">
 <h2>Renamed keys<a class="headerlink" href="#renamed-keys" title="Link to this heading">¶</a></h2>
-<p>Names that differed between the families for the same quantity were
-replaced by one name each (#96, round 5), and the compressor’s keys were
-replaced when its model was rewritten on three quantities (#274). The results
-carry only the new names: there is no alias, no old key next to the new one and no deprecation
+<p>Each quantity has one key in every family, and the compressor reports the
+three quantities of its maps. The table lists the keys that older code may
+still read, with the key that replaces each. The results carry only the new
+names: there is no alias, no old key next to the new one and no deprecation
 warning, so code that reads an old name gets a <code class="docutils literal notranslate"><span class="pre">KeyError</span></code> (a <code class="docutils literal notranslate"><span class="pre">dict</span></code>) or a
 missing column (a frame). Validation results (<code class="docutils literal notranslate"><span class="pre">validation/results/</span></code>) and
-the step goldens use the new column names; their values are unchanged.</p>
+the step goldens use the new column names. When each key changed is in the
+<a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">changelog</a>.</p>
 <div class="table-wrapper colwidths-given former-index docutils container">
 <table class="former-index docutils align-default">
 <colgroup>
@@ -1707,15 +1707,15 @@ the step goldens use the new column names; their values are unchanged.</p>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">eta_is</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">eta_em</span> <span class="pre">[-]</span></code> (GSHP, GSHPB)</p></td>
 <td><p>none</p></td>
-<td><p>Renamed <code class="docutils literal notranslate"><span class="pre">eta_cmp_isen</span> <span class="pre">[-]</span></code> and <code class="docutils literal notranslate"><span class="pre">eta_cmp</span> <span class="pre">[-]</span></code> in #96; removed in #274.</p></td>
+<td><p>Removed: no isentropic or electromechanical efficiency is defined. The compressor reports <code class="docutils literal notranslate"><span class="pre">eta_ov</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">f_loss</span> <span class="pre">[-]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_cmp_loss</span> <span class="pre">[W]</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">eta_cmp_isen</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">eta_cmp</span> <span class="pre">[-]</span></code> (all)</p></td>
 <td><p>none</p></td>
-<td><p>Removed in #274: no isentropic or electromechanical efficiency is defined. The compressor reports <code class="docutils literal notranslate"><span class="pre">eta_ov</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">f_loss</span> <span class="pre">[-]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_cmp_loss</span> <span class="pre">[W]</span></code>.</p></td>
+<td><p>Removed: no isentropic or electromechanical efficiency is defined. The compressor reports <code class="docutils literal notranslate"><span class="pre">eta_ov</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">f_loss</span> <span class="pre">[-]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_cmp_loss</span> <span class="pre">[W]</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">eta_cmp_vol</span> <span class="pre">[-]</span></code> (all)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">eta_v</span> <span class="pre">[-]</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">eta_v</span> <span class="pre">[-]</span></code> was GSHP’s name before #96; it is the key again since #274.</p></td>
+<td><p>The volumetric efficiency of the compressor maps.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pressure_ratio</span></code> (GSHP)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">pr_cmp</span> <span class="pre">[-]</span></code></p></td>
@@ -1777,20 +1777,19 @@ through the outdoor coil) and the same formula.</p></td>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">capacity_ratio</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">part_load_factor</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">E_cycling_loss</span> <span class="pre">[W]</span></code>
 (ASHP, GSHP, ASHPB (s), GSHPB (s), WSHPB (s))</p></td>
 <td><p>removed</p></td>
-<td><p>The on/off cycling mean at the speed floor was removed (#278): a
-request without an operating point is the off row (<code class="docutils literal notranslate"><span class="pre">failure_reason</span>
+<td><p>No on/off cycling mean is computed at the speed floor: a request
+without an operating point is the off row (<code class="docutils literal notranslate"><span class="pre">failure_reason</span>
 <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code> below the minimum speed), so there is no
 capacity ratio, part-load factor or cycling loss to report.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">X_cycling_loss</span> <span class="pre">[W]</span></code> (ASHP, GSHP (d))</p></td>
 <td><p>removed</p></td>
-<td><p>Removed with the electrical loss <code class="docutils literal notranslate"><span class="pre">E_cycling_loss</span> <span class="pre">[W]</span></code> in #278.</p></td>
+<td><p>No cycling loss is computed, electrical or exergetic.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code> (ASHP, GSHP, ASHPB (s), GSHPB (s), WSHPB (s))</p></td>
 <td><p>removed</p></td>
-<td><p>Was 1 on every continuous row and below 1 only on the cycling mean
-(#278). A boiler’s dynamic step keeps it: the share of the step the tank
-thermostat kept the compressor on.</p></td>
+<td><p>A steady row runs continuously or is off. A boiler’s dynamic step keeps
+it: the share of the step the tank thermostat kept the compressor on.</p></td>
 </tr>
 </tbody>
 </table>

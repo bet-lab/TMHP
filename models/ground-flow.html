@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/models/ground-flow.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="GSHP and GSHPB offer an opt-in ground-loop model. The default remains constant flow, prescribed pump power, fixed UA and fixed effective borehole resistance. Multi-borehole normalization is correct..." />
+<meta property="og:description" content="GSHP and GSHPB offer an opt-in ground-loop model. The default is constant flow, prescribed pump power, fixed UA and fixed effective borehole resistance. In all modes the signed field-total extracti..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="GSHP and GSHPB offer an opt-in ground-loop model. The default remains constant flow, prescribed pump power, fixed UA and fixed effective borehole resistance. Multi-borehole normalization is correct..." />
+<meta name="description" content="GSHP and GSHPB offer an opt-in ground-loop model. The default is constant flow, prescribed pump power, fixed UA and fixed effective borehole resistance. In all modes the signed field-total extracti..." />
 
-    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T23:17:40+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -227,11 +227,10 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="coupled-ground-loop-flow">
 <h1>Coupled ground-loop flow<a class="headerlink" href="#coupled-ground-loop-flow" title="Link to this heading">¶</a></h1>
-<p>GSHP and GSHPB offer an opt-in ground-loop model. The default remains constant
+<p>GSHP and GSHPB offer an opt-in ground-loop model. The default is constant
 flow, prescribed pump power, fixed UA and fixed effective borehole resistance.
-Multi-borehole normalization is corrected in <strong>all</strong> modes: the signed
-field-total extraction is divided by total active length, <code class="docutils literal notranslate"><span class="pre">N_1</span> <span class="pre">*</span> <span class="pre">N_2</span> <span class="pre">*</span> <span class="pre">H_b</span></code>.
-This intentionally changes legacy multi-borehole temperatures.</p>
+In <strong>all</strong> modes the signed field-total extraction of a multi-borehole field is
+divided by the total active length, <code class="docutils literal notranslate"><span class="pre">N_1</span> <span class="pre">*</span> <span class="pre">N_2</span> <span class="pre">*</span> <span class="pre">H_b</span></code>.</p>
 <section id="example">
 <h2>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPump</span>
@@ -275,8 +274,8 @@ The independent air-side <code class="docutils literal notranslate"><span class=
 2.79 K leaving-end approach of water-to-air indoor coils at the rated indoor
 airflow, 1082 W/K at 8 kW. The physical UAs remain attached to the same
 hardware in cooling and heating.
-The deprecated <code class="docutils literal notranslate"><span class="pre">UA_cond</span></code>/<code class="docutils literal notranslate"><span class="pre">UA_evap</span></code> inputs retain their historical cycle-role
-mapping only when explicitly supplied; physical inputs take precedence.</p>
+The deprecated <code class="docutils literal notranslate"><span class="pre">UA_cond</span></code>/<code class="docutils literal notranslate"><span class="pre">UA_evap</span></code> inputs keep their cycle-role mapping
+only when explicitly supplied; physical inputs take precedence.</p>
 <p>A proportional coefficient is a reduced-order engineering sizing assumption,
 not an empirical correlation from Longo (2009). Approximately 3 L/min/kW water
 flow, 1.2 times rated capacity as HX duty and a 4 K leaving approach give
@@ -328,8 +327,8 @@ boundary is retained, and Rb* affects the inferred wall temperature only.</p>
 the current step, including the candidate’s own load, without committing a
 load pulse. Only the selected operating point updates
 history. An external GSHPB ground coupler must provide the optional
-<code class="docutils literal notranslate"><span class="pre">preview_wall_temperature_rise(n,</span> <span class="pre">time_arr,</span> <span class="pre">q_unit)</span></code> method to use the new
-coupled flow mode; legacy couplers still work with the default model.</p>
+<code class="docutils literal notranslate"><span class="pre">preview_wall_temperature_rise(n,</span> <span class="pre">time_arr,</span> <span class="pre">q_unit)</span></code> method to use the
+coupled flow mode; a coupler without it works with the default model.</p>
 </section>
 <section id="module-boundaries-and-assumptions">
 <h2>Module boundaries and assumptions<a class="headerlink" href="#module-boundaries-and-assumptions" title="Link to this heading">¶</a></h2>
@@ -359,7 +358,7 @@ valve, strainer and common-pipe loss is specified by <code class="docutils liter
 <code class="docutils literal notranslate"><span class="pre">dp_common</span></code> is a deprecated reference-loss alias, with a migration warning;
 it is never an absolute operating-point constant. Low-level pump calls with
 nonzero auxiliary loss require <code class="docutils literal notranslate"><span class="pre">volume_flow_ref</span></code> [m³/s]. Constant pump efficiency
-is assumed; pump electrical input heats the water as in the legacy model.
+is assumed; pump electrical input heats the water, as in the default model.
 <code class="docutils literal notranslate"><span class="pre">pipe_inner_diameter</span></code> defaults to 2*r_in and must match it if supplied.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">heat_exchanger</span></code> uses a constant-temperature refrigerant-side approximation:
 effectiveness = 1 - exp(-UA/(m cp)). UA is the inverse sum of water-side,
@@ -370,11 +369,18 @@ More flow can increase conductance while reducing effectiveness.</p></li>
 provides the ground-specific closure, root and flow search. System classes
 retain the cycle, load-side control and tank orchestration.</p></li>
 </ul>
-<p>The thermophysical water properties remain the library’s constant values.
-Detailed HX geometry, header networks, compressor-model refactoring and field
-measurement validation are outside this change. Existing public functions in
-<code class="docutils literal notranslate"><span class="pre">enex_functions</span></code>, <code class="docutils literal notranslate"><span class="pre">hx_fan</span></code>, <code class="docutils literal notranslate"><span class="pre">g_function</span></code> and <code class="docutils literal notranslate"><span class="pre">heat_transfer</span></code> remain imports
-of the corresponding implementations.</p>
+<p>The loop liquid is the model’s <code class="docutils literal notranslate"><span class="pre">source_fluid</span></code>: its properties enter the
+source-side heat balance and the computed borehole resistance, while the pump
+pressure loss and the loop-temperature closure of the coupled mode use the
+properties of water. <code class="docutils literal notranslate"><span class="pre">variable_Rb</span></code> uses both: it converts the loop flow to a
+mass flow with the density of water and uses the heat capacity of water, and
+it computes the convection inside the pipe with the density, viscosity and
+thermal conductivity of the loop liquid. A liquid other than water given with
+<code class="docutils literal notranslate"><span class="pre">variable_Rb</span></code> issues a <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>. The model has no detailed
+heat-exchanger geometry or header network, and it is not validated against
+field measurements. The public functions in <code class="docutils literal notranslate"><span class="pre">enex_functions</span></code>,
+<code class="docutils literal notranslate"><span class="pre">hx_fan</span></code>, <code class="docutils literal notranslate"><span class="pre">g_function</span></code> and <code class="docutils literal notranslate"><span class="pre">heat_transfer</span></code> are imports of the
+corresponding implementations.</p>
 </section>
 <section id="feasibility-and-reporting">
 <h2>Feasibility and reporting<a class="headerlink" href="#feasibility-and-reporting" title="Link to this heading">¶</a></h2>
@@ -387,12 +393,28 @@ as valid residuals. Flow selection compares a coarse grid, the bounds, rated
 flow if in range, and a bounded scalar refinement. This numerical search is
 checked against explicit flow sweeps; it is not a proof of a global minimum
 for arbitrary disconnected feasible domains.</p>
-<p>Inspect <code class="docutils literal notranslate"><span class="pre">converged</span></code>, <code class="docutils literal notranslate"><span class="pre">hx_feasible</span></code> and <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>. In the new mode,
-all-infeasible cases return zero delivered heat and operating power, NaN COP
-and NaN selected flow. Diagnostics retain attempted HX available/required
-heat and capacity ratio. Compressor load limits are distinguished from
-<code class="docutils literal notranslate"><span class="pre">ground_hx_capacity_insufficient</span></code>. This stricter behavior is opt-in; old
-legacy diagnostic behavior is unchanged.</p>
+<p>Inspect <code class="docutils literal notranslate"><span class="pre">converged</span></code>, <code class="docutils literal notranslate"><span class="pre">hx_feasible</span></code> and <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>. The modes treat a
+ground exchanger too small for the request differently.</p>
+<ul class="simple">
+<li><p>In the coupled mode, and with a prescribed <code class="docutils literal notranslate"><span class="pre">ground_flow_lpm</span></code>, neither model
+reduces the duty. The row is off with <code class="docutils literal notranslate"><span class="pre">ground_hx_capacity_insufficient</span></code>,
+distinct from the compressor’s limits: zero delivered heat and operating
+power and NaN COP. The row keeps what the attempt found: <code class="docutils literal notranslate"><span class="pre">hx_feasible</span></code> is
+false, the selected flow ratio (<code class="docutils literal notranslate"><span class="pre">ground_flow_ratio</span></code>) is NaN, and the heat
+the exchanger offered and the heat the cycle required are kept in
+<code class="docutils literal notranslate"><span class="pre">Q_HX_available</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_ref_required</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">hx_capacity_margin</span> <span class="pre">[W]</span></code>
+and <code class="docutils literal notranslate"><span class="pre">hx_capacity_ratio</span></code>.</p></li>
+<li><p>In the default mode both models search for a smaller duty the exchanger
+carries. Where the search finds one, the row runs at it, with
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_clamped=&quot;max&quot;</span></code> and that duty in
+<code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code>; the duty need not be the largest one that runs. GSHPB names
+the limit as <code class="docutils literal notranslate"><span class="pre">capacity_binding=&quot;source_heat_exchanger&quot;</span></code>; GSHP reports
+<code class="docutils literal notranslate"><span class="pre">capacity_binding=&quot;cycle&quot;</span></code>. Where the search finds none, the row is off
+with zero delivered heat and operating power and NaN COP: GSHP reports
+<code class="docutils literal notranslate"><span class="pre">ground_hx_capacity_insufficient</span></code> and GSHPB <code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code>. Both
+then report <code class="docutils literal notranslate"><span class="pre">hx_feasible</span></code> true, the flow ratio zero, those heats zero and
+the capacity ratio NaN.</p></li>
+</ul>
 <p>Results include <code class="docutils literal notranslate"><span class="pre">ground_flow_ratio</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_bhe_f</span> <span class="pre">[m3/s]</span></code>,
 <code class="docutils literal notranslate"><span class="pre">m_dot_borehole</span> <span class="pre">[kg/s]</span></code>, <code class="docutils literal notranslate"><span class="pre">R_b_eff</span> <span class="pre">[mK/W]</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_ground</span> <span class="pre">[W/K]</span></code>,
 <code class="docutils literal notranslate"><span class="pre">E_cmp_plus_pmp</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">flow_optimizer_success</span></code>, <code class="docutils literal notranslate"><span class="pre">flow_optimizer_nfev</span></code>,
@@ -405,12 +427,12 @@ means optimization was not run in constant/prescribed-flow mode.</p>
 </section>
 <section id="reference-flow-is-independent-of-limits">
 <h2>Reference flow is independent of limits<a class="headerlink" href="#reference-flow-is-independent-of-limits" title="Link to this heading">¶</a></h2>
-<p>The new API separates <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code> (fixed normalization),
+<p>Four flow inputs have separate roles: <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code> (fixed normalization),
 <code class="docutils literal notranslate"><span class="pre">ground_flow_constant_lpm</span></code> (constant command) and <code class="docutils literal notranslate"><span class="pre">ground_flow_min_lpm</span></code> /
 <code class="docutils literal notranslate"><span class="pre">ground_flow_max_lpm</span></code> (search limits). Increasing the maximum never changes
 the water denominator, reference UA or reference/setpoint Rb* anchors. UA and
 fan power may exceed reference values. See <a class="reference internal" href="../developer/reference-operating-limits.html"><span class="doc">Reference points and operating limits</span></a>
-for full migration, fan limits and compatibility defaults.</p>
+for the ground-loop and fan inputs, their limits and their defaults.</p>
 </section>
 <section id="auxiliary-pressure-drop-and-operating-limits">
 <h2>Auxiliary pressure drop and operating limits<a class="headerlink" href="#auxiliary-pressure-drop-and-operating-limits" title="Link to this heading">¶</a></h2>

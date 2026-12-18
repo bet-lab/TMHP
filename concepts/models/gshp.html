@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a working example and the main inputs, see the GSHP guide. Overview: GroundSourceHeatPump solves the refrigerant cycle and the response of the ground loop. Use Q_r_iu for the requested heat rat..." />
 
-    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T23:17:40+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -310,13 +310,8 @@ source-side heat (attribute <code class="docutils literal notranslate"><span cla
 at the rated duty and this airflow, leaves the supply air 2.79 K from the
 condensing temperature: the leaving-end approach water-to-air units print at
 their rating point (<a class="reference internal" href="../../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>, <em>Heat-exchanger
-conductance</em>). The same value serves cooling (the coil is dry). The earlier
-default, <code class="docutils literal notranslate"><span class="pre">0.08</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code>, needed an indoor approach of 18 K for the
-default 4 kW unit: supply air at 30 °C and condensing at 38 °C in heating
-from a 20 °C room, supply air at 17 °C and evaporating at 8.6 °C in cooling
-from 27 °C; a larger unit moves less air per kW and needed more (20 K at
-8 kW: supply air at 33 °C and 14 °C). <code class="docutils literal notranslate"><span class="pre">indoor_approach_max_K</span></code> defaults to
-25 K.</p>
+conductance</em>). The same value serves cooling (the coil is dry).
+<code class="docutils literal notranslate"><span class="pre">indoor_approach_max_K</span></code> defaults to 25 K.</p>
 <p>The indoor coil takes the density of the room air it draws in, as the coils of
 <a class="reference internal" href="ashp.html"><span class="doc">ASHP theory</span></a> do (<a class="reference internal" href="ashp.html#ashp-air-density"><span class="std std-ref">Air density</span></a>): <code class="docutils literal notranslate"><span class="pre">dV_iu_a</span> <span class="pre">[m3/s]</span></code> and the fan
 references and limits are volumes at the coil inlet, and the coil NTU, the fan
@@ -326,18 +321,10 @@ lighter than the 15 °C standard air (1.225 kg/m³). The default 4 kW unit at
 a 0 °C borehole wall and a 20 °C room has a system COP of 3.633 at nameplate.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Until November 2026 the defaults were fixed at the values of the 4 kW
-machine (20.04 L/min, 100 W, one borehole) and the indoor airflow was
-0.0002 m³/s per W (2 880 m³/h for 4 kW), then 5.37e-5 m³/s per W
-(400 cfm per ton, 773 m³/h for 4 kW). A larger machine then ran on the
-small loop: at 30 kW the system COP of rated heating against a 0 °C
-borehole wall fell from 3.8 to 2.1 and some rating points had no
-solution; 100 kW could not be constructed. To reproduce
-results from before, pass <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm=20.04,</span> <span class="pre">E_pmp=100,</span> <span class="pre">N_1=1,</span>
-<span class="pre">N_2=1,</span> <span class="pre">dV_iu_fan_a_rated=0.0002</span> <span class="pre">*</span> <span class="pre">hp_capacity,</span>
-<span class="pre">indoor_approach_max_K=20</span></code>. Fan limits given as absolute flows
-(<code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_min/max</span></code>) are read against the new reference airflow
-unless <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code> is given as well.</p>
+<p>Fan limits given as absolute flows (<code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_min/max</span></code>) are read
+against the default reference airflow unless <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code> is
+given as well. The arguments that restore the fixed inputs these defaults
+replaced are in the <a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">changelog</a>.</p>
 </div>
 </section>
 <section id="source-side-mechanics">
@@ -392,9 +379,7 @@ so far, the step’s own included, and the fluid temperature follows from it
 through <code class="docutils literal notranslate"><span class="pre">R_b*</span></code> and the loop flow. The cycle of a row is solved with the
 <code class="docutils literal notranslate"><span class="pre">T_bhe_f_out</span> <span class="pre">[°C]</span></code> reported in that row, so a heating row always has its
 evaporating temperature below the fluid and a cooling row its condensing
-temperature above it. (Earlier versions solved the cycle with the fluid left
-by the previous step; after an off period the first step then ran on
-undisturbed ground.)</p>
+temperature above it.</p>
 </section>
 <section id="sink-side-mechanics">
 <h2>Sink-side mechanics<a class="headerlink" href="#sink-side-mechanics" title="Link to this heading">¶</a></h2>
@@ -520,9 +505,8 @@ Active zero-flow or opposite-mode air delivery is flagged by
 <code class="docutils literal notranslate"><span class="pre">indoor_heat_direction_valid</span> <span class="pre">=</span> <span class="pre">False</span></code> and reported with NaN system COP.
 Off states have zero air energy flows and NaN COP.</p>
 <p>Seasonal performance uses integrated actual air delivery divided by integrated
-system electricity, separately by mode. Legacy outputs through <code class="docutils literal notranslate"><span class="pre">c5d673e</span></code>
-use coil-duty COP; regenerate them before comparing to the final-air metric.
-The empirical alternative and DHW models retain their existing definitions.</p>
+system electricity, separately by mode. The empirical alternative and DHW
+models keep their own COP definitions.</p>
 </section>
 <section id="empirical-alternative">
 <h2>Empirical alternative<a class="headerlink" href="#empirical-alternative" title="Link to this heading">¶</a></h2>

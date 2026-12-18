@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a working example and the main inputs, see the GSHPB guide. Overview: solves the closed refrigerant cycle against a borehole heat exchanger characterised by a precomputed g-function. The class ..." />
 
-    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T23:17:40+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -413,7 +413,7 @@ the heat actually delivered, <code class="docutils literal notranslate"><span cl
 from the request. <code class="docutils literal notranslate"><span class="pre">dT_ref_tank</span> <span class="pre">[K]</span></code> is the approach the cycle ran at and
 <code class="docutils literal notranslate"><span class="pre">tank_hx_residual</span> <span class="pre">[W]</span></code> the remaining imbalance (zero unless the closure
 could not be bracketed, as on the pressure-ratio floor). On the speed floor
-the running machine no longer depends on the request.</p></li>
+the running machine does not depend on the request.</p></li>
 </ul>
 <p>The evaporator approach is searched between 1 and 20 K and, when the heat
 exchanger already carries the duty at 1 K (a compressor at low speed against
@@ -677,11 +677,9 @@ step: the borehole’s response to the step’s own load, the borehole
 resistance and the loop temperature difference are closed together with
 the cycle (to 10<sup>-4</sup> K), so in every running row
 <code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">&lt;</span> <span class="pre">T_bhe_f_out_running</span></code> (and, with the steady borehole,
-<code class="docutils literal notranslate"><span class="pre">T_bhe_f_out_running</span> <span class="pre">&lt;=</span> <span class="pre">T_bhe_f_out</span></code>). (Earlier releases
-fed the evaporator the previous step’s outlet, which could put the
-evaporating temperature above the row’s own fluid.) A ground coupler
+<code class="docutils literal notranslate"><span class="pre">T_bhe_f_out_running</span> <span class="pre">&lt;=</span> <span class="pre">T_bhe_f_out</span></code>). A ground coupler
 without <code class="docutils literal notranslate"><span class="pre">preview_wall_temperature_rise</span></code> cannot evaluate an uncommitted
-load; with such a backend the cycle still reads the previous step’s outlet.</p>
+load; with such a backend the cycle reads the previous step’s outlet.</p>
 <p>The constructor’s <code class="docutils literal notranslate"><span class="pre">dt_s</span></code> (default 3600 s) is not the simulation step:
 no result depends on it. The g-function is tabulated from a lag time of
 one hour whatever <code class="docutils literal notranslate"><span class="pre">dt_s</span></code> is (shorter lags are interpolated linearly from
@@ -828,11 +826,10 @@ condensing level lies above the tank’s mean, read from trial steps of the
 node model over the run. <code class="docutils literal notranslate"><span class="pre">T_ref_cond_sat_l</span> <span class="pre">[°C]</span></code> is that mean;
 <code class="docutils literal notranslate"><span class="pre">T_ref_cond_sat_l_peak</span> <span class="pre">[°C]</span></code> is the highest condensing temperature of
 the step (the level the run ends on when it warms its water), which is
-the one no heated water exceeds. Before, a step took the level it ended
-on whenever the tank warmed by more than the coil’s approach in it, so a
-long step paid for a hotter condenser than its run had: a coil over the
-whole tank, 55 to 65 °C without a draw, 0.348 kWh at 60 s steps against
-0.364 kWh at 600 s (+4.7 %; now 0.348 and 0.347, the lumped tank’s).</p></li>
+the one no heated water exceeds. A long step therefore pays for the
+condenser its run had: a coil over the whole tank, 55 to 65 °C without a
+draw, takes 0.403 kWh at 60 s steps and 0.402 kWh at 600 s, as the lumped
+tank does.</p></li>
 <li><p>The condensing temperature a step ends on is not taken above the
 condensing limit. A step whose heat would need more is held instead: the
 heat goes to the coil’s nodes below the envelope stop and none is heated
@@ -861,18 +858,16 @@ would take more, and the compressor then runs flat out while the coil’s
 water cools. The row is a normal
 one (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span> <span class="pre">==</span>
 <span class="pre">&quot;condensing_limit&quot;</span></code>), and the condensing temperature never needs to go
-above the limit. Before, each such step was an off row with
-<code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code> and two or three cycle solves, and the
-results depended on the step (a top coil, R290, 6 h: 353 of 360 steps at
-60 s, 30 of 36 at 600 s); the heat delivered now agrees from 60 s to 600 s
-steps (0.2738 kWh in that run), and so does the electricity (0.0899 and
-0.0897 kWh; 0.0924 and 0.0953 before).</p></li>
+above the limit. With a top coil, R290, over 6 h the heat delivered agrees
+from 60 s to 600 s steps (0.240 kWh), and so does the electricity (0.0888
+and 0.0887 kWh).</p></li>
 </ul>
 <p>Results of a multi-node tank agree between 60 s and 600 s steps within
 about 2 % of heat and 5 % of electricity, the lumped tank’s own margin
-(a top coil under a 6 L/min draw that empties the tank in an hour, R290:
-5.93 and 6.05 kWh of heat, 1.90 and 1.95 kWh of electricity; 1.91 and
-2.12 kWh of electricity before). What remains is the node model’s time
+(<code class="docutils literal notranslate"><span class="pre">tank_model=&quot;stratified&quot;</span></code> with a top coil, R290, mixed water drawn at
+6 L/min for an hour: the tank gives 206 and 210 L of it and is refilled
+with as much as it gives; 5.85 and 5.98 kWh of heat, 2.06 and 2.13 kWh of
+electricity). What remains is the node model’s time
 resolution: the cold front of a draw smears faster in long steps
 (<code class="docutils literal notranslate"><span class="pre">docs/tank_backends/tank_backends.md</span></code>). The trial steps that read the
 coil’s level draw what the step itself does (the mixing valve takes more

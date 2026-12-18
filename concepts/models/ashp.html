@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a working example and the main inputs, see the ASHP guide. Overview: AirSourceHeatPump solves a refrigerant cycle between an outdoor coil and an indoor coil. Use Q_r_iu for the requested heat r..." />
 
-    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T23:17:40+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -408,8 +408,8 @@ air’s temperature change carries the coil’s sensible heat and the fan power,
 the 4 000 W the refrigerant takes up). A row averaged over frost keeps the
 identity on the indoor side.</p>
 <p>At a fixed fan volume flow, cold outdoor air therefore carries more heat
-capacity than the 15 °C standard air earlier releases assumed at every
-temperature (1.225 kg/m³): 16 % more at −25 °C, 6.5 % less at 35 °C. Room air
+capacity than standard air at 15 °C (1.225 kg/m³): 16 % more at −25 °C, 6.5 %
+less at 35 °C. Room air
 is 2 to 5 % lighter than that standard air (20 to 30 °C). For the default unit
 against the same model with that standard air on both coils:</p>
 <ul class="simple">
@@ -468,11 +468,7 @@ fan’s maximum.</p>
 approach, most of the temperature lift. At the default a unit delivering its
 nameplate capacity supplies air about 14 K from the room: 34 °C in heating at a
 20 °C room, 12 °C in cooling at a 27 °C room, with the refrigerant saturated
-16 K from the room air. (Until November 2026 the default was 193 m³/h per kW,
-400 cfm per ton — the airflow unitary equipment is rated at rather than its
-largest; before that, 720 m³/h per kW moved four times that air: supply air
-5 K from the room, a condensing temperature near 30 °C, and a rated COP above
-what such equipment declares.) The indoor fan draws about 0.6 % of the
+16 K from the room air. The indoor fan draws about 0.6 % of the
 nameplate capacity at rated flow, both fans together 1.5 to 2.1 %.</p>
 <p>Because the fan power is small against the compressor’s, the least-power
 operating point keeps the indoor fan at its largest airflow, to the tolerance
@@ -491,10 +487,7 @@ points the box is not what limits it. In mild weather it is: at 7/20 °C
 the delivered heat of a default unit is capped by the indoor coil at its
 largest airflow and the widest approach (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>,
 <code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;cycle&quot;</span></code>), at 189 % of the nameplate at 4 kW, 155 %
-at 8 kW and 137 % at 15 kW; a larger unit moves less air per kW. Until
-November 2026 the default was 1 to 20 K, which capped the
-default 4 kW unit near 125 % of its nameplate and cut the rated capacity of
-units above 8 kW.</p>
+at 8 kW and 137 % at 15 kW; a larger unit moves less air per kW.</p>
 </div>
 </section>
 <section id="wet-indoor-coil-cooling">
@@ -570,14 +563,17 @@ already works that way through its overall <code class="docutils literal notrans
 condensation starts where the evaporating temperature — not a warmer fin
 surface — reaches the dew point. <code class="docutils literal notranslate"><span class="pre">UA</span></code> is therefore the coil’s effective
 air-side conductance: the refrigerant-side, tube and fin resistance that
-would put the surface above <span class="math notranslate nohighlight">\(T_e\)</span> is not modelled (co-author decision
-on #262). A catalogue cannot pin that resistance: the published sensible
+would put the surface above <span class="math notranslate nohighlight">\(T_e\)</span> is not modelled. A catalogue cannot
+pin that resistance: the published sensible
 heat ratio fixes the air side only, and what the resistance does — a lower
 evaporating temperature — shows only in the COP, where it cannot be told
 apart from the compressor’s efficiency. Leaving it out runs the evaporating
 temperature slightly high and the COP slightly high by a nearly constant
-factor, which a compressor calibration to the same catalogue (#189) takes
-up in its efficiency multiplier. On the 180 Daikin cooling rows, a
+factor, which a compressor calibration to the same catalogue takes up in
+its efficiency multiplier. <a class="reference internal" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a> solves the rows
+of a water-heating catalogue by default; an air-to-air catalogue needs an
+adapter that solves its rows, passed as <code class="docutils literal notranslate"><span class="pre">adapter</span></code>, and the library has
+none. On the 180 Daikin cooling rows, a
 refrigerant side of a fifth of the coil’s resistance at the default <code class="docutils literal notranslate"><span class="pre">UA</span></code>
 lowers the evaporating temperature by 0.3–0.9 K (0.5 K on average) and the
 COP by 0.7–3.2 % (1.6 % at the median); one factor per unit leaves 0.2 % on
@@ -783,7 +779,7 @@ continuously: about 1.55 kW for the default unit at 10 °C outdoor, 27 °C
 room and 80 % (the dry coil runs down to about 1.06 kW there). A smaller
 request has no operating point and is answered with the unit off,
 <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;hx_not_converged&quot;</span></code> (a coil cannot carry so little
-inside its fan’s flow range); no larger duty is run in its place (#278).
+inside its fan’s flow range); no larger duty is run in its place.
 Fans with a high smallest flow put that duty above twice the nameplate:
 with both at 65 % of the largest flow nothing below about 8.4 kW runs at
 15 °C outdoor and a saturated 35 °C room. The least-lift point of a request
@@ -883,8 +879,8 @@ takes out is <code class="docutils literal notranslate"><span class="pre">m_dot_
 <code class="docutils literal notranslate"><span class="pre">w_ou_a_out</span> <span class="pre">[kg/kg]</span></code>, no wetter than saturated. The airflow the fans’ search
 picks, the approach temperatures and the heating ceiling of
 <a class="reference internal" href="../../api/models/ashp.html#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code></a> are solved with the wet coil’s
-driving difference. <code class="docutils literal notranslate"><span class="pre">outdoor_wet_coil=False</span></code> is the dry coil of earlier
-releases, result for result. Cooling is not affected: the outdoor coil is the
+driving difference. <code class="docutils literal notranslate"><span class="pre">outdoor_wet_coil=False</span></code> solves the outdoor coil dry,
+with no latent heat. Cooling is not affected: the outdoor coil is the
 condenser there (<code class="docutils literal notranslate"><span class="pre">w_ou_a_in</span> <span class="pre">[kg/kg]</span></code> is NaN, <code class="docutils literal notranslate"><span class="pre">Q_ou_sensible</span> <span class="pre">[W]</span></code> is the
 heat it rejects).</p>
 <p>The humidity is that of the frost correction (<em>Frost and defrost</em>, below):
@@ -963,7 +959,7 @@ latent heat is that of sublimation (2 834 kJ/kg,
 frost out of the air and stops there: the frost layer, its growth and the
 defrost are the frost correction’s, which multiplies the frost-free cycle of
 the wet coil as it multiplied that of the dry one. The two do not count the
-same thing twice (<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>, the catalogue check of #279). As on the
+same thing twice (<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a> checks it against the catalogues). As on the
 indoor coil the surface is at the evaporating temperature; a real fin surface
 is warmer, takes water out only from more humid air and takes out less, so
 the latent heat here is an upper bound for the same <code class="docutils literal notranslate"><span class="pre">UA</span></code>. <code class="docutils literal notranslate"><span class="pre">UA</span></code>, the
@@ -1086,27 +1082,26 @@ least-power point at that duty.</p></td>
 </div>
 <p>The same holds below the ceiling. The envelope need not be monotone in the
 duty: where the compressor is less efficient and its discharge hotter at mid
-speed than flat out, a duty can be refused although a larger one runs (the
-4 kW R32 unit as a bare constructor built it until November 2026 –
-18.7 cm³/rev, 0.8 m³/s outdoors, the efficiency map of then – at −25 °C
-outdoor / 24 °C room: 2.3 kW had no operating point, 3.6 kW had; the present
-default unit runs at every duty up to its 3.4 kW ceiling there). Such a
-request runs at the largest duty below it that has one, again with
-<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> and the binding that names the limit, as the
-water-heating models do. A request is switched off (<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>) only
-when no smaller duty runs either, and the reason is then the limit its own
-least-lift point breaks — not the one an arbitrary probe of the search
-happened to break.</p>
+speed than flat out, a duty can be refused although a larger one runs. The
+default 4 kW unit does not show this at −25 °C outdoor and a 24 °C room: it
+runs every duty from 0.43 kW up to its ceiling of 3.47 kW, and a smaller
+request is off with <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code>. That off
+row reports <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> as 0.45 kW, above the smallest duty that runs.
+A request below the ceiling that is refused either runs at a smaller duty,
+again with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> and the binding that names the limit,
+as the water-heating models do, or is off with a <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>. The
+smaller duty need not be the largest one that runs, and a request can be off
+although a smaller duty runs. A cooling request with a room humidity, just
+under the ceiling, can instead run at the ceiling, a little above the request
+(<em>the two ends of the operating range</em>, above).</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The ceiling is not the largest heat any pair of approach temperatures
 delivers at <code class="docutils literal notranslate"><span class="pre">rps_max</span></code>. An adiabatic compressor turns its losses into
 delivered heat, so starving a coil of air (a higher pressure ratio, a lower
 overall efficiency) can raise the heating duty by up to a tenth while the
-COP falls by up to a quarter; no unit runs its fans that way. Earlier
-versions ranked capacity-limited candidates by delivered heat and returned
-such states — the default R290 unit at −15 °C / 18 °C with the outdoor fan at
-18 % of its airflow and a COP of 1.9 against 2.8.</p>
+COP falls by up to a quarter; no unit runs its fans that way, and the
+search does not return such states.</p>
 </div>
 <p>What the off row does not contain: no standby or crankcase power is added
 while the unit is off, and the indoor fan is off with the compressor.</p>
@@ -1136,7 +1131,7 @@ t_{frac} = \frac{1}{1 + 0.01446/\Delta\omega}\]</div>
 <p id="ashp-frost-coil"><strong>The coil temperature.</strong> EnergyPlus estimates it from the outdoor air alone,
 <span class="math notranslate nohighlight">\(T_{coil} = 0.82\,T_{out} - 8.589\)</span>: the coil of a unit running flat
 out. Here it is the evaporating temperature <code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span></code> of the
-operating point (#280), which carries the load on the coil, the outdoor
+operating point, which carries the load on the coil, the outdoor
 airflow and the wet coil’s latent heat. The operating-point search evaluates
 the correction for every candidate it tries – every pair of coil approaches
 – at that candidate’s evaporating temperature. A request <code class="docutils literal notranslate"><span class="pre">Q</span></code> has to be met
@@ -1153,8 +1148,8 @@ at the evaporating temperature they are an extrapolation. And the
 evaporating temperature is colder than the fin surface the frost grows on
 (by the refrigerant-side film and the fin), so read there the air is further
 above saturation and the correction sees more frost than the surface
-collects. The default unit evaporates 3 to 5 K warmer than the correlation’s
-coil at 2 °C all the same.</p>
+collects. At 2 °C the default unit, delivering 1 to 3 kW to a 20 °C room,
+still evaporates 4 to 6 K warmer than the correlation’s coil.</p>
 <p>The row is averaged:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> is the mean delivered heat — the request, unless the larger
@@ -1242,8 +1237,8 @@ temperature of every candidate that would put a step into the search’s
 objective, so here the correction goes on, continuous in the coil
 temperature. −6.9 °C is the coil of the correlation at 2 °C.</p>
 <p id="ashp-frost-load"><strong>Part load.</strong> A unit that delivers less evaporates warmer and collects less
-frost; nothing else is added for the load (the load weighting of earlier
-releases is gone, #280). The default 4 kW unit against a 20 °C room:</p>
+frost; nothing else is added for the load. The default 4 kW unit against a
+20 °C room:</p>
 <div class="table-wrapper colwidths-given docutils container" id="ashp-frost-load-cop">
 <table class="docutils align-default" id="ashp-frost-load-cop">
 <caption><span class="caption-text">System COP under frost, by load (84 % relative humidity), wet outdoor coil</span><a class="headerlink" href="#ashp-frost-load-cop" title="Link to this table">¶</a></caption>
@@ -1310,8 +1305,8 @@ releases is gone, #280). The default 4 kW unit against a 20 °C room:</p>
 </div>
 <p>The fixed losses (12.5 % of the capacity, 4.6 % of the power) apply at every
 load; only the deposition follows the coil. 0.5 kW has no operating point at
-any of the four temperatures, and the unit is off for it (#278,
-<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>): the least the search finds the compressor to
+any of the four temperatures, and the unit is off for it
+(<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>): the least the search finds the compressor to
 deliver at its speed floor, as the mean over its own frost (<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>),
 is 0.83, 0.79, 0.67 and 0.55 kW. A unit held at its capacity ceiling frosts
 at the evaporating temperature of the ceiling machine, whatever was asked. <a class="reference internal" href="../../api/models/ashp.html#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code></a>
@@ -1339,7 +1334,7 @@ above. The onset at 5 °C is EnergyPlus’ switch: the COP of the default unit
 steps from 3.56 to 4.56 between 5.0 and 5.5 °C at nameplate capacity. The
 5 °C limit is a setting of the defrost controller, not the temperature at
 which a coil frosts over; <code class="docutils literal notranslate"><span class="pre">DefrostModel(transition_K=3)</span></code> spreads the switch
-over 3 K below it (the default before #280), the mean of a unit that frosts
+over 3 K below it, the mean of a unit that frosts
 for a share of the time rising from nothing at 5 °C to all of it at 2 °C.</p>
 <p id="ashp-frost-dry"><strong>Dry air.</strong> The frosted-coil multipliers 0.875 and 0.954 apply whenever the
 outdoor air is below the limit, whatever its humidity, as in EnergyPlus. They
@@ -1351,7 +1346,7 @@ delivering 2 kW — its frost point, −12.9 °C, is below the coil at −10.1 �
 and the correction still multiplies the COP by 0.917, with a defrost time of
 0.01 % of the runtime: 3.62 against 4.02 frost-free. A frost-point band ends
 the correction where the frost does:
-<code class="docutils literal notranslate"><span class="pre">DefrostModel(frost_point_band_K=3.0)</span></code> (the default before #280) does not
+<code class="docutils literal notranslate"><span class="pre">DefrostModel(frost_point_band_K=3.0)</span></code> does not
 correct air whose frost point is at or below the coil, and grows the fixed
 losses linearly to their full size as the frost point rises 3 K above it
 (<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>, <em>Options</em>). With the band that unit draws the
@@ -1362,8 +1357,8 @@ frost point is above it.</p>
 <p id="ashp-frost-band"><strong>How much the band matters.</strong> The width of the frost-point band is an input
 without a measurement behind it. The study of it
 (<code class="docutils literal notranslate"><span class="pre">validation/frost_band_sensitivity/</span></code>) evaluates the frost model alone at
-the coil of the correlation with the 3 K onset (the rated load of the
-defaults before #280). The band changes the multipliers only where the frost
+the coil of the correlation (a unit at its rated load) with the 3 K onset.
+The band changes the multipliers only where the frost
 point of the air is within its width of the coil: air drier than a rating
 condition, and humid air colder than about −20 °C. In air as humid as a test
 room (85 % and more) down to −20 °C a band of 0 K and 3 K give the same
@@ -1514,9 +1509,9 @@ and 6 K spread that step over the band.</span><a class="headerlink" href="#ashp-
 part-loaded coil, at the evaporating temperature of its operating point, is
 warmer than the correlation’s, and where the weather file’s dew point is
 taken at its word most cold hours are humid ones. The season below is the
-shipped model’s, the correction at the evaporating temperature, run with
-each band; the shipped default has none (the column <em>No band</em>), and every
-setting is compared with 3 K, the onset of the release before #280. The
+model’s, the correction at the evaporating temperature, run with each band;
+the default has none (the column <em>No band</em>), and every setting is compared
+with a band of 3 K. The
 default 4 kW unit against a 20 °C room, in three cold climates of the United
 States: the load is a straight line from nothing at 16 °C outdoor to the
 nameplate capacity at the site’s 99.6 % heating design temperature, counted at
@@ -1797,8 +1792,8 @@ not total latent-plus-sensible cooling or a certified rating. With it
 room air gives up in total: <code class="docutils literal notranslate"><span class="pre">Q_room_sensible</span> <span class="pre">[W]</span> <span class="pre">+</span> <span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code>, that
 is, the coil’s sensible and latent heat less the indoor fan’s heat.
 Catalogue comparisons must use the catalogue’s
-own capacity and electrical-input boundary. Earlier results through commit
-<code class="docutils literal notranslate"><span class="pre">c5d673e</span></code> used <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">/</span> <span class="pre">E_tot</span></code> and must be labelled as coil-duty COP.
+own capacity and electrical-input boundary. <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">/</span> <span class="pre">E_tot</span></code> is a
+coil-duty COP, not the system COP; label it so where it is used.
 For a seasonal performance factor, sum actual mode-specific air delivery
 times timestep duration and divide by summed system electricity times duration;
 an arithmetic mean of hourly COP is a different statistic.</p>

@@ -34,7 +34,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Compare the shipped models with 757 catalogue operating points. The adopted units contribute 505 usable points. Another 244 come from two held catalogues with a different rating standard. Eight poi..." />
 
-    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T23:17:40+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -391,7 +391,7 @@ maps are read with every figure below:</p>
 of one 46 cm³/rev R290 scroll. Every unit runs on them, whatever its
 refrigerant and its compressor: the rotary and swing compressors of the set
 as much as its scrolls. A particular machine is followed by calibrating the
-maps (<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>, #189), which no figure on this page
+maps (<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>), which no figure on this page
 does; <a class="reference internal" href="#validation-calibrated-parity"><span class="std std-ref">Calibrated parity</span></a> does it for the air-to-water units.</p></li>
 <li><p><strong>Outside their data they are followed as they are.</strong> The data cover 30 to
 110 rev/s and a hull in pressure ratio and evaporating temperature; outside
@@ -400,9 +400,6 @@ it the result carries <code class="docutils literal notranslate"><span class="pr
 fitted on the power of compressor and inverter together; there is no
 separate drive model.</p></li>
 </ul>
-<p>The previous release (the semi-empirical models of 2026-11-15, committed
-results of before #217) gave the air-to-air set 8.5 % MAPE and −5.1 % bias,
-and the air-to-water set 8.3 % and −5.0 % (136 of 153 points evaluated).</p>
 <p><strong>8 air-to-water points are not evaluated, all of them because the model
 delivers more than 1 % less than the published duty</strong> (<code class="docutils literal notranslate"><span class="pre">capacity_short</span></code>);
 their COP belongs to a smaller operating point and is not compared with the
@@ -602,8 +599,8 @@ Every unit runs on the same maps:</p>
 <p>No validation machine has a scroll without injection, the compressor the
 maps describe: the four scrolls of the set have vapour or flash injection,
 which the single-stage cycle does not represent, and the six others are
-rotaries. The held Fujitsu units publish a rotary compressor; their bias went
-from +33.6 % in the previous release to +16.7 % (all 244). The Daikin units
+rotaries. The held Fujitsu units publish a rotary compressor; their bias is
++16.7 % (all 244). The Daikin units
 publish a swing compressor.</p>
 <p>The biases are stated here, not corrected. <strong>Air-to-air cooling runs low at
 every outdoor temperature</strong>, from −13.5 % at 20 °C to −12.3 % at 40 °C
@@ -635,13 +632,9 @@ harness gives no outdoor humidity, so every row is run at the default relative
 humidity of 0.84. At +25 °C that air holds three times the water it holds at
 +7 °C, and the latent heat it gives up on the coil raises the evaporating
 temperature and the COP; the catalogues do not state the humidity of these
-rows. The wet coil and the frost correction at the evaporating temperature
-moved the headline: with the dry outdoor coil the air-to-water bias was
-−5.8 % and the Daikin heating bias −11.4 %, and with the wet coil but the
-coil temperature of the correlation (before #280) +0.0 % and −7.6 %.
-The adjustment is
+rows. The adjustment is
 evaluated at the evaporating temperature of each operating point
-(<a class="reference internal" href="../concepts/models/ashp.html#ashp-frost-coil"><span class="std std-ref">the coil temperature</span></a>, #280), which follows the
+(<a class="reference internal" href="../concepts/models/ashp.html#ashp-frost-coil"><span class="std std-ref">the coil temperature</span></a>), which follows the
 load on the coil; these catalogues are rated at or near full load, so what
 the load changes shows in the part-load trajectory of <a class="reference internal" href="part-load.html"><span class="doc">Part-load behaviour</span></a> and
 <a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>.</p>
@@ -649,9 +642,8 @@ the load changes shows in the part-load trajectory of <a class="reference intern
 being published rather than after.</p>
 <div class="important admonition">
 <p class="admonition-title">The offset is three things, not one</p>
-<p>An earlier version of this page attributed the whole gap to hardware
-efficiency. That was one of three causes presented as the explanation, and
-this is the correction. Comparing each machine at its own <strong>nominal</strong>
+<p>Hardware efficiency is one of three causes of the gap. Comparing each
+machine at its own <strong>nominal</strong>
 rating point – no forced maximum output, the cleanest comparison
 available – separates them. The cooling rating rows are not free of
 latent load (sensible heat ratio 0.66 for the Fujitsu units, 0.69 to 1.00
@@ -690,11 +682,11 @@ a property of the source document.</p>
 <p class="admonition-title">Where each machine sits in the measured band</p>
 <p>Backing the conductance out of each machine’s own rating point — “if the
 whole residual were conductance, how much would it be?” — places each one
-against the population the default came from. The population and the
-<code class="docutils literal notranslate"><span class="pre">Q/x</span></code> rules below are those of the outdoor-coil default before November
-2026 (<code class="docutils literal notranslate"><span class="pre">Q/5</span></code> from component-coil catalogues, <a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>, <em>The
-previous rule</em>); the shipped default is now an approach temperature, and
-this back-out is regenerated with it.</p>
+against a population of coils. The population is 1,414 component coils
+rated under EN 328 and ENV 327, and the implied conductance is written as
+a <code class="docutils literal notranslate"><span class="pre">Q/x</span></code> rule per watt of nameplate; the default itself is a leaving-end
+approach temperature (<a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>). The back-out is regenerated with
+the model.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -750,31 +742,21 @@ this back-out is regenerated with it.</p>
 </table>
 </div>
 <p>The band is <strong>Q/3.3 to Q/7.1</strong> at p10–p90 of 1,414 component coils, on the
-nameplate-capacity basis, and the previous default <code class="docutils literal notranslate"><span class="pre">Q/5.0</span></code> sits inside it.
-Four of the five Daikin units now lie beyond its high end: no conductance
+nameplate-capacity basis.
+Four of the five Daikin units lie beyond its high end: no conductance
 in Q/2–Q/16 closes the cooling gap of the three smallest, and the FTXM42A
 needs Q/2.7. Only the FTXM50A is inside (Q/4.5). Of the Fujitsu pair, the
 ASUH09LPAS is inside (Q/6.6) and the ASUH12LPAS behaves like a machine with
-less coil per kilowatt than 90 % of it (Q/7.6 against Q/7.08). With the
-semi-empirical models of the previous release all five Daikin units lay
-inside the band (Q/3.6 to Q/5.3) and both Fujitsu units beyond its low end
-(Q/7.6 and Q/8.4): the present maps run these machines lower at their
-rating points, and the back-out reads that as more coil. A median default
-under-predicts the most efficient machines and over-predicts the Fujitsu
-pair, which is the residual pattern above. (Until the catalogue default
-inputs of November 2026 no conductance in Q/2–Q/16 closed the cooling gap
-of the three smallest Daikin units either: with the constants of then – a
-larger displacement, run below the speed range the efficiency fits of then
-covered, and a larger outdoor airflow – the gap was 5 to 6 points wider
-than in the release that followed.)</p>
+less coil per kilowatt than 90 % of it (Q/7.6 against Q/7.08). A median
+default under-predicts the most efficient machines and over-predicts the
+Fujitsu pair, which is the residual pattern above.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The band must be quoted on the same basis as the rule. Component
 catalogues report conductance per unit of <em>coil</em> duty; the rule is
 written against the <em>nameplate</em>, and the two differ by <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">+</span> <span class="pre">1/EER</span></code>
-= 1.307. An earlier version of this page carried the median across but
-not the band, which made the default look better placed in its own
-population than it is.</p>
+= 1.307. Carrying the median across without the band makes a default
+look better placed in its population than it is.</p>
 </div>
 </div>
 <figure class="align-center" id="id3">
@@ -786,16 +768,14 @@ and <code class="docutils literal notranslate"><span class="pre">uv</span> <span
 </figcaption>
 </figure>
 <div class="note admonition">
-<p class="admonition-title">Why the default was not moved</p>
-<p>Moving the conductance away from <code class="docutils literal notranslate"><span class="pre">Q/5</span></code> would have improved the numbers on
-this page for the machines at one end of the band at the cost of the other.
-It was not done. The value was derived from
-the catalogue population before any parity result existed, and changing it
-afterwards to improve a parity plot is calibration wearing validation’s
-clothes — the exact thing this harness is built to prevent. The spread is
-reported instead. The approach-temperature defaults that replaced <code class="docutils literal notranslate"><span class="pre">Q/5</span></code>
-in November 2026 were fixed the same way, from an archive of machine data
-and a hold-out rule, before the parity results were read.</p>
+<p class="admonition-title">Why the default is not moved</p>
+<p>Moving the default conductance would improve the numbers on this page for
+the machines at one end of the band at the cost of the other. The
+approach-temperature defaults are fixed from an archive of machine data
+and a hold-out rule before the parity results are read (<a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>),
+and changing them afterwards to improve a parity plot is calibration
+wearing validation’s clothes — the exact thing this harness is built to
+prevent. The spread is reported instead.</p>
 </div>
 <p>Three smaller patterns, also named rather than left for a reader to find:</p>
 <p><strong>The air-to-water set rests on published displacements; the air-to-air set
@@ -877,195 +857,10 @@ of R32 holds them at 77 to 88 % of the published duty. It is reported in the
 injection stratum above, stated rather than corrected for.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>An earlier published figure for the Samsung unit — MAE 0.35, MAPE 10.1 % —
-came from a parameter set written for that machine, including its own
-displacement, conductances and efficiency coefficients. It is not
-comparable to the number here, which is the shipped defaults applied
-without adjustment. Removing that divergence between the published
-validation script and the library default is part of what this work did.
-The deleted <code class="docutils literal notranslate"><span class="pre">samsung_ehs_parity.py</span></code> is not a reproduction route; the
-table is kept only as the historical record.</p>
-<div class="table-wrapper colwidths-given docutils container" id="id4">
-<table class="docutils align-default" id="id4">
-<caption><span class="caption-text">Historical Samsung comparison — superseded parameter set</span><a class="headerlink" href="#id4" title="Link to this table">¶</a></caption>
-<colgroup>
-<col style="width: 8.0%" />
-<col style="width: 14.0%" />
-<col style="width: 12.0%" />
-<col style="width: 18.0%" />
-<col style="width: 16.0%" />
-<col style="width: 16.0%" />
-<col style="width: 8.0%" />
-<col style="width: 8.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>ID</p></th>
-<th class="head"><p>LWT [°C]</p></th>
-<th class="head"><p>T0 [°C]</p></th>
-<th class="head"><p>Q_ref,cond [kW]</p></th>
-<th class="head"><p>COP target</p></th>
-<th class="head"><p>COP predicted</p></th>
-<th class="head"><p>AE</p></th>
-<th class="head"><p>APE</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>1</p></td>
-<td><p>40</p></td>
-<td><p>−10</p></td>
-<td><p>13.45</p></td>
-<td><p>2.30</p></td>
-<td><p>2.37</p></td>
-<td><p>0.07</p></td>
-<td><p>3.0 %</p></td>
-</tr>
-<tr class="row-odd"><td><p>2</p></td>
-<td><p>40</p></td>
-<td><p>2</p></td>
-<td><p>12.42</p></td>
-<td><p>3.04</p></td>
-<td><p>3.83</p></td>
-<td><p>0.79</p></td>
-<td><p>25.8 %</p></td>
-</tr>
-<tr class="row-even"><td><p>3</p></td>
-<td><p>40</p></td>
-<td><p>12</p></td>
-<td><p>14.65</p></td>
-<td><p>5.07</p></td>
-<td><p>4.67</p></td>
-<td><p>0.40</p></td>
-<td><p>7.9 %</p></td>
-</tr>
-<tr class="row-odd"><td><p>4</p></td>
-<td><p>40</p></td>
-<td><p>20</p></td>
-<td><p>15.69</p></td>
-<td><p>6.48</p></td>
-<td><p>5.65</p></td>
-<td><p>0.83</p></td>
-<td><p>12.8 %</p></td>
-</tr>
-<tr class="row-even"><td><p>5</p></td>
-<td><p>40</p></td>
-<td><p>30</p></td>
-<td><p>16.98</p></td>
-<td><p>7.68</p></td>
-<td><p>7.43</p></td>
-<td><p>0.25</p></td>
-<td><p>3.2 %</p></td>
-</tr>
-<tr class="row-odd"><td><p>6</p></td>
-<td><p>50</p></td>
-<td><p>−10</p></td>
-<td><p>13.89</p></td>
-<td><p>2.00</p></td>
-<td><p>1.84</p></td>
-<td><p>0.16</p></td>
-<td><p>7.8 %</p></td>
-</tr>
-<tr class="row-even"><td><p>7</p></td>
-<td><p>50</p></td>
-<td><p>2</p></td>
-<td><p>13.27</p></td>
-<td><p>2.56</p></td>
-<td><p>3.04</p></td>
-<td><p>0.48</p></td>
-<td><p>18.9 %</p></td>
-</tr>
-<tr class="row-odd"><td><p>8</p></td>
-<td><p>50</p></td>
-<td><p>12</p></td>
-<td><p>14.76</p></td>
-<td><p>3.86</p></td>
-<td><p>3.71</p></td>
-<td><p>0.15</p></td>
-<td><p>3.9 %</p></td>
-</tr>
-<tr class="row-even"><td><p>9</p></td>
-<td><p>50</p></td>
-<td><p>20</p></td>
-<td><p>15.97</p></td>
-<td><p>4.78</p></td>
-<td><p>4.34</p></td>
-<td><p>0.44</p></td>
-<td><p>9.2 %</p></td>
-</tr>
-<tr class="row-odd"><td><p>10</p></td>
-<td><p>50</p></td>
-<td><p>30</p></td>
-<td><p>17.48</p></td>
-<td><p>5.95</p></td>
-<td><p>5.37</p></td>
-<td><p>0.58</p></td>
-<td><p>9.8 %</p></td>
-</tr>
-<tr class="row-even"><td><p>11</p></td>
-<td><p>65</p></td>
-<td><p>−10</p></td>
-<td><p>13.97</p></td>
-<td><p>1.73</p></td>
-<td><p>1.42</p></td>
-<td><p>0.31</p></td>
-<td><p>17.7 %</p></td>
-</tr>
-<tr class="row-odd"><td><p>12</p></td>
-<td><p>65</p></td>
-<td><p>2</p></td>
-<td><p>13.71</p></td>
-<td><p>2.04</p></td>
-<td><p>2.37</p></td>
-<td><p>0.33</p></td>
-<td><p>16.1 %</p></td>
-</tr>
-<tr class="row-even"><td><p>13</p></td>
-<td><p>65</p></td>
-<td><p>12</p></td>
-<td><p>16.38</p></td>
-<td><p>2.84</p></td>
-<td><p>2.73</p></td>
-<td><p>0.11</p></td>
-<td><p>3.7 %</p></td>
-</tr>
-<tr class="row-odd"><td><p>14</p></td>
-<td><p>65</p></td>
-<td><p>20</p></td>
-<td><p>17.48</p></td>
-<td><p>3.34</p></td>
-<td><p>3.17</p></td>
-<td><p>0.17</p></td>
-<td><p>5.1 %</p></td>
-</tr>
-<tr class="row-even"><td><p>15</p></td>
-<td><p>65</p></td>
-<td><p>30</p></td>
-<td><p>18.84</p></td>
-<td><p>4.04</p></td>
-<td><p>3.79</p></td>
-<td><p>0.25</p></td>
-<td><p>6.1 %</p></td>
-</tr>
-<tr class="row-odd"><td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td><p><strong>Mean</strong></p></td>
-<td><p><strong>0.35</strong></p></td>
-<td><p><strong>10.1 %</strong></p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>LWT is leaving-water temperature and T0 the outdoor (dead-state)
-temperature; AE and APE are the absolute and absolute percentage error.
-That comparison set the tank temperature 2.5 K below LWT up to 60 °C and
-5 K below it above 60 °C; the harness now hands the model the EN 14511
-entering and leaving water instead (<a class="reference internal" href="adding-a-catalogue.html"><span class="doc">Adding a catalogue</span></a>).</p>
-<p>Physics-based space-conditioning ASHP/GSHP outputs through commit
-<code class="docutils literal notranslate"><span class="pre">c5d673e</span></code> used coil-duty COP (<code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">/</span> <span class="pre">E_tot</span></code>); results on this page
-use final indoor-air delivery with fan heat counted once
-(<a class="reference internal" href="../concepts/models/ashp.html#ashp-fan-control"><span class="std std-ref">ASHP fan control</span></a>).</p>
+<p>The air-to-air COP on this page is the heat delivered to the indoor air,
+with fan heat counted once (<a class="reference internal" href="../concepts/models/ashp.html#ashp-fan-control"><span class="std std-ref">ASHP fan control</span></a>),
+over the system input; it is not the coil duty over the input
+(<code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">/</span> <span class="pre">E_tot</span></code>).</p>
 </div>
 </section>
 <section id="capacity">
@@ -1162,9 +957,9 @@ the indoor dry bulb and wet bulb each row is published at
 row for row. The model’s sensible heat ratio is taken net of the indoor fan’s
 heat, as the published capacities are. The two held Fujitsu units are run the
 same way and reported apart, at the end of this section.</p>
-<div class="table-wrapper colwidths-given docutils container" id="id5">
-<table class="docutils align-default" id="id5">
-<caption><span class="caption-text">Daikin cooling points with the dry and the wet indoor coil, by published sensible heat ratio</span><a class="headerlink" href="#id5" title="Link to this table">¶</a></caption>
+<div class="table-wrapper colwidths-given docutils container" id="id4">
+<table class="docutils align-default" id="id4">
+<caption><span class="caption-text">Daikin cooling points with the dry and the wet indoor coil, by published sensible heat ratio</span><a class="headerlink" href="#id4" title="Link to this table">¶</a></caption>
 <colgroup>
 <col style="width: 22.0%" />
 <col style="width: 12.0%" />
@@ -1246,8 +1041,8 @@ wet coil), the compressor level and the airflow all enter. The size trend at
 least is the rule’s: a conductance solved from each row’s published ratio is
 nearly constant within a unit (1.8–3.3 % scatter over its rows) and runs from
 382 W/K (2.0 kW) to 337 W/K (5.0 kW), where the rule gives 320 to 800 W/K;
-with it the spread of the unit biases goes from 26.1 to 15.3 points (#220,
-#237). As a sensitivity,
+with it the spread of the unit biases goes from 26.1 to 15.3 points. As a
+sensitivity,
 not a calibration: with the indoor coil’s rated conductance halved the
 wet-coil bias is −9.4 % and the ratio 0.71 (0.08 low); doubled, −1.0 % and
 0.86 (0.07 high). A smaller coil runs colder, which lowers the ratio and the
@@ -1270,9 +1065,9 @@ the two units are run wet as well. They are held catalogues (AHRI 210/240; the
 manual states neither what its input power includes nor whether its capacities
 are net of the indoor fan’s heat), and nothing of theirs enters a figure
 above.</p>
-<div class="table-wrapper colwidths-given docutils container" id="id6">
-<table class="docutils align-default" id="id6">
-<caption><span class="caption-text">Held Fujitsu cooling points with the dry and the wet indoor coil</span><a class="headerlink" href="#id6" title="Link to this table">¶</a></caption>
+<div class="table-wrapper colwidths-given docutils container" id="id5">
+<table class="docutils align-default" id="id5">
+<caption><span class="caption-text">Held Fujitsu cooling points with the dry and the wet indoor coil</span><a class="headerlink" href="#id5" title="Link to this table">¶</a></caption>
 <colgroup>
 <col style="width: 22.0%" />
 <col style="width: 12.0%" />
@@ -1320,8 +1115,8 @@ sublimation.</p>
 <p>The wet indoor coil is an option of the model, not the basis of this page:
 every other figure here, and the parity results (the per-unit files and
 <code class="docutils literal notranslate"><span class="pre">summary.csv</span></code> under <code class="docutils literal notranslate"><span class="pre">validation/results/</span></code>), are the dry indoor coil’s.
-(The outdoor coil in heating is wet by default since #279, and the parity
-results carry it.) The
+(The outdoor coil in heating is wet by default, and the parity results carry
+it.) The
 wet-coil study keeps its own results in
 <code class="docutils literal notranslate"><span class="pre">validation/results/wet_coil_shr_once/</span></code>.</p>
 </section>
@@ -1344,9 +1139,9 @@ runs the 180 Daikin cooling rows with the wet coil and the 180 heating rows
 with that conductance, tests five candidate rules for it, and runs each rule
 as the default. It changes no default; the two held Fujitsu units are an
 out-of-family check of the ratio only.</p>
-<div class="table-wrapper colwidths-given docutils container" id="id7">
-<table class="docutils align-default" id="id7">
-<caption><span class="caption-text">Indoor conductance at which the model’s wet coil prints the published sensible heat ratio</span><a class="headerlink" href="#id7" title="Link to this table">¶</a></caption>
+<div class="table-wrapper colwidths-given docutils container" id="id6">
+<table class="docutils align-default" id="id6">
+<caption><span class="caption-text">Indoor conductance at which the model’s wet coil prints the published sensible heat ratio</span><a class="headerlink" href="#id6" title="Link to this table">¶</a></caption>
 <colgroup>
 <col style="width: 22.0%" />
 <col style="width: 11.0%" />
@@ -1507,16 +1302,16 @@ to solve a heating conductance from.</p>
 <span id="validation-calibrated-parity"></span><h2>Calibrated parity<a class="headerlink" href="#calibrated-parity" title="Link to this heading">¶</a></h2>
 <p>Everything above runs the default maps unchanged. A particular machine is
 followed by calibrating the maps to its catalogue
-(<a class="reference internal" href="../concepts/models/ashpb.html#ashpb-compressor-calibration"><span class="std std-ref">Calibrating the compressor to a catalogue</span></a>, #189). <code class="docutils literal notranslate"><span class="pre">validation/calibration/run.py</span></code>
-fits <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>, with its defaults and the provisional
-adoption rule of #272, to each adopted air-to-water catalogue on the model the
+(<a class="reference internal" href="../concepts/models/ashpb.html#ashpb-compressor-calibration"><span class="std std-ref">Calibrating the compressor to a catalogue</span></a>). <code class="docutils literal notranslate"><span class="pre">validation/calibration/run.py</span></code>
+fits <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>, with its defaults and its default
+adoption rule, to each adopted air-to-water catalogue on the model the
 parity harness builds, and writes the records, a summary and the fixed figures
 of <a class="reference internal" href="../api/support/visualization.html#module-tmhp.compressor_plots" title="tmhp.compressor_plots"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_plots</span></code></a> to <code class="docutils literal notranslate"><span class="pre">validation/results/calibration/</span></code>. The
 tables print no discharge temperature and no speed, so only <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> and the
 shape factors are free; <code class="docutils literal notranslate"><span class="pre">k_v</span></code> and <code class="docutils literal notranslate"><span class="pre">k_f</span></code> are unidentified on every unit.</p>
-<div class="table-wrapper colwidths-given docutils container" id="id8">
-<table class="docutils align-default" id="id8">
-<caption><span class="caption-text">COP after calibration, on the rows the default maps solve (MAPE and bias in %, ln-RMSE cross-validated 5-fold)</span><a class="headerlink" href="#id8" title="Link to this table">¶</a></caption>
+<div class="table-wrapper colwidths-given docutils container" id="id7">
+<table class="docutils align-default" id="id7">
+<caption><span class="caption-text">COP after calibration, on the rows the default maps solve (MAPE and bias in %, ln-RMSE cross-validated 5-fold)</span><a class="headerlink" href="#id7" title="Link to this table">¶</a></caption>
 <colgroup>
 <col style="width: 24.0%" />
 <col style="width: 8.0%" />
@@ -1631,15 +1426,10 @@ is among them: a level <code class="docutils literal notranslate"><span class="p
 one of the five folds the factor fitted without its A−15/W60 row (1.45)
 leaves that row short of its published duty, and the fixed residual of the
 failed row puts the cross-validated ln-RMSE above the default maps’ (0.138
-against 0.126). With the wet coil and the frost correction at the coil
-temperature of the correlation (before #280) four units adopted <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> and
-WH-MXC16J9E8 a shift of the peak speed as well; with the dry outdoor coil
-before #279 eight units adopted <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> and two kept the default maps. Each
-step moved the defaults’ bias towards zero on most units, which leaves less
-for a level factor to gain. Shift stages are mostly refused because <code class="docutils literal notranslate"><span class="pre">delta_N</span></code> runs to
+against 0.126). Shift stages are mostly refused because <code class="docutils literal notranslate"><span class="pre">delta_N</span></code> runs to
 its bound or gains little: a heating table of 15 rows at a few duties locates the level of
 <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> well and its shape hardly. The air-to-air catalogues are not
-calibrated here (their adapter is #193). The rows a unit’s default model does
+calibrated here: the harness has no calibration adapter for them. The rows a unit’s default model does
 not solve (a published duty above its ceiling) are left out, as in the parity
 tables.</p>
 </section>

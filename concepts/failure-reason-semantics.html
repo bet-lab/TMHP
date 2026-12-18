@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Read failure_reason together with hp_is_on, converged and capacity_clamped. A unit can run below the requested duty or remain off without reporting a failure. The values How to branch on it Operati..." />
 
-    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T23:17:40+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -327,7 +327,7 @@ failure (see <em>A request above a limit</em> below).</p></td>
 <code class="docutils literal notranslate"><span class="pre">T_dis_max=None</span></code> switches the check off) even under the
 discharge-temperature control (suction superheat down to 0 K, then
 wet suction down to <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>, by default 0.9 for every
-refrigerant for now), at the requested duty and at every smaller
+refrigerant), at the requested duty and at every smaller
 duty the model tried. A
 request that a <em>smaller</em> duty meets is not a failure: it returns that
 duty with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span>
@@ -354,9 +354,11 @@ approach, so a smaller duty lowers it: a boiler request that a
 condenses on the limit with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> and
 <code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;condensing_temperature&quot;</span></code> (steady and
 dynamic). The reason is reported when no duty fits — the tank, room
-or ground is itself at the limit — and for a boiler request whose
-condensing temperature would be above the critical point (formerly
-<code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code>) when a tenth of it is still above the limit.</p></td>
+or ground is itself at the limit — and for a boiler request with no
+cycle, its condensing temperature at or above the critical point,
+when a tenth of the request is refused by the condensing limit.
+Where a tenth of it is also at or above the critical point, the
+request is <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code>.</p></td>
 <td><p>Off row with zero heat and power, and NaN COP.</p></td>
 </tr>
 </tbody>

@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="This procedure is fixed. On the model side a new machine takes a transcription and nothing else: no script gets a new hard-coded unit, no coefficient gets retuned, and the model that runs against t..." />
 
-    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T23:17:40+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -428,8 +428,8 @@ parts list states them; write the evidence in the file’s comment or under
 <code class="docutils literal notranslate"><span class="pre">source</span></code>. <code class="docutils literal notranslate"><span class="pre">compressor_type</span></code> is <code class="docutils literal notranslate"><span class="pre">rotary</span></code>, <code class="docutils literal notranslate"><span class="pre">scroll</span></code> or <code class="docutils literal notranslate"><span class="pre">swing</span></code> and
 <code class="docutils literal notranslate"><span class="pre">injection</span></code> is <code class="docutils literal notranslate"><span class="pre">none</span></code>, <code class="docutils literal notranslate"><span class="pre">vapor</span></code> or <code class="docutils literal notranslate"><span class="pre">flash</span></code>. Both are reporting
 facts and carry no coefficient. Neither is passed to the model: the
-library has one set of default efficiency maps for every compressor
-(#217), and the cycle is single-stage. They are written to the results
+library has one set of default efficiency maps for every compressor,
+and the cycle is single-stage. They are written to the results
 beside each point, and <code class="docutils literal notranslate"><span class="pre">injection</span></code> splits the air-to-water headline into
 the machines the cycle represents and those it does not; injection
 machines stay in the parity set and in the pooled figure.</p>
@@ -439,11 +439,8 @@ machines stay in the parity set and in the pooled figure.</p>
 states the rating: the water enters at <code class="docutils literal notranslate"><span class="pre">t_sink_C</span></code> less the standard’s rise
 (5 K up to 45 °C leaving, 8 K at 55 °C, 10 K at 65 °C) and leaves at
 <code class="docutils literal notranslate"><span class="pre">t_sink_C</span></code>, at the flow that carries <code class="docutils literal notranslate"><span class="pre">q_kW</span></code> at that rise
-(<a class="reference internal" href="../api/support/simulation.html#tmhp.standard_conditions.en14511_condenser_water" title="tmhp.standard_conditions.en14511_condenser_water"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.standard_conditions.en14511_condenser_water()</span></code></a>). Until November
-2026 a catalogue could carry a <code class="docutils literal notranslate"><span class="pre">sink_offset_K</span></code> field and the harness held
-the tank water that far below the leaving water (2.5 K by default); the field
-and the convention are gone, and a file that still has the field does not
-load.</p>
+(<a class="reference internal" href="../api/support/simulation.html#tmhp.standard_conditions.en14511_condenser_water" title="tmhp.standard_conditions.en14511_condenser_water"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.standard_conditions.en14511_condenser_water()</span></code></a>). A catalogue
+file with a <code class="docutils literal notranslate"><span class="pre">sink_offset_K</span></code> field does not load.</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">points</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">cop</span></code> or <code class="docutils literal notranslate"><span class="pre">power_kW</span></code>; give either and the other is derived.</p>
 </dd>

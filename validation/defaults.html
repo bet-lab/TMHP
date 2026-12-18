@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP decides a lot on your behalf. Hand it a capacity and a refrigerant and it produces heat-exchanger conductances, a compressor displacement, a rated air flow and the efficiency model of a compre..." />
 
-    <meta property="article:modified_time" content="2026-12-16T05:33:46+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T23:17:40+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -191,7 +191,6 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#what-the-archive-says">What the archive says</a></li>
 <li><a class="reference internal" href="#what-it-means-for-a-default-machine">What it means for a default machine</a></li>
 <li><a class="reference internal" href="#the-boilers-sink">The boilers&#8217; sink</a></li>
-<li><a class="reference internal" href="#the-previous-rule">The previous rule</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#compressor-displacement">Compressor displacement</a><ul>
@@ -206,7 +205,6 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#why-the-evaporating-temperature">Why the evaporating temperature</a></li>
 <li><a class="reference internal" href="#the-comparison-that-chose-the-axes">The comparison that chose the axes</a></li>
 <li><a class="reference internal" href="#limits">Limits</a></li>
-<li><a class="reference internal" href="#where-the-earlier-maps-went">Where the earlier maps went</a></li>
 <li><a class="reference internal" href="#does-the-map-survive-both-tests">Does the map survive both tests?</a></li>
 </ul>
 </li>
@@ -303,9 +301,9 @@ air-to-water outdoor units; the law chosen by product-line hold-out</p></td>
 </tr>
 <tr class="row-odd"><td><p>Indoor coil conductance (air-to-air)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span> <span class="pre">=</span> <span class="pre">0.16</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code>, provisional</p></td>
-<td><p>The earlier rule, no longer tied to the outdoor coil. The wall-mounted
-indoor-coil rows come from one manufacturer and disagree on the
-leaving approach, so no value is issued (<a class="reference internal" href="#heat-exchanger-conductance">Heat-exchanger conductance</a>)</p></td>
+<td><p>A fixed ratio to the capacity, not derived from the archive. The
+wall-mounted indoor-coil rows come from one manufacturer and disagree
+on the leaving approach, so no value is issued (<a class="reference internal" href="#heat-exchanger-conductance">Heat-exchanger conductance</a>)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">default_inputs.hx_approach</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p>Indoor coil conductance (water-to-air)</p></td>
@@ -425,7 +423,7 @@ results</p></td>
 <code class="docutils literal notranslate"><span class="pre">validation/coefficients/ossorio-r290-2026-11-30/</span></code> holds the measured
 points as extracted, the efficiencies computed from them, the fitted
 coefficients with their terms and scores, and a README; the comparison that
-chose the axes stays with the release before,
+chose the axes is in
 <code class="docutils literal notranslate"><span class="pre">validation/coefficients/ossorio-r290-te-2026-11-21/comparison/</span></code>.
 <code class="docutils literal notranslate"><span class="pre">validation/compressor_maps/ossorio_te/</span></code> is the pipeline. Three steps
 regenerate the archive, the constants of the library module and the
@@ -435,10 +433,10 @@ figures:</p>
 </span><span data-line="3"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">validation</span><span class="o">.</span><span class="n">compressor_maps</span><span class="o">.</span><span class="n">ossorio_te</span><span class="o">.</span><span class="n">figures</span>
 </span></pre></div>
 </div>
-<p>Every input they read is committed. The maps of the earlier releases are no
-longer in the library; they are kept as records under
-<code class="docutils literal notranslate"><span class="pre">validation/coefficients/</span></code> (<a class="reference internal" href="#where-the-earlier-maps-went">Where the earlier maps went</a>).
-The <a class="reference internal" href="#compressor-efficiency">Compressor efficiency</a> section below describes what ships.</p>
+<p>Every input they read is committed. The other folders under
+<code class="docutils literal notranslate"><span class="pre">validation/coefficients/</span></code> hold coefficient sets the library does not use;
+the <code class="docutils literal notranslate"><span class="pre">README.md</span></code> there lists them. The <a class="reference internal" href="#compressor-efficiency">Compressor efficiency</a> section below
+describes the maps.</p>
 </section>
 <section id="heat-exchanger-conductance">
 <h2>Heat-exchanger conductance<a class="headerlink" href="#heat-exchanger-conductance" title="Link to this heading">¶</a></h2>
@@ -647,17 +645,15 @@ and has no entry there.</p>
 <h3>What it means for a default machine<a class="headerlink" href="#what-it-means-for-a-default-machine" title="Link to this heading">¶</a></h3>
 <div class="table-wrapper colwidths-given docutils container" id="id3">
 <table class="docutils align-default" id="id3">
-<caption><span class="caption-text">Default conductance [W/K], previous rule → now (<code class="docutils literal notranslate"><span class="pre">Q</span></code> = <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>)</span><a class="headerlink" href="#id3" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Default conductance [W/K] (<code class="docutils literal notranslate"><span class="pre">Q</span></code> = <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>)</span><a class="headerlink" href="#id3" title="Link to this table">¶</a></caption>
 <colgroup>
-<col style="width: 34.0%" />
+<col style="width: 46.0%" />
 <col style="width: 18.0%" />
-<col style="width: 16.0%" />
-<col style="width: 16.0%" />
-<col style="width: 16.0%" />
+<col style="width: 18.0%" />
+<col style="width: 18.0%" />
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Conductance</p></th>
-<th class="head"><p>Previous rule</p></th>
 <th class="head"><p>3.5 kW</p></th>
 <th class="head"><p>8 kW</p></th>
 <th class="head"><p>15 kW</p></th>
@@ -665,72 +661,58 @@ and has no entry there.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code> (condensing)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Q/5</span></code></p></td>
-<td><p>700 → 801</p></td>
-<td><p>1600 → 1677</p></td>
-<td><p>3000 → 3025</p></td>
+<td><p>801</p></td>
+<td><p>1677</p></td>
+<td><p>3025</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">UA_ou_evap_rated</span></code> (evaporating)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Q/5</span></code></p></td>
-<td><p>700 → 639</p></td>
-<td><p>1600 → 1360</p></td>
-<td><p>3000 → 2470</p></td>
+<td><p>639</p></td>
+<td><p>1360</p></td>
+<td><p>2470</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">0.8</span> <span class="pre">×</span> <span class="pre">Q/5</span></code></p></td>
-<td><p>560 → 560</p></td>
-<td><p>1280 → 1280</p></td>
-<td><p>2400 → 2400</p></td>
+<td><p>560</p></td>
+<td><p>1280</p></td>
+<td><p>2400</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">0.7</span> <span class="pre">×</span> <span class="pre">Q/5</span></code></p></td>
-<td><p>490 → 586</p></td>
-<td><p>1120 → 1214</p></td>
-<td><p>2100 → 2173</p></td>
+<td><p>586</p></td>
+<td><p>1214</p></td>
+<td><p>2173</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> of the three boilers</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Q/5</span></code>, no flow</p></td>
-<td><p>700 → 875</p></td>
-<td><p>1600 → 1999</p></td>
-<td><p>3000 → 3749</p></td>
+<td><p>875</p></td>
+<td><p>1999</p></td>
+<td><p>3749</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code> (condensing)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">0.18</span> <span class="pre">×</span> <span class="pre">Q</span></code></p></td>
-<td><p>630 → 682</p></td>
-<td><p>1440 → 1559</p></td>
-<td><p>2700 → 2923</p></td>
+<td><p>682</p></td>
+<td><p>1559</p></td>
+<td><p>2923</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">UA_ground_evap_rated</span></code> (evaporating)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">0.18</span> <span class="pre">×</span> <span class="pre">Q</span></code></p></td>
-<td><p>630 → 575</p></td>
-<td><p>1440 → 1314</p></td>
-<td><p>2700 → 2464</p></td>
+<td><p>575</p></td>
+<td><p>1314</p></td>
+<td><p>2464</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">0.08</span> <span class="pre">×</span> <span class="pre">Q</span></code></p></td>
-<td><p>280 → 544</p></td>
-<td><p>640 → 1082</p></td>
-<td><p>1200 → 1900</p></td>
+<td><p>544</p></td>
+<td><p>1082</p></td>
+<td><p>1900</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">UA_ground</span></code> / <code class="docutils literal notranslate"><span class="pre">UA_water</span></code> of the liquid-source boilers</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">0.18</span> <span class="pre">×</span> <span class="pre">Q</span></code></p></td>
-<td><p>630 → 549</p></td>
-<td><p>1440 → 1255</p></td>
-<td><p>2700 → 2354</p></td>
+<td><p>549</p></td>
+<td><p>1255</p></td>
+<td><p>2354</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>For the outdoor coil as a condenser the new evidence lands almost exactly on
-the previous rule, which was derived from different data by a different route
-(<a class="reference internal" href="#the-previous-rule">The previous rule</a>). The larger changes are elsewhere: an outdoor coil as an
-evaporator now has about four fifths of its condensing value; the
-indoor coil of the ground-source model has 1.6 to 1.9 times the conductance; and
-the boilers’ sink is a different structure, so its <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> is not
-comparable with the earlier one by itself — what the cycle sees is <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code>
-(next section), which is below the earlier <code class="docutils literal notranslate"><span class="pre">Q/5</span></code>. Small machines get more
-outdoor conductance per watt than large ones because their rated airflow per
-watt is larger (the airflow laws have an intercept).</p>
+<p>An outdoor coil as an evaporator has about four fifths of its condensing
+value. For the boilers, what the cycle sees is not <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> by itself
+but <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code> (<a class="reference internal" href="#the-boilers-sink">The boilers’ sink</a>). Small machines get more outdoor
+conductance per watt than large ones because their rated airflow per watt is
+larger (the airflow laws have an intercept).</p>
 <div class="warning admonition">
 <p class="admonition-title">How wide the band is, and what that costs you</p>
 <p>The leaving approach of a stratum is a <em>median</em>. Between the 10th and 90th
@@ -766,9 +748,10 @@ on the quantity the law uses: 6.8 K of leaving approach on the declared
 duty and airflow, about 3.6 K on the discharge-air temperature the same
 tables print, about 3.3 K from a second manufacturer’s pipe temperatures
 at an assumed rated load. The inlet difference agrees at 22 K. So
-<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> keeps <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span> <span class="pre">=</span> <span class="pre">0.16</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code>, no
-longer tied to the outdoor coil, and records it as provisional with
-that reason.</p></li>
+<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> takes <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span> <span class="pre">=</span> <span class="pre">0.16</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code>, a
+fixed ratio to the capacity, and records it in
+<code class="docutils literal notranslate"><span class="pre">model.default_input_estimates[&quot;UA_iu_rated&quot;]</span></code> with the status
+<code class="docutils literal notranslate"><span class="pre">&quot;provisional&quot;</span></code> and that reason.</p></li>
 <li><p><strong>Frosted operation.</strong> Frosting rows are excluded; frost and defrost are
 handled by the defrost adjustment, not by the conductance.</p></li>
 <li><p><strong>Microchannel coils.</strong> The archive has none; the strata are
@@ -798,42 +781,14 @@ the condenser. The rated circulation flow is
 kelvin of condensing temperature above the entering water is
 <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span> <span class="pre">=</span> <span class="pre">C_w</span> <span class="pre">(1</span> <span class="pre">−</span> <span class="pre">exp(−UA_tank_hx</span> <span class="pre">/</span> <span class="pre">C_w))</span></code>. <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>
 takes a per-call <code class="docutils literal notranslate"><span class="pre">m_dot_w</span></code>; the liquid-source boilers run at
-<code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code>. <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated=0</span></code> selects the earlier form without
-circulating water, <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> working against the tank temperature
-directly; with <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">5</span></code> it is the earlier machine.</p>
+<code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code>. <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated=0</span></code> selects a sink without circulating
+water, <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> working against the tank temperature directly.</p>
 <p>A rating condition names the <em>leaving</em> water (<code class="docutils literal notranslate"><span class="pre">W35</span></code>, <code class="docutils literal notranslate"><span class="pre">W55</span></code>). The catalogue
 comparisons and <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> hand a boiler the water EN 14511 enters
 with — the leaving water less the standard’s rise, 5 K up to 45 °C, 8 K at
 55 °C, 10 K at 65 °C — and, for <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>, the flow that
 carries the duty at that rise (<a class="reference internal" href="../api/support/simulation.html#tmhp.standard_conditions.en14511_water_rise" title="tmhp.standard_conditions.en14511_water_rise"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.standard_conditions.en14511_water_rise()</span></code></a>,
-<a class="reference internal" href="../api/support/simulation.html#tmhp.standard_conditions.en14511_condenser_water" title="tmhp.standard_conditions.en14511_condenser_water"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.standard_conditions.en14511_condenser_water()</span></code></a>). This replaces the
-earlier convention of a tank 2.5 K below the leaving water with no flow.</p>
-</section>
-<section id="the-previous-rule">
-<h3>The previous rule<a class="headerlink" href="#the-previous-rule" title="Link to this heading">¶</a></h3>
-<p>Until November 2026 the outdoor coil of <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> had
-<code class="docutils literal notranslate"><span class="pre">UA_ou</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">5</span></code> in both roles and its indoor coil <code class="docutils literal notranslate"><span class="pre">0.8</span> <span class="pre">×</span> <span class="pre">UA_ou</span></code>;
-the boilers had <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">5</span></code> without circulating water,
-the air-source boiler’s outdoor coil <code class="docutils literal notranslate"><span class="pre">0.7</span> <span class="pre">×</span> <span class="pre">UA_tank_hx</span></code>, and the
-ground-source models <code class="docutils literal notranslate"><span class="pre">0.18</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code> on the source side and
-<code class="docutils literal notranslate"><span class="pre">0.08</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code> for the indoor coil. <code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">5</span></code> came from
-1,414 component coils in catalogues rated under EN 328 (352 evaporators,
-median <code class="docutils literal notranslate"><span class="pre">UA/Q</span></code> 0.190) and ENV 327 (1,062 condensers, 0.146), converted to the
-nameplate basis with <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">+</span> <span class="pre">1/EER</span></code> and corroborated by twelve Trane packaged
-units’ published coil geometry through the Wang, Chi &amp; Chang (2000) air-side
-correlation. The scripts under <code class="docutils literal notranslate"><span class="pre">validation/extraction/</span></code>
-(<code class="docutils literal notranslate"><span class="pre">ua_transfer_law</span></code>, <code class="docutils literal notranslate"><span class="pre">en328_inversion</span></code>, <code class="docutils literal notranslate"><span class="pre">trane_geometry</span></code>,
-<code class="docutils literal notranslate"><span class="pre">dt_convention</span></code>) still reproduce it.</p>
-<p>It was replaced for two reasons. The rating standards fix the temperature
-difference at which a component coil is rated, so the populations say how much
-conductance a coil has at that difference, not which approach a heat pump runs
-at; and residential mini-splits, the product class of the air-to-air validation
-units, were outside that evidence. For outdoor coils the new evidence lands on
-almost the same value. An earlier version of that work also reported a pooled
-regression of <code class="docutils literal notranslate"><span class="pre">UA/Q</span></code> against air flow (slope −0.020, R² 0.001) as evidence
-that the two are unrelated; inside one rating standard they are linked by an
-identity, so the regression meant nothing and was withdrawn, leaving the
-overlap of the two standards’ bands and the geometric route as the evidence.</p>
+<a class="reference internal" href="../api/support/simulation.html#tmhp.standard_conditions.en14511_condenser_water" title="tmhp.standard_conditions.en14511_condenser_water"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.standard_conditions.en14511_condenser_water()</span></code></a>).</p>
 </section>
 </section>
 <section id="compressor-displacement">
@@ -874,16 +829,14 @@ documents. A <code class="docutils literal notranslate"><span class="pre">V_cmp_
 <table class="docutils align-default" id="id4">
 <caption><span class="caption-text">Default displacement [cm³/rev]</span><a class="headerlink" href="#id4" title="Link to this table">¶</a></caption>
 <colgroup>
-<col style="width: 16.0%" />
-<col style="width: 24.0%" />
-<col style="width: 15.0%" />
-<col style="width: 15.0%" />
-<col style="width: 15.0%" />
-<col style="width: 15.0%" />
+<col style="width: 20.0%" />
+<col style="width: 20.0%" />
+<col style="width: 20.0%" />
+<col style="width: 20.0%" />
+<col style="width: 20.0%" />
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Nameplate</p></th>
-<th class="head"><p>Until November 2026 (any refrigerant)</p></th>
 <th class="head"><p>R32</p></th>
 <th class="head"><p>R410A</p></th>
 <th class="head"><p>R290</p></th>
@@ -892,21 +845,18 @@ documents. A <code class="docutils literal notranslate"><span class="pre">V_cmp_
 </thead>
 <tbody>
 <tr class="row-even"><td><p>3.5 kW</p></td>
-<td><p>16.33</p></td>
 <td><p>10.55</p></td>
 <td><p>11.64</p></td>
 <td><p>19.68</p></td>
 <td><p>25.60</p></td>
 </tr>
 <tr class="row-odd"><td><p>8 kW</p></td>
-<td><p>37.33</p></td>
 <td><p>24.10</p></td>
 <td><p>26.61</p></td>
 <td><p>44.98</p></td>
 <td><p>58.51</p></td>
 </tr>
 <tr class="row-even"><td><p>15 kW</p></td>
-<td><p>70.00</p></td>
 <td><p>45.20</p></td>
 <td><p>49.90</p></td>
 <td><p>84.34</p></td>
@@ -915,65 +865,47 @@ documents. A <code class="docutils literal notranslate"><span class="pre">V_cmp_
 </tbody>
 </table>
 </div>
-<p>The earlier default, 42 cm³/rev per 9 kW for every refrigerant, was 55 % above
-the catalogue value for R32 and 17 % and 36 % below it for R290 and R134a. The
-speed solver absorbed the difference into the rated speed — the speed at which
-the machine delivers its nameplate at its rating condition. The constant is
-no longer in the library. <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code> and
-<code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code> were the last two models on it and take the
-catalogue displacement since November 2026 like the others.</p>
+<p>The speed solver sets the rated speed — the speed at which the machine
+delivers its nameplate at its rating condition — from the displacement:</p>
 <div class="table-wrapper colwidths-given docutils container" id="id5">
 <table class="docutils align-default" id="id5">
-<caption><span class="caption-text">Rated speed of a default machine [rev/s], with the earlier constant passed as <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code> → with the catalogue displacement</span><a class="headerlink" href="#id5" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Rated speed of a default machine [rev/s]</span><a class="headerlink" href="#id5" title="Link to this table">¶</a></caption>
 <colgroup>
-<col style="width: 52.0%" />
-<col style="width: 24.0%" />
-<col style="width: 24.0%" />
+<col style="width: 60.0%" />
+<col style="width: 40.0%" />
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Machine</p></th>
-<th class="head"><p>Earlier constant</p></th>
-<th class="head"><p>Catalogue displacement</p></th>
+<th class="head"><p>Rated speed</p></th>
 </tr>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>, 4 kW, R32</p></td>
-<td><p>30.6</p></td>
 <td><p>46.5</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>, 15 kW, R290</p></td>
-<td><p>69.0</p></td>
 <td><p>57.7</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code>, 4 kW, R32</p></td>
-<td><p>25.0</p></td>
 <td><p>38.1</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code>, 8 kW, R290</p></td>
-<td><p>79.7</p></td>
 <td><p>66.7</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code>, 8 kW, R134a</p></td>
-<td><p>109.7</p></td>
 <td><p>71.8</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code>, 8 kW, R290</p></td>
-<td><p>60.6</p></td>
 <td><p>50.6</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>Both columns are the present library; only the displacement differs. For the
-two liquid-source boilers the change is the one of November 2026: the default
-8 kW R290 ground-source boiler goes from a rated speed of 79.7 to 66.7 rev/s
-and the water-source boiler from 60.6 to 50.6, and an R134a ground-source
-boiler from 109.7 to 71.8. With the catalogue displacement every machine of
-the table is rated inside the speed range of the efficiency data, 30 to
-110 rev/s (<a class="reference internal" href="#compressor-efficiency">Compressor efficiency</a>); with the constant one was below it.</p>
-<p>One limit remains, and it belongs to the rule. A ground-source boiler is still
-rated high — at 8 kW, 63.1 rev/s with R32, 65.5 with R410A, 66.7 with R290 and
-71.8 with R134a, above the 60 rev/s the catalogue rows are published at —
+<p>Every machine of the table is rated inside the speed range of the efficiency
+data, 30 to 110 rev/s (<a class="reference internal" href="#compressor-efficiency">Compressor efficiency</a>).</p>
+<p>One limit belongs to the rule. A ground-source boiler is rated high — at
+8 kW, 63.1 rev/s with R32, 65.5 with R410A, 66.7 with R290 and 71.8 with
+R134a, above the 60 rev/s the catalogue rows are published at —
 because its nameplate condition, B0/W55, is harsher than the catalogue rating
 point (7.2 / 54.4 °C) at which the rule reads the nameplate: a compressor
 sized to deliver the nameplate there has to turn faster to deliver it from
@@ -987,8 +919,8 @@ relation at any declared rating point and rated speed. Two are declared per
 equipment class — EN 14511 A7/W35 for air-to-water, ISO 5151 T1 for
 air-to-air — and their rated speed is the one quantity that carries real
 uncertainty, since the result is exactly inversely proportional to it. They are
-not what the default uses; they are the record of how the rated speed of each
-class was bounded before compressor catalogues were collected.</p>
+not what the default uses; they bound the rated speed of each class from the
+published data of whole units rather than from compressor catalogues.</p>
 <p>For air-to-water it is not a guess. Inverting the relation against the nine
 Panasonic Aquarea units whose compressor displacement is published by the
 manufacturer’s compressor division gives a median rated speed of 42 rev/s, and</p>
@@ -1143,7 +1075,7 @@ gets a value, flagged <code class="docutils literal notranslate"><span class="pr
 a case, below the smallest water-to-air row.</p>
 <div class="table-wrapper colwidths-given docutils container" id="id7">
 <table class="docutils align-default" id="id7">
-<caption><span class="caption-text">Default rated (= maximum) airflow [m³/s], before → after</span><a class="headerlink" href="#id7" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Default rated (= maximum) airflow [m³/s]</span><a class="headerlink" href="#id7" title="Link to this table">¶</a></caption>
 <colgroup>
 <col style="width: 40.0%" />
 <col style="width: 20.0%" />
@@ -1159,35 +1091,28 @@ a case, below the smallest water-to-air row.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">dV_ou_fan_a_rated</span></code></p></td>
-<td><p>0.700 → 0.557</p></td>
-<td><p>1.600 → 1.045</p></td>
-<td><p>3.000 → 1.804</p></td>
+<td><p>0.557</p></td>
+<td><p>1.045</p></td>
+<td><p>1.804</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code></p></td>
-<td><p>0.188 → 0.216</p></td>
-<td><p>0.430 → 0.360</p></td>
-<td><p>0.805 → 0.584</p></td>
+<td><p>0.216</p></td>
+<td><p>0.360</p></td>
+<td><p>0.584</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code></p></td>
-<td><p>0.188 → 0.302</p></td>
-<td><p>0.430 → 0.523</p></td>
-<td><p>0.805 → 0.867</p></td>
+<td><p>0.302</p></td>
+<td><p>0.523</p></td>
+<td><p>0.867</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> <code class="docutils literal notranslate"><span class="pre">dV_fan_a_rated</span></code></p></td>
-<td><p>0.525 → 0.523</p></td>
-<td><p>1.200 → 0.912</p></td>
-<td><p>2.250 → 1.517</p></td>
+<td><p>0.523</p></td>
+<td><p>0.912</p></td>
+<td><p>1.517</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>Until November 2026 the outdoor airflow was <code class="docutils literal notranslate"><span class="pre">0.0002</span> <span class="pre">m³/s</span></code> per watt
-(720 m³/h per kW) for air-to-air and <code class="docutils literal notranslate"><span class="pre">0.00015</span> <span class="pre">m³/s</span></code> per watt (540 m³/h per
-kW) for air-to-water, and both indoor airflows <code class="docutils literal notranslate"><span class="pre">5.37e-5</span> <span class="pre">m³/s</span></code> per watt
-(400 cfm per ton, the airflow unitary equipment is <em>rated</em> at, not its
-largest). Against the catalogue maxima the air-to-air outdoor figure was 1.26
-to 1.66 times too large, the air-to-water one 1.00 to 1.48 times, and the
-water-to-air indoor figure 0.62 to 0.93 of it.</p>
 <div class="note admonition">
 <p class="admonition-title">Where the catalogue airflow meets the dry-coil model</p>
 <p>The indoor laws give 150 to 160 m³/h per kW for wall-mounted units of
@@ -1197,29 +1122,23 @@ air has to change by about 20 K: the refrigerant then stands 20 to 25 K
 from the room air at nameplate capacity (a 15 kW unit condenses at 42 °C
 in a 20 °C room and evaporates at 4.6 °C in a 27 °C one).</p>
 <p>That is why the approach-temperature search box of <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>
-(<code class="docutils literal notranslate"><span class="pre">dT_approach_bounds</span></code>) is 1 to 30 K — the box the catalogue parity runs
-have always used. With the earlier upper bound of 20 K the box itself was
-the limit at the rating point: a default unit reached its nameplate at
-35/27 °C only up to 8 kW (98 % at 9 kW, 89 % at 15 kW; a floor-standing
-unit 96 % at any capacity), and in heating at −7 °C outdoors fell short
-from 6 kW (86 % at 8 kW). At 30 K every default unit from 1.5 to 50 kW,
-of either indoor class and either rated duty, delivers its nameplate at
-both rating points. In mild weather the ceiling of the default 4 kW unit
-is then 189 % of the nameplate at 7/20 °C, where a coil is still at the
-edge of the search, and 166 % at 35/27 °C, where the compressor sets it
-(126 % and 124 % at 20 K).</p>
+(<code class="docutils literal notranslate"><span class="pre">dT_approach_bounds</span></code>) is 1 to 30 K, the box the catalogue parity runs
+use. With it every default unit from 1.5 to 50 kW, of either indoor class
+and either rated duty, delivers its nameplate at both rating points. In
+mild weather the ceiling of the default 4 kW unit is 189 % of the
+nameplate at 7/20 °C, where a coil is at the edge of the search, and
+166 % at 35/27 °C, where the compressor sets it.</p>
 </div>
 <p>The air-to-water outdoor stratum is the weakest of the airflow laws and says
 so. It has 59 rows from 13 families and 6 manufacturers (Daikin, LG,
 Mitsubishi Electric, Samsung, Toshiba, Vaillant), and the manufacturers
 differ: predicting each from the other five misses by 22.7 % on average,
 between −27 % and +25 % by manufacturer, and a family held out by 20.2 % —
-both a little over the 20 % the other strata were held to. It ships as the
-default by the owner’s decision (2026-11-15), as a central value with that
-spread stated: a default is chosen by the evidence for the input, and against
-the nine Panasonic units of the validation set — which are not in the stratum
-— the law misses the published airflow by 14.1 % (8.0 % low on average) where
-the constant missed it by 32.5 %.
+both a little over the 20 % the other strata were held to. It is the default
+as a central value with that spread stated: a default is chosen by the
+evidence for the input. Against the nine Panasonic units of the validation
+set, which are not in the stratum, the law misses the published airflow by
+14.1 % (8.0 % low on average).
 <code class="docutils literal notranslate"><span class="pre">model.default_input_estimates[&quot;dV_fan_a_rated&quot;]</span></code> carries the sources, the
 hold-out errors and the spread between manufacturers (a unit’s own airflow
 can differ from the default by about ±23 %); a published airflow passed as
@@ -1231,8 +1150,8 @@ can differ from the default by about ±23 %); a published airflow passed as
 <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code> (<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>): a
 46 cm³/rev R290 scroll, measured at 134 operating points. The same maps serve
 every refrigerant and every compressor; the library has no compressor type to
-choose (#217). A particular machine is followed by calibrating the maps to its
-data (<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>, #189), not by a form of its own. This section says what the maps are,
+choose. A particular machine is followed by calibrating the maps to its
+data (<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>), not by a form of its own. This section says what the maps are,
 what they were fitted to, how their axes were chosen and where they are weak.
 The authority for every statement is the archive,
 <code class="docutils literal notranslate"><span class="pre">validation/coefficients/ossorio-r290-2026-11-30/</span></code>, and its README.</p>
@@ -1267,7 +1186,7 @@ the delivered fraction of the swept volume, <span class="math notranslate nohigh
 efficiency, and <span class="math notranslate nohighlight">\(f_{loss}\)</span> the share of the electrical input that leaves
 the compressor as heat instead of reaching the gas. A model uses the three
 maps as they are: <span class="math notranslate nohighlight">\(\eta_v\)</span> sets the mass flow, <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> the
-electrical input and <span class="math notranslate nohighlight">\(f_{loss}\)</span> the heat that leaves the shell (#274):</p>
+electrical input and <span class="math notranslate nohighlight">\(f_{loss}\)</span> the heat that leaves the shell:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">ṁ      = ρ_1 V N η_v
 </span><span data-line="2">E_cmp  = ṁ (h_2s − h_1) / η_ov
 </span><span data-line="3">Q_loss = f_loss E_cmp
@@ -1280,12 +1199,12 @@ electromechanical efficiency is defined, because with heat leaving the shell
 the irreversibility of the compression cannot be told apart from the motor
 and inverter losses by what is measured outside the compressor.
 <code class="docutils literal notranslate"><span class="pre">E_cmp</span></code> is the power at the <strong>inverter input</strong>. There is no separate drive
-model (#217): the inverter loss is the one measured with this compressor. A
+model: the inverter loss is the one measured with this compressor. A
 model takes no efficiencies of its own; it can scale the maps
 (<code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>, a <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a>:
 level factors for the three quantities and factors that move and stretch the
 <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> map about its peak). The heat-loss share is not tied to the
-overall efficiency: scaling one leaves the other (#275).</p>
+overall efficiency: scaling one leaves the other.</p>
 </section>
 <section id="the-maps">
 <h3>The maps<a class="headerlink" href="#the-maps" title="Link to this heading">¶</a></h3>
@@ -1308,8 +1227,7 @@ a quadratic in <span class="math notranslate nohighlight">\(PR\)</span> leaves a
 and has 2.3 times the cross-validated error. <span class="math notranslate nohighlight">\(\eta_v\)</span> and
 <span class="math notranslate nohighlight">\(f_{loss}\)</span> need no logarithm: the quadratic in <span class="math notranslate nohighlight">\(PR\)</span> does as well
 or better with one term fewer (cross-validated RMSE 0.0080 against 0.0081 and
-0.0129 against 0.0149 for the cubic in <span class="math notranslate nohighlight">\(\ln PR\)</span> of the release before,
-#247).</p>
+0.0129 against 0.0149 for a cubic in <span class="math notranslate nohighlight">\(\ln PR\)</span>).</p>
 <p>Each map is fitted to the 134 points by least squares. The speed is absolute:
 no quantity is read relative to the rated speed of the machine. The coefficients are in the
 archive’s <code class="docutils literal notranslate"><span class="pre">coefficients.json</span></code>, and the constants of the library module are
@@ -1366,9 +1284,7 @@ maps use the second.</p>
 author’s tabulated values to 0.005 for <span class="math notranslate nohighlight">\(\eta_v\)</span> and 0.008 for
 <span class="math notranslate nohighlight">\(\eta_{ov}\)</span>. The correlations of Ossorio, Marchante-Avellaneda &amp;
 Navarro-Peris (2024, Appl. Therm. Eng. 244:122666) were fitted to the same
-tests (133 points); the PR–N quadratic of 2026-11-01 (#90) was fitted to those
-correlations, not to the measured points. Every input of the fit is
-committed.</p>
+tests (133 points). Every input of the fit is committed.</p>
 </section>
 <section id="why-the-evaporating-temperature">
 <h3>Why the evaporating temperature<a class="headerlink" href="#why-the-evaporating-temperature" title="Link to this heading">¶</a></h3>
@@ -1378,8 +1294,7 @@ evaporating temperature, and without the <span class="math notranslate nohighlig
 follows it (<code class="docutils literal notranslate"><span class="pre">figures/te_residuals.png</span></code> of the archive). With the term the
 cross-validated RMSE falls from 0.034 to 0.022 for <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> and from
 0.015 to 0.008 for <span class="math notranslate nohighlight">\(\eta_v\)</span>.</p>
-<p>The correlation behind the earlier quadratic says the same. In the 2024
-correlation the specific consumption carries
+<p>The 2024 correlation says the same. Its specific consumption carries
 <span class="math notranslate nohighlight">\((P_c + 6.70)/(P_e + 0.51)\)</span>, which is not the pressure ratio; at a
 pressure ratio of 3 and 70 rev/s its <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> rises from 0.60 to 0.70
 between <span class="math notranslate nohighlight">\(T_e\)</span> = −10 and 15 °C. The map gives 0.62 and 0.69 there.</p>
@@ -1387,18 +1302,16 @@ between <span class="math notranslate nohighlight">\(T_e\)</span> = −10 and 15
 </section>
 <section id="the-comparison-that-chose-the-axes">
 <h3>The comparison that chose the axes<a class="headerlink" href="#the-comparison-that-chose-the-axes" title="Link to this heading">¶</a></h3>
-<p>Four candidates were compared (#218; <code class="docutils literal notranslate"><span class="pre">comparison/</span></code> of
-<code class="docutils literal notranslate"><span class="pre">ossorio-r290-te-2026-11-21/</span></code>, when all three maps were cubic in
-<span class="math notranslate nohighlight">\(\ln PR\)</span>): the PR–N quadratic of 2026-11-01; (a) the PR–N form without
-<span class="math notranslate nohighlight">\(T_e\)</span>; (b) the same form with <span class="math notranslate nohighlight">\(T_e\)</span>, the one adopted; and (c) a PR–N map on the
-terminal basis with the inverter of Ossorio &amp; Navarro-Peris (2023), Eq. 5.
-Each was scored against the 134 points and calibrated to the heating
-catalogue of the Fujitsu ASYG30LMTA (50 rows) with the protocol of #90: no
-calibration, then the level <span class="math notranslate nohighlight">\(\lambda_{ov}\)</span>, then <span class="math notranslate nohighlight">\(\lambda_{ov}\)</span>
-and a shift of the peak (<span class="math notranslate nohighlight">\(\alpha_r\)</span>, <span class="math notranslate nohighlight">\(\alpha_N\)</span>). The calibration
-is not in the library; it was run on the branch
-<code class="docutils literal notranslate"><span class="pre">feat/compressor-catalogue-fitting</span></code> at <code class="docutils literal notranslate"><span class="pre">9f349df1</span></code>, and the scripts are in
-#218.</p>
+<p>Four candidates were compared (<code class="docutils literal notranslate"><span class="pre">comparison/</span></code> of
+<code class="docutils literal notranslate"><span class="pre">ossorio-r290-te-2026-11-21/</span></code>, whose three maps are all cubic in
+<span class="math notranslate nohighlight">\(\ln PR\)</span>): a PR–N quadratic fitted to the 2024 correlations; (a) the
+PR–N form without <span class="math notranslate nohighlight">\(T_e\)</span>; (b) the same form with <span class="math notranslate nohighlight">\(T_e\)</span>, the form
+of the maps; and (c) a PR–N map on the terminal basis with the inverter of
+Ossorio &amp; Navarro-Peris (2023), Eq. 5. Each was scored against the 134 points
+and calibrated to the heating catalogue of the Fujitsu ASYG30LMTA (50 rows) in
+three steps: no calibration, then the level <span class="math notranslate nohighlight">\(\lambda_{ov}\)</span>, then
+<span class="math notranslate nohighlight">\(\lambda_{ov}\)</span> and a shift of the peak (<span class="math notranslate nohighlight">\(\alpha_r\)</span>,
+<span class="math notranslate nohighlight">\(\alpha_N\)</span>). The calibration is not in the library.</p>
 <div class="table-wrapper colwidths-given docutils container" id="id9">
 <table class="docutils align-default" id="id9">
 <caption><span class="caption-text">Candidates for the axes (<code class="docutils literal notranslate"><span class="pre">comparison/scores.json</span></code>)</span><a class="headerlink" href="#id9" title="Link to this table">¶</a></caption>
@@ -1414,7 +1327,7 @@ is not in the library; it was run on the branch
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>PR–N quadratic of 2026-11-01</p></td>
+<tr class="row-even"><td><p>PR–N quadratic of the 2024 correlations</p></td>
 <td><p>0.290 (inside its grid 0.046)</p></td>
 <td><p>1.228 / 0.979 / 0.695</p></td>
 </tr>
@@ -1445,7 +1358,7 @@ is not in the library; it was run on the branch
 <p>The catalogue does not separate the candidates. All four end within 0.04 of
 each other, with the same residual pattern over the outdoor temperature. The
 axes were therefore chosen on the measured compressor, where (b) has the
-smallest error (#218).</p>
+smallest error.</p>
 <p>The calibration also lifts <span class="math notranslate nohighlight">\(\lambda_{ov}\)</span> to 1.3–1.7, which puts the
 discharge enthalpy below the isentropic one (<span class="math notranslate nohighlight">\(f_{loss} &gt; 1 - \eta_{ov}\)</span>)
 at 15 or 16 of the 50 rows. An inference, not
@@ -1493,24 +1406,7 @@ The lowest step is the most efficient operating point at the speed floor
 <p><strong>The volumetric map passes one</strong> at a low pressure ratio and a warm
 evaporator (1.008 at a pressure ratio of 1.5, <span class="math notranslate nohighlight">\(T_e\)</span> = 20 °C and
 70 rev/s). It is used as it is: <span class="math notranslate nohighlight">\(\eta_v\)</span> is a measured ratio with no
-upper bound (#274; until then it was set to one).</p>
-</section>
-<section id="where-the-earlier-maps-went">
-<h3>Where the earlier maps went<a class="headerlink" href="#where-the-earlier-maps-went" title="Link to this heading">¶</a></h3>
-<p>The type-specific semi-empirical models of 2026-11-15
-(<code class="docutils literal notranslate"><span class="pre">semi-empirical-2026-11-15</span></code>: a scroll and two rotary types chosen with
-<code class="docutils literal notranslate"><span class="pre">compressor_type</span></code>, two rotary speed shapes and a separate drive model) are
-no longer in the library (#217). The correlations of 2026-09-24
-(<code class="docutils literal notranslate"><span class="pre">v2026-09-24</span></code>) and the older sets, and the maps of the release before
-(<code class="docutils literal notranslate"><span class="pre">ossorio-r290-te-2026-11-21</span></code>), are archives under
-<code class="docutils literal notranslate"><span class="pre">validation/coefficients/</span></code> (<code class="docutils literal notranslate"><span class="pre">README.md</span></code> lists the folders). Since #274 a
-model takes no efficiencies of its own, so no study or test runs them any
-more; the code that evaluated them for that is in the history before that
-change. The
-semi-empirical models and the quadratic map of October 2026 were fitted with
-BITZER compressor data among their inputs, which TMHP no longer uses; their
-archives, the pipeline and the data were removed from the repository (#222) and remain in
-its history at commit <code class="docutils literal notranslate"><span class="pre">7a3a9436</span></code>.</p>
+upper bound.</p>
 </section>
 <section id="does-the-map-survive-both-tests">
 <h3>Does the map survive both tests?<a class="headerlink" href="#does-the-map-survive-both-tests" title="Link to this heading">¶</a></h3>
@@ -1526,14 +1422,7 @@ every individual machine. That is what the catalogue parity set answers
 (<a class="reference internal" href="index.html"><span class="doc">Validation</span></a>).</p></li>
 </ul>
 <p>The shipped compressor was run through both with the current model code.
-Neither half was used to fit the maps or to choose their axes. Until #274
-three other compressor descriptions were run beside it – an ideal
-compressor, the 2026-09-24 correlations frozen at their rated point, and the
-correlations before the standalone-compressor refit – to show what the two
-halves separate; a model takes no efficiencies of its own since then, only
-scale factors on the default maps, so those rows are gone (their last
-results, 35.7, 7.7 and 11.3 % parity MAPE against 7.9 % for the defaults then, are
-in the history before that change).</p>
+Neither half was used to fit the maps or to choose their axes.</p>
 <figure class="align-center" id="id10">
 <a class="reference internal image-reference" href="../_images/validation_en14825_verdict.svg"><img alt="Three panels: EN 14825 trajectories for the low- and medium-temperature applications against the Keymark band for the shipped compressor, and a plane placing it against catalogue parity error and distance from the certified median." src="../_images/validation_en14825_verdict.svg" style="width: 100%;" />
 </a>
@@ -1588,9 +1477,10 @@ A-to-D gradient lands inside the certified p10–p90 in all thirty runs: median
 2.50 modelled against 2.63 certified for the low-temperature application and
 2.96 against 2.86 for the medium-temperature one. Frost lowers point A and so
 steepens both; without it the two medians are 2.19 and 2.61. The gradient
-criterion is not a sharp one: until #274 the 2026-09-24 correlations frozen at
-their rated point, which have no speed dependence at all, passed it in all
-thirty runs as well.</p>
+criterion is not a sharp one: a compressor description with no speed
+dependence at all, its efficiencies frozen at their rated point, met it in
+every run, so a pass does not show that the compressor’s dependence on speed
+is right.</p>
 <p><strong>The level passes in nineteen of the thirty runs.</strong> Nineteen runs have all
 four points inside the certified p10–p90. In the other eleven, eight of the
 low-temperature application and three of the medium-temperature one, point B
@@ -1602,24 +1492,14 @@ the frost correction weighs most (see the frost paragraph below). Read as
 percentiles of the certified population, the R32 9 kW low-temperature
 trajectory (design load two thirds of the nameplate) sits at the
 49 / 10 / 28 / 36th percentile at points A / B / C / D, and the
-medium-temperature one at 47 / 17 / 70 / 64.</p>
+medium-temperature one at 47 / 17 / 70 / 64. Nothing was adjusted to improve
+this count.</p>
 <p>The part-load points are the ones the compressor runs slowly at. At A it
 turns at 40 to 59 rev/s; at B at 18 to 27, below the 30 rev/s where the data
 of the maps start, in all 30 runs; at C and D at 15 to 16, the speed floor
 (the unit at its lowest step: both points ask for less than it delivers there). The
 level at B, C and D therefore rests on the maps followed below their data
 (<a class="reference internal" href="#limits">Limits</a>).</p>
-<p>The count has moved four times in November 2026, and the committed verdicts
-give each step: 25 of the 30 runs met the criterion in the results of
-14 November, 14 once the default inputs came from catalogues (displacement
-and airflow; 15 November), 9 with the semi-empirical models, the
-approach-temperature conductances and the plate-condenser sink, and 30 with
-the maps of one R290 scroll; only the compressor model changed in that step.
-It moved a fifth time in December 2026: 19 now, with the frost correction
-evaluated at the evaporating temperature of the operating point (#280); only
-the frost model changed in that step, and every run it took out of the band
-is out at point B. Which input moved which point within the earlier steps was
-not separated. Nothing was adjusted to improve this count.</p>
 <p>Certified COP is measured with defrost, and what the model does about frost
 decides this criterion as much as the compressor does. Without any adjustment
 the same R32 trajectories sit at 92 / 70 / 28 / 36 and 87 / 83 / 70 / 64,
@@ -1634,14 +1514,6 @@ the operating point (<a class="reference internal" href="../concepts/models/ashp
 constant added): point A keeps 0.77 to 0.89 of the correlation’s correction
 and point B 0.56 to 0.66 of it, and point B is below the 10th percentile in
 11 of the 30 runs.</p>
-<div class="note admonition">
-<p class="admonition-title">Point C of the medium-temperature trajectory</p>
-<p>An earlier edition of this page marked point C of the medium-temperature
-application as an artefact: the operating-point search starved the
-outdoor coil below the compressor speed floor. That search now scores
-candidates by electrical input per unit of heat delivered
-(<code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp._opt_utils</span></code>). See <a class="reference internal" href="part-load.html"><span class="doc">Part-load behaviour</span></a>.</p>
-</div>
 <p>Reproduce both halves with:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">validation</span><span class="o">.</span><span class="n">en14825_seasonal_trend</span><span class="o">.</span><span class="n">air_to_water</span> <span class="o">--</span><span class="n">jobs</span> <span class="mi">6</span>
 </span><span data-line="2"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">scripts</span><span class="o">.</span><span class="n">validation</span><span class="o">.</span><span class="n">en14825_verdict_figure</span>
@@ -1652,8 +1524,8 @@ the certified population from <code class="docutils literal notranslate"><span c
 which is not committed; <code class="docutils literal notranslate"><span class="pre">validation.extraction.keymark_declared</span></code> builds it
 from the hplib archive listed in <code class="docutils literal notranslate"><span class="pre">validation/registry/sources.yaml</span></code>. The
 study writes <code class="docutils literal notranslate"><span class="pre">en14825_trend_verdict.csv</span></code>, <code class="docutils literal notranslate"><span class="pre">en14825_trend_points.csv</span></code> and
-<code class="docutils literal notranslate"><span class="pre">coefficient_ablation_parity.csv</span></code> (the parity of the description, one row
-since #274) under <code class="docutils literal notranslate"><span class="pre">validation/data/</span></code>. The figures without frost and with the
+<code class="docutils literal notranslate"><span class="pre">coefficient_ablation_parity.csv</span></code> (the parity of the description, one row)
+under <code class="docutils literal notranslate"><span class="pre">validation/data/</span></code>. The figures without frost and with the
 correlation’s coil are not committed outputs: they were measured
 with the study’s own functions on models built with <code class="docutils literal notranslate"><span class="pre">defrost=False</span></code> and
 <code class="docutils literal notranslate"><span class="pre">DefrostModel(coil_temperature=&quot;correlation&quot;)</span></code>.</p>
@@ -1686,10 +1558,7 @@ checksum is running on identical bytes, and everything under
 shipped ones, version <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>. Their archive is
 <code class="docutils literal notranslate"><span class="pre">validation/coefficients/ossorio-r290-2026-11-30/</span></code>; the three commands
 under the <a class="reference internal" href="#summary">Summary</a> regenerate it and the constants of
-<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>. The models of the earlier releases — the
-semi-empirical models of 2026-11-15, the quadratic fits of 2026-10-06 and
-the correlations of 2026-09-24 — are records under
-<code class="docutils literal notranslate"><span class="pre">validation/coefficients/</span></code> and are not in the library. The comparison in
+<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>. The comparison in
 <a class="reference internal" href="#does-the-map-survive-both-tests">Does the map survive both tests?</a> and the results on <a class="reference internal" href="index.html"><span class="doc">Validation</span></a> are for
 the shipped defaults.</p>
 </div>
@@ -1697,7 +1566,7 @@ the shipped defaults.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 16, 2026
+  Last updated Dec 18, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

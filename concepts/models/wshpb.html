@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a working example and the main inputs, see the WSHPB guide. Overview: WaterSourceHeatPumpBoiler() uses a prescribed water-loop inlet temperature in °C. Set Q_ref_tank to the heat rate requested..." />
 
-    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T23:17:40+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -330,9 +330,8 @@ the compressor to a minimum run and rest time. See
 the constructor’s <code class="docutils literal notranslate"><span class="pre">Ts</span></code> at every step); the row reports it as <code class="docutils literal notranslate"><span class="pre">Ts</span> <span class="pre">[°C]</span></code> and
 <code class="docutils literal notranslate"><span class="pre">T_bhe</span> <span class="pre">[°C]</span></code>. The cycle of a step is solved against the fluid the coil
 returns while it carries that step’s own extraction from that step’s water, so
-in every running row <code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">&lt;</span> <span class="pre">T_bhe_f_out_running</span> <span class="pre">&lt;</span> <span class="pre">Ts</span></code>. (Earlier
-releases fed the evaporator the previous step’s fluid, and the first step the
-constructor’s <code class="docutils literal notranslate"><span class="pre">Ts</span></code>.) An off row has no refrigerant state: the cycle
+in every running row <code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">&lt;</span> <span class="pre">T_bhe_f_out_running</span> <span class="pre">&lt;</span> <span class="pre">Ts</span></code>. An off
+row has no refrigerant state: the cycle
 state-point columns are NaN.</p>
 </section>
 <section id="source-side-mechanics">

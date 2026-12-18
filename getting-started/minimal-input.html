@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP is meant to run from a nameplate, not from a component datasheet. For every released family three statements describe a machine: which family — the class says what the heat comes from and wher..." />
 
-    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
+    <meta property="article:modified_time" content="2026-12-18T23:17:40+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -370,8 +370,9 @@ evaporator (ASHP <code class="docutils literal notranslate"><span class="pre">UA
 <td><p><a class="reference internal" href="../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>, <em>Heat-exchanger conductance</em></p></td>
 </tr>
 <tr class="row-odd"><td><p>Indoor-coil conductance</p></td>
-<td><p>ASHP: <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span> <span class="pre">=</span> <span class="pre">0.16</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code>, the earlier rule, kept as
-provisional (no wall-mounted value ships). GSHP: leaving-end approach
+<td><p>ASHP: <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span> <span class="pre">=</span> <span class="pre">0.16</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code>, a capacity rule (the
+wall-mounted indoor coils of the archive disagree on the leaving-end
+approach, so no approach law is used). GSHP: leaving-end approach
 2.79 K at the rated indoor airflow</p></td>
 <td><p>ASHP, GSHP</p></td>
 <td><p><a class="reference internal" href="../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>; <a class="reference internal" href="../concepts/models/gshp.html#gshp-defaults"><span class="std std-ref">GSHP capacity defaults</span></a></p></td>
@@ -507,8 +508,7 @@ duty (7.0 K): a <code class="docutils literal notranslate"><span class="pre">T_t
 <p>The default refrigerants are chosen so the default machine runs inside these
 limits: R32 for the space-conditioning families and R290 for the three
 water-heating families (ASHPB with a 60–65 °C tank band, GSHPB and WSHPB with
-55–65 °C). ASHPB was R134a until the 6th round (2026-11): a fluid being phased
-out, and the one whose default machine was rated above the fitted speed range.</p>
+55–65 °C).</p>
 </section>
 <section id="what-is-on-by-default">
 <h2>What is on by default<a class="headerlink" href="#what-is-on-by-default" title="Link to this heading">¶</a></h2>

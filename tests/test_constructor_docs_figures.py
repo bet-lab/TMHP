@@ -115,6 +115,23 @@ USES: dict[str, str] = {
     "tmhp.g_function.calc_submerged_coil_thermal_resistance": "spy: counts the constructor's calls",
     "tmhp.ground_defaults.calc_borehole_reynolds": "spy: records the viscosity and flow GSHP passes to its Reynolds check",
     "tmhp._source_boiler.SOURCE_HX_STRATUM": "the key of the boiler source exchanger's stratum in the archive (a name)",
+    "tmhp.dynamic_context.check_hp_schedule_active": (
+        "spy: records the hour of the day each step of a run passes to the schedule check, and calls it"
+    ),
+    "tmhp.dynamic_context.resolve_step_operation": (
+        "spy: records the cut-out (T_limit_C) each step of a run hands its thermostat solve, and calls it"
+    ),
+    "tmhp.heat_exchanger.calc_HX_perf_for_target_heat": (
+        "spy: records the rated conductance a run passes for a coil, and calls it"
+    ),
+    "tmhp._tank_solve.solve_lumped_tank": (
+        "spy: records the number of temperatures and the heat capacity each step of a run solves for, and calls it"
+    ),
+    "tmhp.ground_flow_control.select_ground_flow": (
+        "spy: wraps the callback a run hands its flow choice, to record each flow it tries (and report no operating "
+        "point there)"
+    ),
+    "tmhp.ground_loop.ground_hx_UA": "spy: records the arguments and the value of each call a run makes",
 }
 
 
@@ -589,10 +606,26 @@ def mixture_range(scope: str, low: float, high: float) -> None:
         build(scope, source_fluid=f"MEG-{end:.12f}%")
 
 
+#: The default loop liquid of each liquid-source model as CoolProp names it (``source_fluid`` None: ``"MEG-25%"``,
+#: 25 % ethylene glycol by mass, for the ground models, and ``"water"`` for the water-source boiler), and the
+#: pressure [Pa] the properties are read at (two bar: a liquid's viscosity hardly depends on it).
+DEFAULT_LIQUID = {"GSHP": "INCOMP::MEG[0.25]", "GSHPB": "INCOMP::MEG[0.25]", "WSHPB": "Water"}
+LIQUID_PRESSURE = 2.0e5
+
+
+def liquid_viscosity(scope: str, T_C: float) -> float:
+    """The viscosity [Pa s] of the model's default loop liquid at ``T_C`` [°C], from CoolProp."""
+    return float(CoolProp.PropsSI("V", "T", T_C + 273.15, "P", LIQUID_PRESSURE, DEFAULT_LIQUID[scope]))
+
+
 def viscosity_at(scope: str, T_C: float) -> None:
-    """The design viscosity of the loop liquid (computed ``R_b``, laminar check) is that at the figure [°C]."""
-    model = default(scope)
-    assert model.mu_bhe_f_design == pytest.approx(model.source_fluid.viscosity(T_C), rel=1e-9), T_C
+    """The design viscosity of the loop liquid (computed ``R_b``, laminar check), ``mu_bhe_f_design``, is the
+    liquid's viscosity at the figure [°C]: the temperature at which CoolProp gives the default liquid that viscosity
+    rounds to the figure (the viscosity falls by about 3 % per kelvin, and the model's water correlation lies within
+    0.2 % of CoolProp's)."""
+    mu = default(scope).mu_bhe_f_design
+    T = scipy.optimize.brentq(lambda t: liquid_viscosity(scope, t) - mu, T_C - 5.0, T_C + 5.0, xtol=1e-9)
+    states(f"{T_C:g}", T, f"{scope}: the temperature of the design viscosity {mu:.6g} Pa s")
 
 
 #: Where each model's docstring states the share of ``hp_capacity`` that is the rated source-side heat, the figure a
@@ -793,34 +826,59 @@ def stop_step(run: Any) -> int:
 
 
 @functools.cache
-def boiling_cutout(scope: str) -> float:
-    """The tank temperature a minimum run time cannot carry a charge past [°C], in the model's own run.
+def boiling_run(scope: str) -> tuple[float, float]:
+    """The tank temperature a minimum run time cannot carry a charge past [°C], in the model's own run, and the
+    cut-out every step of that run hands its thermostat solve (``T_limit_C`` of
+    :func:`tmhp.dynamic_context.resolve_step_operation`) [°C].
 
     R600a condenses above boiling (critical point 134.7 °C), and with no condensing limit (``T_cond_max=None``) only
     the boiling limit can end a charge. With a minimum run time of an hour, a band of 95 to 96 °C entered at 94.5 °C
     and no draw, the compressor runs past the upper set point and stops part-way through a step long before the
-    hour; the result is the tank at the end of that step (the stop, less a few thousandths of a kelvin lost after
-    it).
+    hour; the tank is taken at the end of that step (the stop, less a few thousandths of a kelvin lost after it).
+    Every step hands its solve the same cut-out, and the tank at the end of the stop's step is below it.
     """
     dt = 30.0
-    run = boiler_run(
-        scope,
-        20,
-        dt,
-        94.5,
-        0.0,
-        outdoor=15.0,
-        source_water=15.0,
-        ref="R600a",
-        T_cond_max=None,
-        T_tank_w_upper_bound=96.0,
-        T_tank_w_lower_bound=95.0,
-        min_on_time_s=3600.0,
-    )
+    module = model_module(scope)
+    original = module.resolve_step_operation
+    limits: list[float] = []
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        limits.append(kwargs["T_limit_C"])
+        return original(*args, **kwargs)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(module, "resolve_step_operation", spy)
+        run = boiler_run(
+            scope,
+            20,
+            dt,
+            94.5,
+            0.0,
+            outdoor=15.0,
+            source_water=15.0,
+            ref="R600a",
+            T_cond_max=None,
+            T_tank_w_upper_bound=96.0,
+            T_tank_w_lower_bound=95.0,
+            min_on_time_s=3600.0,
+        )
     stop = stop_step(run)
     assert (stop + 1) * dt < 3600.0
-    assert run[TANK].iloc[stop] > 96.0
-    return float(run[TANK].iloc[stop])
+    tank = float(run[TANK].iloc[stop])
+    assert len(limits) >= len(run), (len(limits), len(run))
+    limit = one(limits)
+    assert 96.0 < tank <= limit, (tank, limit)
+    return tank, limit
+
+
+def boiling_cutout(scope: str) -> float:
+    """The tank at the end of the step in which the boiling cut-out stops the charge (:func:`boiling_run`)."""
+    return boiling_run(scope)[0]
+
+
+def boiling_limit(scope: str) -> float:
+    """The cut-out the run's steps hand their thermostat solve (:func:`boiling_run`)."""
+    return boiling_run(scope)[1]
 
 
 def taken(scope: str, **kwargs: Any) -> Any:
@@ -831,37 +889,43 @@ def taken(scope: str, **kwargs: Any) -> Any:
     return model
 
 
-#: A thermostat band 0.1 K wide at the default upper set point, entered 0.01 K below it: the compressor starts at
-#: once and the charge to the upper set point takes 5 to 30 s at the boilers' duty (0.004 to 0.024 K/s here), so
-#: a minimum time of a second or more shows in the run. The steps are 5 s.
-BAND = dict(T_tank_w_upper_bound=65.0, T_tank_w_lower_bound=64.9)
-BAND_START, BAND_DT = 64.89, 5.0
+#: A thermostat band 0.5 mK wide at the default upper set point, entered 1 mK below it, with steps of 0.5 s: the
+#: compressor starts at once and the charge to the upper set point takes 0.04 to 0.25 s at the boilers' duty (0.004
+#: to 0.024 K/s here), and the draw below empties the band in 0.05 to 0.07 s while the compressor rests. Both are
+#: far shorter than a second, so a minimum time of a second shows in the run: it carries the tank 0.018 to 0.023 K
+#: past the upper set point, or lets it fall 0.003 to 0.006 K below the lower one.
+BAND = dict(T_tank_w_upper_bound=65.0, T_tank_w_lower_bound=64.9995)
+BAND_START, BAND_DT = 64.999, 0.5
 #: A draw [m³/s] that the compressor outweighs: 2e-5 m³/s of mains water at 10 °C heated to 65 °C is
 #: 2e-5 * 1000 * 4186 * 55 = 4.6 kW, against the boilers' 6.7 to 15 kW, and it cools a 101 to 151 L tank at 0.007
 #: to 0.011 K/s while the compressor rests.
 BAND_DRAW = 2e-5
+#: How far past a set point [K] a run with no minimum time may go: the overshoot of the step solve, far below what
+#: a minimum time of a second gives (0.003 K at least, above).
+BAND_SLACK = 1e-4
 
 
 def no_minimum_run(scope: str, seconds: float) -> None:
     """The constructor takes it, and with it a compressor that has just started stops when the tank reaches the
     upper set point, as one with no minimum run time does: in a run entered just below the band the compressor
-    starts once and stops part-way through the step in which the tank gets there, and the tank never rises above
-    the upper set point (a minimum run time of a second would carry it 0.004 to 0.024 K past it)."""
+    starts once and stops part-way through the first step, a fraction of a second in, and the tank never rises
+    above the upper set point (a minimum run time of a second would carry it 0.018 to 0.023 K past it)."""
     taken(scope, min_on_time_s=seconds)
-    run = boiler_run(scope, 12, BAND_DT, BAND_START, 0.0, min_on_time_s=seconds, **BAND)
+    run = boiler_run(scope, 8, BAND_DT, BAND_START, 0.0, min_on_time_s=seconds, **BAND)
     stop_step(run)
-    assert run[TANK].max() <= BAND["T_tank_w_upper_bound"] + 1e-4, run[TANK].max()
+    assert run[TANK].max() <= BAND["T_tank_w_upper_bound"] + BAND_SLACK, run[TANK].max()
 
 
 def no_minimum_rest(scope: str, seconds: float) -> None:
     """The constructor takes it, and with it a compressor that has just stopped starts as soon as a call does, as
     one with no minimum rest time does: with a draw the compressor outweighs, the tank falls to the lower set point
-    after each stop and no lower, and the compressor starts again each time (a rest of a second would let it fall
-    0.007 to 0.011 K below)."""
+    after each stop and no lower, and the compressor starts again each time, at least once a step (a rest of a
+    second would let it fall 0.003 to 0.006 K below, and start it at most every other step)."""
     taken(scope, min_off_time_s=seconds)
-    run = boiler_run(scope, 40, BAND_DT, BAND_START, BAND_DRAW, min_off_time_s=seconds, **BAND)
-    assert run[STARTS].sum() >= 3, run[STARTS].tolist()
-    assert run[TANK].min() >= BAND["T_tank_w_lower_bound"] - 1e-3, run[TANK].min()
+    steps = 20
+    run = boiler_run(scope, steps, BAND_DT, BAND_START, BAND_DRAW, min_off_time_s=seconds, **BAND)
+    assert run[STARTS].sum() >= steps, run[STARTS].tolist()
+    assert run[TANK].min() >= BAND["T_tank_w_lower_bound"] - BAND_SLACK, run[TANK].min()
 
 
 #: A run in which a call brings the tank to the ``"reduce_duty"`` condensing cut-out and lasts there. A
@@ -921,26 +985,45 @@ def node_index(node: float) -> int:
     return int(node)
 
 
+@functools.cache
+def coil_node_run(scope: str, node: int) -> tuple[float, float, float]:
+    """The top, bottom and draw-out temperatures [°C] a run of a multi-node tank with the coil at ``node`` reports
+    after one minute of charging: the tank starts mixed at 40 °C and a small draw (1e-5 m³/s of mains water at 10 °C)
+    leaves it."""
+    run = boiler_run(scope, 1, 60.0, 40.0, 1e-5, tank_model="stratified", condenser_node=node)
+    assert run[RUNTIME].iloc[0] == 1.0, run[RUNTIME].tolist()
+    row = run.iloc[0]
+    return float(row["T_tank_w_top [°C]"]), float(row["T_tank_w_bottom [°C]"]), float(row["T_tank_w_out [°C]"])
+
+
 def coil_on_top(scope: str, node: float) -> None:
-    """The node ``condenser_node`` names is the one the hot-water draw leaves: the top."""
-    model = taken(scope, tank_model="stratified", condenser_node=node_index(node))
-    index = int(np.argmax(model._condenser_ua()))
-    profile = np.full(model._tank.n, 20.0)
-    profile[index] = 60.0
-    model._tank.reset(profile)
-    assert model._tank.step(1.0, draw_flow=1e-6, T_makeup=20.0)["T_draw_out"] == pytest.approx(60.0, abs=0.01)
+    """The node ``condenser_node`` names is the one above all others, the top: in a run with the coil there the top
+    is warmer, by more than a kelvin, than with the coil at any other node (the coil heats the top node directly;
+    from elsewhere its heat reaches the top only by rising)."""
+    index = node_index(node)
+    taken(scope, tank_model="stratified", condenser_node=index)
+    n = signature_default(scope, "n_tank_nodes")
+    top = coil_node_run(scope, index)[0]
+    assert top > 40.0, top
+    others = [coil_node_run(scope, k)[0] for k in range(n) if k != index]
+    assert top > max(others) + 1.0, (top, others)
 
 
 def coil_at_bottom(scope: str, less: float) -> None:
-    """``n_tank_nodes`` less the figure is the last node, the one the makeup water enters: the bottom."""
-    n = build(scope, tank_model="stratified")._tank.n
-    model = taken(scope, tank_model="stratified", condenser_node=n - node_index(less))
-    index = int(np.argmax(model._condenser_ua()))
-    assert index == n - 1
-    rejects(scope, "condenser_node", tank_model="stratified", condenser_node=n - node_index(less) + 1)
-    model._tank.reset(np.full(n, 60.0))
-    model._tank.step(60.0, draw_flow=1e-4, T_makeup=20.0)
-    assert int(np.argmin(model._tank.T)) == index
+    """``n_tank_nodes`` less the figure is the last node, the one below all others, the bottom: in a run with the
+    coil there the water it warms rises through the whole tank, so the top and the bottom end at one temperature,
+    while with the coil at any other node the water below it stays colder than the top. One node further is
+    refused."""
+    n = signature_default(scope, "n_tank_nodes")
+    index = n - node_index(less)
+    taken(scope, tank_model="stratified", condenser_node=index)
+    rejects(scope, "condenser_node", tank_model="stratified", condenser_node=index + 1)
+    top, bottom, _ = coil_node_run(scope, index)
+    assert top == pytest.approx(bottom, abs=1e-9) and top > 40.0, (top, bottom)
+    for k in range(n):
+        if k != index:
+            top_k, bottom_k, _ = coil_node_run(scope, k)
+            assert bottom_k < top_k - 0.1, (k, top_k, bottom_k)
 
 
 # --- formulas in inline code ---
@@ -1310,11 +1393,25 @@ def source_hx_effectiveness(scope: str, one: float) -> None:
     assert result["Q_ref_water [W]"] == pytest.approx(eps * C * (T_in - result["T_ref_evap_sat [°C]"]), rel=1e-9)
 
 
+def coil_heat(model: Any, coils: float, one: float) -> None:
+    """In a steady run of ``model`` the coil carries the heat the run reports (``Q_bhe [W]``) from the source water
+    it reports (``T_bhe [°C]``) to the loop liquid entering it (``T_bhe_f_in [°C]``) as ``coils`` coil(s) of length
+    ``H_b`` with ``R_b`` at the whole loop flow ``m``: ``Q = coils eps m c_p (T_water - T_in)``,
+    ``eps = one - exp(-H_b / (R_b m c_p))``."""
+    with quiet():
+        result = model.analyze_steady(**CALLS["WSHPB"])
+    assert running(result) and result["Q_bhe [W]"] > 0.0, result
+    fluid = model.source_fluid
+    m_cp = model.dV_b_f_m3s * fluid.rho * fluid.cp
+    eps = one - math.exp(-model.H_b / (model.R_b * m_cp))
+    stated = coils * eps * m_cp * (result["T_bhe [°C]"] - result["T_bhe_f_in [°C]"])
+    assert result["Q_bhe [W]"] == pytest.approx(stated, rel=1e-9), (result["Q_bhe [W]"], stated)
+
+
 def coil_effectiveness(scope: str, one: float) -> None:
-    """The coil returns the liquid with ``eps = one - exp(-H_b / (R_b m c_p))``."""
-    model = default(scope)
-    m_cp = model.dV_b_f_m3s * model.source_fluid.rho * model.source_fluid.cp
-    assert model._coil_effectiveness() == pytest.approx(one - math.exp(-model.H_b / (model.R_b * m_cp)), rel=1e-12)
+    """The coil returns the liquid with ``eps = one - exp(-H_b / (R_b m c_p))``: in a steady run of the default
+    model, the heat it reports is that of one coil with this effectiveness (:func:`coil_heat`)."""
+    coil_heat(default(scope), 1.0, one)
 
 
 def coil_length(scope: str, shortest: float, fraction: float, load: float) -> None:
@@ -1933,6 +2030,7 @@ BOUND: list[Bound] = [
         BOILERS,
         "min_on_time_s",
         "cut-out, {} °C at most",
+        value=boiling_limit,
         result=boiling_cutout,
     ),
     *each(BOILERS, "min_on_time_s", "{}: no minimum.", rule=no_minimum_run),
@@ -2436,44 +2534,91 @@ def outdoor_conductances(scope: str, n: float) -> None:
     assert len(set().union(*seen.values())) == n
 
 
-def legs(scope: str) -> list[list[tuple[float, float]]]:
-    """The leg centres, in units of ``D_s``, of every U-tube the constructor computes ``R_b`` with (pygfunction's
-    ``SingleUTube``)."""
+@functools.cache
+def utube_inputs(scope: str) -> tuple[Any, tuple[Any, ...]]:
+    """The default model and the inputs of its cross-section other than the legs: the pipe radii, the borehole,
+    the conductivities and the liquid-to-pipe resistance its constructor hands pygfunction's ``SingleUTube`` (one
+    call), as recorded there."""
     import pygfunction
 
     original = pygfunction.pipes.SingleUTube
-    found: list[list[tuple[float, float]]] = []
+    found: list[tuple[Any, ...]] = []
 
     def spy(pos: list[tuple[float, float]], *args: Any, **kwargs: Any) -> Any:
-        found.append([tuple(p) for p in pos])
-        return original(pos, *args, **kwargs)
+        assert not kwargs, kwargs
+        found.append(args)
+        return original(pos, *args)
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(pygfunction.pipes, "SingleUTube", spy)
-        build(scope)
-    assert found, scope
-    D_s = signature_default(scope, "D_s")
-    return [[(x / D_s, y / D_s) for x, y in pos] for pos in found]
+        model = build(scope)
+    return model, one_value(found)
+
+
+def legs_at(radius: float, n: float) -> list[tuple[float, float]]:
+    """The centres of ``n`` legs evenly round the axis at ``radius`` [m], the first on the negative x side (two legs:
+    at ``-radius`` and ``+radius`` on the x axis)."""
+    count = whole(n)
+    if count == 2:
+        return [(-radius, 0.0), (radius, 0.0)]
+    angles = [math.pi + 2.0 * math.pi * k / count for k in range(count)]
+    return [(radius * math.cos(a), radius * math.sin(a)) for a in angles]
+
+
+def resistance_with_legs(scope: str, legs: list[tuple[float, float]]) -> float:
+    """The ``R_b`` [m K/W] of the default model's cross-section (:func:`utube_inputs`) with the legs at ``legs``.
+
+    The ground models' ``R_b`` is the effective resistance of the borehole's whole depth ``H_b`` at the flow per
+    borehole at ``ground_flow_ref_lpm``, for a uniform wall temperature (the default ``boundary_condition``,
+    ``R_b eta coth(eta)``: pygfunction's ``effective_borehole_thermal_resistance``); the coil's is the local
+    resistance of the cross-section. Two legs are one U-tube (``SingleUTube``), more are U-tubes in parallel
+    (``MultipleUTube``).
+    """
+    import pygfunction
+
+    model, (r_in, r_out, borehole, k_s, k_g, R_fp) = utube_inputs(scope)
+    if scope != "WSHPB":
+        assert signature_default(scope, "boundary_condition") == "uniform_temperature"
+        borehole = pygfunction.boreholes.Borehole(H=model.H_b, D=0.0, r_b=borehole.r_b, x=0.0, y=0.0)
+    args = (r_in, r_out, borehole, k_s, k_g, R_fp)
+    if len(legs) == 2:
+        pipe = pygfunction.pipes.SingleUTube(legs, *args)
+    else:
+        assert len(legs) % 2 == 0, legs
+        pipe = pygfunction.pipes.MultipleUTube(legs, *args, nPipes=len(legs) // 2, config="parallel")
+    if scope == "WSHPB":
+        return float(pipe.local_borehole_thermal_resistance())
+    fluid = model.source_fluid
+    flow = model.dV_b_f_m3s * fluid.rho / (model.N_1 * model.N_2)
+    return float(pipe.effective_borehole_thermal_resistance(flow, fluid.cp))
+
+
+def resistance_of_legs(scope: str, legs: list[tuple[float, float]]) -> None:
+    """The default model's computed ``R_b`` is that of its cross-section with the legs at ``legs``
+    (:func:`resistance_with_legs`). Legs 10 % farther out give another one (3 % lower for a borehole, 2e-7 lower for
+    the coil, whose surroundings conduct almost perfectly), so the comparison is far finer than that."""
+    model = utube_inputs(scope)[0]
+    stated = resistance_with_legs(scope, legs)
+    assert model.R_b == pytest.approx(stated, rel=1e-10), (model.R_b, stated)
+    farther = resistance_with_legs(scope, [(1.1 * x, 1.1 * y) for x, y in legs])
+    assert model.R_b != pytest.approx(farther, rel=1e-8), (model.R_b, farther)
 
 
 def leg_count(scope: str, n: float) -> None:
-    """The computed ``R_b`` is that of a U-tube with ``n`` legs."""
-    assert {len(pos) for pos in legs(scope)} == {n}
+    """The computed ``R_b`` is that of a U-tube with ``n`` legs, at ``+D_s`` and ``-D_s``."""
+    resistance_of_legs(scope, legs_at(signature_default(scope, "D_s"), n))
 
 
 def shank_spacing(scope: str, share: float, n: float) -> None:
-    """``D_s`` is ``share`` of the distance between the centres of the ``n`` legs, on either side of the axis."""
-    for pos in legs(scope):
-        assert len(pos) == n, pos
-        (x0, y0), (x1, y1) = pos
-        assert share * math.hypot(x1 - x0, y1 - y0) == pytest.approx(1.0, rel=1e-12), pos
-        assert (x0 + x1, y0 + y1) == pytest.approx((0.0, 0.0), abs=1e-12), pos
+    """``D_s`` is ``share`` of the distance between the centres of the ``n`` legs, on either side of the axis: the
+    computed ``R_b`` is that of legs ``D_s / share`` apart, centred on the axis."""
+    assert whole(n) == 2, n
+    resistance_of_legs(scope, legs_at(signature_default(scope, "D_s") / share / 2.0, n))
 
 
 def u_tubes(scope: str, n: float) -> None:
-    """The computed ``R_b`` is that of ``n`` U-tube(s) in the borehole: each cross-section holds ``2 n`` legs."""
-    for pos in legs(scope):
-        assert len(pos) == 2 * n, pos
+    """The computed ``R_b`` is that of ``n`` U-tube(s) in the borehole: ``2 n`` legs at ``D_s`` from the axis."""
+    resistance_of_legs(scope, legs_at(signature_default(scope, "D_s"), 2 * n))
 
 
 def model_module(scope: str) -> Any:
@@ -2481,8 +2626,10 @@ def model_module(scope: str) -> Any:
 
 
 def lumped_tank_nodes(scope: str, n: float) -> None:
-    """The lumped tank is ``n`` fully mixed node(s): no multi-node tank is built, and each step of a dynamic run
-    solves the energy balance for ``n`` tank temperature(s) holding the heat capacity of the whole tank."""
+    """The lumped tank is ``n`` fully mixed node(s): no multi-node tank is built, each step of a dynamic run solves
+    the energy balance for ``n`` tank temperature(s) holding the heat capacity of the whole tank, and the run reports
+    ``n`` temperature(s) of the tank water (``T_tank_w [°C]``, where a multi-node tank also reports its top and
+    bottom)."""
     model = build(scope, tank_model="lumped")
     assert model._tank is None
     module = model_module(scope)
@@ -2496,7 +2643,7 @@ def lumped_tank_nodes(scope: str, n: float) -> None:
     steps = 2
     with quiet(), contextlib.redirect_stderr(io.StringIO()), pytest.MonkeyPatch.context() as patch:
         patch.setattr(module, "solve_lumped_tank", spy)
-        model.analyze_dynamic(
+        frame = model.analyze_dynamic(
             steps * 3600,
             3600,
             50.0,
@@ -2509,18 +2656,18 @@ def lumped_tank_nodes(scope: str, n: float) -> None:
     for size, capacity in solved:
         assert size == n, size
         assert capacity == pytest.approx(WATER_RHO * WATER_CP * model.V_tank_full, rel=1e-12)
+    water = ("T_tank_w [°C]", "T_tank_w_top [°C]", "T_tank_w_bottom [°C]")
+    reported = [column for column in water if column in frame.columns]
+    assert len(reported) == n and frame[reported].notna().all().all(), reported
 
 
 def coils_at_whole_flow(scope: str, n: float) -> None:
     """The source heat of a coil of six parallel pipes is that of ``n`` coil(s) of length ``H_b`` with ``R_b`` at the
-    whole loop flow ``m``: ``Q = n eps m c_p (T_water - T_in)``, ``eps = 1 - exp(-H_b / (R_b m c_p))``."""
+    whole loop flow ``m``: in a steady run of a model with ``N_1=2, N_2=3``, ``Q = n eps m c_p (T_water - T_in)``,
+    ``eps = 1 - exp(-H_b / (R_b m c_p))`` (:func:`coil_heat`)."""
     model = build(scope, N_1=2, N_2=3)
-    fluid = model.source_fluid
-    m_cp = model.dV_b_f_m3s * fluid.rho * fluid.cp
-    T_water_K, Q = 283.15, 4_000.0
-    T_in_K = model._source_fluid_K(T_water_K, Q)[1]
-    eps = -math.expm1(-model.H_b / (model.R_b * m_cp))
-    assert n * eps * m_cp * (T_water_K - T_in_K) == pytest.approx(Q, rel=1e-12)
+    assert model.N_1 * model.N_2 == 6
+    coil_heat(model, n, 1.0)
 
 
 #: A heating call of the air-to-air and the water-to-air unit (CALLS holds a cooling one).
@@ -2824,26 +2971,27 @@ def ground_ua_flows(scope: str, n: float) -> None:
 
 
 def spacing_both_sides(scope: str, n: float) -> None:
-    """The field the g-function is computed for has the spacing ``B`` along ``n`` sides: a field of 2 by 3
-    boreholes with ``B`` = 7 m has them 7 m apart along each."""
+    """The field the g-function is computed for has the spacing ``B`` along ``n`` sides: the field g-function a model
+    with 2 by 3 boreholes and ``B`` = 7 m holds (on the times of its grid, in m K/W) is pygfunction's for a rectangle
+    of those boreholes 7 m apart along each side (``B_1 = B_2 = 7``), at a uniform borehole-wall temperature, with
+    the model's depth, buried depth, radius and ground properties. With one side 10 % wider it differs by 2 %."""
     import pygfunction
 
-    original = pygfunction.borefield.Borefield.rectangle_field.__func__
-    fields: list[Any] = []
+    model = build(scope, N_1=2, N_2=3, B=7.0)
+    grid = model._gfunc_interp.field
+    times, held = grid.x[1:], grid.y[1:]
+    sides = (7.0,) * whole(n)
+    assert len(sides) == 2, sides
 
-    def spy(cls: type, *args: Any, **kwargs: Any) -> Any:
-        fields.append(original(cls, *args, **kwargs))
-        return fields[-1]
+    def gfunction(B_1: float, B_2: float) -> np.ndarray:
+        field = pygfunction.borefield.Borefield.rectangle_field(
+            N_1=2, N_2=3, B_1=B_1, B_2=B_2, H=model.H_b, D=model.D_b, r_b=model.r_b
+        )
+        g = pygfunction.gfunction.gFunction(field, model.alp_s, time=times, boundary_condition="UBWT").gFunc
+        return np.asarray(g) / (2.0 * math.pi * model.k_s)
 
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(pygfunction.borefield.Borefield, "rectangle_field", classmethod(spy))
-        build(scope, N_1=2, N_2=3, B=7.0)
-    assert fields, scope
-    for field in fields:
-        sides = [np.diff(np.unique(np.round(axis, 9))) for axis in (field.x, field.y)]
-        assert len(sides) == n
-        for gaps in sides:
-            assert gaps.size and gaps == pytest.approx(7.0, rel=1e-12), sides
+    assert held == pytest.approx(gfunction(*sides), rel=1e-10)
+    assert held != pytest.approx(gfunction(sides[0], 1.1 * sides[1]), rel=1e-3)
 
 
 def schedule_in_both(scope: str, n: float) -> None:

@@ -548,8 +548,8 @@ that temperature, and at construction
 
 Up to the cut-out the machine runs at its nameplate duty and the thermostat
 ends the run inside the step, as at any set point: the 8 kW R410A air-source
-boiler with its default 151 L tank, one hour from 50 °C at 10 °C outdoor,
-delivers 1.40 kWh of heat and stops at 57.9 °C with 60 s and with 600 s steps
+boiler with its default 151 L tank, one hour from 50 °C at 10 °C outdoor
+without a draw, delivers 1.40 kWh of heat and stops at 57.9 °C with 60 s and with 600 s steps
 alike. A set point inside the envelope is untouched and nothing warns -- 65 °C
 with R290 or R134a, which is why ASHPB, GSHPB and WSHPB default to R290. A
 step whose run would pass the cut-out -- an upper set point moved above it
@@ -784,10 +784,13 @@ the condensing limit at or above 100 °C (the water-source unit with R600a and
 its steps are those of ``"stop"``, and nothing is asked about a stretch or
 withheld.
 
-Measured (R32, 15 kW, the default wet outdoor coil, one hour from 57.5 °C).
-Each of these source states gives the rows of a ``"stop"`` model with the
-same band, every column, no tolerance; the band is set on that model after it
-is built, because ``"stop"`` caps set points above the cut-out at construction
+Measured without a draw of hot water (``dhw_usage_schedule`` zero
+throughout). The air-source cases are the 15 kW R32 boiler with the default
+wet outdoor coil, one hour from 57.5 °C; the water-source case is the default
+8 kW R290 boiler. Each of these source states gives the rows of a ``"stop"``
+model with the same band, in every column of those rows and with no
+tolerance; the band is set on that model after it is built, because
+``"stop"`` caps set points above the cut-out at construction
 (``tests/test_reduced_duty_charge.py``,
 ``tests/test_docs_limits_operating_page.py``):
 
@@ -795,9 +798,9 @@ is built, because ``"stop"`` caps set points above the cut-out at construction
   coil, at the fan's largest airflow, lets the cycle deliver 14.5 of the
   15 kW the condensing limit would leave, so ``reduced_duty_withheld ==
   "outdoor_coil"``. The compressor runs to the nameplate cut-out and holds
-  the tank there, 35 to 36 s of run time in the hour: 57.99 °C, 0.1296 kWh
-  of heat and 0.081 kWh of electricity, the same to the last digit shown with
-  60 s, 600 s and 3600 s steps;
+  the tank there, 35.5 to 35.6 s of run time in the hour: 57.99 °C,
+  0.1296 kWh of heat and 0.081 kWh of electricity, the same to the last digit
+  shown with 60 s, 600 s and 3600 s steps;
 - outdoor −17 °C, set points 60–62 °C: at the knee (56.9 °C) the pressure
   ratio is at its ceiling ``PR_cycle_max`` of 11 and the cycle delivers
   11.3 kW (``"pressure_ratio"``); 57.99 °C, 0.1296 kWh and 0.081 kWh at the
@@ -810,8 +813,8 @@ is built, because ``"stop"`` caps set points above the cut-out at construction
   points 60–62 °C: at its ceiling the compressor delivers 13.2 kW at the knee
   (``"compressor"``); 57.99 °C, 0.1296 kWh and 0.073 kWh at the three step
   sizes;
-- the water-source boiler with source water at 4 °C and ``T_dis_max = None``,
-  set points 75–76 °C (kept as 71.8–72.8 °C, the charging limit at the
+- the 8 kW R290 water-source boiler with source water at 4 °C and
+  ``T_dis_max = None``, set points 75–76 °C (kept as 71.8–72.8 °C, the charging limit at the
   reference source), ten minutes from 68.1 °C: the source water's freezing
   limit leaves 3.1 of 8 kW at the knee (``"source_fluid_freezing"``), and the
   compressor stays off above the cut-out of 68.0 °C in 60 s steps and in one
@@ -960,11 +963,14 @@ holds the knee cycle below the nameplate duty (13.7 kW for R290 at −14 °C,
 ceiling does (10.2 kW for R290 at −16 °C, 11.3 kW for R32 at −17 °C).
 Colder than that no cycle runs at the knee, and the verdict is that cycle's
 ``failure_reason``, ``"pr_above_max"``. Below the cut-out the pressure ratio
-then stops the compressor or keeps it off (the R32 unit at −23 °C, set points
-60–62 °C, one hour from 50 °C: stopped at 57.38 °C), so those rows carry
-that ``failure_reason`` and no ``reduced_duty_withheld``; a tank above the
-cut-out, where the compressor stays off while the call stands, has
-``reduced_duty_withheld == "pr_above_max"``.
+then stops the compressor or keeps it off, and whether the tank gets to the
+cut-out first depends on the step. The R32 unit at −23 °C, set points
+60–62 °C, one hour from 50 °C without a draw, stops at 57.38 °C in 60 s
+steps, and its rows carry that ``failure_reason`` and no
+``reduced_duty_withheld``; in 300 s steps it reaches the cut-out of
+57.99 °C, and the rows on which the cut-out acted have
+``reduced_duty_withheld == "pr_above_max"``. So has a tank above the cut-out,
+where the compressor stays off while the call stands.
 
 .. list-table:: The 8 kW R290 source boilers
    :header-rows: 1
@@ -982,13 +988,14 @@ cut-out, where the compressor stays off while the call stands, has
      - none
 
 What qualifying adds, against a ``"stop"`` model built with the same set
-points (which it caps at the cut-out), one hour from 50 °C with 60 s steps,
-set points 60–62 °C for R32 and 70–72 °C for R290: with outdoor air, source
-water or undisturbed ground at 10 °C the hour ends 4.0 K warmer and delivers
-0.71 kWh more (15 kW units) or 0.47 kWh more (8 kW units). Where the stretch
-ends below the upper set point, as in warm air, it adds less: the R32 unit at
-40 °C outdoor stops at 60.94 °C and ends the hour 3.2 K warmer with 0.56 kWh
-more. Where it is withheld the run differs from that ``"stop"`` model only by
+points (which it caps at the cut-out), one hour from 50 °C without a draw in
+60 s steps, set points 60–62 °C for R32 and 70–72 °C for R290: with outdoor
+air, source water or undisturbed ground at 10 °C the charge goes on to the
+upper set point, and the hour ends 4.0 K warmer and delivers 0.71 kWh more
+(15 kW units) or 0.47 kWh more (8 kW units). Where the stretch ends below the
+upper set point, as in warm air, it adds less: the R32 unit at 40 °C outdoor
+stops at the end of the stretch, 60.94 °C, and ends the hour 3.2 K warmer
+with 0.56 kWh more. Where it is withheld the run differs from that ``"stop"`` model only by
 the band it keeps. Where the compressor gets to the cut-out the call stands,
 and the compressor holds the tank there instead of letting it cool: 0.01 to
 0.04 kWh more. Where it does not (``"pr_above_max"``, and source water at
@@ -1005,8 +1012,7 @@ first. It does occur for a compressor given a lower ceiling (``rps_max``):
 the 15 kW R290 unit with 100 rev/s is withheld as ``"compressor"`` from −14
 to −8 °C (14.7 kW at the knee at −8 °C), with 110 rev/s from −13 to −12 °C
 (14.8 kW at −12 °C); in colder air the outdoor coil and then the pressure
-ratio hold it. The reason for the strictness
-is measured. Below the tank temperature at which the ceiling's duty meets the
+ratio hold it. The reason for the strictness is measured. Below the tank temperature at which the ceiling's duty meets the
 condensing limit a step has one duty for its whole full-duty stretch, the one
 its cycle delivers at that stretch's mean, while the ceiling's duty falls as
 the tank warms. Accepting such a knee, the 15 kW R290 unit with a ceiling of

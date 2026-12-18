@@ -2107,8 +2107,8 @@ COMPETING = {
         600.0,
         "compressor",
     ),
-    # -15 degC on the ln PR maps of ossorio-r290-te-2026-11-21 (#247). On the PR maps the outdoor coil withholds the
-    # charging from -14 to -16 degC, before the pressure ratio does; from -17 degC it is the pressure ratio again.
+    # With the default wet outdoor coil the outdoor coil withholds the charging at -15 and -16 degC, before the
+    # pressure ratio does; from -17 degC it is the pressure ratio.
     "pressure-ratio limit at -17 degC": (
         tmhp.AirSourceHeatPumpBoiler,
         dict(R32_COLD, T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=62.0),
@@ -2192,13 +2192,11 @@ def test_the_verdict_follows_the_source_state_of_each_step():
     """Outdoor air moving across the point where the pressure-ratio limit starts to hold the knee.
 
     R32, 15 kW: at -8 degC the condensing limit governs the stretch; at -17 degC the pressure
-    ratio is at its ceiling at the knee, short of the nameplate duty (9.7 of 15 kW), and the
+    ratio is at its ceiling at the knee, short of the nameplate duty (11.3 of 15 kW), and the
     charging is withheld. Every step is that of its own outdoor state: on the limit at -8 degC,
     and at -17 degC the step a ``"stop"`` model with the same band takes from the same state.
-
-    The cold steps were at -15 degC (13.4 of 15 kW) on the ln PR maps of ossorio-r290-te-2026-11-21
-    (#247). On the PR maps the outdoor coil withholds the charging there, before the pressure ratio
-    does (-14 to -16 degC).
+    At -15 and -16 degC the outdoor coil withholds the charging instead, before the pressure
+    ratio does.
     """
     kwargs = dict(R32_COLD, T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=62.0)
     m = _quiet(tmhp.AirSourceHeatPumpBoiler, **kwargs, condensing_limit_control="reduce_duty")

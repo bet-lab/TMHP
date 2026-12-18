@@ -35,6 +35,16 @@ def quotes(cell: str, number: float, what: str) -> None:
     assert abs(value(cell) - number) <= 0.6 * step, f"{what}: the page says {cell}, the model gives {number:.6g}"
 
 
+def states(cell: str, number: float, what: str) -> None:
+    """``cell`` is ``number`` rounded to the digits it shows, with no allowance: for an exact constant.
+
+    A constant of the code (a default, a limit) is not the result of a solve, so it is not given the
+    platform allowance of :func:`quotes`: 149.45 is not "150".
+    """
+    shown = float(f"{number:.{decimals(cell)}f}")
+    assert value(cell) == shown, f"{what}: the page says {cell}, the code gives {number:.6g}"
+
+
 def table(page: str, marker: str) -> dict[str, list[str]]:
     """Rows of the ``list-table`` titled ``marker``, or the first one after it: first cell -> the other cells.
 

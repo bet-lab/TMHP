@@ -71,6 +71,8 @@ class GSHPB_PV_ESS(GroundSourceHeatPumpBoiler):
         Forwarded to :class:`GroundSourceHeatPumpBoiler`.
     """
 
+    _REQUIRES_LUMPED_TANK = True
+
     def __init__(
         self,
         *,

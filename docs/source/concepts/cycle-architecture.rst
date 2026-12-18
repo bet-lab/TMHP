@@ -160,17 +160,19 @@ demand boundary (DHW tank or building load) is documented the same way.
 Composed subsystems
 ===================
 
-The ``*_stc_*`` and ``*_pv_ess`` variants reuse the same core cycle
-and add one or more subsystems on the demand side:
+ASHPB and GSHPB variants reuse the same cycle and add subsystems.
 
-- **Solar thermal collector (STC) preheat** — STC heats the mains
-  water before it reaches the tank. Reduces the tank-charge duty
-  the heat pump has to deliver.
-- **STC with stratified tank** — STC charges a separate top node
-  of a stratified tank; the heat pump charges the bottom.
-- **PV + ESS** — photovoltaic generation feeds an energy storage
-  system that supplies the compressor and auxiliary loads
-  preferentially.
+- **Solar thermal collector (STC) preheat** heats the mains water that
+  replaces water drawn from the tank.
+- **STC tank loop** uses a pump to circulate water through the collector
+  and back to a single mixed tank in ``ASHPB_STC_tank`` and
+  ``GSHPB_STC_tank``.
+- **PV + ESS** uses photovoltaic generation and battery storage to supply
+  the compressor and auxiliaries.
+
+Only the base :doc:`GSHPB <../models/gshpb>` offers
+``tank_model="stratified"`` or ``"hybrid"``. Both require an always-full
+tank without subsystems. ASHPB has no ``tank_model`` argument.
 
 These are documented under :doc:`../api/support/subsystems`.
 

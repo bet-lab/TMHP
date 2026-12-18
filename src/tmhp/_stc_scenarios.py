@@ -128,6 +128,7 @@ STC_CONTROLLER_STATE0: dict[str, bool] = {"pump_on": False, "limit_hold": False,
 class STCScenario:
     """Construction and solar hooks common to every STC scenario."""
 
+    _REQUIRES_LUMPED_TANK = True
     _stc: SolarThermalCollector
     # Provided by the boiler the mixin is combined with.
     stc: SolarThermalCollector | None

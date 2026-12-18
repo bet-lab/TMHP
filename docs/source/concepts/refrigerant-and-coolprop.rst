@@ -56,9 +56,15 @@ the supported set:
 
 - Refrigerants that become supercritical at DHW temperatures, notably R744
   (see below).
-- User-defined ``HEOS::`` mixtures: the constructor raises ``ValueError``
-  (the default ``T_cond_max`` is not defined for a mixture), and with
-  ``T_cond_max=None`` it does not return.
+- User-defined ``HEOS::`` mixtures. The constructor raises CoolProp's
+  ``ValueError`` while it estimates the default displacement
+  (:func:`tmhp.default_inputs.estimate_displacement`), within a fraction of
+  a second: ``phase envelope must be built to carry out HSU_P_flash for
+  mixture``, or ``Unable to use input parameter [Tcrit]`` for a mixture whose
+  critical point CoolProp does not evaluate. With ``V_cmp_ref`` given, the
+  constructor stops at ``T_cond_max`` instead (``ValueError``: ``no default
+  T_cond_max``, or the same ``Tcrit`` error), and with ``T_cond_max=None`` as
+  well the reference-state solve can run without returning.
 
 CoolProp returns REFPROP-grade equation-of-state values, so the same
 first-principles cycle calculation can be rerun with a different

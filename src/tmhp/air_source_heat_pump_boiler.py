@@ -389,9 +389,16 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     default) and the outdoor coil as an evaporator at its rated airflow,
     recorded in ``default_input_estimates``.
 
-    Unless explicitly injected, compressor efficiencies are the default
-    maps of :mod:`tmhp.compressor_efficiency`, evaluated at the pressure
-    ratio, the shaft speed in rev/s and the evaporating temperature. A scalar or a callable given for one replaces that model.
+    **Compressor.** The compressor is described by the three measured maps of
+    :mod:`tmhp.compressor_efficiency` -- volumetric efficiency ``eta_v``,
+    overall efficiency ``eta_ov`` (electrical input at the inverter) and
+    heat-loss share ``f_loss`` -- fitted to 134 measured points of one 46 cm3
+    R290 scroll and evaluated at the pressure ratio, the shaft speed in rev/s
+    and the evaporating temperature. No isentropic or electromechanical
+    efficiency is defined, and the model takes no efficiencies of its own: a
+    target machine is matched by scaling the maps, with ``compressor_scale``
+    (a :class:`~tmhp.compressor_efficiency.CompressorMapScale`) or a scale
+    that :func:`tmhp.calibrate_compressor` fits to a catalogue.
 
     **A request without an operating point.** ``analyze_steady`` searches
     each request for an operating point that delivers it exactly; there is

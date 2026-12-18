@@ -56,46 +56,57 @@ behind a change are in its issue or pull request, not here.
   2026-11-21). The choice of the maps' axes and form is in
   [#218](https://github.com/bet-lab/TMHP/issues/218). The removed models are
   listed under *Removed*.
-- The default refrigerant of ASHPB is R290 instead of R134a (merged
-  2026-11-16); that of GSHPB and WSHPB is R290 instead of R410A (merged
-  2026-11-14).
+- The default refrigerant of ASHPB is R290 instead of R134a
+  ([#182](https://github.com/bet-lab/TMHP/issues/182), merged 2026-11-16);
+  that of GSHPB and WSHPB is R290 instead of R410A
+  ([#136](https://github.com/bet-lab/TMHP/issues/136), merged 2026-11-14).
 - Default heat-exchanger conductances are set by leaving-end approach
   temperatures from machine data instead of fixed shares of `hp_capacity`
-  (merged 2026-11-16). Before: ASHP `UA_ou = hp_capacity / 5` and indoor
-  `0.8 × UA_ou`; the boilers' `UA_tank_hx = hp_capacity / 5`; the ASHPB
-  outdoor coil `0.7 × UA_tank_hx`; the ground-source models
-  `0.18 × hp_capacity` on the source side and GSHP's indoor coil
-  `0.08 × hp_capacity`. The boilers' sink is a plate condenser with
-  circulating water. `m_dot_w_rated=0` selects the earlier form without it
-  and then needs `UA_tank_hx` (alone it raises `ValueError`);
-  `UA_tank_hx=hp_capacity / 5` gives the earlier default.
+  ([#182](https://github.com/bet-lab/TMHP/issues/182), merged 2026-11-16).
+  Before: ASHP `UA_ou = hp_capacity / 5`; the boilers'
+  `UA_tank_hx = hp_capacity / 5`; the ASHPB outdoor coil `0.7 × UA_tank_hx`;
+  `0.18 × hp_capacity` on the source side of GSHP, GSHPB and WSHPB
+  (`UA_ground_rated`, `UA_ground`, `UA_water`); GSHP's indoor coil
+  `0.08 × hp_capacity`. ASHP's indoor coil keeps `0.16 × hp_capacity`, which
+  was `0.8 × UA_ou` and no longer follows `UA_ou_rated`. The boilers' sink is
+  a plate condenser with circulating water. `m_dot_w_rated=0` selects the
+  earlier form without it and then needs `UA_tank_hx` (alone it raises
+  `ValueError`); `UA_tank_hx=hp_capacity / 5` gives the earlier default.
 - Default displacement and airflow come from catalogue data instead of
-  constants (merged 2026-11-16), and the GSHP loop inputs scale with capacity
-  (merged 2026-11-13).
+  constants ([#182](https://github.com/bet-lab/TMHP/issues/182), merged
+  2026-11-16), and the GSHP loop inputs scale with capacity
+  ([#128](https://github.com/bet-lab/TMHP/issues/128), merged 2026-11-13).
   - Displacement: a catalogue regression per refrigerant instead of
     42 cm³/rev per 9 kW for every refrigerant, in every model.
   - Rated airflow: catalogue laws instead of `0.0002 m³/s` per watt outdoors
     for air-to-air, `0.00015 m³/s` per watt outdoors for air-to-water and
     `5.37e-5 m³/s` per watt indoors. ASHP's indoor default had gone from
-    `0.0002` to `5.37e-5` m³/s per watt on 2026-11-13.
+    `0.0002` to `5.37e-5` m³/s per watt on 2026-11-13
+    ([#130](https://github.com/bet-lab/TMHP/issues/130)).
   - GSHP: the ground loop, pump and borehole field scale with `hp_capacity`
     instead of the values of the 4 kW machine, and the indoor airflow went
-    from `0.0002 m³/s` per watt to `5.37e-5` (2026-11-13) and then to the
-    catalogue law. The arguments
-    `ground_flow_ref_lpm=20.04, E_pmp=100, N_1=1, N_2=1,
-    dV_iu_fan_a_rated=0.0002 * hp_capacity, indoor_approach_max_K=20`
-    restore those fixed inputs and the earlier indoor approach bound; they do
-    not restore the defaults changed in other entries.
-- ASHP `dT_approach_bounds` is 1 to 30 K instead of 1 to 20 K (merged
-  2026-11-16).
+    from `0.0002 m³/s` per watt to `5.37e-5`
+    ([#128](https://github.com/bet-lab/TMHP/issues/128), 2026-11-13) and then
+    to the catalogue law. The arguments `ground_flow_ref_lpm=20.04, E_pmp=100,
+    N_1=1, N_2=1, dV_iu_fan_a_rated=0.0002 * hp_capacity,
+    indoor_approach_max_K=20` restore those fixed inputs and the earlier
+    indoor approach bound; they do not restore the defaults changed in other
+    entries.
+- ASHP `dT_approach_bounds` is 1 to 30 K instead of 1 to 20 K
+  ([#182](https://github.com/bet-lab/TMHP/issues/182), merged 2026-11-16).
 - The default speed ceiling `rps_max` is `max(120, 1.5 × rps_rated)` instead
-  of `max(min(2 × rps_rated, 120), 1.5 × rps_rated)` (merged 2026-11-16).
+  of `max(min(2 × rps_rated, 120), 1.5 × rps_rated)`
+  ([#182](https://github.com/bet-lab/TMHP/issues/182), merged 2026-11-16).
 - `operating_range()` and the catalogue comparisons hand a boiler the water
-  EN 14511 enters with, the leaving water less the standard's rise (5 K up to
-  45 °C, 8 K at 55 °C, 10 K at 65 °C), and ASHPB the flow that carries the
-  duty at that rise (merged 2026-11-16). The tank was 2.5 K below the leaving
-  water with no flow: the default `sink_offset_K` of `operating_range()` is
-  `None` instead of 2.5 K.
+  entering its condenser instead of a tank 2.5 K below the leaving water with
+  no flow ([#182](https://github.com/bet-lab/TMHP/issues/182), merged
+  2026-11-16). ASHPB, the only boiler with catalogue comparisons, gets the
+  leaving water less the EN 14511 rise (5 K up to 45 °C, 8 K at 55 °C, 10 K at
+  65 °C) at the flow that carries the duty at that rise. In
+  `operating_range()`, GSHPB and WSHPB get the rise of their rated circulating
+  flow (5 K at the nameplate duty by default), and a boiler with
+  `m_dot_w_rated=0` gets the leaving water itself. The default `sink_offset_K`
+  of `operating_range()` is `None` instead of 2.5 K.
 - Result keys that differed between the families for the same quantity have
   one name each ([#96](https://github.com/bet-lab/TMHP/issues/96), merged
   2026-11-14). There is no alias. The compressor keys changed again with
@@ -122,27 +133,33 @@ behind a change are in its issue or pull request, not here.
   - `eta_v [-]` (GSHP, GSHPB) to `eta_cmp_vol [-]`.
 - The air-side heat capacity of ASHP and ASHPB uses the density of the actual
   air instead of 15 °C standard air (1.225 kg/m³) at every temperature
-  (merged 2026-11-14).
+  ([#139](https://github.com/bet-lab/TMHP/issues/139), merged 2026-11-14).
 - The five families share one compressor operating envelope: a
-  discharge-temperature limit with discharge-temperature control, a
-  condensing limit `T_cond_max`, and `PR_cycle_max` = 11 for every family
-  instead of 20 for the boilers and 5 for GSHP (the discharge limit and the
-  pressure ratio merged 2026-11-13, the condensing limit 2026-11-14). With
-  the default `"stop"`, a boiler's `T_tank_w_upper_bound` above the tank
-  temperature the condensing limit allows at the nameplate duty is lowered to
-  it at construction with an `OperatingLimitWarning`;
-  `T_tank_w_setpoints_requested` keeps the values asked for.
+  discharge-temperature limit with discharge-temperature control, a condensing
+  limit `T_cond_max`, and `PR_cycle_max` = 11 for every family instead of 20
+  for the boilers and 5 for GSHP (the discharge limit and the pressure ratio
+  merged 2026-11-13 in [#114](https://github.com/bet-lab/TMHP/issues/114), the
+  condensing limit 2026-11-14 in
+  [#136](https://github.com/bet-lab/TMHP/issues/136)). With the default
+  `"stop"`, a boiler's `T_tank_w_upper_bound` above the tank temperature the
+  condensing limit allows at the nameplate duty is lowered to it at
+  construction with an `OperatingLimitWarning`; `T_tank_w_setpoints_requested`
+  keeps the values asked for.
 - A boiler request whose condensing temperature would be above the critical
   point reports `condensing_temp_above_max` when a tenth of it is still above
-  the limit; it reported `cycle_invalid` (merged 2026-11-14).
+  the limit; it reported `cycle_invalid`
+  ([#136](https://github.com/bet-lab/TMHP/issues/136), merged 2026-11-14).
 - GSHP `indoor_approach_min_K` / `indoor_approach_max_K` default to 1 to 25 K
-  instead of 1 to 20 K (merged 2026-11-13).
+  instead of 1 to 20 K ([#128](https://github.com/bet-lab/TMHP/issues/128),
+  merged 2026-11-13).
 - The COP of the physics-based ASHP and GSHP space-conditioning models is the
   heat delivered to the indoor air, with fan heat counted once, over the
   system electricity, instead of the coil-duty COP `Q_ref_iu / E_tot`
-  (merged 2026-10-11). Regenerate earlier outputs before comparing them.
+  ([#85](https://github.com/bet-lab/TMHP/issues/85), merged 2026-10-11).
+  Regenerate earlier outputs before comparing them.
 - An omitted GSHP displacement takes the same capacity-based default as the
-  other models instead of a fixed 100 cm³/rev (merged 2026-10-02).
+  other models instead of a fixed 100 cm³/rev
+  ([#73](https://github.com/bet-lab/TMHP/issues/73), merged 2026-10-02).
 
 ### Removed
 
@@ -170,66 +187,77 @@ behind a change are in its issue or pull request, not here.
   The correlations of 2026-09-24 (`v2026-09-24`), the older sets
   (`v2026-09-15`, `v2026-09-15b`) and the maps `ossorio-r290-te-2026-11-21`
   are archives under `validation/coefficients/` and are not in the library.
-- The isentropic-efficiency floor of the compressor envelope (merged
-  2026-11-16): `ETA_ISEN_MIN` = 0.30, the failure reason
-  `eta_isen_below_min` and the binding
-  `capacity_binding == "compressor_efficiency"`.
-- The `sink_offset_K` field of a validation catalogue (merged 2026-11-16); a
+- The isentropic-efficiency floor of the compressor envelope
+  ([#182](https://github.com/bet-lab/TMHP/issues/182), merged 2026-11-16):
+  `ETA_ISEN_MIN` = 0.30, the failure reason `eta_isen_below_min` and the
+  binding `capacity_binding == "compressor_efficiency"`.
+- The `sink_offset_K` field of a validation catalogue
+  ([#182](https://github.com/bet-lab/TMHP/issues/182), merged 2026-11-16); a
   file that has the field does not load. The water a catalogue row is
   evaluated with is under *Changed*.
 - The Samsung parameter set and `samsung_ehs_parity.py` (merged 2026-10-06).
 
 ### Fixed
 
-- Documentation: the part-load figure stopped at the nameplate and showed
-  only the part of each curve at or below the 9 kW duty (merged 2026-11-30).
+- Documentation: the part-load figure stopped at the nameplate and showed only
+  the part of each curve at or below the 9 kW duty
+  ([#238](https://github.com/bet-lab/TMHP/issues/238), merged 2026-11-30).
 - With `condensing_limit_control="reduce_duty"`, the heat of the hold of a
   tank that cools to its stop is the one the step's closing balance needs, so
-  the step ends at the stop (merged 2026-11-22). Before, such a step could
-  end just above the stop, and the next step counted a stop and a second
-  start. The default `"stop"`, and a `"reduce_duty"` step whose charging is
-  withheld, still count that second start.
+  the step ends at the stop
+  ([#226](https://github.com/bet-lab/TMHP/issues/226), merged 2026-11-22).
+  Before, such a step could end just above the stop, and the next step counted
+  a stop and a second start. The default `"stop"`, and a `"reduce_duty"` step
+  whose charging is withheld, still count that second start.
 - A multi-node GSHPB tank condenses at a level read over the step's run, not
-  at the level the step ends on (merged 2026-11-14). A step took the level
-  it ended on whenever the tank warmed by more than the coil's approach in
-  it.
-- A multi-node GSHPB step whose heat would need a condensing temperature
-  above the limit is held at the limit as a normal row
-  (`hp_stop_reason == "condensing_limit"`; merged 2026-11-14). Each such step
-  was an off row with `condensing_temp_above_max`.
+  at the level the step ends on
+  ([#156](https://github.com/bet-lab/TMHP/issues/156), merged 2026-11-14). A
+  step took the level it ended on whenever the tank warmed by more than the
+  coil's approach in it.
+- A multi-node GSHPB step whose heat would need a condensing temperature above
+  the limit is held at the limit as a normal row (`hp_stop_reason ==
+  "condensing_limit"`; [#156](https://github.com/bet-lab/TMHP/issues/156),
+  merged 2026-11-14). Each such step was an off row with
+  `condensing_temp_above_max`.
 - A boiler step without a draw reports 0 for the mixed-water flow, enthalpy
   flow and exergy flow and NaN for its temperature in all three boilers
-  (merged 2026-11-14). ASHPB reported that heat and exergy as NaN, and GSHPB
-  and WSHPB the valve's set point as the temperature.
-- `hp_on_schedule=[]` has no window, so the heat pump never runs (merged
-  2026-11-14). GSHPB and WSHPB read `[]` as always.
+  ([#155](https://github.com/bet-lab/TMHP/issues/155), merged 2026-11-14).
+  ASHPB reported that heat and exergy as NaN, and GSHPB and WSHPB the valve's
+  set point as the temperature.
+- `hp_on_schedule=[]` has no window, so the heat pump never runs
+  ([#150](https://github.com/bet-lab/TMHP/issues/150), merged 2026-11-14).
+  GSHPB and WSHPB read `[]` as always.
 - ASHP does not return capacity-limited states that starve a coil of air to
-  raise the duty (merged 2026-11-14). It ranked capacity-limited candidates
-  by delivered heat.
+  raise the duty ([#135](https://github.com/bet-lab/TMHP/issues/135), merged
+  2026-11-14). It ranked capacity-limited candidates by delivered heat.
 - GSHP, GSHPB and WSHPB solve the evaporator against the source fluid of the
-  current step (merged 2026-11-13). They used the previous step's outlet,
-  and GSHPB still does with an external ground coupler that has no
-  `preview_wall_temperature_rise`.
-- The ASHPB outdoor-approach band is read from the controlled cycle (merged
-  2026-11-13). Read from the uncontrolled cycle it left a window of running
-  approaches that the scan could step over, and a request was reduced.
+  current step ([#125](https://github.com/bet-lab/TMHP/issues/125), merged
+  2026-11-13). They used the previous step's outlet, and GSHPB still does with
+  an external ground coupler that has no `preview_wall_temperature_rise`.
+- The ASHPB outdoor-approach band is read from the controlled cycle
+  ([#114](https://github.com/bet-lab/TMHP/issues/114), merged 2026-11-13).
+  Read from the uncontrolled cycle it left a window of running approaches that
+  the scan could step over, and a request was reduced.
 - The ASHPB outdoor-approach search solves the narrow band of approaches the
   fan can serve from the coil's capacity margins at the fan flow limits
-  (merged 2026-11-13). It probed only the ends of its range, and the requests
-  at the bottom of the range failed with `hx_not_converged`.
+  ([#109](https://github.com/bet-lab/TMHP/issues/109), merged 2026-11-13). It
+  probed only the ends of its range, and the requests at the bottom of the
+  range failed with `hx_not_converged`.
 - Documentation: the validation page attributed the whole parity gap to
   hardware efficiency, one of three causes, and carried the median of the
   coil back-out across without its band (merged 2026-10-06).
 - The operating-point search of ASHP and ASHPB ranks candidates by
   electrical input per unit of heat delivered and gives a penalty to those
-  that fall more than 2 % short of the request (merged 2026-10-03). It
+  that fall more than 2 % short of the request; ASHP still scores a
+  candidate already at its top compressor speed on its shortfall in watts
+  ([#79](https://github.com/bet-lab/TMHP/issues/79), merged 2026-10-03). It
   minimised absolute electrical input, so it could match a request below the
   speed floor by starving the outdoor coil.
 - At a compressor speed bound the ASHPB tank-side condenser is closed on the
-  heat the compressor delivers at that speed, not on the request (merged
-  2026-10-03). Below the speed floor the reported COP rose as the request
-  fell.
+  heat the compressor delivers at that speed, not on the request
+  ([#79](https://github.com/bet-lab/TMHP/issues/79), merged 2026-10-03). Below
+  the speed floor the reported COP rose as the request fell.
 - The multi-borehole normalization divides the signed field-total extraction
   by the total active length, `N_1 * N_2 * H_b`, in all ground-flow modes
-  (merged 2026-10-01). This changes the temperatures of multi-borehole
-  fields.
+  ([#55](https://github.com/bet-lab/TMHP/issues/55), merged 2026-10-01). This
+  changes the temperatures of multi-borehole fields.

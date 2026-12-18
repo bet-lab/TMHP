@@ -96,7 +96,7 @@ def test_ashp_table_of_the_adjustment_by_coil_temperature(ashp_page: str) -> Non
     _quotes(point, frost_point(2.0, humidity_ratio(2.0, 0.84)), "ashp.rst, frost point at 2 °C / 84 %")
     (floor,) = _sentence(ashp_page, "only the fixed losses remain (the COP multiplier {}), down to the frost point")
     _quotes(floor, _cop_multiplier(DEFAULT.frost_state(2.0, 0.84, T_coil_C=0.0)), "ashp.rst, fixed losses alone")
-    (coil,) = _sentence(ashp_page, "{} °C is the coil of the correlation at 2 °C.")
+    (coil,) = _sentence(ashp_page, "continuous in the coil temperature. {} °C is the coil of the correlation at 2 °C.")
     _quotes(coil, correlation, "ashp.rst, coil of the correlation at 2 °C")
 
 

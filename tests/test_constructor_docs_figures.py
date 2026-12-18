@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import ast
 import contextlib
+import decimal
 import functools
 import inspect
 import io
@@ -51,6 +52,7 @@ import tmhp.borehole
 import tmhp.g_function
 import tmhp.heat_exchanger
 import tmhp.hx_fan
+import tmhp.reference_state
 from tmhp import (
     AirSourceHeatPump,
     AirSourceHeatPumpBoiler,
@@ -62,7 +64,7 @@ from tmhp._constructor_docs import parse_groups
 from tmhp.default_inputs import _hx_stratum, hx_duty_per_nameplate
 from tmhp.pump import calc_pipe_pressure_drop
 
-from ._docs_figures import NUMBER, Shown, flat, shown, states, value
+from ._docs_figures import NUMBER, Shown, decimals, flat, shown, states, states_clear, value
 
 MODELS: dict[str, type] = {
     "ASHPB": AirSourceHeatPumpBoiler,
@@ -132,7 +134,16 @@ USES: dict[str, str] = {
         "point there)"
     ),
     "tmhp.ground_loop.ground_hx_UA": "spy: records the arguments and the value of each call a run makes",
+    "tmhp.reference_state.solve_reference_state": (
+        "spy: records the speed bound (rps_max) the constructor hands its rating solve, and calls it"
+    ),
 }
+
+
+class Computed(float):
+    """A number a solve, an inversion, a bisection, a run or a property call gives, not an exact constant of the code:
+    a row compares it with its figure through :func:`tests._docs_figures.states_clear`, which also asks it to lie
+    clear of a rounding boundary of the figure's last shown digit."""
 
 
 def air_capacity_rate(dV: float, T_C: float) -> float:
@@ -259,7 +270,7 @@ def superheat_when_wet(scope: str) -> float:
     """The suction superheat of a point the discharge-temperature control holds with a wet suction."""
     result = controlled(scope, 0.5)
     assert running(result) and result[QUALITY] < 1.0, result
-    return float(result[SUPERHEAT])
+    return Computed(result[SUPERHEAT])
 
 
 def barely_wet_limit(scope: str, share: float) -> float:
@@ -285,19 +296,21 @@ def superheat_only(scope: str, x_suction_min: float) -> None:
     wet it.
 
     Both runs take a limit that needs a suction quality half the gap below 1, at the finest gap of :data:`WET_STEPS`
-    the run resolves: just below the figure the control wets the suction and the unit runs, and at the figure the
-    suction stays dry. A bound of the code between the figure less that gap and the figure is not told apart: far
-    finer than the figure the page shows.
+    the run resolves and no wider than 0.1 of the figure's last shown digit: just below the figure the control wets
+    the suction and the unit runs, and at the figure the suction stays dry. A bound of the code between the figure
+    less that gap and the figure is not told apart: far finer than the figure the page shows, though coarser than
+    the 1e-9 of :func:`step`, which the runs' discharge-temperature solve does not resolve.
     """
-    for gap in WET_STEPS:
-        limit = barely_wet_limit(scope, gap / 2.0)
-        below = steady(scope, build(scope, T_dis_max=limit, x_suction_min=x_suction_min - gap))
+    finest = 0.1 * 10.0 ** -decimals(shown(x_suction_min))
+    for wet_gap in (g for g in WET_STEPS if g <= finest):
+        limit = barely_wet_limit(scope, wet_gap / 2.0)
+        below = steady(scope, build(scope, T_dis_max=limit, x_suction_min=x_suction_min - wet_gap))
         if running(below) and below[QUALITY] < 1.0:
             break
     else:
-        raise AssertionError(f"{scope}: no run just below {x_suction_min} wets the suction")
+        raise AssertionError(f"{scope}: no run within 0.1 of the last digit below {x_suction_min} wets the suction")
     at = steady(scope, build(scope, T_dis_max=limit, x_suction_min=x_suction_min))
-    assert not running(at) or at[QUALITY] == 1.0, (gap, at)
+    assert not running(at) or at[QUALITY] == 1.0, (wet_gap, at)
 
 
 @functools.cache
@@ -308,7 +321,7 @@ def capped(scope: str) -> tuple[float, float]:
     """
     result = steady(scope, build(scope, dT_hx_min=60.0))
     assert running(result), result
-    return float(result[SUPERHEAT]), float(result["T_ref_cond_sat_l [°C]"] - result["T_ref_exp_in [°C]"])
+    return Computed(result[SUPERHEAT]), Computed(result["T_ref_cond_sat_l [°C]"] - result["T_ref_exp_in [°C]"])
 
 
 def capped_floor(scope: str, floor: float) -> None:
@@ -342,7 +355,8 @@ def rated_model(scope: str, mode: str | None) -> Any:
 
 
 def rated_state_point(scope: str, mode: str | None = None) -> tuple[float, float]:
-    """The source and load temperatures of the state the model is rated at, as its rating solve took them.
+    """The source and load temperatures of the state the model is rated at, as its rating solve took them (both
+    :class:`Computed`: read off the solved state).
 
     The source temperature is the one entering the source side. For a boiler the load temperature is the water
     leaving the tank heat exchanger: the water entering it in the rating state plus the rise the rated
@@ -357,7 +371,7 @@ def rated_state_point(scope: str, mode: str | None = None) -> tuple[float, float
     T_load = load.T_in_C
     if scope in BOILERS and load.fluid == "water":
         T_load += state.Q_cond / (load.volume_flow * WATER_RHO * WATER_CP)
-    return condition.source.T_in_C, T_load
+    return Computed(condition.source.T_in_C), Computed(T_load)
 
 
 #: The outdoor fan of the air-source models: the argument of its curve and the stem of its airflow arguments.
@@ -461,7 +475,7 @@ def fan_power_ratio(scope: str, fan: str) -> float:
     assert running(result), result
     flow, power = FAN_KEYS[fan]
     assert result[flow] == rated, (result[flow], rated)
-    return float(result[power] / getattr(model, f"E{fan}_fan_rated"))
+    return Computed(result[power] / getattr(model, f"E{fan}_fan_rated"))
 
 
 def missing_power_min_ratio(fan: str) -> Callable[[str, float], None]:
@@ -483,13 +497,34 @@ def missing_power_min_ratio(fan: str) -> Callable[[str, float], None]:
     return check
 
 
+def probe_gap(x: float) -> float:
+    """How far a bound ``x`` is probed: 1e-9 of its size (at least 1e-9), and for a figure read off the page
+    (:class:`~tests._docs_figures.Shown`) no more than 0.1 of its last shown digit."""
+    size = 1e-9 * max(1.0, abs(x))
+    if isinstance(x, Shown):
+        size = min(size, 0.1 * 10.0 ** -decimals(shown(x)))
+    return size
+
+
 def step(x: float, direction: int) -> float:
-    """``x`` moved by a gap far below any rounding of a stated bound (1e-9 of its size, at least 1e-9).
+    """``x`` moved by :func:`probe_gap`: far below any rounding of a stated bound, and below a change in the last of the
+    figure's digits however many the page shows (60 % and 59.99999999 % are told apart).
 
     A bound is pinned by values this close on either side, so a figure off by any amount a page could show
     (one in its last digit) fails.
     """
-    return x + direction * 1e-9 * max(1.0, abs(x))
+    return x + direction * probe_gap(x)
+
+
+def relative_gap(figure: float) -> float:
+    """:func:`probe_gap` of a figure as a share of it: the probe of a quantity proportional to the figure."""
+    return probe_gap(figure) / abs(figure)
+
+
+def step_text(x: float, direction: int) -> str:
+    """:func:`step` of a figure written in plain decimals, from the page's text (no rounding by a format)."""
+    moved = decimal.Decimal(shown(x)) + direction * decimal.Decimal(repr(probe_gap(x)))
+    return format(moved, "f")
 
 
 def power_min_ratio_range(arg: str, *, raises: bool) -> Callable[..., None]:
@@ -599,19 +634,26 @@ def mixture_range(scope: str, low: float, high: float) -> None:
     """A mixture name is refused just outside the concentration range and taken at its ends, written as the page
     shows them.
 
-    The percentage just outside is written in plain decimals: the name pattern takes no exponent.
+    The percentage just outside (:func:`step_text`) is written in plain decimals: the name pattern takes no
+    exponent.
     """
-    for outside in (step(low, -1), step(high, 1)):
-        rejects(scope, "concentration", source_fluid=f"MEG-{outside:.12f}%")
+    for outside in (step_text(low, -1), step_text(high, 1)):
+        rejects(scope, "concentration", source_fluid=f"MEG-{outside}%")
     for end in (low, high):
         build(scope, source_fluid=f"MEG-{shown(end)}%")
 
 
 #: The loop liquids whose design viscosity the rows check, as ``source_fluid`` names them, the default first: the
-#: ground models' default ``"MEG-25%"`` (25 % ethylene glycol by mass), and for the water-source boiler its default
-#: ``"water"`` and an antifreeze, ``"MEG-25%"``, since its entries state the temperature for any loop liquid ("its
-#: viscosity at 10 °C enters the computed ``R_b`` and the laminar-flow check").
-LIQUIDS: dict[str, tuple[str, ...]] = {"GSHP": ("MEG-25%",), "GSHPB": ("MEG-25%",), "WSHPB": ("water", "MEG-25%")}
+#: ground models' default ``"MEG-25%"`` (25 % ethylene glycol by mass) and ``"water"``, and for the water-source
+#: boiler its default ``"water"`` and an antifreeze, ``"MEG-25%"``, since the entries state the temperature for any
+#: loop liquid ("its viscosity at 10 °C enters the computed ``R_b`` and the laminar-flow check"). Each model has a
+#: liquid whose viscosity at the stated temperature differs from the one :class:`~tmhp.source_fluid.SourceFluid`
+#: holds (``mu``, at the mixture's own reference temperature or water's): water at 0 °C has 1.79 mPa s, not 1.0.
+LIQUIDS: dict[str, tuple[str, ...]] = {
+    "GSHP": ("MEG-25%", "water"),
+    "GSHPB": ("MEG-25%", "water"),
+    "WSHPB": ("water", "MEG-25%"),
+}
 #: Each mixture of :data:`LIQUIDS` as CoolProp names it, and the pressure [Pa] its properties are read at (two bar: a
 #: liquid's viscosity hardly depends on it). The models take a mixture's viscosity at another temperature from that
 #: CoolProp mixture (:meth:`tmhp.source_fluid.SourceFluid.viscosity`); water's is taken here from a published
@@ -680,14 +722,15 @@ def viscosity_at(scope: str, T_C: float) -> None:
     """The laminar-flow check of the default loop flow takes the liquid's viscosity at the figure [°C], for each loop
     liquid of :data:`LIQUIDS`: the viscosity of the Reynolds number the check computes (:func:`checked_reynolds`),
     ``mu = 4 m / (pi d Re)`` with ``m`` the flow per pipe (:func:`flow_per_pipe`) and ``d`` the bore the page states,
-    is the liquid's at a temperature that is the figure at its digits (from CoolProp for a mixture and from the
-    published correlation for water; the viscosity falls by about 3 % per kelvin)."""
+    is the liquid's at a temperature that is the figure at its digits and clear of its rounding boundaries
+    (:func:`tests._docs_figures.states_clear`; from CoolProp for a mixture and from the published correlation for
+    water; the viscosity falls by about 3 % per kelvin; the temperature is solved to 1e-12 K)."""
     d = page(scope, *BORE_PAGE[scope]) * signature_default(scope, "r_in")
     for liquid in LIQUIDS[scope]:
         mu = 4.0 * flow_per_pipe(liquid_model(scope, liquid)) / (math.pi * d * checked_reynolds(scope, liquid))
         T = viscosity_temperature(liquid, mu, T_C)
         what = f"{scope} with {liquid}: the temperature of the viscosity {mu:.6g} Pa s of the laminar-flow check"
-        states(shown(T_C), T, what)
+        states_clear(shown(T_C), T, what)
 
 
 def viscosity_in_resistance_and_check(scope: str, T_C: float) -> None:
@@ -802,8 +845,9 @@ def resistance_viscosity_at(scope: str, T_C: float) -> None:
     the temperature at which the cross-section of the model, two legs at ``+D_s`` and ``-D_s``
     (:func:`resistance_with_legs`), with the liquid-to-pipe resistance of that viscosity (:func:`inside_and_wall`,
     and for the coil the outside convection at the default speed of models that differ only in ``v_river``,
-    :func:`coil_outside`), has the model's ``R_b`` is the figure at its digits. ``R_b`` falls by 0.05 to 0.4 % per
-    kelvin of that temperature; every cross-section is solved afresh (:func:`fresh_multipole`)."""
+    :func:`coil_outside`), has the model's ``R_b`` is the figure at its digits and clear of its rounding boundaries
+    (:func:`tests._docs_figures.states_clear`). ``R_b`` falls by 0.05 to 0.4 % per kelvin of that temperature; it
+    is solved to 1e-12 K, and every cross-section is solved afresh (:func:`fresh_multipole`)."""
     legs = legs_at(signature_default(scope, "D_s"), 2)
     for liquid in LIQUIDS[scope]:
         kwargs = liquid_kwargs(scope, liquid)
@@ -816,7 +860,7 @@ def resistance_viscosity_at(scope: str, T_C: float) -> None:
 
             T = float(scipy.optimize.brentq(gap, T_C - 5.0, T_C + 5.0, xtol=1e-12))
         what = f"{scope} with {liquid}: the temperature of the viscosity in the computed R_b {model.R_b:.6g} m K/W"
-        states(shown(T_C), T, what)
+        states_clear(shown(T_C), T, what)
 
 
 #: Where each model's docstring states the share of ``hp_capacity`` that is the rated source-side heat, the figure a
@@ -838,7 +882,7 @@ def design_dT(scope: str) -> float:
     page states (:func:`source_share`) of ``hp_capacity``."""
     model = default(scope)
     fluid = model.source_fluid
-    return source_share(scope) * model.hp_capacity / (fluid.rho * fluid.cp * model.dV_b_f_m3s)
+    return Computed(source_share(scope) * model.hp_capacity / (fluid.rho * fluid.cp * model.dV_b_f_m3s))
 
 
 def field_warning(kwargs_at: Callable[[str, float], dict[str, Any]]) -> Callable[..., None]:
@@ -890,25 +934,27 @@ def boreholes_at(scope: str, load: float, n: int, share: float) -> int:
     return int(model.N_1 * model.N_2)
 
 
-def design_rule(scope: str, load: float, share: float, n: int = 2) -> None:
+def design_rule(scope: str, load: float, share: float, figure: float, n: int = 2) -> None:
     """The default field holds the rated source-side heat ``share hp_capacity`` within ``load`` [W/m]: a capacity
     whose heat is just within ``load`` over ``n`` boreholes of the page's depth gets ``n`` of them, one just above
-    gets more."""
-    assert boreholes_at(scope, step(load, -1), n, share) == n
-    assert boreholes_at(scope, step(load, 1), n, share) > n
+    gets more. "Just" is the share of the figure under test (``load`` or ``share``) that :func:`step` moves it by
+    (:func:`relative_gap`)."""
+    rel = relative_gap(figure)
+    assert boreholes_at(scope, load * (1.0 - rel), n, share) == n
+    assert boreholes_at(scope, load * (1.0 + rel), n, share) > n
 
 
 def design_load_rule(scope: str, load: float) -> None:
     """The constructor sizes the default field with the design load ``load`` [W/m] at the share of the page: the
     number of boreholes it chooses changes on both sides of it (:func:`design_rule`)."""
-    design_rule(scope, load, field_share(scope))
+    design_rule(scope, load, field_share(scope), load)
 
 
 def design_share_rule(scope: str, share: float) -> None:
     """The constructor sizes the default field for the rated source-side heat ``share hp_capacity`` at the page's
     design load: the number of boreholes it chooses changes on both sides of the capacity that heat fills
     (:func:`design_rule`)."""
-    design_rule(scope, page(scope, *FIELD_PAGE[scope][1]), share)
+    design_rule(scope, page(scope, *FIELD_PAGE[scope][1]), share, share)
 
 
 def capacity_share_rule(scope: str, share: float) -> None:
@@ -957,7 +1003,7 @@ def schedule_run(scope: str) -> tuple[float, tuple[float, ...]]:
         )
     on = frame["hp_is_on"].to_numpy(dtype=bool)
     assert on[0]
-    return float(np.flatnonzero(on[1:])[0] + 1), tuple(hours)
+    return Computed(np.flatnonzero(on[1:])[0] + 1), tuple(hours)
 
 
 def schedule_period(scope: str) -> float:
@@ -1059,7 +1105,7 @@ def boiling_run(scope: str) -> tuple[float, float]:
     assert len(limits) >= len(run), (len(limits), len(run))
     limit = one(limits)
     assert 96.0 < tank <= limit, (tank, limit)
-    return tank, limit
+    return Computed(tank), Computed(limit)
 
 
 def boiling_cutout(scope: str) -> float:
@@ -1445,11 +1491,13 @@ def laminar_warning(scope: str, limit: float) -> None:
 
 
 def pipe_diameter(scope: str, default_times: float, given_times: float) -> None:
-    """None is ``default_times r_in`` (the bore of the laminar check); a value given must be ``given_times r_in``."""
+    """None is ``default_times r_in`` (the bore of the laminar check); a value given must be ``given_times r_in``:
+    the figure is taken and one just off it on either side (:func:`step`) is refused."""
     bore(scope, default_times)
     r_in = signature_default(scope, "r_in")
     build(scope, pipe_inner_diameter=given_times * r_in)
-    rejects(scope, "pipe_inner_diameter", pipe_inner_diameter=given_times * r_in * (1.0 + 1e-6))
+    for off in (step(given_times, -1), step(given_times, 1)):
+        rejects(scope, "pipe_inner_diameter", pipe_inner_diameter=off * r_in)
 
 
 #: The auxiliary pressure loss of :func:`hydraulic_run` at the reference flow [Pa].
@@ -1684,7 +1732,7 @@ def river_temperature(scope: str) -> float:
     def gap(T_C: float) -> float:
         return (outside_resistance(RIVER_SPEEDS[0], r_out, T_C) - outside_resistance(RIVER_SPEEDS[1], r_out, T_C)) / 2
 
-    return float(scipy.optimize.brentq(lambda T: gap(T) - (slow - fast), 1.0, 60.0))
+    return Computed(scipy.optimize.brentq(lambda T: gap(T) - (slow - fast), 1.0, 60.0, xtol=1e-12))
 
 
 def one(values: Any) -> float:
@@ -1788,12 +1836,34 @@ def highest_rated_speed(scope: str) -> tuple[float, float]:
     return rated_speed(scope, low), low
 
 
+@functools.cache
+def rating_search_bound(scope: str) -> float:
+    """The speed bound [rev/s] the constructor of the default model (``rps_max`` None) hands its rating solve
+    (``rps_max`` of :func:`tmhp.reference_state.solve_reference_state`, one call), as recorded there."""
+    original = tmhp.reference_state.solve_reference_state
+    bounds: list[float] = []
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        bounds.append(kwargs["rps_max"])
+        return original(*args, **kwargs)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(tmhp.reference_state, "solve_reference_state", spy)
+        model = build(scope)
+    assert model.reference_state is not None
+    return one(bounds)
+
+
 def search_bound(scope: str, ceiling: float) -> None:
-    """The rated speed is searched up to ``ceiling`` when ``rps_max`` is None: the highest rated speed the
-    constructor solves is ``ceiling`` (rounded to the figure's digits), and a capacity 0.1 % above the one it is
-    reached at is refused."""
+    """The rated speed is searched up to ``ceiling`` when ``rps_max`` is None: the bound the constructor hands its
+    rating solve (:func:`rating_search_bound`) is ``ceiling`` at the figure's digits (an exact constant of the code:
+    :func:`tests._docs_figures.states`), and it is the bound the solve stops at: the highest rated speed the
+    constructor solves (:func:`highest_rated_speed`, found to 1e-5 of the capacity) lies within 1e-4 of it and not
+    above it, and a capacity 0.1 % above the one it is reached at is refused."""
+    bound = rating_search_bound(scope)
+    states(shown(ceiling), bound, f"{scope}: the speed bound of the rating solve")
     speed, factor = highest_rated_speed(scope)
-    states(shown(ceiling), speed, f"{scope}: the highest rated speed")
+    assert bound * (1.0 - 1e-4) < speed <= bound, (speed, bound)
     with pytest.raises(ValueError):
         rated_speed(scope, factor * 1.001)
 
@@ -1830,7 +1900,8 @@ def latent_heat(result: dict[str, Any]) -> float:
 def highest_frozen(scope: str) -> float:
     """The highest evaporating temperature [°C] at which a run of the wet coil freezes the water it takes out of the
     air (relative humidity 0.9): the runs over the outdoor temperature are split by bisection where the latent heat
-    turns from that of a cold run (frost) to that of a warm one (condensate), and the frozen side's evaporating
+    turns from that of a cold run (frost) to that of a warm one (condensate), 40 times (17 K / 2^40 = 1.5e-11 K of
+    the outdoor temperature, far finer than 1e-6 of the 0.01 °C the page shows), and the frozen side's evaporating
     temperature is returned."""
     model = build(scope, outdoor_wet_coil=True)
     cold, warm = -5.0, 12.0
@@ -1841,7 +1912,7 @@ def highest_frozen(scope: str) -> float:
         return abs(latent_heat(result) - frost) < abs(latent_heat(result) - water)
 
     last = frost_run(model, scope, cold, RH_out=0.9)
-    for _ in range(30):
+    for _ in range(40):
         middle = (cold + warm) / 2
         result = frost_run(model, scope, middle, RH_out=0.9)
         if frozen(result):
@@ -1850,7 +1921,7 @@ def highest_frozen(scope: str) -> float:
             warm = middle
     above = frost_run(model, scope, warm, RH_out=0.9)
     assert not frozen(above) and above["T_ref_evap_sat [°C]"] > last["T_ref_evap_sat [°C]"], (above, last)
-    return float(last["T_ref_evap_sat [°C]"])
+    return Computed(last["T_ref_evap_sat [°C]"])
 
 
 def default_humidity(scope: str, rh: float) -> None:
@@ -1920,13 +1991,13 @@ def warns_above(scope: str, **kwargs: Any) -> bool:
 def warning_share(given: dict[str, Any], length: float, load_at: tuple[str, str]) -> Callable[..., None]:
     """The warning for a field the caller describes (``given``, ``length`` [m] of borehole or coil) takes the rated
     source-side heat as ``share hp_capacity``: it is issued for a capacity whose heat at ``share`` is just above the
-    page's load (``load_at``), and not for one just within it."""
+    page's load (``load_at``), and not for one just within it, by the share :func:`relative_gap` of the figure."""
 
     def rule(scope: str, share: float) -> None:
         load = page(scope, *load_at)
-        capacity = load * length / share
-        assert warns_above(scope, **given, hp_capacity=step(capacity, 1))
-        assert not warns_above(scope, **given, hp_capacity=step(capacity, -1))
+        capacity, rel = load * length / share, relative_gap(share)
+        assert warns_above(scope, **given, hp_capacity=capacity * (1.0 + rel))
+        assert not warns_above(scope, **given, hp_capacity=capacity * (1.0 - rel))
 
     return rule
 
@@ -1959,9 +2030,11 @@ class Bound:
     a figure is a constant of the code and also what the model gives (a run, its rating state), is that outcome.
     Every value and result is rounded to
     the digits the page shows and compared exactly (:func:`tests._docs_figures.states`), those a solve, a run or
-    a property call gives included: a figure stands for the values that round to it, so 54.45 is not "55". The
-    computed ones lie at least 0.16 of their last digit away from a rounding boundary, far beyond what differs
-    between platforms.
+    a property call gives included: a figure stands for the values that round to it, so 54.45 is not "55". A
+    computed one (a :class:`Computed` value or result, and the inversions of :func:`viscosity_at` and
+    :func:`resistance_viscosity_at`) must also lie at least 0.1 of the figure's last digit away from a rounding
+    boundary (:func:`tests._docs_figures.states_clear`), and is solved far finer than that (1e-6 of the last digit
+    or finer); on the code as it is they lie at least 0.16 of it away, far beyond what differs between platforms.
     """
 
     scope: str
@@ -2283,13 +2356,13 @@ BOUND: list[Bound] = [
         GROUND,
         "source_fluid",
         "which freezes at {} °C.",
-        value=lambda s: default(s).source_fluid.T_freeze_C,
+        value=lambda s: Computed(default(s).source_fluid.T_freeze_C),
     ),
     *each(
         (*GROUND, "WSHPB"),
         "source_fluid",
         "freezing point plus {} K",
-        value=lambda s: default(s).source_fluid.limit_C - default(s).source_fluid.T_freeze_C,
+        value=lambda s: Computed(default(s).source_fluid.limit_C - default(s).source_fluid.T_freeze_C),
     ),
     Bound(
         "WSHPB",
@@ -2304,7 +2377,7 @@ BOUND: list[Bound] = [
         "WSHPB",
         "dV_b_f_lpm",
         "({} L/min per kW of water)",
-        lambda s: default(s).dV_b_f_m3s * 60_000.0 / (default(s).hp_capacity / 1000.0),
+        lambda s: Computed(default(s).dV_b_f_m3s * 60_000.0 / (default(s).hp_capacity / 1000.0)),
     ),
     *each(GROUND, "ground_flow_ref_lpm", "(Reynolds number below {},", rule=laminar_warning),
     Bound("WSHPB", "dV_b_f_lpm", "(Reynolds number below {},", rule=laminar_warning),
@@ -3329,7 +3402,7 @@ def test_a_figure_is_what_the_code_gives(row: Bound) -> None:
         numbers = expected if isinstance(expected, tuple) else (expected,)
         assert len(numbers) == len(cells), what
         for cell, number in zip(cells, numbers, strict=True):
-            states(cell, float(number), what)
+            (states_clear if isinstance(number, Computed) else states)(cell, float(number), what)
 
 
 @pytest.mark.parametrize("row", [pytest.param(row, id=_row_id(row)) for row in EXEMPT])

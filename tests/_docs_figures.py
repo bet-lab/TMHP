@@ -65,6 +65,28 @@ def states(cell: str, number: float, what: str) -> None:
     assert value(cell) == shown, f"{what}: the page says {cell}, the code gives {number:.6g}"
 
 
+#: How far from a rounding boundary [in units of a figure's last shown digit] a computed number must lie for
+#: :func:`states_clear` to take it as the figure.
+ROUNDING_MARGIN = 0.1
+
+
+def states_clear(cell: str, number: float, what: str) -> None:
+    """``cell`` is ``number`` rounded to the digits it shows (:func:`states`), and ``number`` lies at least
+    :data:`ROUNDING_MARGIN` of the last shown digit away from the nearest rounding boundary (the ``x.5`` of that
+    digit): for a number a solve, an inversion, a bisection or a run gives, not an exact constant of the code.
+
+    A computed number a hair from a boundary rounds one way or the other by less than the solve resolves, so the
+    page cannot be said to state it: a code value at 10.50000001 that an inversion finds at 10.49999998 is not
+    "10".
+    """
+    states(cell, number, what)
+    clearance = abs((number * 10.0 ** decimals(cell)) % 1.0 - 0.5)
+    assert clearance >= ROUNDING_MARGIN, (
+        f"{what}: the page says {cell}, the code gives {number!r}, {clearance:.3g} of the last digit from a rounding "
+        f"boundary (at least {ROUNDING_MARGIN})"
+    )
+
+
 def table(page: str, marker: str) -> dict[str, list[str]]:
     """Rows of the ``list-table`` titled ``marker``, or the first one after it: first cell -> the other cells.
 

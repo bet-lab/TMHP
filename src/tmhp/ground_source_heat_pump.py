@@ -511,6 +511,9 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         dT_subcool [K]
             Liquid subcooling at the condenser outlet. The cycle uses
             ``min(dT_subcool, max(0, condenser approach - dT_hx_min))``.
+        dT_hx_min [K]
+            Smallest temperature difference kept at the refrigerant outlet of each heat exchanger: the superheat and
+            the subcooling are cut to the approach less ``dT_hx_min``, in operation and at the rating condition.
         hp_capacity [W]
             Rated capacity: the indoor-coil duty the unit delivers at the rating condition (``rated_condition``)
             at the rated speed. It fixes ``rps_rated`` when that is None and sizes every capacity-based default
@@ -574,9 +577,6 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             Lowest suction vapour quality the discharge-temperature control may use, in (0, 1]. ``"auto"``: 0.9 for
             every refrigerant. 1 allows the superheat stage only. None switches the control off, so a candidate
             above ``T_dis_max`` is rejected at once.
-        dT_hx_min [K]
-            Smallest temperature difference kept at the refrigerant outlet of each heat exchanger: the superheat and
-            the subcooling are cut to the approach less ``dT_hx_min``, in operation and at the rating condition.
 
         Heat exchangers
         ---------------
@@ -603,7 +603,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             Conductance of the indoor coil at ``dV_iu_fan_a_rated``, one value in both modes. In operation it
             scales with the fan airflow as ``UA_iu_rated * (dV / dV_iu_fan_a_rated)**0.71``. Must be positive and
             finite.
-            For GSHP, None is the conductance that reproduces the leaving-end approach water-to-air units print at
+            None is the conductance that reproduces the leaving-end approach water-to-air units print at
             their rating point, ``C * ln(1 + Q / (C * dT_out))`` with ``Q = hp_capacity`` and ``C`` the
             heat-capacity rate of air at 20 °C at ``dV_iu_fan_a_rated``, recorded in
             ``default_input_estimates["UA_iu_rated"]``.
@@ -621,7 +621,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``ground_hx_*`` arguments. It needs
             ``m_dot_ref_rated``, given or derived (ValueError otherwise), and makes the model use the coupled
             ground-flow solver (``ground_flow_control``). False keeps the rated conductance at every flow.
-            For GSHP, ``UA_rated`` is ``UA_ground_rated`` in cooling and ``UA_ground_evap_rated`` in heating.
+            ``UA_rated`` is ``UA_ground_rated`` in cooling and ``UA_ground_evap_rated`` in heating.
         ground_hx_fluid_fraction
             Share of the rated ground heat-exchanger resistance on the loop-liquid side (``f_fluid`` of
             ``variable_ground_hx_UA``), in [0, 1]. The three fractions must sum to 1 (ValueError otherwise), which
@@ -642,7 +642,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             Rated indoor airflow: the airflow at which ``UA_iu_rated`` and ``E_iu_fan_rated`` are stated and to
             which the fan-power curve is normalised, and the default of ``dV_iu_fan_a_max``. ``dV_iu_fan_a_ref``,
             when given, replaces it.
-            For GSHP, None is the largest blower airflow water-to-air catalogues publish for ``hp_capacity`` (a fit
+            None is the largest blower airflow water-to-air catalogues publish for ``hp_capacity`` (a fit
             against the cooling or the heating capacity, by the mode of ``rated_condition``), recorded in
             ``default_input_estimates["dV_iu_fan_a_rated"]``.
         dV_iu_fan_a_ref [m³/s]
@@ -687,7 +687,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         T_a_room [°C]
             Room air temperature at the indoor-coil inlet, used when a call gives none: by ``analyze_steady`` when
             its ``T_a_room`` is None and by ``analyze_dynamic`` when ``T_a_room_schedule`` is None.
-            For GSHP, it does not enter the rating condition, which has its own indoor temperature.
+            It does not enter the rating condition, which has its own indoor temperature.
 
         Ground loop
         -----------
@@ -708,7 +708,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ground heat-exchanger conductance, the computed ``R_b`` and ``dp_aux_ref`` are stated at this flow, the
             variable conductance and the auxiliary pressure loss scale with the flow divided by it, and the other
             ``ground_flow_*_lpm`` default from it.
-            For GSHP, None is ``0.75 * hp_capacity / (rho * c_p * 3 K)`` with the density and heat capacity of
+            None is ``0.75 * hp_capacity / (rho * c_p * 3 K)`` with the density and heat capacity of
             ``source_fluid``, the flow at which the rated source-side heat changes the loop temperature by 3 K. A
             U-tube flow that is laminar at it (Reynolds number below 2300, with the viscosity of ``source_fluid``
             at 0 °C) issues a UserWarning, as does a laminar ``ground_flow_constant_lpm``.
@@ -733,7 +733,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``variable_Rb``, the hydraulic pump model and a ``ground_flow_constant_lpm`` other than
             ``ground_flow_ref_lpm`` each make every operating point solve the loop flow, the pump power and the loop
             temperatures together (the coupled ground-flow solver).
-            For GSHP, ``operating_range`` raises ValueError for a model that uses the coupled ground-flow solver.
+            ``operating_range`` raises ValueError for a model that uses the coupled ground-flow solver.
         variable_ground_flow
             True selects ``ground_flow_control="optimal_power"`` whatever ``ground_flow_control`` says. False leaves
             the choice to ``ground_flow_control``.
@@ -742,7 +742,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             counted in ``E_tot``, and its heat warms the loop liquid by ``E_pmp / (m_dot * c_p)`` before it reaches
             the heat pump. With the hydraulic pump model on (``hydraulic_pump``) the power comes from the pressure
             loss instead and this value is not used. Must not be negative.
-            For GSHP, None is 75 W per ton of ``hp_capacity`` (21.3 W per kW, ASHRAE pumping grade B).
+            None is 75 W per ton of ``hp_capacity`` (21.3 W per kW, ASHRAE pumping grade B).
         hydraulic_pump
             True computes the pump power from the loop pressure loss, ``E_pmp = dp * V / pump_efficiency`` (or from
             ``pump_map``), instead of using the fixed ``E_pmp``. ``dp`` is the Darcy-Weisbach loss of one U-tube
@@ -764,7 +764,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         pipe_inner_diameter [m]
             Inner diameter of the U-tube pipe in the pump pressure loss. None: ``2 * r_in``; a value given must
             equal ``2 * r_in`` (ValueError otherwise).
-            For GSHP, it is also the diameter of the laminar-flow check (``ground_flow_ref_lpm``).
+            It is also the diameter of the laminar-flow check (``ground_flow_ref_lpm``).
         pipe_roughness [m]
             Absolute roughness of the U-tube pipe wall in the friction factor of the pump pressure loss. It does not
             enter ``R_b``. Must not be negative.
@@ -781,13 +781,13 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         N_1
             Number of boreholes along the first side of the rectangular field. None: 1 when ``N_2`` or ``H_b`` is
             given.
-            For GSHP, when ``N_1``, ``N_2`` and ``H_b`` are all None the field is the smallest near-square one of
+            When ``N_1``, ``N_2`` and ``H_b`` are all None the field is the smallest near-square one of
             100 m boreholes that keeps the rated source-side heat ``0.75 * hp_capacity`` within 50 W/m; a field
             sized by the caller above 80 W/m at that heat issues a UserWarning (``q_bhe_rated``).
         N_2
             Number of boreholes along the second side of the rectangular field. None: 1 when ``N_1`` or ``H_b`` is
             given.
-            For GSHP, the field default of ``N_1`` applies.
+            The field default of ``N_1`` applies.
         B [m]
             Distance between neighbouring boreholes, the same along both sides.
         D_b [m]
@@ -795,7 +795,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         H_b [m]
             Length of each borehole below ``D_b``. It sets the total borehole length, the g-function, the axial
             correction of ``R_b`` and the U-tube length of the pump pressure loss.
-            For GSHP, None is 100 m.
+            None is 100 m.
         r_b [m]
             Borehole radius, for the g-function and the computed ``R_b``. Require ``r_out < r_b``.
         r_out [m]

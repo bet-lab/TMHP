@@ -626,7 +626,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         ----------
         ref
             Refrigerant, as a CoolProp fluid name. The defaults of ``V_cmp_ref``, ``T_cond_max``, ``T_dis_max`` and
-            ``x_suction_min`` depend on it. For ASHPB the cycle is subcritical, so a refrigerant whose critical
+            ``x_suction_min`` depend on it. The cycle is subcritical, so a refrigerant whose critical
             temperature is not above ``T_mix_w_out`` raises ValueError.
         V_cmp_ref [m³/rev]
             Swept displacement of the compressor per revolution: the refrigerant mass flow is
@@ -646,7 +646,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         hp_capacity [W]
             Nameplate capacity: the load-side duty the machine delivers at the rating condition
             (``rated_condition``), at which ``rps_rated`` is solved. The catalogue defaults of the arguments left as
-            None are sized from it. For ASHPB it is the heating duty to the tank water at the rating condition
+            None are sized from it. It is the heating duty to the tank water at the rating condition
             (A7/W55 by default); it sizes the defaults of ``V_cmp_ref``, ``dV_fan_a_rated``, ``UA_ou_rated``,
             ``m_dot_w_rated`` and ``UA_tank_hx`` and the defrost heat, and a dynamic run charges the tank at this
             duty, or at the smaller duty an operating limit leaves.
@@ -658,7 +658,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             subclass of CompressorMapScale included, raises TypeError.
         rps_min [rev/s]
             Lowest compressor speed of every solve, the solve of the rated speed included. Give it below
-            ``rps_max`` (below 150 when ``rps_max`` is None). For ASHPB a steady request smaller than what the
+            ``rps_max`` (below 150 when ``rps_max`` is None). A steady request smaller than what the
             compressor delivers at this speed leaves the unit off (``failure_reason == "compressor_min_speed"``);
             a dynamic run meets smaller loads by switching the compressor on and off.
         rps_max [rev/s]
@@ -668,20 +668,20 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Compressor speed of the reference state, at which the machine delivers ``hp_capacity`` at the rating
             condition. None: solved there between ``rps_min`` and ``rps_max``; a capacity that no speed in that
             range delivers, or a rating point that condenses above ``T_cond_max``, raises ``ReferenceStateError``.
-            A given value is used as given. It sets the default ``rps_max``. For ASHPB it is also the denominator
+            A given value is used as given. It sets the default ``rps_max``. It is also the denominator
             of the reported speed ratio ``n_star [-]``.
         m_dot_ref_rated [kg/s]
             Refrigerant mass flow of the reference state. None: the mass flow of the state that delivers
             ``hp_capacity`` at the rating condition, solved even when ``rps_rated`` is given (that solve does not
             use the given speed); with ``rps_rated`` given, a state that cannot be solved leaves it None and issues
-            a RuntimeWarning. With both given, nothing is solved and ``reference_state`` is None. For ASHPB it is
+            a RuntimeWarning. With both given, nothing is solved and ``reference_state`` is None. It is
             stored only: no calculation uses it.
         rated_condition
             Rating condition of the reference state. None: the model's standard point. A mapping with any of the
             keys ``mode``, ``source_T_C``, ``load_T_C`` and ``standard`` changes that point (other keys raise
             ValueError, and a changed temperature without ``standard`` is named "user-specified rating
             condition"); a :class:`~tmhp.reference_state.RatingCondition` is used as given, its heat-exchanger
-            sides included. For ASHPB the standard point is EN 14511-2 A7/W55 (outdoor air at 7 °C, water leaving
+            sides included. The standard point is EN 14511-2 A7/W55 (outdoor air at 7 °C, water leaving
             the tank heat exchanger at 55 °C) and ``"heating"`` is the only mode. Its outdoor air temperature is
             where the ``"reduce_duty"`` set-point cap is evaluated (``charge_limit_reference_C``); the default
             ``UA_ou_rated`` is sized with air at 7 °C whatever this argument gives.
@@ -694,7 +694,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             and below ``PR_cycle_max``.
         PR_cycle_max
             Highest compressor pressure ratio; the default is the limit of a single-stage scroll. A cycle above it
-            has no operating point. For ASHPB a request that needs more is delivered short, at the largest duty
+            has no operating point. A request that needs more is delivered short, at the largest duty
             inside it (``capacity_clamped == "max"``).
         T_cond_max [°C]
             Highest condensing temperature of the compressor envelope (a dew point for a blend). ``"auto"``: the
@@ -702,12 +702,12 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             R717 70), never above the dew point at 0.9 of the critical pressure, which alone is the value for a
             refrigerant not listed. None: no limit. A given value is used as given and must lie below the critical
             temperature. When the reference state is solved, a rating point that condenses above it is refused
-            (see ``rps_rated``). For ASHPB a duty that condenses above it is reduced to the largest duty inside it,
+            (see ``rps_rated``). A duty that condenses above it is reduced to the largest duty inside it,
             and the tank set points are capped below it as ``condensing_limit_control`` says.
         T_dis_max [°C]
             Highest compressor discharge temperature. ``"auto"``: the refrigerant's protection value, 150 for R32
             and 135 for every other refrigerant. None: no limit. Above it the discharge-temperature control lowers
-            the suction superheat towards 0 and then the suction quality towards ``x_suction_min``. For ASHPB a
+            the suction superheat towards 0 and then the suction quality towards ``x_suction_min``. A
             state that the control cannot bring inside the limit is cured by a smaller duty
             (``capacity_clamped == "max"``).
         x_suction_min
@@ -723,7 +723,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             that smallest duty meets the limit. A lowered set point comes with an
             :class:`~tmhp.operating_limits.OperatingLimitWarning`, and the values asked for stay in
             ``T_tank_w_setpoints_requested``. ``analyze_steady`` is the same with either value. Any other value
-            raises ValueError. For ASHPB the ``"reduce_duty"`` cap is evaluated at the rating point's outdoor air
+            raises ValueError. The ``"reduce_duty"`` cap is evaluated at the rating point's outdoor air
             (``charge_limit_reference_C``), each step applies the limit of its own outdoor air, and the class
             docstring says where another limit withholds the reduced duty.
 
@@ -743,7 +743,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         m_dot_w_rated [kg/s]
             Water flow through the tank heat exchanger (the circulation flow) at which ``UA_tank_hx`` is stated and
             with which the model runs. None: ``hp_capacity / (c_w dT_w_rated)``. 0: no circulating water, a coil in
-            or around the tank whose ``UA_tank_hx`` works against the tank temperature. For ASHPB a dynamic run
+            or around the tank whose ``UA_tank_hx`` works against the tank temperature. A dynamic run
             uses this flow throughout, and ``analyze_steady`` takes another one through its ``m_dot_w``.
         UA_ou_rated [W/K]
             Conductance of the outdoor coil, the evaporator, at ``dV_fan_a_rated``; at another airflow ``dV`` it is
@@ -774,16 +774,18 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             ``dV_fan_a_rated``. When given it replaces ``dV_fan_a_rated``. None: ``dV_fan_a_rated``.
         dV_fan_a_min [m³/s]
             Smallest airflow of the outdoor fan. None: ``0.15 dV_fan_a_rated``. With the generic ASHRAE curve in
-            ``vsd_coeffs`` a smaller value is raised to ``0.15 dV_fan_a_rated``; any other curve, the default one
-            included, takes it as given. Equal to ``dV_fan_a_max`` it describes a constant-speed fan. Must be at
+            ``vsd_coeffs`` a smaller value is raised to ``0.15 dV_fan_a_rated``, and limits that do not overlap 0.15
+            to 1.0 of ``dV_fan_a_rated`` raise ValueError; any other curve, the default one included, takes it as
+            given. Equal to ``dV_fan_a_max`` it describes a constant-speed fan. Must be at
             least 0 and not above ``dV_fan_a_max``.
         dV_fan_a_max [m³/s]
             Largest airflow of the outdoor fan. None: ``dV_fan_a_rated``. With the generic ASHRAE curve a larger
             value is lowered to ``dV_fan_a_rated``; any other curve takes it as given. Must be positive.
         E_fan_rated [W]
-            Electric power of the outdoor fan at ``dV_fan_a_rated``, for example a catalogue fan power; at another
-            airflow the power follows ``vsd_coeffs``. None: ``dV_fan_a_rated dP_fan_rated / eta_fan_rated``. Do
-            not give it together with ``dP_fan_rated`` or ``eta_fan_rated``: that raises ValueError.
+            Electric power of the outdoor fan at ``dV_fan_a_rated``, for example a catalogue fan power. None:
+            ``dV_fan_a_rated dP_fan_rated / eta_fan_rated``. The fan draws it times the curve of ``vsd_coeffs``; the
+            default curve gives 0.998 of it at ``dV_fan_a_rated``. Do not give it together with ``dP_fan_rated`` or
+            ``eta_fan_rated``: that raises ValueError.
         dP_fan_rated [Pa]
             Pressure rise of the outdoor fan at ``dV_fan_a_rated``, used only to compute ``E_fan_rated`` when that
             is None. None: 60.
@@ -844,7 +846,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         T_sur [°C]
             Temperature of the air around the tank. The tank loses ``UA_tank_wall (T_tank - T_sur)``, where
             ``UA_tank_wall`` combines the shell and the insulation (radial conduction through the side wall, plane
-            conduction through the top and the bottom) with ``h_o`` outside. For ASHPB it is the value a dynamic
+            conduction through the top and the bottom) with ``h_o`` outside. It is the value a dynamic
             run uses when ``analyze_dynamic`` gets no ``T_sur_schedule``. A ``step`` takes it from its inputs and
             keeps it on the model, so a later run without a schedule uses the last step's value.
             ``analyze_steady`` has no wall loss.
@@ -878,7 +880,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Delivery temperature of the mixing valve at the tank outlet: the valve mixes tank water with mains
             water to reach it, and delivers tank water unmixed when the tank is not hotter. A refrigerant whose
             critical temperature is not above it raises ValueError. A warning is issued when it is above
-            ``T_tank_w_upper_bound`` or not above the mains water temperature. For ASHPB the mains water is at
+            ``T_tank_w_upper_bound`` or not above the mains water temperature. The mains water is at
             ``T_sup_w``.
         T_sup_w [°C]
             Mains water temperature: the make-up water entering the tank and the cold side of the mixing valve. It

@@ -430,8 +430,8 @@ def test_each_family_finds_the_largest_duty_to_its_own_tolerance() -> None:
 
 
 def _reason_rows(section: str) -> dict[str, list[str]]:
-    """The ``reason-index`` rows of a section of raw reStructuredText: value -> its flattened cells."""
-    table = section.split(":class: reason-index")[1]
+    """The rows of the one table of a section of raw reStructuredText: value -> its flattened cells."""
+    (table,) = section.split(".. list-table::")[1:]
     rows = {}
     for chunk in table.split("\n    * - ")[1:]:
         label, *cells = chunk.split("\n      - ")

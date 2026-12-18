@@ -239,7 +239,6 @@ The curve-fit ground-source model has no ``analyze_steady``. Each
 uses two values of its own besides ``none``:
 
 .. list-table::
-    :class: reason-index
     :header-rows: 1
     :widths: 25 35 40
 

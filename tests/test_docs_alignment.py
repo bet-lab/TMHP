@@ -182,10 +182,8 @@ def test_reason_lookup_covers_each_limit_once_and_reports_the_speed_floor() -> N
             reason = value.strip("`")
             assert reason not in reasons, reason
             reasons[reason] = fields
-    # The curve-fit GSHP sets its own values on the model in system_update().
-    empirical = set(re.findall(r'failure_reason(?:, failure_detail)? = "(\w+)"', _read("src/tmhp/gshp_empirical.py")))
-    assert empirical == {"none", "outside_curve_domain", "not_converged"}, empirical
-    assert reasons.keys() == {"none"} | {limit.reason for limit in LIMITS if limit.reason} | empirical
+    # The lookup covers the result rows' values; the curve-fit GSHP's own values have their own table.
+    assert reasons.keys() == {"none"} | {limit.reason for limit in LIMITS if limit.reason}
     _, result = reasons[BELOW_MIN_CAPACITY]
     assert MIN_CAPACITY_KEY in result
 

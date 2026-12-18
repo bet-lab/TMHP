@@ -145,8 +145,10 @@ physics. Grid bounds cover the control interval and compatibility anchors.
 Ground UA uses fixed water/refrigerant reference flows and permits UA above its
 reference value. No ratio-to-reference clamp at one is applied.
 
-Forced with ``ground_flow_lpm`` to the constant setpoint,
-``ground_flow_control="optimal_power"`` gives the operating point of
+``ground_flow_control="optimal_power"`` always computes the pump power with
+the hydraulic pump model. With that model on for the constant control as well
+(``hydraulic_pump=True``), forcing ``"optimal_power"`` with ``ground_flow_lpm``
+to the constant setpoint gives the operating point of
 ``ground_flow_control="constant"``: the same ground UA, effective borehole
 resistance, refrigerant flow, compressor pressures, and pump, compressor and
 total power.

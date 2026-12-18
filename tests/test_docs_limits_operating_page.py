@@ -1520,10 +1520,17 @@ def test_wshpb_has_no_fan_and_sets_its_conductances_at_construction(page: str) -
 def test_a_forced_optimizing_ground_loop_gives_the_constant_operating_point(page: str) -> None:
     from tests.test_reference_flow_limits import ground_model, run
 
+    _in_sentence(
+        page,
+        re.escape(
+            '``ground_flow_control="optimal_power"`` always computes the pump power with the hydraulic pump model.'
+        ),
+    )
     (quantities,) = _in_sentence(
         page,
-        r"Forced with ``ground_flow_lpm`` to the constant setpoint, ``ground_flow_control=\"optimal_power\"`` gives "
-        r"the operating point of ``ground_flow_control=\"constant\"``: the same ([^.]+)\.",
+        r"With that model on for the constant control as well \(``hydraulic_pump=True``\), forcing "
+        r"``\"optimal_power\"`` with ``ground_flow_lpm`` to the constant setpoint gives the operating point of "
+        r"``ground_flow_control=\"constant\"``: the same ([^.]+)\.",
     )
     keys = {
         "ground UA": ["UA_ground [W/K]"],
@@ -1536,11 +1543,15 @@ def test_a_forced_optimizing_ground_loop_gives_the_constant_operating_point(page
     for cls in (tmhp.GroundSourceHeatPump, tmhp.GroundSourceHeatPumpBoiler):
         with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
             warnings.simplefilter("ignore")
-            constant_model = ground_model(cls, control="constant")
-            setpoint = constant_model._ground_settings["volume_flow_constant"] * 60000
-            constant = run(constant_model)
-            forced = run(ground_model(cls, control="optimal_power"), setpoint)
-        assert constant["converged"] and forced["converged"]
-        assert forced["ground_flow [m3/s]"] == pytest.approx(constant["ground_flow [m3/s]"], rel=1e-12)
-        for key in (key for group in keys.values() for key in group):
-            assert forced[key] == pytest.approx(constant[key], rel=1e-10), (cls.__name__, key)
+            # The optimizing control turns the hydraulic pump model on by itself.
+            assert ground_model(cls, control="optimal_power", hydraulic_pump=False)._ground_settings["hydraulic_pump"]
+            for flow_dependent in (True, False):
+                over = dict(hydraulic_pump=True, variable_Rb=flow_dependent, variable_ground_hx_UA=flow_dependent)
+                constant_model = ground_model(cls, control="constant", **over)
+                forced_model = ground_model(cls, control="optimal_power", **over)
+                setpoint = constant_model._ground_settings["volume_flow_constant"] * 60000
+                constant, forced = run(constant_model), run(forced_model, setpoint)
+                assert constant["converged"] and forced["converged"]
+                assert forced["ground_flow [m3/s]"] == pytest.approx(constant["ground_flow [m3/s]"], rel=1e-12)
+                for key in (key for group in keys.values() for key in group):
+                    assert forced[key] == pytest.approx(constant[key], rel=1e-10), (cls.__name__, over, key)

@@ -146,6 +146,14 @@ USES: dict[str, str] = {
         "spy: records the sub-step count a multi-node tank's step takes for its flows, and the flow per step over a "
         "node's volume, and calls the original method"
     ),
+    "tmhp.stratified_tank.StratifiedTank._advance": (
+        "spy: records the flow per step over a node's volume and the sub-step count each step of a multi-node tank "
+        "reports it integrated, and calls the original method"
+    ),
+    "tmhp.stratified_tank.StratifiedTank._bands": (
+        "spy: records the flow per sub-step over a node's volume of each implicit sub-step a multi-node tank builds, "
+        "and calls the original method"
+    ),
     "tmhp.compressor_envelope._control": (
         "spy: records the lowest suction quality (x_min) a run hands its discharge-temperature control, and calls it"
     ),
@@ -320,6 +328,24 @@ def superheat_stage_limit(scope: str) -> float:
     return 0.5 * (T_dry + T_free)
 
 
+#: The duty a run reports delivering, by model.
+DELIVERED = {s: "Q_ref_tank [W]" if s in BOILERS else "Q_ref_iu [W]" for s in ALL}
+
+
+def superheat_onset(scope: str, x_suction_min: Any, above: float) -> dict[str, Any]:
+    """The onset of the discharge-temperature control: a run of the model built with ``x_suction_min`` and a limit
+    ``above`` K below the discharge of its uncontrolled point delivers the call's full duty, with the suction dry and
+    the discharge on the limit (within 0.01 K): the control has lowered the superheat. Returns the run."""
+    T_free = float(steady(scope, default(scope))["T_ref_cmp_out [°C]"])
+    limit = T_free - above
+    result = steady(scope, build(scope, T_dis_max=limit, x_suction_min=x_suction_min))
+    assert running(result) and result[QUALITY] == 1.0, (limit, result)
+    assert abs(result["T_ref_cmp_out [°C]"] - limit) <= 0.01, (limit, result)
+    request = abs(CALLS[scope][DUTY_ARG[scope]])
+    assert abs(result[DELIVERED[scope]]) == pytest.approx(request, rel=1e-6), (request, result)
+    return result
+
+
 def quality_bound_handed(scope: str, x_suction_min: float, T_dis_max: float) -> tuple[dict[str, Any], set[Any]]:
     """A run of the model built with ``x_suction_min`` and ``T_dis_max``, and the lowest suction quality its
     discharge-temperature control (:func:`tmhp.compressor_envelope._control`) is handed in that run, at each call."""
@@ -344,9 +370,13 @@ def superheat_only(scope: str, x_suction_min: float) -> None:
     - The superheat stage: with a limit that lowering the superheat alone meets (:func:`superheat_stage_limit`), the
       run at the figure runs at it, with the suction dry and a superheat between 0 and ``dT_superheat``, and the
       control is handed the figure as its lowest quality; a value :func:`probe_gap` below the figure is handed as it
-      is (not taken as the figure).
+      is (not taken as the figure). Where the control sets in, with a limit 0.2 K below the discharge of the
+      uncontrolled point, the run at the figure delivers the full duty on the limit with the superheat lowered
+      (:func:`superheat_onset`).
     - The dry end: with a limit at the discharge of the point at no superheat, the run at the figure runs with the
-      suction dry and the superheat lowered to 0 (below 0.05 K).
+      suction dry and the superheat lowered to 0 (below 0.05 K). With a limit 2 K below that discharge the control
+      has no stage left that meets it, and the state is refused: the run does not deliver at a discharge above the
+      limit (it is off or reduced onto the limit).
     - The wet stage: two runs take a limit that needs a suction quality half a gap below 1, at the finest gap of
       :data:`WET_STEPS` the run resolves and no wider than 0.1 of the figure's last shown digit: just below the
       figure the control wets the suction and the unit runs, and at the figure the suction stays dry. The models of
@@ -360,10 +390,14 @@ def superheat_only(scope: str, x_suction_min: float) -> None:
     assert 0.1 < at[SUPERHEAT] < superheat - 0.1 and at["T_ref_cmp_out [°C]"] <= limit + 0.01, (superheat, at)
     nearest = step(x_suction_min, -1)
     assert quality_bound_handed(scope, nearest, limit)[1] == {nearest}, scope
+    onset = superheat_onset(scope, x_suction_min, 0.2)
+    assert onset[SUPERHEAT] < superheat - 0.05, (superheat, onset)
     dry_end = float(steady(scope, build(scope, dT_superheat=0.0, x_suction_min=None))["T_ref_cmp_out [°C]"])
     at = steady(scope, build(scope, T_dis_max=dry_end, x_suction_min=x_suction_min))
     assert running(at) and at[QUALITY] == 1.0, at
     assert at[SUPERHEAT] < 0.05 and at["T_ref_cmp_out [°C]"] <= dry_end + 0.01, (dry_end, at)
+    beyond = steady(scope, build(scope, T_dis_max=dry_end - 2.0, x_suction_min=x_suction_min))
+    assert not running(beyond) or beyond["T_ref_cmp_out [°C]"] <= dry_end - 2.0 + 0.01, (dry_end, beyond)
 
     finest = 0.1 * 10.0 ** -decimals(shown(x_suction_min))
     gaps = [g for g in WET_STEPS if g <= finest]
@@ -435,9 +469,24 @@ def rated_model(scope: str, mode: str | None) -> Any:
 def charge_reference(scope: str, outdoor: float, _water: float) -> None:
     """The rating point's outdoor air is where the ``"reduce_duty"`` set-point cap is evaluated
     (``charge_limit_reference_C``): the figure for the standard point, and the outdoor air of another rating point
-    given through ``rated_condition``."""
+    given through ``rated_condition``.
+
+    The cap is evaluated there: with set points 78 and 45 °C the upper one is lowered to the tank temperature at
+    which the smallest continuous duty at ``outdoor`` condenses on the limit, ``T_reach - Q_min / K_tank_hx``
+    (``T_reach`` the bubble point of the dew pressure at ``T_cond_max``, CoolProp; ``Q_min`` the ``Q_min [W]`` a
+    steady run at ``outdoor`` and that tank temperature reports for a request below it), to the closure of the
+    model's search (0.005 K)."""
     assert default(scope).charge_limit_reference_C == outdoor
     assert build(scope, rated_condition={"source_T_C": 2.0}).charge_limit_reference_C == 2.0
+    model = build(scope, condensing_limit_control="reduce_duty", T_tank_w_upper_bound=78.0, T_tank_w_lower_bound=45.0)
+    limit = model.T_tank_w_upper_bound
+    assert limit < 78.0 and model.T_tank_w_setpoints_requested == (45.0, 78.0), model.T_tank_w_setpoints_requested
+    pressure = CoolProp.PropsSI("P", "T", model.T_cond_max + 273.15, "Q", 1.0, model.ref)
+    T_reach = float(CoolProp.PropsSI("T", "P", pressure, "Q", 0.0, model.ref)) - 273.15
+    with quiet():
+        floor = model.analyze_steady(T_tank_w=limit, T0=outdoor, Q_ref_tank=100.0)
+    assert not running(floor) and floor["Q_min [W]"] > 100.0, floor
+    assert abs(limit - (T_reach - floor["Q_min [W]"] / model.K_tank_hx)) < 0.005, (limit, T_reach, floor["Q_min [W]"])
 
 
 def rated_state_point(scope: str, mode: str | None = None) -> tuple[float, float]:
@@ -1424,22 +1473,44 @@ def courant_held(scope: str, courant: float) -> None:
     """A multi-node tank's step is sub-stepped to a Courant number of at most the figure, with no more sub-steps
     than that needs: in a run with a draw that crosses many nodes per step, each sub-step count the tank takes
     (:meth:`tmhp.stratified_tank.StratifiedTank.substeps`) brings the flow per sub-step to the figure's share of a
-    node's volume or less, and one sub-step fewer would not."""
+    node's volume or less, and one sub-step fewer would not. The integration takes them: each step the tank
+    advances (:meth:`tmhp.stratified_tank.StratifiedTank._advance`) reports the sub-steps it integrated, and they
+    bring the flow per sub-step to the figure's share of a node's volume or less too, as does the length of each
+    sub-step its implicit solve is built for (:meth:`tmhp.stratified_tank.StratifiedTank._bands`)."""
     original = tmhp.stratified_tank.StratifiedTank.substeps
+    original_advance = tmhp.stratified_tank.StratifiedTank._advance
+    original_bands = tmhp.stratified_tank.StratifiedTank._bands
     taken_counts: list[tuple[float, int]] = []
+    integrated: list[tuple[float, int]] = []
+    lengths: list[float] = []
+
+    def bands_spy(self: Any, dt: float, charge_flow: float, draw_flow: float) -> Any:
+        lengths.append(max(charge_flow, draw_flow) * dt / self.v_node)
+        return original_bands(self, dt, charge_flow, draw_flow)
 
     def spy(self: Any, dt: float, charge_flow: float = 0.0, draw_flow: float = 0.0) -> int:
         count = original(self, dt, charge_flow, draw_flow)
         taken_counts.append((max(charge_flow, draw_flow) * dt / self.v_node, count))
         return count
 
+    def advance_spy(self: Any, args: dict[str, Any], *, commit: bool) -> dict[str, Any]:
+        out = original_advance(self, args, commit=commit)
+        integrated.append((max(args["charge_flow"], args["draw_flow"]) * args["dt"] / self.v_node, out["substeps"]))
+        return out
+
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(tmhp.stratified_tank.StratifiedTank, "substeps", spy)
+        patch.setattr(tmhp.stratified_tank.StratifiedTank, "_advance", advance_spy)
+        patch.setattr(tmhp.stratified_tank.StratifiedTank, "_bands", bands_spy)
         boiler_run(scope, 2, 600.0, 50.0, 1e-3, tank_model="stratified")
     assert max(co for co, _ in taken_counts) > 5.0 * courant, taken_counts
     for co, count in taken_counts:
         assert co / count <= courant * (1.0 + 1e-9), (co, count)
         assert count == 1 or co / (count - 1) > courant, (co, count)
+    assert max(co for co, _ in integrated) > 5.0 * courant, integrated
+    for co, count in integrated:
+        assert co / count <= courant * (1.0 + 1e-9), (co, count)
+    assert lengths and max(lengths) <= courant * (1.0 + 1e-9), max(lengths)
 
 
 def node_index(node: float) -> int:
@@ -1534,15 +1605,46 @@ def face_velocity(area: str, coil: str) -> Callable[..., None]:
     return rule
 
 
+#: A heating call of GSHP (its :data:`CALLS` point cools): 3 kW to a room at 20 °C.
+GSHP_HEATING = dict(Q_r_iu=-3_000.0, T0=20.0)
+
+
 def pump_in_total(scope: str, per_ton: float) -> None:
     """The pump power (``per_ton`` W per ton of ``hp_capacity`` by default) is counted in ``E_tot``: a run reports
-    ``E_tot`` as the compressor's power, that pump power and (GSHP) the indoor fan's."""
+    ``E_tot`` as the compressor's power, that pump power and (GSHP) the indoor fan's. Its heat warms the loop
+    liquid before the heat pump: in a heating run the liquid leaves the field at ``T_bhe_f_out`` and comes back at
+    ``T_bhe_f_in`` having given the evaporator its heat (``Q_ref_ground``, WSHPB's ``Q_ref_water``) less the pump's,
+    so ``Q_ref - m_dot c_p (T_bhe_f_out - T_bhe_f_in)`` is the default pump power, and the field (WSHPB: the source
+    water) gives ``Q_bhe``, the evaporator's heat less it. In GSHP's cooling run (its :data:`CALLS` point) the
+    liquid warmed by the pump takes the condenser's heat too: ``m_dot c_p (T_bhe_f_in - T_bhe_f_out) - Q_ref`` is
+    the pump power, and the field takes both (``Q_bhe`` is minus their sum)."""
     model = default(scope)
     assert model.E_pmp == pytest.approx(per_ton * model.hp_capacity / TON_W, rel=1e-2), model.E_pmp
     result = steady(scope, model)
     assert running(result) and result["E_pmp [W]"] == pytest.approx(model.E_pmp, rel=1e-12), result
     fan = result["E_iu_fan [W]"] if scope == "GSHP" else 0.0
     assert result["E_tot [W]"] == pytest.approx(result["E_cmp [W]"] + model.E_pmp + fan, rel=1e-12), result
+    fluid = model.source_fluid
+    if scope == "GSHP":
+        C = result["dV_bhe_f [m3/s]"] * fluid.rho * fluid.cp
+        condenser = result["Q_ref_ground [W]"]
+        heat = C * (result["T_bhe_f_in [°C]"] - result["T_bhe_f_out [°C]"]) - condenser
+        assert heat == pytest.approx(model.E_pmp, rel=1e-6), (heat, model.E_pmp, result)
+        assert result["Q_bhe [W]"] == pytest.approx(-(condenser + model.E_pmp), rel=1e-9), result
+        with quiet():
+            result = model.analyze_steady(**GSHP_HEATING)
+        assert running(result) and result["Q_ref_iu [W]"] > 0.0, result
+        # The evaporator works on the warmed liquid: its effectiveness at UA_ground, 1 - exp(-UA / C), is the
+        # liquid's cooling over the approach from the pump-warmed inlet to the evaporating temperature.
+        C = result["dV_bhe_f [m3/s]"] * fluid.rho * fluid.cp
+        inlet = result["T_bhe_f_out [°C]"] + model.E_pmp / C
+        share = (inlet - result["T_bhe_f_in [°C]"]) / (inlet - result["T_ref_evap_sat [°C]"])
+        assert share == pytest.approx(-math.expm1(-result["UA_ground [W/K]"] / C), rel=1e-6), (share, result)
+    C = result["dV_bhe_f [m3/s]"] * fluid.rho * fluid.cp
+    evaporator = result["Q_ref_water [W]" if scope == "WSHPB" else "Q_ref_ground [W]"]
+    heat = evaporator - C * (result["T_bhe_f_out [°C]"] - result["T_bhe_f_in [°C]"])
+    assert heat == pytest.approx(model.E_pmp, rel=1e-6), (heat, model.E_pmp, result)
+    assert result["Q_bhe [W]"] == pytest.approx(evaporator - model.E_pmp, rel=1e-9), result
 
 
 def tank_hx_conductance(scope: str, one: float) -> None:
@@ -2095,7 +2197,12 @@ def discharge_refused(scope: str, r32: float, other: float) -> None:
     :data:`HOT_REFRIGERANT` (limit ``other``) with no superheat and no suction control to lower the discharge, at a
     tank temperature where the full duty discharges 3 K above the limit (:func:`hot_tank`), the run delivers less
     than the request, names the discharge temperature as what binds, and discharges at no more than the limit. (ASHP
-    and GSHP judge a candidate before their control; their runs are not checked here.)"""
+    and GSHP judge a candidate before their control; their runs are not checked here.)
+
+    Just above the limit the control sets in: built for :data:`HOT_REFRIGERANT` with the default superheat and
+    suction control, at the tank temperature where the uncontrolled point discharges 0.3 K above the limit
+    (:func:`onset_tank`), the run delivers the full duty on the limit with the suction dry and the superheat
+    lowered."""
     if scope not in BOILERS:
         return
     model = build(scope, ref=HOT_REFRIGERANT, x_suction_min=None, dT_superheat=0.0)
@@ -2106,6 +2213,39 @@ def discharge_refused(scope: str, r32: float, other: float) -> None:
     assert running(result) and result["capacity_binding"] == "discharge_temperature", result
     assert result["Q_ref_tank [W]"] < call["Q_ref_tank"] - 1.0, result
     assert result["T_ref_cmp_out [°C]"] <= other + 0.01, result
+    model = build(scope, ref=HOT_REFRIGERANT)
+    assert model.T_dis_max == other, model.T_dis_max
+    call = dict(CALLS[scope], T_tank_w=onset_tank(scope, other))
+    with quiet():
+        result = model.analyze_steady(**call)
+    assert running(result) and result[QUALITY] == 1.0, result
+    assert result["Q_ref_tank [W]"] == pytest.approx(call["Q_ref_tank"], rel=1e-6), result
+    assert abs(result["T_ref_cmp_out [°C]"] - other) <= 0.01, result
+    assert result[SUPERHEAT] < model.dT_superheat - 0.05, result
+
+
+@functools.cache
+def onset_tank(scope: str, limit: float) -> float:
+    """The tank temperature at which the boiler built for :data:`HOT_REFRIGERANT` with the default superheat and no
+    discharge limit discharges 0.3 K above ``limit`` at its call's source and duty (bisection to 0.01 K of the
+    discharge, tank temperatures between 30 and 55 °C)."""
+    model = build(scope, ref=HOT_REFRIGERANT, T_dis_max=None)
+
+    def discharge(T_tank: float) -> float:
+        with quiet():
+            result = model.analyze_steady(**dict(CALLS[scope], T_tank_w=T_tank))
+        assert running(result), (T_tank, result)
+        return float(result["T_ref_cmp_out [°C]"])
+
+    low, high = 30.0, 55.0
+    target = limit + 0.3
+    assert discharge(low) < target < discharge(high), scope
+    while True:
+        middle = 0.5 * (low + high)
+        found = discharge(middle)
+        if abs(found - target) < 0.01:
+            return middle
+        low, high = (middle, high) if found < target else (low, middle)
 
 
 def quality_default(scope: str) -> float:
@@ -2128,6 +2268,23 @@ def dew_point_C(ref: str, share: float) -> float:
     return float(CoolProp.PropsSI("T", "P", share * p_crit, "Q", 1.0, ref)) - 273.15
 
 
+def blend_rating_above(scope: str, dew: float, limit_pressure: float) -> float:
+    """The water temperature of a boiler's rating point for R407C whose condensing pressure has its dew point 0.5 K
+    above ``dew`` (the limit, whose dew pressure is ``limit_pressure``): the rating with no limit condenses at a
+    bubble point that follows the water one to one, so the water is moved by the bubble point of that pressure less
+    the one the rating at 55 °C solves (CoolProp; checked on the solved rating)."""
+    free = build(scope, ref="R407C", T_cond_max=None, rated_condition={"load_T_C": 55.0}).reference_state
+    over = CoolProp.PropsSI("P", "T", dew + 0.5 + 273.15, "Q", 1.0, "R407C")
+    assert over > limit_pressure, (over, limit_pressure)
+    bubble = float(CoolProp.PropsSI("T", "P", over, "Q", 0.0, "R407C")) - 273.15
+    above = 55.0 + bubble - free.T_cond_sat_C
+    solved = build(scope, ref="R407C", T_cond_max=None, rated_condition={"load_T_C": above}).reference_state
+    pressure = CoolProp.PropsSI("P", "T", solved.T_cond_sat_C + 273.15, "Q", 0.0, "R407C")
+    T_dew = float(CoolProp.PropsSI("T", "P", pressure, "Q", 1.0, "R407C")) - 273.15
+    assert dew + 0.4 < T_dew < dew + 0.6, (T_dew, dew)
+    return above
+
+
 def condensing_enforced(groups: tuple[tuple[str, ...], ...]) -> Callable[..., None]:
     """The R32 limit of a ``T_cond_max`` list (``groups`` are the list's refrigerants, figure by figure) is the one
     a run and a rating hold.
@@ -2140,10 +2297,36 @@ def condensing_enforced(groups: tuple[tuple[str, ...], ...]) -> Callable[..., No
     - A rating (the boilers): the rating point with the water leaving 0.5 K above the condensing temperature the
       limit allows (found from the rating with no limit, where the condensing temperature follows the water one to
       one) is refused, and the one 1 K cooler builds.
+    - A blend on the tank (the boilers): built for R407C (a blend with a glide, at its listed limit) with the
+      default set points, the upper set point is lowered to the tank temperature where ``hp_capacity`` condenses on
+      the limit, the bubble point of the limit's dew pressure (CoolProp) less ``hp_capacity / K_tank_hx``, and the
+      lower one keeps the band's width; an upper set point 0.3 K above that temperature is lowered to it too (a
+      lower one below it stays). The limit is a dew point for the rating as well: a rating point whose condensing
+      pressure has its dew point 0.5 K above the limit is refused, and the one 1 K cooler builds
+      (:func:`blend_rating_above`).
     """
     position = next(i for i, group in enumerate(groups) if "R32" in group)
+    blend = next(i for i, group in enumerate(groups) if "R407C" in group)
 
     def rule(scope: str, *figures: float) -> None:
+        if scope in BOILERS:
+            dew = float(figures[blend])
+            model = build(scope, ref="R407C")
+            assert model.T_cond_max == dew, model.T_cond_max
+            pressure = CoolProp.PropsSI("P", "T", dew + 273.15, "Q", 1.0, "R407C")
+            bubble = float(CoolProp.PropsSI("T", "P", pressure, "Q", 0.0, "R407C")) - 273.15
+            assert bubble < dew - 1.0, (bubble, dew)
+            lower, upper = model.T_tank_w_setpoints_requested
+            cap = bubble - model.hp_capacity / model.K_tank_hx
+            assert cap < upper and model.T_tank_w_upper_bound == pytest.approx(cap, rel=1e-9), (model, cap)
+            assert model.T_tank_w_lower_bound == pytest.approx(cap - (upper - lower), rel=1e-9), model
+            near = build(scope, ref="R407C", T_tank_w_upper_bound=cap + 0.3, T_tank_w_lower_bound=cap - 10.0)
+            assert near.T_tank_w_upper_bound == pytest.approx(cap, rel=1e-9), near.T_tank_w_upper_bound
+            assert near.T_tank_w_lower_bound == cap - 10.0, near.T_tank_w_lower_bound
+            above = blend_rating_above(scope, dew, pressure)
+            with pytest.raises(ValueError, match="T_cond_max"):
+                build(scope, ref="R407C", rated_condition={"load_T_C": above})
+            assert build(scope, ref="R407C", rated_condition={"load_T_C": above - 1.0}).reference_state is not None
         limit = float(figures[position])
         if scope == "ASHP":
             model, request = default(scope), 2.0 * CALLS[scope]["Q_r_iu"]

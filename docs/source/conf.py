@@ -474,9 +474,21 @@ def _constructor_tables(_app: Sphinx, what: str, name: str, _obj: object, _optio
         ]
 
 
-def _drop_type_fields(_app: Sphinx, _what: str, name: str, _obj: object, _options: object, lines: list[str]) -> None:
-    """Keep only the tables in a tabled constructor: they give each argument's default, unit and meaning."""
-    if name not in _TABLED_CONSTRUCTORS:
+def _tables_its_constructor(what: str, obj: object) -> bool:
+    """Whether a documented class is a model whose constructor docstring groups its arguments."""
+    if what != "class" or getattr(obj, "__name__", "") not in _DEPRECATED_SCOPES:
+        return False
+    from tmhp._constructor_docs import parse_groups
+
+    return bool(parse_groups(inspect.getdoc(obj.__init__) or "")[1])
+
+
+def _drop_type_fields(_app: Sphinx, what: str, name: str, obj: object, _options: object, lines: list[str]) -> None:
+    """Keep only the tables in a tabled constructor: they give each argument's default, unit and meaning.
+
+    The model's class entry loses the same fields: they would list every argument a second time.
+    """
+    if name not in _TABLED_CONSTRUCTORS and not _tables_its_constructor(what, obj):
         return
     kept: list[str] = []
     dropping = False

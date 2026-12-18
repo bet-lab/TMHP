@@ -15,14 +15,14 @@ the heating request at 8 kW.
 
       git clone https://github.com/bet-lab/TMHP.git
       cd TMHP
-      uv sync --locked
+      uv sync --locked --no-dev
 
 .. _a-single-steady-state-operating-point:
 
 Run the example
 ===============
 
-Save this as ``first.py`` in the TMHP directory and run ``uv run first.py``.
+Save this as ``first.py`` in the TMHP directory and run ``uv run --no-dev python first.py``.
 Temperatures are in °C and heat rates in watts.
 The :ref:`R32 thermostat warning <first-cycle-warning>` is expected.
 

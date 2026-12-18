@@ -5,15 +5,11 @@ step at a time through the public ``step()`` seam, so any FMI master (fmpy,
 OMSimulator, Dymola, …) can drive the refrigerant-cycle-resolved heat-pump
 model as a co-simulation component.
 
-Build (PythonFMU CLI or API)::
+After installing the ``integrations`` extra, build from the repository root::
 
-    pythonfmu build -f src/tmhp/integrations/fmu.py <project_folder>
-    # or: FmuBuilder.build_FMU(".../fmu.py", dest="out/")
+    uv run --no-sync pythonfmu build -f src/tmhp/integrations/fmu.py -d .
 
-Run::
-
-    import fmpy
-    fmpy.simulate_fmu("TmhpAshpbSlave.fmu", ...)
+See :doc:`/integrations/fmu` for validation and a simulation with FMPy.
 
 Lead track is FMI 2.0 (co-simulation only): ``tmhp`` exposes no continuous
 state derivatives, and 2.0 co-sim is the most broadly importable flavour.

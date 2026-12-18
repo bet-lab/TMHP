@@ -96,7 +96,7 @@ The core TMHP package does not install PythonFMU or FMPy. Add the
 
 .. code-block:: bash
 
-   uv sync --extra integrations --locked
+   uv sync --locked --no-dev --extra integrations
 
 This installs:
 
@@ -107,20 +107,24 @@ This installs:
 Build and simulate
 ==================
 
-Build the FMI 2.0 FMU from the repository root:
+Run both commands from the repository root after installing the extra.
+The ``-d .`` option selects the current directory for output. A bare
+trailing dot would pass the entire directory as input files.
+
+Build the FMI 2.0 archive first.
 
 .. code-block:: bash
 
-   uv run pythonfmu build -f src/tmhp/integrations/fmu.py .
+   uv run --no-sync pythonfmu build -f src/tmhp/integrations/fmu.py -d .
 
 PythonFMU writes ``TmhpAshpbSlave.fmu`` into the current output
 directory.
 
-Build the FMI 3.0 FMU separately:
+Then build the FMI 3.0 archive.
 
 .. code-block:: bash
 
-   uv run pythonfmu3 build -f src/tmhp/integrations/fmu3.py .
+   uv run --no-sync pythonfmu3 build -f src/tmhp/integrations/fmu3.py -d .
 
 PythonFMU3 writes ``TmhpAshpbFmi3Slave.fmu``. Its archive carries export
 libraries for Linux and Windows (x86-64) and macOS (x86-64 and arm64); the
@@ -131,30 +135,43 @@ importer has no Python loaded, it opens ``libpython`` itself and tries, in
 order, the ``PYTHONFMU_PYTHON_LIBRARY`` environment variable (a full path),
 ``resources/pythonfmu_libpython.txt`` (the shared ``libpython`` of the Python
 that built the FMU, written when that Python has one), and common library
-names. A local smoke test can then
-validate and simulate either FMU through FMPy, as long as the importer
-supports the FMU's FMI major version:
+names.
+
+Validate both archives, then run a one-hour simulation for each archive
+that FMPy can load on this host. On macOS only the FMI 3.0 archive
+runs. Save the following as ``check_fmu.py`` beside the archives and run
+``uv run --no-sync python check_fmu.py``.
 
 .. code-block:: python
 
-   from fmpy import simulate_fmu
+   from fmpy import simulate_fmu, supported_platforms
+   from fmpy.util import can_simulate
    from fmpy.validation import validate_fmu
 
-   assert validate_fmu("TmhpAshpbSlave.fmu") == []
+   outputs = ["E_cmp", "E_tot", "Q_ref_tank", "cop_sys", "T_tank_w", "hp_is_on", "converged"]
+   results = {}
+   for archive in ("TmhpAshpbSlave.fmu", "TmhpAshpbFmi3Slave.fmu"):
+       problems = validate_fmu(archive)
+       if problems:
+           raise ValueError(problems)
+       runnable, _ = can_simulate(supported_platforms(archive))
+       if not runnable:
+           print(archive, "validated, no compatible binary on this host")
+           continue
+       result = simulate_fmu(
+           archive,
+           start_values={"dhw_draw": 5e-5},
+           stop_time=3600.0,
+           output_interval=300.0,
+           output=outputs,
+       )
+       results[archive] = result
+       print(archive, result["time"][-1], result["T_tank_w"][-1])
 
-   result = simulate_fmu(
-       "TmhpAshpbSlave.fmu",
-       stop_time=3600.0,
-       output=[
-           "E_cmp",
-           "E_tot",
-           "Q_ref_tank",
-           "cop_sys",
-           "T_tank_w",
-           "converged",
-           "failure_reason",
-       ],
-   )
+The draw of 3 L/min gives the heat pump a load. The last row should
+reach 3,600 s. FMPy's ``simulate_fmu`` records numeric and Boolean
+outputs here. Both FMUs also expose the String output ``failure_reason``.
+Read it through an importer that supports String variables.
 
 How one communication step works
 ================================
@@ -444,4 +461,4 @@ same schedule, especially ``E_cmp``, ``E_tot``, ``Q_ref_tank``,
 API reference
 =============
 
-The implementation API is documented at :mod:`tmhp.integrations.fmu`.
+See :mod:`tmhp.integrations.fmu` and :mod:`tmhp.integrations.fmu3`.

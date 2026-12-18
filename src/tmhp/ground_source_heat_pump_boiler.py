@@ -537,16 +537,16 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         dT_subcool [K]
             Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``.
         dT_hx_min [K]
-            Smallest temperature difference kept between the refrigerant leaving a heat exchanger and the fluid
-            entering it: the superheat is at most the evaporator approach less ``dT_hx_min`` and the subcooling at
-            most the condenser approach less ``dT_hx_min``, neither below 0.
+            Temperature difference that caps the superheat and the subcooling: the superheat is at most the
+            evaporator approach less ``dT_hx_min`` and the subcooling at most the condenser approach less
+            ``dT_hx_min``, neither below 0. It does not bound the approach itself: a smaller approach runs with no
+            superheat or subcooling.
         hp_capacity [W]
             Nameplate capacity: the heating duty to the tank water at the rating condition (``rated_condition``,
             B0/W55 by default), at which ``rps_rated`` is solved. It sizes the defaults of ``V_cmp_ref``,
             ``m_dot_w_rated``, ``UA_tank_hx``, ``UA_ground`` and ``E_pmp``, and through the rated source-side heat
             ``0.75 hp_capacity`` those of ``ground_flow_ref_lpm`` and the borefield (``N_1``, ``N_2``). A dynamic run
-            charges the tank at this duty, or at the smaller duty an operating limit leaves; at 50 or less the
-            thermostat never calls the compressor.
+            charges the tank at this duty, or at the smaller duty an operating limit leaves.
         compressor_scale
             Scaling of the compressor maps, a :class:`~tmhp.compressor_efficiency.CompressorMapScale`. The maps
             (volumetric efficiency ``eta_v``, overall efficiency ``eta_ov`` and heat-loss share ``f_loss``) are
@@ -563,7 +563,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Highest compressor speed. None: ``max(120, 1.5 rps_rated)``, set once ``rps_rated`` is known; the rated
             speed itself is then searched up to 150. A given value also bounds the search for the rated speed. A
             steady request that needs more is delivered at this speed, short of the request
-            (``capacity_clamped == "max"``).
+            (``capacity_clamped == "max"``). With the coupled ground-flow solver (see ``ground_flow_control``), or
+            a ``ground_flow_lpm`` given to ``analyze_steady``, it leaves the unit off instead
+            (``failure_reason == "compressor_max_speed"``).
         rps_rated [rev/s]
             Compressor speed of the reference state, at which the machine delivers ``hp_capacity`` at the rating
             condition. None: solved there between ``rps_min`` and ``rps_max``; a capacity that no speed in that
@@ -582,8 +584,8 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             heat exchanger at 55 °C). A mapping with any of the keys ``mode``, ``source_T_C``, ``load_T_C`` and
             ``standard`` changes that point (other keys raise ValueError, and a changed temperature without
             ``standard`` is named "user-specified rating condition"); a
-            :class:`~tmhp.reference_state.RatingCondition` is used as given, its heat-exchanger sides included.
-            ``"heating"`` is the only mode; another raises ValueError.
+            :class:`~tmhp.reference_state.RatingCondition` is used as given, its heat-exchanger sides included and
+            its mode not checked. ``"heating"`` is the only mode a mapping accepts; another raises ValueError.
 
         Operating limits
         ----------------
@@ -595,7 +597,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Highest compressor pressure ratio; the default is the limit of a single-stage scroll. A cycle above it
             has no operating point. A request that needs more is delivered short, at the largest duty inside it
             (``capacity_clamped == "max"``), or leaves the unit off (``failure_reason == "pr_above_max"``) when no
-            smaller duty runs.
+            smaller duty runs. With the coupled ground-flow solver, or a ``ground_flow_lpm`` given to
+            ``analyze_steady``, such a request leaves the unit off instead
+            (``failure_reason == "pressure_ratio_limit"``).
         T_cond_max [°C]
             Highest condensing temperature of the compressor envelope (a dew point for a blend). ``"auto"``: the
             refrigerant's value (R290 75, R32, R410A and R407C 65, R134a 80, R1234yf 75, R1234ze(E) 90, R600a 100,
@@ -717,15 +721,16 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         ground_flow_control
             How the ground-loop flow is chosen at each operating point. ``"constant"``: ``ground_flow_constant_lpm``.
             ``"optimal_power"``: the flow within ``[ground_flow_min_lpm, ground_flow_max_lpm]`` that minimises the
-            total electric input ``E_tot``; nine evenly spaced flows, ``ground_flow_ref_lpm`` and
-            ``ground_flow_constant_lpm`` are tried, then a bounded minimisation refines the best, and the hydraulic
-            pump model is on. Any other string raises ValueError. ``"optimal_power"``, ``variable_ground_hx_UA``,
+            total electric input ``E_tot``; nine evenly spaced flows are tried, with ``ground_flow_ref_lpm`` and
+            ``ground_flow_constant_lpm`` where they lie in that range, then a bounded minimisation refines the best,
+            and the hydraulic pump model is on. Any other string raises ValueError, whatever
+            ``variable_ground_flow`` says. ``"optimal_power"``, ``variable_ground_hx_UA``,
             ``variable_Rb``, the hydraulic pump model and a ``ground_flow_constant_lpm`` other than
             ``ground_flow_ref_lpm`` each make every operating point solve the loop flow, the pump power and the loop
             temperatures together (the coupled ground-flow solver).
         variable_ground_flow
-            True selects ``ground_flow_control="optimal_power"`` whatever ``ground_flow_control`` says. False leaves
-            the choice to ``ground_flow_control``.
+            True selects ``ground_flow_control="optimal_power"`` whatever valid value ``ground_flow_control`` has;
+            an invalid one still raises ValueError. False leaves the choice to ``ground_flow_control``.
         E_pmp [W]
             Electric power of the ground-loop pump while the compressor runs; the pump is off with the unit. It is
             counted in ``E_tot``, and its heat warms the loop liquid by ``E_pmp / (m_dot c_p)`` before it reaches
@@ -749,7 +754,8 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             ``flow_per_speed_min_m3_h`` and ``flow_per_speed_max_m3_h``, with ``q`` the flow in m³/h and ``s`` the
             speed fraction. When given, the hydraulic pump model is on and the pump power is read from the map at
             the speed that delivers the loop pressure loss at the loop flow, without extrapolating past its domain.
-            An invalid map raises ValueError at construction.
+            At construction a map without one of these keys raises KeyError, and one with the wrong number of
+            coefficients, a value that is not finite or bounds that are not positive and ordered raises ValueError.
         pipe_inner_diameter [m]
             Inner diameter of the U-tube pipe in the pump pressure loss. None: ``2 r_in``; a value given must equal
             ``2 r_in`` (ValueError otherwise).
@@ -839,10 +845,13 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             entering the heat pump at ``Ts`` (``charge_limit_reference_C``).
         t_max_s [s]
             Longest run the g-function grid is prepared for at construction; the grid extends to ``1.5 t_max_s``.
-            A longer run recomputes the grid instead of extrapolating, so results do not depend on it.
+            A longer run recomputes the grid instead of extrapolating. The grid's nodes depend on it, so the
+            borehole wall temperature of a run changes slightly with it through the interpolation between them.
         dt_s [s]
             Time step kept with the g-function at construction. It does not shape the grid or any response;
-            ``analyze_dynamic`` steps with the ``dt_s`` passed to it.
+            ``analyze_dynamic`` steps with the ``dt_s`` passed to it. Until the first dynamic run it is the step
+            with which ``postprocess_exergy`` turns the tank temperature change into ``Xst_tank [W]``; after a run,
+            that run's step is.
         ground_coupler
             Ground-response backend, an object with the ``reset(n_steps, time_arr)`` and
             ``wall_temperature_rise(n, time_arr, q_unit)`` methods of :class:`~tmhp.ground_coupling.GroundCoupler`.
@@ -935,14 +944,16 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         --------------
         T_mix_w_out [°C]
             Delivery temperature of the mixing valve at the tank outlet: the valve mixes tank water (the water
-            leaving the top of a multi-node tank) with mains water to reach it, and delivers tank water unmixed when
-            the tank is not hotter. A refrigerant whose critical temperature is not above it raises ValueError. A
+            leaving the top of a multi-node tank) with mains water to reach it. It delivers mains water alone when
+            the mains water is not colder than it, and otherwise tank water unmixed when the tank water is not
+            hotter than it. A refrigerant whose critical temperature is not above it raises ValueError. A
             warning is issued when it is above ``T_tank_w_upper_bound`` or not above ``T_tank_w_in``.
         T_tank_w_in [°C]
             Mains water temperature: the make-up water entering the tank and the cold side of the mixing valve. It
             is the value a dynamic run uses when ``analyze_dynamic`` gets no ``T_sup_w_schedule``. With a schedule,
-            the rows' ``T_tank_w_in [°C]`` and, for the lumped tank, their ``T_mix_w_out [°C]`` are still computed
-            with this value. ``analyze_steady`` draws no water and only reports it.
+            the lumped tank's rows still report this value as ``T_tank_w_in [°C]`` and compute their
+            ``T_mix_w_out [°C]`` with it; a multi-node tank's rows use the schedule in both. ``analyze_steady``
+            draws no water and only reports it.
         dV_mix_w_out_max [m³/s]
             Largest hot-water flow at the mixing-valve outlet. It is stored as ``dV_mix_w_out_max`` and no
             calculation uses it: the draw of a dynamic run is the ``dhw_usage_schedule`` of ``analyze_dynamic``.
@@ -959,8 +970,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             ``start_hour == end_hour`` is an empty window.
         min_on_time_s [s]
             Minimum compressor run time: a compressor that started runs at least this long, past the upper set
-            point if need be, but not past the tank cut-out (the tank temperature at which ``hp_capacity`` condenses
-            on ``T_cond_max``, 100 °C at most; in a multi-node tank, the water around the coil reaching it). 0: no
+            point if need be, but not past the tank cut-out, 100 °C at most: with ``"stop"`` the tank temperature
+            at which ``hp_capacity`` condenses on ``T_cond_max`` (in a multi-node tank, the water around the coil
+            reaching it), with ``"reduce_duty"`` the one at which the smallest continuous duty does. 0: no
             minimum.
         min_off_time_s [s]
             Minimum compressor rest time: after a stop the compressor waits at least this long before a call can

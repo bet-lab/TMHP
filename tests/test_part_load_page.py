@@ -456,43 +456,38 @@ def test_floor_note_quotes_the_fan_and_air_side_of_the_sweeps(page: str) -> None
     ) in note
 
 
-def test_floor_note_quotes_the_shortfall_ranking(page: str) -> None:
-    """'A candidate that falls more than 2 % short of the request ranks after every operating point that delivers
-    at least 98 % of it': the objective's shortfall allowance (``tmhp._opt_utils.DEFAULT_SHORTFALL_TOLERANCE``) ranks
-    such a candidate, it does not reject it. In both air-source searches its value lies above that of every operating
-    point within the allowance: the boiler's (``specific_energy_objective`` with its default penalty) and the
-    air-to-air unit's (the same with ``penalty=OBJ_INFEASIBLE``, and ``OBJ_CAPACITY_LIMITED`` plus the shortfall at
-    the top speed)."""
-    from tmhp._opt_utils import DEFAULT_SHORTFALL_TOLERANCE, specific_energy_objective
-    from tmhp.air_source_heat_pump import OBJ_CAPACITY_LIMITED, OBJ_INFEASIBLE
+def test_floor_note_quotes_the_shortfall_penalty(page: str) -> None:
+    """'A candidate that falls more than 2 % short of the request is given a penalty in place of that figure, scaled
+    by one plus its fractional shortfall': the objective's shortfall allowance
+    (``tmhp._opt_utils.DEFAULT_SHORTFALL_TOLERANCE``). Within it a candidate is scored on its input per unit of heat,
+    scaled to the request; beyond it, on the penalty the caller passes (the boiler's default ``PENALTY``, the
+    air-to-air unit's ``OBJ_INFEASIBLE``) times one plus the shortfall, whatever its input. The page states no ranking
+    between the two, which the code does not guarantee once a candidate's input exceeds the penalty."""
+    from tmhp._opt_utils import DEFAULT_SHORTFALL_TOLERANCE, PENALTY, specific_energy_objective
+    from tmhp.air_source_heat_pump import OBJ_INFEASIBLE
 
     note = _flat(_section(page, "Below the speed floor the model does not run", "Panel (b)"))
     match = re.search(
-        r"A candidate that falls more than (\d+) % short of the request ranks after every operating point that "
-        r"delivers at least (\d+) % of it",
+        r"A candidate that falls more than (\d+) % short of the request is given a penalty in place of that figure, "
+        r"scaled by one plus its fractional shortfall",
         note,
     )
-    assert match, "the speed-floor note should state how a candidate short of the request ranks"
+    assert match, "the speed-floor note should state what a candidate short of the request is given"
+    assert "ranks after" not in note
     allowance = int(match.group(1)) / 100.0
     assert allowance == DEFAULT_SHORTFALL_TOLERANCE
-    assert int(match.group(2)) == 100 - int(match.group(1))
     request = 10_000.0
-    met = request * (1.0 - allowance)  # the least an operating point within the allowance delivers
-    short = request * (1.0 - 1.001 * allowance)
-    # An operating point within the allowance, at a COP as poor as 0.2 (input 50 kW for the 10 kW request).
-    worst_inside = specific_energy_objective(50_000.0, met, request)
-    best_short = specific_energy_objective(1.0, short, request)  # 1 W of input: no candidate costs less
-    assert worst_inside < best_short
-    # Air-to-air: below the top speed, the same objective in its own band; at the top speed, by shortfall.
-    a2a_worst_inside = max(
-        specific_energy_objective(50_000.0, met, request, math.inf, penalty=OBJ_INFEASIBLE),
-        OBJ_CAPACITY_LIMITED + (request - met),
-    )
-    a2a_best_short = min(
-        specific_energy_objective(1.0, short, request, math.inf, penalty=OBJ_INFEASIBLE),
-        OBJ_CAPACITY_LIMITED + (request - short),
-    )
-    assert a2a_worst_inside < a2a_best_short
+    # Within the allowance a candidate is scored on its input per unit of heat; beyond it, on the penalty.
+    delivered_inside = request * (1.0 - 0.9 * allowance)
+    inside = specific_energy_objective(2_500.0, delivered_inside, request)
+    assert inside == pytest.approx(2_500.0 / delivered_inside * request, rel=1e-12)
+    beyond = specific_energy_objective(2_500.0, request * (1.0 - 1.1 * allowance), request)
+    assert inside < PENALTY <= beyond
+    for penalty in (PENALTY, OBJ_INFEASIBLE):
+        for shortfall in (1.1 * allowance, 0.5):
+            for E_tot in (1.0, 2_500.0, 5.0e7):
+                value = specific_energy_objective(E_tot, request * (1.0 - shortfall), request, penalty=penalty)
+                assert value == pytest.approx(penalty * (1.0 + shortfall), rel=1e-12)
 
 
 def test_floor_note_quotes_the_floor_match_tolerance(page: str) -> None:

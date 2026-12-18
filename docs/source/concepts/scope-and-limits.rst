@@ -50,7 +50,9 @@ named in ``capacity_binding``.
         the condensing temperature and the critical temperature
       - :doc:`refrigerant-and-coolprop`
     * - User-defined ``HEOS::`` mixtures
-      - Not supported: construction fails. With the default compressor
+      - Not supported. With the reference state left to be solved
+        (``rps_rated`` and ``m_dot_ref_rated`` omitted), construction
+        fails. With the default compressor
         displacement every family raises CoolProp's ``ValueError`` while
         it sizes the compressor at the rating point, whatever
         ``T_cond_max`` is: "Unable to use input parameter [Tcrit] …" for
@@ -60,7 +62,9 @@ named in ``capacity_binding``.
         ``ValueError`` (no default ``T_cond_max`` for a mixture); with
         ``T_cond_max=None`` as well, ``AirSourceHeatPump`` raises
         ``ReferenceStateError`` and ``AirSourceHeatPumpBoiler`` runs for
-        more than a minute without returning
+        more than a minute without returning. With both given, the models
+        build, and the points tried are off with ``failure_reason ==
+        "cycle_invalid"``
       - :doc:`refrigerant-and-coolprop`
     * - Two-stage compression, vapour or liquid injection, economisers
       - The cycle is single-stage. Where a real unit would need them the

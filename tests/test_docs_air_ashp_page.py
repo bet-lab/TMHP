@@ -248,21 +248,40 @@ def test_a_wet_indoor_coil_has_no_exergy_destruction_of_its_own(page: str) -> No
 
 
 def test_every_duty_between_the_floor_and_the_ceiling_runs_in_the_cold(page: str) -> None:
-    capacity, T0, room, floor, top, reason = _read(
+    capacity, T0, room, floor, top, reason, reported = _read(
         page,
-        "The default {} kW unit does not show this at {} °C outdoor and a {} °C room: it runs every duty from {} kW, "
-        "the least its speed floor delivers there, up to its ceiling of {} kW, and a smaller request is off with "
-        '``failure_reason == "{w}"``.',
+        "The default {} kW unit does not show this at {} °C outdoor and a {} °C room: it runs every duty from {} kW "
+        "up to its ceiling of {} kW, and a smaller request is off with "
+        '``failure_reason == "{w}"``. That off row reports ``Q_min [W]`` as {} kW, above the smallest duty that runs.',
     )
     unit = _unit()
     assert unit.hp_capacity == 1000.0 * _value(capacity)
     T0, room = _value(T0), _value(room)
     ceiling = unit.max_capacity(T0, room, mode="heating")["Q_max [W]"]
     _quotes(top, ceiling / 1000.0, "ashp.rst, heating ceiling in the cold")
-    below = unit.analyze_steady(-500.0 * _value(floor), T0, room, return_dict=True)  # half the floor: heating
-    assert (below["failure_reason"], below["capacity_clamped"]) == (reason, "min")
-    least = below["Q_min [W]"]
-    _quotes(floor, least / 1000.0, "ashp.rst, least duty of the speed floor in the cold")
+
+    def runs(duty: float) -> bool:
+        row = unit.analyze_steady(-duty, T0, room, return_dict=True)  # heating: negative
+        if row["failure_reason"] == "none":
+            assert row["capacity_clamped"] is None and row["Q_unmet [W]"] == 0.0, duty
+            return True
+        assert (row["failure_reason"], row["capacity_clamped"]) == (reason, "min"), duty
+        return False
+
+    off = unit.analyze_steady(-500.0 * _value(floor), T0, room, return_dict=True)  # half the floor
+    assert (off["failure_reason"], off["capacity_clamped"]) == (reason, "min")
+    _quotes(reported, off["Q_min [W]"] / 1000.0, "ashp.rst, Q_min of the off row in the cold")
+    # The smallest duty that runs, to 1 W: below it every request is off.
+    lo, hi = 500.0 * _value(floor), off["Q_min [W]"]
+    assert not runs(lo) and runs(hi)
+    while hi - lo > 1.0:
+        mid = 0.5 * (lo + hi)
+        lo, hi = (lo, mid) if runs(mid) else (mid, hi)
+    least = hi
+    _quotes(floor, least / 1000.0, "ashp.rst, smallest duty that runs in the cold")
+    start = 500.0 * _value(floor)
+    assert not any(runs(start + f * (lo - start)) for f in (0.25, 0.5, 0.75, 1.0))  # smaller requests are off
+    assert off["Q_min [W]"] > least  # the off row's Q_min is above it
     # Every duty between the two runs as asked: no refusal below a duty that runs.
     n = 24
     for i in range(n + 1):

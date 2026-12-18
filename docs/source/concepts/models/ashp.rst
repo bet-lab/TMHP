@@ -838,10 +838,11 @@ The same holds below the ceiling. The envelope need not be monotone in the
 duty: where the compressor is less efficient and its discharge hotter at mid
 speed than flat out, a duty can be refused although a larger one runs. The
 default 4 kW unit does not show this at −25 °C outdoor and a 24 °C room: it
-runs every duty from 0.45 kW, the least its speed floor delivers there, up
-to its ceiling of 3.47 kW, and a smaller request is off with
-``failure_reason == "compressor_min_speed"``. Such a
-request runs at the largest duty below it that has one, again with
+runs every duty from 0.43 kW up to its ceiling of 3.47 kW, and a smaller
+request is off with ``failure_reason == "compressor_min_speed"``. That off
+row reports ``Q_min [W]`` as 0.45 kW, above the smallest duty that runs.
+Where a duty is refused while a larger one runs, the request runs at the
+largest duty below it that has one, again with
 ``capacity_clamped == "max"`` and the binding that names the limit, as the
 water-heating models do. A request is switched off (``failure_reason``) only
 when no smaller duty runs either, and the reason is then the limit its own

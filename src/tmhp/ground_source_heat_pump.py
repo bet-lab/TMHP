@@ -36,6 +36,7 @@ from tqdm import tqdm
 
 from . import calc_util as cu
 from ._boiler_results import fill_missing, report_condenser_dew_point
+from ._deprecated_arguments import warn_deprecated_arguments
 from ._opt_utils import (
     OBJ_CAPACITY_LIMITED,
     OBJ_INFEASIBLE,
@@ -490,6 +491,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         E_iu_fan_rated: float | None = None,
     ):
         validate_ctor("GSHP", locals())
+        warn_deprecated_arguments("GSHP", locals())
         # Liquid of the ground loop: its properties enter the source-side
         # balances, its freezing point the operating limit (tmhp.source_fluid).
         fluid = resolve_source_fluid(source_fluid, GROUND_LOOP_FLUID_DEFAULT)
@@ -688,13 +690,6 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         self._legacy_ground_ua = legacy_ua and UA_ground_rated is None
         self._legacy_indoor_ua = legacy_ua and UA_iu_rated is None
         if legacy_ua:
-            warnings.warn(
-                "UA_cond/UA_evap (including *_design) are deprecated cycle-role inputs; "
-                "use UA_ground_rated and UA_iu_rated for mode-independent physical heat exchangers. "
-                "Explicit physical UA inputs take precedence.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
             # Compatibility only: retain explicitly requested old role mapping.
             self.UA_cond = hp_capacity / 10.0 if UA_cond is None else UA_cond
             self.UA_evap = 0.8 * self.UA_cond if UA_evap is None else UA_evap

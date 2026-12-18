@@ -109,8 +109,8 @@ def test_ashp_heating_analyze_steady():
         ref="R32",
         UA_iu_rated=3000.0,
         UA_ou_rated=3000.0,
-        dV_iu_fan_a_design=0.8,
-        dV_ou_fan_a_design=0.8,
+        dV_iu_fan_a_rated=0.8,
+        dV_ou_fan_a_rated=0.8,
         A_cross_iu=0.5,
         A_cross_ou=0.5,
     )
@@ -126,7 +126,7 @@ def test_gshp_heating_analyze_steady():
         ref="R32",
         UA_evap_design=2000.0,
         UA_cond_design=2000.0,
-        dV_iu_fan_a_design=0.5,
+        dV_iu_fan_a_rated=0.5,
         A_cross_iu=0.5,
     )
     result = gshp.analyze_steady(Q_r_iu=-3_000.0, T0=5.0, T_a_room=20.0)
@@ -171,8 +171,8 @@ def test_ashp_off_mode_failure_reason_is_diagnostic():
             ref="R32",
             UA_iu_rated=50.0,
             UA_ou_rated=50.0,
-            dV_iu_fan_a_design=0.5,
-            dV_ou_fan_a_design=0.5,
+            dV_iu_fan_a_rated=0.5,
+            dV_ou_fan_a_rated=0.5,
             A_cross_iu=0.5,
             A_cross_ou=0.5,
             # Such a coil cannot be rated either; fix the speed so the operating
@@ -218,9 +218,10 @@ def test_ashp_oldest_deprecated_design_params_emit_warning():
             UA_evap_design=2500.0,
         )
     dep_messages = [str(w.message) for w in caught if issubclass(w.category, DeprecationWarning)]
-    assert any("UA_cond_rated" in m or "UA_evap_rated" in m for m in dep_messages), (
-        "Expected DeprecationWarning for two-hop UA_cond_design path"
-    )
+    assert dep_messages == [
+        "AirSourceHeatPump(UA_cond_design=...) is deprecated; use UA_ou_rated instead.",
+        "AirSourceHeatPump(UA_evap_design=...) is deprecated; use UA_iu_rated instead.",
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -390,7 +391,7 @@ def test_wshpb_pr_floor_clamp_keeps_cycle():
     wshpb = WaterSourceHeatPumpBoiler(
         ref="R410A",
         V_cmp_ref=5e-5,
-        UA_tank=4000.0,
+        UA_tank_hx=4000.0,
         UA_water=4000.0,
         PR_cycle_min=2.2,
         PR_cycle_max=10.0,
@@ -404,10 +405,10 @@ def test_wshpb_pr_floor_clamp_keeps_cycle():
 
 def test_wshpb_pr_ceiling_rejects():
     # A very low ceiling rejects an otherwise-valid high-lift heating point.
-    # UA_tank kept high so the condensing temperature stays sub-critical.
+    # UA_tank_hx kept high so the condensing temperature stays sub-critical.
     wshpb = WaterSourceHeatPumpBoiler(
         ref="R410A",
-        UA_tank=2000.0,
+        UA_tank_hx=2000.0,
         UA_water=2000.0,
         PR_cycle_min=1.0,
         PR_cycle_max=2.0,

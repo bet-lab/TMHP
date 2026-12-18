@@ -63,6 +63,7 @@ from ._boiler_results import (
     report_condenser_dew_point,
     step_request,
 )
+from ._deprecated_arguments import warn_deprecated_arguments
 from ._opt_utils import PENALTY, margin_feasible_interval, over_delivers, safe_float_attr, specific_energy_objective
 from ._tank_solve import recover_tank_temperature
 from ._validation import validate_ctor, validate_dynamic, validate_initial_state, validate_steady, validate_step
@@ -616,6 +617,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         outdoor_wet_coil: bool = True,
     ):
         validate_ctor("ASHPB", locals())
+        warn_deprecated_arguments("ASHPB", locals())
         self.condensing_limit_control: str = resolve_condensing_limit_control(condensing_limit_control)
         #: The stretch on the condensing limit of the step's outdoor state (:meth:`_charge_stretch`).
         self._charge_stretch_cache: tuple[tuple[float, float | None], float | None, str | None] | None = None

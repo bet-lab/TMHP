@@ -62,6 +62,7 @@ from ._boiler_results import (
     report_condenser_dew_point,
     step_request,
 )
+from ._deprecated_arguments import warn_deprecated_arguments
 from ._source_boiler import (
     BOREHOLE_DEPTH_DEFAULT_M,
     approach_bracket,
@@ -512,6 +513,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         condensing_limit_control: str = CONTROL_STOP,
     ) -> None:
         validate_ctor("GSHPB", locals())
+        warn_deprecated_arguments("GSHPB", locals())
         self.condensing_limit_control: str = resolve_condensing_limit_control(condensing_limit_control)
         if self.condensing_limit_control == CONTROL_REDUCE_DUTY and tank_model != "lumped":
             raise ValueError(
@@ -555,13 +557,6 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self.ground_flow_max_lpm = ground_rates["max_lpm"]
         dV_b_f_lpm = self.ground_flow_ref_lpm
         if refrigerant is not None:
-            import warnings
-
-            warnings.warn(
-                "GroundSourceHeatPumpBoiler(refrigerant=...) is deprecated; use ref=... instead.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
             ref = refrigerant
 
         # Resolve deprecated mapping

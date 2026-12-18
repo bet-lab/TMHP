@@ -3,7 +3,8 @@
 Notable changes to TMHP are recorded in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The package has not
 been tagged yet, so every change is listed under *Unreleased*. Figures quoted
-in an entry were measured with the defaults of their time. Each entry gives
+in an entry were measured with the defaults of their time unless the entry
+says otherwise. Each entry gives
 the date its change was merged into the main branch, and within each section
 entries are listed newest first by that date.
 
@@ -21,9 +22,13 @@ entries are listed newest first by that date.
     Measured with the compressor maps of 2026-11-21 (all three cubic in
     `ln PR`) and the dry outdoor coil, the defaults then: accepting such a
     knee, the 15 kW R290 ASHPB with a ceiling of 90 rev/s at −12 and −10 °C
-    outdoor charged the same hour with 17 and 18 % less time on the
-    condensing limit at 600 s than at 60 s steps, and with 1.1 and 1.0 % less
-    electricity at 3600 s (heat within 0.05 %).
+    outdoor, charging for one hour from a 50 °C tank with set points above
+    the cut-out, spent 17 and 18 % less time on the condensing limit at
+    600 s steps than at 60 s steps, and used 1.1 and 1.0 % less electricity
+    at 3600 s steps (heat within 0.05 %). Below the tank temperature at which
+    the ceiling's duty meets the condensing limit, a step has one duty for
+    its whole full-duty stretch while the ceiling's duty falls as the tank
+    warms.
 
 ### Changed
 
@@ -41,12 +46,15 @@ entries are listed newest first by that date.
   - Of the boiler sweep of 2026-11-15 (5,796 points, with the efficiency map
     of then), 73 requests refused for the discharge temperature while a
     larger one ran were met by on/off cycling; the unit is off for them now.
-  - Part-load study: with the floor at the most efficient floor machine the
-    gains were 7.4 % and +22 to +35 %. In the 9 kW R32 air-to-water sweep at
-    air 7 °C and water entering at 42.5 °C, the outdoor fan stayed above 50 %
-    of rated flow and the air-side temperature drop within 3.92 K, and the
-    air-to-air sweep above 41 % and 6.6 K, when the turned-down points were
-    not run.
+  - Part-load study (`validation/fixed_boundary_plr/decompose`, COP of the
+    running cycle): with the floor at the most efficient floor machine, the
+    COP rose by 7.4 % from full load to the speed floor for the R32
+    air-to-water model at 7 °C air and water entering at 42.5 °C, and by
+    +22 to +35 % for the air-to-air model at pressure ratios of 2.4 to 2.6
+    at full load. In the 9 kW R32 air-to-water sweep under the same
+    conditions the outdoor fan stayed above 50 % of rated flow and the
+    air-side temperature drop within 3.92 K, and in the air-to-air sweep
+    above 41 % and within 6.6 K, when the turned-down points were not run.
 - The frost correction of the outdoor coil is evaluated at the evaporating
   temperature of each candidate operating point, not at the coil temperature
   of EnergyPlus' correlation; nothing else is added for the load
@@ -87,8 +95,10 @@ entries are listed newest first by that date.
   maps. The result keys this changed are listed under *Removed*.
   - `eta_v` may exceed one; it was capped at one.
   - The part-load study froze the three efficiencies at their full-load
-    values, which gained 19.8 % (the heat exchangers alone); it no longer
-    does.
+    values; it no longer does. Frozen, the COP of the running cycle of the
+    R32 air-to-water model at 7 °C air and water entering at 42.5 °C rose by
+    19.8 % from full load to the speed floor: the gain of the heat exchangers
+    alone.
   - The constructed dip-compressor case of the reduced-duty charge was an
     isentropic efficiency `0.8 - 0.4 exp(-((rps - 35) / 3) ** 2)` beside the
     maps; it is written on `eta_ov` with the map's `f_loss`.
@@ -187,10 +197,13 @@ entries are listed newest first by that date.
 
   - The ASHP indoor coil keeps `0.16 × hp_capacity`, no longer tied to the
     outdoor coil. The GSHP indoor coil has 1.6 to 1.9 times its earlier
-    conductance; `0.08 × hp_capacity` needed an indoor approach of 18 K for
-    the default 4 kW unit (supply air at 30 °C and condensing at 38 °C in
-    heating from a 20 °C room, supply air at 17 °C and evaporating at 8.6 °C
-    in cooling from 27 °C) and 20 K at 8 kW.
+    conductance. Computed with the present library and
+    `UA_iu_rated = 0.08 × hp_capacity` passed, that conductance needs an
+    indoor approach of 18 K for the default 4 kW unit (supply air at 30 °C
+    and condensing at 38 °C in heating from a 20 °C room, supply air at
+    17 °C and evaporating at 8.6 °C in cooling from 27 °C) and 20 K at 8 kW
+    (supply air at 33 °C in heating and 14 °C in cooling); a larger unit
+    moves less air per kW.
   - The boilers' sink is a plate condenser with circulating water.
     `m_dot_w_rated=0` selects the earlier form without circulating water, and
     with `UA_tank_hx = hp_capacity / 5` it is the earlier machine. Catalogue
@@ -209,12 +222,18 @@ entries are listed newest first by that date.
     100 and 121 rev/s. GSHPB and WSHPB were the last models on the constant
     (37 cm³/rev at 8 kW) and moved to the catalogue displacement in the same
     merge.
-  - Rated speed of a default machine [rev/s], computed with the constant
-    passed as `V_cmp_ref` and with the catalogue displacement: ASHP 4 kW R32
-    30.6 and 46.5; ASHPB 15 kW R290 69.0 and 57.7; GSHP 4 kW R32 25.0 and
-    38.1; GSHPB 8 kW R290 79.7 and 66.7; GSHPB 8 kW R134a 109.7 and 71.8;
-    WSHPB 8 kW R290 60.6 and 50.6. With the constant one machine was rated
-    below the 30 rev/s of the efficiency data.
+  - Rated speed of a default machine [rev/s], computed with the library of
+    2026-12-01 (after [#247](https://github.com/bet-lab/TMHP/issues/247)) and
+    the present one, which agree, with the constant passed as `V_cmp_ref`
+    and with the catalogue displacement; only the displacement differs
+    between the two figures: ASHP 4 kW R32 30.6 and 46.5; ASHPB 15 kW R290
+    69.0 and 57.7; GSHP 4 kW R32 25.0 and 38.1; GSHPB 8 kW R290 79.7 and
+    66.7; GSHPB 8 kW R134a 109.7 and 71.8; WSHPB 8 kW R290 60.6 and 50.6.
+    With the constant one machine was rated below the 30 rev/s of the
+    efficiency data. They are not the speeds at the merge: with the library
+    of 2026-11-16 the 8 kW R290 GSHPB was rated at 100.9 rev/s on the
+    constant and 83.8 on the catalogue displacement, and an 8 kW R134a GSHPB
+    on the constant could not be constructed.
   - Rated airflow: catalogue laws instead of `0.0002 m³/s` per watt
     (720 m³/h per kW) outdoors for air-to-air, `0.00015 m³/s` per watt
     (540 m³/h per kW) outdoors for air-to-water, and `5.37e-5 m³/s` per watt
@@ -345,8 +364,11 @@ entries are listed newest first by that date.
   - The comparison descriptions run beside the default compressor were
     dropped: an ideal compressor, the 2026-09-24 correlations frozen at their
     rated point, and the correlations before the standalone-compressor refit.
-    Their last parity MAPE was 35.7, 7.7 and 11.3 %, against 7.9 % for the
-    defaults then. The frozen correlations, which have no speed dependence,
+    Their last parity COP MAPE over the ten adopted air-to-water units was
+    35.7, 7.7 and 11.3 %, against 7.9 % for the defaults then (138, 145 and
+    140 of the 153 points evaluated, 145 with the defaults; frost and defrost
+    adjustment applied); over all catalogues it was 50.2, 16.6 and 17.8 %,
+    against 14.4 %. The frozen correlations, which have no speed dependence,
     passed the EN 14825 gradient criterion in all thirty runs.
     `coefficient_ablation_parity.csv` has one row.
 - The BITZER compressor data, and the archives and pipeline of the models
@@ -387,7 +409,11 @@ entries are listed newest first by that date.
   2026-11-22). With the heat of the events' hold, the 15 kW R32 ASHPB at
   35 °C outdoor, cooling from 61.8 °C to its stop of 61.3034 °C in a 600 s
   step, ended the step 1.3e-4 K above the stop, and the next step counted a
-  stop and a second start.
+  stop and a second start. With the fix, at the merge, the hour of that case
+  delivered 3624.30, 3624.29, 3624.22 and 3624.22 kJ with 10, 60, 600 and
+  3600 s steps (79 J or 0.002 % apart; 458.12 to 458.11 s of run time) and
+  ended at the stop with one start in all four. The heat depends on the
+  step length as the closing balance does.
 - A multi-node GSHPB tank condenses at a level read over the step's run, not
   at the level the step ends on (merged 2026-11-14). A step took the level it
   ended on whenever the tank warmed by more than the coil's approach in it: a
@@ -425,16 +451,22 @@ entries are listed newest first by that date.
   (merged 2026-11-13). It probed only the ends of its range and missed that
   band, and the requests at the bottom of the range failed with
   `hx_not_converged`.
-- The operating-point search of the air-source models ranks candidates by
-  electrical input per unit of heat delivered (merged 2026-10-06). It
-  minimised absolute electrical input, so among candidates at the speed floor
-  the one that delivered less heat won: it matched a request below the floor
-  by starving the outdoor coil, with the outdoor fan at its 5 % bound and an
-  air-side temperature drop of 17 K against a catalogue maximum near 8 K.
-  Point C of the medium-temperature EN 14825 trajectory was such a point.
 - Documentation: the validation page attributed the whole parity gap to
   hardware efficiency, one of three causes, and carried the median of the
   coil back-out across without its band (merged 2026-10-06).
+- The operating-point search of ASHP and ASHPB ranks candidates by
+  electrical input per unit of heat delivered and refuses those that fall
+  short of the request (merged 2026-10-03). It minimised absolute electrical
+  input, so among candidates at the speed floor the one that delivered less
+  heat won: it matched a request below the floor by starving the outdoor
+  coil, with the outdoor fan at its 5 % bound and an air-side temperature
+  drop of 17 K against a catalogue maximum near 8 K. Point C of the
+  medium-temperature EN 14825 trajectory was such a point.
+- At a compressor speed bound the ASHPB tank-side condenser is closed on the
+  heat the compressor delivers at that speed, not on the request (merged
+  2026-10-03). The condenser's approach came from the requested duty, so
+  below the speed floor the condensing temperature followed a request the
+  machine could not meet and the reported COP rose as the request fell.
 - The multi-borehole normalization divides the signed field-total extraction
   by the total active length, `N_1 * N_2 * H_b`, in all ground-flow modes
   (merged 2026-10-01). This changes the temperatures of multi-borehole

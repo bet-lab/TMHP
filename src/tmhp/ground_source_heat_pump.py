@@ -490,6 +490,372 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # e.g. a catalogue fan power; None: dV_iu_fan_a_rated x dP_iu_fan_rated / eta_iu_fan_rated.
         E_iu_fan_rated: float | None = None,
     ):
+        """Set up the refrigerant cycle, the indoor unit, the ground loop and the borefield of the heat pump.
+
+        An argument whose entry gives a capacity-based default is sized from ``hp_capacity`` when left at None, so a
+        model can be built from ``hp_capacity`` and ``ref`` alone. A value given always replaces its default.
+
+        Compressor
+        ----------
+        ref
+            Refrigerant, as a CoolProp fluid name. Through ``"auto"`` it also selects the values of ``T_cond_max``,
+            ``T_dis_max`` and ``x_suction_min``.
+        V_cmp_ref [m³/rev]
+            Compressor displacement per revolution. None: the displacement compressor catalogues give for
+            ``hp_capacity`` and ``ref``, ``hp_capacity / (rho_1 * dh * eta_v * N)`` at the catalogue rating point of
+            inverter twin-rotary compressors, recorded in ``default_input_estimates["V_cmp_ref"]``.
+        dT_superheat [K]
+            Suction superheat at the evaporator outlet. The cycle uses
+            ``min(dT_superheat, max(0, evaporator approach - dT_hx_min))``, and the discharge-temperature control
+            lowers it towards 0 K while the discharge is above ``T_dis_max``.
+        dT_subcool [K]
+            Liquid subcooling at the condenser outlet. The cycle uses
+            ``min(dT_subcool, max(0, condenser approach - dT_hx_min))``.
+        hp_capacity [W]
+            Rated capacity: the indoor-coil duty the unit delivers at the rating condition (``rated_condition``)
+            at the rated speed. It fixes ``rps_rated`` when that is None and sizes every capacity-based default
+            (displacement, ground-loop flow, pump power, borefield, indoor airflow, conductances). It is not a
+            ceiling on the delivered duty, which ``rps_max`` and the operating limits set.
+        compressor_scale
+            Scale factors on the default compressor maps of ``eta_v``, ``eta_ov`` and ``f_loss``, a
+            :class:`~tmhp.CompressorMapScale`, the only way to change the model's compressor maps. None: the maps as
+            they are. Anything else, a subclass included, raises TypeError. The rated speed and ``m_dot_ref_rated`` are
+            solved with the scaled maps.
+        rps_min [rev/s]
+            Lowest compressor speed. A request that the compressor at this speed exceeds at every point the search
+            tries leaves the unit off (``failure_reason == "compressor_min_speed"``). Require finite
+            ``0 < rps_min < rps_max``.
+        rps_max [rev/s]
+            Highest compressor speed. None: the rated speed is searched up to 150, after which ``rps_max`` becomes
+            ``max(120, 1.5 * rps_rated)``. A request that needs more is limited to the deliverable duty
+            (``capacity_clamped == "max"``).
+        rps_rated [rev/s]
+            Compressor speed at the rating condition. None: the speed at which the cycle delivers ``hp_capacity``
+            at ``rated_condition``, searched within ``[rps_min, rps_max]`` (``[rps_min, 150]`` when ``rps_max`` is
+            None); no such speed, or a rating point above ``T_cond_max``, raises ``ReferenceStateError`` (a
+            ValueError). A value given is used as given and only ``m_dot_ref_rated`` is derived; when that rating
+            point cannot be solved a RuntimeWarning is issued and ``m_dot_ref_rated`` stays None. It normalises the
+            reported speed ratio ``n_star [-]`` and sets the derived ``rps_max``.
+        m_dot_ref_rated [kg/s]
+            Refrigerant mass flow at the rating condition, the refrigerant flow at which ``variable_ground_hx_UA``
+            states the ground heat-exchanger conductance. None: the mass flow of the solved compressor reference
+            state. When ``rps_rated`` and ``m_dot_ref_rated`` are both given nothing is solved and
+            ``reference_state`` is None.
+        rated_condition
+            Rating condition at which ``hp_capacity`` is stated. None: the ISO 13256-1 ground-loop cooling point
+            (liquid entering at 25 °C, indoor air at 27 °C dry bulb). A mapping may give ``mode`` (``"cooling"`` or
+            ``"heating"``, whose point is liquid entering at 0 °C and indoor air at 20 °C), ``source_T_C``,
+            ``load_T_C`` and ``standard``; a changed mode switches to that mode's standard point, and any other key
+            raises ValueError. A ``RatingCondition`` is used as given. Its mode also selects the duty behind the
+            defaults of ``dV_iu_fan_a_rated``, ``UA_ground_rated`` and ``UA_ground_evap_rated``.
+
+        Operating limits
+        ----------------
+        PR_cycle_min
+            Lowest compressor pressure ratio ``P_cond / P_evap``. A cycle below it is clamped: the evaporating
+            pressure is kept, the condensing pressure becomes ``PR_cycle_min * P_evap`` and the subcooling is limited
+            again. Require ``1 <= PR_cycle_min < PR_cycle_max``.
+        PR_cycle_max
+            Highest compressor pressure ratio, the single-stage scroll limit unless given. A candidate operating
+            point above it is rejected.
+        T_cond_max [°C]
+            Highest condensing temperature (saturation temperature, dew point for a blend), compared as a pressure.
+            ``"auto"``: by refrigerant, 65 for R410A, R32 and R407C, 70 for R717, 75 for R290 and R1234yf, 80 for
+            R134a, 90 for R1234ze(E) and 100 for R600a, never above the dew point at 0.9 times the critical
+            pressure, which alone is the value for any other refrigerant. None switches the check off. A number
+            must lie below the critical temperature of ``ref``. A candidate operating point above it is rejected,
+            so a request that needs it is limited (``capacity_binding == "condensing_temperature"``).
+        T_dis_max [°C]
+            Highest compressor discharge temperature. ``"auto"``: 150 for R32 and 135 for every other refrigerant.
+            None switches the limit and its control off. A number must lie within [0, 300]. A candidate above it is
+            first controlled (superheat lowered towards 0 K, then a wet suction down to ``x_suction_min``); one
+            still above it is rejected.
+        x_suction_min
+            Lowest suction vapour quality the discharge-temperature control may use, in (0, 1]. ``"auto"``: 0.9 for
+            every refrigerant. 1 allows the superheat stage only. None switches the control off, so a candidate
+            above ``T_dis_max`` is rejected at once.
+        dT_hx_min [K]
+            Smallest temperature difference kept at the refrigerant outlet of each heat exchanger: the superheat and
+            the subcooling are cut to the approach less ``dT_hx_min``, in operation and at the rating condition.
+
+        Heat exchangers
+        ---------------
+        UA_ground_rated [W/K]
+            Effective conductance of the ground heat exchanger (coaxial, loop liquid to refrigerant) as a condenser,
+            in cooling, at ``ground_flow_ref_lpm``. None: ``ground_hx_ua_per_capacity * hp_capacity`` when that
+            coefficient is given, otherwise the conductance that reproduces the leaving-end approach water-to-air
+            units print at their rating point, ``C * ln(1 + Q / (C * dT_out))`` with ``C`` the heat-capacity rate
+            of ``source_fluid`` at ``ground_flow_ref_lpm`` and ``Q`` the catalogue condenser duty per watt of
+            nameplate (for the mode of ``rated_condition``) times ``hp_capacity``, recorded in
+            ``default_input_estimates["UA_ground_rated"]``. A value given also serves as the evaporator conductance
+            when ``UA_ground_evap_rated`` is None. Must be positive and finite.
+        UA_ground_evap_rated [W/K]
+            Effective conductance of the ground heat exchanger as an evaporator, in heating, at
+            ``ground_flow_ref_lpm``. None: the value of ``UA_ground_rated`` when ``UA_ground_rated`` or
+            ``ground_hx_ua_per_capacity`` is given, otherwise the approach rule of ``UA_ground_rated`` with the
+            evaporating catalogue data, recorded in ``default_input_estimates["UA_ground_evap_rated"]``. Must be
+            positive and finite.
+        ground_hx_ua_per_capacity [1/K]
+            Ground heat-exchanger conductance per watt of ``hp_capacity``. When given and ``UA_ground_rated`` is
+            None, ``UA_ground_rated = ground_hx_ua_per_capacity * hp_capacity``, and both roles use it unless
+            ``UA_ground_evap_rated`` is given. A given ``UA_ground_rated`` takes precedence over it.
+        UA_iu_rated [W/K]
+            Conductance of the indoor coil at ``dV_iu_fan_a_rated``, one value in both modes. In operation it
+            scales with the fan airflow as ``UA_iu_rated * (dV / dV_iu_fan_a_rated)**0.71``. Must be positive and
+            finite.
+            For GSHP, None is the conductance that reproduces the leaving-end approach water-to-air units print at
+            their rating point, ``C * ln(1 + Q / (C * dT_out))`` with ``Q = hp_capacity`` and ``C`` the
+            heat-capacity rate of air at 20 °C at ``dV_iu_fan_a_rated``, recorded in
+            ``default_input_estimates["UA_iu_rated"]``.
+        indoor_approach_min_K [K]
+            Smallest indoor-coil approach the operating-point search tries: the condensing temperature above the
+            room air in heating, the room air above the evaporating temperature in cooling. Require finite
+            ``0 < indoor_approach_min_K < indoor_approach_max_K`` (ValueError otherwise).
+        indoor_approach_max_K [K]
+            Largest indoor-coil approach the operating-point search tries.
+        variable_ground_hx_UA
+            True scales the ground heat-exchanger conductance with both flows through it,
+            ``UA = UA_rated / (f_fluid * (V / V_rated)**-n_fluid + f_ref * (m_ref / m_ref_rated)**-n_ref + f_const)``,
+            with ``V`` the ground-loop flow, ``V_rated`` the flow ``ground_flow_ref_lpm``, ``m_ref`` the refrigerant
+            mass flow, ``m_ref_rated`` the flow ``m_dot_ref_rated`` and the fractions and exponents the
+            ``ground_hx_*`` arguments. It needs
+            ``m_dot_ref_rated``, given or derived (ValueError otherwise), and makes the model use the coupled
+            ground-flow solver (``ground_flow_control``). False keeps the rated conductance at every flow.
+            For GSHP, ``UA_rated`` is ``UA_ground_rated`` in cooling and ``UA_ground_evap_rated`` in heating.
+        ground_hx_fluid_fraction
+            Share of the rated ground heat-exchanger resistance on the loop-liquid side (``f_fluid`` of
+            ``variable_ground_hx_UA``), in [0, 1]. The three fractions must sum to 1 (ValueError otherwise), which
+            is checked even when ``variable_ground_hx_UA`` is False.
+        ground_hx_refrigerant_fraction
+            Share of the rated ground heat-exchanger resistance on the refrigerant side (``f_ref``), in [0, 1].
+        ground_hx_constant_fraction
+            Share of the rated ground heat-exchanger resistance that changes with neither flow (``f_const``), in
+            [0, 1].
+        ground_hx_fluid_exponent
+            Exponent of the loop-liquid flow ratio (``n_fluid`` of ``variable_ground_hx_UA``). Must be positive.
+        ground_hx_refrigerant_exponent
+            Exponent of the refrigerant mass-flow ratio (``n_ref`` of ``variable_ground_hx_UA``). Must be positive.
+
+        Indoor-unit fan
+        ---------------
+        dV_iu_fan_a_rated [m³/s]
+            Rated indoor airflow: the airflow at which ``UA_iu_rated`` and ``E_iu_fan_rated`` are stated and to
+            which the fan-power curve is normalised, and the default of ``dV_iu_fan_a_max``. ``dV_iu_fan_a_ref``,
+            when given, replaces it.
+            For GSHP, None is the largest blower airflow water-to-air catalogues publish for ``hp_capacity`` (a fit
+            against the cooling or the heating capacity, by the mode of ``rated_condition``), recorded in
+            ``default_input_estimates["dV_iu_fan_a_rated"]``.
+        dV_iu_fan_a_ref [m³/s]
+            Rated indoor airflow given under this name instead of ``dV_iu_fan_a_rated``. When given it replaces
+            ``dV_iu_fan_a_rated``.
+        dV_iu_fan_a_min [m³/s]
+            Lowest airflow the indoor fan runs at. None: ``0.15 * dV_iu_fan_a_rated``. Require
+            ``0 <= dV_iu_fan_a_min <= dV_iu_fan_a_max``; equal limits describe a constant-speed fan, whose coil duty
+            then changes only through the approach. With the generic ASHRAE curve (``vsd_coeffs_iu``) both limits
+            are clipped to ``[0.15, 1] * dV_iu_fan_a_rated``, and limits that do not overlap that band raise
+            ValueError; with any custom curve, the default included, they are used as given.
+        dV_iu_fan_a_max [m³/s]
+            Highest airflow the indoor fan runs at. None: ``dV_iu_fan_a_rated``. Must be positive; the rules of
+            ``dV_iu_fan_a_min`` apply.
+        dP_iu_fan_rated [Pa]
+            Fan pressure rise at the rated airflow, used only to compute
+            ``E_iu_fan_rated = dV_iu_fan_a_rated * dP_iu_fan_rated / eta_iu_fan_rated`` when ``E_iu_fan_rated`` is
+            None; None then takes 60 Pa. Do not give it together with ``E_iu_fan_rated`` (ValueError).
+        eta_iu_fan_rated
+            Fan and motor efficiency at the rated airflow, in (0, 1], used only to compute ``E_iu_fan_rated`` as
+            above; None then takes 0.6. Do not give it together with ``E_iu_fan_rated`` (ValueError).
+        E_iu_fan_rated [W]
+            Electric power of the indoor fan at the rated airflow, for example a catalogue fan power. None:
+            ``dV_iu_fan_a_rated * dP_iu_fan_rated / eta_iu_fan_rated``. The power at other airflows follows
+            ``vsd_coeffs_iu``; the default curve gives 0.998 of ``E_iu_fan_rated`` at the rated airflow.
+        A_cross_iu [m²]
+            Face area of the indoor coil, used only to report the face velocity ``v_iu_a [m/s]`` (airflow over
+            area). None: ``dV_iu_fan_a_rated / 2``.
+        vsd_coeffs_iu
+            Fan-power curve of the indoor fan: a dict of ``c1`` to ``c5``, optionally ``curve_type`` and
+            ``power_min_ratio``. The fan draws
+            ``E_iu_fan_rated * max(0, c1 + c2 x + c3 x**2 + c4 x**3 + c5 x**4, power_min_ratio)`` at
+            ``x = dV / dV_iu_fan_a_rated``; a missing coefficient takes its ASHRAE 90.1 Appendix G value, a missing
+            ``power_min_ratio`` 0 (it must lie in [0, 1]). None or an empty dict: the single-zone VAV curve of
+            PNNL-26917 (``c1 = 0.027828``, ``c2 = 0.026583``, ``c3 = -0.087069``, ``c4 = 1.030920``, ``c5 = 0``,
+            ``power_min_ratio = 0.10``, ``curve_type = "custom"``). A dict whose coefficients are the ASHRAE values
+            and whose ``curve_type`` is not ``"custom"`` is the generic ASHRAE curve, which confines the airflow
+            limits (``dV_iu_fan_a_min``).
+
+        Room air
+        --------
+        T_a_room [°C]
+            Room air temperature at the indoor-coil inlet, used when a call gives none: by ``analyze_steady`` when
+            its ``T_a_room`` is None and by ``analyze_dynamic`` when ``T_a_room_schedule`` is None.
+            For GSHP, it does not enter the rating condition, which has its own indoor temperature.
+
+        Ground loop
+        -----------
+        source_fluid
+            Liquid of the ground loop: ``"water"``; an antifreeze mixture by mass ``"<base>-<percent>%"`` with base
+            ``MEG`` (ethylene glycol), ``MPG`` (propylene glycol) or ``ethanol`` and 5 to 60 %, whose freezing point
+            and properties CoolProp gives at 0 °C; or a :class:`~tmhp.source_fluid.SourceFluid`. None:
+            ``"MEG-25%"``, which freezes at -11.0 °C. Anything else raises ValueError. Its density, heat capacity,
+            viscosity and conductivity enter the source-side heat balance, the default ground-loop flow and the
+            computed ``R_b``. The loop liquid is kept at or above its operating limit (the freezing point plus 3 K
+            unless a ``SourceFluid`` sets its own): a heating duty that would cool it further is reduced
+            (``capacity_binding == "source_fluid_freezing"``), and with no such duty the unit is off
+            (``failure_reason == "source_fluid_freezing"``). The pump pressure loss, ``variable_Rb``, the
+            loop-temperature closure of the coupled ground-flow solver and the dynamic borehole use the properties
+            of water; a fluid other than water chosen explicitly with one of the first three issues a UserWarning.
+        ground_flow_ref_lpm [L/min]
+            Ground-loop flow of the whole field at the rated point, shared equally by the parallel boreholes. The
+            ground heat-exchanger conductance, the computed ``R_b`` and ``dp_aux_ref`` are stated at this flow, the
+            variable conductance and the auxiliary pressure loss scale with the flow divided by it, and the other
+            ``ground_flow_*_lpm`` default from it.
+            For GSHP, None is ``0.75 * hp_capacity / (rho * c_p * 3 K)`` with the density and heat capacity of
+            ``source_fluid``, the flow at which the rated source-side heat changes the loop temperature by 3 K. A
+            U-tube flow that is laminar at it (Reynolds number below 2300, with the viscosity of ``source_fluid``
+            at 0 °C) issues a UserWarning, as does a laminar ``ground_flow_constant_lpm``.
+        ground_flow_constant_lpm [L/min]
+            Ground-loop flow of the whole field under ``ground_flow_control="constant"``. None:
+            ``ground_flow_ref_lpm``. It must lie within ``[ground_flow_min_lpm, ground_flow_max_lpm]`` (ValueError
+            otherwise). A value other than ``ground_flow_ref_lpm`` makes the model use the coupled ground-flow
+            solver.
+        ground_flow_min_lpm [L/min]
+            Lowest ground-loop flow of the whole field the flow control may choose, and the lowest flow
+            ``analyze_steady(ground_flow_lpm=...)`` accepts. None: ``0.2 * ground_flow_ref_lpm``. Require it
+            positive and below ``ground_flow_max_lpm``.
+        ground_flow_max_lpm [L/min]
+            Highest ground-loop flow of the whole field the flow control may choose, and the highest flow
+            ``analyze_steady(ground_flow_lpm=...)`` accepts. None: ``1.2 * ground_flow_ref_lpm``.
+        ground_flow_control
+            How the ground-loop flow is chosen at each operating point. ``"constant"``: ``ground_flow_constant_lpm``.
+            ``"optimal_power"``: the flow within ``[ground_flow_min_lpm, ground_flow_max_lpm]`` that minimises the
+            total electric input ``E_tot``; nine evenly spaced flows, ``ground_flow_ref_lpm`` and
+            ``ground_flow_constant_lpm`` are tried, then a bounded minimisation refines the best, and the hydraulic
+            pump model is on. Any other string raises ValueError. ``"optimal_power"``, ``variable_ground_hx_UA``,
+            ``variable_Rb``, the hydraulic pump model and a ``ground_flow_constant_lpm`` other than
+            ``ground_flow_ref_lpm`` each make every operating point solve the loop flow, the pump power and the loop
+            temperatures together (the coupled ground-flow solver).
+            For GSHP, ``operating_range`` raises ValueError for a model that uses the coupled ground-flow solver.
+        variable_ground_flow
+            True selects ``ground_flow_control="optimal_power"`` whatever ``ground_flow_control`` says. False leaves
+            the choice to ``ground_flow_control``.
+        E_pmp [W]
+            Electric power of the ground-loop pump while the compressor runs; the pump is off with the unit. It is
+            counted in ``E_tot``, and its heat warms the loop liquid by ``E_pmp / (m_dot * c_p)`` before it reaches
+            the heat pump. With the hydraulic pump model on (``hydraulic_pump``) the power comes from the pressure
+            loss instead and this value is not used. Must not be negative.
+            For GSHP, None is 75 W per ton of ``hp_capacity`` (21.3 W per kW, ASHRAE pumping grade B).
+        hydraulic_pump
+            True computes the pump power from the loop pressure loss, ``E_pmp = dp * V / pump_efficiency`` (or from
+            ``pump_map``), instead of using the fixed ``E_pmp``. ``dp`` is the Darcy-Weisbach loss of one U-tube
+            branch of length ``2 * H_b`` (water properties, ``pipe_inner_diameter``, ``pipe_roughness``) plus
+            ``dp_aux_ref * (V / V_rated)**dp_aux_exponent``, with ``V_rated`` the flow ``ground_flow_ref_lpm``.
+            ``pump_map``, ``ground_flow_control="optimal_power"`` and ``dp_aux_ref > 0`` switch the model on
+            whatever this says. True makes the model use the coupled ground-flow solver.
+        pump_efficiency
+            Overall efficiency of the ground-loop pump (electric input to hydraulic power) in the hydraulic pump
+            model without ``pump_map``, in (0, 1].
+        pump_map
+            Catalogue fit of the ground-loop pump: a mapping with ``head_coefficients`` (six, head in m over
+            ``[s**2, q s, q**2, q**3 / s, s, 1]``), ``power_coefficients`` (seven, electric input in W over
+            ``[1, s, s**2, s**3, q s**2, q**2 s, q**3]``), ``speed_min``, ``speed_max``,
+            ``flow_per_speed_min_m3_h`` and ``flow_per_speed_max_m3_h``, with ``q`` the flow in m³/h and ``s`` the
+            speed fraction. When given, the hydraulic pump model is on and the pump power is read from the map at
+            the speed that delivers the loop pressure loss at the loop flow, without extrapolating past its domain.
+            An invalid map raises ValueError at construction.
+        pipe_inner_diameter [m]
+            Inner diameter of the U-tube pipe in the pump pressure loss. None: ``2 * r_in``; a value given must
+            equal ``2 * r_in`` (ValueError otherwise).
+            For GSHP, it is also the diameter of the laminar-flow check (``ground_flow_ref_lpm``).
+        pipe_roughness [m]
+            Absolute roughness of the U-tube pipe wall in the friction factor of the pump pressure loss. It does not
+            enter ``R_b``. Must not be negative.
+        dp_aux_ref [Pa]
+            Pressure loss of the loop outside the boreholes (header, heat exchanger, valves, piping) at
+            ``ground_flow_ref_lpm``, added to the U-tube loss as ``dp_aux_ref * (V / V_rated)**dp_aux_exponent``. A
+            positive value switches the hydraulic pump model on. Must not be negative.
+        dp_aux_exponent
+            Exponent of the flow ratio in the auxiliary pressure loss; 2 describes a turbulent system resistance.
+            Must be positive.
+
+        Boreholes
+        ---------
+        N_1
+            Number of boreholes along the first side of the rectangular field. None: 1 when ``N_2`` or ``H_b`` is
+            given.
+            For GSHP, when ``N_1``, ``N_2`` and ``H_b`` are all None the field is the smallest near-square one of
+            100 m boreholes that keeps the rated source-side heat ``0.75 * hp_capacity`` within 50 W/m; a field
+            sized by the caller above 80 W/m at that heat issues a UserWarning (``q_bhe_rated``).
+        N_2
+            Number of boreholes along the second side of the rectangular field. None: 1 when ``N_1`` or ``H_b`` is
+            given.
+            For GSHP, the field default of ``N_1`` applies.
+        B [m]
+            Distance between neighbouring boreholes, the same along both sides.
+        D_b [m]
+            Buried depth: the distance from the ground surface to the top of each borehole, for the g-function.
+        H_b [m]
+            Length of each borehole below ``D_b``. It sets the total borehole length, the g-function, the axial
+            correction of ``R_b`` and the U-tube length of the pump pressure loss.
+            For GSHP, None is 100 m.
+        r_b [m]
+            Borehole radius, for the g-function and the computed ``R_b``. Require ``r_out < r_b``.
+        r_out [m]
+            Outer radius of each U-tube pipe. Require ``r_in < r_out < r_b``.
+        r_in [m]
+            Inner radius of each U-tube pipe; ``2 * r_in`` is the pipe diameter of the convection inside it and of
+            the pump pressure loss.
+        D_s [m]
+            Shank spacing: half the distance between the centres of the two U-tube legs, which sit at ``+D_s`` and
+            ``-D_s`` from the borehole axis.
+        k_p [W/(m·K)]
+            Thermal conductivity of the pipe wall, for the computed ``R_b``.
+        k_g [W/(m·K)]
+            Thermal conductivity of the grout, for the computed ``R_b``.
+        R_b [m·K/W]
+            Effective borehole thermal resistance ``R_b*`` between the mean loop-liquid temperature and the borehole
+            wall. None: computed from the cross-section by the multipole method for a single U-tube (pygfunction;
+            ``k_s``, ``k_g``, ``k_p``, ``r_b``, ``r_out``, ``r_in``, ``D_s`` and the properties of ``source_fluid``,
+            its viscosity at 0 °C, at the flow per borehole at ``ground_flow_ref_lpm``), then corrected for the
+            thermal short-circuit along the borehole as ``boundary_condition`` says. A value given is used at every
+            flow; do not combine it with ``variable_Rb`` (ValueError).
+        boundary_condition
+            Axial condition of the short-circuit correction that turns the local resistance into ``R_b*`` when
+            ``R_b`` is computed: ``"uniform_temperature"`` gives ``R_b * eta * coth(eta)`` and
+            ``"uniform_heat_flux"`` gives ``R_b * (1 + eta**2 / 3)``, with ``eta = H_b / (m_dot c_p sqrt(R_b R_a))``
+            per borehole. Any other string raises ValueError. It does not change the g-function, which is always
+            computed for a uniform borehole-wall temperature, and has no effect when ``R_b`` is given.
+        variable_Rb
+            True evaluates ``R_b*`` at each ground-loop flow from the borehole cross-section, interpolated over the
+            configured flow range and computed with the heat capacity of water. It needs ``R_b`` left
+            None (ValueError otherwise), makes the model use the coupled ground-flow solver and keeps the borehole
+            steady (``borehole_dynamics``). False uses one ``R_b*`` at every flow.
+        borehole_dynamics
+            Whether the ground response includes the heat capacity of fluid, pipe and grout and the fluid transit
+            through the U-tube (:mod:`tmhp.borehole_capacity`). None: included wherever the model can use it, the
+            steady borehole otherwise, as with ``variable_Rb``, a ``ground_flow_control`` other than ``"constant"``,
+            a loop flow too low to calibrate against ``R_b`` or a cross-section that cannot be mapped onto the
+            equivalent cylinder. The outcome is ``model.borehole_dynamics`` (``"transit"`` or ``"off"``) and the
+            reason ``model.borehole_dynamics_note``. True raises ValueError with that reason instead of falling
+            back. False is the steady borehole (a resistance without heat capacity).
+
+        Ground
+        ------
+        k_s [W/(m·K)]
+            Thermal conductivity of the ground. With ``c_s`` and ``rho_s`` it sets the diffusivity
+            ``k_s / (c_s * rho_s)`` of the g-function; it also enters the computed ``R_b`` and the dynamic borehole.
+        c_s [J/(kg·K)]
+            Specific heat capacity of the ground.
+        rho_s [kg/m³]
+            Density of the ground.
+        Ts [°C]
+            Undisturbed ground temperature. The borehole wall and the loop liquid start at it, and the wall
+            temperature is ``Ts`` less the g-function response to the borehole load history.
+        t_max_s [s]
+            Longest run the g-function grid is prepared for at construction; the grid extends to ``1.5 * t_max_s``.
+            A longer run recomputes the grid instead of extrapolating, so results do not depend on it.
+        dt_s [s]
+            Time step kept with the g-function at construction. It does not shape the grid or any response;
+            ``analyze_dynamic`` steps with the ``dt_s`` passed to it.
+        """
         validate_ctor("GSHP", locals())
         warn_deprecated_arguments("GSHP", locals())
         # Liquid of the ground loop: its properties enter the source-side

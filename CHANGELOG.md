@@ -19,27 +19,32 @@ behind a change are in its issue or pull request, not here.
   ([#204](https://github.com/bet-lab/TMHP/issues/204), merged 2026-11-22). A
   stretch whose compressor falls short of the nameplate duty at its speed
   ceiling at the knee by more than 0.1 % is withheld (`"compressor"`). A tank
-  that cools to its stop is held there, and the step in which it gets there
+  that cools to its stop is held there when the unit has no minimum off time
+  (`min_off_time_s=0`, the default) and the tank loses less heat at the stop
+  than the duty the limit leaves there. The step in which it gets there then
   ends at the stop, unless what is left of the step is too short for the heat
-  that needs at the duty the limit leaves; the compressor then runs through
-  the rest of the step, the step ends below the stop, and the next step
-  charges on from there without a new start. A step whose reduced-duty
-  charging is withheld holds the tank at the nameplate cut-out as `"stop"`
-  does; such a step can end just above the cut-out, and the next step then
-  counts a stop and a second start.
+  that needs at that duty; the compressor then runs through the rest of the
+  step, the step ends below the stop, and the next step charges on from there
+  without a new start. A tank that loses at least that duty is not held: the
+  compressor runs on and the tank cools below the stop. With a minimum off
+  time the compressor stops at the stop and rests, and the step can end below
+  the stop with more than one start. A step whose reduced-duty charging is
+  withheld holds the tank at the nameplate cut-out as `"stop"` does; such a
+  step can end just above the cut-out, and the next step then counts a stop
+  and a second start.
 
 ### Changed
 
 - A request below the least duty the speed floor delivers is off; there is no
   on/off cycling mean at the speed floor
-  ([#278](https://github.com/bet-lab/TMHP/issues/278), merged 2026-12-16).
-  The least duty at the floor is the least the search finds the floor to
-  deliver, not the duty of the most efficient floor machine, and the tank
-  control of the boilers reads the same floor. A request the
-  discharge-temperature limit refuses and that is not delivered short at a
-  smaller duty is off with `failure_reason == "discharge_temp_above_max"`.
-  An ASHP cooling request, with the room humidity given, that the indoor
-  coil cannot carry at the fans' smallest airflows is off with
+  ([#278](https://github.com/bet-lab/TMHP/issues/278), merged 2026-12-16). The
+  least duty at the floor is the least the search finds the floor to deliver,
+  not the duty of the most efficient floor machine, and the tank control of
+  the boilers reads the same floor. A request the discharge-temperature limit
+  refuses and that is not delivered short at a smaller duty is off with
+  `failure_reason == "discharge_temp_above_max"`. An ASHP cooling request,
+  with a room humidity above zero given (`RH_room > 0`), that the indoor coil
+  cannot carry at the fans' smallest airflows is off with
   `"hx_not_converged"`. Where a larger duty ran, both were met by on/off
   cycling of it. The removed result keys and arguments are listed under
   *Removed*.
@@ -51,6 +56,16 @@ behind a change are in its issue or pull request, not here.
     `TypeError`); `coil_temperature` is new, default `"evaporating"`;
     `transition_K` defaults to 0 instead of 3 K and `frost_point_band_K` to
     `None` instead of 3.0.
+  - `DefrostModel.frost_state()`: with the default `coil_temperature` it needs
+    the coil temperature `T_coil_C`, the evaporating temperature of the
+    operating point (`DefrostModel().frost_state(2)` raises `ValueError`;
+    `coil_temperature="correlation"` gives the outdoor-air estimate). Its
+    `load_ratio` argument is removed, and so are the methods
+    `frost_state_at_duty()`, `reference_capacity()` and `load_ratio()`, the
+    fields `load_ratio` and `frost_drive_ratio` of `FrostState`, and from
+    `tmhp.defrost` `steady_defrost()`, `T_RATING_HEATING_C` and
+    `LOAD_RATIO_ATOL`. A search evaluates the frost of each candidate with
+    `tmhp.defrost.FrostCondition`.
 - The outdoor coil of ASHP and ASHPB in heating is wet by default
   ([#279](https://github.com/bet-lab/TMHP/issues/279), merged 2026-12-15).
   `outdoor_wet_coil=False` gives the earlier dry coil; the humidity keys then
@@ -70,6 +85,20 @@ behind a change are in its issue or pull request, not here.
   2026-11-21). The choice of the maps' axes and form is in
   [#218](https://github.com/bet-lab/TMHP/issues/218). The removed models are
   listed under *Removed*.
+- The compressor efficiencies default to the type-specific semi-empirical
+  models of 2026-11-15, chosen with the new argument `compressor_type`
+  (`"rotary_twin_inverter"` by default, `"scroll"`, `"rotary_single_fixed"` or
+  a `CompressorSpec`), instead of one quadratic map fitted to BITZER scroll
+  data ([#182](https://github.com/bet-lab/TMHP/issues/182), merged
+  2026-11-16). The map and its validity domain went from
+  `tmhp.compressor_efficiency`: `COEFFICIENTS_ETA_V`, `COEFFICIENTS_ETA_IS`,
+  `COEFFICIENTS_ETA_EM`, `coefficients()`, `make_eta_vol()`,
+  `make_eta_isen()`, `make_eta_em()`, `eta_vol_default`, `eta_isen_default`,
+  `eta_em_default`, `FittedEfficiency`, `ValidityDomain`, `VALIDITY_DOMAIN`,
+  `PR_FIT_MIN`, `PR_FIT_MAX`, `RPS_FIT_MIN`, `RPS_FIT_MAX`, `PR_FOLLOW_MIN`,
+  `RPS_FOLLOW_MIN`, `RPS_REF` and `SOURCE_URL`; `default_efficiencies()` gives
+  the defaults of a machine. The module `tmhp.compressor_efficiency_legacy`,
+  which held the correlations `v2026-09-24`, is removed.
 - The default refrigerant of ASHPB is R290 instead of R134a
   ([#182](https://github.com/bet-lab/TMHP/issues/182), merged 2026-11-16);
   that of GSHPB and WSHPB is R290 instead of R410A
@@ -90,15 +119,21 @@ behind a change are in its issue or pull request, not here.
   constants ([#182](https://github.com/bet-lab/TMHP/issues/182), merged
   2026-11-16), and the GSHP loop inputs scale with capacity
   ([#128](https://github.com/bet-lab/TMHP/issues/128), merged 2026-11-13).
-  - Displacement: a catalogue regression per refrigerant instead of
-    42 cm³/rev per 9 kW for every refrigerant, in every model. With that
-    constant the default ASHPB, GSHPB and GSHP raised `ReferenceStateError`
-    at construction with R600a; they are now constructed with it.
+  - Displacement: a catalogue regression per refrigerant instead of 42 cm³/rev
+    per 9 kW for every refrigerant, in every model. With that constant the
+    default ASHPB, GSHPB and GSHP raised `ReferenceStateError` at construction
+    with R600a; they are now constructed with it.
+    `tmhp.compressor_speed.default_displacement()` and the constant it applied,
+    `DISPLACEMENT_PER_W`, are removed; the catalogue default is
+    `tmhp.default_inputs.estimate_displacement()`.
   - Rated airflow: catalogue laws instead of `0.0002 m³/s` per watt outdoors
     for air-to-air, `0.00015 m³/s` per watt outdoors for air-to-water and
     `5.37e-5 m³/s` per watt indoors. ASHP's indoor default had gone from
     `0.0002` to `5.37e-5` m³/s per watt on 2026-11-13
-    ([#130](https://github.com/bet-lab/TMHP/issues/130)).
+    ([#130](https://github.com/bet-lab/TMHP/issues/130)). The constants of
+    that indoor value, `tmhp.hx_fan.INDOOR_AIRFLOW_PER_W` and
+    `tmhp.ground_source_heat_pump.IU_AIRFLOW_PER_W`, are removed; the
+    catalogue default is `tmhp.default_inputs.estimate_max_airflow()`.
   - GSHP: the ground loop, pump and borehole field scale with `hp_capacity`
     instead of the values of the 4 kW machine, and the indoor airflow went
     from `0.0002 m³/s` per watt to `5.37e-5`
@@ -112,7 +147,9 @@ behind a change are in its issue or pull request, not here.
   ([#182](https://github.com/bet-lab/TMHP/issues/182), merged 2026-11-16).
 - The default speed ceiling `rps_max` is `max(120, 1.5 × rps_rated)` instead
   of `max(min(2 × rps_rated, 120), 1.5 × rps_rated)`
-  ([#182](https://github.com/bet-lab/TMHP/issues/182), merged 2026-11-16).
+  ([#182](https://github.com/bet-lab/TMHP/issues/182), merged 2026-11-16). The
+  factor 2 of the earlier rule, `tmhp.compressor_envelope.RPS_MAX_PER_RATED`,
+  is removed.
 - `operating_range()` and the catalogue comparisons hand a boiler the water
   entering its condenser instead of a tank 2.5 K below the leaving water with
   no flow ([#182](https://github.com/bet-lab/TMHP/issues/182), merged
@@ -122,7 +159,8 @@ behind a change are in its issue or pull request, not here.
   `operating_range()`, GSHPB and WSHPB get the rise of their rated circulating
   flow (5 K at the nameplate duty by default), and a boiler with
   `m_dot_w_rated=0` gets the leaving water itself. The default `sink_offset_K`
-  of `operating_range()` is `None` instead of 2.5 K.
+  of `operating_range()` is `None` instead of 2.5 K, and the constant
+  `tmhp.standard_conditions.LEAVING_WATER_TO_TANK_K` (2.5 K) is removed.
 - Result keys that differed between the families for the same quantity have
   one name each ([#96](https://github.com/bet-lab/TMHP/issues/96), merged
   2026-11-14). There is no alias. The compressor keys changed again with
@@ -178,9 +216,25 @@ behind a change are in its issue or pull request, not here.
   system electricity, instead of the coil-duty COP `Q_ref_iu / E_tot`
   ([#85](https://github.com/bet-lab/TMHP/issues/85), merged 2026-10-11).
   Regenerate earlier outputs before comparing them.
+- The compressor efficiencies default to a quadratic map in pressure ratio and
+  speed fitted to BITZER scroll data instead of the correlations `v2026-09-24`
+  (merged 2026-10-06). The correlations moved from
+  `tmhp.compressor_efficiency` to `tmhp.compressor_efficiency_legacy` with
+  these of their names: `ETA_VOL_A`, `ETA_VOL_B`, `ETA_VOL_C`,
+  `ETA_VOL_FLOOR`, `ETA_OI_A`, `ETA_OI_B`, `ETA_OI_C`, `ETA_OI_HAS_DRIVE`,
+  `ETA_LEAK_C`, `ETA_LEAK_TWO_SIDED`, `ETA_FLOW_D`, `ETA_FLOW_TWO_SIDED`,
+  `ETA_EM_REF`, `ETA_EM_N0`, `ETA_EM_P0`, `ETA_ISEN_FLOOR`, `N_STAR_MAX`,
+  `eta_oi_product()`, `speed_factor_em()`, `load_factor_em()`,
+  `leakage_factor()` and `flow_factor()`; `coefficients()`, `make_eta_vol()`,
+  `make_eta_isen()`, `make_eta_em()` and the `*_default` efficiencies stayed
+  and give the map.
 - An omitted GSHP displacement takes the same capacity-based default as the
   other models instead of a fixed 100 cm³/rev
   ([#73](https://github.com/bet-lab/TMHP/issues/73), merged 2026-10-02).
+- `AirSourceHeatPump.max_capacity()` no longer takes `q_start`, the duty its
+  search grew from (passing it raises `TypeError`); it tests each trial duty
+  against a grid of approach temperatures set with the new `grid_points`
+  ([#43](https://github.com/bet-lab/TMHP/issues/43), merged 2026-10-01).
 
 ### Removed
 
@@ -188,14 +242,18 @@ behind a change are in its issue or pull request, not here.
   `E_cycling_loss [W]` (ASHP, GSHP and the steady rows of the boilers),
   `X_cycling_loss [W]` (ASHP, GSHP dynamic) and `runtime_fraction [-]` (ASHP,
   GSHP and the steady rows of the boilers)
-  ([#278](https://github.com/bet-lab/TMHP/issues/278), merged 2026-12-16).
-  A boiler's dynamic step keeps `runtime_fraction [-]`. With them went
+  ([#278](https://github.com/bet-lab/TMHP/issues/278), merged 2026-12-16). A
+  boiler's dynamic step keeps `runtime_fraction [-]`. With them went
   `tmhp.CyclingDegradation` and its module `tmhp.cycling`, and the
   `Cd_cycling` argument of the five models; passing it raises `TypeError`.
+  From `tmhp.compressor_envelope` went `remembering_smallest_duties()` and
+  `remember_smallest_duty()`, which kept the smallest running duty of a
+  condition across trial solves, and the `condition` argument of
+  `raise_duty_within_envelope()`.
 - The isentropic and electromechanical efficiencies of the compressor and
   their result keys `eta_cmp_isen [-]` and `eta_cmp [-]`
-  ([#274](https://github.com/bet-lab/TMHP/issues/274), merged 2026-12-01).
-  The compressor reports `eta_ov [-]`, `f_loss [-]` and `Q_cmp_loss [W]`, and
+  ([#274](https://github.com/bet-lab/TMHP/issues/274), merged 2026-12-01). The
+  compressor reports `eta_ov [-]`, `f_loss [-]` and `Q_cmp_loss [W]`, and
   `eta_cmp_vol [-]` is `eta_v [-]` again. The comparison compressor
   descriptions (an ideal compressor and two sets of earlier correlations) are
   removed with them, and so are the constructor arguments that set the
@@ -203,24 +261,55 @@ behind a change are in its issue or pull request, not here.
   models, `eta_cmp_mech` of ASHP and GSHPB, `eta_cmp_electro_mech` of ASHPB,
   and `eta_em` and `eta_v` of GSHP. Passing one raises `TypeError`; the
   compressor is changed with `compressor_scale`, a
-  `tmhp.compressor_efficiency.CompressorMapScale` that scales the maps.
+  `tmhp.compressor_efficiency.CompressorMapScale` that scales the maps. From
+  `tmhp.compressor_efficiency` went `MapEfficiency`, `SuctionState`,
+  `SuctionStateRequired`, `default_efficiencies()` and `needs_state()`; the
+  maps are `map_eta_v()`, `map_eta_ov()` and `map_f_loss()`.
+  `efficiency_extrapolated()` takes `scale` (a `CompressorMapScale` or `None`)
+  instead of `model`, `tmhp.compressor_envelope.efficiency_extrapolated_at()`
+  `scale` instead of `models`, and `tmhp.compressor_plots.efficiency_grid()`
+  `source` instead of `efficiencies`.
+  `tmhp.compressor_speed.refrigerant_aware_displacement()` takes `eta_v=None`
+  and `compressor_scale=None` instead of `eta_vol=0.90` and `eta_isen=0.70`.
+  `tmhp.reference_state.solve_reference_state()` takes `compressor_scale`
+  instead of `eta_cmp_isen`, `eta_cmp_vol` and `eta_cmp`, and `ReferenceState`
+  holds `eta_v`, `eta_ov` and `f_loss` instead of them.
+  `tmhp.refrigerant.calc_ref_state()` takes the keyword-only `eta_ov` and
+  `f_loss` instead of `eta_cmp_isen` and `rps`. A removed keyword raises
+  `TypeError`.
 - The BITZER compressor data, and the archives and pipeline of the models
   fitted with them: the semi-empirical models of 2026-11-15 and the quadratic
   map of 2026-10-06 ([#222](https://github.com/bet-lab/TMHP/issues/222),
   merged 2026-11-30). They remain in the repository history.
+- The constants `MAP_N_REF_RPS` (70 rev/s) and `MAP_TE_SCALE_K` (10 K) of
+  `tmhp.compressor_efficiency`, by which the default maps divided the speed
+  and the evaporating temperature; the maps take `N` [rev/s] and `T_e` [°C] as
+  they are ([#247](https://github.com/bet-lab/TMHP/issues/247), merged
+  2026-11-23).
 - The type-specific semi-empirical compressor models of 2026-11-15
   (`semi-empirical-2026-11-15`: a scroll and two rotary types chosen with
   `compressor_type`, two rotary speed shapes and a separate drive model)
-  ([#217](https://github.com/bet-lab/TMHP/issues/217), merged 2026-11-21).
-  The correlations of 2026-09-24 (`v2026-09-24`), the older sets
-  (`v2026-09-15`, `v2026-09-15b`) and the maps `ossorio-r290-te-2026-11-21`
-  are archives under `validation/coefficients/` and are not in the library.
-  The `compressor_type` argument of the five models went with them; passing
-  it raises `TypeError`.
+  ([#217](https://github.com/bet-lab/TMHP/issues/217), merged 2026-11-21). The
+  correlations of 2026-09-24 (`v2026-09-24`), the older sets (`v2026-09-15`,
+  `v2026-09-15b`) and the maps `ossorio-r290-te-2026-11-21` are archives under
+  `validation/coefficients/` and are not in the library. The `compressor_type`
+  argument of the five models went with them; passing it raises `TypeError`.
+  So did, from `tmhp.compressor_efficiency`, `CompressorSpec`,
+  `resolve_compressor_type()`, `SemiEmpiricalCompressor`,
+  `SemiEmpiricalEfficiency`, `drive_model_zero_speed()`,
+  `effective_exponent()`, `suction_state()`, `SuctionState.mep()`,
+  `COMPRESSOR_TYPES`, `SEMI_EMPIRICAL_TYPES`, `SEMI_EMPIRICAL_DRIVE`,
+  `SEMI_EMPIRICAL_ROTARY_SPEED_VARIANTS` and `ROTARY_SPEED_VARIANTS`.
+  `SuctionState` holds `T_evap_K` instead of `p_suc`, `rho_suc` and `dh_isen`;
+  `default_efficiencies()` takes no arguments instead of `spec`, `ref` and
+  `rps_rated` and returns the maps (`MapEfficiency`); `HullDomain.contains()`
+  takes `x` and `y` instead of `pressure_ratio` and `rps`.
 - The isentropic-efficiency floor of the compressor envelope
   ([#182](https://github.com/bet-lab/TMHP/issues/182), merged 2026-11-16):
   `ETA_ISEN_MIN` = 0.30, the failure reason `eta_isen_below_min` and the
-  binding `capacity_binding == "compressor_efficiency"`.
+  binding `capacity_binding == "compressor_efficiency"`, with their names in
+  `tmhp.compressor_envelope`: `ETA_ISEN_MIN`, `ETA_ISEN_BELOW_MIN`,
+  `BINDING_EFFICIENCY` and the function `efficiency_below_floor()`.
 - The `sink_offset_K` field of a validation catalogue
   ([#182](https://github.com/bet-lab/TMHP/issues/182), merged 2026-11-16); a
   file that has the field does not load. The water a catalogue row is
@@ -245,7 +334,8 @@ behind a change are in its issue or pull request, not here.
   at the level the step ends on
   ([#156](https://github.com/bet-lab/TMHP/issues/156), merged 2026-11-14). A
   step took the level it ended on whenever the tank warmed by more than the
-  coil's approach in it.
+  coil's approach in it. The constant of that end-of-step solve,
+  `tmhp.ground_source_heat_pump_boiler.NODAL_END_CONDUCTANCE`, is removed.
 - A multi-node GSHPB step whose coil water reaches the condensing limit stops
   there as a normal row (`hp_stop_reason == "condensing_limit"`;
   [#150](https://github.com/bet-lab/TMHP/issues/150), merged 2026-11-14).

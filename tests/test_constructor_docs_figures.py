@@ -46,9 +46,13 @@ import scipy.optimize
 
 import tmhp
 import tmhp._source_boiler
+import tmhp.borehole
 import tmhp.compressor_efficiency
 import tmhp.compressor_envelope
+import tmhp.default_inputs
+import tmhp.dynamic_context
 import tmhp.g_function
+import tmhp.ground_defaults
 import tmhp.ground_flow_control
 import tmhp.heat_exchanger
 import tmhp.hx_fan
@@ -61,7 +65,6 @@ from tmhp import (
 )
 from tmhp._constructor_docs import parse_groups
 from tmhp.air_properties import air_heat_capacity_rate
-from tmhp.borehole import calc_effective_borehole_thermal_resistance
 from tmhp.compressor_envelope import (
     CONDENSING_PRESSURE_MAX_REDUCED,
     DISCHARGE_TEMP_MAX_C,
@@ -75,18 +78,16 @@ from tmhp.compressor_envelope import (
     default_discharge_temp_max,
 )
 from tmhp.constants import c_w, mu_w, rho_w, water_viscosity
-from tmhp.default_inputs import _hx_stratum, estimate_hx_UA, hx_duty_per_nameplate
+from tmhp.default_inputs import _hx_stratum, hx_duty_per_nameplate
 from tmhp.defrost import DefrostModel, outdoor_humidity
 from tmhp.dynamic_context import EVENT_TIME_TOL_S, T_WATER_BOIL_C, DutyLimit, simulate_thermostat_step
 from tmhp.ground_defaults import (
     BOREHOLE_DESIGN_LINEAR_LOAD,
-    LAMINAR_REYNOLDS_LIMIT,
     RATED_SOURCE_HEAT_FRACTION,
     calc_borehole_reynolds,
 )
-from tmhp.heat_exchanger import T_TRIPLE_WATER_K, calc_phase_change_hx_effectiveness, resolve_fan_flow_limits
-from tmhp.hx_fan import calc_fan_power_from_dV_fan
-from tmhp.pump import WATT_PER_TON, PumpPerformanceMap, calc_parallel_borefield_pressure_drop, calc_pipe_pressure_drop
+from tmhp.heat_exchanger import T_TRIPLE_WATER_K
+from tmhp.pump import WATT_PER_TON, PumpPerformanceMap, calc_pipe_pressure_drop
 from tmhp.reference_state import RATING_STANDARDS
 from tmhp.source_fluid import PROPERTY_REFERENCE_C, WATER
 
@@ -277,14 +278,17 @@ def capped_floor(scope: str, floor: float) -> None:
 
 
 def ua_with_air(arg: str, stratum: str, mode: str | None, flow: str) -> Callable[..., None]:
-    """The default conductance ``arg`` is the estimate for air at the figure [°C] at the rated airflow."""
+    """The default conductance ``arg`` is the leaving-approach law of ``stratum`` (``C ln(1 + Q / (C dT_out))``, as the
+    archive states it) for air at the figure [°C] at the rated airflow."""
 
     def rule(scope: str, T_air: float) -> None:
         model = default(scope)
         ratio = 1.0 if mode is None else hx_duty_per_nameplate(stratum, mode)
         C = air_heat_capacity_rate(getattr(model, flow), T_air)
-        estimate = estimate_hx_UA(stratum, duty=ratio * model.hp_capacity, heat_capacity_rate=C)
-        assert getattr(model, arg) == pytest.approx(estimate.value, rel=1e-9), (arg, T_air)
+        law = _hx_stratum(stratum)[1]["law"]
+        assert law["kind"] == "leaving_approach", law
+        Q = ratio * model.hp_capacity
+        assert getattr(model, arg) == pytest.approx(C * math.log1p(Q / (C * law["dT_out_K"])), rel=1e-9), (arg, T_air)
 
     return rule
 
@@ -330,11 +334,45 @@ def rated_state_point(scope: str, mode: str | None = None) -> tuple[float, float
     return condition.source.T_in_C, T_load
 
 
-def fan_range() -> tuple[float, float]:
-    """The share of the reference airflow the generic ASHRAE curve holds the airflow within."""
-    low = resolve_fan_flow_limits(1.0, 0.0, 1.0)[0]
-    high = resolve_fan_flow_limits(1.0, 0.0, 10.0)[1]
-    return low, high
+#: The outdoor fan of the air-source models: the argument of its curve and the stem of its airflow arguments.
+OUTDOOR_FAN = {"ASHPB": ("vsd_coeffs", "dV_fan_a"), "ASHP": ("vsd_coeffs_ou", "dV_ou_fan_a")}
+
+
+def outdoor_generic(scope: str, low: float, high: float) -> Any:
+    """The model built with the generic ASHRAE curve for its outdoor fan and the limits ``low`` and ``high`` times
+    the default rated airflow."""
+    curve, stem = OUTDOOR_FAN[scope]
+    rated = getattr(default(scope), f"{stem}_rated")
+    model = build(
+        scope,
+        **{curve: dict(tmhp.hx_fan.ASHRAE_VSD_COEFFICIENTS), f"{stem}_min": low * rated, f"{stem}_max": high * rated},
+    )
+    assert tmhp.hx_fan.is_generic_fan_curve(getattr(model, curve))
+    assert getattr(model, f"{stem}_rated") == rated
+    return model
+
+
+@functools.cache
+def ou_clipped(scope: str) -> tuple[float, float]:
+    """The outdoor fan's lowest and highest airflow a model with the generic ASHRAE curve runs with when given 0.05
+    and 1.5 times the rated airflow, over that airflow: the limits its fan model gets."""
+    model = outdoor_generic(scope, 0.05, 1.5)
+    stem = OUTDOOR_FAN[scope][1]
+    params = model.fan_params if scope == "ASHPB" else model.fan_params_ou
+    limits = getattr(model, f"{stem}_min"), getattr(model, f"{stem}_max")
+    assert (params["fan_min_flow_rate"], params["fan_max_flow_rate"]) == limits
+    rated = getattr(model, f"{stem}_rated")
+    return limits[0] / rated, limits[1] / rated
+
+
+def ou_overlap(scope: str, low: float, high: float) -> None:
+    """With the generic ASHRAE curve the constructor refuses outdoor limits that lie wholly below ``low`` or wholly
+    above ``high`` times the rated airflow, by a hair, and takes limits that touch the band at its ends."""
+    for refused in ((0.0, step(low, -1)), (step(high, 1), 2.0 * high)):
+        with pytest.raises(ValueError, match="overlap"):
+            outdoor_generic(scope, *refused)
+    for taken_limits in ((0.0, low), (high, 2.0 * high)):
+        outdoor_generic(scope, *taken_limits)
 
 
 @functools.cache
@@ -350,21 +388,66 @@ def iu_clipped(scope: str) -> tuple[float, float]:
     return model.dV_iu_fan_a_min / rated, model.dV_iu_fan_a_max / rated
 
 
-def fan_power_ratio(scope: str, side: str) -> float:
-    """The fan power at the rated airflow over the rated fan power, with the default curve."""
+#: The airflow and the power a run reports for a fan, by the suffix of the fan's attributes ("" is ASHPB's outdoor
+#: fan).
+FAN_KEYS = {
+    "": ("dV_ou_a [m3/s]", "E_ou_fan [W]"),
+    "_ou": ("dV_ou_a [m3/s]", "E_ou_fan [W]"),
+    "_iu": ("dV_iu_a [m3/s]", "E_iu_fan [W]"),
+}
+#: A steady call per model whose fans run off their rated airflow (ASHP's indoor fan is at its largest in CALLS).
+FAN_CALLS = {**CALLS, "ASHP": dict(Q_r_iu=1_500.0, T0=35.0)}
+
+
+def fan_run(
+    scope: str, fan: str, curve: dict[str, Any] | None = None, *, off_rated: bool = True
+) -> tuple[float, float]:
+    """The airflow over the rated airflow and the fan power over the rated fan power that a run reports, for the
+    default model or one built with ``curve`` as the fan's curve; ``off_rated``: the airflow lies off the rated one,
+    so that every term of a curve counts."""
+    model = default(scope) if curve is None else build(scope, **{f"vsd_coeffs{fan}": curve})
+    with quiet():
+        result = model.analyze_steady(**FAN_CALLS[scope])
+    assert running(result), result
+    flow, power = FAN_KEYS[fan]
+    x = result[flow] / getattr(model, f"dV{fan}_fan_a_rated")
+    assert x > 0.0 and (abs(x - 1.0) > 0.05 or not off_rated), (scope, fan, x)
+    return x, result[power] / getattr(model, f"E{fan}_fan_rated")
+
+
+def curve_ratio(curve: dict[str, Any], x: float) -> float:
+    """``max(0, c1 + c2 x + c3 x^2 + c4 x^3 + c5 x^4, power_min_ratio)``, the power ratio the page states."""
+    c = [float(curve[f"c{k}"]) for k in range(1, 6)]
+    return max(0.0, c[0] + c[1] * x + c[2] * x**2 + c[3] * x**3 + c[4] * x**4, float(curve["power_min_ratio"]))
+
+
+def fan_power_ratio(scope: str, fan: str) -> float:
+    """The power the default curve gives at the rated airflow, over the rated fan power: the curve the model's runs
+    use, evaluated at 1 (a run of the default model reports the power of that curve at its own airflow)."""
     model = default(scope)
-    suffix = {"": "", "ou": "_ou", "iu": "_iu"}[side]
-    flow = getattr(model, f"dV{suffix}_fan_a_rated")
-    params = getattr(model, f"fan_params{suffix}") if side else model.fan_params
-    curve = getattr(model, f"vsd_coeffs{suffix}") if side else model.vsd_coeffs
-    power = getattr(model, f"E{suffix}_fan_rated")
-    return calc_fan_power_from_dV_fan(flow, params, curve) / power
+    curve = getattr(model, f"vsd_coeffs{fan}")
+    x, ratio = fan_run(scope, fan)
+    assert ratio == pytest.approx(curve_ratio(curve, x), rel=1e-9), (scope, fan, x, ratio)
+    return curve_ratio(curve, 1.0)
 
 
-def missing_power_min_ratio() -> float:
-    """The power ratio of a curve that gives none, where its polynomial is negative."""
-    curve = dict(c1=-1.0, c2=0.0, c3=0.0, c4=0.0, c5=0.0, curve_type="custom")
-    return calc_fan_power_from_dV_fan(1.0, {"fan_ref_flow_rate": 1.0, "fan_ref_power": 1.0}, curve)
+def missing_power_min_ratio(fan: str) -> Callable[[str, float], None]:
+    """A run of a curve that gives no ``power_min_ratio`` and whose polynomial is negative draws the figure times
+    the rated fan power.
+
+    Compared without rounding: the figure is "0", and rounding to its digits would take any ratio below 0.5.
+    """
+
+    def check(scope: str, figure: float) -> None:
+        curve = dict(c1=-1.0, c2=0.0, c3=0.0, c4=0.0, c5=0.0, curve_type="custom")
+        model = build(scope, **{f"vsd_coeffs{fan}": curve})
+        with quiet():
+            result = model.analyze_steady(**FAN_CALLS[scope])
+        assert running(result) and result[FAN_KEYS[fan][0]] > 0.0, result
+        ratio = result[FAN_KEYS[fan][1]] / getattr(model, f"E{fan}_fan_rated")
+        assert ratio == pytest.approx(figure, rel=1e-9, abs=1e-12), (scope, fan, ratio)
+
+    return check
 
 
 def step(x: float, direction: int) -> float:
@@ -665,22 +748,48 @@ def taken(scope: str, **kwargs: Any) -> Any:
     return model
 
 
+#: The minimum run and rest times of the in-step thermostat.
+MINIMUMS = ("min_on_time_s", "min_off_time_s")
+
+
+def model_minimums(scope: str, **kwargs: Any) -> dict[str, float]:
+    """The minimum run and rest times the boiler built with ``kwargs`` hands its in-step thermostat
+    (:func:`tmhp.dynamic_context.simulate_thermostat_step`) in a step of its dynamic run, the same at every call;
+    a time it does not hand is the thermostat's default."""
+    taken(scope, **kwargs)
+    original = tmhp.dynamic_context.simulate_thermostat_step
+    defaults = {name: inspect.signature(original).parameters[name].default for name in MINIMUMS}
+    calls: list[dict[str, float]] = []
+
+    def spy(**call: Any) -> Any:
+        calls.append({name: call.get(name, defaults[name]) for name in MINIMUMS})
+        return original(**call)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(tmhp.dynamic_context, "simulate_thermostat_step", spy)
+        boiler_run(scope, 1, 3600.0, 50.0, 0.2 / 60.0, **kwargs)
+    assert calls, scope
+    assert all(call == calls[0] for call in calls), calls
+    return calls[0]
+
+
 def no_minimum_run(scope: str, seconds: float) -> None:
-    """The constructor takes it, and a compressor that has just started with the tank at the set point stops at
-    once, as one with no minimum run time does: any minimum longer than an instant would run it that long."""
-    taken(scope, min_on_time_s=seconds)
+    """The constructor takes it, and with the minimum run time the model hands its thermostat, a compressor that has
+    just started with the tank at the set point stops at once, as one with no minimum run time does: any minimum
+    longer than an instant would run it that long."""
+    handed = model_minimums(scope, min_on_time_s=seconds)
     kw = dict(T_start_C=THERMOSTAT["T_upper"], running_prev=True, phase_age_s=0.0)
-    run = thermostat(min_on_time_s=seconds, **kw)
+    run = thermostat(**handed, **kw)
     assert run == thermostat(**kw)
     assert run.runtime_fraction == 0.0, run.runtime_fraction
 
 
 def no_minimum_rest(scope: str, seconds: float) -> None:
-    """The constructor takes it, and a compressor that has just stopped starts at a call as one with no minimum
-    rest time does."""
-    taken(scope, min_off_time_s=seconds)
+    """The constructor takes it, and with the minimum rest time the model hands its thermostat, a compressor that has
+    just stopped starts at a call as one with no minimum rest time does."""
+    handed = model_minimums(scope, min_off_time_s=seconds)
     kw = dict(running_prev=False, phase_age_s=0.0)
-    assert thermostat(min_off_time_s=seconds, **kw) == thermostat(min_off_time_s=0.0, phase_age_s=math.inf)
+    assert thermostat(**handed, **kw) == thermostat(min_off_time_s=0.0, phase_age_s=math.inf)
 
 
 def held(seconds: float) -> bool:
@@ -696,17 +805,17 @@ def held(seconds: float) -> bool:
 
 
 def holds_at_cutout(scope: str, seconds: float) -> None:
-    """The constructor takes it, and with this minimum rest time the tank is held at the cut-out."""
-    taken(scope, min_off_time_s=seconds)
-    assert held(seconds)
+    """The constructor takes it, and with the minimum rest time the model hands its thermostat the tank is held at
+    the cut-out."""
+    assert held(model_minimums(scope, min_off_time_s=seconds)["min_off_time_s"])
 
 
 def instant(scope: str, seconds: float) -> None:
-    """A rest time below ``seconds`` is an instant and holds the tank at the cut-out; one above it stops the
-    compressor there (``tmhp.dynamic_context.EVENT_TIME_TOL_S``)."""
+    """A rest time given to the model below ``seconds`` is an instant and holds the tank at the cut-out; one above
+    it stops the compressor there (``tmhp.dynamic_context.EVENT_TIME_TOL_S``)."""
     assert seconds == EVENT_TIME_TOL_S
-    assert held(seconds * (1.0 - 1e-3))
-    assert not held(seconds * (1.0 + 1e-3))
+    assert held(model_minimums(scope, min_off_time_s=seconds * (1.0 - 1e-3))["min_off_time_s"])
+    assert not held(model_minimums(scope, min_off_time_s=seconds * (1.0 + 1e-3))["min_off_time_s"])
 
 
 def node_index(node: float) -> int:
@@ -748,10 +857,15 @@ def rps_max_default(scope: str, absolute: float, per_rated: float) -> None:
 
 
 def tank_hx_conductance(scope: str, one: float) -> None:
-    """``K_tank_hx = C_w (one - exp(-UA_tank_hx / C_w))`` with ``C_w = m_dot_w_rated c_w``."""
+    """``K_tank_hx = C_w (one - exp(-UA_tank_hx / C_w))`` with ``C_w = m_dot_w_rated c_w``, the heat per kelvin the
+    tank heat exchanger carries in a run: the tank heat a run reports over the condenser's approach to the tank
+    (``Q_ref_tank [W]`` over ``dT_ref_tank [K]``, with no residual left)."""
     model = default(scope)
     C_w = model.m_dot_w_rated * c_w
-    assert model.K_tank_hx == pytest.approx(C_w * (one - math.exp(-model.UA_tank_hx / C_w)), rel=1e-12)
+    stated = C_w * (one - math.exp(-model.UA_tank_hx / C_w))
+    result = steady(scope, model)
+    assert running(result) and abs(result["tank_hx_residual [W]"]) < 1e-6, result
+    assert result["Q_ref_tank [W]"] / result["dT_ref_tank [K]"] == pytest.approx(stated, rel=1e-9)
 
 
 def fan_power_floor() -> float:
@@ -765,25 +879,22 @@ def fan_power_floor() -> float:
 def fan_curve_form(fan: str) -> Callable[..., None]:
     """The fan power is ``E_rated max(floor, c1 + c2 x + c3 x^a + c4 x^b + c5 x^c, power_min_ratio)``.
 
-    ``fan`` is the suffix of the fan's attributes ("", "_ou", "_iu"). Evaluated with the model's fan at half its
-    rated airflow, for a curve whose five terms all count and for one whose polynomial is negative. The floor is
-    also the constant of the code itself: ``power_min_ratio`` must lie in [0, 1], so a floor at or below 0 gives
-    the same power, and a run cannot tell a stated -1 from the code's 0.
+    ``fan`` is the suffix of the fan's attributes ("", "_ou", "_iu"). Checked against the fan power a run of a
+    model built with the curve reports, at the airflow the run reports (off the rated airflow, so that every term
+    counts), for a curve whose five terms all count and for one whose polynomial is negative. The floor is also the
+    constant of the code itself: ``power_min_ratio`` must lie in [0, 1], so a floor at or below 0 gives the same
+    power, and a run cannot tell a stated -1 from the code's 0.
     """
 
     def rule(scope: str, floor: float, a: float, b: float, c: float) -> None:
         assert floor == fan_power_floor(), (floor, fan_power_floor())
-        model = default(scope)
-        params = getattr(model, f"fan_params{fan}")
-        power = getattr(model, f"E{fan}_fan_rated")
-        x = 0.5
-        flow = x * getattr(model, f"dV{fan}_fan_a_rated")
         for coefficients in ((0.1, 0.2, 0.3, 0.4, 0.5), (-1.0, 0.0, 0.0, 0.0, 0.0)):
-            curve = dict(zip(("c1", "c2", "c3", "c4", "c5"), coefficients, strict=True))
+            curve: dict[str, Any] = dict(zip(("c1", "c2", "c3", "c4", "c5"), coefficients, strict=True))
             curve.update(curve_type="custom", power_min_ratio=0.0)
+            x, ratio = fan_run(scope, fan, curve, off_rated=coefficients[0] > 0)
             c1, c2, c3, c4, c5 = coefficients
-            stated = power * max(floor, c1 + c2 * x + c3 * x**a + c4 * x**b + c5 * x**c, 0.0)
-            assert calc_fan_power_from_dV_fan(flow, params, curve) == pytest.approx(stated, rel=1e-12, abs=1e-12)
+            stated = max(floor, c1 + c2 * x + c3 * x**a + c4 * x**b + c5 * x**c, 0.0)
+            assert ratio == pytest.approx(stated, rel=1e-9, abs=1e-12), (coefficients, x, ratio)
 
     return rule
 
@@ -802,15 +913,42 @@ def schedule_hours(scope: str, low: float, high: float) -> None:
     taken(scope, hp_on_schedule=[(low, high)])
 
 
-def leaving_approach(stratum: str) -> Callable[..., None]:
-    """The default conductance of ``stratum`` is ``C ln(one + Q / (C dT_out))``, its leaving-approach law."""
+def estimates(scope: str) -> dict[str, list[tuple[float, float]]]:
+    """The duty and heat-capacity rate the default model's constructor asks the archive's estimate
+    (:func:`tmhp.default_inputs.estimate_hx_UA`) for, by stratum, wherever its modules call it."""
+    original = tmhp.default_inputs.estimate_hx_UA
+    asked: dict[str, list[tuple[float, float]]] = {}
+
+    def spy(stratum: str, *, duty: float, heat_capacity_rate: float, **kwargs: Any) -> Any:
+        asked.setdefault(stratum, []).append((duty, heat_capacity_rate))
+        return original(stratum, duty=duty, heat_capacity_rate=heat_capacity_rate, **kwargs)
+
+    with pytest.MonkeyPatch.context() as patch:
+        for module in list(sys.modules.values()):
+            if (module.__name__ or "").startswith("tmhp") and getattr(module, "estimate_hx_UA", None) is original:
+                patch.setattr(module, "estimate_hx_UA", spy)
+        build(scope)
+    return asked
+
+
+def default_window(scope: str) -> tuple[float, ...]:
+    """The one window of the default schedule (the page lists one: a second would go unchecked)."""
+    windows = default(scope).hp_on_schedule
+    assert len(windows) == 1, windows
+    return tuple(windows[0])
+
+
+def leaving_approach(stratum: str, arg: str) -> Callable[..., None]:
+    """The default ``arg`` of the model is ``C ln(one + Q / (C dT_out))``, the leaving-approach law of ``stratum``,
+    with the duty ``Q`` and the heat-capacity rate ``C`` the constructor states it at."""
 
     def rule(scope: str, one: float) -> None:
         law = _hx_stratum(stratum)[1]["law"]
         assert law["kind"] == "leaving_approach", law
-        Q, C = 5_000.0, 2_000.0
-        estimate = estimate_hx_UA(stratum, duty=Q, heat_capacity_rate=C).value
-        assert estimate == pytest.approx(C * math.log(one + Q / (C * law["dT_out_K"])), rel=1e-12)
+        asked = estimates(scope).get(stratum, [])
+        assert len(set(asked)) == 1, asked
+        Q, C = asked[0]
+        assert getattr(default(scope), arg) == pytest.approx(C * math.log(one + Q / (C * law["dT_out_K"])), rel=1e-12)
 
     return rule
 
@@ -871,9 +1009,43 @@ def bore(scope: str, times: float) -> None:
     stated = calc_borehole_reynolds(model.dV_b_f_m3s, n, times * r_in, rho=rho, mu=mu)
     if scope == "GSHP":
         reynolds = model.Re_bhe_ref
-    else:  # the boilers' check (tmhp._source_boiler.warn_if_laminar)
-        reynolds = tmhp._source_boiler.pipe_reynolds(model.dV_b_f_m3s, n, r_in, rho, mu)
+    else:  # the Reynolds number the boiler's constructor checks (tmhp._source_boiler.warn_if_laminar)
+        original = tmhp._source_boiler.pipe_reynolds
+        checked: list[float] = []
+
+        def spy(*args: Any, **kwargs: Any) -> float:
+            checked.append(original(*args, **kwargs))
+            return checked[-1]
+
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(tmhp._source_boiler, "pipe_reynolds", spy)
+            build(scope)
+        reynolds = one(checked)
     assert reynolds == pytest.approx(stated, rel=1e-12)
+
+
+def laminar_warning(scope: str, limit: float) -> None:
+    """The constructor's check of the default loop flow warns of laminar flow at a Reynolds number just below the
+    figure and not at one just above it: the Reynolds number the model's check computes (GSHP:
+    :func:`tmhp.ground_defaults.warn_if_laminar_ground_flow`; the boilers: :func:`tmhp._source_boiler.warn_if_laminar`)
+    is set to each, and the warning the model issues is read."""
+    module, name = (
+        (tmhp.ground_defaults, "calc_borehole_reynolds") if scope == "GSHP" else (tmhp._source_boiler, "pipe_reynolds")
+    )
+
+    def warns(reynolds: float) -> bool:
+        with (
+            pytest.MonkeyPatch.context() as patch,
+            warnings.catch_warnings(record=True) as caught,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            warnings.simplefilter("always")
+            patch.setattr(module, name, lambda *args, **kwargs: reynolds)
+            MODELS[scope]()
+        return any("laminar" in str(w.message) for w in caught)
+
+    assert warns(step(limit, -1))
+    assert not warns(step(limit, 1))
 
 
 def pipe_diameter(scope: str, default_times: float, given_times: float) -> None:
@@ -884,18 +1056,46 @@ def pipe_diameter(scope: str, default_times: float, given_times: float) -> None:
     rejects(scope, "pipe_inner_diameter", pipe_inner_diameter=given_times * r_in * (1.0 + 1e-6))
 
 
+#: The auxiliary pressure loss of :func:`hydraulic_run` at the reference flow [Pa].
+DP_AUX = 500.0
+
+
+@functools.cache
+def hydraulic_run(scope: str) -> tuple[Any, dict[str, Any]]:
+    """A model of four boreholes in parallel with the pressure-loss model on, and a run of it."""
+    model = build(scope, N_1=2, N_2=2, hydraulic_pump=True, dp_aux_ref=DP_AUX)
+    result = steady(scope, model)
+    assert running(result), result
+    return model, result
+
+
+def u_tube_loss(scope: str, length: float) -> float:
+    """The Darcy-Weisbach loss [Pa] of one U-tube pipe of ``length`` [m] carrying one borehole's share of the flow
+    of :func:`hydraulic_run`, with water properties, the bore ``2 r_in`` and ``pipe_roughness`` the page names."""
+    model, result = hydraulic_run(scope)
+    m_branch = result["ground_flow [m3/s]"] * rho_w / (model.N_1 * model.N_2)
+    d = 2.0 * signature_default(scope, "r_in")
+    return calc_pipe_pressure_drop(m_branch, length, d, rho_w, mu_w, signature_default(scope, "pipe_roughness"))
+
+
 def branch_length(scope: str, times: float) -> None:
-    """The pipe loss of the field is that of one U-tube branch of length ``times H_b``."""
-    model = default(scope)
-    d, m, n = 2.0 * signature_default(scope, "r_in"), 0.5, model.n_boreholes
-    field = calc_parallel_borefield_pressure_drop(m, n, model.H_b, d, 1000.0, 1e-3, 1e-6)
-    assert field == pytest.approx(calc_pipe_pressure_drop(m / n, times * model.H_b, d, 1000.0, 1e-3, 1e-6), rel=1e-12)
+    """The U-tube loss a run reports is that of one branch of length ``times H_b``."""
+    model, result = hydraulic_run(scope)
+    assert result["ground_pressure_drop_bhe [Pa]"] == pytest.approx(u_tube_loss(scope, times * model.H_b), rel=1e-9)
 
 
 def aux_switch(scope: str, zero: float) -> None:
-    """A ``dp_aux_ref`` above the figure switches the pressure-loss model on; the figure itself does not."""
-    assert build(scope, dp_aux_ref=step(zero, 1))._ground_settings["hydraulic_pump"]
-    assert not build(scope, dp_aux_ref=zero)._ground_settings["hydraulic_pump"]
+    """A ``dp_aux_ref`` above the figure switches the pressure-loss model on: the run reports a loop pressure loss
+    and a pump power other than ``E_pmp``; the figure itself does not: the run takes ``E_pmp``."""
+    for dp_aux_ref, on in ((step(zero, 1), True), (zero, False)):
+        model = build(scope, dp_aux_ref=dp_aux_ref)
+        result = steady(scope, model)
+        assert running(result), result
+        loss = result["ground_pressure_drop [Pa]"]
+        if on:
+            assert loss > 0.0 and result["E_pmp [W]"] != pytest.approx(model.E_pmp, rel=1e-3), (dp_aux_ref, result)
+        else:
+            assert not loss > 0.0 and result["E_pmp [W]"] == model.E_pmp, (dp_aux_ref, result)
 
 
 #: A pump map with flow and speed where every basis term differs from the others.
@@ -903,23 +1103,27 @@ PUMP_POINT = dict(flow_m3_h=1.7, speed_ratio=0.8)
 
 
 def pump_basis(method: str, stated: Callable[..., list[float]]) -> Callable[..., None]:
-    """The terms of ``PumpPerformanceMap.<method>``, coefficient by coefficient, are the ones the page lists."""
+    """The model's pump map (``pump_map`` as the constructor builds it, the one its runs evaluate) gives the sum of
+    the terms the page lists, each times its coefficient, at two points of flow and speed. The coefficients differ
+    from each other, so that a term other than the listed one changes the sum."""
 
     def rule(scope: str, *figures: float) -> None:
-        q, s = PUMP_POINT["flow_m3_h"], PUMP_POINT["speed_ratio"]
-        terms = stated(q, s, *figures)
-        for i in range(len(terms)):
-            unit = [1.0 if j == i else 0.0 for j in range(len(terms))]
-            parameters = dict(
-                head_coefficients=unit if method == "head" else [0.0] * 6,
-                power_coefficients=unit if method == "input_power" else [0.0] * 7,
-                speed_min=0.1,
-                speed_max=1.0,
-                flow_per_speed_min_m3_h=0.1,
-                flow_per_speed_max_m3_h=10.0,
-            )
-            pump = PumpPerformanceMap(parameters)
-            assert getattr(pump, method)(q, s) == pytest.approx(terms[i], rel=1e-12), i
+        n = len(stated(1.0, 1.0, *figures))
+        coefficients = [1.1, 1.3, 1.7, 1.9, 2.3, 2.9, 3.1][:n]
+        assert len(coefficients) == n, n
+        parameters = dict(
+            head_coefficients=coefficients if method == "head" else [0.0] * 6,
+            power_coefficients=coefficients if method == "input_power" else [0.0] * 7,
+            speed_min=0.1,
+            speed_max=1.0,
+            flow_per_speed_min_m3_h=0.1,
+            flow_per_speed_max_m3_h=10.0,
+        )
+        pump = build(scope, pump_map=parameters)._ground_settings["pump_map"]
+        for q, s in ((PUMP_POINT["flow_m3_h"], PUMP_POINT["speed_ratio"]), (0.6, 0.45)):
+            terms = stated(q, s, *figures)
+            expected = sum(c * term for c, term in zip(coefficients, terms, strict=True))
+            assert getattr(pump, method)(q, s) == pytest.approx(expected, rel=1e-12), (q, s)
 
     return rule
 
@@ -935,11 +1139,25 @@ def power_terms(q: float, s: float, a: float, b: float, c: float, d: float, e: f
 
 
 def heat_flux_resistance(scope: str, one: float, two: float, three: float) -> None:
-    """``"uniform_heat_flux"`` gives ``R_b (one + eta^two / three)``, ``eta = H / (m c_p sqrt(R_b R_a))``."""
-    R_b, R_a, H, m, cp = 0.1, 0.4, 150.0, 0.3, 3_900.0
-    eta = H / (m * cp * math.sqrt(R_b * R_a))
-    computed = calc_effective_borehole_thermal_resistance(R_b, R_a, H, m, cp, "uniform_heat_flux")
-    assert computed == pytest.approx(R_b * (one + eta**two / three), rel=1e-12)
+    """A model built with ``"uniform_heat_flux"`` has the ``R_b`` ``R_b_local (one + eta^two / three)``,
+    ``eta = H_b / (m c_p sqrt(R_b_local R_a))``, with the local and internal resistances its constructor computes
+    from the borehole cross-section and ``m`` one borehole's share of the reference flow."""
+    original = tmhp.borehole.calc_local_borehole_thermal_resistance
+    local: list[tuple[float, float]] = []
+
+    def spy(*args: Any, **kwargs: Any) -> tuple[float, float]:
+        local.append(original(*args, **kwargs))
+        return local[-1]
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(tmhp.borehole, "calc_local_borehole_thermal_resistance", spy)
+        model = build(scope, boundary_condition="uniform_heat_flux")
+    R_b, R_a = one_value(local)
+    fluid = model.source_fluid
+    m = model.dV_b_f_m3s * fluid.rho / (model.N_1 * model.N_2)
+    eta = model.H_b / (m * fluid.cp * math.sqrt(R_b * R_a))
+    assert model.R_b == pytest.approx(R_b * (one + eta**two / three), rel=1e-12)
+    assert model.R_b != pytest.approx(default(scope).R_b, rel=1e-6)  # the condition changes it
 
 
 def grid_end(scope: str, t_max_s: float) -> float:
@@ -960,12 +1178,17 @@ def grid_depends_above(scope: str, boundary: float) -> None:
 
 
 def source_hx_effectiveness(scope: str, one: float) -> None:
-    """The source-water exchanger carries ``eps C`` per kelvin with ``eps = one - exp(-UA_water / C)``."""
+    """The heat the source-water exchanger carries in a run (``Q_ref_water [W]``) is ``eps C (T_in - T_evap)`` with
+    ``eps = one - exp(-UA_water / C)``, ``C`` the heat-capacity rate of the loop liquid at ``dV_b_f_lpm`` and
+    ``T_in`` the liquid leaving the coil (``T_bhe_f_out [°C]``) warmed by the pump power the run reports."""
     model = default(scope)
+    result = steady(scope, model)
+    assert running(result), result
     fluid = model.source_fluid
     C = model.dV_b_f_m3s * fluid.rho * fluid.cp
-    eps = calc_phase_change_hx_effectiveness(model.UA_water, model.dV_b_f_m3s * fluid.rho, fluid.cp)
-    assert eps == pytest.approx(one - math.exp(-model.UA_water / C), rel=1e-12)
+    T_in = result["T_bhe_f_out [°C]"] + result["E_pmp [W]"] / C
+    eps = one - math.exp(-model.UA_water / C)
+    assert result["Q_ref_water [W]"] == pytest.approx(eps * C * (T_in - result["T_ref_evap_sat [°C]"]), rel=1e-9)
 
 
 def coil_effectiveness(scope: str, one: float) -> None:
@@ -997,9 +1220,14 @@ def measured_displacement_cm3() -> float:
 
 def one(values: Any) -> float:
     """The value all of ``values`` share."""
+    return float(one_value(values))
+
+
+def one_value(values: Any) -> Any:
+    """The value all of ``values`` share, whatever its type."""
     distinct = set(values)
     assert len(distinct) == 1, distinct
-    return float(distinct.pop())
+    return distinct.pop()
 
 
 def condensing_defaults(*groups: tuple[str, ...]) -> tuple[float, ...]:
@@ -1294,13 +1522,13 @@ BOUND: list[Bound] = [
         ("ASHPB", "ASHP"), "defrost", "(frost at and below {} °C outdoor air)", value=lambda s: DefrostModel().T_out_max
     ),
     # --- fans ---
-    Bound("ASHPB", "dV_fan_a_min", "do not overlap {} to {} of", lambda s: fan_range()),
-    Bound("ASHP", "dV_ou_fan_a_min", "do not overlap {} to {} of", lambda s: fan_range()),
+    Bound("ASHPB", "dV_fan_a_min", "do not overlap {} to {} of", ou_clipped, rule=ou_overlap),
+    Bound("ASHP", "dV_ou_fan_a_min", "do not overlap {} to {} of", ou_clipped, rule=ou_overlap),
     Bound("ASHPB", "dV_fan_a_min", "Must be at least {} and", rule=at_least("dV_fan_a_min", "0 <= min")),
     Bound("ASHP", "dV_ou_fan_a_min", "Must be at least {} and", rule=at_least("dV_ou_fan_a_min", "0 <= min")),
     Bound("ASHPB", "E_fan_rated", "curve gives {} of it", lambda s: fan_power_ratio(s, "")),
-    Bound("ASHP", "E_ou_fan_rated", "curve gives {} of it", lambda s: fan_power_ratio(s, "ou")),
-    *each(("ASHP", "GSHP"), "E_iu_fan_rated", "curve gives {} of", value=lambda s: fan_power_ratio(s, "iu")),
+    Bound("ASHP", "E_ou_fan_rated", "curve gives {} of it", lambda s: fan_power_ratio(s, "_ou")),
+    *each(("ASHP", "GSHP"), "E_iu_fan_rated", "curve gives {} of", value=lambda s: fan_power_ratio(s, "_iu")),
     Bound("ASHPB", "dP_fan_rated", "None: {}.", attr("dP_fan_rated")),
     Bound("ASHP", "dP_ou_fan_rated", "None: {}.", attr("dP_ou_fan_rated")),
     Bound("ASHP", "dP_iu_fan_rated", "None then takes {}.", attr("dP_iu_fan_rated")),
@@ -1311,11 +1539,9 @@ BOUND: list[Bound] = [
     Bound("ASHPB", "eta_fan_rated", "Must lie in ({}, {}].", rule=interval("eta_fan_rated", open_low=True)),
     Bound("ASHP", "eta_ou_fan_rated", "Must lie in ({}, {}].", rule=interval("eta_ou_fan_rated", open_low=True)),
     *each(("ASHP", "GSHP"), "eta_iu_fan_rated", "in ({}, {}], used", rule=interval("eta_iu_fan_rated", open_low=True)),
-    Bound("ASHPB", "vsd_coeffs", "``power_min_ratio`` is {},", lambda s: missing_power_min_ratio()),
-    Bound("ASHP", "vsd_coeffs_ou", "``power_min_ratio`` is {} (", lambda s: missing_power_min_ratio()),
-    *each(
-        ("ASHP", "GSHP"), "vsd_coeffs_iu", "missing ``power_min_ratio`` {} (", value=lambda s: missing_power_min_ratio()
-    ),
+    Bound("ASHPB", "vsd_coeffs", "``power_min_ratio`` is {},", rule=missing_power_min_ratio("")),
+    Bound("ASHP", "vsd_coeffs_ou", "``power_min_ratio`` is {} (", rule=missing_power_min_ratio("_ou")),
+    *each(("ASHP", "GSHP"), "vsd_coeffs_iu", "missing ``power_min_ratio`` {} (", rule=missing_power_min_ratio("_iu")),
     Bound(
         "ASHP", "vsd_coeffs_ou", "for one outside [{}, {}])", rule=power_min_ratio_range("vsd_coeffs_ou", raises=True)
     ),
@@ -1327,8 +1553,8 @@ BOUND: list[Bound] = [
     ),
     Bound("ASHPB", "vsd_coeffs", COEFFICIENTS, curve_values("vsd_coeffs")),
     Bound("ASHP", "vsd_coeffs_ou", COEFFICIENTS, curve_values("vsd_coeffs_ou")),
-    Bound("ASHPB", "vsd_coeffs", "within {} to {} of", lambda s: fan_range()),
-    Bound("ASHP", "vsd_coeffs_ou", "within {} to {} of", lambda s: fan_range()),
+    Bound("ASHPB", "vsd_coeffs", "within {} to {} of", ou_clipped),
+    Bound("ASHP", "vsd_coeffs_ou", "within {} to {} of", ou_clipped),
     # --- tank and controls ---
     *each(
         BOILERS,
@@ -1400,8 +1626,8 @@ BOUND: list[Bound] = [
         "({} L/min per kW of water)",
         lambda s: default(s).dV_b_f_m3s * 60_000.0 / (default(s).hp_capacity / 1000.0),
     ),
-    *each(GROUND, "ground_flow_ref_lpm", "(Reynolds number below {},", value=const(LAMINAR_REYNOLDS_LIMIT)),
-    Bound("WSHPB", "dV_b_f_lpm", "(Reynolds number below {},", const(LAMINAR_REYNOLDS_LIMIT)),
+    *each(GROUND, "ground_flow_ref_lpm", "(Reynolds number below {},", rule=laminar_warning),
+    Bound("WSHPB", "dV_b_f_lpm", "(Reynolds number below {},", rule=laminar_warning),
     *each(GROUND, "ground_flow_ref_lpm", "``source_fluid`` at {} °C", rule=viscosity_at),
     Bound("WSHPB", "dV_b_f_lpm", "``source_fluid`` at {} °C", rule=viscosity_at),
     *each((*GROUND, "WSHPB"), "R_b", "its viscosity at {} °C", rule=viscosity_at),
@@ -1469,7 +1695,7 @@ BOUND: list[Bound] = [
     *each(BOILERS, "UA_tank_hx", "``K_tank_hx = C_w ({} - exp(-UA_tank_hx / C_w))``", rule=tank_hx_conductance),
     *each(BOILERS, "r0", "``pi r0^{} H``", rule=tank_volume),
     *each(BOILERS, "hp_on_schedule", "``{} <= start_hour <= end_hour <= {}``", rule=schedule_hours),
-    *each(BOILERS, "hp_on_schedule", "None: ``[({}, {})]``", value=lambda s: tuple(default(s).hp_on_schedule[0])),
+    *each(BOILERS, "hp_on_schedule", "None: ``[({}, {})]``", value=default_window),
     Bound("GSHPB", "condenser_node", "``n_tank_nodes - {}`` the bottom", rule=coil_at_bottom),
     Bound(
         "ASHPB",
@@ -1483,8 +1709,8 @@ BOUND: list[Bound] = [
         "None: ``{} dV_ou_fan_a_rated``.",
         lambda s: attr("dV_ou_fan_a_min")(s) / attr("dV_ou_fan_a_rated")(s),
     ),
-    Bound("ASHPB", "dV_fan_a_min", "is raised to ``{} dV_fan_a_rated``", lambda s: fan_range()[0]),
-    Bound("ASHP", "dV_ou_fan_a_min", "is raised to ``{} dV_ou_fan_a_rated``", lambda s: fan_range()[0]),
+    Bound("ASHPB", "dV_fan_a_min", "is raised to ``{} dV_fan_a_rated``", lambda s: ou_clipped(s)[0]),
+    Bound("ASHP", "dV_ou_fan_a_min", "is raised to ``{} dV_ou_fan_a_rated``", lambda s: ou_clipped(s)[0]),
     *each(
         ("ASHP", "GSHP"),
         "dV_iu_fan_a_min",
@@ -1540,25 +1766,25 @@ BOUND: list[Bound] = [
         "ASHP",
         "UA_ou_rated",
         "``C ln({} + Q / (C dT_out))``",
-        rule=leaving_approach("outdoor_coil|fin_tube|condensing"),
+        rule=leaving_approach("outdoor_coil|fin_tube|condensing", "UA_ou_rated"),
     ),
     Bound(
         "GSHP",
         "UA_ground_rated",
         "``C * ln({} + Q / (C * dT_out))``",
-        rule=leaving_approach("liquid_source_hx|water_to_air|coaxial|condensing"),
+        rule=leaving_approach("liquid_source_hx|water_to_air|coaxial|condensing", "UA_ground_rated"),
     ),
     Bound(
         "GSHP",
         "UA_iu_rated",
         "``C * ln({} + Q / (C * dT_out))``",
-        rule=leaving_approach("indoor_coil|water_to_air|fin_tube|condensing"),
+        rule=leaving_approach("indoor_coil|water_to_air|fin_tube|condensing", "UA_iu_rated"),
     ),
     Bound(
         "GSHPB",
         "UA_ground",
         "``C ln({} + Q / (C dT_out))``",
-        rule=leaving_approach(tmhp._source_boiler.SOURCE_HX_STRATUM),
+        rule=leaving_approach(tmhp._source_boiler.SOURCE_HX_STRATUM, "UA_ground"),
     ),
     Bound("GSHP", "UA_iu_rated", "(dV / dV_iu_fan_a_rated)**{}``", rule=airflow_exponent),
     Bound(
@@ -1721,31 +1947,45 @@ def pump_coefficients(which: int) -> Callable[..., None]:
     return rule
 
 
+def whole(n: float) -> int:
+    """A count read from the page as a whole number of at least one (no truncation of "half" to 0)."""
+    assert float(n).is_integer() and n >= 1, n
+    return int(n)
+
+
 def flows_tried(scope: str, n: float) -> None:
-    """``"optimal_power"`` first tries ``n`` evenly spaced flows from the least to the most.
+    """``"optimal_power"`` first tries ``n`` evenly spaced flows from ``ground_flow_min_lpm`` to
+    ``ground_flow_max_lpm``, with ``ground_flow_ref_lpm`` and ``ground_flow_constant_lpm`` where they lie in that
+    range, in increasing order.
 
-    The model's flow choice is :func:`tmhp.ground_flow_control.select_ground_flow`, called here with a loop whose
-    reference and constant flows lie outside the range (so that only the evenly spaced ones are tried) and which
-    has no operating point at any flow (so that no minimisation follows).
+    Observed in a run of the model: its flow choice (:func:`tmhp.ground_flow_control.select_ground_flow`) gets the
+    model's loop and a callback that evaluates a flow; the callback is wrapped to record each flow and report no
+    operating point there, so that no minimisation follows.
     """
-    assert sys.modules[MODELS[scope].__module__].select_ground_flow is tmhp.ground_flow_control.select_ground_flow
-    tried: list[float] = []
+    model = build(scope, ground_flow_control="optimal_power")
+    module = model_module(scope)
+    original = module.select_ground_flow
+    choices: list[list[float]] = []
 
-    def evaluate(ratio: float) -> dict[str, Any]:
-        tried.append(ratio)
-        return {"converged": False, "failure_reason": "ground_hx_capacity_insufficient"}
+    def spy(evaluate: Callable[[float], dict[str, Any]], settings: dict[str, Any], *args: Any, **kwargs: Any) -> Any:
+        tried: list[float] = []
+        choices.append(tried)
 
-    settings = dict(
-        control="optimal_power",
-        volume_flow_ref=1.0,
-        volume_flow_constant=1.0,
-        volume_flow_min=2.0,
-        volume_flow_max=3.0,
-        min_ratio=2.0,
-        max_ratio=3.0,
-    )
-    tmhp.ground_flow_control.select_ground_flow(evaluate, settings)
-    assert tried == pytest.approx(np.linspace(2.0, 3.0, int(n)).tolist(), rel=1e-12), tried
+        def record(ratio: float) -> dict[str, Any]:
+            tried.append(ratio * model.ground_flow_ref_lpm)
+            return {"converged": False, "failure_reason": "ground_hx_capacity_insufficient"}
+
+        return original(record, settings, *args, **kwargs)
+
+    with quiet(), pytest.MonkeyPatch.context() as patch:
+        patch.setattr(module, "select_ground_flow", spy)
+        model.analyze_steady(**CALLS[scope])
+    assert choices, scope
+    lo, hi = model.ground_flow_min_lpm, model.ground_flow_max_lpm
+    extra = [v for v in (model.ground_flow_ref_lpm, model.ground_flow_constant_lpm) if lo <= v <= hi]
+    stated = sorted(set(np.linspace(lo, hi, whole(n)).tolist() + extra))
+    assert len(stated) >= whole(n) >= 2, stated
+    assert choices[0] == pytest.approx(stated, rel=1e-12), (choices[0], stated)
 
 
 FRACTIONS = re.compile(r"ground_hx_\w+_fraction")
@@ -1785,11 +2025,13 @@ def water_warning(scope: str, **kwargs: Any) -> str:
 
 def first_options_warn(scope: str, n: float) -> None:
     """Each of the first ``n`` options of :data:`WATER_OPTIONS` issues the UserWarning, naming that option; the
-    others issue none."""
+    others issue none (at least one of the options is not among the first ``n``, so that both checks run)."""
+    count = whole(n)
+    assert count < len(WATER_OPTIONS), count
     assert not water_warning(scope)
     for i, (option, named) in enumerate(WATER_OPTIONS):
         message = water_warning(scope, **option)
-        if i < n:
+        if i < count:
             assert named in message, (option, message)
         else:
             assert not message, (option, message)
@@ -1957,34 +2199,36 @@ def indoor_conductances(scope: str, n_values: float, n_modes: float) -> None:
 def branches_in_loss(scope: str, n: float) -> None:
     """The pump power a run reports is ``dp V / pump_efficiency`` with ``dp`` the loss of ``n`` U-tube branch(es)
     of length ``2 H_b`` carrying one borehole's share of the run's flow, in a field of four boreholes in parallel
-    (water properties, as the entry says), plus ``dp_aux_ref (V / V_rated)^dp_aux_exponent``."""
-    model = build(scope, N_1=2, N_2=2, hydraulic_pump=True, dp_aux_ref=500.0)
-    settings = model._ground_settings
-    assert settings["n_boreholes"] == 4
-    result = steady(scope, model)
-    assert running(result), result
+    (water properties, the bore ``2 r_in`` and ``pipe_roughness``, as the entry says), plus
+    ``dp_aux_ref (V / V_rated)^dp_aux_exponent`` with ``V_rated`` the flow ``ground_flow_ref_lpm``."""
+    model, result = hydraulic_run(scope)
+    assert (model.N_1, model.N_2) == (2, 2)
     V = result["ground_flow [m3/s]"]
-    m_branch = V * rho_w / 4
-    branch = calc_pipe_pressure_drop(
-        m_branch, 2.0 * model.H_b, settings["pipe_inner_diameter"], rho_w, mu_w, settings["pipe_roughness"]
-    )
-    aux = 500.0 * (V / settings["volume_flow_ref"]) ** signature_default(scope, "dp_aux_exponent")
+    branch = u_tube_loss(scope, 2.0 * model.H_b)
+    aux = DP_AUX * (V / (model.ground_flow_ref_lpm / 60_000.0)) ** signature_default(scope, "dp_aux_exponent")
     stated = (n * branch + aux) * V / signature_default(scope, "pump_efficiency")
     assert aux < n * branch  # the branch loss is most of the pump power
     assert result["E_pmp [W]"] == pytest.approx(stated, rel=1e-9), (result["E_pmp [W]"], stated)
 
 
 def rb_at_every_flow(scope: str, n: float) -> None:
-    """With ``variable_Rb`` False the loop takes ``n`` value(s) of ``R_b*`` over the least, the reference and the most
-    loop flow, the model's ``R_b``; with True each of these flows takes its own."""
+    """With ``variable_Rb`` False runs at the least, the reference and the most loop flow (``ground_flow_min_lpm``,
+    ``ground_flow_ref_lpm``, ``ground_flow_max_lpm``) report ``n`` value(s) of ``R_b*`` (``R_b_eff [mK/W]``), the
+    model's ``R_b``; with True each of these flows reports its own."""
     for variable in (False, True):
-        settings = build(scope, variable_Rb=variable)._ground_settings
-        ratios = (settings["min_ratio"], 1.0, settings["max_ratio"])
-        values = {model_module(scope).ground_flow_state(settings, ratio)["R_b"] for ratio in ratios}
+        model = build(scope, variable_Rb=variable)
+        flows = [getattr(model, f"ground_flow_{end}_lpm") for end in ("min", "ref", "max")]
+        assert len(set(flows)) == len(flows) == 3, flows
+        values = set()
+        for flow in flows:
+            with quiet():
+                result = model.analyze_steady(**CALLS[scope], ground_flow_lpm=flow)
+            assert running(result) and result["ground_flow [m3/s]"] == pytest.approx(flow / 60_000.0), result
+            values.add(result["R_b_eff [mK/W]"])
         if variable:
-            assert len(values) == len(ratios), values
+            assert len(values) == len(flows), values
         else:
-            assert values == {settings["R_b"]} and len(values) == n, values
+            assert values == {model.R_b} and len(values) == n, values
 
 
 def computed_at_construction(scope: str, n: float) -> None:
@@ -2030,18 +2274,36 @@ def ascending(count: int) -> tuple[float, ...]:
     return tuple(float(k) for k in range(2, 2 + count))
 
 
+@functools.cache
+def approach_count(scope: str) -> int:
+    """The number of elements the constructor takes for ``dT_approach_bounds``, of 0 to 5 increasing bounds."""
+    counts = []
+    for count in range(6):
+        try:
+            build(scope, dT_approach_bounds=ascending(count))
+        except ValueError as error:
+            assert "dT_approach_bounds" in str(error), error
+        else:
+            counts.append(count)
+    return int(one(counts))
+
+
 def approach_pair(scope: str, n: float) -> None:
-    """``dT_approach_bounds`` takes ``n`` values and the model searches with them; one fewer or one more is
-    refused."""
-    assert taken(scope, dT_approach_bounds=ascending(int(n))).dT_approach_bounds == ascending(int(n))
-    for wrong in (int(n) - 1, int(n) + 1):
+    """``dT_approach_bounds`` takes ``n`` values and the model keeps them; one fewer or one more is refused."""
+    count = whole(n)
+    assert count == approach_count(scope), (count, approach_count(scope))
+    assert taken(scope, dT_approach_bounds=ascending(count)).dT_approach_bounds == ascending(count)
+    for wrong in (count - 1, count + 1):
         rejects(scope, "dT_approach_bounds", dT_approach_bounds=ascending(wrong))
 
 
 def approach_bounds_positive(scope: str, n: float) -> None:
-    """Each of the ``n`` bounds is refused at 0 on its own, by an error that names that bound."""
-    for i in range(int(n)):
-        bounds = list(ascending(int(n)))
+    """The ``n`` bounds are all the constructor takes, and each of them is refused at 0 on its own, by an error that
+    names that bound."""
+    count = whole(n)
+    assert count == approach_count(scope), (count, approach_count(scope))
+    for i in range(count):
+        bounds = list(ascending(count))
         bounds[i] = 0.0
         rejects(scope, rf"dT_approach_bounds\[{i}\]", dT_approach_bounds=tuple(bounds))
 
@@ -2067,8 +2329,8 @@ def approach_bounds_coils(scope: str, n: float) -> None:
             results = (free.analyze_steady(**call), bounded.analyze_steady(**call))
         assert all(running(result) for result in results), results
         runs.append((coil_approaches(results[0]), coil_approaches(results[1])))
-    assert len(runs[0][0]) == n
-    for coil in range(int(n)):
+    assert len(runs[0][0]) == whole(n)
+    for coil in range(whole(n)):
         assert min(run[0][coil] for run in runs) < low, (coil, runs)
         for _, approaches in runs:
             assert low - 1e-6 <= approaches[coil] <= high, (coil, runs)
@@ -2120,47 +2382,66 @@ def ground_ua_calls(scope: str, model: Any) -> tuple[dict[str, list[tuple[Any, .
 
 
 def ground_ua_roles(scope: str, n: float) -> None:
-    """A ``ground_hx_ua_per_capacity`` alone sets the rated conductance the ground heat exchanger is solved with in
-    ``n`` roles: the condenser of a cooling run and the evaporator of a heating run (by default the two differ)."""
+    """A ``ground_hx_ua_per_capacity`` alone sets the conductance the ground heat exchanger runs with in ``n`` roles:
+    the condenser of a cooling run and the evaporator of a heating run (by default the two differ). Each run reports
+    it as ``UA_ground [W/K]``, and the ground exchanger's heat it reports is the one that conductance carries
+    (:func:`ground_heat`)."""
     model = build(scope, ground_hx_ua_per_capacity=0.05)
-    calls = ground_ua_calls(scope, model)[0]
-    assert len(calls) == n, calls
-    for mode, made in calls.items():
-        assert all(call[0] == pytest.approx(0.05 * model.hp_capacity, rel=1e-12) for call in made), (mode, made)
+    results = ground_ua_calls(scope, model)[1]
+    assert len(results) == n, results
+    for mode, result in results.items():
+        assert result["UA_ground [W/K]"] == pytest.approx(0.05 * model.hp_capacity, rel=1e-12), (mode, result)
+        heat = ground_heat(model, result)
+        assert heat == pytest.approx(result["Q_HX_available [W]"], rel=1e-9), (mode, heat)
     assert default(scope).UA_ground_evap_rated != default(scope).UA_ground_rated
+
+
+def ground_heat(model: Any, result: dict[str, Any]) -> float:
+    """The heat [W] the ground heat exchanger carries at the conductance, flow and temperatures a run reports:
+    ``eps C (T_in - T_evap)`` in heating and ``eps C (T_cond - T_in)`` in cooling, with
+    ``eps = 1 - exp(-UA_ground / C)``, ``C`` the heat-capacity rate of ``source_fluid`` at ``ground_flow [m3/s]`` and
+    ``T_in`` the loop liquid entering it (``T_bhe_f_out [°C]``) warmed by ``E_pmp [W]``."""
+    fluid = model.source_fluid
+    C = result["ground_flow [m3/s]"] * fluid.rho * fluid.cp
+    T_in = result["T_bhe_f_out [°C]"] + result["E_pmp [W]"] / C
+    eps = -math.expm1(-result["UA_ground [W/K]"] / C)
+    if result["mode"] == "cooling":
+        return eps * C * (result["T_ref_cond_sat_l [°C]"] - T_in)
+    return eps * C * (T_in - result["T_ref_evap_sat [°C]"])
 
 
 def ground_ua_flows(scope: str, n: float) -> None:
     """With ``variable_ground_hx_UA`` the conductance a run reports (``UA_ground [W/K]``) is the stated formula of the
     ``n`` flows the run reports, the loop liquid's (``ground_flow [m3/s]`` over ``ground_flow_ref_lpm``) and the
-    refrigerant's (``m_dot_ref [kg/s]`` over ``m_dot_ref_rated``), and the model's conductance follows each of them
-    changed on its own. The coupled solver (``ground_flow_control="optimal_power"``) takes both flows off their
-    rated values, so a flow the model passes wrongly, or fixes at its rated value, changes the conductance."""
+    refrigerant's (``m_dot_ref [kg/s]`` over the model's ``m_dot_ref_rated``), and it is the conductance the run's
+    heat comes from: the heat :func:`ground_heat` gives with it is the ground exchanger's heat the run reports
+    (``Q_HX_available [W]``, ``Q_ref_ground [W]``). The coupled solver (``ground_flow_control="optimal_power"``) takes
+    both flows off their rated values, far enough that either flow taken at its rated value changes the formula, so
+    a flow the model passes wrongly, or fixes at its rated value, changes the conductance."""
     model = build(scope, variable_ground_hx_UA=True, ground_flow_control="optimal_power")
-    settings = model._ground_settings
     f = [signature_default(scope, f"ground_hx_{k}_fraction") for k in ("fluid", "refrigerant", "constant")]
     e = [signature_default(scope, f"ground_hx_{k}_exponent") for k in ("fluid", "refrigerant")]
-    V_rated, m_rated = settings["volume_flow_ref"], settings["m_dot_ref_rated"]
-    assert V_rated == pytest.approx(model.ground_flow_ref_lpm / 60_000.0, rel=1e-12)
+    V_rated, m_rated = model.ground_flow_ref_lpm / 60_000.0, model.m_dot_ref_rated
     rated = {"cooling": model.UA_ground_rated, "heating": model.UA_ground_evap_rated} if scope == "GSHP" else {}
 
     def stated(UA_rated: float, ratio: float, m_ref: float) -> float:
         return UA_rated / (f[0] * ratio ** -e[0] + f[1] * (m_ref / m_rated) ** -e[1] + f[2])
 
-    function = model_module(scope).ground_hx_UA
-    for mode, result in ground_ua_calls(scope, model)[1].items():
+    results = ground_ua_calls(scope, model)[1]
+    assert results, scope
+    for mode, result in results.items():
         UA_rated = rated.get(mode, getattr(model, "UA_ground", None))
         ratio = result["ground_flow [m3/s]"] / V_rated
         m_ref = result["m_dot_ref [kg/s]"]
         flows = (ratio, m_ref / m_rated)
         assert len(flows) == n
-        assert all(abs(share - 1.0) > 0.01 for share in flows), (mode, flows)  # both off their rated values
         value = result["UA_ground [W/K]"]
         assert value == pytest.approx(stated(UA_rated, ratio, m_ref), rel=1e-9), (mode, value)
-        for r, m in ((0.5 * ratio, m_ref), (ratio, 0.5 * m_ref)):
-            changed = function(settings, UA_rated, r, m)
-            assert changed == pytest.approx(stated(UA_rated, r, m), rel=1e-12), (mode, r, m)
-            assert changed != pytest.approx(value, rel=1e-6), (mode, r, m)
+        for r, m in ((1.0, m_ref), (ratio, m_rated)):  # either flow at its rated value
+            assert stated(UA_rated, r, m) != pytest.approx(value, rel=1e-3), (mode, flows)
+        heat = ground_heat(model, result)
+        assert heat == pytest.approx(result["Q_HX_available [W]"], rel=1e-9), (mode, heat)
+        assert heat == pytest.approx(result["Q_ref_ground [W]"], rel=1e-6), (mode, heat)
 
 
 def spacing_both_sides(scope: str, n: float) -> None:

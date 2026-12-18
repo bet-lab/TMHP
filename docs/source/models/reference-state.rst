@@ -84,14 +84,18 @@ actual candidate shaft speed.
 Rating conditions
 =================
 
-The rating point is *not* the condition being simulated. Each family has a
-standard rating point; air coils in TMHP are dry, so wet-bulb conditions of
-the standards are not used. The boiler models' condenser is immersed in a
-lumped tank whose temperature is set to the standard's water outlet
-temperature. The air coils of the air-source models are rated with the density
-of the air at the rating inlet temperature
+The constructor uses a reference point to size the compressor. A simulation
+can use different temperatures and loads. The reference calculation uses
+dry air coils and the density at the rating inlet temperature
 (:class:`tmhp.heat_exchanger.AirCoilSide`,
-:func:`tmhp.air_properties.air_density`), as in their own cycles.
+:func:`tmhp.air_properties.air_density`).
+
+For boilers, **W55 means water leaving the condenser at 55 °C**.
+At the default circulation flow, the rated duty raises the water
+temperature by 5 K, so ``rated_condition.load.T_in_C`` is 50 °C.
+With another plate flow the inlet is the specified outlet minus
+``hp_capacity / (m_dot_w_rated × c_w)``. A coil with no circulation
+(``m_dot_w_rated=0``) works against tank water at 55 °C.
 
 .. list-table::
     :header-rows: 1
@@ -100,7 +104,7 @@ of the air at the rating inlet temperature
     * - Family
       - Mode
       - Source inlet
-      - Load inlet
+      - Default load inlet
       - Standard
     * - ASHP
       - cooling
@@ -115,18 +119,23 @@ of the air at the rating inlet temperature
     * - ASHPB
       - heating
       - outdoor air 7 °C
-      - tank 55 °C
+      - water 50 °C
       - EN 14511-2:2022 A7/W55
     * - GSHPB
       - heating
       - brine 0 °C
-      - tank 55 °C
+      - water 50 °C
       - EN 14511-2:2022 B0/W55
     * - WSHPB
       - heating
       - water 10 °C
-      - tank 55 °C
+      - water 50 °C
       - EN 14511-2:2022 W10/W55
+
+The full-duty W55 rows of ``operating_range()`` use a separate convention.
+ASHPB sets a flow for an 8 K rise, with water entering at 47 °C. GSHPB
+and WSHPB keep their rated flow and use a 50 °C inlet by default. See
+:doc:`/concepts/failure-reason-semantics` for the operating conditions.
 
 Secondary flows are each model's own reference flows (``dV_*_fan_a_ref``,
 ``ground_flow_ref_lpm``, ``dV_b_f_lpm``) and both heat exchangers use their
@@ -154,8 +163,11 @@ standard one:
     AirSourceHeatPump(rated_condition={"mode": "heating"})   # ISO 5151 H1
     AirSourceHeatPumpBoiler(rated_condition={"source_T_C": 2.0, "load_T_C": 50.0})
 
-Accepted keys are ``mode``, ``source_T_C``, ``load_T_C`` and ``standard``; a
-complete :class:`tmhp.reference_state.RatingCondition` is also accepted.
+The mapping accepts ``mode``, ``source_T_C``, ``load_T_C`` and ``standard``.
+For boilers, ``load_T_C`` specifies the water outlet. The 50 °C example
+above therefore gives a 45 °C inlet at the default flow. You can also
+pass a complete :class:`tmhp.reference_state.RatingCondition` with
+the heat exchanger inlets already set.
 
 How it is solved
 ================
@@ -199,9 +211,13 @@ message starts with ``reference_capacity_inconsistent`` when
   when ``rps_max`` is omitted) -- typically a
   displacement that does not match the capacity, e.g. a low-pressure fluid
   such as R600a with the R32-based default displacement;
-* the rating point requires a supercritical condenser -- e.g. R744 at a
-  W55 boiler rating point, since TMHP cycles are subcritical;
+* the rating point requires a supercritical condenser,
 * the rated heat exchangers cannot carry the rated duty.
+
+Boilers also check the delivery set point before solving the reference
+state. For example, ``AirSourceHeatPumpBoiler(ref="R744")`` raises
+``ValueError`` during construction because the default 40 °C delivery
+temperature exceeds the CO₂ critical temperature of about 31 °C.
 
 The speed is never clamped onto a bound: that would deliver a different
 capacity and silently redefine the machine. Supply ``V_cmp_ref``,

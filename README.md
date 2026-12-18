@@ -12,7 +12,8 @@ _Refrigerant-agnostic · condition-agnostic · integration-ready · first-princi
 [![CoolProp](https://img.shields.io/badge/powered%20by-CoolProp-orange.svg)](http://www.coolprop.org)
 
 [**Documentation**](https://bet-lab.github.io/TMHP/) ·
-[**Quick start**](https://bet-lab.github.io/TMHP/getting-started/) ·
+[**Quick start**](https://bet-lab.github.io/TMHP/getting-started/quickstart.html) ·
+[**API reference**](https://bet-lab.github.io/TMHP/api/) ·
 [**Integrations**](https://bet-lab.github.io/TMHP/integrations/) ·
 [**Validation**](https://bet-lab.github.io/TMHP/validation/) ·
 Sister project: [**Energy-Exergy Analysis Engine**](https://github.com/bet-lab/enex-analysis-engine)
@@ -60,7 +61,7 @@ TMHP keeps the heat-pump thermodynamics in one reusable model boundary instead o
 
 | Integration path | Use it when | TMHP boundary |
 | --- | --- | --- |
-| [Native Python](https://bet-lab.github.io/TMHP/getting-started/) | You are running design studies, validation, notebooks, or regression tests directly in Python | `analyze_steady()` and `analyze_dynamic()` across released model families; `step()` for the current ASHPB dynamic adapter boundary |
+| [Native Python](https://bet-lab.github.io/TMHP/getting-started/) | You are running design studies, validation, notebooks, or regression tests directly in Python | All released model families have `analyze_steady()` and `analyze_dynamic()`. ASHPB and GSHPB also have `step()` |
 | [EnergyPlus Python Plugin](https://bet-lab.github.io/TMHP/integrations/energyplus-python.html) | EnergyPlus should keep the IDF, schedules, plant loop, tank state, meters, and reporting | TMHP answers each plant-solver request through the current steady ASHPB reference adapter |
 | [FMI FMU](https://bet-lab.github.io/TMHP/integrations/fmu.html) | A co-simulation master such as FMPy, Modelica tooling, OMSimulator, Dymola, or Simulink should drive the heat pump as an external component | TMHP provides separate FMI 2.0 and FMI 3.0 adapters over the current ASHPB dynamic boundary: weather, draw, tank, power, heat, COP, and diagnostics |
 
@@ -82,7 +83,7 @@ This makes TMHP useful for whole-building studies, model-based controls, refrige
   <img src="docs/source/_static/cycle-architecture.svg" alt="Cycle architecture: source → evaporator → compressor → condenser → expander, with a cycle-closure solver optimizing the evaporating-side approach temperature and compressor speed" width="900">
 </a>
 
-<sub><i>Shared cycle architecture — bold blocks are reused across ASHPB, GSHPB, WSHPB, ASHP, and GSHP. <a href="https://bet-lab.github.io/TMHP/concepts/cycle-architecture.html">Open the interactive version →</a></i></sub>
+<sub><i>Shared cycle architecture — bold blocks are reused across ASHPB, GSHPB, WSHPB, ASHP, and GSHP. <a href="https://bet-lab.github.io/TMHP/concepts/cycle-architecture.html">Open the interactive version</a></i></sub>
 
 </div>
 
@@ -114,12 +115,12 @@ Each concrete model in the [next section](#models) is a fixed, code-backed combi
 Requires Python ≥ 3.11 and the [`uv`](https://github.com/astral-sh/uv) package manager.
 
 ```bash
-git clone https://github.com/bet-lab/tmhp.git
-cd tmhp
-uv sync
+git clone https://github.com/bet-lab/TMHP.git
+cd TMHP
+uv sync --locked --no-dev
 ```
 
-That's it — `uv sync` reads `pyproject.toml` and resolves every dependency against the committed `uv.lock`.
+The `--locked` flag checks the committed `uv.lock`. Use `--no-dev` to omit the default development group. Save a Python example as `first.py` and run `uv run --no-dev python first.py` from the repository root.
 
 Runtime dependencies pulled in automatically:
 
@@ -130,14 +131,14 @@ Runtime dependencies pulled in automatically:
 Optional dev / docs tooling lives behind [PEP 735](https://peps.python.org/pep-0735/) dependency groups, so the runtime install stays lean:
 
 ```bash
-uv sync --group dev      # ruff, mypy, pytest, pytest-cov
-uv sync --group docs     # sphinx + shibuya theme + authoring / UX extensions
+uv sync --locked --group dev      # ruff, mypy, pytest, pytest-cov
+uv sync --locked --group docs     # sphinx + shibuya theme + authoring / UX extensions
 ```
 
 Optional co-simulation tooling lives behind the `integrations` extra:
 
 ```bash
-uv sync --extra integrations  # pythonfmu, pythonfmu3, and fmpy for FMU adapters
+uv sync --locked --no-dev --extra integrations  # pythonfmu, pythonfmu3, and fmpy for FMU adapters
 ```
 
 The EnergyPlus Python Plugin adapter uses `pyenergyplus`, which is bundled with an EnergyPlus installation rather than published on PyPI.
@@ -147,6 +148,8 @@ See the [installation guide](https://bet-lab.github.io/TMHP/getting-started/inst
 ---
 
 ## Quick start
+
+For grouped model inputs and typed results, see the [configuration API](https://bet-lab.github.io/TMHP/api/configuration.html) and [worked example](https://bet-lab.github.io/TMHP/tutorials/configuration-results.html). To compare sources or calculate annual electricity use, follow [space conditioning and water heating](https://bet-lab.github.io/TMHP/tutorials/source-workflows.html).
 
 ### Steady-state operating point
 
@@ -173,7 +176,7 @@ print(f"Evap sat. temp.   : {result['T_ref_evap_sat [°C]']:.1f} °C")
 print(f"Cond sat. temp.   : {result['T_ref_cond_sat_v [°C]']:.1f} °C")
 ```
 
-Select a refrigerant with `ref`. The cycle assumes subcritical single-stage compression. Refrigerants that go supercritical at DHW temperatures (R744 / CO₂) and user-defined `HEOS::` mixtures are not supported: on the boiler families `analyze_steady` with R744 fails with a CoolProp `ValueError` because the condensing temperature exceeds the critical temperature.
+Select a refrigerant with `ref`. TMHP models subcritical single-stage compression. With default hot-water settings, `AirSourceHeatPumpBoiler(ref="R744")` raises `ValueError` during construction. CO₂'s critical temperature (about 31 °C) is below the 40 °C delivery set point. User-defined `HEOS::` mixtures are unsupported.
 
 ```python
 from tmhp import AirSourceHeatPumpBoiler
@@ -206,17 +209,17 @@ df = ashpb.analyze_dynamic(
     T0_schedule           = T0_schedule,
 )
 
-# df is a pandas DataFrame with the same keys as analyze_steady, per time step.
+print(df[["time [h]", "T_tank_w [°C]", "runtime_fraction [-]", "E_tot [W]"]].head())
+print("Electricity (kWh)", df["E_tot [W]"].sum() * dt_s / 3.6e6)
 ```
 
 ---
 
 ## Models
 
-The core public families below are code-backed combinations of source
-boundary and demand boundary. ASHPB also exposes the current dynamic
-`step()` boundary used by the FMI adapters; the other families use
-`analyze_steady()` and `analyze_dynamic()`.
+All five families expose `analyze_steady()` and `analyze_dynamic()`. The latter returns a DataFrame with one row per step. [Column availability](https://bet-lab.github.io/TMHP/concepts/result-keys.html) depends on the family, method and options. ASHPB and GSHPB also expose `step()`. The FMI adapters use ASHPB.
+
+ASHPB always uses one mixed tank and has no `tank_model` argument. Only the base GSHPB supports `tank_model="stratified"` or `"hybrid"`, with an always-full tank and no subsystems.
 
 <details open>
 <summary><b>Air-source heat pump boilers (ASHPB)</b></summary>
@@ -225,7 +228,7 @@ boundary and demand boundary. ASHPB also exposes the current dynamic
 | ------------------------- | --------------------------------------------- |
 | `AirSourceHeatPumpBoiler` | Core ASHPB — refrigerant cycle + storage tank |
 | `ASHPB_STC_preheat`       | + Solar thermal collector preheat             |
-| `ASHPB_STC_tank`          | + STC with stratified tank                    |
+| `ASHPB_STC_tank`          | Pumped collector loop charging one mixed tank |
 | `ASHPB_PV_ESS`            | + PV + Energy Storage System                  |
 
 </details>
@@ -237,7 +240,7 @@ boundary and demand boundary. ASHPB also exposes the current dynamic
 | ---------------------------- | ----------------------------------------- |
 | `GroundSourceHeatPumpBoiler` | Core GSHPB with g-function borehole model |
 | `GSHPB_STC_preheat`          | + STC preheat                             |
-| `GSHPB_STC_tank`             | + STC with stratified tank                |
+| `GSHPB_STC_tank`             | Pumped collector loop charging one mixed tank |
 | `GSHPB_STC_ground`           | + STC charging the borehole loop          |
 | `GSHPB_STC_routed`           | + STC routed per step to tank or ground   |
 | `GSHPB_PV_ESS`               | + PV + Energy Storage System              |
@@ -326,7 +329,7 @@ Jo, H. & Choi, W., *“Thermodynamic Modeling of Refrigerant Cycle in an Air-Sou
 
 The full documentation — getting-started guide, concept pages, tutorials, API reference, and validation report — lives at **<https://bet-lab.github.io/TMHP/>**.
 
-If you're new to the library, start with the [getting-started guide](https://bet-lab.github.io/TMHP/getting-started/) for a three-step path from `uv sync` to your first dynamic simulation.
+If you're new to the library, start with the [getting-started guide](https://bet-lab.github.io/TMHP/getting-started/) for a three-step path from `uv sync --locked --no-dev` to your first dynamic simulation.
 
 ---
 

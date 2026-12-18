@@ -64,8 +64,10 @@ What the result contains
 ========================
 
 ``analyze_dynamic`` returns a ``pandas.DataFrame`` with one row per
-time step. The columns are the same units-bracketed keys you get from
-``analyze_steady``, grouped roughly into:
+time step. The available columns depend on the model and its options.
+Some quantities appear in both methods. Others are specific to a run,
+such as the step time and compressor runtime. See the
+:doc:`result key tables </concepts/result-keys>` for availability.
 
 - **Cycle state points** — ``P_ref_*`` pressures, ``T_ref_*``, ``h_ref_*``,
   ``s_ref_*`` at compressor / expander / evaporator / condenser nodes,
@@ -91,12 +93,12 @@ time step. The columns are the same units-bracketed keys you get from
   step), ``runtime_fraction [-]`` (the fraction it ran, 0-1),
   ``hp_starts [-]`` (compressor starts in the step) and
   ``failure_reason``.
-- **Tank state** — ``T_tank_w [°C]`` at the end of the step,
-  ``tank_level [-]``. A tank whose level varies
-  (``tank_always_full=False`` or ``prevent_simultaneous_flow``) also
-  reports ``dV_mix_w_out_unmet [m3/s]``: hot-water demand it could not
-  supply because it had drained to its lowest level
-  (``dV_mix_w_out [m3/s]`` is then the water delivered).
+- **Tank state** — Read ``T_tank_w [°C]`` at the end of the step. The
+  default ASHPB tank stays full and omits ``tank_level [-]`` in dynamic
+  runs. Set ``tank_always_full=False`` or ``prevent_simultaneous_flow=True``
+  to track the fill fraction and ``dV_mix_w_out_unmet [m3/s]``, the flow
+  the tank could not supply. ``dV_mix_w_out [m3/s]`` measures delivery.
+
 - **Hot-water service** — ``Q_dhw_request [W]``, the heat the draw
   schedule asks for (the scheduled flow at the service set point
   ``T_mix_w_out``, counted from the mains temperature), and

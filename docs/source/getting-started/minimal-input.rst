@@ -51,9 +51,10 @@ What you give
       - EN 14511 W10/W55
       - ``T_tank_w``, ``T_source`` (source water entering), ``Q_ref_tank``
 
-The rating points are those of :doc:`/models/reference-state`: at
-construction the compressor's rated speed is solved so that the machine
-delivers exactly ``hp_capacity`` there, whatever the refrigerant.
+The constructor solves for the compressor speed that delivers
+``hp_capacity`` at the :doc:`reference point </models/reference-state>`.
+For all three boilers W55 means 55 °C leaving water. At the default
+plate flow, water enters at 50 °C and gains 5 K at full duty.
 
 .. code-block:: python
 

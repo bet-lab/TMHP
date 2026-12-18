@@ -73,9 +73,15 @@ What each symbol means
 
 Explicit values always win. ``V_cmp_ref``, ``rps_rated`` and
 ``m_dot_ref_rated`` given to the constructor are used as they are; only the
-ones left as ``None`` are solved. With an explicit ``rps_rated``,
-``m_dot_ref_rated`` is still derived from the rating condition, with the
-compressor maps at that speed.
+ones left as ``None`` are solved. With an explicit ``rps_rated`` and no
+``m_dot_ref_rated``, the reference state is solved as it is without one: the
+speed that delivers ``hp_capacity`` at the rating condition is searched for,
+and ``m_dot_ref_rated`` is the mass flow at that speed. ``rps_rated`` stays as
+given and does not enter that solve, so the derived mass flow does not depend
+on it: the default ``AirSourceHeatPumpBoiler`` solves 57.69 rev/s and
+0.04471 kg/s, and with ``rps_rated`` 40 or 80 rev/s its ``m_dot_ref_rated``
+is the same 0.04471 kg/s. Where that state cannot be solved,
+``m_dot_ref_rated`` stays ``None`` and a ``RuntimeWarning`` says why.
 
 The compressor of every model is described by three maps fitted to 134
 measured points of one 46 cm³ R290 scroll (:mod:`tmhp.compressor_efficiency`):
@@ -213,17 +219,20 @@ When it fails
 =============
 
 A rated capacity the machine cannot reach is an inconsistent machine
-definition, not a numerical event. The constructor raises
-:class:`tmhp.reference_state.ReferenceStateError` (a ``ValueError``) whose
-message starts with ``reference_capacity_inconsistent`` when
+definition, not a numerical event. With ``rps_rated`` omitted, the
+constructor raises :class:`tmhp.reference_state.ReferenceStateError` (a
+``ValueError``) whose message starts with ``reference_capacity_inconsistent``
+when
 
 * the speed needed is outside ``[rps_min, rps_max]`` (``[rps_min, 150]``
   when ``rps_max`` is omitted) -- typically a
   displacement that does not match the capacity, e.g. a low-pressure fluid
   such as R600a on the displacement of the R32 machine
   (``AirSourceHeatPumpBoiler(ref="R600a", V_cmp_ref=45e-6)`` delivers at most
-  9,359 W of its 15 kW at any speed; the default displacement follows the
-  refrigerant, 203 cm³/rev for R600a, and builds);
+  9,359 W of its 15 kW at the speeds the search samples from ``rps_min``,
+  15 rev/s, to 150 rev/s; with ``rps_max=250`` it reaches 15 kW at
+  205.4 rev/s and builds; the default displacement follows the refrigerant,
+  203 cm³/rev for R600a, and builds);
 * the rating point requires a supercritical condenser,
 * the rated heat exchangers cannot carry the rated duty.
 

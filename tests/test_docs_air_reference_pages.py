@@ -197,22 +197,71 @@ def test_the_compressor_paragraph_names_the_scale_and_the_calibration(reference_
     assert f"[{scale_class.__name__}]" in str(make_model.annotation)
 
 
+#: What an explicit rated speed leaves the reference solve, with the default boiler's figures.
+GIVEN_SPEED = (
+    "With an explicit ``rps_rated`` and no ``m_dot_ref_rated``, the reference state is solved as it is without one: "
+    "the speed that delivers ``hp_capacity`` at the rating condition is searched for, and ``m_dot_ref_rated`` is the "
+    "mass flow at that speed. ``rps_rated`` stays as given and does not enter that solve, so the derived mass flow "
+    "does not depend on it: the default ``AirSourceHeatPumpBoiler`` solves {} rev/s and {} kg/s, and with "
+    "``rps_rated`` {} or {} rev/s its ``m_dot_ref_rated`` is the same {} kg/s. Where that state cannot be solved, "
+    "``m_dot_ref_rated`` stays ``None`` and a ``RuntimeWarning`` says why."
+)
+
+
+def test_an_explicit_rated_speed_leaves_the_rated_mass_flow_to_the_solved_state(reference_page: str) -> None:
+    solved_speed, solved_flow, *given, same_flow = _read(reference_page, GIVEN_SPEED)
+    default = tmhp.AirSourceHeatPumpBoiler()
+    _quotes(solved_speed, default.rps_rated, "reference-state.rst, solved rated speed")
+    _quotes(solved_flow, default.m_dot_ref_rated, "reference-state.rst, solved rated mass flow")
+    assert len({_value(speed) for speed in given}) == 2
+    for speed in given:
+        model = tmhp.AirSourceHeatPumpBoiler(rps_rated=_value(speed))
+        assert model.rps_rated == _value(speed)
+        assert model.m_dot_ref_rated == pytest.approx(default.m_dot_ref_rated, rel=1e-12), speed
+        _quotes(same_flow, model.m_dot_ref_rated, f"reference-state.rst, rated mass flow at {speed} rev/s")
+    # A state that cannot be solved: the mass flow is left unset, with a warning.
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        unsolved = tmhp.AirSourceHeatPumpBoiler(ref="R600a", V_cmp_ref=45e-6, rps_rated=60.0)
+    assert unsolved.m_dot_ref_rated is None
+    assert any(issubclass(w.category, RuntimeWarning) and "m_dot_ref_rated" in str(w.message) for w in caught)
+
+
 #: The first way a reference state fails, with its example: a fluid on another refrigerant's displacement.
 UNREACHABLE = (
-    "The constructor raises :class:`tmhp.reference_state.{w}` (a ``{w}``) whose message starts with ``{w}`` when "
-    "* the speed needed is outside ``[rps_min, rps_max]`` (``[rps_min, {}]`` when ``rps_max`` is omitted) -- "
-    "typically a displacement that does not match the capacity, e.g. a low-pressure fluid such as {w} on the "
-    'displacement of the {w} machine (``AirSourceHeatPumpBoiler(ref="{w}", V_cmp_ref=45e-6)`` delivers at most {} W '
-    "of its {} kW at any speed; the default displacement follows the refrigerant, {} cm³/rev for {w}, and builds);"
+    "With ``{w}`` omitted, the constructor raises :class:`tmhp.reference_state.{w}` (a ``{w}``) whose message starts "
+    "with ``{w}`` when * the speed needed is outside ``[rps_min, rps_max]`` (``[rps_min, {}]`` when ``rps_max`` is "
+    "omitted) -- typically a displacement that does not match the capacity, e.g. a low-pressure fluid such as {w} on "
+    'the displacement of the {w} machine (``AirSourceHeatPumpBoiler(ref="{w}", V_cmp_ref=45e-6)`` delivers at most '
+    "{} W of its {} kW at the speeds the search samples from ``rps_min``, {} rev/s, to {} rev/s; with ``rps_max={}`` "
+    "it reaches {} kW at {} rev/s and builds; the default displacement follows the refrigerant, {} cm³/rev for {w}, "
+    "and builds);"
 )
 
 
 def test_an_unreachable_rated_capacity_is_refused(reference_page: str) -> None:
-    error, base, prefix, search_max, fluid, machine, called, most, capacity, default, built = _read(
-        reference_page, UNREACHABLE
-    )
+    (
+        omitted,
+        error,
+        base,
+        prefix,
+        search_max,
+        fluid,
+        machine,
+        called,
+        most,
+        capacity,
+        lowest,
+        highest,
+        wider,
+        reached_capacity,
+        speed,
+        default,
+        built,
+    ) = _read(reference_page, UNREACHABLE)
+    assert omitted == "rps_rated"
     assert error == ReferenceStateError.__name__ and issubclass(ReferenceStateError, getattr(builtins, base))
-    assert _value(search_max) == RATED_SPEED_SEARCH_MAX  # the speed the rated speed is solved up to by default
+    assert _value(search_max) == _value(highest) == RATED_SPEED_SEARCH_MAX  # the rated speed is solved up to it
     assert fluid == called == built, (fluid, called, built)  # one fluid throughout the example
     # The default capacity: the call gives none.
     assert inspect.signature(tmhp.AirSourceHeatPumpBoiler.__init__).parameters["hp_capacity"].default == (
@@ -224,6 +273,13 @@ def test_an_unreachable_rated_capacity_is_refused(reference_page: str) -> None:
         tmhp.AirSourceHeatPumpBoiler(ref=called, V_cmp_ref=45e-6)
     reached = float(str(refused.value).split("(at most ")[1].split(" W)")[0])
     _quotes(most, reached, "reference-state.rst, the most the machine on another displacement delivers")
+    # The speeds sampled: from the default rps_min to the search bound.
+    assert f"rps_min={_value(lowest):g} .. rps_max={_value(highest):g}" in str(refused.value)
+    assert tmhp.AirSourceHeatPumpBoiler(ref=machine).rps_min == _value(lowest)
+    # A wider speed range reaches the capacity.
+    wide = tmhp.AirSourceHeatPumpBoiler(ref=called, V_cmp_ref=45e-6, rps_max=_value(wider))
+    assert wide.hp_capacity == 1000.0 * _value(reached_capacity)
+    _quotes(speed, wide.rps_rated, "reference-state.rst, rated speed on the wider range")
     _quotes(
         default, tmhp.AirSourceHeatPumpBoiler(ref=built).V_cmp_ref * 1e6, "reference-state.rst, default displacement"
     )
@@ -249,6 +305,9 @@ def _names(models) -> str:
 @pytest.mark.parametrize(
     "sentence",
     [
+        # The condition the failures below were measured under.
+        "User-defined ``HEOS::`` mixtures. With the reference state left to be solved (``rps_rated`` and "
+        "``m_dot_ref_rated`` omitted), construction fails in one of two ways.",
         # Default displacement: each mixture with its own message.
         "With the default compressor displacement, every model raises CoolProp's ``ValueError`` while it estimates "
         "the displacement at the rating point (:func:`tmhp.default_inputs.estimate_displacement`), whatever "
@@ -263,11 +322,50 @@ def _names(models) -> str:
         f"(``reference_capacity_inconsistent``), and the boiler constructors ({_names(BOILERS)}) run for more than a "
         "minute without returning.",
     ],
-    ids=["default displacement", "displacement given", "no condensing limit"],
+    ids=["condition", "default displacement", "displacement given", "no condensing limit"],
 )
 def test_the_page_names_each_mixture_with_its_message(refrigerant_page: str, sentence: str) -> None:
     assert sentence in _flat(refrigerant_page)
     assert set(HEAT_PUMPS) | set(BOILERS) == set(MODELS)
+
+
+#: The reference state given: the inputs the page names, and the points tried with each air-source model.
+GIVEN_STATE = dict(ref=NO_ENVELOPE, V_cmp_ref=45e-6, T_cond_max=None, rps_rated=60.0, m_dot_ref_rated=0.04)
+GIVEN_STATE_TEXT = (
+    "With both given, the constructor does not solve the reference state. "
+    f"``{NO_ENVELOPE}`` with ``V_cmp_ref=45e-6``, ``T_cond_max=None``, ``rps_rated=60`` and "
+    "``m_dot_ref_rated=0.04`` then builds every model, and ``analyze_steady`` of ``AirSourceHeatPump`` (cooling and "
+    'heating) and of ``AirSourceHeatPumpBoiler`` returns the off row, with ``failure_reason == "cycle_invalid"``, at '
+    "each of the three points tried for each."
+)
+POINTS_TRIED = {
+    tmhp.AirSourceHeatPump: [
+        dict(Q_r_iu=3000.0, T0=35.0, T_a_room=27.0, return_dict=True),
+        dict(Q_r_iu=-2000.0, T0=2.0, T_a_room=20.0, return_dict=True),
+        dict(Q_r_iu=-1500.0, T0=15.0, T_a_room=20.0, return_dict=True),
+    ],
+    tmhp.AirSourceHeatPumpBoiler: [
+        dict(T_tank_w=35.0, T0=15.0, Q_ref_tank=4000.0),
+        dict(T_tank_w=45.0, T0=2.0, Q_ref_tank=8000.0),
+        dict(T_tank_w=30.0, T0=20.0, Q_ref_tank=3000.0),
+    ],
+}
+
+
+def test_with_the_reference_state_given_every_model_builds(refrigerant_page: str) -> None:
+    assert GIVEN_STATE_TEXT in _flat(refrigerant_page)
+    for model in MODELS:
+        built = model(**GIVEN_STATE)
+        assert built.reference_state is None, model.__name__  # nothing was solved
+
+
+@pytest.mark.parametrize("model", list(POINTS_TRIED), ids=lambda cls: cls.__name__)
+def test_with_the_reference_state_given_no_point_runs(model) -> None:
+    built = model(**GIVEN_STATE)
+    for point in POINTS_TRIED[model]:
+        row = built.analyze_steady(**point)
+        assert row["failure_reason"] == "cycle_invalid" and not row["hp_is_on"], point
+        assert row["E_tot [W]"] == 0.0, point
 
 
 @pytest.mark.parametrize("model", MODELS, ids=lambda cls: cls.__name__)

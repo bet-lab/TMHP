@@ -10,8 +10,7 @@ the FMU owns the ASHPB's tank state and advances it through
 Use this path when TMHP needs to participate in a tool-level
 co-simulation workflow, or when a non-Python master should drive a
 cycle-resolved ASHPB with explicit FMI variables. Only the ASHPB is
-exported as an FMU; for the other models, run ``analyze_dynamic()`` in
-Python.
+exported as an FMU; run the other models in Python.
 
 FMI and FMU in one minute
 =========================
@@ -341,9 +340,10 @@ keeps its default. Among them:
 
 - the tank: 151 L (radius ``r0`` 0.2 m, height ``H`` 1.2 m);
 - the set points: the heat pump charges the tank from 60 °C to 65 °C;
-- the hot water drawn through ``dhw_draw``: mixed with mains water down to
-  40 °C; while the tank is cooler than that, the tank water is delivered as
-  it is.
+- the hot water drawn through ``dhw_draw``: a mixing valve blends tank and
+  mains water to 40 °C; it passes the tank water alone while the tank is
+  cooler than that, and the mains water alone while the mains is at least
+  that warm.
 
 The FMU's default refrigerant is ``R32``, not the model's ``R290``. The R32
 compressor envelope caps the upper set point at its condensing limit,

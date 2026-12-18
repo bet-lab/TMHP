@@ -6,8 +6,9 @@ TMHP's EnergyPlus plugin runs
 :class:`~tmhp.AirSourceHeatPumpBoiler` (ASHPB) as a
 ``PlantComponent:UserDefined`` surrogate. EnergyPlus still owns the
 plant loop, timestep, load dispatch, and whatever the loop serves; TMHP
-answers each plant-solver call with a refrigerant-cycle-resolved steady
-state through :meth:`~tmhp.AirSourceHeatPumpBoiler.analyze_steady`.
+answers each heating request with a refrigerant-cycle-resolved steady
+state through :meth:`~tmhp.AirSourceHeatPumpBoiler.analyze_steady`, and
+reuses it when the rounded inputs repeat.
 
 The sample the CI runs (`tests/energyplus/plant.idf
 <https://github.com/bet-lab/TMHP/blob/main/tests/energyplus/plant.idf>`__,
@@ -18,8 +19,7 @@ the same component and the same plugin, but no CI run covers it.
 Use this path when you have an EnergyPlus model and want the heat pump
 to be more physical than an empirical catalogue curve fit, without
 moving the whole building simulation out of EnergyPlus. Only the ASHPB
-runs in EnergyPlus; for the other models, run ``analyze_dynamic()`` in
-Python.
+runs in EnergyPlus; run the other models in Python.
 
 What EnergyPlus Python Plugins are
 ==================================

@@ -3,12 +3,11 @@ Integrations
 ============
 
 Only :class:`~tmhp.AirSourceHeatPumpBoiler` (ASHPB) runs inside another
-program. EnergyPlus calls its
-:meth:`~tmhp.AirSourceHeatPumpBoiler.analyze_steady` at each plant-solver call
-through a Python plugin; an FMI master calls its
+program. In EnergyPlus, a Python plugin answers each heating request with
+its :meth:`~tmhp.AirSourceHeatPumpBoiler.analyze_steady`, and reuses the
+result when the rounded inputs repeat; an FMI master calls its
 :meth:`~tmhp.AirSourceHeatPumpBoiler.step` at each communication step through
-an FMU. For the other models, run ``analyze_steady()`` or
-``analyze_dynamic()`` in Python.
+an FMU. Run the other models in Python.
 
 The adapters are optional. ``import tmhp`` loads none of them, and the FMU
 tooling comes with the ``integrations`` extra.
@@ -36,8 +35,8 @@ Can I…?
    * - Import a TMHP FMU into EnergyPlus?
      - No. EnergyPlus imports FMI 1.0 FMUs only, and TMHP ships FMI 2.0 and
        3.0. Use the Python plugin.
-   * - Run ASHP, GSHPB, GSHP or WSHPB in EnergyPlus or as an FMU?
-     - No. Run ``analyze_dynamic()`` in Python.
+   * - Run another TMHP model in EnergyPlus or as an FMU?
+     - No. Run it in Python.
    * - Serve a storage tank such as ``WaterHeater:Mixed`` from the plugin?
      - The same component and plugin serve it, but no CI run covers a tank:
        the sample plant serves a scheduled ``LoadProfile:Plant``.
@@ -64,9 +63,8 @@ Can I…?
 Model core and adapter seams
 ============================
 
-Every model can be used directly in Python through its ``analyze_steady()``
-and ``analyze_dynamic()`` methods. The two adapters reach the ASHPB through
-two different methods.
+Every model runs directly in Python. The two adapters reach the ASHPB
+through two different methods.
 
 .. raw:: html
 

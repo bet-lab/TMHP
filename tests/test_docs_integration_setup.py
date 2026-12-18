@@ -102,9 +102,50 @@ def test_the_overview_opens_with_what_runs_where() -> None:
     )
     for module in ("energyplus_plugin.py", "fmu.py", "fmu3.py"):
         assert _constructed_models(ADAPTERS / module) == {"AirSourceHeatPumpBoiler"}, module
-    assert _can_i("Run ASHP, GSHPB, GSHP or WSHPB in EnergyPlus or as an FMU?") == (
-        "No. Run ``analyze_dynamic()`` in Python."
+    assert _can_i("Run another TMHP model in EnergyPlus or as an FMU?") == "No. Run it in Python."
+    opening = flat(page).split("Can I…?")[0].rstrip()
+    assert opening.endswith(
+        "In EnergyPlus, a Python plugin answers each heating request with its "
+        ":meth:`~tmhp.AirSourceHeatPumpBoiler.analyze_steady`, and reuses the result when the rounded inputs "
+        "repeat; an FMI master calls its :meth:`~tmhp.AirSourceHeatPumpBoiler.step` at each communication step "
+        "through an FMU. Run the other models in Python. The adapters are optional. ``import tmhp`` loads none of "
+        "them, and the FMU tooling comes with the ``integrations`` extra. .. _integrations-can-i:"
     )
+    for relative, sentence_ in (
+        ("integrations/energyplus-python.rst", "Only the ASHPB runs in EnergyPlus; run the other models in Python."),
+        ("integrations/fmu.rst", "Only the ASHPB is exported as an FMU; run the other models in Python."),
+        ("integrations/index.rst", "Every model runs directly in Python."),
+        (
+            "integrations/energyplus-python.rst",
+            "TMHP answers each heating request with a refrigerant-cycle-resolved steady state through "
+            ":meth:`~tmhp.AirSourceHeatPumpBoiler.analyze_steady`, and reuses it when the rounded inputs repeat.",
+        ),
+    ):
+        assert sentence_ in flat(_raw(relative)), relative
+
+
+def test_the_plugin_solves_only_heating_requests_and_reuses_repeated_inputs() -> None:
+    """The opening's account of the plugin: no solve without a load, one solve for repeated inputs."""
+    from tests.test_energyplus_plugin import CP_WATER, _FakeApi, _surrogate_handles
+
+    calls = []
+
+    class _CountingModel:
+        def analyze_steady(self, **kwargs):
+            calls.append(kwargs)
+            return {"converged": True, "failure_reason": "none", "Q_ref_tank [W]": 8000.0, "E_cmp [W]": 2000.0}
+
+    surrogate = plugin.TmhpPlantSurrogate()
+    surrogate._requested = True
+    surrogate._need = False
+    surrogate.h = _surrogate_handles()
+    surrogate.hp = _CountingModel()
+    surrogate._cache.clear()
+    surrogate.api = _FakeApi({1: 50.0, 2: 1.0, 3: CP_WATER, 4: 0.0, 7: 7.0})
+    for load in (0.0, 8000.0, 8000.0):
+        surrogate.api.exchange.values[4] = load
+        assert surrogate.on_user_defined_component_model(object()) == 0
+    assert len(calls) == 1
 
 
 def test_import_tmhp_loads_no_adapter() -> None:
@@ -425,12 +466,20 @@ def test_the_fmu_settings_it_does_not_expose_are_the_model_defaults() -> None:
     lower, upper = sentence(section, "the heat pump charges the tank from {} °C to {} °C")
     quotes(lower, model.T_tank_w_lower_bound, "lower set point")
     quotes(upper, model.T_tank_w_upper_bound, "upper set point")
-    (delivered,) = sentence(section, "mixed with mains water down to {} °C; while the tank is cooler than that")
+    (delivered,) = sentence(section, "a mixing valve blends tank and mains water to {} °C; it passes the tank water")
     quotes(delivered, model.T_mix_w_out, "mixed-water temperature")
-    assert "while the tank is cooler than that, the tank water is delivered as it is." in section
-    mains, target = C2K(15.0), C2K(model.T_mix_w_out)
-    assert calc_mixing_valve_temp(C2K(60.0), mains, target)["T_mix_w_out"] == pytest.approx(model.T_mix_w_out)
-    assert calc_mixing_valve_temp(C2K(30.0), mains, target)["T_mix_w_out"] == pytest.approx(30.0)
+    assert (
+        "it passes the tank water alone while the tank is cooler than that, and the mains water alone while the "
+        "mains is at least that warm." in section
+    )
+    target = C2K(model.T_mix_w_out)
+    for tank, mains, out, tank_share in ((60.0, 15.0, model.T_mix_w_out, None), (30.0, 15.0, 30.0, 1.0)):
+        mixed = calc_mixing_valve_temp(C2K(tank), C2K(mains), target)
+        assert mixed["T_mix_w_out"] == pytest.approx(out), (tank, mains)
+        assert tank_share is None or mixed["alp"] == tank_share
+    for tank in (60.0, 30.0):
+        mixed = calc_mixing_valve_temp(C2K(tank), C2K(45.0), target)
+        assert mixed["alp"] == 0.0 and mixed["T_mix_w_out"] == pytest.approx(45.0), tank
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         r32 = AirSourceHeatPumpBoiler(ref="R32", hp_capacity=15000.0)

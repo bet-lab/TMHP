@@ -265,19 +265,29 @@ def test_gshp_speed_floor_table(gshp_page: str, gshp: GroundSourceHeatPump) -> N
     _quotes(floor, off["Q_min [W]"] / 1000.0, "gshp.rst, least delivery of the speed floor")
 
 
-def test_gshp_t0_is_only_the_exergy_reference(gshp_page: str, gshp: GroundSourceHeatPump) -> None:
-    """``T0`` sets the exergy reference: the cycle result does not move with it."""
+def test_gshp_t0_is_the_reference_temperature(gshp_page: str, gshp: GroundSourceHeatPump) -> None:
+    """``T0`` moves the exergy and the reported air energy flows, not ``cop_sys`` or ``E_tot``."""
     rows = [
-        gshp.analyze_steady(Q_r_iu=-3000.0, T0=T0, T_a_room=20.0, T_bhe_wall=0.0, return_dict=True)
-        for T0 in (7.0, -10.0, 30.0)
+        gshp.analyze_steady(Q_r_iu=-4000.0, T0=T0, T_a_room=20.0, T_bhe_wall=0.0, return_dict=True)
+        for T0 in (0.0, 10.0, 30.0)
     ]
     assert all(row["cop_sys [-]"] == pytest.approx(rows[0]["cop_sys [-]"], rel=1e-9) for row in rows)
     assert all(row["E_tot [W]"] == pytest.approx(rows[0]["E_tot [W]"], rel=1e-9) for row in rows)
-    assert "``T0`` is the exergy reference temperature in °C; it does not change" in _flat(gshp_page)
+    assert rows[1]["Q_a_iu_in [W]"] != pytest.approx(rows[0]["Q_a_iu_in [W]"])  # the air energy flows follow T0
+    reference = (
+        "``T0`` is the reference (dead-state) temperature in °C for exergy and for the reported air energy flows; "
+        "it does not change ``cop_sys`` or ``E_tot``."
+    )
+    assert reference in _flat(gshp_page)
     assert "``T0`` is the outdoor air temperature" not in gshp_page
-    index = _read(DOCS / "models" / "index.rst")
-    assert index.count("``T0`` is only the exergy reference. The undisturbed ground defaults to 16 °C.") == 2
-    assert "outdoor air temperature. The undisturbed ground" not in index
+    index = _flat(_read(DOCS / "models" / "index.rst"))
+    assert (
+        index.count(
+            "``T0`` is the reference (dead-state) temperature for exergy and for the reported air energy flows; it does not change ``cop_sys`` or ``E_tot``."
+        )
+        == 2
+    )
+    assert "only the exergy reference" not in index
 
 
 # ---------------------------------------------------------------------------
@@ -308,5 +318,14 @@ def test_ground_response_example_runs() -> None:
     end = page.index("The heat capacities of fluid", start)
     scope: dict = {}
     exec(textwrap.dedent(page[start:end]), scope)  # the copied example must run as printed
-    assert len(scope["df"]) == 6
+    df = scope["df"]
+    # The conditions the page states: one hour in 10-minute steps, no draw, outdoor 5 °C.
+    text = _flat(page[start:end])
+    (outdoor,) = re.findall(r"# outdoor ([\d.]+) °C", text)
+    assert "# one hour in 10-minute steps, no draw" in text
+    assert len(df) == 6
+    assert df["time [s]"].diff().dropna().eq(600.0).all()
+    assert df["time [s]"].iloc[-1] - df["time [s]"].iloc[0] == pytest.approx(5 * 600.0)
+    assert (df["dV_tank_w_out [m3/s]"].fillna(0.0) == 0.0).all()
+    assert (df["T0 [°C]"] == float(outdoor)).all()
     assert scope["model"].borehole_dynamics == "transit"

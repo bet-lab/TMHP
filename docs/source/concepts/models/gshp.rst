@@ -15,8 +15,8 @@ Overview
 
 ``GroundSourceHeatPump`` solves the refrigerant cycle and the response
 of the ground loop. Use ``Q_r_iu`` for the requested heat rate in watts.
-``T0`` is the exergy reference temperature in °C; it does not change
-``cop_sys`` or ``E_tot``. The ground temperature defaults to 16 °C.
+``T0`` is the reference (dead-state) temperature in °C for exergy and for the
+reported air energy flows; it does not change ``cop_sys`` or ``E_tot``. The ground temperature defaults to 16 °C.
 
 For quick parametric studies that do not need the full refrigerant
 cycle, :class:`tmhp.GroundSourceHeatPumpEmpirical` provides a simpler

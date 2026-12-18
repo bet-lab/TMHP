@@ -564,20 +564,30 @@ the sensor.
 (``condensing_limit_control="reduce_duty"`` on ASHPB, GSHPB and WSHPB; the
 default ``"stop"`` is everything above). The cut-out is where the *nameplate*
 duty meets the limit. A fixed-speed unit stops there. An inverter unit lowers
-its frequency and keeps charging at the largest duty the limit leaves, which
-is what ``analyze_steady`` returns against a hotter tank; ending the charge at
-the nameplate cut-out understates the temperature such a unit reaches on the
-heat pump alone (R32, 15 kW: 58.0 against about 63 °C). With ``"reduce_duty"``
-a dynamic run follows the unit along the limit. The air-source figures below
-are those of the dry outdoor coil (``outdoor_wet_coil=False``; see
+its frequency and keeps charging at a smaller duty; ending the charge at the
+nameplate cut-out understates the temperature such a unit reaches on the heat
+pump alone (R32, 15 kW: 58.0 against about 63 °C). With ``"reduce_duty"`` a
+dynamic run charges on past the cut-out at a duty that falls along a straight
+line in the tank temperature (*The limit as a duty*). The air-source figures
+below are those of the dry outdoor coil (``outdoor_wet_coil=False``; see
 :ref:`ashpb-wet-outdoor-coil` for the wet one).
 
 *The limit as a duty.* The cycle condenses at the tank temperature plus
-``Q / K_tank_hx``, so on the limit the compressor delivers
-``Q_lim(T) = K_tank_hx (T_reach − T)``, with ``T_reach`` the bubble point of
-the limit pressure (:func:`tmhp.compressor_envelope.condensing_tank_reach`).
-The nameplate cut-out is where ``Q_lim`` equals ``hp_capacity``. Above it the
-tank follows ``C_tank dT/dt = K_tank_hx (T_reach − T) + P(T)`` (``P``: draw,
+``Q / K_tank_hx``, so on the limit a cycle without frost on the outdoor coil
+delivers ``Q_lim(T) = K_tank_hx (T_reach − T)``, with ``T_reach`` the bubble
+point of the limit pressure
+(:func:`tmhp.compressor_envelope.condensing_tank_reach`). The nameplate
+cut-out is where ``Q_lim`` equals ``hp_capacity``. With a frosting outdoor
+coil a dynamic run takes the heat on the limit as the mean over frosting and
+defrost with one frost correction, the one found where that mean meets the
+nameplate duty, held over the whole stretch: again a straight line in the
+tank temperature. Further along the stretch the duty falls and the coil
+frosts less, so the line lies below the largest duty ``analyze_steady``
+returns there (R32 15 kW, −7 °C outdoor, the middle of the stretch at
+60.14 °C: 8,592 W on the line, where ``analyze_steady`` asked for 15 kW
+delivers 8,829 W and asked for 8,800 W delivers all of it). Without frost,
+above the cut-out the tank follows
+``C_tank dT/dt = K_tank_hx (T_reach − T) + P(T)`` (``P``: draw,
 loss, subsystems): a first-order approach to ``T_reach`` with the time
 constant ``C_tank / K_tank_hx``, 295 s for the default 151 L tank of a 15 kW
 unit. An explicit step that applies one cycle's heat over an hour cannot
@@ -646,8 +656,15 @@ for the R32 15 kW unit at 35 °C outdoor, found in three cycle solves). The
 search stays where a tank can be: for a refrigerant whose limit lies high
 enough (R600a in the 15 kW air-source unit at the rating point's 7 °C outdoor
 air, with ``T_cond_max`` above about 101 °C) the smallest duty would meet the
-limit above 100 °C, and the charge then ends
-at the boiling point, as it does without a condensing limit. Above the
+limit above 100 °C, and the stop is then the boiling point, as it is without
+a condensing limit. A charge ends there where no other limit withholds the
+stretch first. At that outdoor air the pressure-ratio ceiling does: with
+``T_cond_max = 101.5 °C`` and set points 98–100 °C, an hour of 600 s steps
+from 90 °C stops at the nameplate cut-out, 94.49 °C
+(``reduced_duty_withheld == "pressure_ratio"``). At 15 °C outdoor, with
+``T_cond_max = 103 °C``, set points 97–100 °C and a minimum run time of
+5000 s, one 2400 s step from 90 °C charges on the limit until the boiling
+point stops the compressor (``hp_stop_reason == "boiling_limit"``). Above the
 charging limit nothing runs. ``Q_min`` depends on the source --
 denser suction gas from a warmer source gives more duty at the lowest speed --
 so a step uses the limit of its own source, and the thermostat's cap is that
@@ -747,7 +764,8 @@ credit the tank with heat the cycle does not deliver. So the stretch is
 qualified before it is used, once per source state
 (:func:`tmhp.compressor_envelope.condensing_stretch`): the step's cycle is
 solved at the knee, at the middle of the stretch and at the stop, each time
-asked for the duty the condensing limit leaves there. The stretch qualifies if
+asked for the duty of the straight line there (*The limit as a duty*; with a
+frosting coil, the line with its one frost correction). The stretch qualifies if
 all three run, deliver that duty to 0.1 %
 (:data:`tmhp.dynamic_context.DUTY_MATCH_RTOL`; where the condensing limit
 governs, the R32 15 kW unit at −7, 15 and 35 °C outdoor delivers 1.000000 of
@@ -841,7 +859,10 @@ compressor runs in that step, and with which cycle, is then what ``"stop"``
 resolves (its own solves at its own mean and run time, and at the start of
 the run where the cycle has no operating point at that mean).
 None of the charges of the default machines measured here needed it
-(delivered over asked: 1.000000, and 1.000100 on a hold at the stop).
+(delivered over asked: 1.000000 where the compressor runs above its speed
+floor, and 1.000100 where it runs at the floor: at the stop, and on the first
+run of the case with a minimum rest, whose mean water temperature, 61.69 °C,
+lies below the stop).
 
 That second check is made at the means of the step's own stretches, and
 those move with the step length and with the tank temperature the step

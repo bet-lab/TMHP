@@ -88,7 +88,9 @@ behind a change are in its issue or pull request, not here.
   2026-11-16), and the GSHP loop inputs scale with capacity
   ([#128](https://github.com/bet-lab/TMHP/issues/128), merged 2026-11-13).
   - Displacement: a catalogue regression per refrigerant instead of
-    42 cm³/rev per 9 kW for every refrigerant, in every model.
+    42 cm³/rev per 9 kW for every refrigerant, in every model. With that
+    constant the default ASHPB, GSHPB and GSHP raised `ReferenceStateError`
+    at construction with R600a; they are now constructed with it.
   - Rated airflow: catalogue laws instead of `0.0002 m³/s` per watt outdoors
     for air-to-air, `0.00015 m³/s` per watt outdoors for air-to-water and
     `5.37e-5 m³/s` per watt indoors. ASHP's indoor default had gone from
@@ -193,7 +195,12 @@ behind a change are in its issue or pull request, not here.
   The compressor reports `eta_ov [-]`, `f_loss [-]` and `Q_cmp_loss [W]`, and
   `eta_cmp_vol [-]` is `eta_v [-]` again. The comparison compressor
   descriptions (an ideal compressor and two sets of earlier correlations) are
-  removed with them.
+  removed with them, and so are the constructor arguments that set the
+  efficiencies: `eta_cmp`, `eta_cmp_isen` and `eta_cmp_vol` of the five
+  models, `eta_cmp_mech` of ASHP and GSHPB, `eta_cmp_electro_mech` of ASHPB,
+  and `eta_em` and `eta_v` of GSHP. Passing one raises `TypeError`; the
+  compressor is changed with `compressor_scale`, a
+  `tmhp.compressor_efficiency.CompressorMapScale` that scales the maps.
 - The BITZER compressor data, and the archives and pipeline of the models
   fitted with them: the semi-empirical models of 2026-11-15 and the quadratic
   map of 2026-10-06 ([#222](https://github.com/bet-lab/TMHP/issues/222),
@@ -205,6 +212,8 @@ behind a change are in its issue or pull request, not here.
   The correlations of 2026-09-24 (`v2026-09-24`), the older sets
   (`v2026-09-15`, `v2026-09-15b`) and the maps `ossorio-r290-te-2026-11-21`
   are archives under `validation/coefficients/` and are not in the library.
+  The `compressor_type` argument of the five models went with them; passing
+  it raises `TypeError`.
 - The isentropic-efficiency floor of the compressor envelope
   ([#182](https://github.com/bet-lab/TMHP/issues/182), merged 2026-11-16):
   `ETA_ISEN_MIN` = 0.30, the failure reason `eta_isen_below_min` and the
@@ -217,6 +226,15 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- Run as an FMU, the adapters set `OPENBLAS_NUM_THREADS=1` before numpy
+  loads unless the environment already sets it, and keep the error type of
+  scipy's `_uarray` extension alive until the process ends
+  ([#336](https://github.com/bet-lab/TMHP/issues/336), merged 2026-12-18).
+  OMSimulator 2.1.3 could die at its exit, after every call had returned:
+  with SIGSEGV when Python's teardown wrote into that freed type, and with
+  SIGABRT, most often while numpy's OpenBLAS joined its worker threads. A
+  SIGABRT at the exit can still occur, more rarely; what corrupts the heap is
+  not known.
 - Documentation: the part-load figure stopped at the nameplate and showed only
   the part of each curve at or below the 9 kW duty
   ([#238](https://github.com/bet-lab/TMHP/issues/238), merged 2026-11-30).

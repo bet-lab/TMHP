@@ -12,7 +12,12 @@ must list exactly the values of :data:`tmhp.operating_limits.LIMITS`, and
 with what the request, the delivered heat and the binding mean on the rows
 that differ: a sensible-basis request, the discharge limit without the
 suction control, and an off row at the speed floor. Under reduced-duty
-charging it lists measured withheld cases and tables the verdict per whole
+charging it measures the charge itself -- a charge on the limit at three step
+sizes, the tank-loss table against a fine-step integral, where the charge
+ends, the stop with and without a minimum rest, the cycle at the stop, a
+draw larger than the duty there, a tank that cools to the stop, and what the
+stretch's cycles deliver -- and those runs are repeated here. It also lists
+measured withheld cases and tables the verdict per whole
 degree of the source; those runs are repeated here (the tables at the degrees
 on both sides of each edge), with what qualifying adds over ``"stop"``.
 
@@ -619,6 +624,503 @@ def test_which_end_of_the_run_the_stop_reason_names(page: str) -> None:
         held_rows = df.iloc[first + 1 :]
         assert held_rows["hp_is_on"].all() and (held_rows["hp_starts [-]"] == 0).all(), dt
         assert ((held_rows["runtime_fraction [-]"] > 0.0) & (held_rows["runtime_fraction [-]"] < 0.1)).all(), dt
+
+
+# ---------------------------------------------------------------------------
+# Reduced-duty charging: the event model, the stop and the hold
+# ---------------------------------------------------------------------------
+
+#: The R32 boiler of the reduced-duty figures: the page gives them for the dry outdoor coil.
+_R32_DRY = dict(ref="R32", outdoor_wet_coil=False, condensing_limit_control="reduce_duty")
+#: Words the page uses for a count.
+_COUNTS = {"one": 1, "two": 2, "three": 3, "four": 4}
+
+# The cases the page measures, fixed here: a condition the result does not move with (a lower set point the
+# tank never falls to, an upper one above the cap, the outdoor air of a charge at the nameplate duty) could
+# not be checked by a run, so the page has to state the case these runs are.
+#: Inside the step: capacity [kW], outdoor [°C], start [°C], set points [°C], step sizes [s].
+_EVENT_CASE = (15.0, 15.0, 50.0, 60.0, 62.0, 60.0, 600.0, 3600.0)
+#: The table: capacity [kW], outdoor [°C], minutes, start [°C], step sizes [s] (tests/test_reduced_duty_charge.py).
+_LOSS_CASE = (15.0, 15.0, 20.0, 50.0, 60.0, 600.0, 1200.0)
+#: The stop with a minimum rest: outdoor, set points, minimum times, step, start, draw [L/min], mixed water [°C].
+_REST_CASE = (35.0, 62.0, 65.0, 1800.0, 1200.0, 61.0, 0.6, 40.0)
+#: The draw larger than the duty at the stop: outdoor, set points, step, start, draw [L/min], mixed water [°C].
+_DRAW_CASE = (35.0, 62.0, 65.0, 1200.0, 61.0, 6.0, 40.0)
+#: The tank that cools to the stop: capacity, outdoor, set points, draw [L/min], start, step sizes [s].
+_COOLING_CASE = (15.0, 35.0, 63.0, 66.0, 0.6, 62.78, 60.0, 600.0, 3600.0)
+#: The stretch's cycles: capacity [kW] and the outdoor air [°C] they are measured at.
+_STRETCH_CASE = (15.0, -7.0, 15.0, 35.0)
+
+
+def _states(cells, case: tuple[float, ...], what: str) -> None:
+    """The page states this case: each figure is the value fixed here."""
+    assert tuple(value(cell) for cell in cells) == case, (what, cells, case)
+
+
+def _sentence_of(page: str, template: str) -> tuple[str, ...]:
+    """The figures at the ``{}`` of ``template``, which has to be one whole sentence of the page."""
+    pattern = _N.join(re.escape(part) for part in _flat(template).split("{}"))
+    return _in_sentence(page, pattern)
+
+
+def _litres_per_minute(cell: str) -> float:
+    """A draw the page gives in L/min, in m³/s."""
+    return value(cell) / 1000.0 / 60.0
+
+
+def _r32_steps(low, high, T0, T_init, dt, n, draw, rest=0.0, spy=None):
+    """``n`` steps of the dry-coil R32 boiler: the model, its carried state and its rows.
+
+    ``spy(asked, cycle, T_C)`` sees every cycle a step solves on the condensing limit.
+    """
+    model = _build(
+        tmhp.AirSourceHeatPumpBoiler,
+        **_R32_DRY,
+        T_tank_w_lower_bound=low,
+        T_tank_w_upper_bound=high,
+        min_on_time_s=rest,
+        min_off_time_s=rest,
+    )
+    if spy is not None:
+        inner = model._solve_cycle_on_limit
+
+        def on_limit(ctx, T_C, asked):
+            cycle = inner(ctx, T_C, asked)
+            spy(asked, cycle, T_C)
+            return cycle
+
+        model._solve_cycle_on_limit = on_limit
+    state, rows = model.make_initial_state(T_init), []
+    supply, surroundings = model.T_sup_w_K - 273.15, model.T_sur_K - 273.15
+    for i in range(n):
+        inputs = dict(n=i, current_time_s=i * dt, T0=T0, dV_mix_w_out=draw, T_sup_w=supply, T_sur=surroundings)
+        with contextlib.redirect_stdout(io.StringIO()):
+            state, row = model.step(state, inputs, dt)
+        rows.append(row)
+    return model, state, rows
+
+
+def _stop_of(model) -> tuple[float, float]:
+    """The stop of the last step's source state [°C] and the smallest duty there [W]."""
+    floor = model._charge_stretch_cache[1]
+    return condensing_tank_reach(model) - floor / model.K_tank_hx, floor
+
+
+def _mixed_water(page_temperature: str, model) -> None:
+    """The draw is of mixed water at the model's default temperature, the one the page gives."""
+    assert model.T_mix_w_out == value(page_temperature)
+
+
+_EVENT_MODEL = (
+    "Within that event model -- the free heat ``P(T)`` a straight line in the tank temperature, the condensing "
+    "limit the one that governs the stretch (checked per source state at three tank temperatures; *Where it "
+    "applies* below has the check and the case it does not see) -- the run time and the heat of a step are exact "
+    "whatever the step: on an hour's charge of the R32 {} kW unit ({} °C outdoor, from {} °C, set points {}–{} °C, "
+    "no draw), {} s, {} s and {} s steps give the same run time to the second and the same heat to {} %."
+)
+
+
+@functools.cache
+def _hour_of_a_charge(capacity: float, T0: float, start: float, low: float, high: float, dt: float):
+    """Run time [s], heat [J], the cycles' delivered over asked duties on the limit, and the rows withheld."""
+    ratios: list[float] = []
+    model, _, rows = _r32_steps(
+        low,
+        high,
+        T0,
+        start,
+        dt,
+        int(round(3600.0 / dt)),
+        0.0,
+        spy=lambda q, c, _T: ratios.append(c["Q_ref_tank [W]"] / q),
+    )
+    assert model.hp_capacity == capacity
+    assert (model.T_tank_w_lower_bound, model.T_tank_w_upper_bound) == (low, high)  # no cap: below the stop
+    run = sum(row["runtime_fraction [-]"] for row in rows) * dt
+    heat = sum(row["Q_ref_tank [W]"] for row in rows) * dt
+    on_limit = sum(row["reduced_duty_fraction [-]"] for row in rows) * dt
+    withheld = sum(row["reduced_duty_withheld"] is not None for row in rows)
+    return run, heat, on_limit, tuple(ratios), withheld
+
+
+def test_a_charge_on_the_limit_gives_the_same_run_time_and_heat_at_every_step(page: str) -> None:
+    capacity, T0, start, low, high, *sizes, spread = _sentence_of(page, _EVENT_MODEL)
+    _states((capacity, T0, start, low, high, *sizes), _EVENT_CASE, "the charge at three step sizes")
+    hours = [
+        _hour_of_a_charge(value(capacity) * 1000.0, value(T0), value(start), value(low), value(high), value(dt))
+        for dt in sizes
+    ]
+    assert [value(dt) for dt in sizes] == [60.0, 600.0, 3600.0]
+    for run, _heat, on_limit, ratios, withheld in hours:
+        assert on_limit > 60.0 and ratios and not withheld  # a charge on the condensing limit, not withheld
+        assert round(run) == round(hours[0][0]), (run, hours[0][0])  # the same run time to the second
+    heats = [hour[1] for hour in hours]
+    assert (max(heats) - min(heats)) / min(heats) <= value(spread) / 100.0, heats
+
+
+_LOSS_LEAD = (
+    r"That is a statement about the events, not about every tank\. The tank temperature a step ends at does not "
+    r"come from them: as on every step of either option it is one implicit solve of the tank balance with the "
+    r"step's mean heat and the loss at the end-of-step temperature\. The two agree as far as the loss changes little "
+    r"over a step, which is the kernel's property and the same with ``\"stop\"``\. Against a fine-step integral that "
+    rf"uses nothing of the event model \(R32 {_N} kW, {_N} °C outdoor, {_N} minutes from {_N} °C, steps of {_N}, "
+    rf"{_N} and {_N} s; ``tests/test_reduced_duty_charge\.py``\):"
+)
+#: The tanks of the table, in its order: the default, thinner insulation, next to none.
+_LOSS_TANKS = ({}, dict(x_ins=0.01), dict(x_ins=0.001, k_ins=0.3, h_o=50.0))
+_LOSS_BAND = dict(T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=62.0)
+
+
+def _fine_step_charge(model, horizon: float, start: float, reduce: bool, h: float = 0.05) -> tuple[float, float]:
+    """End temperature [°C] and heat [J] of the tank integrated in ``h`` s steps, nothing of the event model used.
+
+    ``C dT/dt = Q(T) − UA (T − T_sur)`` with the thermostat's band; the compressor delivers the nameplate duty,
+    and with ``reduce`` no more than ``K_tank_hx (T_reach − T)``.
+    """
+    T_reach, surroundings = condensing_tank_reach(model), model.T_sur_K - 273.15
+    low, high = model.T_tank_w_lower_bound, model.T_tank_w_upper_bound
+    tank, heat, on = start, 0.0, True
+    for _ in range(int(round(horizon / h))):
+        if on and tank >= high:
+            on = False
+        elif not on and tank <= low:
+            on = True
+        q = (min(model.hp_capacity, model.K_tank_hx * (T_reach - tank)) if reduce else model.hp_capacity) if on else 0.0
+        heat += q * h
+        tank += h * (q - model.UA_tank_wall * (tank - surroundings)) / model.C_tank
+    return tank, heat
+
+
+@functools.cache
+def _loss_case(extra: tuple, control: str, capacity: float, T0: float, minutes: float, start: float, sizes: tuple):
+    """The model, and the largest departure over ``sizes`` from the fine-step integral: [K] and [-] of the heat."""
+    horizon, worst_T, worst_Q, end = minutes * 60.0, 0.0, 0.0, None
+    for dt in sizes:
+        model = _build(
+            tmhp.AirSourceHeatPumpBoiler,
+            ref="R32",
+            outdoor_wet_coil=False,
+            hp_capacity=capacity,
+            **_LOSS_BAND,
+            **dict(extra),
+            condensing_limit_control=control,
+        )
+        T_ref, Q_ref = _fine_step_charge(model, horizon, start, control == "reduce_duty")
+        n = int(round(horizon / dt))
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            df = model.analyze_dynamic(n * dt, dt, start, np.zeros(n), np.full(n, T0))
+        worst_T = max(worst_T, abs(float(df["T_tank_w [°C]"].iloc[-1]) - T_ref))
+        worst_Q = max(worst_Q, abs(float(df["Q_ref_tank [W]"].sum() * dt) / Q_ref - 1.0))
+        end = T_ref
+    return model, worst_T, worst_Q, end
+
+
+def test_the_table_against_a_fine_step_integral(page: str) -> None:
+    capacity, T0, minutes, start, *sizes = _whole(_block(page, "That is a statement about the events"), _LOSS_LEAD)
+    _states((capacity, T0, minutes, start, *sizes), _LOSS_CASE, "the charge of the table")
+    case = (value(capacity) * 1000.0, value(T0), value(minutes), value(start), tuple(value(dt) for dt in sizes))
+    caption, rows = _cells(page, "Against a fine-step integral that uses nothing of the event model")
+    assert caption == "" and rows[0] == ["tank loss coefficient (``C_tank / UA``)", '``"stop"``', '``"reduce_duty"``']
+    assert len(rows) == 1 + len(_LOSS_TANKS)
+    for extra, (label, *cells) in zip(_LOSS_TANKS, rows[1:], strict=True):
+        ua, hours = re.fullmatch(rf"{_N} W/K(?:, the default)? \({_N} h\)", label).groups()
+        assert ("the default" in label) == (not extra), label
+        for control, cell in zip(('"stop"', '"reduce_duty"'), cells, strict=True):
+            kelvin, percent = re.fullmatch(rf"{_N} K, {_N} %(?: of heat)?", cell).groups()
+            model, worst_T, worst_Q, _ = _loss_case(tuple(extra.items()), control.strip('"'), *case)
+            _quotes(ua, model.UA_tank_wall, "loss coefficient")
+            _quotes(hours, model.C_tank / model.UA_tank_wall / 3600.0, "C_tank / UA")
+            _quotes(kelvin, worst_T, f"{label}, {control}: end temperature")
+            _quotes(percent, 100.0 * worst_Q, f"{label}, {control}: heat")
+    # "a tank that loses a large part of the compressor's heat (the last row: 3 of 15 kW)"
+    lost, of = _sentence_of(
+        page,
+        "On the limit the duty itself follows the tank temperature, so a difference in the temperature a step ends at "
+        "carries into the next step's heat; a tank that loses a large part of the compressor's heat (the last row: "
+        "{} of {} kW) needs short steps with either option.",
+    )
+    model, _, _, end = _loss_case(tuple(_LOSS_TANKS[-1].items()), "reduce_duty", *case)
+    _quotes(of, model.hp_capacity / 1000.0, "nameplate")
+    _quotes(lost, model.UA_tank_wall * (end - (model.T_sur_K - 273.15)) / 1000.0, "loss at the end of the charge")
+
+
+_FLOOR_PROBE = (
+    "*Where the charge ends.* The compressor has a smallest duty it runs at continuously: its speed floor, or the "
+    "envelope's lower side where the discharge runs too hot at low speed "
+    "(:func:`tmhp.compressor_envelope.smallest_continuous_duty`; the probe is the lowest rung of the duty "
+    "reduction's ladder, {} % of the nameplate, so the floor is the one ``analyze_steady`` has: the least duty its "
+    "search finds the speed floor to deliver, ``Q_min [W]`` of the probe's off row, or the smallest duty above a "
+    "probe the discharge limit refuses)."
+)
+_CHARGING_LIMIT = (
+    r"The charging limit is the tank temperature at which that duty condenses on the limit, "
+    r"``T_reach − Q_min / K_tank_hx`` "
+    rf"\(:func:`tmhp\.compressor_envelope\.smallest_duty_on_condensing_limit`: {_N} °C for the R32 {_N} kW unit at "
+    rf"{_N} °C outdoor, found in (\w+) cycle solves\)\."
+)
+_BOILING = (
+    "The search stays where a tank can be: for a refrigerant whose limit lies high enough (R600a in the {} kW "
+    "air-source unit at the rating point's {} °C outdoor air, with ``T_cond_max`` above about {} °C) the smallest "
+    "duty would meet the limit above {} °C, and the charge then ends at the boiling point, as it does without a "
+    "condensing limit."
+)
+
+
+def test_where_the_charge_ends(page: str) -> None:
+    import tmhp.air_source_heat_pump_boiler as ashpb
+    from tmhp.compressor_envelope import smallest_duty_on_condensing_limit, steady_smallest_duty
+    from tmhp.dynamic_context import T_WATER_BOIL_C
+
+    (rung,) = _sentence_of(page, _FLOOR_PROBE)
+    _quotes(rung, 100.0 * _REDUCTION_LADDER[-1], "the probe's rung")
+    stop, capacity, T0, solves = _in_sentence(page, _CHARGING_LIMIT)
+    floors = []
+    inner = ashpb.smallest_continuous_duty
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(ashpb, "smallest_continuous_duty", lambda *a, **k: (floors.append(1), inner(*a, **k))[1])
+        model, _, _ = _r32_steps(62.0, 65.0, value(T0), 61.0, 1200.0, 1, 0.0)
+    assert model.hp_capacity == value(capacity) * 1000.0
+    _quotes(stop, _stop_of(model)[0], "the stop")
+    assert len(floors) == _COUNTS[solves], len(floors)
+    # R600a: the threshold of T_cond_max above which the smallest duty meets the limit above the boiling point.
+    capacity, reference, threshold, boiling = _sentence_of(page, _BOILING)
+    assert value(boiling) == T_WATER_BOIL_C
+
+    def stop_at(T_cond_max: float) -> float:
+        model = _build(
+            tmhp.AirSourceHeatPumpBoiler,
+            ref="R600a",
+            outdoor_wet_coil=False,
+            T_cond_max=T_cond_max,
+            T_tank_w_lower_bound=50.0,
+            T_tank_w_upper_bound=55.0,
+            condensing_limit_control="reduce_duty",
+        )
+        assert model.hp_capacity == value(capacity) * 1000.0 and model.charge_limit_reference_C == value(reference)
+        floor = smallest_duty_on_condensing_limit(model, steady_smallest_duty(model, T0=model.charge_limit_reference_C))
+        return condensing_tank_reach(model) - floor / model.K_tank_hx
+
+    # "about 101 °C": the threshold rounds to the figure.
+    half = 0.5 * 10.0 ** -decimals(threshold)
+    assert stop_at(value(threshold) - half) < T_WATER_BOIL_C < stop_at(value(threshold) + half)
+
+
+_HOLD_AND_REST = (
+    "Run time, starts and timers then describe the same compressor (R32, {} °C outdoor, set points {}–{} °C, kept "
+    "as {}–{} °C, both minimum times {} s, three {} s steps from {} °C with a draw of {} L/min of {} °C mixed water: "
+    "{} s to the stop at {} °C, {} s of rest, a second run of {} s; without minimum times the same case holds the "
+    "tank at the stop, {} s of run time from one start)."
+)
+
+
+def test_the_stop_with_and_without_a_minimum_rest(page: str) -> None:
+    (T0, low, high, kept_low, kept_high, minimum, dt, start, draw, mixed, first, stop, rest, second, held) = (
+        _sentence_of(page, _HOLD_AND_REST)
+    )
+    _states((T0, low, high, minimum, dt, start, draw, mixed), _REST_CASE, "the stop with a minimum rest")
+    case = (value(low), value(high), value(T0), value(start), value(dt), 3, _litres_per_minute(draw))
+    model, state, rows = _r32_steps(*case, rest=value(minimum))
+    _mixed_water(mixed, model)
+    _quotes(kept_low, model.T_tank_w_lower_bound, "lower set point kept")
+    _quotes(kept_high, model.T_tank_w_upper_bound, "upper set point kept")
+    T_stop, _ = _stop_of(model)
+    _quotes(stop, T_stop, "the stop")
+    runs = [row["runtime_fraction [-]"] * value(dt) for row in rows]
+    # The first run ends at the stop; the second starts in the next step, after the rest, and ends there too.
+    assert [row["hp_starts [-]"] for row in rows] == [1, 1, 0]
+    assert [row["hp_stop_reason"] for row in rows[:2]] == ["condensing_limit"] * 2 and runs[2] == 0.0
+    _quotes(first, runs[0], "the first run")
+    _quotes(second, runs[1], "the second run")
+    _, after_two, _ = _r32_steps(*case[:5], 2, case[6], rest=value(minimum))
+    assert not after_two.hp_running_prev
+    rested = 2.0 * value(dt) - runs[0] - runs[1] - after_two.hp_phase_age_s
+    _quotes(rest, rested, "the rest")
+    assert rested == pytest.approx(value(minimum), abs=1e-6)
+    # Without minimum times: one start, the tank held at the stop to the end.
+    model, state, rows = _r32_steps(*case)
+    assert sum(row["hp_starts [-]"] for row in rows) == 1 and rows[0]["hp_starts [-]"] == 1
+    assert all(row["hp_stop_reason"] == "condensing_limit" for row in rows) and state.hp_running_prev
+    assert rows[-1]["T_tank_w [°C]"] == pytest.approx(T_stop, abs=1e-5)
+    _quotes(held, sum(row["runtime_fraction [-]"] for row in rows) * value(dt), "the hold's run time")
+
+
+_EXCESS = (
+    "A compressor on the limit near the stop runs at its lowest speed, and the cycle there can have a little more "
+    "than the duty it is asked for ({} parts in a million for that unit at the stop: asked for {} W, its cycle "
+    "delivers {} W)."
+)
+_BOUND = (
+    "What bounds the excess is the {} % within which a cycle counts as delivering the duty asked "
+    "(:data:`tmhp.dynamic_context.DUTY_MATCH_RTOL`), so the rates are lowered by at most {} %, and a cycle further "
+    "off withholds the step (*Where it applies*)."
+)
+
+
+def test_the_cycle_at_the_stop_and_the_bound_of_its_excess(page: str) -> None:
+    T0, low, high, _, _, _, dt, start, draw, *_ = _sentence_of(page, _HOLD_AND_REST)
+    solved = []
+    model, _, rows = _r32_steps(
+        value(low),
+        value(high),
+        value(T0),
+        value(start),
+        value(dt),
+        3,
+        _litres_per_minute(draw),
+        spy=lambda q, c, T_C: solved.append((q, c, T_C)),
+    )
+    asked, cycle, T_C = solved[-1]  # the hold of the last step
+    assert pytest.approx(_stop_of(model)[0], abs=1e-6) == T_C and rows[-1]["hp_starts [-]"] == 0
+    assert cycle["cmp_rpm [rpm]"] == pytest.approx(model.rps_min * 60.0)  # its lowest speed
+    ppm, page_asked, delivered = _sentence_of(page, _EXCESS)
+    _quotes(page_asked, asked, "asked at the stop")
+    _quotes(delivered, cycle["Q_ref_tank [W]"], "delivered at the stop")
+    _quotes(ppm, 1e6 * (cycle["Q_ref_tank [W]"] / asked - 1.0), "excess at the stop")
+    rtol, lowered = _sentence_of(page, _BOUND)
+    assert value(rtol) / 100.0 == DUTY_MATCH_RTOL
+    _quotes(lowered, 100.0 * (1.0 - 1.0 / (1.0 + DUTY_MATCH_RTOL)), "the largest lowering")
+
+
+_SETTLES = (
+    "If the tank loses more at the stop than ``Q_min`` (a draw), the compressor is not held to that duty: it runs on, "
+    "the tank cools, the limit leaves it more, and the tank settles below the stop where the limit's duty is the "
+    "loss (R32, {} °C outdoor, set points {}–{} °C, three {} s steps from {} °C with a draw of {} L/min of {} °C "
+    "mixed water: the stop is {} °C with {} kW, and the tank settles at {} °C, where the limit leaves {} kW, with "
+    "the compressor running throughout)."
+)
+
+
+def test_a_draw_larger_than_the_duty_at_the_stop(page: str) -> None:
+    T0, low, high, dt, start, draw, mixed, stop, duty, settled, leaves = _sentence_of(page, _SETTLES)
+    _states((T0, low, high, dt, start, draw, mixed), _DRAW_CASE, "the draw larger than the duty at the stop")
+    model, _, rows = _r32_steps(
+        value(low), value(high), value(T0), value(start), value(dt), 3, _litres_per_minute(draw)
+    )
+    _mixed_water(mixed, model)
+    T_stop, floor = _stop_of(model)
+    _quotes(stop, T_stop, "the stop")
+    _quotes(duty, floor / 1000.0, "the duty at the stop")
+    # Running throughout from one start, below the stop, on the limit.
+    assert all(row["runtime_fraction [-]"] == 1.0 == row["reduced_duty_fraction [-]"] for row in rows)
+    assert [row["hp_starts [-]"] for row in rows] == [1, 0, 0] and rows[-1]["hp_stop_reason"] is None
+    last = rows[-1]["T_tank_w [°C]"]
+    assert last < T_stop and abs(last - rows[-2]["T_tank_w [°C]"]) < 0.01  # settled
+    _quotes(settled, last, "where the tank settles")
+    heat = rows[-1]["Q_ref_tank [W]"]
+    assert heat == pytest.approx(model.K_tank_hx * (condensing_tank_reach(model) - last), rel=1e-3)  # the limit's duty
+    _quotes(leaves, heat / 1000.0, "what the limit leaves")
+
+
+_COOLING_TO_THE_STOP = (
+    "With this heat the {} kW R32 unit at {} °C outdoor (set points {}–{} °C, kept as {}–{} °C, a draw of {} L/min), "
+    "cooling from {} °C to its stop of {} °C, ends the step in which it gets there at the stop, and the run has one "
+    "start, with {} s, {} s and {} s steps."
+)
+_THE_HOUR = (
+    "The hour of this case delivers {}, {} and {} kJ with {}, {} and {} s steps -- {} % apart -- and ends at the "
+    "stop with all three."
+)
+_ONE_STRETCH = (
+    "One stretch is deliberately not the events': the hold of a step in which the tank first cooled to the stop "
+    "takes its heat from the balance that closes the step, and so depends on the step length (*Where the charge "
+    "ends*; {} % of the heat of an hour in the case measured there)."
+)
+
+
+def test_a_tank_that_cools_to_the_stop(page: str) -> None:
+    capacity, T0, low, high, kept_low, kept_high, draw, start, stop, *sizes = _sentence_of(page, _COOLING_TO_THE_STOP)
+    _states((capacity, T0, low, high, draw, start, *sizes), _COOLING_CASE, "the tank that cools to the stop")
+    *heats, a, b, c, spread = _sentence_of(page, _THE_HOUR)
+    assert [value(dt) for dt in sizes] == [value(a), value(b), value(c)] == [60.0, 600.0, 3600.0]
+    delivered = []
+    for dt in (value(size) for size in sizes):
+        model, state, rows = _r32_steps(
+            value(low), value(high), value(T0), value(start), dt, int(round(3600.0 / dt)), _litres_per_minute(draw)
+        )
+        assert model.hp_capacity == value(capacity) * 1000.0
+        _quotes(kept_low, model.T_tank_w_lower_bound, "lower set point kept")
+        _quotes(kept_high, model.T_tank_w_upper_bound, "upper set point kept")
+        T_stop, _ = _stop_of(model)
+        _quotes(stop, T_stop, "the stop")
+        assert sum(row["hp_starts [-]"] for row in rows) == 1, dt
+        started = next(i for i, row in enumerate(rows) if row["hp_starts [-]"])
+        assert all(not row["hp_is_on"] and row["T_tank_w [°C]"] > T_stop for row in rows[:started]), dt
+        for row in rows[started:]:  # at the stop from the step in which the tank gets there
+            assert row["T_tank_w [°C]"] == pytest.approx(T_stop, abs=1e-6), dt
+            assert row["hp_stop_reason"] == "condensing_limit", dt
+        assert state.T_tank_w_K - 273.15 == pytest.approx(T_stop, abs=1e-6)
+        delivered.append(sum(row["Q_ref_tank [W]"] for row in rows) * dt)
+    for cell, heat in zip(heats, delivered, strict=True):
+        _quotes(cell, heat / 1000.0, "the heat of the hour [kJ]")
+    apart = 100.0 * (max(delivered) - min(delivered)) / min(delivered)
+    _quotes(spread, apart, "how far apart the hours are")
+    (again,) = _sentence_of(page, _ONE_STRETCH)
+    _quotes(again, apart, "the same case, from the section on the event model")
+
+
+_QUALIFIES = (
+    "The stretch qualifies if all three run, deliver that duty to {} % (:data:`tmhp.dynamic_context.DUTY_MATCH_RTOL`; "
+    "where the condensing limit governs, the R32 {} kW unit at {}, {} and {} °C outdoor delivers {} of the duty asked "
+    "at the knee and the middle, and {} at the stop, where its compressor runs at its speed floor) and name no limit "
+    "but the condensing one."
+)
+_NONE_NEEDED_IT = (
+    "None of the charges of the default machines measured here needed it (delivered over asked: {}, and {} on a "
+    "hold at the stop)."
+)
+
+
+def test_what_the_cycles_of_the_stretch_deliver(page: str) -> None:
+    import tmhp.air_source_heat_pump_boiler as ashpb
+
+    rtol, capacity, *outdoor, along, at_the_stop = _sentence_of(page, _QUALIFIES)
+    _states((capacity, *outdoor), _STRETCH_CASE, "the stretch's cycles")
+    assert value(rtol) / 100.0 == DUTY_MATCH_RTOL
+    inner = ashpb.condensing_stretch
+    for T0 in (value(temperature) for temperature in outdoor):
+        checked: list[tuple[float, dict]] = []
+
+        def stretch(solve, *args, checked=checked, **kwargs):
+            def seen(T_C, duty):
+                cycle = solve(T_C, duty)
+                checked.append((duty, cycle))
+                return cycle
+
+            return inner(seen, *args, **kwargs)
+
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(ashpb, "condensing_stretch", stretch)
+            model, _, _ = _r32_steps(62.0, 65.0, T0, 61.0, 1200.0, 1, 0.0)
+        assert model.hp_capacity == value(capacity) * 1000.0
+        assert model._charge_stretch_cache[2] is None and len(checked) == 3, T0  # qualified, three cycles
+        for asked, cycle in checked[:2]:
+            _quotes(along, cycle["Q_ref_tank [W]"] / asked, f"knee and middle at {T0} °C")
+        asked, cycle = checked[2]
+        _quotes(at_the_stop, cycle["Q_ref_tank [W]"] / asked, f"the stop at {T0} °C")
+        assert cycle["cmp_rpm [rpm]"] == pytest.approx(model.rps_min * 60.0)
+    # The charges of this page: the hour's charge in the section on the event model stops short of the stop; the
+    # case of the minimum rest holds at it.
+    above, held = _sentence_of(page, _NONE_NEEDED_IT)
+    capacity, T0, start, low, high, *_ = _sentence_of(page, _EVENT_MODEL)
+    charge = (value(capacity) * 1000.0, value(T0), value(start), value(low), value(high))
+    _, _, _, ratios, withheld = _hour_of_a_charge(*charge, 60.0)
+    assert not withheld
+    for ratio in ratios:
+        _quotes(above, ratio, "a charge on the limit")
+    T0, low, high, _, _, _, dt, start, draw, *_ = _sentence_of(page, _HOLD_AND_REST)
+    seen = []
+    _, _, rows = _r32_steps(
+        value(low),
+        value(high),
+        value(T0),
+        value(start),
+        value(dt),
+        3,
+        _litres_per_minute(draw),
+        spy=lambda q, c, _T: seen.append(c["Q_ref_tank [W]"] / q),
+    )
+    assert all(row["reduced_duty_withheld"] is None for row in rows)
+    _quotes(held, max(seen), "a hold at the stop")
 
 
 # ---------------------------------------------------------------------------

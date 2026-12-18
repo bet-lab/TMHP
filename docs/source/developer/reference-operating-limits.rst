@@ -592,8 +592,9 @@ free heat ``P(T)`` a straight line in the tank temperature, the condensing
 limit the one that governs the stretch (checked per source state at three
 tank temperatures; *Where it applies* below has the check and the case it
 does not see) -- the run time and the heat of a step are exact
-whatever the step: on the charges below, 60 s, 600 s and 3600 s steps give the
-same run time to the second and the same heat to 0.05 %. One stretch is
+whatever the step: on an hour's charge of the R32 15 kW unit (15 °C outdoor,
+from 50 °C, set points 60–62 °C, no draw), 60 s, 600 s and 3600 s steps give
+the same run time to the second and the same heat to 0.01 %. One stretch is
 deliberately not the events': the hold of a step in which the tank first
 cooled to the stop takes its heat from the balance that closes the step, and
 so depends on the step length (*Where the charge ends*; 0.002 % of the heat
@@ -617,7 +618,7 @@ changes little over a step, which is the kernel's property and the same with
      - ``"reduce_duty"``
    * - 1.15 W/K, the default (153 h)
      - 0.003 K, 0.01 % of heat
-     - 0.006 K, 0.01 %
+     - 0.006 K, 0.004 %
    * - 4.6 W/K (38 h)
      - 0.010 K, 0.01 %
      - 0.022 K, 0.02 %
@@ -640,10 +641,12 @@ speed floor to deliver, ``Q_min [W]`` of the probe's off row, or the smallest
 duty above a probe the discharge limit refuses). The charging limit is the tank
 temperature at which that duty condenses on the limit,
 ``T_reach − Q_min / K_tank_hx``
-(:func:`tmhp.compressor_envelope.smallest_duty_on_condensing_limit`: usually
-three cycle solves; 62.28 °C for the R32 15 kW unit at 35 °C outdoor). The search stays where a tank can be: for a refrigerant
-whose limit lies high enough (R600a with ``T_cond_max`` above about 101 °C)
-the smallest duty would meet the limit above 100 °C, and the charge then ends
+(:func:`tmhp.compressor_envelope.smallest_duty_on_condensing_limit`: 62.28 °C
+for the R32 15 kW unit at 35 °C outdoor, found in three cycle solves). The
+search stays where a tank can be: for a refrigerant whose limit lies high
+enough (R600a in the 15 kW air-source unit at the rating point's 7 °C outdoor
+air, with ``T_cond_max`` above about 101 °C) the smallest duty would meet the
+limit above 100 °C, and the charge then ends
 at the boiling point, as it does without a condensing limit. Above the
 charging limit nothing runs. ``Q_min`` depends on the source --
 denser suction gas from a warmer source gives more duty at the lowest speed --
@@ -667,23 +670,21 @@ has run all that time. With a minimum rest time that switching is not
 something the compressor can do, and the step resolves it as it happens: stop at the
 stop, rest for ``min_off_time_s`` while the tank cools, restart (a counted
 start), run back along the limit. Run time, starts and timers then describe
-the same compressor (R32, 35 °C outdoor, both minimum times 1800 s, three
-1200 s steps from 61.0 °C with a small draw: 27 s to the stop at 61.3 °C,
-1800 s of rest, a second run of 201 s; the hold of the same case runs 521 s
-as one start). A compressor on the limit near the stop runs at its lowest
+the same compressor (R32, 35 °C outdoor, set points 62–65 °C, kept as
+62.0–63.3 °C, both minimum times 1800 s, three 1200 s steps from 61.0 °C with
+a draw of 0.6 L/min of 40 °C mixed water: 135 s to the stop at 62.28 °C,
+1800 s of rest, a second run of 259 s; without minimum times the same case
+holds the tank at the stop, 786 s of run time from one start). A compressor on the limit near the stop runs at its lowest
 speed, and the cycle there can have a little more than the duty it is asked
-for (6 parts in a million for that unit at the stop). The row then takes
+for (100 parts in a million for that unit at the stop: asked for 5,825.81 W,
+its cycle delivers 5,826.39 W). The row then takes
 that cycle's rates -- heat, power, flows -- at the duty asked, with the
 cycle's COP and states, so that the tank gets what the events integrated and
 no more: a hold stays at the stop, and the run times are those of the
-events. The excess is not small by construction; what bounds it is the 0.1 %
-within which a cycle counts as delivering the duty asked
-(:data:`tmhp.dynamic_context.DUTY_MATCH_RTOL`), so the rates are lowered by
-at most 0.0999 %, and a cycle further off withholds the step (*Where it
-applies*). Measured near that bound: the same unit with a speed floor of
-8 rev/s (``rps_min=8``) at 45 °C outdoor, holding at its stop of 62.48 °C, is
-asked for 5,382.86 W and its cycle delivers 5,388.21 W, so the rates are
-taken times 0.99901 (0.0992 %). Heat, power and refrigerant flow are scaled
+events. What bounds the excess is the 0.1 % within which a cycle counts as
+delivering the duty asked (:data:`tmhp.dynamic_context.DUTY_MATCH_RTOL`), so
+the rates are lowered by at most 0.0999 %, and a cycle further off withholds
+the step (*Where it applies*). Heat, power and refrigerant flow are scaled
 together: heat over power is still the COP of the row, and the heat is the
 flow times the enthalpy difference of the row's states. The multi-node tanks of GSHPB, which keep ``"stop"``, hold the water
 around their coil as a mean whatever the rest time, and so does a
@@ -692,8 +693,11 @@ step of ``"stop"``). If the tank
 loses more at the stop than
 ``Q_min`` (a draw), the compressor is not held to that duty: it runs on, the
 tank cools, the limit leaves it more, and the tank settles below the stop
-where the limit's duty is the loss (R32, 35 °C outdoor, a 10.5 kW draw: the
-stop is 61.3 °C with 7.9 kW, the tank settles at 60.1 °C). Above the stop
+where the limit's duty is the loss (R32, 35 °C outdoor, set points
+62–65 °C, three 1200 s steps from 61.0 °C with a draw of 6 L/min of 40 °C
+mixed water: the stop is 62.28 °C with 5.83 kW, and the tank settles at
+60.1 °C, where the limit leaves 10.5 kW, with the compressor running
+throughout). Above the stop
 the compressor does not run at all, so on the limit it never delivers less
 than ``Q_min``; a tank found above the stop of its step (the source warmed, or
 a collector heated it, or the run was started there) waits until it has
@@ -713,13 +717,14 @@ start's heat and can take the start back, but a step in which the events'
 tank does not reach the stop has no start, even if the boiler's own balance
 would pass the stop in it. The compressor then starts at the beginning of the
 next step, as the event model has it for any switching point of a tank whose
-free heat is not a straight line, with either option. (The
+free heat is not a straight line, with either option. The
 events have the tank lose more while it is warmer than the stop; the implicit
 balance that sets the end-of-step temperature takes the loss of the whole
 step at that temperature. With this heat the 15 kW R32 unit at 35 °C
-outdoor, cooling from 62.78 °C to its stop of 62.2778 °C, ends the step in
+outdoor (set points 63–66 °C, kept as 63.0–63.3 °C, a draw of 0.6 L/min),
+cooling from 62.78 °C to its stop of 62.2778 °C, ends the step in
 which it gets there at the stop, and the run has one start, with 60 s, 600 s
-and 3600 s steps.) That heat is the closing
+and 3600 s steps. That heat is the closing
 balance's, not the events', so it depends on the step length as that balance
 does: a long step takes the loss of the cooling at the stop's temperature, a
 run of short ones at the warmer temperatures the tank passes through. The
@@ -744,8 +749,10 @@ qualified before it is used, once per source state
 solved at the knee, at the middle of the stretch and at the stop, each time
 asked for the duty the condensing limit leaves there. The stretch qualifies if
 all three run, deliver that duty to 0.1 %
-(:data:`tmhp.dynamic_context.DUTY_MATCH_RTOL`; the measured ratio is
-1.000000 where the condensing limit governs) and name no limit but the
+(:data:`tmhp.dynamic_context.DUTY_MATCH_RTOL`; where the condensing limit
+governs, the R32 15 kW unit at −7, 15 and 35 °C outdoor delivers 1.000000 of
+the duty asked at the knee and the middle, and 1.000100 at the stop, where
+its compressor runs at its speed floor) and name no limit but the
 condensing one. The source state is the one the smallest duty is found for,
 and the verdict is kept with it: the outdoor air for ASHPB, the source water
 for WSHPB, the ground as the step finds it for GSHPB (every step that gets to
@@ -834,7 +841,7 @@ compressor runs in that step, and with which cycle, is then what ``"stop"``
 resolves (its own solves at its own mean and run time, and at the start of
 the run where the cycle has no operating point at that mean).
 None of the charges of the default machines measured here needed it
-(delivered over asked: 1.000000).
+(delivered over asked: 1.000000, and 1.000100 on a hold at the stop).
 
 That second check is made at the means of the step's own stretches, and
 those move with the step length and with the tank temperature the step

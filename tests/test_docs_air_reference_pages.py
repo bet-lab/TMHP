@@ -10,6 +10,7 @@ the constructors do.
 
 from __future__ import annotations
 
+import builtins
 import csv
 import inspect
 import json
@@ -35,6 +36,7 @@ from tmhp.compressor_efficiency import (
     map_eta_v,
     map_f_loss,
 )
+from tmhp.compressor_envelope import RATED_SPEED_SEARCH_MAX
 from tmhp.reference_state import ReferenceStateError
 
 DOCS = Path(__file__).resolve().parents[1] / "docs" / "source"
@@ -131,15 +133,18 @@ MAPS = {
         "points of one {} cm3 {w} scroll:"
     ),
 }
-#: Where the scaling is named: the argument, its class, and the function that fits a scale to a catalogue.
+#: Where the scaling is named: no efficiency of a model's own, the argument, its class, and the function that
+#: fits a scale to a catalogue.
 SCALING = {
     "reference-state.rst": (
-        "a target machine is matched by scaling the maps, with ``{w}`` (a "
-        ":class:`~tmhp.compressor_efficiency.{w}`) or a scale fitted to a catalogue by :func:`tmhp.{w}`."
+        "No isentropic or electromechanical efficiency is defined. A model takes no efficiencies of its own: a target "
+        "machine is matched by scaling the maps, with ``{w}`` (a :class:`~tmhp.compressor_efficiency.{w}`) or a "
+        "scale fitted to a catalogue by :func:`tmhp.{w}`."
     ),
     "AirSourceHeatPumpBoiler docstring": (
-        "a target machine is matched by scaling the maps, with ``{w}`` (a "
-        ":class:`~tmhp.compressor_efficiency.{w}`) or a scale that :func:`tmhp.{w}` fits to a catalogue."
+        "No isentropic or electromechanical efficiency is defined, and the model takes no efficiencies of its own: a "
+        "target machine is matched by scaling the maps, with ``{w}`` (a :class:`~tmhp.compressor_efficiency.{w}`) "
+        "or a scale that :func:`tmhp.{w}` fits to a catalogue."
     ),
 }
 
@@ -150,9 +155,8 @@ def _text(where: str, reference_page: str) -> str:
 
 @pytest.mark.parametrize("where", list(MAPS))
 def test_each_map_is_a_function_of_what_the_page_says(reference_page: str, where: str) -> None:
-    text = _flat(_text(where, reference_page))
-    assert _map_sentence() in text, where
-    count, points, displacement, ref = _read(text, MAPS[where])
+    # The sentence whole: the maps and the compressor, then each map's inputs as the map functions take them.
+    count, points, displacement, ref = _read(_text(where, reference_page), MAPS[where] + " " + _map_sentence())
     # The maps the module defines are the quantities it fits, and the page counts them.
     defined = [
         name
@@ -169,18 +173,18 @@ def test_each_map_is_a_function_of_what_the_page_says(reference_page: str, where
     assert _value(points) == archive["points"] == measured, where
     archived = re.fullmatch(r"(\d+) cm3/rev (\S+) scroll, .*", archive["compressor"])
     assert archived and (_value(displacement), ref) == (float(archived.group(1)), archived.group(2)), where
-    # "No isentropic or electromechanical efficiency is defined": the efficiencies are the maps' quantities alone.
-    assert "No isentropic or electromechanical efficiency is defined" in text, where
-    assert set(CompressorEfficiencies._fields) == set(MAP_TERMS)
 
 
 @pytest.mark.parametrize("where", list(SCALING))
 def test_the_compressor_paragraph_names_the_scale_and_the_calibration(reference_page: str, where: str) -> None:
     argument, scale, calibration = _read(_text(where, reference_page), SCALING[where])
+    # No efficiency is defined but the maps' quantities, and no model takes one.
+    assert set(CompressorEfficiencies._fields) == set(MAP_TERMS)
     scale_class = getattr(compressor_efficiency, scale)
     for model in MODELS:  # each model takes the argument, annotated with the class the page names
         parameter = inspect.signature(model.__init__).parameters.get(argument)
         assert parameter, model.__name__
+        assert not [name for name in inspect.signature(model.__init__).parameters if name.startswith(EFFICIENCY_NAMES)]
         annotation = parameter.annotation
         named = (
             re.findall(r"\w+", annotation)
@@ -193,23 +197,36 @@ def test_the_compressor_paragraph_names_the_scale_and_the_calibration(reference_
     assert f"[{scale_class.__name__}]" in str(make_model.annotation)
 
 
+#: The first way a reference state fails, with its example: a fluid on another refrigerant's displacement.
+UNREACHABLE = (
+    "The constructor raises :class:`tmhp.reference_state.{w}` (a ``{w}``) whose message starts with ``{w}`` when "
+    "* the speed needed is outside ``[rps_min, rps_max]`` (``[rps_min, {}]`` when ``rps_max`` is omitted) -- "
+    "typically a displacement that does not match the capacity, e.g. a low-pressure fluid such as {w} on the "
+    'displacement of the {w} machine (``AirSourceHeatPumpBoiler(ref="{w}", V_cmp_ref=45e-6)`` delivers at most {} W '
+    "of its {} kW at any speed; the default displacement follows the refrigerant, {} cm³/rev for {w}, and builds);"
+)
+
+
 def test_an_unreachable_rated_capacity_is_refused(reference_page: str) -> None:
-    most, capacity = _read(
-        reference_page,
-        '(``AirSourceHeatPumpBoiler(ref="R600a", V_cmp_ref=45e-6)`` delivers at most {} W of its {} kW at any speed;',
+    error, base, prefix, search_max, fluid, machine, called, most, capacity, default, built = _read(
+        reference_page, UNREACHABLE
     )
+    assert error == ReferenceStateError.__name__ and issubclass(ReferenceStateError, getattr(builtins, base))
+    assert _value(search_max) == RATED_SPEED_SEARCH_MAX  # the speed the rated speed is solved up to by default
+    assert fluid == called == built, (fluid, called, built)  # one fluid throughout the example
     # The default capacity: the call gives none.
     assert inspect.signature(tmhp.AirSourceHeatPumpBoiler.__init__).parameters["hp_capacity"].default == (
         1000.0 * _value(capacity)
     )
-    # 45 cm3/rev is the default displacement of the R32 machine.
-    assert tmhp.AirSourceHeatPumpBoiler(ref="R32").V_cmp_ref == pytest.approx(45e-6, rel=0.01)
-    with pytest.raises(ReferenceStateError, match=r"^reference_capacity_inconsistent") as refused:
-        tmhp.AirSourceHeatPumpBoiler(ref="R600a", V_cmp_ref=45e-6)
+    # 45 cm3/rev is the default displacement of the machine the page names.
+    assert tmhp.AirSourceHeatPumpBoiler(ref=machine).V_cmp_ref == pytest.approx(45e-6, rel=0.01)
+    with pytest.raises(ReferenceStateError, match=rf"^{re.escape(prefix)}\b") as refused:
+        tmhp.AirSourceHeatPumpBoiler(ref=called, V_cmp_ref=45e-6)
     reached = float(str(refused.value).split("(at most ")[1].split(" W)")[0])
-    _quotes(most, reached, "reference-state.rst, the most the R600a machine delivers")
-    (default,) = _read(reference_page, "the default displacement follows the refrigerant, {} cm³/rev for R600a")
-    _quotes(default, tmhp.AirSourceHeatPumpBoiler(ref="R600a").V_cmp_ref * 1e6, "reference-state.rst, R600a default")
+    _quotes(most, reached, "reference-state.rst, the most the machine on another displacement delivers")
+    _quotes(
+        default, tmhp.AirSourceHeatPumpBoiler(ref=built).V_cmp_ref * 1e6, "reference-state.rst, default displacement"
+    )
 
 
 #: A mixture whose critical point CoolProp does not evaluate, and one it builds no phase envelope for.
@@ -243,7 +260,8 @@ def _names(models) -> str:
         # And no condensing limit.
         f"With ``T_cond_max=None`` as well, ``{NO_ENVELOPE}`` makes the space-conditioning models "
         f"({_names(HEAT_PUMPS)}) raise :class:`~tmhp.reference_state.ReferenceStateError` "
-        f"(``reference_capacity_inconsistent``), and the boiler constructors ({_names(BOILERS)}) do not return.",
+        f"(``reference_capacity_inconsistent``), and the boiler constructors ({_names(BOILERS)}) run for more than a "
+        "minute without returning.",
     ],
     ids=["default displacement", "displacement given", "no condensing limit"],
 )
@@ -277,7 +295,7 @@ def test_with_the_displacement_given_the_mixtures_fail_apart(model) -> None:
 
 @pytest.mark.parametrize("model", HEAT_PUMPS, ids=lambda cls: cls.__name__)
 def test_without_the_condensing_limit_a_space_conditioning_model_finds_no_reference_state(model) -> None:
-    """The boilers' constructors do not return here, so only the heat pumps are run."""
+    """The boilers' constructors run for more than a minute here, so only the heat pumps are run."""
     with pytest.raises(ReferenceStateError, match=r"^reference_capacity_inconsistent"):
         model(ref=NO_ENVELOPE, V_cmp_ref=45e-6, T_cond_max=None)
 

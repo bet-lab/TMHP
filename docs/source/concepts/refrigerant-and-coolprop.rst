@@ -73,8 +73,8 @@ the supported set:
     :class:`~tmhp.reference_state.ReferenceStateError`
     (``reference_capacity_inconsistent``), and the boiler
     constructors (``AirSourceHeatPumpBoiler``,
-    ``GroundSourceHeatPumpBoiler``, ``WaterSourceHeatPumpBoiler``) do not
-    return.
+    ``GroundSourceHeatPumpBoiler``, ``WaterSourceHeatPumpBoiler``) run for
+    more than a minute without returning.
 
 CoolProp returns REFPROP-grade equation-of-state values, so the same
 first-principles cycle calculation can be rerun with a different

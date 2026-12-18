@@ -2228,7 +2228,7 @@ def discharge_refused(scope: str, r32: float, other: float) -> None:
 def onset_tank(scope: str, limit: float) -> float:
     """The tank temperature at which the boiler built for :data:`HOT_REFRIGERANT` with the default superheat and no
     discharge limit discharges 0.3 K above ``limit`` at its call's source and duty (bisection to 0.01 K of the
-    discharge, tank temperatures between 30 and 55 °C)."""
+    discharge, tank temperatures between 30 and 55 °C; fails if 40 halvings do not reach it)."""
     model = build(scope, ref=HOT_REFRIGERANT, T_dis_max=None)
 
     def discharge(T_tank: float) -> float:
@@ -2240,12 +2240,13 @@ def onset_tank(scope: str, limit: float) -> float:
     low, high = 30.0, 55.0
     target = limit + 0.3
     assert discharge(low) < target < discharge(high), scope
-    while True:
+    for _ in range(40):
         middle = 0.5 * (low + high)
         found = discharge(middle)
         if abs(found - target) < 0.01:
             return middle
         low, high = (middle, high) if found < target else (low, middle)
+    raise AssertionError(f"{scope}: no tank temperature in [{low}, {high}] °C discharges within 0.01 K of {target} °C")
 
 
 def quality_default(scope: str) -> float:

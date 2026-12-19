@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Contributing - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Naming rules" href="naming.html" /><link rel="prev" title="Part-load behaviour" href="../validation/part-load.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Contributing - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Naming rules" href="naming.html" /><link rel="prev" title="Where the defaults come from" href="../validation/defaults.html" />
       <link rel="canonical" href="https://bet-lab.github.io/TMHP/contributing/" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/contributing/index.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="How TMHP names its inputs, how a manufacturer catalogue joins the validation set, and what changed in each release. Naming rules, Adding a catalogue, Changelog." />
+<meta property="og:description" content="How TMHP names its inputs, how a manufacturer catalogue joins the validation set, which checks to run before a pull request, and what changed in each release. Naming rules, Adding a catalogue, Deve..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="How TMHP names its inputs, how a manufacturer catalogue joins the validation set, and what changed in each release. Naming rules, Adding a catalogue, Changelog." />
+<meta name="description" content="How TMHP names its inputs, how a manufacturer catalogue joins the validation set, which checks to run before a pull request, and what changed in each release. Naming rules, Adding a catalogue, Deve..." />
 
-    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:09:51+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -99,6 +99,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/solar-and-battery.html">Solar and battery variants</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
@@ -107,6 +108,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/borehole-field.html">Configure a borehole field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
@@ -135,6 +138,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
 </ul>
@@ -162,8 +166,11 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 </ul>
 </li>
 </ul>
@@ -172,6 +179,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Contributing</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="naming.html">Naming rules</a></li>
 <li class="toctree-l2"><a class="reference internal" href="adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -220,11 +228,13 @@ data-aria-dark="Switch to auto color mode">
           <section id="contributing">
 <h1>Contributing<a class="headerlink" href="#contributing" title="Link to this heading">¶</a></h1>
 <p>How TMHP names its inputs, how a manufacturer catalogue joins the
-validation set, and what changed in each release.</p>
+validation set, which checks to run before a pull request, and what
+changed in each release.</p>
 <div class="toctree-wrapper compound">
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="naming.html">Naming rules</a></li>
 <li class="toctree-l1"><a class="reference internal" href="adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dev-checks.html">Development checks</a></li>
 <li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </div>
@@ -239,10 +249,10 @@ validation set, and what changed in each release.</p>
   </svg>
   <span>Back to top</span>
 </button><div class="navigation flex print:hidden"><div class="navigation-prev">
-    <a href="../validation/part-load.html">
+    <a href="../validation/defaults.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title">Part-load behaviour</div></div>
+        <span>Previous</span><div class="title">Where the defaults come from</div></div>
     </a>
   </div><div class="navigation-next">
     <a href="naming.html">

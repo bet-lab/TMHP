@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Adding a catalogue - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="prev" title="Naming rules" href="naming.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Adding a catalogue - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Development checks" href="dev-checks.html" /><link rel="prev" title="Naming rules" href="naming.html" />
       <link rel="canonical" href="https://bet-lab.github.io/TMHP/contributing/adding-a-catalogue.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="This procedure is fixed. On the model side a new machine takes a transcription and nothing else: no script gets a new hard-coded unit, no coefficient gets retuned, and the model that runs against t..." />
 
-    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:09:51+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -99,6 +99,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/solar-and-battery.html">Solar and battery variants</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
@@ -107,6 +108,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/borehole-field.html">Configure a borehole field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
@@ -135,6 +138,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
 </ul>
@@ -162,8 +166,11 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 </ul>
 </li>
 </ul>
@@ -172,6 +179,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Contributing</a><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="naming.html">Naming rules</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -346,8 +354,9 @@ adopted statistics.</p>
 <p><strong>6. Update the page figures.</strong> The text of <a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a> quotes the point
 counts (attempted and evaluated), the source and sink temperature spans, the
 manufacturers, refrigerants and capacity range of the set, the residuals table
-whose row labels carry unit counts (“Air-to-water, 10 units”), and the
-air-to-water table with one row per adopted unit. The repository’s
+whose row labels carry unit counts (“Air-to-water, 10 units”), and
+<a class="reference internal" href="../validation/ashpb-parity.html"><span class="doc">ASHPB parity</span></a> the air-to-water table with one row per
+adopted unit. The repository’s
 <code class="docutils literal notranslate"><span class="pre">README.md</span></code> quotes the family figures, and
 <a class="reference internal" href="../results/operating-limits.html"><span class="doc">Operating limits</span></a> the discharge-control counts of
 the air-to-water points. A new unit changes some of these, and
@@ -527,7 +536,7 @@ a low sensible heat ratio asks the model to carry as sensible heat a duty that
 is partly latent. The air-to-air catalogues record each cooling point’s
 sensible heat ratio in its <code class="docutils literal notranslate"><span class="pre">note</span></code> field for exactly this reason, and its
 indoor wet bulb with it (<code class="docutils literal notranslate"><span class="pre">&quot;WB</span> <span class="pre">19</span> <span class="pre">C,</span> <span class="pre">SHR</span> <span class="pre">0.74,</span> <span class="pre">wet</span> <span class="pre">coil&quot;</span></code>). Record both: the
-wet-coil study (<code class="docutils literal notranslate"><span class="pre">validation/wet_coil_shr/simulate.py</span></code>; <a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a>, <em>Cooling
+wet-coil study (<code class="docutils literal notranslate"><span class="pre">validation/wet_coil_shr/simulate.py</span></code>; <a class="reference internal" href="../validation/ashp-parity.html"><span class="doc">ASHP parity</span></a>, <em>Cooling
 and latent load</em>) needs the wet bulb to run a row at the humidity it was
 published at. Look for the wet bulb in the table’s header before concluding
 that a source does not give one: Fujitsu prints it on a line of its own under
@@ -551,6 +560,14 @@ Report such rows; do not quietly drop them.</p>
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
         <span>Previous</span><div class="title">Naming rules</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="dev-checks.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Development checks</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
     </a>
   </div></div></div>
     </div>

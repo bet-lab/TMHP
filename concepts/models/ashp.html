@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a working example and the main inputs, see the ASHP guide. Overview: AirSourceHeatPump solves a refrigerant cycle between an outdoor coil and an indoor coil. Use Q_r_iu for the requested heat r..." />
 
-    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:09:51+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -99,6 +99,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/solar-and-battery.html">Solar and battery variants</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/index.html">How-to guides</a><ul>
@@ -107,6 +108,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/borehole-field.html">Configure a borehole field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
@@ -135,6 +138,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../shared/frost.html">Frost and defrost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../shared/ground-response.html">Ground response</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../shared/ground-flow.html">Ground-loop flow</a></li>
 </ul>
@@ -162,8 +166,11 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../validation/index.html">Validation</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/ashpb-parity.html">ASHPB parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
 </ul>
 </li>
 </ul>
@@ -172,6 +179,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../../contributing/index.html">Contributing</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/naming.html">Naming rules</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -711,7 +719,7 @@ rows (−10 to 0 °C outdoor) evaporate below 0.01 °C with the default coil.</p
 the coil, so the evaporating temperature rises — while less of the duty is
 sensible cooling. In this example the electrical input falls with it (997 W
 dry, 909 W at 50 %), as it does on 179 of the 180 Daikin catalogue rows
-(<a class="reference internal" href="../../validation/index.html"><span class="doc">Validation</span></a>, <em>Cooling and latent load</em>). That is what these
+(<a class="reference internal" href="../../validation/ashp-parity.html"><span class="doc">ASHP parity</span></a>, <em>Cooling and latent load</em>). That is what these
 conditions give, not a rule. Where the pressure ratio is on its floor a warmer
 evaporator lifts the condensing temperature with it, and the input can rise:
 a 2.5 kW unit delivering 2 kW at 15 °C outdoor and 35 °C room draws 248.9 W
@@ -853,7 +861,7 @@ moves less with the size of the unit. The wet coil brings the cooling COP
 of the Daikin rows closer to the catalogue on average — the dry coil runs
 them low — but not evenly: above the catalogue on the rows with the most
 latent load, still well below it on those with the least
-(<a class="reference internal" href="../../validation/index.html"><span class="doc">Validation</span></a>, <em>Cooling and latent load</em>). The shipped
+(<a class="reference internal" href="../../validation/ashp-parity.html"><span class="doc">ASHP parity</span></a>, <em>Cooling and latent load</em>). The shipped
 validation results are those of the dry coil.</p></li>
 <li><p><strong>Re-evaporation.</strong> The water that evaporates off a wet coil while the
 compressor is off (the latent degradation of EnergyPlus) is not modelled.</p></li>
@@ -1121,497 +1129,11 @@ search does not return such states.</p>
 while the unit is off, and the indoor fan is off with the compressor.</p>
 </section>
 <section id="frost-and-defrost">
-<span id="ashp-frost"></span><h2>Frost and defrost<a class="headerlink" href="#frost-and-defrost" title="Link to this heading">¶</a></h2>
-<p>In heating the outdoor coil runs below the outdoor air. Below about 5 °C it is
-below freezing and colder than the air’s dew point, so frost begins to build on it,
-capacity and power fall, and the unit periodically stops heating to melt the
-frost. A catalogue figure at 2 °C or −7 °C is the mean over that; the
-frost-free cycle the model solves is not.</p>
-<p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> therefore applies the frost adjustment EnergyPlus uses
-for its DX heating coils (<code class="docutils literal notranslate"><span class="pre">Coil:Heating:DX:SingleSpeed</span></code>, on-demand
-reverse-cycle defrost; from DOE-2.1E), with its published constants unchanged
-(<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>), at a coil temperature <span class="math notranslate nohighlight">\(T_{coil}\)</span>:</p>
-<div class="math-wrapper docutils container">
-<div class="math notranslate nohighlight">
-\[\Delta\omega = \max\left(10^{-6},\ \omega_{out} - \omega_{sat}(T_{coil})\right), \qquad
-t_{frac} = \frac{1}{1 + 0.01446/\Delta\omega}\]</div>
-</div>
-<div class="math-wrapper docutils container">
-<div class="math notranslate nohighlight">
-\[\text{capacity multiplier} = 0.875\,(1 - t_{frac}), \qquad
-\text{power multiplier} = 0.954\,(1 - t_{frac})\]</div>
-</div>
-<p>at and below an outdoor temperature of 5 °C, and no correction above it.</p>
-<p id="ashp-frost-coil"><strong>The coil temperature.</strong> EnergyPlus estimates it from the outdoor air alone,
-<span class="math notranslate nohighlight">\(T_{coil} = 0.82\,T_{out} - 8.589\)</span>: the coil of a unit running flat
-out. Here it is the evaporating temperature <code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span></code> of the
-operating point, which carries the load on the coil, the outdoor
-airflow and the wet coil’s latent heat. The operating-point search evaluates
-the correction for every candidate it tries – every pair of coil approaches
-– at that candidate’s evaporating temperature. A request <code class="docutils literal notranslate"><span class="pre">Q</span></code> has to be met
-by the mean over frosting and defrost, so each candidate’s frost-free cycle
-is solved at <code class="docutils literal notranslate"><span class="pre">(Q</span> <span class="pre">+</span> <span class="pre">Q_defrost)</span> <span class="pre">/</span> <span class="pre">capacity</span> <span class="pre">multiplier</span></code> of its own frost, and
-the candidates are ranked by the mean input. A warmer coil frosts less and
-costs more outdoor-fan power or a larger approach; the search weighs the
-two. No frost state is fixed before the cycle is solved, and there is no
-loop between the two. <code class="docutils literal notranslate"><span class="pre">DefrostModel(coil_temperature=&quot;correlation&quot;)</span></code> keeps
-EnergyPlus’ estimate at every operating point.</p>
-<p>Two things to keep in mind. The constants 0.01446, 0.875 and 0.954 were
-fitted with the correlation’s coil temperature and are not refitted here:
-at the evaporating temperature they are an extrapolation. And the
-evaporating temperature is colder than the fin surface the frost grows on
-(by the refrigerant-side film and the fin), so read there the air is further
-above saturation and the correction sees more frost than the surface
-collects. At 2 °C the default unit, delivering 1 to 3 kW to a 20 °C room,
-still evaporates 4 to 6 K warmer than the correlation’s coil.</p>
-<p>The row is averaged:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> is the mean delivered heat — the request, unless the larger
-frost-free duty runs into the capacity ceiling, in which case the shortfall
-is in <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>. The ceiling under frost is the frost-free ceiling
-times the capacity multiplier of the ceiling machine’s own frost, less
-<code class="docutils literal notranslate"><span class="pre">Q_defrost</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">defrost_fraction</span> <span class="pre">[-]</span></code> is <code class="docutils literal notranslate"><span class="pre">t_frac</span></code>; <code class="docutils literal notranslate"><span class="pre">frost_capacity_factor</span> <span class="pre">[-]</span></code> and
-<code class="docutils literal notranslate"><span class="pre">frost_power_factor</span> <span class="pre">[-]</span></code> are the two multipliers; <code class="docutils literal notranslate"><span class="pre">T_frost_coil</span> <span class="pre">[°C]</span></code> is
-the coil temperature they were evaluated at, the row’s own
-<code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">[°C]</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span></code> is the frost-free compressor power times <code class="docutils literal notranslate"><span class="pre">power</span> <span class="pre">multiplier</span> <span class="pre">+</span>
-<span class="pre">t_frac</span></code> (heating, then defrosting); <code class="docutils literal notranslate"><span class="pre">E_defrost</span> <span class="pre">[W]</span></code> is the defrosting
-part. The outdoor fan follows the power multiplier, and the indoor fan’s
-power is averaged with the heat it delivers.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">Q_defrost</span> <span class="pre">[W]</span></code> is the heat a reverse-cycle defrost takes from the room
-(<code class="docutils literal notranslate"><span class="pre">0.01</span> <span class="pre">·</span> <span class="pre">t_frac</span> <span class="pre">·</span> <span class="pre">(7.222</span> <span class="pre">−</span> <span class="pre">T_out)</span> <span class="pre">·</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">1.01667</span></code>).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">Q_ref_iu_frost_free</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">E_tot_frost_free</span> <span class="pre">[W]</span></code> are the frost-free
-cycle the row was solved at; heat and flow rates of the row are that cycle’s
-times the delivered-heat factor, and state points are that cycle’s.</p></li>
-</ul>
-<div class="table-wrapper colwidths-given docutils container" id="ashp-frost-adjustment">
-<table class="docutils align-default" id="ashp-frost-adjustment">
-<caption><span class="caption-text">Frost adjustment at 2 °C and 84 % relative humidity, by coil temperature</span><a class="headerlink" href="#ashp-frost-adjustment" title="Link to this table">¶</a></caption>
-<colgroup>
-<col style="width: 20.0%" />
-<col style="width: 20.0%" />
-<col style="width: 20.0%" />
-<col style="width: 20.0%" />
-<col style="width: 20.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Coil [°C]</p></th>
-<th class="head"><p><code class="docutils literal notranslate"><span class="pre">defrost_fraction</span></code></p></th>
-<th class="head"><p>Capacity multiplier</p></th>
-<th class="head"><p>Power multiplier</p></th>
-<th class="head"><p>COP multiplier</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>2</p></td>
-<td><p>0.0001</p></td>
-<td><p>0.875</p></td>
-<td><p>0.954</p></td>
-<td><p>0.917</p></td>
-</tr>
-<tr class="row-odd"><td><p>0</p></td>
-<td><p>0.0001</p></td>
-<td><p>0.875</p></td>
-<td><p>0.954</p></td>
-<td><p>0.917</p></td>
-</tr>
-<tr class="row-even"><td><p>−2</p></td>
-<td><p>0.031</p></td>
-<td><p>0.848</p></td>
-<td><p>0.924</p></td>
-<td><p>0.887</p></td>
-</tr>
-<tr class="row-odd"><td><p>−4</p></td>
-<td><p>0.063</p></td>
-<td><p>0.820</p></td>
-<td><p>0.894</p></td>
-<td><p>0.857</p></td>
-</tr>
-<tr class="row-even"><td><p>−6.9</p></td>
-<td><p>0.098</p></td>
-<td><p>0.789</p></td>
-<td><p>0.860</p></td>
-<td><p>0.823</p></td>
-</tr>
-<tr class="row-odd"><td><p>−10</p></td>
-<td><p>0.125</p></td>
-<td><p>0.765</p></td>
-<td><p>0.835</p></td>
-<td><p>0.798</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>The frost point of that air is −0.4 °C. A coil at or above it collects
-nothing, and <span class="math notranslate nohighlight">\(\Delta\omega\)</span> sits on its floor: only the fixed losses
-remain (the COP multiplier 0.917), down to the frost point and through
-0 °C. EnergyPlus corrects only a coil below 0 °C; at the evaporating
-temperature of every candidate that would put a step into the search’s
-objective, so here the correction goes on, continuous in the coil
-temperature. −6.9 °C is the coil of the correlation at 2 °C.</p>
-<p id="ashp-frost-load"><strong>Part load.</strong> A unit that delivers less evaporates warmer and collects less
-frost; nothing else is added for the load. The default 4 kW unit against a
-20 °C room:</p>
-<div class="table-wrapper colwidths-given docutils container" id="ashp-frost-load-cop">
-<table class="docutils align-default" id="ashp-frost-load-cop">
-<caption><span class="caption-text">System COP under frost, by load (84 % relative humidity), wet outdoor coil</span><a class="headerlink" href="#ashp-frost-load-cop" title="Link to this table">¶</a></caption>
-<colgroup>
-<col style="width: 28.0%" />
-<col style="width: 18.0%" />
-<col style="width: 18.0%" />
-<col style="width: 18.0%" />
-<col style="width: 18.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Request</p></th>
-<th class="head"><p>2 °C</p></th>
-<th class="head"><p>0 °C</p></th>
-<th class="head"><p>−7 °C</p></th>
-<th class="head"><p>−15 °C</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>3 kW</p></td>
-<td><p>3.77</p></td>
-<td><p>3.60</p></td>
-<td><p>3.08</p></td>
-<td><p>2.58</p></td>
-</tr>
-<tr class="row-odd"><td><p>2 kW</p></td>
-<td><p>4.24</p></td>
-<td><p>4.03</p></td>
-<td><p>3.42</p></td>
-<td><p>2.84</p></td>
-</tr>
-<tr class="row-even"><td><p>2 kW, <code class="docutils literal notranslate"><span class="pre">coil_temperature=&quot;correlation&quot;</span></code></p></td>
-<td><p>3.90</p></td>
-<td><p>3.76</p></td>
-<td><p>3.30</p></td>
-<td><p>2.81</p></td>
-</tr>
-<tr class="row-odd"><td><p>1 kW</p></td>
-<td><p>4.68</p></td>
-<td><p>4.43</p></td>
-<td><p>3.70</p></td>
-<td><p>3.02</p></td>
-</tr>
-<tr class="row-even"><td><p>0.5 kW</p></td>
-<td><p>off</p></td>
-<td><p>off</p></td>
-<td><p>off</p></td>
-<td><p>off</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">T_frost_coil</span> <span class="pre">[°C]</span></code> at 3 kW</p></td>
-<td><p>−2.73</p></td>
-<td><p>−4.79</p></td>
-<td><p>−11.93</p></td>
-<td><p>−19.87</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">T_frost_coil</span> <span class="pre">[°C]</span></code> at 1 kW</p></td>
-<td><p>−1.09</p></td>
-<td><p>−2.98</p></td>
-<td><p>−9.92</p></td>
-<td><p>−17.80</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>The fixed losses (12.5 % of the capacity, 4.6 % of the power) apply at every
-load; only the deposition follows the coil. 0.5 kW has no operating point at
-any of the four temperatures, and the unit is off for it
-(<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>): the least the search finds the compressor to
-deliver at its speed floor, as the mean over its own frost (<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>),
-is 0.83, 0.79, 0.67 and 0.55 kW. A unit held at its capacity ceiling frosts
-at the evaporating temperature of the ceiling machine, whatever was asked. <a class="reference internal" href="../../api/models/ashp.html#tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity" title="tmhp.AirSourceHeatPump.max_capacity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">max_capacity()</span></code></a>
-reports that ceiling (<code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code>, with the frost-free one as
-<code class="docutils literal notranslate"><span class="pre">Q_max_frost_free</span> <span class="pre">[W]</span></code> and its coil as <code class="docutils literal notranslate"><span class="pre">T_frost_coil</span> <span class="pre">[°C]</span></code>): at 2 °C a
-mean of 6.05 kW from a frost-free 7.55 kW, the coil at −5.53 °C. What the
-evaporating temperature assumes: the airflow over the coil is the one the
-search chooses for the frost-free cycle, and the frost layer does not change
-it.</p>
-<p>The outdoor humidity is an optional input: <code class="docutils literal notranslate"><span class="pre">analyze_steady(...,</span> <span class="pre">RH_out=0.7)</span></code>
-and <code class="docutils literal notranslate"><span class="pre">analyze_dynamic(...,</span> <span class="pre">RH_out_schedule=...)</span></code> take a relative humidity as a
-fraction. Without it the model uses the <code class="docutils literal notranslate"><span class="pre">RH_out</span></code> of its
-<a class="reference internal" href="../../api/support/simulation.html#tmhp.defrost.DefrostModel" title="tmhp.DefrostModel"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.DefrostModel</span></code></a>, 84 % by default, the humidity of the EN 14511
-rating condition A2 (dry bulb 2 °C, wet bulb 1 °C). Below 0 °C it is relative to
-saturation over ice (<a class="reference internal" href="../../api/support/simulation.html#tmhp.defrost.humidity_ratio" title="tmhp.defrost.humidity_ratio"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.defrost.humidity_ratio()</span></code></a>), where a weather
-station’s relative humidity and dew point are usually over liquid water: 80 %
-over water at −20 °C is 97 % over ice (<a class="reference internal" href="#ashp-frost-band"><span class="std std-ref">what that is worth</span></a>). <code class="docutils literal notranslate"><span class="pre">defrost=None</span></code> switches the
-correction off, and a <a class="reference internal" href="../../api/support/simulation.html#tmhp.defrost.DefrostModel" title="tmhp.DefrostModel"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.DefrostModel</span></code></a> sets the outdoor limit, the
-coil temperature, the options below and the default humidity.</p>
-<p>Three more things differ from EnergyPlus besides the coil temperature, so
-that nothing has to be entered: EnergyPlus asks for a curve of defrost power,
-and here the compressor draws, while it defrosts, what it draws while it
-heats; the humidity is an input with a default rather than a weather file’s;
-and the correction goes on above 0 °C at the evaporating temperature, as
-above. The onset at 5 °C is EnergyPlus’ switch: the COP of the default unit
-steps from 3.56 to 4.56 between 5.0 and 5.5 °C at nameplate capacity. The
-5 °C limit is a setting of the defrost controller, not the temperature at
-which a coil frosts over; <code class="docutils literal notranslate"><span class="pre">DefrostModel(transition_K=3)</span></code> spreads the switch
-over 3 K below it, the mean of a unit that frosts
-for a share of the time rising from nothing at 5 °C to all of it at 2 °C.</p>
-<p id="ashp-frost-dry"><strong>Dry air.</strong> The frosted-coil multipliers 0.875 and 0.954 apply whenever the
-outdoor air is below the limit, whatever its humidity, as in EnergyPlus. They
-are what a coil loses, on average, to the frost it carries between two
-defrosts, and the rating conditions they describe are humid (EN 14511 puts the
-wet bulb 1 K below the dry bulb: 84 % at 2 °C, 75 % at −7 °C). At −5 °C and
-50 % relative humidity the air cannot deposit on the coil of the default unit
-delivering 2 kW — its frost point, −12.9 °C, is below the coil at −10.1 °C —
-and the correction still multiplies the COP by 0.917, with a defrost time of
-0.01 % of the runtime: 3.62 against 4.02 frost-free. A frost-point band ends
-the correction where the frost does:
-<code class="docutils literal notranslate"><span class="pre">DefrostModel(frost_point_band_K=3.0)</span></code> does not
-correct air whose frost point is at or below the coil, and grows the fixed
-losses linearly to their full size as the frost point rises 3 K above it
-(<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>, <em>Options</em>). With the band that unit draws the
-frost-free figure. The band does not reach above 0 °C: a coil at or above
-0 °C is not corrected with it, which at the evaporating temperature puts a
-step into the search’s objective where the coil crosses 0 °C in air whose
-frost point is above it.</p>
-<p id="ashp-frost-band"><strong>How much the band matters.</strong> The width of the frost-point band is an input
-without a measurement behind it. The study of it
-(<code class="docutils literal notranslate"><span class="pre">validation/frost_band_sensitivity/</span></code>) evaluates the frost model alone at
-the coil of the correlation (a unit at its rated load) with the 3 K onset.
-The band changes the multipliers only where the frost
-point of the air is within its width of the coil: air drier than a rating
-condition, and humid air colder than about −20 °C. In air as humid as a test
-room (85 % and more) down to −20 °C a band of 0 K and 3 K give the same
-figures and 6 K differs by at most 0.04 in the COP multiplier; on the whole
-grid, −30 to 5 °C and 30 to 100 %, the largest difference from 3 K is 0.08
-(0 K at −18 °C and 60 %), where a band of zero switches the whole fixed loss
-on at the frost point.</p>
-<div class="table-wrapper colwidths-given docutils container" id="ashp-frost-band-cop">
-<table class="docutils align-default" id="ashp-frost-band-cop">
-<caption><span class="caption-text">COP multiplier at the rated load with a frost-point band of 0 / 3 / 6 K</span><a class="headerlink" href="#ashp-frost-band-cop" title="Link to this table">¶</a></caption>
-<colgroup>
-<col style="width: 16.0%" />
-<col style="width: 21.0%" />
-<col style="width: 21.0%" />
-<col style="width: 21.0%" />
-<col style="width: 21.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Outdoor</p></th>
-<th class="head"><p>60 %</p></th>
-<th class="head"><p>70 %</p></th>
-<th class="head"><p>85 %</p></th>
-<th class="head"><p>100 %</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>2 °C</p></td>
-<td><p>0.884 / 0.896 / 0.931</p></td>
-<td><p>0.858 / 0.858 / 0.880</p></td>
-<td><p>0.821 / 0.821 / 0.821</p></td>
-<td><p>0.787 / 0.787 / 0.787</p></td>
-</tr>
-<tr class="row-odd"><td><p>−5 °C</p></td>
-<td><p>0.902 / 0.935 / 0.960</p></td>
-<td><p>0.887 / 0.887 / 0.920</p></td>
-<td><p>0.864 / 0.864 / 0.867</p></td>
-<td><p>0.842 / 0.842 / 0.842</p></td>
-</tr>
-<tr class="row-even"><td><p>−10 °C</p></td>
-<td><p>0.911 / 0.962 / 0.978</p></td>
-<td><p>0.900 / 0.905 / 0.945</p></td>
-<td><p>0.885 / 0.885 / 0.900</p></td>
-<td><p>0.870 / 0.870 / 0.870</p></td>
-</tr>
-<tr class="row-odd"><td><p>−15 °C</p></td>
-<td><p>0.915 / 0.986 / 0.992</p></td>
-<td><p>0.909 / 0.935 / 0.963</p></td>
-<td><p>0.899 / 0.899 / 0.925</p></td>
-<td><p>0.889 / 0.889 / 0.891</p></td>
-</tr>
-<tr class="row-even"><td><p>−20 °C</p></td>
-<td><p>1.000 / 1.000 / 1.000</p></td>
-<td><p>0.914 / 0.961 / 0.979</p></td>
-<td><p>0.907 / 0.907 / 0.945</p></td>
-<td><p>0.901 / 0.901 / 0.915</p></td>
-</tr>
-<tr class="row-odd"><td><p>−25 °C</p></td>
-<td><p>1.000 / 1.000 / 1.000</p></td>
-<td><p>0.916 / 0.984 / 0.991</p></td>
-<td><p>0.912 / 0.927 / 0.962</p></td>
-<td><p>0.908 / 0.908 / 0.936</p></td>
-</tr>
-<tr class="row-even"><td><p>−30 °C</p></td>
-<td><p>1.000 / 1.000 / 1.000</p></td>
-<td><p>1.000 / 1.000 / 1.000</p></td>
-<td><p>0.915 / 0.954 / 0.976</p></td>
-<td><p>0.913 / 0.913 / 0.952</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<div class="table-wrapper colwidths-given docutils container" id="ashp-frost-band-capacity">
-<table class="docutils align-default" id="ashp-frost-band-capacity">
-<caption><span class="caption-text">Capacity multiplier at the rated load with a frost-point band of 0 / 3 / 6 K</span><a class="headerlink" href="#ashp-frost-band-capacity" title="Link to this table">¶</a></caption>
-<colgroup>
-<col style="width: 16.0%" />
-<col style="width: 21.0%" />
-<col style="width: 21.0%" />
-<col style="width: 21.0%" />
-<col style="width: 21.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Outdoor</p></th>
-<th class="head"><p>60 %</p></th>
-<th class="head"><p>70 %</p></th>
-<th class="head"><p>85 %</p></th>
-<th class="head"><p>100 %</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>2 °C</p></td>
-<td><p>0.845 / 0.862 / 0.914</p></td>
-<td><p>0.821 / 0.821 / 0.852</p></td>
-<td><p>0.787 / 0.787 / 0.787</p></td>
-<td><p>0.756 / 0.756 / 0.756</p></td>
-</tr>
-<tr class="row-odd"><td><p>−5 °C</p></td>
-<td><p>0.861 / 0.909 / 0.947</p></td>
-<td><p>0.847 / 0.847 / 0.896</p></td>
-<td><p>0.826 / 0.826 / 0.830</p></td>
-<td><p>0.807 / 0.807 / 0.807</p></td>
-</tr>
-<tr class="row-even"><td><p>−10 °C</p></td>
-<td><p>0.869 / 0.945 / 0.969</p></td>
-<td><p>0.860 / 0.866 / 0.924</p></td>
-<td><p>0.846 / 0.846 / 0.866</p></td>
-<td><p>0.832 / 0.832 / 0.832</p></td>
-</tr>
-<tr class="row-odd"><td><p>−15 °C</p></td>
-<td><p>0.873 / 0.979 / 0.988</p></td>
-<td><p>0.867 / 0.905 / 0.948</p></td>
-<td><p>0.858 / 0.858 / 0.896</p></td>
-<td><p>0.849 / 0.849 / 0.852</p></td>
-</tr>
-<tr class="row-even"><td><p>−20 °C</p></td>
-<td><p>1.000 / 1.000 / 1.000</p></td>
-<td><p>0.872 / 0.941 / 0.969</p></td>
-<td><p>0.866 / 0.866 / 0.922</p></td>
-<td><p>0.860 / 0.860 / 0.881</p></td>
-</tr>
-<tr class="row-odd"><td><p>−25 °C</p></td>
-<td><p>1.000 / 1.000 / 1.000</p></td>
-<td><p>0.874 / 0.975 / 0.987</p></td>
-<td><p>0.871 / 0.892 / 0.944</p></td>
-<td><p>0.867 / 0.867 / 0.906</p></td>
-</tr>
-<tr class="row-even"><td><p>−30 °C</p></td>
-<td><p>1.000 / 1.000 / 1.000</p></td>
-<td><p>1.000 / 1.000 / 1.000</p></td>
-<td><p>0.873 / 0.930 / 0.964</p></td>
-<td><p>0.871 / 0.871 / 0.929</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<figure class="align-default" id="ashp-frost-band-figure">
-<a class="reference internal image-reference" href="../../_images/frost_band_sensitivity.svg"><img alt="COP and capacity multipliers of the frost adjustment against outdoor temperature at four humidities, for a frost-point band of 0, 3 and 6 K and without one" src="../../_images/frost_band_sensitivity.svg" style="width: 100%;" />
-</a>
-<figcaption>
-<p><span class="caption-text">The multipliers of the tables against the outdoor dry bulb. Without a band
-the fixed losses stay in air that deposits nothing, which is EnergyPlus’
-rule (the rest is the study’s frost model: the correlation’s coil and the
-transition between 2 and 5 °C); a band of zero switches them at the frost point; 3 K
-and 6 K spread that step over the band.</span><a class="headerlink" href="#ashp-frost-band-figure" title="Link to this image">¶</a></p>
-</figcaption>
-</figure>
-<p>Over a heating season the band matters less than these tables suggest: a
-part-loaded coil, at the evaporating temperature of its operating point, is
-warmer than the correlation’s, and where the weather file’s dew point is
-taken at its word most cold hours are humid ones. The season below is the
-model’s, the correction at the evaporating temperature, run with each band;
-the default has none (the column <em>No band</em>), and every setting is compared
-with a band of 3 K. The
-default 4 kW unit against a 20 °C room, in three cold climates of the United
-States: the load is a straight line from nothing at 16 °C outdoor to the
-nameplate capacity at the site’s 99.6 % heating design temperature, counted at
-the indoor coil; resistance heat makes up what the unit does not deliver; and
-each hour of the typical year (NREL TMY3) is taken at its own temperature and
-humidity, in bins of 1 K and 5 %. The humidity of such a file can be read in
-two ways that are far apart in cold air, and its two columns do not settle
-which is meant, so the season is computed for both: from the dew point, taken
-as one over liquid water (the meteorological convention) and converted to the
-model’s humidity over ice, and from the relative-humidity column as it is.
-Below −20 °C in Fairbanks 82 % of the hours are at 85 % or more under the
-first reading and 7 % under the second.</p>
-<div class="table-wrapper colwidths-given docutils container" id="ashp-frost-season-energy">
-<table class="docutils align-default" id="ashp-frost-season-energy">
-<caption><span class="caption-text">Electricity of a heating season against a band of 3 K (humidity read from the dew point / from the relative-humidity column)</span><a class="headerlink" href="#ashp-frost-season-energy" title="Link to this table">¶</a></caption>
-<colgroup>
-<col style="width: 28.0%" />
-<col style="width: 14.0%" />
-<col style="width: 14.0%" />
-<col style="width: 15.0%" />
-<col style="width: 15.0%" />
-<col style="width: 14.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Site (ASHRAE 169 zone)</p></th>
-<th class="head"><p>Heating hours (below −10 °C)</p></th>
-<th class="head"><p>Seasonal COP, 3 K</p></th>
-<th class="head"><p>No band</p></th>
-<th class="head"><p>0 K</p></th>
-<th class="head"><p>6 K</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>Denver, CO (5B, cool and dry)</p></td>
-<td><p>5,509 (117)</p></td>
-<td><p>4.18 / 4.22</p></td>
-<td><p>+5.5 % / +6.4 %</p></td>
-<td><p>+1.2 % / +1.5 %</p></td>
-<td><p>−1.7 % / −1.5 %</p></td>
-</tr>
-<tr class="row-odd"><td><p>Helena, MT (6B, cold and dry)</p></td>
-<td><p>6,624 (459)</p></td>
-<td><p>3.92 / 3.97</p></td>
-<td><p>+4.6 % / +5.9 %</p></td>
-<td><p>+1.5 % / +2.2 %</p></td>
-<td><p>−2.1 % / −1.7 %</p></td>
-</tr>
-<tr class="row-even"><td><p>Fairbanks, AK (8, subarctic)</p></td>
-<td><p>7,441 (2,926)</p></td>
-<td><p>2.83 / 2.95</p></td>
-<td><p>+2.7 % / +6.9 %</p></td>
-<td><p>+1.0 % / +3.9 %</p></td>
-<td><p>−3.4 % / −1.9 %</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>Within a site and a reading, a band of 0 or 6 K moves a season’s electricity
-by −3.4 to +3.9 % against 3 K, and dropping the band (the fixed losses
-in any air below 5 °C, as shipped) by 2.7 to 6.9 %: the shipped default is
-the most pessimistic of the four settings at every site and reading. The
-reading of the weather file’s humidity moves it by as much: 1.0 % (Denver),
-1.4 % (Helena) and 4.2 % (Fairbanks) with 3 K.</p>
-<p>What the literature says about it. No measurement of capacity or COP against
-the excess of the frost point over a known coil temperature was found, so 3 K
-stays an assumption; what was found bears on where frosting begins. The
-frosting map of Zhu et al. (2015, <em>Applied Thermal Engineering</em> 90, 782–791)
-draws its condensing line, above which frost can form below 6 °C, at a
-relative humidity of 40 to 57.8 % (as reported by Zhang et al. 2018,
-<em>Energies</em> 11, 2642); the frost point reaches the coil of the correlation at
-48 % at 0 °C. The map grades the frosting region into mild, moderate and
-severe zones and gives no loss of capacity or COP across them. One
-variable-frequency vapour-injection unit in a severe cold region had a
-critical humidity of 80.60 % at 1 °C and 62.75 % at −26.5 °C, which its
-authors relate to the heating load (Wei et al. 2020, <em>Renewable Energy</em> 161,
-184–199; abstract only). And a ductless unit monitored in Fairbanks spent 8 to
-15 % of the heating run time defrosting in the temperature bins from −17.5 to
-−32.5 °C under its factory control, which also defrosts on a timer, while its
-authors saw it defrost before any significant frost had built up in their
-example below −20 °C (Munk et al. 2026, <em>Energies</em> 19, 733, Table 4 and
-Figure 1). The correction here is that of a demand defrost: a unit that
-defrosts on a timer loses more in dry air than this model says, with or
-without the band.</p>
-<p>What it leaves out: the room is not cooled in time during a defrost — its
-effect is in the mean.</p>
+<h2>Frost and defrost<a class="headerlink" href="#frost-and-defrost" title="Link to this heading">¶</a></h2>
+<p>In heating, <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> reports each row as the mean over frosting
+and defrost of its outdoor coil: it solves the frost-free cycle at a larger
+duty and applies the EnergyPlus frost adjustment at the evaporating
+temperature of that cycle (<a class="reference internal" href="../shared/frost.html"><span class="doc">Frost and defrost</span></a>).</p>
 </section>
 <section id="a-request-on-the-room-s-sensible-load">
 <span id="ashp-sensible-request"></span><h2>A request on the room’s sensible load<a class="headerlink" href="#a-request-on-the-room-s-sensible-load" title="Link to this heading">¶</a></h2>
@@ -1821,7 +1343,7 @@ for cooling towers and cooling coils. <em>ASHRAE Transactions</em>, 95(2), 164-1
 Prentice-Hall.</p>
 </section>
 </section>
-
+<div class="moved-sections" hidden><a href="../shared/frost.html" tabindex="-1"><span class="moved-anchor" id="ashp-frost" data-hash="ashp-frost"></span><span class="moved-anchor" id="ashp-frost-coil" data-hash="ashp-frost-coil"></span><span class="moved-anchor" id="ashp-frost-adjustment" data-hash="ashp-frost-adjustment"></span><span class="moved-anchor" id="ashp-frost-load" data-hash="ashp-frost-load"></span><span class="moved-anchor" id="ashp-frost-load-cop" data-hash="ashp-frost-load-cop"></span><span class="moved-anchor" id="ashp-frost-dry" data-hash="ashp-frost-dry"></span><span class="moved-anchor" id="ashp-frost-band" data-hash="ashp-frost-band"></span><span class="moved-anchor" id="ashp-frost-band-cop" data-hash="ashp-frost-band-cop"></span><span class="moved-anchor" id="ashp-frost-band-capacity" data-hash="ashp-frost-band-capacity"></span><span class="moved-anchor" id="ashp-frost-band-figure" data-hash="ashp-frost-band-figure"></span><span class="moved-anchor" id="ashp-frost-season-energy" data-hash="ashp-frost-season-energy"></span></a></div>
 <div class="git-last-updated" role="contentinfo">
   Last updated Dec 19, 2026
 </div>
@@ -1882,6 +1404,7 @@ Prentice-Hall.</p>
       <script src="../../_static/shibuya.js?v=cac61aee"></script>
       <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
       <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+      <script defer="defer" src="../../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>

@@ -98,6 +98,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="models/solar-and-battery.html">Solar and battery variants</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="tutorials/index.html">How-to guides</a><ul>
@@ -106,6 +107,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tutorials/borehole-field.html">Configure a borehole field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
@@ -134,6 +137,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="concepts/shared/frost.html">Frost and defrost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="concepts/shared/ground-response.html">Ground response</a></li>
 <li class="toctree-l3"><a class="reference internal" href="concepts/shared/ground-flow.html">Ground-loop flow</a></li>
 </ul>
@@ -161,8 +165,11 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="validation/index.html">Validation</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="validation/defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="validation/ashpb-parity.html">ASHPB parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="validation/part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="validation/defaults.html">Where the defaults come from</a></li>
 </ul>
 </li>
 </ul>
@@ -171,6 +178,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="contributing/index.html">Contributing</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="contributing/naming.html">Naming rules</a></li>
 <li class="toctree-l2"><a class="reference internal" href="contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -235,34 +243,31 @@ reuse the model in EnergyPlus or an FMI simulation.</p>
 <section id="heating-water-with-outdoor-air">
 <h2>Heating water with outdoor air<a class="headerlink" href="#heating-water-with-outdoor-air" title="Link to this heading">¶</a></h2>
 <p>With 5 °C outdoor air and a 55 °C tank, an air-source heat pump boiler
-delivers 8 kW of heat. R32 enters the compressor at <strong>4.50 °C</strong> and
-leaves at <strong>125.24 °C</strong>.</p>
+delivers 8 kW of heat. R290 enters the compressor at <strong>4.50 °C</strong> and
+leaves at <strong>78.96 °C</strong>.</p>
 <div class="power-comparison" role="figure" aria-label="Steady-state result. Both bars use the same scale in kilowatts.">
   <div class="power-bars">
     <div><span>Heat to tank 8.00 kW</span><div class="power-bar"></div></div>
-    <div><span>Electricity in 3.32 kW</span><div class="power-bar power-input" style="width:41.5%"></div></div>
+    <div><span>Electricity in 3.23 kW</span><div class="power-bar power-input" style="width:40.3%"></div></div>
   </div>
-  <div class="power-cop">System COP <strong>2.41</strong></div>
+  <div class="power-cop">System COP <strong>2.48</strong></div>
 </div><div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
 </span><span data-line="2">
-</span><span data-line="3"><span class="n">model</span> <span class="o">=</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span>
-</span><span data-line="4">    <span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R32&quot;</span>
-</span><span data-line="5"><span class="p">)</span>
-</span><span data-line="6"><span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span>
-</span><span data-line="7">    <span class="n">T0</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">T_tank_w</span><span class="o">=</span><span class="mi">55</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8_000</span>
-</span><span data-line="8"><span class="p">)</span>
-</span><span data-line="9"><span class="n">suction</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;T_ref_cmp_in [°C]&quot;</span><span class="p">]</span>
-</span><span data-line="10"><span class="n">discharge</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;T_ref_cmp_out [°C]&quot;</span><span class="p">]</span>
-</span><span data-line="11"><span class="n">cop</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;cop_sys [-]&quot;</span><span class="p">]</span>
-</span><span data-line="12"><span class="n">heat</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;Q_ref_tank [W]&quot;</span><span class="p">]</span> <span class="o">/</span> <span class="mi">1_000</span>
-</span><span data-line="13"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Suction </span><span class="si">{</span><span class="n">suction</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> °C&quot;</span><span class="p">)</span>
-</span><span data-line="14"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Discharge </span><span class="si">{</span><span class="n">discharge</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> °C&quot;</span><span class="p">)</span>
-</span><span data-line="15"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;System COP </span><span class="si">{</span><span class="n">cop</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</span><span data-line="16"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Heat to tank </span><span class="si">{</span><span class="n">heat</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> kW&quot;</span><span class="p">)</span>
+</span><span data-line="3"><span class="n">model</span> <span class="o">=</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">()</span>
+</span><span data-line="4"><span class="n">result</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span>
+</span><span data-line="5">    <span class="n">T0</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">T_tank_w</span><span class="o">=</span><span class="mi">55</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8_000</span>
+</span><span data-line="6"><span class="p">)</span>
+</span><span data-line="7"><span class="n">suction</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;T_ref_cmp_in [°C]&quot;</span><span class="p">]</span>
+</span><span data-line="8"><span class="n">discharge</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;T_ref_cmp_out [°C]&quot;</span><span class="p">]</span>
+</span><span data-line="9"><span class="n">cop</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;cop_sys [-]&quot;</span><span class="p">]</span>
+</span><span data-line="10"><span class="n">heat</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;Q_ref_tank [W]&quot;</span><span class="p">]</span> <span class="o">/</span> <span class="mi">1_000</span>
+</span><span data-line="11"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Suction </span><span class="si">{</span><span class="n">suction</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> °C&quot;</span><span class="p">)</span>
+</span><span data-line="12"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Discharge </span><span class="si">{</span><span class="n">discharge</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> °C&quot;</span><span class="p">)</span>
+</span><span data-line="13"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;System COP </span><span class="si">{</span><span class="n">cop</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="14"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Heat to tank </span><span class="si">{</span><span class="n">heat</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> kW&quot;</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p class="point-note"><strong>Why the warning?</strong> R32 shifts the default thermostat range to about 53–58 °C.
-The 55 °C point runs as requested. <a class="reference internal" href="getting-started/quickstart.html#first-cycle-states"><span class="std std-ref">See all seven states</span></a>.</p>
+<p class="point-note"><a class="reference internal" href="getting-started/quickstart.html#first-cycle-states"><span class="std std-ref">See all seven states</span></a> of the refrigerant.</p>
 </section>
 <section id="explore-the-library">
 <h2>Explore the library<a class="headerlink" href="#explore-the-library" title="Link to this heading">¶</a></h2>

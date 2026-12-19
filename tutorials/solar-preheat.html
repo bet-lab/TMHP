@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="iris" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Preheat mains water with a solar collector - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Configure a borehole field" href="borehole-field.html" /><link rel="prev" title="Heat water from a ground or water loop" href="hot-water-from-a-loop.html" />
+      <link rel="canonical" href="https://bet-lab.github.io/TMHP/tutorials/solar-preheat.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Preheat mains water with a solar collector" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/solar-preheat.html" />
+<meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
+<meta property="og:description" content="Put a solar collector in the mains line that refills the tank, then compare the compressor electricity with a boiler without one on the same day and the same draws. The collector heats only the wat..." />
+<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
+<meta property="og:image:alt" content="TMHP source and sink family matrix" />
+<meta name="description" content="Put a solar collector in the mains line that refills the tank, then compare the compressor electricity with a boiler without one on the same day and the same draws. The collector heats only the wat..." />
+
+    <meta property="article:modified_time" content="2026-12-19T08:09:51+00:00" />
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>TMHP</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Getting started</a></li><li class="link"><a href="../models/index.html">Models</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
+            <span>Guides</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-3" aria-labelledby="nav-trigger-3"><li><a href="index.html">How-to guides</a></li><li><a href="../results/index.html">Results & troubleshooting</a></li><li><a href="../integrations/index.html">Integrations</a></li></ul>
+      </li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-4" aria-controls="nav-children-4">
+            <span>Reference</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-4" aria-labelledby="nav-trigger-4"><li><a href="../concepts/index.html">Model theory</a></li><li><a href="../api/index.html">API reference</a></li><li><a href="../validation/index.html">Validation</a></li></ul>
+      </li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../getting-started/index.html">Getting started</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/installation.html">Install</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/quickstart.html">Quick start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/first-dynamic-simulation.html">Run a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/minimal-input.html">Size your machine</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../models/index.html">Models</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/solar-and-battery.html">Solar and battery variants</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">How-to guides</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="annual-electricity.html">Calculate annual electricity and COP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Preheat mains water with a solar collector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="borehole-field.html">Configure a borehole field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../results/index.html">Results &amp; troubleshooting</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../results/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/failure-reasons.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/operating-limits.html">Operating limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../integrations/index.html">Integrations</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/energyplus-python.html">EnergyPlus plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/fmu.html">FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/compatibility.html">Host compatibility</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../concepts/index.html">Model theory</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/scope-and-limits.html">Scope and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashpb.html">ASHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshpb.html">GSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/wshpb.html">WSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashp.html">ASHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../api/index.html">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashpb.html">Air-source boiler API (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshpb.html">Ground-source boiler API (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/wshpb.html">Water-source boiler API (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashp.html">Air-source space conditioning API (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshp.html">Ground-source space conditioning API (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/configuration.html">Configuration and results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/support/index.html">Support modules</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/heat-transfer.html">Heat transfer &amp; exchangers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/demand-weather.html">Demand &amp; weather</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/subsystems.html">Subsystems</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/simulation.html">Simulation helpers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/integrations.html">Integrations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/visualization.html">Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/utilities.html">Utilities &amp; constants</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/naming.html">Naming rules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
+<li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#set-up-the-collector">Set up the collector</a></li>
+<li><a class="reference internal" href="#supply-the-sun-and-the-draws">Supply the sun and the draws</a></li>
+<li><a class="reference internal" href="#compare-with-a-boiler-without-the-collector">Compare with a boiler without the collector</a></li>
+<li><a class="reference internal" href="#check-the-collector-between-draws">Check the collector between draws</a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">TMHP</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">How-to guides</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Preheat mains water with a solar collector</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="preheat-mains-water-with-a-solar-collector">
+<span id="solar-preheat-example"></span><h1>Preheat mains water with a solar collector<a class="headerlink" href="#preheat-mains-water-with-a-solar-collector" title="Link to this heading">¶</a></h1>
+<p>Put a solar collector in the mains line that refills the tank, then
+compare the compressor electricity with a boiler without one on the same
+day and the same draws. The collector heats only the water that enters
+the tank, so it saves energy only while the sun is up and water is drawn.
+How the collector sits in the line, and when it is bypassed, is described
+under <a class="reference internal" href="../concepts/models/ashpb.html#ashpb-stc-preheat"><span class="std std-ref">STC preheat</span></a> in the ASHPB theory.</p>
+<section id="set-up-the-collector">
+<h2>Set up the collector<a class="headerlink" href="#set-up-the-collector" title="Link to this heading">¶</a></h2>
+<p>Give the collector its area and orientation, and the local time of
+simulation second 0 (<code class="docutils literal notranslate"><span class="pre">start_time</span></code>). The site defaults to Seoul; set
+<code class="docutils literal notranslate"><span class="pre">latitude</span></code>, <code class="docutils literal notranslate"><span class="pre">longitude</span></code> and <code class="docutils literal notranslate"><span class="pre">utc_offset_h</span></code> for another one, and
+start at the first timestamp of your weather data.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</span><span data-line="2"><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+</span><span data-line="3"><span class="kn">import</span><span class="w"> </span><span class="nn">pvlib</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">ASHPB_STC_preheat</span>
+</span><span data-line="6"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.subsystems</span><span class="w"> </span><span class="kn">import</span> <span class="n">SolarThermalCollector</span>
+</span><span data-line="7">
+</span><span data-line="8"><span class="n">stc</span> <span class="o">=</span> <span class="n">SolarThermalCollector</span><span class="p">(</span>
+</span><span data-line="9">    <span class="n">A_stc</span><span class="o">=</span><span class="mf">4.0</span><span class="p">,</span>             <span class="c1"># 4 m² collector area</span>
+</span><span data-line="10">    <span class="n">stc_tilt</span><span class="o">=</span><span class="mf">35.0</span><span class="p">,</span>
+</span><span data-line="11">    <span class="n">stc_azimuth</span><span class="o">=</span><span class="mf">180.0</span><span class="p">,</span>
+</span><span data-line="12">    <span class="n">start_time</span><span class="o">=</span><span class="s2">&quot;2026-03-20&quot;</span><span class="p">,</span>   <span class="c1"># local time of second 0 (Seoul by default)</span>
+</span><span data-line="13"><span class="p">)</span>
+</span><span data-line="14">
+</span><span data-line="15"><span class="n">settings</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R32&quot;</span><span class="p">,</span> <span class="n">T_tank_w_lower_bound</span><span class="o">=</span><span class="mf">50.0</span><span class="p">,</span> <span class="n">T_tank_w_upper_bound</span><span class="o">=</span><span class="mf">55.0</span><span class="p">)</span>
+</span><span data-line="16"><span class="n">model</span> <span class="o">=</span> <span class="n">ASHPB_STC_preheat</span><span class="p">(</span><span class="n">stc</span><span class="o">=</span><span class="n">stc</span><span class="p">,</span> <span class="o">**</span><span class="n">settings</span><span class="p">)</span>
+</span></pre></div>
+</div>
+</section>
+<section id="supply-the-sun-and-the-draws">
+<h2>Supply the sun and the draws<a class="headerlink" href="#supply-the-sun-and-the-draws" title="Link to this heading">¶</a></h2>
+<p>Use the same 50–55 °C thermostat band in both runs. At noon, draw
+6 L/min of mixed water for 20 minutes (120 L in total). This gives
+the collector make-up water to heat while the sun is up. Supply
+direct-normal and diffuse-horizontal irradiance in W/m² for each step.
+For measured global-horizontal data, split it first with
+<a class="reference internal" href="../api/support/demand-weather.html#tmhp.weather.decompose_ghi_to_poa" title="tmhp.weather.decompose_ghi_to_poa"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.weather.decompose_ghi_to_poa()</span></code></a>; see
+<a class="reference internal" href="../concepts/models/ashpb.html#ashpb-solar-inputs"><span class="std std-ref">the solar inputs</span></a> for how the collector uses
+the two schedules.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">dt_s</span> <span class="o">=</span> <span class="mi">300</span>
+</span><span data-line="2"><span class="n">n_steps</span> <span class="o">=</span> <span class="mi">24</span> <span class="o">*</span> <span class="mi">3600</span> <span class="o">//</span> <span class="n">dt_s</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="c1"># Clear-sky DNI / DHI for Seoul on the start day (step midpoints).</span>
+</span><span data-line="5"><span class="n">site</span>  <span class="o">=</span> <span class="n">pvlib</span><span class="o">.</span><span class="n">location</span><span class="o">.</span><span class="n">Location</span><span class="p">(</span><span class="mf">37.57</span><span class="p">,</span> <span class="mf">126.98</span><span class="p">,</span> <span class="s2">&quot;Asia/Seoul&quot;</span><span class="p">)</span>
+</span><span data-line="6"><span class="n">times</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">date_range</span><span class="p">(</span><span class="s2">&quot;2026-03-20&quot;</span><span class="p">,</span> <span class="n">periods</span><span class="o">=</span><span class="n">n_steps</span><span class="p">,</span> <span class="n">freq</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">dt_s</span><span class="si">}</span><span class="s2">s&quot;</span><span class="p">,</span> <span class="n">tz</span><span class="o">=</span><span class="s2">&quot;Asia/Seoul&quot;</span><span class="p">)</span>
+</span><span data-line="7"><span class="n">sky</span>   <span class="o">=</span> <span class="n">site</span><span class="o">.</span><span class="n">get_clearsky</span><span class="p">(</span><span class="n">times</span> <span class="o">+</span> <span class="n">pd</span><span class="o">.</span><span class="n">Timedelta</span><span class="p">(</span><span class="n">seconds</span><span class="o">=</span><span class="n">dt_s</span> <span class="o">/</span> <span class="mi">2</span><span class="p">))</span>
+</span><span data-line="8"><span class="n">I_DN</span>  <span class="o">=</span> <span class="n">sky</span><span class="p">[</span><span class="s2">&quot;dni&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+</span><span data-line="9"><span class="n">I_dH</span>  <span class="o">=</span> <span class="n">sky</span><span class="p">[</span><span class="s2">&quot;dhi&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+</span><span data-line="10">
+</span><span data-line="11"><span class="n">T0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n_steps</span><span class="p">,</span> <span class="mf">5.0</span><span class="p">)</span>
+</span><span data-line="12"><span class="n">dhw</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_steps</span><span class="p">)</span>
+</span><span data-line="13"><span class="n">dhw</span><span class="p">[(</span><span class="n">times</span><span class="o">.</span><span class="n">hour</span> <span class="o">==</span> <span class="mi">12</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">times</span><span class="o">.</span><span class="n">minute</span> <span class="o">&lt;</span> <span class="mi">20</span><span class="p">)]</span> <span class="o">=</span> <span class="mf">6e-3</span> <span class="o">/</span> <span class="mi">60</span>  <span class="c1"># m³/s</span>
+</span><span data-line="14">
+</span><span data-line="15"><span class="n">df</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">analyze_dynamic</span><span class="p">(</span>
+</span><span data-line="16">    <span class="n">simulation_period_sec</span> <span class="o">=</span> <span class="n">n_steps</span> <span class="o">*</span> <span class="n">dt_s</span><span class="p">,</span>
+</span><span data-line="17">    <span class="n">dt_s</span>                  <span class="o">=</span> <span class="n">dt_s</span><span class="p">,</span>
+</span><span data-line="18">    <span class="n">T_tank_w_init_C</span>       <span class="o">=</span> <span class="mf">50.0</span><span class="p">,</span>
+</span><span data-line="19">    <span class="n">dhw_usage_schedule</span>    <span class="o">=</span> <span class="n">dhw</span><span class="p">,</span>
+</span><span data-line="20">    <span class="n">T0_schedule</span>           <span class="o">=</span> <span class="n">T0</span><span class="p">,</span>
+</span><span data-line="21">    <span class="n">I_DN_schedule</span>         <span class="o">=</span> <span class="n">I_DN</span><span class="p">,</span>
+</span><span data-line="22">    <span class="n">I_dH_schedule</span>         <span class="o">=</span> <span class="n">I_dH</span><span class="p">,</span>
+</span><span data-line="23"><span class="p">)</span>
+</span></pre></div>
+</div>
+</section>
+<section id="compare-with-a-boiler-without-the-collector">
+<h2>Compare with a boiler without the collector<a class="headerlink" href="#compare-with-a-boiler-without-the-collector" title="Link to this heading">¶</a></h2>
+<p>Run the same schedules through a base <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>.
+Multiply each step’s mean compressor power by its duration and divide
+the total by 3.6 million to convert joules to kWh.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">base</span> <span class="o">=</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="p">)</span><span class="o">.</span><span class="n">analyze_dynamic</span><span class="p">(</span>
+</span><span data-line="4">    <span class="n">simulation_period_sec</span> <span class="o">=</span> <span class="n">n_steps</span> <span class="o">*</span> <span class="n">dt_s</span><span class="p">,</span>
+</span><span data-line="5">    <span class="n">dt_s</span>                  <span class="o">=</span> <span class="n">dt_s</span><span class="p">,</span>
+</span><span data-line="6">    <span class="n">T_tank_w_init_C</span>       <span class="o">=</span> <span class="mf">50.0</span><span class="p">,</span>
+</span><span data-line="7">    <span class="n">dhw_usage_schedule</span>    <span class="o">=</span> <span class="n">dhw</span><span class="p">,</span>
+</span><span data-line="8">    <span class="n">T0_schedule</span>           <span class="o">=</span> <span class="n">T0</span><span class="p">,</span>
+</span><span data-line="9"><span class="p">)</span>
+</span><span data-line="10">
+</span><span data-line="11"><span class="k">def</span><span class="w"> </span><span class="nf">daily_kwh</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">dt_s</span><span class="o">=</span><span class="n">dt_s</span><span class="p">):</span>
+</span><span data-line="12">    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span> <span class="o">*</span> <span class="n">dt_s</span> <span class="o">/</span> <span class="mf">3.6e6</span>
+</span><span data-line="13">
+</span><span data-line="14"><span class="n">saving</span> <span class="o">=</span> <span class="n">daily_kwh</span><span class="p">(</span><span class="n">base</span><span class="p">[</span><span class="s2">&quot;E_cmp [W]&quot;</span><span class="p">])</span> <span class="o">-</span> <span class="n">daily_kwh</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">&quot;E_cmp [W]&quot;</span><span class="p">])</span>
+</span><span data-line="15"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;STC preheat saving: </span><span class="si">{</span><span class="n">saving</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> kWh/day&quot;</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>On this clear day, preheating saves about 0.43 kWh of compressor
+electricity. Both tanks finish near 52.44 °C and meet the full draw.
+Moving the draw outside the preheat window removes that saving.</p>
+</section>
+<section id="check-the-collector-between-draws">
+<h2>Check the collector between draws<a class="headerlink" href="#check-the-collector-between-draws" title="Link to this heading">¶</a></h2>
+<p>The collector is bypassed outside the <code class="docutils literal notranslate"><span class="pre">preheat_start_hour</span></code>–<code class="docutils literal notranslate"><span class="pre">preheat_end_hour</span></code>
+window and without a draw. Between draws it has no flow, so on a clear
+day it idles far above 100 °C (<code class="docutils literal notranslate"><span class="pre">T_stc_stag</span> <span class="pre">[°C]</span></code>) and the next draw
+passes through it. Check that column before relying on this placement
+where draws are rare, or circulate tank water through the collector with
+<a class="reference internal" href="../api/models/ashpb.html#tmhp.ashpb_stc_tank.ASHPB_STC_tank" title="tmhp.ASHPB_STC_tank"><code class="xref py py-class docutils literal notranslate"><span class="pre">ASHPB_STC_tank</span></code></a> instead.</p>
+<p>See <a class="reference internal" href="../api/models/ashpb.html#tmhp.ashpb_stc_preheat.ASHPB_STC_preheat" title="tmhp.ASHPB_STC_preheat"><code class="xref py py-class docutils literal notranslate"><span class="pre">ASHPB_STC_preheat</span></code></a> for the constructor parameters.</p>
+</section>
+</section>
+
+<div class="git-last-updated" role="contentinfo">
+  Last updated Dec 19, 2026
+</div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="hot-water-from-a-loop.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Heat water from a ground or water loop</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="borehole-field.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Configure a borehole field</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2025, betlab</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+  <iconify-icon icon="simple-icons:github"></iconify-icon>
+</a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=2caa9db7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
+      <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
+      <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=d9f43517"></script>
+      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
+</html>

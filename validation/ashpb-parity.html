@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="iris" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>ASHPB parity - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="ASHP parity" href="ashp-parity.html" /><link rel="prev" title="Validation" href="index.html" />
+      <link rel="canonical" href="https://bet-lab.github.io/TMHP/validation/ashpb-parity.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="ASHPB parity" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://bet-lab.github.io/TMHP/validation/ashpb-parity.html" />
+<meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
+<meta property="og:description" content="See how the air-to-water units (ASHPB) compare with their catalogues: which points are not evaluated and why, the error of each unit, how the bias changes with the outdoor temperature, and the capa..." />
+<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
+<meta property="og:image:alt" content="TMHP source and sink family matrix" />
+<meta name="description" content="See how the air-to-water units (ASHPB) compare with their catalogues: which points are not evaluated and why, the error of each unit, how the bias changes with the outdoor temperature, and the capa..." />
+
+    <meta property="article:modified_time" content="2026-12-19T08:09:51+00:00" />
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>TMHP</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Getting started</a></li><li class="link"><a href="../models/index.html">Models</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
+            <span>Guides</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-3" aria-labelledby="nav-trigger-3"><li><a href="../tutorials/index.html">How-to guides</a></li><li><a href="../results/index.html">Results & troubleshooting</a></li><li><a href="../integrations/index.html">Integrations</a></li></ul>
+      </li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-4" aria-controls="nav-children-4">
+            <span>Reference</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-4" aria-labelledby="nav-trigger-4"><li><a href="../concepts/index.html">Model theory</a></li><li><a href="../api/index.html">API reference</a></li><li><a href="index.html">Validation</a></li></ul>
+      </li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../getting-started/index.html">Getting started</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/installation.html">Install</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/quickstart.html">Quick start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/first-dynamic-simulation.html">Run a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/minimal-input.html">Size your machine</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../models/index.html">Models</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/solar-and-battery.html">Solar and battery variants</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/borehole-field.html">Configure a borehole field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../results/index.html">Results &amp; troubleshooting</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../results/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/failure-reasons.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/operating-limits.html">Operating limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../integrations/index.html">Integrations</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/energyplus-python.html">EnergyPlus plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/fmu.html">FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/compatibility.html">Host compatibility</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../concepts/index.html">Model theory</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/scope-and-limits.html">Scope and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashpb.html">ASHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshpb.html">GSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/wshpb.html">WSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashp.html">ASHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../api/index.html">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashpb.html">Air-source boiler API (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshpb.html">Ground-source boiler API (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/wshpb.html">Water-source boiler API (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashp.html">Air-source space conditioning API (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshp.html">Ground-source space conditioning API (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/configuration.html">Configuration and results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/support/index.html">Support modules</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/heat-transfer.html">Heat transfer &amp; exchangers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/demand-weather.html">Demand &amp; weather</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/subsystems.html">Subsystems</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/simulation.html">Simulation helpers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/integrations.html">Integrations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/visualization.html">Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/utilities.html">Utilities &amp; constants</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Validation</a><ul class="current">
+<li class="toctree-l2 current"><a class="current reference internal" href="#">ASHPB parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="calibrated.html">Calibrated parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="defaults.html">Where the defaults come from</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/naming.html">Naming rules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
+<li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#capacity">Capacity</a></li>
+<li><a class="reference internal" href="#citations">Citations</a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">TMHP</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Validation</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">ASHPB parity</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="ashpb-parity">
+<h1>ASHPB parity<a class="headerlink" href="#ashpb-parity" title="Link to this heading">¶</a></h1>
+<p>See how the air-to-water units (ASHPB) compare with their catalogues: which
+points are not evaluated and why, the error of each unit, how the bias
+changes with the outdoor temperature, and the capacity the model reaches.
+Every figure runs the default compressor maps unchanged; read it with the
+properties of those maps in <a class="reference internal" href="index.html#validation-reading-the-residuals"><span class="std std-ref">Reading the residuals</span></a>, where
+the group figures of both families are as well.</p>
+<p><strong>8 air-to-water points are not evaluated, all of them because the model
+delivers more than 1 % less than the published duty</strong> (<code class="docutils literal notranslate"><span class="pre">capacity_short</span></code>);
+their COP belongs to a smaller operating point and is not compared with the
+catalogue’s full-load COP. Three run at the 120 rev/s speed ceiling and
+deliver 95 to 98 % of the duty: WH-WXG16 at −15 °C outdoor, at 45, 55 and
+65 °C leaving water. All three meet the published duty with the frost and
+defrost adjustment switched off (<a class="reference internal" href="../concepts/shared/frost.html#ashpb-frost"><span class="std std-ref">ASHPB: charging a tank under frost</span></a>): the mean over frosting
+and defrost needs a larger frost-free duty than the ceiling allows. The other
+five are the Samsung unit at 65 °C leaving water, held at 77 to 88 % of the
+duty by the 65 °C condensing limit of R32
+(<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;condensing_temperature&quot;</span></code>). No point stops on the
+discharge-temperature limit; other air-to-water points are evaluated under
+the discharge-temperature control, with wet suction or reduced superheat
+where it acts.</p>
+<p>The air-to-water headline by unit, with the compressor each catalogue
+publishes (<code class="docutils literal notranslate"><span class="pre">compressor_type</span></code>, <code class="docutils literal notranslate"><span class="pre">injection</span></code>; <a class="reference internal" href="../contributing/adding-a-catalogue.html"><span class="doc">Adding a catalogue</span></a>).
+Every unit runs on the same maps:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 28.0%" />
+<col style="width: 11.0%" />
+<col style="width: 12.0%" />
+<col style="width: 13.0%" />
+<col style="width: 12.0%" />
+<col style="width: 12.0%" />
+<col style="width: 12.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Unit</p></th>
+<th class="head"><p>Refrigerant</p></th>
+<th class="head"><p>Compressor</p></th>
+<th class="head"><p>Injection</p></th>
+<th class="head"><p>COP MAPE</p></th>
+<th class="head"><p>Bias</p></th>
+<th class="head"><p>Evaluated</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>WH-MXC09J3E8</p></td>
+<td><p>R32</p></td>
+<td><p>rotary</p></td>
+<td><p>none</p></td>
+<td><p>6.5 %</p></td>
+<td><p>−4.8 %</p></td>
+<td><p>15 / 15</p></td>
+</tr>
+<tr class="row-odd"><td><p>WH-MXC12J9E8</p></td>
+<td><p>R32</p></td>
+<td><p>rotary</p></td>
+<td><p>none</p></td>
+<td><p>5.2 %</p></td>
+<td><p>+1.7 %</p></td>
+<td><p>15 / 15</p></td>
+</tr>
+<tr class="row-even"><td><p>WH-MXC16J9E8</p></td>
+<td><p>R32</p></td>
+<td><p>rotary</p></td>
+<td><p>none</p></td>
+<td><p>12.1 %</p></td>
+<td><p>+12.1 %</p></td>
+<td><p>15 / 15</p></td>
+</tr>
+<tr class="row-odd"><td><p>WH-UQ09HE8</p></td>
+<td><p>R410A</p></td>
+<td><p>rotary</p></td>
+<td><p>none</p></td>
+<td><p>3.6 %</p></td>
+<td><p>−2.3 %</p></td>
+<td><p>15 / 15</p></td>
+</tr>
+<tr class="row-even"><td><p>WH-UQ12HE8</p></td>
+<td><p>R410A</p></td>
+<td><p>rotary</p></td>
+<td><p>none</p></td>
+<td><p>4.5 %</p></td>
+<td><p>+1.2 %</p></td>
+<td><p>15 / 15</p></td>
+</tr>
+<tr class="row-odd"><td><p>WH-UQ16HE8</p></td>
+<td><p>R410A</p></td>
+<td><p>rotary</p></td>
+<td><p>none</p></td>
+<td><p>8.8 %</p></td>
+<td><p>+6.0 %</p></td>
+<td><p>18 / 18</p></td>
+</tr>
+<tr class="row-even"><td><p>WH-WXG09ME8</p></td>
+<td><p>R290</p></td>
+<td><p>scroll</p></td>
+<td><p>vapor</p></td>
+<td><p>8.9 %</p></td>
+<td><p>−4.8 %</p></td>
+<td><p>15 / 15</p></td>
+</tr>
+<tr class="row-odd"><td><p>WH-WXG12ME8</p></td>
+<td><p>R290</p></td>
+<td><p>scroll</p></td>
+<td><p>vapor</p></td>
+<td><p>4.0 %</p></td>
+<td><p>−1.7 %</p></td>
+<td><p>15 / 15</p></td>
+</tr>
+<tr class="row-even"><td><p>WH-WXG16ME8</p></td>
+<td><p>R290</p></td>
+<td><p>scroll</p></td>
+<td><p>vapor</p></td>
+<td><p>4.9 %</p></td>
+<td><p>+4.8 %</p></td>
+<td><p>12 / 15</p></td>
+</tr>
+<tr class="row-odd"><td><p>Samsung EHS Mono HT Quiet R32 14 kW</p></td>
+<td><p>R32</p></td>
+<td><p>scroll</p></td>
+<td><p>flash</p></td>
+<td><p>3.0 %</p></td>
+<td><p>−1.8 %</p></td>
+<td><p>10 / 15</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>No validation machine has a scroll without injection, the compressor the
+maps describe: the four scrolls of the set have vapour or flash injection,
+which the single-stage cycle does not represent, and the six others are
+rotaries.</p>
+<p>The biases are stated here, not corrected. <strong>Air-to-water carries the same
+frost and defrost adjustment as air-to-air and runs lowest where it applies</strong>
+(<a class="reference internal" href="../concepts/shared/frost.html#ashpb-frost"><span class="std std-ref">ASHPB: charging a tank under frost</span></a>):
+the bias is +5.6 % over the 63 points at +7 °C outdoor and above, where the
+coil does not frost, −2.2 % at +2 °C, −1.8 % at −7 °C and −2.9 % below
+−7 °C. Without the adjustment the same rows run +19.3 % at +2 °C, +15.5 % at
+−7 °C and +10.9 % below. Split by injection, the machines without it run
++7.3 % frost-free, −2.1 % at +2 °C, +0.1 % at −7 °C and −1.1 % below, the
+injection machines +3.0 %, −2.4 %, −5.4 % and −7.0 %. <strong>The warm rows run
+high.</strong> The frost-free figure is +2.1 % at +7 °C but +9.5 % over the 27
+points at +25 °C and +19.4 % over the three at +16 °C. The outdoor coil
+is wet (<a class="reference internal" href="../concepts/models/ashpb.html#ashpb-wet-outdoor-coil"><span class="std std-ref">Wet outdoor coil</span></a>), and the
+harness gives no outdoor humidity, so every row is run at the default relative
+humidity of 0.84. At +25 °C that air holds three times the water it holds at
++7 °C, and the latent heat it gives up on the coil raises the evaporating
+temperature and the COP; the catalogues do not state the humidity of these
+rows. The adjustment is
+evaluated at the evaporating temperature of each operating point
+(<a class="reference internal" href="../concepts/shared/frost.html#ashp-frost-coil"><span class="std std-ref">the coil temperature</span></a>), which follows the
+load on the coil; these catalogues are rated at or near full load, so what
+the load changes shows in the part-load trajectory of <a class="reference internal" href="part-load.html"><span class="doc">Part-load behaviour</span></a> and
+<a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>.</p>
+<p><strong>The one air-to-water outlier turns out to be the same story as the Fujitsu
+offset</strong> (<a class="reference internal" href="ashp-parity.html#validation-ashp-offset"><span class="std std-ref">ASHP parity</span></a>). The 16 kW R32
+unit runs +12.1 % optimistic where the set runs +1.2 % (its 9 and 12 kW
+siblings −4.8 and +1.7 %). Neither of its published inputs explains it:
+substituting its 12 kW sibling’s rated air flow moves the bias by 2.0 points,
+and replacing its published displacement with the library default by
+1.8 points (all 15 points evaluated in each run).
+What explains it is the catalogue itself. At every one of the fifteen
+conditions, the 16 kW machine’s <em>published</em> COP is 7.1 to 21.6 % below the
+9 kW machine’s from the same product line:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 26.0%" />
+<col style="width: 18.0%" />
+<col style="width: 18.0%" />
+<col style="width: 18.0%" />
+<col style="width: 20.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Condition</p></th>
+<th class="head"><p>9 kW</p></th>
+<th class="head"><p>12 kW</p></th>
+<th class="head"><p>16 kW</p></th>
+<th class="head"><p>16 kW / 9 kW</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>−7 °C / 45 °C</p></td>
+<td><p>2.54</p></td>
+<td><p>2.39</p></td>
+<td><p>2.04</p></td>
+<td><p>0.80</p></td>
+</tr>
+<tr class="row-odd"><td><p>+2 °C / 55 °C</p></td>
+<td><p>2.54</p></td>
+<td><p>2.42</p></td>
+<td><p>2.07</p></td>
+<td><p>0.81</p></td>
+</tr>
+<tr class="row-even"><td><p>+25 °C / 45 °C</p></td>
+<td><p>5.99</p></td>
+<td><p>5.71</p></td>
+<td><p>5.00</p></td>
+<td><p>0.83</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Efficiency is not constant per kilowatt as you go up a product line, and a rule
+written per kilowatt cannot know that. The model treats the three units as
+near-identical machines at different sizes, which is what the rules say; the
+manufacturer’s own data says the largest is 15 % worse on average over the
+fifteen conditions. The residual is that gap.</p>
+<p>This is the Fujitsu finding again at smaller scale and inside a single
+manufacturer’s range, which is worth noticing: <strong>the limitation is not one
+unusual product line, it is capacity-normalised scaling itself.</strong> The defaults
+describe a typical machine of a given size; they do not know that a
+manufacturer’s 16 kW model is built to a different cost target than its 9 kW
+model.</p>
+<p><strong>The Samsung high-temperature unit is outside the model boundary.</strong> Its
+catalogue names a scroll compressor with flash injection, which the
+single-stage cycle does not model, and it publishes no displacement. Its five
+points at 65 °C leaving water are not evaluated: the 65 °C condensing limit
+of R32 holds them at 77 to 88 % of the published duty. It is reported in the
+injection stratum of the <a class="reference internal" href="index.html#validation-group-headlines"><span class="std std-ref">group figures</span></a>,
+stated rather than corrected for.</p>
+<section id="capacity">
+<h2>Capacity<a class="headerlink" href="#capacity" title="Link to this heading">¶</a></h2>
+<p>The capacity ratio is the duty the model delivers at the catalogue request
+divided by the published duty. The capacity score includes short points.
+A point that falls more than 1 % short contributes to the capacity score and
+is excluded from the COP score.
+Capacity scores are grouped by catalogue status and model class. In
+<code class="docutils literal notranslate"><span class="pre">summary.csv</span></code>, the <code class="docutils literal notranslate"><span class="pre">class_</span></code> columns describe
+the model class and status of the catalogue on that row. In <code class="docutils literal notranslate"><span class="pre">manifest.json</span></code>,
+<code class="docutils literal notranslate"><span class="pre">capacity_by_status_and_model_class</span></code> uses the status keys <code class="docutils literal notranslate"><span class="pre">adopted</span></code>
+and <code class="docutils literal notranslate"><span class="pre">hold</span></code> for the groups present in the results.</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Model class</p></th>
+<th class="head"><p>Scope</p></th>
+<th class="head"><p>Short points</p></th>
+<th class="head"><p>Mean ratio</p></th>
+<th class="head"><p>Minimum ratio</p></th>
+<th class="head"><p>Ceilings (mean headroom)</p></th>
+<th class="head"><p>Lower bounds</p></th>
+<th class="head"><p>No estimate</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Air-to-water</p></td>
+<td><p>Adopted</p></td>
+<td><p>8 / 153</p></td>
+<td><p>99.37 %</p></td>
+<td><p>76.88 %</p></td>
+<td><p>60 (125.39 %)</p></td>
+<td><p>92 (150 %)</p></td>
+<td><p>1</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Compressor speed binds three of the air-to-water points, and the condensing
+temperature limit binds five. Probe headroom is the probed duty divided by
+the published duty. For
+air-to-water, the probe requests 1.5 times the published duty at the same outdoor
+temperature, entering water temperature and water flow. The multiplier
+allows the probe to reach limits above the published duty with a bounded
+overload request. Meeting the overload within the relative validation tolerance of
+10⁻⁶ establishes a lower bound at the requested multiplier (150 % headroom).
+A smaller return beyond that tolerance gives a ceiling.
+If the probe returns a lower duty than the ordinary solve within the same
+tolerance, the probe records the duty from the ordinary solve. A larger drop
+or a failed probe leaves the estimate missing.</p>
+<p>Among scored air-to-water points, COP MAPE and bias were 6.2 % and +1.0 %
+without discharge control (128 points), 6.0 % and −6.0 % with reduced
+superheat (2 points), and 8.1 % and +3.4 % with wet suction (15 points).
+Scored adopted points with a missing control flag, or with control active
+and missing suction quality, are counted in the <code class="docutils literal notranslate"><span class="pre">unknown</span></code> stratum.</p>
+</section>
+<section id="citations">
+<h2>Citations<a class="headerlink" href="#citations" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>Jo, H. &amp; Choi, W. <em>“Thermodynamic Modeling of Refrigerant Cycle in an
+Air-Source Heat Pump Boiler and Performance Validation”</em>, KJACR (2026, in
+press).</p></li>
+<li><p>Samsung Electronics, <em>EHS Mono HT Quiet R32 Technical Data Book</em> (2024).</p></li>
+<li><p>Panasonic, <em>Aquarea WH-MXC / WH-WXG / WH-UQ service manuals and compressor
+catalogues</em> (2025).</p></li>
+</ul>
+<p>Full provenance, with checksums, is in <code class="docutils literal notranslate"><span class="pre">validation/registry/sources.yaml</span></code>.</p>
+</section>
+</section>
+
+<div class="git-last-updated" role="contentinfo">
+  Last updated Dec 19, 2026
+</div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="index.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Validation</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="ashp-parity.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">ASHP parity</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2025, betlab</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+  <iconify-icon icon="simple-icons:github"></iconify-icon>
+</a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=2caa9db7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
+      <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
+      <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=d9f43517"></script>
+      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
+</html>

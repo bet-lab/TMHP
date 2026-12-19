@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Where the defaults come from - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Part-load behaviour" href="part-load.html" /><link rel="prev" title="Validation" href="index.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Where the defaults come from - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Contributing" href="../contributing/index.html" /><link rel="prev" title="Part-load behaviour" href="part-load.html" />
       <link rel="canonical" href="https://bet-lab.github.io/TMHP/validation/defaults.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP decides a lot on your behalf. Hand it a capacity and a refrigerant and it produces heat-exchanger conductances, a compressor displacement, a rated air flow and the efficiency model of a compre..." />
 
-    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:09:51+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -99,6 +99,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/solar-and-battery.html">Solar and battery variants</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
@@ -107,6 +108,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/borehole-field.html">Configure a borehole field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
@@ -135,6 +138,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
 </ul>
@@ -162,8 +166,11 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Validation</a><ul class="current">
-<li class="toctree-l2 current"><a class="current reference internal" href="#">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ashpb-parity.html">ASHPB parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Where the defaults come from</a></li>
 </ul>
 </li>
 </ul>
@@ -172,6 +179,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/naming.html">Naming rules</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -734,8 +742,8 @@ product line by 1.2 to 2.9 K (RMSE).</p>
 under-predict a high-efficiency product line and over-predict a
 lower-efficiency one</strong>. If you know the machine, pass its conductances
 (<code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_ou_evap_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code>,
-<code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> …). <a class="reference internal" href="index.html"><span class="doc">Validation</span></a> backs the conductance out of each
-validation unit’s own rating point, and decomposes the rest of the
+<code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> …). <a class="reference internal" href="ashp-parity.html"><span class="doc">ASHP parity</span></a> backs the conductance out of each
+air-to-air unit’s own rating point, and decomposes the rest of the
 residual, which is not all conductance.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -1472,7 +1480,7 @@ catalogues are excluded from every headline. The row is the air-to-water row
 of <a class="reference internal" href="index.html"><span class="doc">Validation</span></a>, one description on all ten units. A point the model cannot
 deliver at the catalogue’s duty is not scored: of the 153 points of the ten
 units, 145 are evaluated with the defaults. The row carries the frost and
-defrost adjustment of the air-source boiler (<a class="reference internal" href="../concepts/models/ashpb.html#ashpb-frost"><span class="std std-ref">Frost and defrost</span></a>).</p>
+defrost adjustment of the air-source boiler (<a class="reference internal" href="../concepts/shared/frost.html#ashpb-frost"><span class="std std-ref">ASHPB: charging a tank under frost</span></a>).</p>
 <p><strong>The compressor description carries most of the model.</strong> The shipped maps
 come to 6.36 % with a +1.16 % bias. The case for the present maps is the
 compressor-level evidence of the previous subsections; this table neither
@@ -1518,7 +1526,7 @@ the EnergyPlus adjustment at its own coil temperature
 (<code class="docutils literal notranslate"><span class="pre">coil_temperature=&quot;correlation&quot;</span></code>: the coil of a unit running flat out,
 whatever the load) point B is below the 10th percentile in all 30 runs, no
 run passing. The adjustment is evaluated at the evaporating temperature of
-the operating point (<a class="reference internal" href="../concepts/models/ashp.html#ashp-frost-coil"><span class="std std-ref">the coil temperature</span></a>; no
+the operating point (<a class="reference internal" href="../concepts/shared/frost.html#ashp-frost-coil"><span class="std std-ref">the coil temperature</span></a>; no
 constant added): point A keeps 0.77 to 0.89 of the correlation’s correction
 and point B 0.56 to 0.66 of it, and point B is below the 10th percentile in
 11 of the 30 runs.</p>
@@ -1582,16 +1590,16 @@ the shipped defaults.</p>
   </svg>
   <span>Back to top</span>
 </button><div class="navigation flex print:hidden"><div class="navigation-prev">
-    <a href="index.html">
+    <a href="part-load.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title">Validation</div></div>
+        <span>Previous</span><div class="title">Part-load behaviour</div></div>
     </a>
   </div><div class="navigation-next">
-    <a href="part-load.html">
+    <a href="../contributing/index.html">
       <div class="page-info">
         <span>Next</span>
-        <div class="title">Part-load behaviour</div>
+        <div class="title">Contributing</div>
       </div>
       <i class="i-lucide chevron-right"></i>
     </a>

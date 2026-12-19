@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Requirements: Python 3.11 – 3.14, uv package manager. Clone and install: The--locked flag checks that uv.lock matches the project. Use--no-dev with both sync and run for a runtime-only environment...." />
 
-    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:09:51+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -99,6 +99,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/solar-and-battery.html">Solar and battery variants</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
@@ -107,6 +108,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/borehole-field.html">Configure a borehole field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
@@ -135,6 +138,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
 </ul>
@@ -162,8 +166,11 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 </ul>
 </li>
 </ul>
@@ -172,6 +179,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/naming.html">Naming rules</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -194,8 +202,6 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#optional-dependency-groups">Optional dependency groups</a></li>
 <li><a class="reference internal" href="#optional-integration-extras">Optional integration extras</a></li>
 <li><a class="reference internal" href="#what-s-installed">What&#8217;s installed</a></li>
-<li><a class="reference internal" href="#running-the-dev-checks">Running the dev checks</a></li>
-<li><a class="reference internal" href="#building-the-docs-locally">Building the docs locally</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -287,43 +293,11 @@ pandas for per-timestep result frames, and Matplotlib for plotting,
 plus a few smaller libraries for the PV and ground-loop subsystems.
 The project declares requirements in <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> and records the
 resolved versions in <code class="docutils literal notranslate"><span class="pre">uv.lock</span></code>.</p>
-</section>
-<section id="running-the-dev-checks">
-<h2>Running the dev checks<a class="headerlink" href="#running-the-dev-checks" title="Link to this heading">¶</a></h2>
-<p>CI runs Ruff and mypy on Python 3.12. The test matrix runs on Python
-3.11 through 3.14 for main pushes and pull requests with changes beyond
-the root license file. The tests include the FMU adapters and executable
-documentation examples. Run the checks from the repository root.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>sync<span class="w"> </span>--group<span class="w"> </span>dev<span class="w"> </span>--extra<span class="w"> </span>integrations<span class="w"> </span>--locked
-</span><span data-line="2">uv<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>check<span class="w"> </span>src/tmhp<span class="w"> </span>tests<span class="w"> </span>scripts<span class="w"> </span>validation
-</span><span data-line="3">uv<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>format<span class="w"> </span>--check<span class="w"> </span>src/tmhp<span class="w"> </span>tests<span class="w"> </span>scripts<span class="w"> </span>validation
-</span><span data-line="4">uv<span class="w"> </span>run<span class="w"> </span>mypy<span class="w"> </span>src/tmhp
-</span><span data-line="5">uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>-n<span class="w"> </span>auto<span class="w"> </span>--dist<span class="w"> </span>loadgroup
-</span></pre></div>
-</div>
-<p>On Python 3.12, CI runs pytest with coverage and requires 88 percent.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nv">COVERAGE_CORE</span><span class="o">=</span>sysmon<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>-n<span class="w"> </span>auto<span class="w"> </span>--dist<span class="w"> </span>loadgroup<span class="w"> </span><span class="se">\</span>
-</span><span data-line="2"><span class="w">    </span>--cov<span class="o">=</span>tmhp<span class="w"> </span>--cov-report<span class="o">=</span>term<span class="w"> </span>--cov-report<span class="o">=</span>xml<span class="w"> </span>--cov-fail-under<span class="o">=</span><span class="m">88</span>
-</span></pre></div>
-</div>
-</section>
-<section id="building-the-docs-locally">
-<h2>Building the docs locally<a class="headerlink" href="#building-the-docs-locally" title="Link to this heading">¶</a></h2>
-<p>Use the CI data profile and treat Sphinx warnings as errors.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>sync<span class="w"> </span>--group<span class="w"> </span>docs<span class="w"> </span>--locked
-</span><span data-line="2">make<span class="w"> </span>-C<span class="w"> </span>docs<span class="w"> </span>html<span class="w"> </span><span class="nv">SPHINXOPTS</span><span class="o">=</span><span class="s2">&quot;-W --keep-going&quot;</span><span class="w"> </span><span class="nv">DOCS_DATA_PROFILE</span><span class="o">=</span><span class="s2">&quot;ci&quot;</span><span class="w"> </span><span class="nv">DOCS_FRESH_DATA</span><span class="o">=</span><span class="m">1</span>
-</span></pre></div>
-</div>
-<p>Open <code class="docutils literal notranslate"><span class="pre">docs/build/html/index.html</span></code> after the build. The hosted docs job
-also checks the rendered pages at desktop and mobile sizes using
-Chromium. To run the browser checks locally, install the browser through
-the check script.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>run<span class="w"> </span>scripts/check_docs_ui.py<span class="w"> </span>--install<span class="w"> </span>chromium
-</span></pre></div>
-</div>
+<p>To run the lint, type, test and documentation checks CI runs, see
+<a class="reference internal" href="../contributing/dev-checks.html"><span class="doc">Development checks</span></a>.</p>
 </section>
 </section>
-
+<div class="moved-sections" hidden><a href="../contributing/dev-checks.html" tabindex="-1"><span class="moved-anchor" id="running-the-dev-checks" data-hash="lint-types-and-tests"></span><span class="moved-anchor" id="building-the-docs-locally" data-hash="build-the-docs"></span></a></div>
 <div class="git-last-updated" role="contentinfo">
   Last updated Dec 19, 2026
 </div>
@@ -382,6 +356,7 @@ the check script.</p>
       <script src="../_static/design-tabs.js?v=f930bc37"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

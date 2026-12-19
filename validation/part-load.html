@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Part-load behaviour - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Contributing" href="../contributing/index.html" /><link rel="prev" title="Where the defaults come from" href="defaults.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Part-load behaviour - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Where the defaults come from" href="defaults.html" /><link rel="prev" title="Calibrated parity" href="calibrated.html" />
       <link rel="canonical" href="https://bet-lab.github.io/TMHP/validation/part-load.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -99,6 +99,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/solar-and-battery.html">Solar and battery variants</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
@@ -107,6 +108,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/borehole-field.html">Configure a borehole field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
@@ -135,6 +138,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
 </ul>
@@ -162,8 +166,11 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Validation</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ashpb-parity.html">ASHPB parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="defaults.html">Where the defaults come from</a></li>
 </ul>
 </li>
 </ul>
@@ -172,6 +179,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/naming.html">Naming rules</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -383,7 +391,7 @@ model covers these ranges:</p>
 </table>
 </div>
 <p>Frost and defrost are on, as shipped, so the heat is the mean over the frost
-and defrost cycle (<a class="reference internal" href="../concepts/models/ashpb.html#ashpb-frost"><span class="std std-ref">Frost and defrost</span></a>). The maximum is the heat of the top speed;
+and defrost cycle (<a class="reference internal" href="../concepts/shared/frost.html#ashpb-frost"><span class="std std-ref">ASHPB: charging a tank under frost</span></a>). The maximum is the heat of the top speed;
 asking for more returns the same point. At −7 °C the maximum is 11.61 kW against
 19.46 kW at +7 °C and the same water temperature, so there the nameplate is
 closer to the top of the range.</p>
@@ -479,8 +487,8 @@ the heat is that limit’s. The air-to-air <code class="docutils literal notrans
 same ceiling as a method: <code class="docutils literal notranslate"><span class="pre">max_capacity(T0,</span> <span class="pre">T_a_room,</span> <span class="pre">mode=...)[&quot;Q_max</span> <span class="pre">[W]&quot;]</span></code>.</p>
 </div>
 <p>The −7/45 °C curve carries the frost and defrost adjustment, which is on by
-default (<a class="reference internal" href="../concepts/models/ashpb.html#ashpb-frost"><span class="std std-ref">Frost and defrost</span></a>) and follows the evaporating temperature of the
-outdoor coil (<a class="reference internal" href="../concepts/models/ashp.html#ashp-frost-load"><span class="std std-ref">frost at part load</span></a>): it costs more at a
+default (<a class="reference internal" href="../concepts/shared/frost.html#ashpb-frost"><span class="std std-ref">ASHPB: charging a tank under frost</span></a>) and follows the evaporating temperature of the
+outdoor coil (<a class="reference internal" href="../concepts/shared/frost.html#ashp-frost-load"><span class="std std-ref">frost at part load</span></a>): it costs more at a
 higher load and eases as the load falls, and that easing is what makes the curve
 rise below the nameplate duty. Without it (<code class="docutils literal notranslate"><span class="pre">defrost=False</span></code>) the same curve
 reads COP 2.71 at the nameplate duty (74 rev/s), 2.75 at 75 % of it and 2.41 at
@@ -557,7 +565,7 @@ serve from the coil’s capacity margins at the fan flow limits.</p>
 <p>This is the curve that has to match. The modelled trajectory rises
 monotonically A → D and sits inside the certified band at all four points.
 Points A and B carry the frost and defrost adjustment at the evaporating
-temperature of their operating points (<a class="reference internal" href="../concepts/models/ashpb.html#ashpb-frost"><span class="std std-ref">Frost and defrost</span></a>).</p>
+temperature of their operating points (<a class="reference internal" href="../concepts/shared/frost.html#ashpb-frost"><span class="std std-ref">ASHPB: charging a tank under frost</span></a>).</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -631,7 +639,7 @@ the coil of a unit running flat out, whatever the load) it reads 2.92 at A
 and 3.79 at B, below the 10th percentile at B: the unit at B delivers
 3.83 kW frost-free and evaporates at −1.84 °C, where the correlation puts its
 coil at −6.95 °C. The adjustment is evaluated at the evaporating temperature
-of the operating point (<a class="reference internal" href="../concepts/models/ashp.html#ashp-frost-coil"><span class="std std-ref">the coil temperature</span></a>): at A
+of the operating point (<a class="reference internal" href="../concepts/shared/frost.html#ashp-frost-coil"><span class="std std-ref">the coil temperature</span></a>): at A
 the unit keeps 0.86 of the correlation’s correction, at B 0.63 of it. No
 coefficient is adjusted to move any of this.</p>
 <div class="note admonition">
@@ -831,16 +839,16 @@ read the certified band from the committed
   </svg>
   <span>Back to top</span>
 </button><div class="navigation flex print:hidden"><div class="navigation-prev">
-    <a href="defaults.html">
+    <a href="calibrated.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title">Where the defaults come from</div></div>
+        <span>Previous</span><div class="title">Calibrated parity</div></div>
     </a>
   </div><div class="navigation-next">
-    <a href="../contributing/index.html">
+    <a href="defaults.html">
       <div class="page-info">
         <span>Next</span>
-        <div class="title">Contributing</div>
+        <div class="title">Where the defaults come from</div>
       </div>
       <i class="i-lucide chevron-right"></i>
     </a>

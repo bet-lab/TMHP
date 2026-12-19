@@ -46,7 +46,7 @@ The coil temperature
 
 EnergyPlus estimates it from the outdoor air alone,
 :math:`T_{coil} = 0.82\,T_{out} - 8.589`, whatever the load or the airflow
-(the sources do not say under what operating conditions it was fitted). Here
+(no source found says under what operating conditions it was fitted). Here
 it is the evaporating temperature ``T_ref_evap_sat`` of the
 operating point, which carries the load on the coil, the outdoor
 airflow and the wet coil's latent heat.

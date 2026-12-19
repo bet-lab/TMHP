@@ -630,8 +630,11 @@ SOURCE_TEXTS = {
     "frost_band_sensitivity/study.py": DOCS.parents[1] / "validation" / "frost_band_sensitivity" / "study.py",
 }
 
-#: A sentence about the frost adjustment's constants, multipliers or coil correlation.
-FROST_SUBJECT = re.compile(r"0\.01446|0\.875|0\.954|8\.589|\bconstants\b|\bmultipliers?\b|\bfrost|\bdefrost")
+#: A sentence about the frost adjustment's constants, multipliers or coil correlation ("correlations", plural, are
+#: the compressor maps' sources in ``defaults.rst``).
+FROST_SUBJECT = re.compile(
+    r"0\.01446|0\.875|0\.954|8\.589|\bconstants\b|\bmultipliers?\b|\bfrost|\bdefrost|\bcorrelation\b"
+)
 #: A sentence about the correlation's coil (with or without a word on frost).
 CORRELATION_COIL = re.compile(r"correlation|8\.589")
 #: What no source found supports (#263): the Engineering Reference cites the DOE-2.1E source code and an EPRI report
@@ -642,6 +645,12 @@ UNKNOWN = re.compile(r"not known|do(?:es)? not say|no source found|not obtained"
 MACHINE_STATE = re.compile(r"flat[ -]out|\bits rated load|\bfull load")
 #: The units the multipliers were read as fitted to or taken from.
 FITTED_TO_UNITS = re.compile(r"(?:fitted to|come from|taken from|derived from) air-to-air")
+#: The multipliers read as standing for rating conditions (no source gives the humidity they were fitted at).
+RATING_CONDITIONS = re.compile(
+    r"rating conditions? (?:they|it) (?:describes?|represents?)|(?:describe|represent|stand for)s? (?:the )?rating"
+)
+#: "fitted", not "refitted".
+FITTED = re.compile(r"\bfitted\b")
 
 
 def _sentences(text: str) -> list[str]:
@@ -652,9 +661,9 @@ def _sentences(text: str) -> list[str]:
 def test_no_unsupported_reading_of_the_frost_sources(name: str) -> None:
     """No fitting basis, units or operating condition for the constants or the correlation that no source gives (#263).
 
-    A sentence on the constants or multipliers says they were fitted only to say that to what is not known, and does
-    not say they were fitted to or come from air-to-air units; a sentence on the correlation's coil gives it no
-    machine state (flat out, its rated load, full load).
+    A sentence on the constants, multipliers or correlation says they were fitted only to say that to what is not
+    known, does not say they were fitted to or come from air-to-air units, and does not make them describe rating
+    conditions; a sentence on the correlation's coil gives it no machine state (flat out, its rated load, full load).
     """
     for sentence in _sentences(SOURCE_TEXTS[name].read_text()):
         if CORRELATION_COIL.search(sentence):
@@ -663,9 +672,16 @@ def test_no_unsupported_reading_of_the_frost_sources(name: str) -> None:
             )
         if not FROST_SUBJECT.search(sentence):
             continue
-        if "fitted" in sentence:
-            assert UNKNOWN.search(sentence), f"{name}: fitted, and not that it is unknown to what: {sentence!r}"
+        for fitted in FITTED.finditer(sentence):
+            # Fitting only as an indirect question ("what they were fitted to", "under what conditions it was
+            # fitted") in a sentence that says the answer is not known: not "were fitted with the correlation's
+            # coil", whatever else the sentence leaves unknown.
+            asked = re.search(r"\bwhat\b", sentence[: fitted.start()])
+            assert asked and UNKNOWN.search(sentence), (
+                f"{name}: fitted, and not that it is unknown to what: {sentence!r}"
+            )
         assert not FITTED_TO_UNITS.search(sentence), f"{name}: {sentence!r}"
+        assert not RATING_CONDITIONS.search(sentence), f"{name}: the multipliers as rating conditions: {sentence!r}"
 
 
 def test_the_sources_of_the_frost_adjustment_as_far_as_they_were_found(frost_page: str) -> None:
@@ -676,7 +692,7 @@ def test_the_sources_of_the_frost_adjustment_as_far_as_they_were_found(frost_pag
         "code (ESTSC 2001) and Miller and Jaster (1985), *Performance of Air-Source Heat Pumps*, EPRI EM-4226.",
         "That report was not obtained (#263), and no source found says what units, test data or range of temperature "
         "and humidity the constants below were fitted to",
-        "``T_coil = 0.82 T_out - 8.589``, whatever the load or the airflow; the sources do not say under what "
+        "``T_coil = 0.82 T_out - 8.589``, whatever the load or the airflow; no source found says under what "
         "operating conditions it was fitted (#263).",
         "EnergyPlus uses 0.01446, 0.875 and 0.954 with the correlation's coil temperature, and what they were fitted "
         "to is not known (#263)",
@@ -688,11 +704,14 @@ def test_the_sources_of_the_frost_adjustment_as_far_as_they_were_found(frost_pag
         "(:mod:`tmhp.defrost` gives the sources; the EPRI report the Engineering Reference cites for the model was "
         "not obtained)",
         # the coil temperature: the correlation
-        ":math:`T_{coil} = 0.82\\,T_{out} - 8.589`, whatever the load or the airflow (the sources do not say under "
+        ":math:`T_{coil} = 0.82\\,T_{out} - 8.589`, whatever the load or the airflow (no source found says under "
         "what operating conditions it was fitted).",
         # the coil temperature: the constants
         "EnergyPlus uses the constants 0.01446, 0.875 and 0.954 with the correlation's coil temperature; what they "
         "were fitted to is not known, and they are not refitted here",
+        # dry air: what the multipliers are, and the catalogue's conditions apart from them
+        "They are what a coil loses, on average, to the frost it carries between two defrosts. The conditions of a "
+        "catalogue rating are humid (EN 14511 puts the wet bulb 1 K below the dry bulb",
         # the ASHPB note: the multipliers
         "The multipliers are those EnergyPlus applies to air-to-air DX coils with its coil-temperature correlation, "
         "and what they were fitted to is not known;",

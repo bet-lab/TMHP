@@ -41,8 +41,8 @@ runs, an extra heating load of
 The coil temperature
 --------------------
 EnergyPlus estimates the coil temperature from the outdoor dry bulb alone,
-``T_coil = 0.82 T_out - 8.589``, whatever the load or the airflow; the
-sources do not say under what operating conditions it was fitted (#263).
+``T_coil = 0.82 T_out - 8.589``, whatever the load or the airflow; no
+source found says under what operating conditions it was fitted (#263).
 Here it is, by default, the evaporating (saturation) temperature ``T_e`` of the
 operating point the model solves (``DefrostModel(coil_temperature=
 "evaporating")``, #280). ``T_e`` carries what the correlation cannot: the

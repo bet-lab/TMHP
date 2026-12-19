@@ -9,6 +9,9 @@ Water-source heat pump boiler (WSHPB)
 Use the |wshpb| to heat a domestic hot-water tank when the
 source water temperature comes from a measurement or another simulation.
 
+**Validation:** no catalogue comparison. The model solves the same refrigerant cycle as the ASHPB and
+the ASHP, and the test suite runs it at representative operating points (:doc:`/validation/index`).
+
 .. container:: model-navigation
 
    `Base usage`_

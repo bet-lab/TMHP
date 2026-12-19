@@ -13,6 +13,10 @@ Air-source heat pump (ASHP)
 |ashp| (air-to-air) heats or cools a room using outdoor air. Specify a negative load
 for heating and a positive load for cooling.
 
+**Validation:** compared with the catalogues of 5 Daikin units, with the library's defaults: COP
+MAPE 10.1 %, bias −9.3 %, 360 of 360 points evaluated; 2 Fujitsu units rated to another standard
+are shown but not scored (:doc:`/validation/ashp-parity`).
+
 .. container:: model-navigation
 
    `Base usage`_

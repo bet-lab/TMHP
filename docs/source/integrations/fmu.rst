@@ -12,78 +12,6 @@ co-simulation workflow, or when a non-Python master should drive a
 cycle-resolved ASHPB with explicit FMI variables. Only the ASHPB is
 exported as an FMU; run the other models in Python.
 
-FMI and FMU in one minute
-=========================
-
-FMI, the Functional Mock-up Interface, is a Modelica Association standard
-for exchanging dynamic models between simulation tools. An FMU,
-Functional Mock-up Unit, is the packaged model artifact: a ZIP archive
-with XML metadata and implementation files exposed through the FMI API
-(`FMI specification <https://fmi-standard.org/docs/main/>`_).
-
-FMI separates several interface types. TMHP targets Co-Simulation, where
-the importing tool owns the communication schedule, sets inputs at
-communication points, calls ``do_step``, and reads outputs. In
-Co-Simulation, the FMU abstracts its internal computation from the
-importer; the importer coordinates time advancement and data exchange
-across connected components (`FMI for Co-Simulation
-<https://fmi-standard.org/docs/main/#fmi-for-co-simulation>`_).
-
-FMI 3.0 is a separate major standard, not a container that automatically
-includes FMI 2.0. The FMI 3.0.2 specification states compatibility in
-terms of the same major version and any minor version, and adds FMI 3.0
-features such as Scheduled Execution, clocks, early return, event mode,
-intermediate update, array variables, and additional scalar types
-(`FMI 3.0.2 specification
-<https://fmi-standard.org/docs/3.0.2/>`_). For tool reach, TMHP therefore
-ships two adapters over the same ASHPB ``step()``:
-
-- :mod:`tmhp.integrations.fmu` builds an FMI 2.0 Co-Simulation FMU with
-  ``pythonfmu``. This is the conservative compatibility path.
-- :mod:`tmhp.integrations.fmu3` builds an FMI 3.0 Co-Simulation FMU with
-  ``pythonfmu3``. This is the modern-major-version path. It does not
-  expose clocks, Scheduled Execution, or arrays because the TMHP FMU is a
-  scalar one-step heat-pump component.
-
-The FMI 2.0 and 3.0 adapters call the same ASHPB ``step()`` kernel and
-expose the same scalar parameters, inputs, and outputs.
-
-.. raw:: html
-
-   <div class="tmhp-diagram" data-diagram="fmi-compare"></div>
-
-The practical benefit is tool reach. The FMI project maintains a tools
-catalog across importers, exporters, platforms, and FMI versions (`FMI
-tools <https://fmi-standard.org/tools/>`_). A 2025 FMI project note
-reported 250 listed tools, including 178 Co-Simulation importers and 133
-Co-Simulation exporters (`FMI tools milestone
-<https://fmi-standard.org/news/2025-07-14-fmi-supported-by-250-tools/>`_).
-
-What becomes possible
-=====================
-
-The FMU turns the ASHPB from a Python-only model into a reusable
-co-simulation component. That enables:
-
-- putting the same cycle-resolved heat pump behind a Modelica plant loop, an
-  EnergyPlus envelope FMU, a Python regression harness, or a controller
-  model;
-- comparing native Python ``analyze_dynamic()`` results against the FMU's
-  results under the same weather and draw schedules;
-- running parameter sweeps or controller experiments without rewriting
-  the TMHP cycle model for every host tool;
-- keeping thermal physics, plant control, building loads, and
-  post-processing in the tools that already model each part best.
-
-Select a block to follow one interval from the weather and hot-water
-draw inputs through the boiler FMU. The host reads power and tank
-temperature from the outputs. The FMU keeps the updated state for the
-next interval.
-
-.. raw:: html
-
-   <div class="tmhp-diagram" data-diagram="fmu-example"></div>
-
 Install the optional FMU tooling
 ================================
 
@@ -168,6 +96,78 @@ The draw of 3 L/min gives the heat pump a load. The last row should
 reach 3,600 s. FMPy's ``simulate_fmu`` records numeric and Boolean
 outputs here. Both FMUs also expose the String output ``failure_reason``.
 Read it through an importer that supports String variables.
+
+FMI and FMU in one minute
+=========================
+
+FMI, the Functional Mock-up Interface, is a Modelica Association standard
+for exchanging dynamic models between simulation tools. An FMU,
+Functional Mock-up Unit, is the packaged model artifact: a ZIP archive
+with XML metadata and implementation files exposed through the FMI API
+(`FMI specification <https://fmi-standard.org/docs/main/>`_).
+
+FMI separates several interface types. TMHP targets Co-Simulation, where
+the importing tool owns the communication schedule, sets inputs at
+communication points, calls ``do_step``, and reads outputs. In
+Co-Simulation, the FMU abstracts its internal computation from the
+importer; the importer coordinates time advancement and data exchange
+across connected components (`FMI for Co-Simulation
+<https://fmi-standard.org/docs/main/#fmi-for-co-simulation>`_).
+
+FMI 3.0 is a separate major standard, not a container that automatically
+includes FMI 2.0. The FMI 3.0.2 specification states compatibility in
+terms of the same major version and any minor version, and adds FMI 3.0
+features such as Scheduled Execution, clocks, early return, event mode,
+intermediate update, array variables, and additional scalar types
+(`FMI 3.0.2 specification
+<https://fmi-standard.org/docs/3.0.2/>`_). For tool reach, TMHP therefore
+ships two adapters over the same ASHPB ``step()``:
+
+- :mod:`tmhp.integrations.fmu` builds an FMI 2.0 Co-Simulation FMU with
+  ``pythonfmu``. This is the conservative compatibility path.
+- :mod:`tmhp.integrations.fmu3` builds an FMI 3.0 Co-Simulation FMU with
+  ``pythonfmu3``. This is the modern-major-version path. It does not
+  expose clocks, Scheduled Execution, or arrays because the TMHP FMU is a
+  scalar one-step heat-pump component.
+
+The FMI 2.0 and 3.0 adapters call the same ASHPB ``step()`` kernel and
+expose the same scalar parameters, inputs, and outputs.
+
+.. raw:: html
+
+   <div class="tmhp-diagram" data-diagram="fmi-compare"></div>
+
+The practical benefit is tool reach. The FMI project maintains a tools
+catalog across importers, exporters, platforms, and FMI versions (`FMI
+tools <https://fmi-standard.org/tools/>`_). A 2025 FMI project note
+reported 250 listed tools, including 178 Co-Simulation importers and 133
+Co-Simulation exporters (`FMI tools milestone
+<https://fmi-standard.org/news/2025-07-14-fmi-supported-by-250-tools/>`_).
+
+What becomes possible
+=====================
+
+The FMU turns the ASHPB from a Python-only model into a reusable
+co-simulation component. That enables:
+
+- putting the same cycle-resolved heat pump behind a Modelica plant loop, an
+  EnergyPlus envelope FMU, a Python regression harness, or a controller
+  model;
+- comparing native Python ``analyze_dynamic()`` results against the FMU's
+  results under the same weather and draw schedules;
+- running parameter sweeps or controller experiments without rewriting
+  the TMHP cycle model for every host tool;
+- keeping thermal physics, plant control, building loads, and
+  post-processing in the tools that already model each part best.
+
+Select a block to follow one interval from the weather and hot-water
+draw inputs through the boiler FMU. The host reads power and tank
+temperature from the outputs. The FMU keeps the updated state for the
+next interval.
+
+.. raw:: html
+
+   <div class="tmhp-diagram" data-diagram="fmu-example"></div>
 
 How one communication step works
 ================================

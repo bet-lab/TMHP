@@ -478,8 +478,10 @@ external plate condenser fed with tank water by a circulation pump, the
 structure of monobloc air-to-water units. ``T_tank_w`` is the water entering
 the condenser. The rated circulation flow is
 ``m_dot_w_rated = hp_capacity / (c_w · dT_w_rated)`` with ``dT_w_rated``
-5 K (the EN 14511 30/35 °C rating), and the heat the exchanger carries per
-kelvin of condensing temperature above the entering water is
+5 K, the rise of the EN 14511 30/35 °C rating. It does not follow the rating
+condition: at A7/W55 the default flow still carries the nameplate duty at a
+5 K rise, where the standard's rise is 8 K (below). The heat the exchanger
+carries per kelvin of condensing temperature above the entering water is
 ``K_tank_hx = C_w (1 − exp(−UA_tank_hx / C_w))``. ``AirSourceHeatPumpBoiler``
 takes a per-call ``m_dot_w``; the liquid-source boilers run at
 ``m_dot_w_rated``. ``m_dot_w_rated=0`` selects a sink without circulating

@@ -152,8 +152,9 @@ always be read back.
         publish, ``0.1084 × kW + 0.1776`` m³/s (573 m³/h per kW at 3.5 kW,
         470 at 8 kW). ASHPB: the largest airflow air-to-water outdoor units
         publish, ``0.0864 × kW + 0.2208`` m³/s (heating-rated; 538 m³/h per
-        kW at 3.5 kW, 410 at 8 kW, 364 at 15 kW). It is also the fan's maximum;
-        the fan modulates down to 15 % of it
+        kW at 3.5 kW, 410 at 8 kW, 364 at 15 kW). It is also the fan's
+        largest airflow unless ``dV_ou_fan_a_max`` (ASHPB: ``dV_fan_a_max``)
+        is given; the fan modulates down to 15 % of it
       - ASHP, ASHPB
       - :doc:`/validation/defaults`, *Maximum fan airflow*
     * - Rated indoor airflow

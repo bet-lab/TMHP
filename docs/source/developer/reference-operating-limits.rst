@@ -201,10 +201,15 @@ flow to lie inside 0.15--1.0 of the reference. The coil cannot change its
 airflow, so a duty is carried only through the approach temperature: ASHPB,
 GSHP and ASHP solve that single approach (the band of approaches the fan can
 serve collapses to a point) and report the duty exactly. A request the coil
-cannot carry is answered as for a variable fan: ASHPB runs at the largest duty
-the coil carries (``capacity_clamped == "max"``, ``capacity_binding ==
-"outdoor_coil"``), GSHP and ASHP fail with ``failure_reason ==
-"hx_not_converged"``.
+cannot carry is answered as for a variable fan: the unit runs at a smaller
+duty when its search finds one that runs (``capacity_clamped == "max"``).
+ASHPB runs at the duty its search of smaller duties finds the coil to carry
+(``capacity_binding == "outdoor_coil"``); ASHP and GSHP whose indoor fan is
+the constant one run at the duty the indoor coil carries (``capacity_binding
+== "cycle"``). A request below the least the coil carries at its one airflow
+has no operating point, and a smaller duty does not help: the unit is off with
+``failure_reason == "hx_not_converged"`` (ASHPB: ``failure_detail ==
+"outdoor_coil_excess_at_min_airflow"``).
 
 A constant-speed fan sits at both limits, so both ``ou_fan_flow_min_limit`` and
 ``ou_fan_flow_max_limit`` (``iu_*`` for an indoor fan) are true; the direction in which a
@@ -668,8 +673,8 @@ point stops the compressor (``hp_stop_reason == "boiling_limit"``). Above the
 charging limit nothing runs. ``Q_min`` depends on the source --
 denser suction gas from a warmer source gives more duty at the lowest speed --
 so a step uses the limit of its own source, and the thermostat's cap is that
-limit at one stated reference: the rating point's outdoor air for ASHPB, the
-source at ``Ts`` for GSHPB and WSHPB (``charge_limit_reference_C``;
+limit at one stated reference: the rating point's outdoor air for ASHPB,
+without frost, the source at ``Ts`` for GSHPB and WSHPB (``charge_limit_reference_C``;
 :func:`tmhp.compressor_envelope.limit_tank_setpoints_to_charge_limit`). Where
 a step's own stop lies below the set point the compressor stops there while
 the call stands, and the row says ``hp_stop_reason == "condensing_limit"``
@@ -1224,14 +1229,18 @@ How each family answers a point the control cannot hold:
   discharge limit, the pressure-ratio ceiling, the source heat exchanger's
   range (:func:`tmhp.compressor_envelope.duty_reduction_binding`) -- is retried at
   80/60/40/25/10 % and the boundary is bisected to 1 % of the request; the
-  largest duty that runs is returned with ``capacity_clamped == "max"``,
+  duty this search finds is returned with ``capacity_clamped == "max"``,
   ``capacity_binding`` naming the limit active at that point -- the
   pressure-ratio ceiling, then the speed ceiling ``rps_max`` (``"compressor"``,
   when the returned point already runs at it), then the limit the next larger
   duty ran into (``compressor_envelope._reduced_binding``; see
   :doc:`/concepts/failure-reason-semantics`), ``Q_max [W]`` and
-  ``Q_request [W]``. If none runs the off state carries the request's own
-  reason, also for a request refused from *below* by the discharge limit:
+  ``Q_request [W]``. The limits are not monotone in the duty, so the duty
+  the search finds need not be the largest one that runs. If it finds
+  none the off state carries the request's own
+  reason (``condensing_temp_above_max`` instead when the smallest duty tried
+  condenses above the limit, as every larger one then does),
+  also for a request refused from *below* by the discharge limit:
   at a large lift the compressor efficiency falls towards low speed, the
   discharge runs hotter there, past ``T_dis_max`` even at
   ``x_suction_min``, and such a request has no operating point; no larger
@@ -1259,10 +1268,10 @@ How each family answers a point the control cannot hold:
 * **Boiler dynamic steps** answer the same way. Each step solves its cycle
   once (at the mean tank temperature of its run, see
   :func:`tmhp.dynamic_context.resolve_step_operation`): held by the control
-  if possible, otherwise at the largest duty that runs, whose heat then
+  if possible, otherwise at the duty the same search finds, whose heat then
   sets the run time and the step-average rates (the tank reaches its upper
-  bound later); a step with no duty that runs is an off step with the
-  reason. The start-temperature retry of that function applies the same
+  bound later); a step for which the search finds no duty that runs is an
+  off step with the reason. The start-temperature retry of that function applies the same
   reduction. A step that needs the reduction costs one cycle solve per
   ladder rung and bisection point.
 

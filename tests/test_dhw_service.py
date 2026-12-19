@@ -62,7 +62,9 @@ def _build(name: str, **kw):
     """A boiler or combination with the heat pump switched off."""
     kw.setdefault("hp_on_schedule", OFF)
     if "GSHPB" in name or "WSHPB" in name:
-        kw.update(dt_s=DT, t_max_s=86400.0)
+        kw.update(dt_s=DT)
+    if "GSHPB" in name:
+        kw.update(t_max_s=86400.0)
     if name in COMBINED:
         kw[COMBINED[name]] = SolarThermalCollector() if COMBINED[name] == "stc" else PhotovoltaicSystem()
         return getattr(tmhp, name)(**kw)

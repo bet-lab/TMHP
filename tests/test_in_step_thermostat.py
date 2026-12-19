@@ -211,7 +211,8 @@ def _model(family: str, **kw):
     # these scenarios were written with, when the machine was R410A with a
     # 500 W/K default. The default refrigerant is now R290.
     cls = GroundSourceHeatPumpBoiler if family == "GSHPB" else WaterSourceHeatPumpBoiler
-    return cls(dt_s=600, t_max_s=86400.0, UA_tank_hx=2000.0, **kw), (
+    ground = {"t_max_s": 86400.0} if family == "GSHPB" else {}
+    return cls(dt_s=600, UA_tank_hx=2000.0, **ground, **kw), (
         {"T_source_w_schedule": "flat10"} if family == "WSHPB" else {}
     )
 

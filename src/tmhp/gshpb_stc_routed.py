@@ -88,9 +88,11 @@ class GSHPB_STC_routed(STCScenario, GroundSourceHeatPumpBoiler):
         **kwargs: Any,
     ) -> None:
         self._check_stc(stc, kwargs)
+        pv = self._take_pv(kwargs)
         # Do NOT pass stc to super().__init__ — keeps self._subsystems empty; the
         # solar coupling is applied explicitly by the per-route hooks below.
         super().__init__(**kwargs)
+        self.pv = pv
         self._init_stc(stc)
         self._router = solar_router if solar_router is not None else default_solar_router
         self._q_solar_ground_W: float = 0.0

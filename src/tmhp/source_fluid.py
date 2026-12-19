@@ -392,7 +392,10 @@ def warn_if_loop_modelled_as_water(
     ground-flow solver live in :mod:`tmhp.ground_loop` and
     :mod:`tmhp.ground_flow_control`, which use the properties of water. With
     an antifreeze mixture the freezing limit and the heat pump's own
-    source-side balance use the mixture; those three do not.
+    source-side balance use the mixture; those three do not. The dynamic
+    borehole model (``borehole_dynamics``, :mod:`tmhp.borehole_capacity`)
+    also takes the fluid's density and heat capacity from water; this
+    function does not warn about it.
     """
     if fluid.is_water or not chosen:
         return

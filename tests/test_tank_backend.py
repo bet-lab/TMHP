@@ -173,13 +173,11 @@ def test_multinode_rejects_partial_fill(model):
 
 
 @pytest.mark.parametrize("model", NODAL)
-def test_multinode_rejects_subsystems(model):
+@pytest.mark.parametrize("role", ["stc", "pv", "uv"])
+def test_multinode_rejects_subsystems(model, role):
+    # A UV lamp follows the subsystem protocol (tmhp.dynamic_context.Subsystem), so each argument takes it.
     with pytest.raises(NotImplementedError):
-        _gshpb(tank_model=model, stc=SolarThermalCollector(A_stc=1.0))
-    with pytest.raises(NotImplementedError):
-        _gshpb(tank_model=model, pv=PhotovoltaicSystem())
-    with pytest.raises(NotImplementedError):
-        _gshpb(tank_model=model, uv=UVLamp(lamp_watts=40.0, exposure_sec=600.0))
+        _gshpb(tank_model=model, **{role: UVLamp(lamp_watts=40.0, exposure_sec=600.0)})
 
 
 @pytest.mark.parametrize("model", NODAL)

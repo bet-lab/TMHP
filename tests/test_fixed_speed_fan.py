@@ -204,7 +204,7 @@ def _assert_same_state(a, b):
 
 def _fixed_and_narrow(make, prefix, flow):
     fixed = make(**{f"{prefix}_rated": flow, f"{prefix}_min": flow, f"{prefix}_max": flow})
-    narrow = make(**{f"{prefix}_ref": flow, f"{prefix}_min": flow * (1 - EPS), f"{prefix}_max": flow * (1 + EPS)})
+    narrow = make(**{f"{prefix}_rated": flow, f"{prefix}_min": flow * (1 - EPS), f"{prefix}_max": flow * (1 + EPS)})
     return fixed, narrow
 
 

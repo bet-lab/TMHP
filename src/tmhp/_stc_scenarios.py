@@ -157,6 +157,12 @@ class STCScenario:
                 "or to its PV + ESS variant."
             )
 
+    @staticmethod
+    def _take_pv(kwargs: dict[str, Any]) -> Any:
+        """The ``pv`` given, taken out of the boiler's arguments: the collector loop does not run one, so it is kept
+        as ``self.pv`` and not coupled as a subsystem."""
+        return kwargs.pop("pv", None)
+
     def _needs_solar_input(self) -> bool:
         return True
 
@@ -513,8 +519,10 @@ class STCTankLoop(STCScenario):
 
     def __init__(self, *, stc: SolarThermalCollector, **kwargs: Any) -> None:
         self._check_stc(stc, kwargs)
+        pv = self._take_pv(kwargs)
         # Do NOT pass stc to super().__init__ — keeps self._subsystems empty.
         super().__init__(**kwargs)  # type: ignore[call-arg]
+        self.pv = pv
         self._init_stc(stc)
 
     def _get_activation_flags(self, hour_of_day: float) -> dict[str, bool]:
@@ -588,7 +596,9 @@ class STCPreheat(STCScenario):
 
     def __init__(self, *, stc: SolarThermalCollector, **kwargs: Any) -> None:
         self._check_stc(stc, kwargs)
+        pv = self._take_pv(kwargs)
         super().__init__(**kwargs)  # type: ignore[call-arg]
+        self.pv = pv
         # Mains pressure drives the loop: no pump power. Applied to a copy, so the
         # caller's collector keeps its pump for other models.
         self._init_stc(dataclasses.replace(stc, E_stc_pump=0.0))

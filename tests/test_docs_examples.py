@@ -403,6 +403,11 @@ def test_readme_steady_and_dynamic_examples_use_available_outputs():
         warnings.simplefilter("error", OperatingLimitWarning)
         exec(steady_code, steady)
         exec(dynamic_code, dynamic)
+    # However the refrigerant is passed (keyword, position, unpacked), the model that ran is on the default.
+    from tmhp import AirSourceHeatPumpBoiler
+
+    default = AirSourceHeatPumpBoiler().ref
+    assert steady["ashpb"].ref == default and dynamic["ashpb"].ref == default
     assert steady["result"]["Q_ref_tank [W]"] == pytest.approx(8000)
     df = dynamic["df"]
     assert len(df) == 1440

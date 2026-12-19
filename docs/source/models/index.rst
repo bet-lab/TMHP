@@ -179,6 +179,9 @@ Released model families
      - :doc:`WSHPB <wshpb>`
      - Unavailable
 
+To add a solar thermal collector, or a PV array with a battery, to an
+ASHPB or a GSHPB, use one of the :doc:`solar and battery variants <solar-and-battery>`.
+
 For space conditioning the load sign sets the mode,
 ``Q_r_iu > 0`` cooling, ``Q_r_iu < 0`` heating. See
 :doc:`/getting-started/minimal-input` for the default capacities,
@@ -213,3 +216,4 @@ not one of the refrigerant-cycle-core families in the matrix above.
     wshpb
     ashp
     gshp
+    solar-and-battery

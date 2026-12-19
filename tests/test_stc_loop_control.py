@@ -388,7 +388,14 @@ def test_an_idle_ground_route_step_keeps_the_tank_limit_hold():
     """
     stc = SolarThermalCollector(A_stc=4.0, start_time="2026-06-21 11:00", preheat_start_hour=0.0, T_stc_lockout=None)
     m = _model("GSHPB_STC_routed", stc)
-    m._router = lambda *, hour_of_day, **_: "ground" if round(hour_of_day * 3600.0 / DT) == 2 else "tank"
+    asked: list[tuple[int, str]] = []
+
+    def router(*, hour_of_day: float, **_: object) -> str:
+        step = round(hour_of_day * 3600.0 / DT)
+        asked.append((step, "ground" if step == 2 else "tank"))
+        return asked[-1][1]
+
+    m._router = router
     I_DN = np.array([850.0, 850.0, 40.0, 850.0, 850.0])
     I_dH = np.array([110.0, 110.0, 10.0, 110.0, 110.0])
     df = _run(m, 5, 84.5, T0=28.0, I_DN=I_DN, I_dH=I_dH)
@@ -397,6 +404,7 @@ def test_an_idle_ground_route_step_keeps_the_tank_limit_hold():
     T = df["T_tank_w [°C]"].to_numpy()
     limit = stc.T_stc_tank_max
     assert on[0] and df["stc_runtime_fraction [-]"].iloc[0] < 1.0 and T[0] >= limit - TOL_K
+    assert (2, "ground") in asked, "step 2 must be sent to the ground, not held off before the router"
     assert route[2] == "off" and df["Q_solar_ground [W]"].iloc[2] == 0.0, "the ground loop must not run"
     assert limit - TANK_LIMIT_RESTART_K < T[2] < limit, "step 3 must start inside the restart band"
     assert not on[1:].any(), "the tank loop restarted inside the restart band"

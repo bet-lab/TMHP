@@ -29,6 +29,9 @@ your equipment and load.
    :doc:`Preheat mains water with a solar collector <solar-preheat>`.
    Compare compressor energy with and without preheating.
 
+   :doc:`Configure a borehole field <borehole-field>`.
+   Describe the boreholes and the ground, and compare fields over a run.
+
    :doc:`Compare refrigerants <swap-refrigerant>`. Compare pressures, power
    and COP for four refrigerants at a common operating point.
 
@@ -48,5 +51,6 @@ or :doc:`connect to EnergyPlus or an FMI master </integrations/index>`.
     annual-electricity
     hot-water-from-a-loop
     solar-preheat
+    borehole-field
     swap-refrigerant
     visualize-the-cycle

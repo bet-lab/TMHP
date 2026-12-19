@@ -11,7 +11,7 @@ Each test reads its sentence off the page (:mod:`tests._docs_figures`) and check
 * where the water-source boiler's reduced-duty cap is evaluated (``wshpb.rst``);
 * the reduced-duty line and stop on a frosting outdoor coil (``ashpb.rst``, ``concepts/shared/frost.rst``);
 * the duty searches, which need not reach the largest duty that runs (``results/failure-reasons.rst``,
-  ``results/operating-limits.rst``, ``ashp.rst``).
+  ``results/operating-limits.rst``, ``concepts/shared/compressor.rst``, ``ashp.rst``).
 """
 
 from __future__ import annotations
@@ -388,7 +388,7 @@ def test_the_water_source_cap_is_evaluated_with_the_loop_liquid_at_Ts() -> None:
 STEADY_AND_DYNAMIC = (
     "``analyze_steady`` reports that reduced duty against a hotter tank; on a frosting outdoor coil a dynamic run "
     "holds one frost correction over the whole stretch, so with the default frost correction its duty can lie below "
-    "the steady one (:ref:`reduced-duty charging in Operating limits <reduced-duty-charging>`)."
+    "the steady one (:ref:`Charging at the condensing limit <reduced-duty-charging>`)."
 )
 REDUCE_DUTY_ROW = (
     "runs on past the envelope stop at a duty that falls along a straight line in the tank temperature, down to the "
@@ -405,7 +405,7 @@ FROST_STATE = (
     "the line is straight only with one frost state. So the line holds one frost correction and one defrost heat "
     "over the whole stretch; the stretch's own cycles are solved with their own frost."
 )
-#: The operating-limits page: the cap of ASHPB is the frost-free charging limit at the rating point's outdoor air.
+#: The charging page: the cap of ASHPB is the frost-free charging limit at the rating point's outdoor air.
 LIMITS_CAP = (
     "the thermostat's cap is that limit at one stated reference: the rating point's outdoor air for ASHPB, without "
     "frost, the source at ``Ts`` for GSHPB and WSHPB"
@@ -475,7 +475,7 @@ def test_the_reduced_duty_line_and_stop_with_and_without_frost() -> None:
 
 def test_the_set_points_are_capped_without_frost_at_the_rating_point() -> None:
     _once(_page("concepts", "models", "ashpb.rst"), REDUCE_DUTY_ROW)
-    _once(_page("results", "operating-limits.rst"), LIMITS_CAP)
+    _once(_page("concepts", "shared", "condensing-limit-charging.rst"), LIMITS_CAP)
     # A machine rated at −7 °C outdoor air, where the coil frosts: the cap is the frost-free stop there.
     model = _quiet(
         tmhp.AirSourceHeatPumpBoiler,
@@ -557,8 +557,9 @@ CONSTANT_FAN = (
     "carries at its one airflow has no operating point, and a smaller duty does not help: the unit is off with "
     '``failure_reason == "hx_not_converged"`` (ASHPB: ``failure_detail == "outdoor_coil_excess_at_min_airflow"``).'
 )
-LIMITS_PAGE_SEARCH_PHRASES = (
-    CONSTANT_FAN,
+LIMITS_PAGE_SEARCH_PHRASES = (CONSTANT_FAN,)
+#: The boilers' duty search, on the compressor page (*Answering a point outside the envelope*).
+COMPRESSOR_PAGE_SEARCH_PHRASES = (
     "The limits are not monotone in the duty, so the duty the search finds need not be the largest one that runs. If "
     "it finds none the off state carries the request's own reason (``condensing_temp_above_max`` instead when the "
     "smallest duty tried condenses above the limit, as every larger one then does),",
@@ -592,6 +593,7 @@ PROMISES = (
 def test_the_duty_searches_need_not_reach_the_largest_duty() -> None:
     failure = _page("results", "failure-reasons.rst")
     limits = _page("results", "operating-limits.rst")
+    compressor = _page("concepts", "shared", "compressor.rst")
     ashp_page = _page("concepts", "models", "ashp.rst")
     boiler, air, ground = sentence(failure, SEARCH)
     _once(failure, SEARCH_METHOD)
@@ -599,15 +601,17 @@ def test_the_duty_searches_need_not_reach_the_largest_duty() -> None:
         _once(failure, text)
     for text in LIMITS_PAGE_SEARCH_PHRASES:
         _once(limits, text)
+    for text in COMPRESSOR_PAGE_SEARCH_PHRASES:
+        _once(compressor, text)
     for text in PROMISES:
-        for page in (failure, limits, ashp_page):
+        for page in (failure, limits, compressor, ashp_page):
             assert text not in flat(page), text
     # The search tolerances and the boilers' ladder are the code's.
     assert value(boiler) / 100.0 == _REDUCTION_REL_TOL
     assert value(air) / 100.0 == tmhp.AirSourceHeatPump._REDUCTION_REL_TOL
     gshp_tol = inspect.signature(tmhp.GroundSourceHeatPump._capacity_limited_operating_point).parameters["rel_tol"]
     assert value(ground) / 100.0 == gshp_tol.default
-    *rungs, bisected = sentence(limits, LADDER)
+    *rungs, bisected = sentence(compressor, LADDER)
     assert tuple(value(r) / 100.0 for r in rungs) == _REDUCTION_LADDER
     assert value(bisected) / 100.0 == _REDUCTION_REL_TOL
     (ceiling_tol,) = sentence(ashp_page, ASHP_CEILING)

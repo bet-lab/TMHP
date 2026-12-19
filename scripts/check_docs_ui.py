@@ -396,6 +396,28 @@ MOVED_PAGES = (
     ("validation/index.html#id5", "validation/ashp-parity.html#validation-fujitsu-wet-coil"),
     ("validation/index.html#id6", "validation/ashp-parity.html#validation-implied-indoor-conductance"),
     ("validation/index.html#id7", "validation/calibrated.html#validation-calibrated-cop"),
+    (
+        "results/operating-limits.html#compressor-efficiency-baseline-and-speed",
+        "concepts/shared/compressor.html#compressor-efficiency-baseline-and-speed",
+    ),
+    (
+        "results/operating-limits.html#reduced-duty-charging",
+        "concepts/shared/condensing-limit-charging.html#reduced-duty-charging",
+    ),
+    ("results/operating-limits.html#id1", "concepts/shared/condensing-limit-charging.html#charging-verdicts-ashpb"),
+    (
+        "results/operating-limits.html#id2",
+        "concepts/shared/condensing-limit-charging.html#charging-verdicts-wshpb-gshpb",
+    ),
+    (
+        "results/operating-limits.html#discharge-control-against-catalogues",
+        "concepts/shared/compressor.html#discharge-control-against-catalogues",
+    ),
+    # The operating-limits page's own old address: the redirect keeps the anchor, then the page sends it on.
+    (
+        "developer/reference-operating-limits.html#reduced-duty-charging",
+        "concepts/shared/condensing-limit-charging.html#reduced-duty-charging",
+    ),
     # A model guide's bookmark of a section that moved on from its theory page follows both moves.
     ("models/ashpb.html#solar-preheat-example", "tutorials/solar-preheat.html"),
     # The result-key search and the failure reason keep their selection in the query string.

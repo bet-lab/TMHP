@@ -273,6 +273,14 @@ moved_sections = {
         "running-the-dev-checks": "contributing/dev-checks#lint-types-and-tests",
         "building-the-docs-locally": "contributing/dev-checks#build-the-docs",
     },
+    "results/operating-limits": {
+        "compressor-efficiency-baseline-and-speed": "concepts/shared/compressor#compressor-efficiency-baseline-and-speed",
+        "reduced-duty-charging": "concepts/shared/condensing-limit-charging#reduced-duty-charging",
+        # The two verdict tables have their own names now; these were their numbered ids.
+        "id1": "concepts/shared/condensing-limit-charging#charging-verdicts-ashpb",
+        "id2": "concepts/shared/condensing-limit-charging#charging-verdicts-wshpb-gshpb",
+        "discharge-control-against-catalogues": "concepts/shared/compressor#discharge-control-against-catalogues",
+    },
 }
 
 # Headings renamed on a page that is still there, whose old id cannot be an explicit label: a label

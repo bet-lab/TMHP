@@ -107,6 +107,17 @@ MOVED_SECTIONS = {
     ("validation/index", "id5"): "validation/ashp-parity#validation-fujitsu-wet-coil",
     ("validation/index", "id6"): "validation/ashp-parity#validation-implied-indoor-conductance",
     ("validation/index", "id7"): "validation/calibrated#validation-calibrated-cop",
+    ("results/operating-limits", "compressor-efficiency-baseline-and-speed"): (
+        "concepts/shared/compressor#compressor-efficiency-baseline-and-speed"
+    ),
+    ("results/operating-limits", "reduced-duty-charging"): (
+        "concepts/shared/condensing-limit-charging#reduced-duty-charging"
+    ),
+    ("results/operating-limits", "id1"): "concepts/shared/condensing-limit-charging#charging-verdicts-ashpb",
+    ("results/operating-limits", "id2"): "concepts/shared/condensing-limit-charging#charging-verdicts-wshpb-gshpb",
+    ("results/operating-limits", "discharge-control-against-catalogues"): (
+        "concepts/shared/compressor#discharge-control-against-catalogues"
+    ),
 }
 
 #: Renamed headings that keep their old id as a second id: (page, old id) and the id of the renamed heading.

@@ -2,17 +2,21 @@
 
 ``docs/source/results/operating-limits.rst`` gives the ground-loop
 normalization flows, the speed ceiling's rule with the rated speeds of the
-default machines, the tank cut-outs the thermostat band is capped at, and a
-few operating points held by the pressure-ratio ceiling or the
-discharge-temperature control. Each figure is read off the page here and
-compared with what the model (or ``validation/results``) gives: a quoted
-figure passes if it is a rounding of the value (:mod:`tests._docs_figures`).
-The page also opens with a table of every ``capacity_binding`` value, which
+default machines, the tank cut-outs the thermostat band is capped at, and an
+operating point held by the pressure-ratio ceiling;
+``docs/source/concepts/shared/compressor.rst`` gives a few more points held by
+that ceiling or by the discharge-temperature control. Each figure is read off
+the page that gives it (the ``page``, ``charging`` and ``compressor``
+fixtures) and compared with what the model (or ``validation/results``) gives:
+a quoted figure passes if it is a rounding of the value
+(:mod:`tests._docs_figures`). The operating-limits page also opens with a
+table of every ``capacity_binding`` value, which
 must list exactly the values of :data:`tmhp.operating_limits.LIMITS`, and
 with what the request, the delivered heat and the binding mean on the rows
 that differ: a sensible-basis request, the discharge limit without the
 suction control, and an off row at the speed floor. Under reduced-duty
-charging it measures the charge itself -- the straight line under frost
+charging, ``docs/source/concepts/shared/condensing-limit-charging.rst``
+measures the charge itself -- the straight line under frost
 against ``analyze_steady``, a charge on the limit at three step
 sizes, the tank-loss table against a fine-step integral, where the charge
 ends and where it gets to the boiling point, the stop with and without a minimum rest, the cycle at the stop, a
@@ -63,6 +67,9 @@ from tmhp.operating_limits import LIMITS
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGE_PATH = ROOT / "docs" / "source" / "results" / "operating-limits.rst"
+#: The charging study and the compressor theory that left the operating-limits page.
+CHARGING_PATH = ROOT / "docs" / "source" / "concepts" / "shared" / "condensing-limit-charging.rst"
+COMPRESSOR_PATH = ROOT / "docs" / "source" / "concepts" / "shared" / "compressor.rst"
 RESULTS = ROOT / "validation" / "results"
 _N = NUMBER
 _KEY = r"``([^`]+)``"
@@ -70,7 +77,20 @@ _KEY = r"``([^`]+)``"
 
 @pytest.fixture(scope="module")
 def page() -> str:
+    """The operating-limits page."""
     return PAGE_PATH.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def charging() -> str:
+    """The page of reduced-duty charging at the condensing limit."""
+    return CHARGING_PATH.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def compressor() -> str:
+    """The compressor page: the efficiency maps, the discharge-temperature control and the duty searches."""
+    return COMPRESSOR_PATH.read_text(encoding="utf-8")
 
 
 @pytest.fixture(autouse=True)
@@ -786,10 +806,11 @@ _INVERTER = (
 )
 _CHARGES_ON = (
     'With ``"reduce_duty"`` a dynamic run charges on past the cut-out at a duty that falls along a straight line in '
-    "the tank temperature (*The limit as a duty*)."
+    "the tank temperature (:doc:`/concepts/shared/condensing-limit-charging` derives that line and says where it "
+    "applies)."
 )
 _WITHOUT_FROST = (
-    "*The limit as a duty.* The cycle condenses at the tank temperature plus ``Q / K_tank_hx``, so on the limit a "
+    "The cycle condenses at the tank temperature plus ``Q / K_tank_hx``, so on the limit a "
     "cycle without frost on the outdoor coil delivers ``Q_lim(T) = K_tank_hx (T_reach − T)``, with ``T_reach`` the "
     "bubble point of the limit pressure (:func:`tmhp.compressor_envelope.condensing_tank_reach`)."
 )
@@ -838,13 +859,17 @@ def _line_terms(model) -> tuple[float, float]:
     return (1.0, 0.0) if cached is None else cached[1]
 
 
-def test_the_line_under_frost_lies_below_the_steady_duty(page: str) -> None:
-    # The page does not say that a dynamic run follows the largest duty: the line is the frost-free cycle's, or
-    # with frost the one with one frost correction.
-    for sentence in (_INVERTER, _CHARGES_ON, _WITHOUT_FROST, _FROST_LINE):
+def test_the_line_under_frost_lies_below_the_steady_duty(page: str, charging: str) -> None:
+    # The pages do not say that a dynamic run follows the largest duty: the line is the frost-free cycle's, or
+    # with frost the one with one frost correction. The option and its reason are on the operating-limits page, the
+    # line on the charging page.
+    for sentence in (_INVERTER, _CHARGES_ON):
         _in_sentence(page, re.escape(_flat(sentence)))
-    assert "a dynamic run follows the unit along the limit" not in _flat(page)
-    capacity, T0, middle, on_line, nameplate, steady, smaller = _sentence_of(page, _BELOW_THE_STEADY_DUTY)
+    for sentence in (_WITHOUT_FROST, _FROST_LINE):
+        _in_sentence(charging, re.escape(_flat(sentence)))
+    for text in (page, charging):
+        assert "a dynamic run follows the unit along the limit" not in _flat(text)
+    capacity, T0, middle, on_line, nameplate, steady, smaller = _sentence_of(charging, _BELOW_THE_STEADY_DUTY)
     _states((capacity, T0), _FROST_LINE_CASE, "the line under frost")
     model, checked = _stretch_cycles(value(T0))
     assert model.hp_capacity == value(capacity) * 1000.0 == value(nameplate) * 1000.0
@@ -910,8 +935,8 @@ def _hour_of_a_charge(capacity: float, T0: float, start: float, low: float, high
     return run, heat, on_limit, tuple(ratios), withheld
 
 
-def test_a_charge_on_the_limit_gives_the_same_run_time_and_heat_at_every_step(page: str) -> None:
-    capacity, T0, start, low, high, *sizes, spread = _sentence_of(page, _EVENT_MODEL)
+def test_a_charge_on_the_limit_gives_the_same_run_time_and_heat_at_every_step(charging: str) -> None:
+    capacity, T0, start, low, high, *sizes, spread = _sentence_of(charging, _EVENT_MODEL)
     _states((capacity, T0, start, low, high, *sizes), _EVENT_CASE, "the charge at three step sizes")
     hours = [
         _hour_of_a_charge(value(capacity) * 1000.0, value(T0), value(start), value(low), value(high), value(dt))
@@ -982,11 +1007,11 @@ def _loss_case(extra: tuple, control: str, capacity: float, T0: float, minutes: 
     return model, worst_T, worst_Q, end
 
 
-def test_the_table_against_a_fine_step_integral(page: str) -> None:
-    capacity, T0, minutes, start, *sizes = _whole(_block(page, "That is a statement about the events"), _LOSS_LEAD)
+def test_the_table_against_a_fine_step_integral(charging: str) -> None:
+    capacity, T0, minutes, start, *sizes = _whole(_block(charging, "That is a statement about the events"), _LOSS_LEAD)
     _states((capacity, T0, minutes, start, *sizes), _LOSS_CASE, "the charge of the table")
     case = (value(capacity) * 1000.0, value(T0), value(minutes), value(start), tuple(value(dt) for dt in sizes))
-    caption, rows = _cells(page, "Against a fine-step integral that uses nothing of the event model")
+    caption, rows = _cells(charging, "Against a fine-step integral that uses nothing of the event model")
     assert caption == "" and rows[0] == ["tank loss coefficient (``C_tank / UA``)", '``"stop"``', '``"reduce_duty"``']
     assert len(rows) == 1 + len(_LOSS_TANKS)
     for extra, (label, *cells) in zip(_LOSS_TANKS, rows[1:], strict=True):
@@ -1001,7 +1026,7 @@ def test_the_table_against_a_fine_step_integral(page: str) -> None:
             _quotes(percent, 100.0 * worst_Q, f"{label}, {control}: heat")
     # "a tank that loses a large part of the compressor's heat (the last row: 3 of 15 kW)"
     lost, of = _sentence_of(
-        page,
+        charging,
         "On the limit the duty itself follows the tank temperature, so a difference in the temperature a step ends at "
         "carries into the next step's heat; a tank that loses a large part of the compressor's heat (the last row: "
         "{} of {} kW) needs short steps with either option.",
@@ -1012,7 +1037,7 @@ def test_the_table_against_a_fine_step_integral(page: str) -> None:
 
 
 _FLOOR_PROBE = (
-    "*Where the charge ends.* The compressor has a smallest duty it runs at continuously: its speed floor, or the "
+    "The compressor has a smallest duty it runs at continuously: its speed floor, or the "
     "envelope's lower side where the discharge runs too hot at low speed "
     "(:func:`tmhp.compressor_envelope.smallest_continuous_duty`; the probe is the lowest rung of the duty "
     "reduction's ladder, {} % of the nameplate, so the floor is the one ``analyze_steady`` has: the least duty its "
@@ -1071,7 +1096,7 @@ def _r600a_steps(T_cond_max, low, high, T0, T_init, dt, n, min_on=0.0):
     return model, rows
 
 
-def test_where_a_charge_gets_to_the_boiling_point(page: str) -> None:
+def test_where_a_charge_gets_to_the_boiling_point(charging: str) -> None:
     from tmhp.compressor_envelope import smallest_duty_on_condensing_limit, steady_smallest_duty
     from tmhp.dynamic_context import STOP_BOILING_LIMIT, T_WATER_BOIL_C
 
@@ -1079,10 +1104,10 @@ def test_where_a_charge_gets_to_the_boiling_point(page: str) -> None:
         floor = smallest_duty_on_condensing_limit(model, steady_smallest_duty(model, T0=T0))
         return condensing_tank_reach(model) - floor / model.K_tank_hx
 
-    _in_sentence(page, re.escape(_ENDS_THERE))
+    _in_sentence(charging, re.escape(_ENDS_THERE))
     # At the rating point's outdoor air the stop lies above the boiling point, and the pressure-ratio ceiling
     # withholds the stretch: the charge stops at the nameplate cut-out.
-    *conditions, cutout, name = _in_sentence(page, _WITHHELD_FIRST)
+    *conditions, cutout, name = _in_sentence(charging, _WITHHELD_FIRST)
     T_cond_max, low, high, dt, start = conditions
     _states(conditions, _WITHHELD_FIRST_CASE, "the charge the pressure ratio withholds")
     reference = _r600a_steps(value(T_cond_max), value(low), value(high), 0.0, value(start), value(dt), 0)[
@@ -1100,7 +1125,7 @@ def test_where_a_charge_gets_to_the_boiling_point(page: str) -> None:
     _quotes(cutout, condensing_tank_cutout(model), "the nameplate cut-out")
     _quotes(cutout, rows[-1]["T_tank_w [°C]"], "where the charge stops")
     # Where no other limit withholds it, the compressor runs on the limit to the boiling point.
-    *conditions, name = _in_sentence(page, _TO_THE_BOILING_POINT)
+    *conditions, name = _in_sentence(charging, _TO_THE_BOILING_POINT)
     T0, T_cond_max, low, high, min_on, dt, start = conditions
     _states(conditions, _BOILING_CASE, "the charge to the boiling point")
     model, (row,) = _r600a_steps(
@@ -1113,14 +1138,14 @@ def test_where_a_charge_gets_to_the_boiling_point(page: str) -> None:
     assert row["failure_reason"] == "none" and row["T_tank_w [°C]"] <= T_WATER_BOIL_C
 
 
-def test_where_the_charge_ends(page: str) -> None:
+def test_where_the_charge_ends(charging: str) -> None:
     import tmhp.air_source_heat_pump_boiler as ashpb
     from tmhp.compressor_envelope import smallest_duty_on_condensing_limit, steady_smallest_duty
     from tmhp.dynamic_context import T_WATER_BOIL_C
 
-    (rung,) = _sentence_of(page, _FLOOR_PROBE)
+    (rung,) = _sentence_of(charging, _FLOOR_PROBE)
     _quotes(rung, 100.0 * _REDUCTION_LADDER[-1], "the probe's rung")
-    stop, capacity, T0, solves = _in_sentence(page, _CHARGING_LIMIT)
+    stop, capacity, T0, solves = _in_sentence(charging, _CHARGING_LIMIT)
     floors = []
     inner = ashpb.smallest_continuous_duty
     with pytest.MonkeyPatch.context() as patch:
@@ -1139,7 +1164,7 @@ def test_where_the_charge_ends(page: str) -> None:
     assert T_stop == pytest.approx(reach - (floor + q_defrost) / (multiplier * K), abs=1e-9)
     assert abs(T_stop - (reach - floor / K)) > 0.1
     # R600a: the threshold of T_cond_max above which the smallest duty meets the limit above the boiling point.
-    capacity, reference, threshold, boiling = _sentence_of(page, _BOILING)
+    capacity, reference, threshold, boiling = _sentence_of(charging, _BOILING)
     assert value(boiling) == T_WATER_BOIL_C
 
     def stop_at(T_cond_max: float) -> float:
@@ -1169,9 +1194,9 @@ _HOLD_AND_REST = (
 )
 
 
-def test_the_stop_with_and_without_a_minimum_rest(page: str) -> None:
+def test_the_stop_with_and_without_a_minimum_rest(charging: str) -> None:
     (T0, low, high, kept_low, kept_high, minimum, dt, start, draw, mixed, first, stop, rest, second, held) = (
-        _sentence_of(page, _HOLD_AND_REST)
+        _sentence_of(charging, _HOLD_AND_REST)
     )
     _states((T0, low, high, minimum, dt, start, draw, mixed), _REST_CASE, "the stop with a minimum rest")
     case = (value(low), value(high), value(T0), value(start), value(dt), 3, _litres_per_minute(draw))
@@ -1212,8 +1237,8 @@ _BOUND = (
 )
 
 
-def test_the_cycle_at_the_stop_and_the_bound_of_its_excess(page: str) -> None:
-    T0, low, high, _, _, _, dt, start, draw, *_ = _sentence_of(page, _HOLD_AND_REST)
+def test_the_cycle_at_the_stop_and_the_bound_of_its_excess(charging: str) -> None:
+    T0, low, high, _, _, _, dt, start, draw, *_ = _sentence_of(charging, _HOLD_AND_REST)
     solved = []
     model, _, rows = _r32_steps(
         value(low),
@@ -1228,11 +1253,11 @@ def test_the_cycle_at_the_stop_and_the_bound_of_its_excess(page: str) -> None:
     asked, cycle, T_C = solved[-1]  # the hold of the last step
     assert pytest.approx(_stop_of(model)[0], abs=1e-6) == T_C and rows[-1]["hp_starts [-]"] == 0
     assert cycle["cmp_rpm [rpm]"] == pytest.approx(model.rps_min * 60.0)  # its lowest speed
-    ppm, page_asked, delivered = _sentence_of(page, _EXCESS)
+    ppm, page_asked, delivered = _sentence_of(charging, _EXCESS)
     _quotes(page_asked, asked, "asked at the stop")
     _quotes(delivered, cycle["Q_ref_tank [W]"], "delivered at the stop")
     _quotes(ppm, 1e6 * (cycle["Q_ref_tank [W]"] / asked - 1.0), "excess at the stop")
-    rtol, lowered = _sentence_of(page, _BOUND)
+    rtol, lowered = _sentence_of(charging, _BOUND)
     assert value(rtol) / 100.0 == DUTY_MATCH_RTOL
     _quotes(lowered, 100.0 * (1.0 - 1.0 / (1.0 + DUTY_MATCH_RTOL)), "the largest lowering")
 
@@ -1246,8 +1271,8 @@ _SETTLES = (
 )
 
 
-def test_a_draw_larger_than_the_duty_at_the_stop(page: str) -> None:
-    T0, low, high, dt, start, draw, mixed, stop, duty, settled, leaves = _sentence_of(page, _SETTLES)
+def test_a_draw_larger_than_the_duty_at_the_stop(charging: str) -> None:
+    T0, low, high, dt, start, draw, mixed, stop, duty, settled, leaves = _sentence_of(charging, _SETTLES)
     _states((T0, low, high, dt, start, draw, mixed), _DRAW_CASE, "the draw larger than the duty at the stop")
     model, _, rows = _r32_steps(
         value(low), value(high), value(T0), value(start), value(dt), 3, _litres_per_minute(draw)
@@ -1283,10 +1308,12 @@ _ONE_STRETCH = (
 )
 
 
-def test_a_tank_that_cools_to_the_stop(page: str) -> None:
-    capacity, T0, low, high, kept_low, kept_high, draw, start, stop, *sizes = _sentence_of(page, _COOLING_TO_THE_STOP)
+def test_a_tank_that_cools_to_the_stop(charging: str) -> None:
+    capacity, T0, low, high, kept_low, kept_high, draw, start, stop, *sizes = _sentence_of(
+        charging, _COOLING_TO_THE_STOP
+    )
     _states((capacity, T0, low, high, draw, start, *sizes), _COOLING_CASE, "the tank that cools to the stop")
-    *heats, a, b, c, spread = _sentence_of(page, _THE_HOUR)
+    *heats, a, b, c, spread = _sentence_of(charging, _THE_HOUR)
     assert [value(dt) for dt in sizes] == [value(a), value(b), value(c)] == [60.0, 600.0, 3600.0]
     delivered = []
     for dt in (value(size) for size in sizes):
@@ -1310,7 +1337,7 @@ def test_a_tank_that_cools_to_the_stop(page: str) -> None:
         _quotes(cell, heat / 1000.0, "the heat of the hour [kJ]")
     apart = 100.0 * (max(delivered) - min(delivered)) / min(delivered)
     _quotes(spread, apart, "how far apart the hours are")
-    (again,) = _sentence_of(page, _ONE_STRETCH)
+    (again,) = _sentence_of(charging, _ONE_STRETCH)
     _quotes(again, apart, "the same case, from the section on the event model")
 
 
@@ -1333,11 +1360,11 @@ _NONE_NEEDED_IT = (
 )
 
 
-def test_what_the_cycles_of_the_stretch_deliver(page: str) -> None:
-    rtol, capacity, *outdoor, along, at_the_stop = _sentence_of(page, _QUALIFIES)
+def test_what_the_cycles_of_the_stretch_deliver(charging: str) -> None:
+    rtol, capacity, *outdoor, along, at_the_stop = _sentence_of(charging, _QUALIFIES)
     _states((capacity, *outdoor), _STRETCH_CASE, "the stretch's cycles")
     assert value(rtol) / 100.0 == DUTY_MATCH_RTOL
-    _sentence_of(page, _ASKED_ON_THE_LINE)
+    _sentence_of(charging, _ASKED_ON_THE_LINE)
     for T0 in (value(temperature) for temperature in outdoor):
         model, checked = _stretch_cycles(T0)
         assert model.hp_capacity == value(capacity) * 1000.0
@@ -1355,18 +1382,18 @@ def test_what_the_cycles_of_the_stretch_deliver(page: str) -> None:
     # The charges of this page: the hour's charge in the section on the event model stops short of the stop and
     # runs above the speed floor; the case of the minimum rest runs at the floor at the stop and on its first run,
     # below the stop; without minimum times the same case holds at the stop.
-    above, at_floor, first_mean = _sentence_of(page, _NONE_NEEDED_IT)
+    above, at_floor, first_mean = _sentence_of(charging, _NONE_NEEDED_IT)
 
     def check(cycles: list[tuple[float, bool]], what: str) -> None:
         for ratio, floor in cycles:
             _quotes(at_floor if floor else above, ratio, f"{what}, {'at' if floor else 'above'} the speed floor")
 
-    capacity, T0, start, low, high, *_ = _sentence_of(page, _EVENT_MODEL)
+    capacity, T0, start, low, high, *_ = _sentence_of(charging, _EVENT_MODEL)
     charge = (value(capacity) * 1000.0, value(T0), value(start), value(low), value(high))
     _, _, _, cycles, withheld = _hour_of_a_charge(*charge, 60.0)
     assert not withheld and cycles and not any(floor for _, floor in cycles)
     check(list(cycles), "the hour's charge")
-    T0, low, high, _, _, minimum, dt, start, draw, *_ = _sentence_of(page, _HOLD_AND_REST)
+    T0, low, high, _, _, minimum, dt, start, draw, *_ = _sentence_of(charging, _HOLD_AND_REST)
     case = (value(low), value(high), value(T0), value(start), value(dt), 3, _litres_per_minute(draw))
     for rest in (value(minimum), 0.0):
         seen: list[tuple[int, float, float, bool]] = []
@@ -1503,8 +1530,8 @@ def _the_list(page: str) -> tuple[tuple[str, ...], dict[str, tuple[str, ...]], l
     return lead, found, steps
 
 
-def test_the_lead_in_and_the_step_sizes_of_the_list(page: str) -> None:
-    (draw, capacity, _, water_capacity), _, steps = _the_list(page)
+def test_the_lead_in_and_the_step_sizes_of_the_list(charging: str) -> None:
+    (draw, capacity, _, water_capacity), _, steps = _the_list(charging)
     # The draw named is the schedule the runs here give as zeros (the fourth argument).
     for cls in (tmhp.AirSourceHeatPumpBoiler, tmhp.WaterSourceHeatPumpBoiler):
         assert list(inspect.signature(cls.analyze_dynamic).parameters)[4] == draw, cls.__name__
@@ -1524,8 +1551,8 @@ _RUN_TIME_ENDS = {0: "shortest", 1: "longest"}
 
 @pytest.mark.parametrize("index", [0, 1, 2])
 @pytest.mark.parametrize("item", _AIR_ITEMS)
-def test_an_air_source_case_of_the_list(page: str, item: str, index: int) -> None:
-    (_, capacity, start, _), items, steps = _the_list(page)
+def test_an_air_source_case_of_the_list(charging: str, item: str, index: int) -> None:
+    (_, capacity, start, _), items, steps = _the_list(charging)
     found, dt = items[item], steps[index]
     kwargs = dict(ref="R32", hp_capacity=value(capacity) * 1000.0)
     knee_T = None
@@ -1577,8 +1604,8 @@ def test_an_air_source_case_of_the_list(page: str, item: str, index: int) -> Non
     _assert_rows_of_stop(tmhp.AirSourceHeatPumpBoiler, kwargs, model, df, value(start), value(outdoor), 3600.0, dt)
 
 
-def test_the_water_source_case_of_the_list(page: str) -> None:
-    (*_, water_capacity), items, _ = _the_list(page)
+def test_the_water_source_case_of_the_list(charging: str) -> None:
+    (*_, water_capacity), items, _ = _the_list(charging)
     (
         capacity,
         source,
@@ -1756,9 +1783,9 @@ def _band_of(verdicts: dict, verdict: str | None) -> tuple[float, float]:
     return low, high
 
 
-def test_the_conditions_of_the_tables(page: str) -> None:
-    (humidity,) = _whole(_block(page, "Which source states those are depends on the machine."), _TABLE_INTRO)
-    _, _, _, verdicts, _ = _air_table(page)
+def test_the_conditions_of_the_tables(charging: str) -> None:
+    (humidity,) = _whole(_block(charging, "Which source states those are depends on the machine."), _TABLE_INTRO)
+    _, _, _, verdicts, _ = _air_table(charging)
     for ref in ("R290", "R32"):
         model = _build(tmhp.AirSourceHeatPumpBoiler, ref=ref)
         assert model.outdoor_wet_coil is True and model.defrost is not None
@@ -1773,9 +1800,9 @@ def test_the_conditions_of_the_tables(page: str) -> None:
 
 
 @pytest.mark.parametrize("ref", ["R290", "R32"])
-def test_the_per_degree_table_of_the_air_source_boilers(page: str, ref: str) -> None:
+def test_the_per_degree_table_of_the_air_source_boilers(charging: str, ref: str) -> None:
     """Every whole degree has one verdict, and the degrees on both sides of each edge have the verdict given."""
-    capacity, low, high, verdicts, no_cycle = _air_table(page)
+    capacity, low, high, verdicts, no_cycle = _air_table(charging)
     assert _build(tmhp.AirSourceHeatPumpBoiler, ref=ref).hp_capacity == capacity * 1000.0
     _tiled([r for ranges in verdicts[ref].values() for r in ranges], low, high)
     for verdict, ranges in verdicts[ref].items():
@@ -1814,7 +1841,7 @@ def _frost_paragraph(page: str) -> tuple[str, ...]:
     return _whole(_block(page, "it is the frost correction that withholds the charging"), _FROST_PARAGRAPH)
 
 
-def test_what_withholds_it_in_the_air_source_table(page: str) -> None:
+def test_what_withholds_it_in_the_air_source_table(charging: str) -> None:
     """The paragraph after the table: which cycle withholds each band, and the duty it leaves at the knee."""
     (
         between_low,
@@ -1834,8 +1861,8 @@ def test_what_withholds_it_in_the_air_source_table(page: str) -> None:
         ratio_kW_32,
         ratio_at_32,
         no_cycle,
-    ) = _frost_paragraph(page)[:17]
-    capacity, _, _, verdicts, no_cycle_rows = _air_table(page)
+    ) = _frost_paragraph(charging)[:17]
+    capacity, _, _, verdicts, no_cycle_rows = _air_table(charging)
     assert value(nameplate) == capacity and value(rtol) / 100.0 == DUTY_MATCH_RTOL
     # The bands, warm to cold: the frost correction's, the outdoor coil's, the pressure ratio's, no cycle.
     order = ("condensing_temperature", "outdoor_coil", BINDING_PRESSURE_RATIO, no_cycle)
@@ -1886,10 +1913,10 @@ def test_what_withholds_it_in_the_air_source_table(page: str) -> None:
         assert withheld == no_cycle and not _runs(cycle) and cycle["failure_reason"] == no_cycle
 
 
-def test_the_rows_where_no_cycle_runs_at_the_knee(page: str) -> None:
+def test_the_rows_where_no_cycle_runs_at_the_knee(charging: str) -> None:
     """Below the cut-out the pressure ratio stops the compressor; whether the tank gets to the cut-out depends on the step."""
-    no_cycle, outdoor, low, high, start, stopped, short, long, cut_out, label = _frost_paragraph(page)[16:]
-    _, _, _, verdicts, _ = _air_table(page)
+    no_cycle, outdoor, low, high, start, stopped, short, long, cut_out, label = _frost_paragraph(charging)[16:]
+    _, _, _, verdicts, _ = _air_table(charging)
     coldest, warmest = _band_of(verdicts["R32"], no_cycle)
     assert coldest <= value(outdoor) <= warmest and label == no_cycle
     kwargs = dict(ref="R32", T_tank_w_lower_bound=value(low), T_tank_w_upper_bound=value(high))
@@ -1917,9 +1944,9 @@ def test_the_rows_where_no_cycle_runs_at_the_knee(page: str) -> None:
     assert (df["Q_ref_tank [W]"] == 0.0).all() and set(df["reduced_duty_withheld"].dropna()) == {label}
 
 
-def test_the_source_boiler_table(page: str) -> None:
+def test_the_source_boiler_table(charging: str) -> None:
     """The 8 kW water- and ground-source boilers: verdicts on both sides of each edge, and the knee duties."""
-    caption, (header, water, ground) = _cells(page, ".. list-table:: The 8 kW")
+    caption, (header, water, ground) = _cells(charging, ".. list-table:: The 8 kW")
     capacity, ref = _whole(caption, rf"The {_N} kW (\w+) WSHPB and GSHPB")
     assert header == ["machine (source, range)", "qualifies", "withheld"]
     for cls in (tmhp.WaterSourceHeatPumpBoiler, tmhp.GroundSourceHeatPumpBoiler):
@@ -2048,8 +2075,8 @@ _QUALIFYING = {
 
 
 @pytest.mark.parametrize("machine", list(_QUALIFYING))
-def test_what_qualifying_adds(page: str, machine: str) -> None:
-    figures = _what_qualifying_adds(page)
+def test_what_qualifying_adds(charging: str, machine: str) -> None:
+    figures = _what_qualifying_adds(charging)
     cls, extra = _QUALIFYING[machine]
     model = _build(cls, **extra)
     assert machine.endswith(model.ref)
@@ -2064,9 +2091,9 @@ def test_what_qualifying_adds(page: str, machine: str) -> None:
     _quotes(_more_for(figures, reduce_model.hp_capacity), more, f"{machine}: more heat")
 
 
-def test_what_qualifying_adds_in_warm_air(page: str) -> None:
+def test_what_qualifying_adds_in_warm_air(charging: str) -> None:
     """Where the stretch ends below the upper set point: the tank stops at the end of the stretch."""
-    figures = _what_qualifying_adds(page)
+    figures = _what_qualifying_adds(charging)
     step, band = value(figures["dt"]), _band(figures, "R32")
     model, red, stop = _against_stop(
         tmhp.AirSourceHeatPumpBoiler, *band, value(figures["warm_outdoor"]), step, ref="R32"
@@ -2102,16 +2129,16 @@ _WITHHELD = [
 
 
 @pytest.mark.parametrize(("machine", "source", "role"), _WITHHELD)
-def test_what_a_withheld_state_differs_by(page: str, machine: str, source: float | None, role: str) -> None:
-    figures = _what_qualifying_adds(page)
+def test_what_a_withheld_state_differs_by(charging: str, machine: str, source: float | None, role: str) -> None:
+    figures = _what_qualifying_adds(charging)
     assert value(figures["bound"]) == _SAME_RUN_KWH
-    _, _, _, _, no_cycle_rows = _air_table(page)
+    _, _, _, _, no_cycle_rows = _air_table(charging)
     assert no_cycle_rows == {figures["no_cycle"]}
     cls, extra = _QUALIFYING[machine]
     if source is None:
         source = value(figures["colder_water"])
         # The source water of the table's "no cycle" degree.
-        _, (_, water, _) = _cells(page, ".. list-table:: The 8 kW")
+        _, (_, water, _) = _cells(charging, ".. list-table:: The 8 kW")
         assert water[2].endswith(f"no cycle at {figures['colder_water']} °C)")
     step = value(figures["dt"])
     _, red, stop = _against_stop(cls, *_band(figures, _build(cls, **extra).ref), source, step, **extra)
@@ -2132,8 +2159,8 @@ def test_what_a_withheld_state_differs_by(page: str, machine: str, source: float
         _quotes(end, heat, f"{machine} at {source:g} °C: extra heat")
 
 
-def test_the_knee_speed_and_the_lower_speed_ceilings(page: str) -> None:
-    text = _block(page, "The qualification is strict about the knee.")
+def test_the_knee_speed_and_the_lower_speed_ceilings(charging: str) -> None:
+    text = _block(charging, "The qualification is strict about the knee.")
     rtol, label = _in_sentence(
         text,
         rf"A compressor that falls short of the nameplate duty there by more than {_N} % at its speed ceiling "
@@ -2146,7 +2173,7 @@ def test_the_knee_speed_and_the_lower_speed_ceilings(page: str) -> None:
         rf"{_N} rev/s at most \(R290 at {_N} °C\), and in colder air the outdoor coil and the pressure ratio hold it "
         r"first\.",
     )
-    _, _, _, verdicts, _ = _air_table(page)
+    _, _, _, verdicts, _ = _air_table(charging)
     for ref in ("R290", "R32"):
         assert _build(tmhp.AirSourceHeatPumpBoiler, ref=ref).rps_max == value(default), ref
         # The ends of every qualifying range run below the fastest; the degree below the coldest is the coil's.
@@ -2189,7 +2216,8 @@ def r32_boiler():
     return _build(tmhp.AirSourceHeatPumpBoiler, ref="R32")
 
 
-def test_pressure_ratio_ceiling_and_the_running_range_at_a_minus_20(page: str, r32_boiler) -> None:
+def test_pressure_ratio_ceiling_and_the_running_range_at_a_minus_20(page: str, compressor: str, r32_boiler) -> None:
+    """The envelope's row on the operating-limits page, the running range in the compressor page's duty search."""
     capacity, asked, outdoor, tank, held = _in_sentence(
         page,
         rf"It binds at high lift inside the discharge limit: the default {_N} kW ASHPB with R32, asked "
@@ -2203,7 +2231,7 @@ def test_pressure_ratio_ceiling_and_the_running_range_at_a_minus_20(page: str, r
     assert full["T_ref_cmp_out [°C]"] < r32_boiler.T_dis_max  # inside the discharge limit
     _quotes(held, full["Q_ref_tank [W]"] / 1000.0, "duty held by the pressure ratio")
     capacity_b, outdoor_b, tank_b, low, high = _in_sentence(
-        page,
+        compressor,
         rf"The range that runs can be narrow: the {_N} kW R32 boiler at A{_N} against a {_N} °C tank runs from about "
         rf"{_N} kW, where its speed floor sets the least duty, to {_N} kW, where the pressure-ratio ceiling holds it\.",
     )
@@ -2217,9 +2245,9 @@ def test_pressure_ratio_ceiling_and_the_running_range_at_a_minus_20(page: str, r
     assert above["hp_is_on"] and above["failure_reason"] == "none"
 
 
-def test_r1234yf_request_below_the_ladder_rung(page: str) -> None:
+def test_r1234yf_request_below_the_ladder_rung(compressor: str) -> None:
     outdoor, tank, request, delivered, rung = _in_sentence(
-        page,
+        compressor,
         r"So when no rung runs, two neighbouring rungs refused for different reasons are bisected by reason, which "
         rf"finds a running range narrower than the ladder spacing \(R1234yf at A{_N} against a {_N} °C tank: a {_N} "
         rf"kW request runs at {_N} kW, below the {_N} % rung, held by the pressure ratio\)\.",
@@ -2241,9 +2269,9 @@ def test_r1234yf_request_below_the_ladder_rung(page: str) -> None:
     assert not lower_rung["hp_is_on"] and lower_rung["failure_reason"] not in ("none", "pr_above_max")
 
 
-def test_suction_qualities_of_the_full_duty_points(page: str, r32_boiler) -> None:
+def test_suction_qualities_of_the_full_duty_points(compressor: str, r32_boiler) -> None:
     full, a, b, tank_ab, c, tank_c, *qualities = _in_sentence(
-        page,
+        compressor,
         rf"On the default boiler with R32 the control acts at full duty: it delivers its full {_N} kW at A{_N} and A{_N} "
         rf"against a {_N} °C tank and at A{_N} against a {_N} °C tank, with suction qualities of {_N}, {_N} and "
         rf"{_N}\.",
@@ -2262,10 +2290,10 @@ def test_suction_qualities_of_the_full_duty_points(page: str, r32_boiler) -> Non
 # ---------------------------------------------------------------------------
 
 
-def test_no_clipping_of_the_compressor_quantities(page: str) -> None:
+def test_no_clipping_of_the_compressor_quantities(page: str, compressor: str) -> None:
     """Every quantity outside its range is infeasible, not set to the bound; the page says only that."""
     _in_sentence(
-        page,
+        compressor,
         r"An evaluated quantity outside its range -- ``eta_v > 0``, ``0 < eta_ov <= 1``, ``0 <= f_loss < 1`` "
         r"-- makes the operating point infeasible; nothing is clipped\.",
     )
@@ -2274,17 +2302,19 @@ def test_no_clipping_of_the_compressor_quantities(page: str) -> None:
             check_efficiencies(*outside)
     for inside in ((1.02, 1.0, 0.0), (0.5, 0.3, 0.2)):
         assert tuple(check_efficiencies(*inside)) == inside  # nothing clipped
-    assert "Values above one are set to one" not in _flat(page)
+    for text in (page, compressor):
+        assert "Values above one are set to one" not in _flat(text)
 
 
-def test_no_stale_statements(page: str) -> None:
-    text = _flat(page)
+def test_no_stale_statements(page: str, charging: str, compressor: str) -> None:
+    # The sections that left the page are checked where they went.
+    text = " ".join(_flat(each) for each in (page, charging, compressor))
     assert "no shell heat loss" not in text
     _in_sentence(
         page,
         r"The model uses the protection value: its discharge temperature is that of the gas leaving the compressor, "
-        r"from the energy balance with the map's shell heat loss ``Q_cmp_loss = f_loss E_cmp`` \(above\), not the "
-        r"pipe temperature a unit controller reads\.",
+        r"from the energy balance with the map's shell heat loss ``Q_cmp_loss = f_loss E_cmp`` "
+        r"\(:doc:`/concepts/shared/compressor`\), not the pipe temperature a unit controller reads\.",
     )
     assert "references/fan_model" not in text  # an untracked folder
     assert "the current paper, these are" not in text

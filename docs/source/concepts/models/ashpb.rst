@@ -91,7 +91,7 @@ its high-pressure protection. An inverter unit slows its compressor there and
 keeps charging. ``analyze_steady`` reports that reduced duty against a hotter
 tank; on a frosting outdoor coil a dynamic run holds one frost correction over
 the whole stretch, so with the default frost correction its duty can lie below
-the steady one (:ref:`reduced-duty charging in Operating limits <reduced-duty-charging>`).
+the steady one (:ref:`Charging at the condensing limit <reduced-duty-charging>`).
 ``condensing_limit_control`` chooses between the two:
 
 (The figures of this section are those of the dry outdoor coil,
@@ -128,7 +128,7 @@ Past the envelope stop the tank approaches ``T_reach`` as a first-order lag
 with the time constant ``C_tank / K_tank_hx`` (295 s for the default tank and
 a 15 kW unit), far shorter than an hourly step. The in-step thermostat follows
 it in closed form, so the charge below comes out the same at any step; see
-:ref:`reduced-duty charging in Operating limits <reduced-duty-charging>` for the method,
+:ref:`Charging at the condensing limit <reduced-duty-charging>` for the method,
 its error, and where that stops holding (a tank that loses much of the
 compressor's heat) or does not apply (another limit than the condensing one
 on the way, below). A row of such a run
@@ -209,12 +209,12 @@ is not capped again, so the call above the envelope stop stands. The three
 cycles are a sample of the stretch. Each step that charges on the limit also
 checks its own cycles the same way, at the mean of its own stretch, and is
 withheld alone if one fails (``reduced_duty_withheld == "cycle"``, a value
-that names no limit and is written in other situations too; Operating limits
-lists them). So the verdict of an outdoor state does not depend on the step.
+that names no limit and is written in other situations too;
+:ref:`Charging at the condensing limit <reduced-duty-charging>` lists them). So the verdict of an outdoor state does not depend on the step.
 Where another limit acts only between the three sampled tank temperatures,
 however, which steps are withheld does depend on the step size, and so does
-the charge: in the constructed case of :ref:`reduced-duty charging in
-Operating limits <reduced-duty-charging>` the heat differs by 4.8 % between
+the charge: in the constructed case of
+:ref:`Charging at the condensing limit <reduced-duty-charging>` the heat differs by 4.8 % between
 60 s and 600 s steps. None of the default machines' charges measured does
 this.
 
@@ -267,7 +267,7 @@ R32, 15 kW, −15 °C outdoor, set points 60–62 °C, one hour from 57.5 °C:
 57.99 °C, 0.1296 kWh of heat and 0.081 kWh of electricity with 60 s, 600 s
 and 3600 s steps alike, the rows of ``"stop"`` with
 ``reduced_duty_withheld == "outdoor_coil"``
-(:ref:`Operating limits <reduced-duty-charging>` has the rule, the table of source
+(:ref:`Charging at the condensing limit <reduced-duty-charging>` has the rule, the table of source
 states and the other cases).
 
 ``analyze_steady`` is not changed by the option. The dynamic run's floor is
@@ -437,7 +437,7 @@ described in :doc:`/validation/defaults` and in the coefficient archive
    two rows with a suction quality of 0.994 and 0.936. A
    request it cannot hold runs at the largest
    smaller duty that it can (``capacity_clamped == "max"``), or is refused
-   when there is none (see :doc:`/results/operating-limits`).
+   when there is none (see :doc:`/concepts/shared/compressor`).
 
 A model takes no efficiencies of its own. The maps are followed for a target
 machine by scaling them: ``compressor_scale`` takes a

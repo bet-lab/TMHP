@@ -2,9 +2,9 @@
 Contributing
 ============
 
-How TMHP names its inputs, how a manufacturer catalogue joins the
-validation set, which checks to run before a pull request, and what
-changed in each release.
+Follow the naming rules when you add an input, add a manufacturer catalogue
+to the validation set, run the development checks before a pull request,
+and read what changed in each release in the changelog.
 
 .. toctree::
     :maxdepth: 1

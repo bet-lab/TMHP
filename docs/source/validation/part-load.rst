@@ -114,8 +114,8 @@ whole speed range, from the compressor's speed floor (15 rev/s) to its top speed
 what it delivers *at the same temperatures at its top speed* (``Q_max [W]``).
 That is a different denominator from the 9 kW nameplate: the nameplate is a
 label attached to one rating point, not a ceiling. A diamond on each curve marks
-where 9 kW falls. With the default compressor maps the 9 kW R32 air-to-water
-model covers these ranges:
+where 9 kW falls. With the default compressor maps the 9 kW R32 ASHPB
+(air-to-water) covers these ranges:
 
 .. list-table::
     :header-rows: 1
@@ -138,7 +138,7 @@ model covers these ranges:
       - 11.61 kW
       - 78 %
 
-Frost and defrost are on, as shipped, so the heat is the mean over the frost
+Frost and defrost are on, the default, so the heat is the mean over the frost
 and defrost cycle (:ref:`ashpb-frost`). The maximum is the heat of the top speed;
 asking for more returns the same point. At −7 °C the maximum is 11.61 kW against
 19.46 kW at +7 °C and the same water temperature, so there the nameplate is
@@ -206,7 +206,7 @@ air, water entering at 30 °C at the same flow, which is the 7/35 °C point at t
 peaks above its floor as well, at COP 5.16 (3.12 kW, 17 rev/s), 10.8 % above the
 9 kW duty, and ends at COP 4.66 at its floor, 0.3 % above the 9 kW duty (8.0 %
 under it with the leaving water held). The entering side is also
-what the air-to-air model holds (the indoor air entering the coil), which is why
+what ASHP (air-to-air) holds (the indoor air entering the coil), which is why
 its curves, further down this page, rise further. These rows are in
 ``validation/data/part_load_figure/entering_water.csv`` and are not drawn.
 
@@ -223,8 +223,8 @@ its curves, further down this page, rise further. These rows are in
     ``scripts.validation.part_load_figure.maximum_capacity``). When another
     limit binds before the compressor's top speed, ``capacity_binding`` names it
     (``discharge_temperature`` or ``condensing_temperature``, for example) and
-    the heat is that limit's. The air-to-air ``AirSourceHeatPump`` has the
-    same ceiling as a method: ``max_capacity(T0, T_a_room, mode=...)["Q_max [W]"]``.
+    the heat is that limit's. ASHP (``AirSourceHeatPump``) has the same
+    ceiling as a method: ``max_capacity(T0, T_a_room, mode=...)["Q_max [W]"]``.
 
 The −7/45 °C curve carries the frost and defrost adjustment, which is on by
 default (:ref:`ashpb-frost`) and follows the evaporating temperature of the
@@ -248,8 +248,8 @@ Two effects set the frost-free shapes: the heat exchangers grow large relative
 to the duty, which raises COP, and the compressor loses efficiency at low
 speed, which takes some of it back. Their balance is measured by
 ``validation/fixed_boundary_plr/decompose`` on the running cycle: with the
-shipped maps the same model gains 0.8 % between full load and the speed floor
-(R32, 7 °C air, water entering at 42.5 °C); the air-to-air model, at pressure
+default maps the same model gains 0.8 % between full load and the speed floor
+(R32, 7 °C air, water entering at 42.5 °C); ASHP, at pressure
 ratios of 2.4 to 2.6 at full load, changes by −6 to +22 %. (These ends are the
 smallest duties that run, where the coil is turned down.) None of these shapes
 is prescribed.
@@ -280,7 +280,7 @@ follow from the compressor maps and the outdoor coil.
     The search compares candidates on electrical input per unit of heat
     delivered (:mod:`tmhp._opt_utils`). A candidate that falls more than 2 %
     short of the request is given a penalty in place of that figure, scaled by
-    one plus its fractional shortfall; the air-to-air unit scores a candidate
+    one plus its fractional shortfall; the ASHP unit scores a candidate
     already at its top compressor speed on its shortfall in watts instead. A
     run on the speed floor delivers at most about 0.01 % more than the
     request. There is no minimum output set
@@ -294,7 +294,7 @@ follow from the compressor maps and the outdoor coil.
 
     At air 7 °C, water entering at 42.5 °C and 9 kW R32 the outdoor fan stays
     above 19 % of rated flow over the whole sweep and the air-side temperature
-    drop stays within 5.20 K; the air-to-air sweep stays above 34 % and 6.6 K.
+    drop stays within 5.20 K; the ASHP sweep stays above 34 % and 6.6 K.
     Below the smallest duty that runs the model
     does not run (``failure_reason == "compressor_min_speed"``,
     :mod:`tmhp.min_capacity`): in panel (a) each curve ends at its floor (the
@@ -392,24 +392,26 @@ coefficient is adjusted to move any of this.
     from the speed floor alone; nothing was added to produce it.
 
 
-Air-to-air — fixed temperatures
--------------------------------
+.. _air-to-air-fixed-temperatures:
+
+ASHP — fixed temperatures
+-------------------------
 
 .. figure:: ../_static/validation_ashp_part_load.svg
     :alt: System COP (heating, left) and EER (cooling, right) of the 3.5 kW
-        air-to-air model against the refrigerant-side coil duty as a share of
+        ASHP against the refrigerant-side coil duty as a share of
         its maximum at the same temperatures, at three outdoor temperatures each, with a diamond
         on each curve where the 3.5 kW nameplate falls and the stretches outside
         the compressor-map data dashed.
     :align: center
     :width: 100%
 
-    The 3.5 kW R32 air-to-air model at fixed temperatures, heating (indoor air
+    The 3.5 kW R32 ASHP at fixed temperatures, heating (indoor air
     20 °C) and cooling (27 °C), from the maximum capacity (right) to the speed
     floor (left end of each curve). Diamonds mark the 3.5 kW nameplate; dashed
     stretches lie outside the compressor maps' data.
 
-The air-to-air model (``AirSourceHeatPump``, 3.5 kW R32) is swept the same way by
+ASHP (``AirSourceHeatPump``, 3.5 kW R32) is swept the same way by
 ``validation.analysis.ashp_trend``, with the running machine and frost and
 defrost off (the sweep isolates what the correlations and heat exchangers do as
 the load moves), from the maximum capacity down to below the speed floor. The
@@ -481,7 +483,7 @@ smaller request turn a fan down towards its smallest airflow (a request
 runs wherever an operating point delivers it); the COP at the end of each curve
 is 27 to 48 % under the peak. From the maximum to the minimum COP rises by 8 to
 18 % in heating and by 37 to 63 % in cooling, against 1 to 16 % for the
-air-to-water curves above. At 3.5 kW, heating at +7 °C goes from COP 3.28 at the
+ASHPB curves above. At 3.5 kW, heating at +7 °C goes from COP 3.28 at the
 maximum to 4.80 at the nameplate and 3.55 at the minimum, and cooling at 35 °C
 from 2.20 to 4.09 and 3.53. The maps' data cover the middle of each curve: the
 flag is clear from 27–32 % to 92–100 % of the maximum in heating and from 45–46 %
@@ -508,18 +510,19 @@ What is not modelled
     convention of this comparison). What a cycling unit loses at light load is
     not estimated here.
 
-This is not an oversight to be patched with a fitted penalty. Cuevas & Lebrun
-make the same point from the hardware side: they observe the low-speed
+The model fits no penalty in its place: the loss lives in the cycling, and the
+cycling is what the running-machine figures leave out. Cuevas & Lebrun reach
+the same conclusion from the hardware side: they observe the low-speed
 degradation, attribute it to oil starvation, and note that the manufacturer's
 own answer is to switch to on/off operation below 35 Hz rather than keep
-modulating. The loss lives in the cycling, and the cycling is what the
-running-machine figures leave out.
+modulating.
 
-For anyone who adds a degradation of their own downstream: the published
-coefficients are not interchangeable. EN 14825 writes
-``PLF = 1 − C_d(1 − CR)`` with ``C_d = 0.25``, while Dongellini writes
-``f_COP = CR / (1 − C_c + C_c·CR)`` with ``C_c = 0.9``. Carrying a coefficient
-from one formulation into the other means something different by it.
+To account for cycling, apply a degradation coefficient to the results
+downstream. The published coefficients are not interchangeable. EN 14825
+writes ``PLF = 1 − C_d(1 − CR)`` with ``C_d = 0.25``, while Dongellini writes
+``f_COP = CR / (1 − C_c + C_c·CR)`` with ``C_c = 0.9``, ``CR`` being the
+capacity ratio in both. Carrying a coefficient from one formulation into the
+other means something different by it.
 
 Likewise the horizontal axis. EN 14825 divides by the *design heating demand*,
 a quantity that does not depend on temperature; Kinab and Dongellini divide by

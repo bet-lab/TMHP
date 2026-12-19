@@ -2,14 +2,14 @@
 ASHPB parity
 ============
 
-See how the air-to-water units (ASHPB) compare with their catalogues: which
+See how the ASHPB (air-to-water) units compare with their catalogues: which
 points are not evaluated and why, the error of each unit, how the bias
 changes with the outdoor temperature, and the capacity the model reaches.
 Every figure runs the default compressor maps unchanged; read it with the
 properties of those maps in :ref:`validation-reading-the-residuals`, where
 the group figures of both families are as well.
 
-**8 air-to-water points are not evaluated, all of them because the model
+**8 ASHPB points are not evaluated, all of them because the model
 delivers more than 1 % less than the published duty** (``capacity_short``);
 their COP belongs to a smaller operating point and is not compared with the
 catalogue's full-load COP. Three run at the 120 rev/s speed ceiling and
@@ -20,11 +20,11 @@ and defrost needs a larger frost-free duty than the ceiling allows. The other
 five are the Samsung unit at 65 °C leaving water, held at 77 to 88 % of the
 duty by the 65 °C condensing limit of R32
 (``capacity_binding == "condensing_temperature"``). No point stops on the
-discharge-temperature limit; other air-to-water points are evaluated under
-the discharge-temperature control, with wet suction or reduced superheat
-where it acts.
+discharge-temperature limit; other ASHPB points are evaluated under the
+discharge-temperature control, with wet suction or reduced superheat where
+it acts.
 
-The air-to-water headline by unit, with the compressor each catalogue
+The ASHPB headline by unit, with the compressor each catalogue
 publishes (``compressor_type``, ``injection``; :doc:`/contributing/adding-a-catalogue`).
 Every unit runs on the same maps:
 
@@ -115,8 +115,8 @@ maps describe: the four scrolls of the set have vapour or flash injection,
 which the single-stage cycle does not represent, and the six others are
 rotaries.
 
-The biases are stated here, not corrected. **Air-to-water carries the same
-frost and defrost adjustment as air-to-air and runs lowest where it applies**
+The biases are stated here, not corrected. **ASHPB carries the same frost
+and defrost adjustment as ASHP (air-to-air) and runs lowest where it applies**
 (:ref:`ashpb-frost`):
 the bias is +5.6 % over the 63 points at +7 °C outdoor and above, where the
 coil does not frost, −2.2 % at +2 °C, −1.8 % at −7 °C and −2.9 % below
@@ -138,7 +138,7 @@ load on the coil; these catalogues are rated at or near full load, so what
 the load changes shows in the part-load trajectory of :doc:`part-load` and
 :doc:`defaults`.
 
-**The one air-to-water outlier turns out to be the same story as the Fujitsu
+**The one ASHPB outlier turns out to be the same story as the Fujitsu
 offset** (:ref:`ASHP parity <validation-ashp-offset>`). The 16 kW R32
 unit runs +12.1 % optimistic where the set runs +1.2 % (its 9 and 12 kW
 siblings −4.8 and +1.7 %). Neither of its published inputs explains it:
@@ -207,7 +207,8 @@ Capacity scores are grouped by catalogue status and model class. In
 ``summary.csv``, the ``class_`` columns describe
 the model class and status of the catalogue on that row. In ``manifest.json``,
 ``capacity_by_status_and_model_class`` uses the status keys ``adopted``
-and ``hold`` for the groups present in the results.
+(scored) and ``hold`` (shown but not scored) for the groups present in the
+results.
 
 .. list-table::
     :header-rows: 1
@@ -220,8 +221,8 @@ and ``hold`` for the groups present in the results.
       - Ceilings (mean headroom)
       - Lower bounds
       - No estimate
-    * - Air-to-water
-      - Adopted
+    * - ASHPB
+      - Scored
       - 8 / 153
       - 99.37 %
       - 76.89 %
@@ -229,10 +230,10 @@ and ``hold`` for the groups present in the results.
       - 92 (150 %)
       - 1
 
-Compressor speed binds three of the air-to-water points, and the condensing
+Compressor speed binds three of the ASHPB points, and the condensing
 temperature limit binds five. Probe headroom is the probed duty divided by
 the published duty. For
-air-to-water, the probe requests 1.5 times the published duty at the same outdoor
+ASHPB, the probe requests 1.5 times the published duty at the same outdoor
 temperature, entering water temperature and water flow. The multiplier
 allows the probe to reach limits above the published duty with a bounded
 overload request. Meeting the overload within the relative validation tolerance of
@@ -242,11 +243,11 @@ If the probe returns a lower duty than the ordinary solve within the same
 tolerance, the probe records the duty from the ordinary solve. A larger drop
 or a failed probe leaves the estimate missing.
 
-Among scored air-to-water points, COP MAPE and bias were 6.2 % and +1.0 %
+Among scored ASHPB points, COP MAPE and bias were 6.2 % and +1.0 %
 without discharge control (128 points), 6.0 % and −6.0 % with reduced
 superheat (2 points), and 8.1 % and +3.4 % with wet suction (15 points).
-Scored adopted points with a missing control flag, or with control active
-and missing suction quality, are counted in the ``unknown`` stratum.
+Scored points with a missing control flag, or with control active and
+missing suction quality, are counted in the ``unknown`` stratum.
 
 
 Citations

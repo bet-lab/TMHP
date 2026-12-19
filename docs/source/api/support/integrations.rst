@@ -91,7 +91,7 @@ Ground response from geolink
 
 Optional. ``geolink`` is a separate package and is imported only when
 :func:`~tmhp.integrations.geolink.geolink_gfunction` is called; see
-:doc:`../../models/ground-response`.
+:doc:`/concepts/shared/ground-response`.
 
 .. automodule:: tmhp.integrations.geolink
     :members:

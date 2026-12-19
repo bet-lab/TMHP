@@ -1,6 +1,6 @@
-=====================
-Compatibility testing
-=====================
+==================
+Host compatibility
+==================
 
 TMHP's FMUs and its EnergyPlus plugin run inside other programs: an FMI
 importer, a Modelica tool, Simulink, EnergyPlus. Whether they work there is a

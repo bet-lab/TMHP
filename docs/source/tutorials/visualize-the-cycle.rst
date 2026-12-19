@@ -1,6 +1,6 @@
-=============================
-Visualize thermodynamic cycle
-=============================
+==========================
+Plot the refrigerant cycle
+==========================
 
 Follow the refrigerant through a compressor, condenser, expansion
 valve and evaporator. A pressure–enthalpy (P–h) diagram shows where

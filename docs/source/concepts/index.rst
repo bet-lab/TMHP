@@ -48,7 +48,7 @@ Theory by model
 
    **Space conditioning** · :doc:`Air (ASHP) <models/ashp>` · :doc:`Ground (GSHP) <models/gshp>`
 
-   **Shared calculations** · :doc:`Compressor reference state </models/reference-state>` · :doc:`Ground response </models/ground-response>` · :doc:`Ground-loop flow </models/ground-flow>`
+   **Shared submodels** · :doc:`Compressor </concepts/shared/compressor>` · :doc:`Ground response </concepts/shared/ground-response>` · :doc:`Ground-loop flow </concepts/shared/ground-flow>`
 
 .. toctree::
     :maxdepth: 1
@@ -63,6 +63,4 @@ Theory by model
     models/wshpb
     models/ashp
     models/gshp
-    /models/reference-state
-    /models/ground-response
-    /models/ground-flow
+    shared/index

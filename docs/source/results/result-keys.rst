@@ -34,7 +34,7 @@ in steady results or only in dynamic runs.
    `Status and flags`_
    `Electrical power and COP`_
    `Renamed keys`_
-   :doc:`Diagnose a failure <failure-reason-semantics>`
+   :doc:`Diagnose a failure </results/failure-reasons>`
 
 How to read a result
 ====================
@@ -55,7 +55,7 @@ How to read a result
   False``, zero heat and power, and NaN for what does not exist without a
   running cycle (COP, refrigerant states, efficiencies).
   ``failure_reason`` separates "not asked to run" (``"none"``) from "could not
-  run" (:doc:`failure-reason-semantics`).
+  run" (:doc:`/results/failure-reasons`).
 - **Below the minimum speed the unit stays off.** If the compressor at
   ``rps_min`` delivers more than requested at every point tried, the row has
   ``failure_reason == "compressor_min_speed"`` and ``capacity_clamped == "min"``.
@@ -116,7 +116,7 @@ are an operating point, a reduced one, a time average, or placeholders.
       - The compressor-speed solve met the duty inside ``rps_min`` … ``rps_max``.
     * - ``failure_reason``
       - all
-      - ``"none"`` or the reason a requested operating point could not be solved. A failed request returns an off row. See :doc:`failure-reason-semantics`.
+      - ``"none"`` or the reason a requested operating point could not be solved. A failed request returns an off row. See :doc:`/results/failure-reasons`.
     * - ``capacity_clamped``
       - all
       - ``"min"`` when the unit stays off because the compressor delivers too much at its minimum speed (``failure_reason == "compressor_min_speed"``, ``Q_min [W]``). ``"max"`` when the request exceeds the available duty. ``None`` when the request is met or the unit is off for another reason.
@@ -1077,7 +1077,7 @@ dynamic runs and in ASHP's ``analyze_steady(postprocess=True)``.
       - Meaning
     * - ``failure_detail``
       - ASHPB (s), GSHPB (s), WSHPB (s) and GSHP
-      - Which check rejected the point. See :doc:`failure-reason-semantics`.
+      - Which check rejected the point. See :doc:`/results/failure-reasons`.
         A boiler returns ``None`` unless it fails with
         ``cycle_invalid``, ASHPB with ``hx_not_converged``, or GSHPB and WSHPB
         with ``source_fluid_freezing``. GSHP returns ``None`` unless it fails with
@@ -1103,7 +1103,7 @@ dynamic runs and in ASHP's ``analyze_steady(postprocess=True)``.
         ``flow_optimizer_method``
       - GSHP, GSHPB with the hydraulic pump model or
         ``ground_flow_control="optimal_power"``
-      - Diagnostics of the coupled ground-flow solve (:doc:`/models/ground-flow`).
+      - Diagnostics of the coupled ground-flow solve (:doc:`/concepts/shared/ground-flow`).
         On every GSHP row of that solver (NaN or ``None`` where one does not
         apply).
 
@@ -1211,7 +1211,7 @@ alongside ``capacity_clamped``. A running unit delivering a reduced duty
 reports ``"max"``. When the compressor at its minimum speed would deliver
 more than requested, the unit stays off and reports ``"min"`` with
 ``failure_reason == "compressor_min_speed"``. Other failures can also
-leave demand unmet. See :doc:`failure-reason-semantics` for the reasons.
+leave demand unmet. See :doc:`/results/failure-reasons` for the reasons.
 
 A new key added to a model has to be added here as well:
 ``tests/test_docs_alignment.py`` runs each family and fails when a result

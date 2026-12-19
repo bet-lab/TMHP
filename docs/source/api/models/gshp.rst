@@ -10,7 +10,7 @@ in place of the cycle model’s simulation methods.
 
    :meth:`~tmhp.GroundSourceHeatPump.analyze_steady`
    :meth:`~tmhp.GroundSourceHeatPump.analyze_dynamic`
-   :doc:`Result keys </concepts/result-keys>`
+   :doc:`Result keys </results/result-keys>`
 
 GroundSourceHeatPump
 ====================

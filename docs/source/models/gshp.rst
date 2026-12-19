@@ -60,7 +60,7 @@ The electrical input includes the indoor fan and the loop pump.
 In a dynamic run, follow the fluid leaving the borehole in
 ``T_bhe_f_out [°C]`` and the pump power in ``E_pmp [W]``.
 
-See :doc:`/concepts/result-keys` for units and
+See :doc:`/results/result-keys` for units and
 :ref:`the seven refrigerant states <first-cycle-states>` for cycle details.
 
 Common failures
@@ -68,10 +68,10 @@ Common failures
 
 ``source_fluid_freezing`` means the loop fluid would fall below its
 operating limit. Check the :ref:`fluid choice <source-fluid>` and
-:doc:`ground-flow` settings. If ``capacity_clamped`` is ``"max"``,
+:doc:`/concepts/shared/ground-flow` settings. If ``capacity_clamped`` is ``"max"``,
 read ``Q_unmet [W]`` for the shortfall.
 
-See :doc:`/concepts/failure-reason-semantics` for other limits.
+See :doc:`/results/failure-reasons` for other limits.
 
 .. _gshp-api:
 
@@ -81,8 +81,8 @@ API reference
 See :doc:`ground-source space conditioning classes and methods </api/models/gshp>`
 for parameters, defaults and return types.
 
-See :doc:`ground-flow` for opt-in flow-dependent component physics, optimal pump
+See :doc:`/concepts/shared/ground-flow` for opt-in flow-dependent component physics, optimal pump
 control, source boundaries, and feasibility diagnostics.
 
-For a complete schedule, see :doc:`space conditioning and water heating </tutorials/source-workflows>`.
+For a complete schedule, see :doc:`/tutorials/heat-and-cool-a-room`.
 For the equations and assumptions, see :doc:`/concepts/models/gshp`.

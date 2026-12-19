@@ -58,7 +58,7 @@ The electrical input includes the outdoor fan. In dynamic results,
 read ``runtime_fraction [-]`` for the share of each step the compressor
 ran and ``Q_dhw_unmet [W]`` for a hot-water shortfall.
 
-See :doc:`/concepts/result-keys` for units and
+See :doc:`/results/result-keys` for units and
 :ref:`the seven refrigerant states <first-cycle-states>` for cycle details.
 
 Common failures
@@ -69,7 +69,7 @@ The controller lowers the requested tank limits from 60–65 °C to
 about 53–58 °C. If ``failure_reason`` is ``condensing_temp_above_max``,
 check the tank temperature and the compressor's condensing limit.
 
-See :doc:`/concepts/failure-reason-semantics` for other limits.
+See :doc:`/results/failure-reasons` for other limits.
 
 .. _ashpb-api:
 

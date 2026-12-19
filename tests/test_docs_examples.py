@@ -171,7 +171,7 @@ def test_minimal_input_examples_run_and_match_the_page() -> None:
 
 
 def test_result_keys_example_is_copy_runnable() -> None:
-    path = REPO_ROOT / "docs/source/concepts/result-keys.rst"
+    path = REPO_ROOT / "docs/source/results/result-keys.rst"
     code = _find_block(_rst_python_blocks(path), "row = AirSourceHeatPump().analyze_steady(Q_r_iu=-9_000")
 
     namespace: dict[str, object] = {}
@@ -234,7 +234,8 @@ def test_first_dynamic_walkthrough_computes_service_limits_and_cop():
 
 def test_space_and_hot_water_examples_deliver_the_scheduled_loads():
     """Exercise the daily ASHP/GSHP comparison and the two liquid-source boiler runs."""
-    air, _, ground, water = _rst_python_blocks(REPO_ROOT / "docs/source/tutorials/source-workflows.rst")
+    air, ground = _rst_python_blocks(REPO_ROOT / "docs/source/tutorials/heat-and-cool-a-room.rst")
+    (water,) = _rst_python_blocks(REPO_ROOT / "docs/source/tutorials/hot-water-from-a-loop.rst")
     scope = {}
     exec(air, scope)
     exec(ground, scope)
@@ -260,7 +261,8 @@ def test_annual_example_counts_each_hour_and_rejects_duplicate_times(year, count
     import pandas as pd
 
     monkeypatch.chdir(tmp_path)
-    day, annual, *_ = _rst_python_blocks(REPO_ROOT / "docs/source/tutorials/source-workflows.rst")
+    day, _ = _rst_python_blocks(REPO_ROOT / "docs/source/tutorials/heat-and-cool-a-room.rst")
+    annual, cop = _rst_python_blocks(REPO_ROOT / "docs/source/tutorials/annual-electricity.rst")
     scope = {}
     exec(day, scope)
     capsys.readouterr()
@@ -277,6 +279,12 @@ def test_annual_example_counts_each_hour_and_rejects_duplicate_times(year, count
     printed = capsys.readouterr().out.splitlines()
     for line, step in zip(printed[:2], (0, -1), strict=True):
         assert float(line.split()[-1]) == pytest.approx(rows["E_tot [W]"].iloc[step] / 1000)
+    # One active hour per mode: the COP over the year is that hour's system COP.
+    exec(cop, scope)
+    printed = capsys.readouterr().out.splitlines()
+    assert [line.split()[0] for line in printed] == ["Heating", "Cooling"]
+    for line, step in zip(printed, (0, -1), strict=True):
+        assert float(line.split()[-1]) == pytest.approx(rows["cop_sys [-]"].iloc[step])
     hours.index = times.where(times != times[1], times[0])
     hours.to_csv("hourly.csv")
     with pytest.raises(ValueError, match="consecutive"):

@@ -1,6 +1,6 @@
 """The procedures and figures of the validation pages against the harness, the loader and the defaults.
 
-``docs/source/validation/adding-a-catalogue.rst`` and ``validation/README.md``
+``docs/source/contributing/adding-a-catalogue.rst`` and ``validation/README.md``
 tell a contributor how to add a catalogue: the example file must load, the
 fields it shows must be the ones the loader reads, and the commands must be
 ones that work (a single ``--unit`` run against the committed results is
@@ -37,7 +37,7 @@ from tests._docs_figures import quotes as _quotes
 from tests._docs_figures import sentence as _sentence
 
 ROOT = Path(__file__).resolve().parents[1]
-ADDING = ROOT / "docs" / "source" / "validation" / "adding-a-catalogue.rst"
+ADDING = ROOT / "docs" / "source" / "contributing" / "adding-a-catalogue.rst"
 INDEX = ROOT / "docs" / "source" / "validation" / "index.rst"
 PART_LOAD = ROOT / "docs" / "source" / "validation" / "part-load.rst"
 README = ROOT / "validation" / "README.md"
@@ -313,7 +313,7 @@ def test_the_registry_needs_the_whole_archive() -> None:
 def test_readme_points_at_the_schema_that_exists() -> None:
     text = _read(README)
     assert "catalogs/README.md" not in text
-    assert "docs/source/validation/adding-a-catalogue.rst" in text
+    assert "docs/source/contributing/adding-a-catalogue.rst" in text
     assert ADDING.is_file()
 
 

@@ -1,6 +1,6 @@
-====================================
-Set up a model and read its results
-====================================
+===============================
+Set up a model and read results
+===============================
 
 Use the same air-source boiler to check a steady heating point and follow
 the tank temperature over an hour. The optional :mod:`tmhp.configuration`
@@ -69,7 +69,7 @@ operating status before interpreting the COP.
 Both heat values come from ``Q_ref_tank [W]``. The discharge temperature is
 ``T_ref_cmp_out [°C]``. An absent key gives ``None``, so
 ``point.performance.indoor_heat_W`` is ``None`` on this boiler. A present
-zero or NaN keeps its original meaning. See :doc:`/concepts/result-keys`
+zero or NaN keeps its original meaning. See :doc:`/results/result-keys`
 for the sign convention and :doc:`/results/index` for operating limits.
 
 Follow a time series

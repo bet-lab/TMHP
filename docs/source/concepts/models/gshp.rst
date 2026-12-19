@@ -115,7 +115,7 @@ Same g-function-based borehole as :doc:`gshpb`. See that page for the
 detailed mechanic and the g-function figure. As there, the borehole is
 dynamic by default (heat capacity of fluid, pipe and grout, fluid transit;
 ``borehole_dynamics=False`` gives the steady borehole, see
-:doc:`/models/ground-response`): with 20 min on / 40 min off the fluid entering the
+:doc:`/concepts/shared/ground-response`): with 20 min on / 40 min off the fluid entering the
 heat pump is 2.0 K warmer in heating and 3.4 K cooler in cooling than the
 steady borehole gives, and ``T_bhe [°C]`` is the physical borehole wall.
 
@@ -264,7 +264,7 @@ as that duty, so its row is the least-input operating point of the duty too.
 
 No standby power is added while the unit is off.
 
-The coupled ground-flow solver (:doc:`/models/ground-flow`: a prescribed ground flow,
+The coupled ground-flow solver (:doc:`/concepts/shared/ground-flow`: a prescribed ground flow,
 or ``ground_flow_control`` other than plain constant flow) answers the same
 way: a request whose closure puts the compressor on its speed floor at every
 flow tried is the off row with ``failure_reason == "compressor_min_speed"``,

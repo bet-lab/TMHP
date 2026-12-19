@@ -11,7 +11,7 @@ The solar and battery variants inherit the simulation methods of
    :meth:`~tmhp.AirSourceHeatPumpBoiler.analyze_steady`
    :meth:`~tmhp.AirSourceHeatPumpBoiler.analyze_dynamic`
    :meth:`~tmhp.AirSourceHeatPumpBoiler.step`
-   :doc:`Result keys </concepts/result-keys>`
+   :doc:`Result keys </results/result-keys>`
 
 AirSourceHeatPumpBoiler
 =======================

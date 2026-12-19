@@ -53,7 +53,7 @@ This point delivers 3,000 W (``Q_ref_iu [W]``) with a system COP of
 The electrical input includes both fans. Check ``Q_unmet [W]`` for
 any part of the load the unit could not serve.
 
-See :doc:`/concepts/result-keys` for units and
+See :doc:`/results/result-keys` for units and
 :ref:`the seven refrigerant states <first-cycle-states>` for cycle details.
 
 Common failures
@@ -64,7 +64,7 @@ continuous operation. Check ``Q_min [W]`` for the smallest duty the
 search found. At high loads, check ``capacity_binding`` for the
 constraint on output.
 
-See :doc:`/concepts/failure-reason-semantics` for other limits.
+See :doc:`/results/failure-reasons` for other limits.
 
 .. _ashp-api:
 
@@ -74,5 +74,5 @@ API reference
 See :doc:`air-source space conditioning classes and methods </api/models/ashp>`
 for parameters, defaults and return types.
 
-For a complete schedule, see :doc:`space conditioning and water heating </tutorials/source-workflows>`.
+For a complete schedule, see :doc:`/tutorials/heat-and-cool-a-room`.
 For the equations and assumptions, see :doc:`/concepts/models/ashp`.

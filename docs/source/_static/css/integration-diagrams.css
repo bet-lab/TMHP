@@ -638,11 +638,11 @@ html.dark .tid-column { border-color: color-mix(in srgb, var(--bar) 70%, white);
 }
 
 /* The FMI variable names must stay intact, even beside the navigation sidebar. */
-#fmi-fmu-export #input-output-boundary > .table-wrapper { container-type: inline-size; }
-#fmi-fmu-export #input-output-boundary td code { font-size: 13px; }
-#fmi-fmu-export #input-output-boundary td:nth-child(2) .pre { white-space: nowrap; }
+#fmu-export #input-output-boundary > .table-wrapper { container-type: inline-size; }
+#fmu-export #input-output-boundary td code { font-size: 13px; }
+#fmu-export #input-output-boundary td:nth-child(2) .pre { white-space: nowrap; }
 @container (max-width: 40rem) {
-    #fmi-fmu-export #input-output-boundary {
+    #fmu-export #input-output-boundary {
         & table, & tbody { display: block; }
         & colgroup { display: none; }
         & thead {

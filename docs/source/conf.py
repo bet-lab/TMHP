@@ -45,6 +45,7 @@ extensions = [
     "notfound.extension",
     "sphinx_sitemap",
     "sphinx_last_updated_by_git",
+    "sphinx_reredirects",
 ]
 
 autosummary_generate = True
@@ -110,7 +111,7 @@ html_theme_options = {
     "globaltoc_expand_depth": 0,
     "nav_links": [
         {"title": "Getting started", "url": "getting-started/index"},
-        {"title": "Choose a model", "url": "models/index"},
+        {"title": "Models", "url": "models/index"},
         {
             "title": "Guides",
             "children": [
@@ -198,6 +199,23 @@ ogp_use_first_image = True
 
 # html_baseurl is set above; sphinx-sitemap needs it to generate absolute URLs.
 sitemap_url_scheme = "{link}"
+
+# -- Moved pages --------------------------------------------------------------
+
+# Each moved page leaves a page at its old address that sends the reader on,
+# with the section anchor when the heading kept its text (the template maps the
+# few that did not). Targets are relative to the old page.
+redirects = {
+    "concepts/result-keys": "../results/result-keys.html",
+    "concepts/failure-reason-semantics": "../results/failure-reasons.html",
+    "developer/reference-operating-limits": "../results/operating-limits.html",
+    "models/reference-state": "../concepts/shared/compressor.html",
+    "models/ground-response": "../concepts/shared/ground-response.html",
+    "models/ground-flow": "../concepts/shared/ground-flow.html",
+    "validation/adding-a-catalogue": "../contributing/adding-a-catalogue.html",
+    "tutorials/source-workflows": "heat-and-cool-a-room.html",
+}
+redirect_html_template_file = "_templates/moved-page.html"
 
 # -- 404 page -----------------------------------------------------------------
 
@@ -514,7 +532,7 @@ def _check_public_api(app: Sphinx, env: BuildEnvironment) -> None:
 
 def _index_result_keys(app: Sphinx, doctree: nodes.document) -> None:
     """Give the result dictionary static row anchors and searchable, unit-bearing names."""
-    if app.env.docname != "concepts/result-keys":
+    if app.env.docname != "results/result-keys":
         return
     standard = app.env.get_domain("std")
     for table in doctree.findall(nodes.table):

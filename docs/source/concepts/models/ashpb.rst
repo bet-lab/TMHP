@@ -55,7 +55,7 @@ power averaged over the step; ``min_on_time_s`` / ``min_off_time_s``
 The upper set point has to lie inside the compressor envelope of the
 refrigerant: the cycle condenses at the tank temperature plus the condenser
 approach, and the envelope ends at ``T_cond_max`` (R134a 80 °C, R290 75 °C;
-R410A, R32 and R407C 65 °C, see :doc:`/developer/reference-operating-limits`).
+R410A, R32 and R407C 65 °C, see :doc:`/results/operating-limits`).
 With the default ``condensing_limit_control="stop"``, the constructor lowers
 a band above the limit and issues a ``tmhp.OperatingLimitWarning``.
 For R32 and R410A, the requested 60–65 °C becomes approximately 53–58 °C.
@@ -313,7 +313,7 @@ The default is ``"stop"``. Before choosing ``"reduce_duty"``, weigh:
 2. The run time. A week of hourly steps of the R32 unit (set points
    60–62 °C) takes 17.6 s against 2.7 s with ``"stop"``.
 3. The start and the end move with the refrigerant's limits of the compressor
-   envelope (:doc:`/developer/reference-operating-limits`).
+   envelope (:doc:`/results/operating-limits`).
 4. ``GroundSourceHeatPumpBoiler`` with a stratified or hybrid tank refuses
    ``"reduce_duty"``.
 
@@ -356,7 +356,7 @@ operating points are such turned-down coils, and the COP falls. The default
 at 0.78 m³/s.
 
 At a large lift the compressor efficiency falls towards low speed, and the
-compressor envelope (:doc:`/developer/reference-operating-limits`) can
+compressor envelope (:doc:`/results/operating-limits`) can
 refuse the point before ``rps_min`` is reached, for the discharge
 temperature, which the falling efficiency drives above ``T_dis_max`` even
 with the discharge-temperature control used up. The default 15 kW unit with
@@ -592,7 +592,7 @@ described in :doc:`/validation/defaults` and in the coefficient archive
    two rows with a suction quality of 0.994 and 0.936. A
    request it cannot hold runs at the largest
    smaller duty that it can (``capacity_clamped == "max"``), or is refused
-   when there is none (see :doc:`/developer/reference-operating-limits`).
+   when there is none (see :doc:`/results/operating-limits`).
 
 A model takes no efficiencies of its own. The maps are followed for a target
 machine by scaling them: ``compressor_scale`` takes a

@@ -184,7 +184,7 @@ families, a parameter sweep across refrigerants, source types, or
 subsystem combinations doesn't require re-implementing the
 thermodynamics — it requires picking the appropriate released class and
 schedule. The cycle-level invariants (energy balance, |cop| definitions,
-:doc:`failure_reason semantics <failure-reason-semantics>`) therefore
+:doc:`failure_reason semantics </results/failure-reasons>`) therefore
 hold identically across the family. Results from ASHPB, GSHPB, WSHPB,
 ASHP, and GSHP remain comparable when the operating point and
 source/sink boundary are matched.

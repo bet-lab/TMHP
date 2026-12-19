@@ -1,6 +1,6 @@
-==================
-Swap refrigerants
-==================
+====================
+Compare refrigerants
+====================
 
 Compare four refrigerants in an air-source heat pump boiler (ASHPB)
 delivering 8 kW to water at 55 °C with outdoor air at 5 °C. The pressure
@@ -106,7 +106,7 @@ A few things to look for:
 - ``failure_reason`` — should be ``none`` for all four at
   this operating point. If a refrigerant trips
   ``cycle_invalid`` or ``hx_not_converged``, see
-  :doc:`../concepts/failure-reason-semantics`.
+  :doc:`/results/failure-reasons`.
 - **``cop_ref`` vs ``cop_sys``** — ``cop_ref`` is the cycle COP
   (condenser duty divided by compressor work). ``cop_sys`` also
   accounts for auxiliary electricity, including the outdoor fan.

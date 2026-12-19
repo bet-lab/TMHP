@@ -2,7 +2,7 @@
 Ground response
 ===============
 
-How the ground-source models (:doc:`gshpb`, :doc:`gshp`) turn the heat they
+How the ground-source models (:doc:`/models/gshpb`, :doc:`/models/gshp`) turn the heat they
 take from the ground into the temperature of the fluid that comes back. This
 page covers the response itself: the steady borehole every ground model
 starts from, the dynamic borehole model the models use by default, bore
@@ -138,7 +138,7 @@ Limits), so the default keeps the steady borehole when
   fill the borehole, a supplied :math:`R_b` below the fluid-to-pipe
   resistance).
 
-.. figure:: ../_static/ground_step_response.svg
+.. figure:: /_static/ground_step_response.svg
     :alt: Two panels on a logarithmic time axis from one minute to ten days,
         for a constant extraction of 27 W/m. Left, borehole-wall temperature
         drop: steady model, analytical cylinder source, dynamic model. Right,
@@ -604,7 +604,7 @@ than 40 % water by volume. Pass ``rhoc_g`` when the grout is known; between
 What changes in a run
 ---------------------
 
-.. figure:: ../_static/ground_cycling_outlet.svg
+.. figure:: /_static/ground_cycling_outlet.svg
     :alt: Borehole outlet temperature over two hours of 10 minutes on, 20
         minutes off. The steady model jumps between 10.9 and 14.4 degrees
         Celsius at every switch; the dynamic model stays between 12.7 and
@@ -902,7 +902,7 @@ boiler as ``ground_coupler`` instead, when it follows the contract of
 :mod:`tmhp.ground_coupling`: it takes the load per metre of total borehole
 length (``q_unit = Q / (N H)``) and returns the mean rise over the step, and
 it has the ``preview_wall_temperature_rise`` method the coupled ground-flow
-mode needs (:doc:`ground-flow`). A geolink version that divides the load by
+mode needs (:doc:`/concepts/shared/ground-flow`). A geolink version that divides the load by
 the number of boreholes again and evaluates the response at the start of the
 step returns ``1/N`` of the rise of an ``N``-borehole field and no rise for
 the first loaded step. :mod:`tmhp.integrations.geolink` says when to use which

@@ -53,10 +53,10 @@ def reference_search(page: Page) -> None:
             "T_source",
             "api/models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.analyze_steady",
         ),
-        ("cop_sys", "concepts/result-keys.html#key-cop_sys"),
+        ("cop_sys", "results/result-keys.html#key-cop_sys"),
         ("n_cond", "api/models/ashp.html#deprecated-ashp-n-cond"),
         ("v_river", "api/models/wshpb.html#argument-WaterSourceHeatPumpBoiler-v_river"),
-        ("failure_reason", "concepts/result-keys.html#key-failure_reason"),
+        ("failure_reason", "results/result-keys.html#key-failure_reason"),
     ):
         page.keyboard.press("Control+k")
         field = page.get_by_role("combobox", name="Find a page")
@@ -185,7 +185,7 @@ def touch_search(page: Page) -> None:
             trigger.tap()
             field.fill("cop_sys")
             dialog.get_by_role("option", name=re.compile("cop_sys")).tap()
-            expect(page).to_have_url(BASE + "concepts/result-keys.html#key-cop_sys")
+            expect(page).to_have_url(BASE + "results/result-keys.html#key-cop_sys")
             expect(page.locator(":target")).to_contain_text("cop_sys [-]")
     finally:
         page.set_viewport_size(original)
@@ -203,7 +203,7 @@ def navigation(page: Page, mobile: bool) -> None:
     expect(entries).to_have_text(
         [
             "Getting started",
-            "Choose a model",
+            "Models",
             "How-to guides",
             "Results & troubleshooting",
             "Integrations",
@@ -271,6 +271,47 @@ def model_bookmarks(page: Page) -> None:
             expect(target.locator("img")).to_have_attribute("src", re.compile(re.escape(content) + "$"))
         else:
             expect(target.locator("caption")).to_contain_text(content)
+
+
+#: Old address of a moved page (with an anchor) and where it must land.
+MOVED_PAGES = (
+    ("concepts/result-keys.html#key-cop_sys", "results/result-keys.html#key-cop_sys"),
+    (
+        "concepts/failure-reason-semantics.html#invalid-input-versus-an-unsolvable-point",
+        "results/failure-reasons.html#invalid-input-versus-an-unsolvable-point",
+    ),
+    (
+        "developer/reference-operating-limits.html#reading-capacity-binding",
+        "results/operating-limits.html#reading-capacity-binding",
+    ),
+    ("developer/reference-operating-limits.html#developer-reference-naming-rules", "contributing/naming.html"),
+    ("models/reference-state.html#rating-conditions", "concepts/shared/compressor.html#rating-conditions"),
+    ("models/ground-response.html#the-steady-model", "concepts/shared/ground-response.html#the-steady-model"),
+    ("models/ground-flow.html#example", "concepts/shared/ground-flow.html#example"),
+    ("validation/adding-a-catalogue.html#the-steps", "contributing/adding-a-catalogue.html#the-steps"),
+    ("tutorials/source-workflows.html", "tutorials/heat-and-cool-a-room.html"),
+    (
+        "tutorials/source-workflows.html#ground-source-space-conditioning",
+        "tutorials/heat-and-cool-a-room.html#ground-source-space-conditioning",
+    ),
+    ("tutorials/source-workflows.html#annual-electricity", "tutorials/annual-electricity.html"),
+    ("tutorials/source-workflows.html#annual-heating-and-cooling-electricity", "tutorials/annual-electricity.html"),
+    (
+        "tutorials/source-workflows.html#hot-water-from-the-ground-or-a-water-loop",
+        "tutorials/hot-water-from-a-loop.html",
+    ),
+)
+
+
+def moved_pages(page: Page) -> None:
+    """A bookmark of a moved page lands on its new page, at the same section where the heading kept its text."""
+    from playwright.sync_api import expect
+
+    for old, new in MOVED_PAGES:
+        page.goto(BASE + old)
+        expect(page).to_have_url(BASE + new)
+        if "#" in new:
+            expect(page.locator(":target")).to_be_visible()
 
 
 def model_tables(page: Page, mobile: bool) -> None:
@@ -745,7 +786,7 @@ def explore(page: Page) -> None:
     """Check key search history across a table jump and reset, and retained time across profiles."""
     from playwright.sync_api import expect
 
-    keys = BASE + "concepts/result-keys.html?via=docs"
+    keys = BASE + "results/result-keys.html?via=docs"
     search_url = keys + "&key=cop_sys&model=ASHP&unit=-"
     page.goto(search_url)
     results = page.locator(".key-matches details")
@@ -780,7 +821,7 @@ def failure_reasons(page: Page) -> None:
     """Keep the reason, explanation and both source links in sync with browser history."""
     from playwright.sync_api import expect
 
-    url = BASE + "concepts/failure-reason-semantics.html?via=docs"
+    url = BASE + "results/failure-reasons.html?via=docs"
     speed = url + "&reason=compressor_min_speed"
     selector = page.locator(".reason-lookup select")
     result = page.locator(".reason-result")
@@ -1066,6 +1107,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         reference_search(page)
         navigation(page, mobile)
         model_bookmarks(page)
+        moved_pages(page)
         model_tables(page, mobile)
         deprecated_arguments(page)
         constructor_parameters(page, mobile)

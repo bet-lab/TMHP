@@ -131,13 +131,13 @@ the results and are committed:
 results, and ``tests/test_parity_provenance.py`` that the figure states the
 adopted statistics.
 
-**6. Update the page figures.** The text of :doc:`index` quotes the point
+**6. Update the page figures.** The text of :doc:`/validation/index` quotes the point
 counts (attempted and evaluated), the source and sink temperature spans, the
 manufacturers, refrigerants and capacity range of the set, the residuals table
 whose row labels carry unit counts ("Air-to-water, 10 units"), and the
 air-to-water table with one row per adopted unit. The repository's
 ``README.md`` quotes the family figures, and
-:doc:`/developer/reference-operating-limits` the discharge-control counts of
+:doc:`/results/operating-limits` the discharge-control counts of
 the air-to-water points. A new unit changes some of these, and
 ``tests/test_validation_docs_alignment.py`` and
 ``tests/test_discharge_control_page.py`` then fail with the value the results
@@ -222,7 +222,7 @@ The catalogue file
     ``compressor_type`` and ``injection``, and the loader raises on anything
     else. These have the same status as the nameplate capacity: specification,
     not tuning. Anything you omit falls back to the library default, which is
-    the case :doc:`the derivation work <defaults>` is really about.
+    the case :doc:`the derivation work </validation/defaults>` is really about.
 
 ``compressor_type`` and ``injection``
     The compressor kind and the injection circuit, as the service manual or
@@ -254,7 +254,7 @@ file with a ``sink_offset_K`` field does not load.
     catalogue file can carry a free parameter, the parity plot stops meaning
     anything, because every unit can then be made to fit. If a unit cannot be
     matched without adjusting something, that is a finding to report on
-    :doc:`the results page <index>`, not a field to add.
+    :doc:`the results page </validation/index>`, not a field to add.
 
 
 Choosing a source
@@ -319,7 +319,7 @@ a low sensible heat ratio asks the model to carry as sensible heat a duty that
 is partly latent. The air-to-air catalogues record each cooling point's
 sensible heat ratio in its ``note`` field for exactly this reason, and its
 indoor wet bulb with it (``"WB 19 C, SHR 0.74, wet coil"``). Record both: the
-wet-coil study (``validation/wet_coil_shr/simulate.py``; :doc:`index`, *Cooling
+wet-coil study (``validation/wet_coil_shr/simulate.py``; :doc:`/validation/index`, *Cooling
 and latent load*) needs the wet bulb to run a row at the humidity it was
 published at. Look for the wet bulb in the table's header before concluding
 that a source does not give one: Fujitsu prints it on a line of its own under

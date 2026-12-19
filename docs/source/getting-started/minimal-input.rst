@@ -1,6 +1,6 @@
-=============
-Minimal input
-=============
+=================
+Size your machine
+=================
 
 TMHP is meant to run from a nameplate, not from a component datasheet. For
 every released family three statements describe a machine:
@@ -52,7 +52,7 @@ What you give
       - ``T_tank_w``, ``T_source`` (source water entering), ``Q_ref_tank``
 
 The constructor solves for the compressor speed that delivers
-``hp_capacity`` at the :doc:`reference point </models/reference-state>`.
+``hp_capacity`` at the :doc:`reference point </concepts/shared/compressor>`.
 For all three boilers W55 means 55 °C leaving water. At the default
 plate flow, water enters at 50 °C and gains 5 K at full duty.
 
@@ -88,7 +88,7 @@ plate flow, water enters at 50 °C and gains 5 K at full duty.
 
 Each call returns a running point (``failure_reason == "none"``) with a system
 COP of 4.60, 5.59, 3.15, 3.14 and 3.20 respectively. The keys of the result
-are listed in :doc:`/concepts/result-keys`. A time series needs the same
+are listed in :doc:`/results/result-keys`. A time series needs the same
 quantities as schedules; see :doc:`first-dynamic-simulation`.
 
 What follows the capacity
@@ -117,8 +117,8 @@ always be read back.
       - ``rps_rated`` solved at the rating point; ``rps_min`` 15 rev/s;
         ``rps_max`` = ``max(120, 1.5 × rps_rated)``
       - all
-      - :doc:`/models/reference-state`,
-        :doc:`/developer/reference-operating-limits`
+      - :doc:`/concepts/shared/compressor`,
+        :doc:`/results/operating-limits`
     * - Outdoor-coil conductance
       - The effective ``UA`` [W/K] that reproduces the leaving-end approach
         real outdoor coils print at their rating point, at the rated outdoor
@@ -230,11 +230,11 @@ What follows the refrigerant
       - :doc:`/concepts/refrigerant-and-coolprop`
     * - Discharge-temperature limit ``T_dis_max``
       - 150 °C for R32, 135 °C for every other refrigerant
-      - :doc:`/developer/reference-operating-limits`
+      - :doc:`/results/operating-limits`
     * - Condensing limit ``T_cond_max``
       - R410A, R32, R407C 65 °C; R290, R1234yf 75 °C; R134a 80 °C; R717
         70 °C; otherwise the dew point at 0.9 of the critical pressure
-      - :doc:`/developer/reference-operating-limits`, *Condensing limit*
+      - :doc:`/results/operating-limits`, *Condensing limit*
     * - Highest tank set point (boilers)
       - ``T_cond_max`` less the tank heat-exchanger approach at the nameplate
         duty (7.0 K): a ``T_tank_w_upper_bound`` above it is capped with a
@@ -266,7 +266,7 @@ Each can be switched off to see the bare cycle.
         smaller duty meets runs at that duty
       - ``PR_cycle_max``, ``T_dis_max=None``, ``x_suction_min``,
         ``T_cond_max=None``
-        (:doc:`/developer/reference-operating-limits`)
+        (:doc:`/results/operating-limits`)
     * - Below the minimum speed
       - No on/off cycling and no minimum output set beforehand: a request no
         operating point delivers is the unit off, the whole request unmet
@@ -284,7 +284,7 @@ Each can be switched off to see the bare cycle.
     * - Dynamic borehole
       - GSHP and GSHPB resolve the heat capacity of fluid, pipe and grout
         and the fluid transit
-      - ``borehole_dynamics=False`` (:doc:`/models/ground-response`)
+      - ``borehole_dynamics=False`` (:doc:`/concepts/shared/ground-response`)
     * - Source-loop liquid and its freezing limit
       - GSHP and GSHPB run on 25 % ethylene glycol (``"MEG-25%"``), WSHPB on
         water. The loop liquid is never colder than its freezing point plus
@@ -340,6 +340,6 @@ Any default can be replaced one at a time: a measured ``UA``, a catalogue
 airflow, scale factors on the compressor maps as
 ``compressor_scale``. The
 validation harness does exactly that with what manufacturers publish
-(:doc:`/validation/index`), and :doc:`/validation/adding-a-catalogue` shows
+(:doc:`/validation/index`), and :doc:`/contributing/adding-a-catalogue` shows
 the pattern. What the models leave out altogether is listed in
 :doc:`/concepts/scope-and-limits`.

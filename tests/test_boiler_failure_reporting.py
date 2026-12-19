@@ -378,13 +378,13 @@ def wshpb_failing_run():
 
 
 def _documented_failure_reasons() -> set[str]:
-    """The values tabled in docs/source/concepts/failure-reason-semantics.rst.
+    """The values tabled in docs/source/results/failure-reasons.rst.
 
     Every ``list-table`` whose first header cell is ``Value`` lists
     ``failure_reason`` values (the ``failure_detail`` table is headed
     differently and is not included).
     """
-    doc = Path(__file__).resolve().parents[1] / "docs/source/concepts/failure-reason-semantics.rst"
+    doc = Path(__file__).resolve().parents[1] / "docs/source/results/failure-reasons.rst"
     reasons: set[str] = set()
     for table in doc.read_text(encoding="utf-8").split(".. list-table::")[1:]:
         rows = re.findall(r"^    \* - (.+)$", table, flags=re.MULTILINE)

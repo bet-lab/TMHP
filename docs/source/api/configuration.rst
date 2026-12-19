@@ -4,7 +4,7 @@ Configuration and results
 
 Use :mod:`tmhp.configuration` to group model inputs and read steady or
 dynamic results. See :doc:`/tutorials/configuration-results` for a worked
-example and :doc:`/concepts/result-keys` for the underlying fields.
+example and :doc:`/results/result-keys` for the underlying fields.
 
 .. container:: reference-links
 

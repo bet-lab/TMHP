@@ -1,7 +1,7 @@
 """Input validation shared by every public entry point of the model families.
 
 Two kinds of problem are kept apart on purpose (see also
-``docs/source/concepts/failure-reason-semantics.rst``):
+``docs/source/results/failure-reasons.rst``):
 
 * **An input outside its physical range is a caller error.** The model cannot
   give it a meaning, so it raises :class:`ValueError` *before* any numerics run.

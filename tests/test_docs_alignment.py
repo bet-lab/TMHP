@@ -62,7 +62,7 @@ def test_docs_do_not_claim_unreleased_water_source_space_conditioning() -> None:
     assert "Every model in TMHP is the same closed refrigerant cycle" not in docs
 
 
-# --- Result-key dictionary (docs/source/concepts/result-keys.rst) ---------------
+# --- Result-key dictionary (docs/source/results/result-keys.rst) ---------------
 #
 # Every key a released family returns with its default options has to be named
 # on that page with the right method. The check covers one default
@@ -70,7 +70,7 @@ def test_docs_do_not_claim_unreleased_water_source_space_conditioning() -> None:
 # speed, above the maximum) and three dynamic steps. A key that only a rarer path
 # produces is caught by the collection script the page was written from, not here.
 
-RESULT_KEYS_PAGE = "docs/source/concepts/result-keys.rst"
+RESULT_KEYS_PAGE = "docs/source/results/result-keys.rst"
 
 
 def _documented_result_keys(family: str | None = None, mode: str | None = None) -> set[str]:
@@ -171,7 +171,7 @@ def test_result_key_dictionary_names_the_keys_callers_branch_on() -> None:
 
 def test_reason_lookup_covers_each_limit_once_and_reports_the_speed_floor() -> None:
     """The shared minimum-speed result must not be hidden by a ground-only definition."""
-    tables = _read("docs/source/concepts/failure-reason-semantics.rst").split(".. list-table::")[1:]
+    tables = _read("docs/source/results/failure-reasons.rst").split(".. list-table::")[1:]
     reasons: dict[str, list[str]] = {}
     for table in tables:
         header, *rows = table.split("    * - ")

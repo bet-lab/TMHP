@@ -1,6 +1,6 @@
 """The reference-state and refrigerant pages say how a compressor is defined and where a machine is refused.
 
-``docs/source/models/reference-state.rst`` describes the compressor as the
+``docs/source/concepts/shared/compressor.rst`` describes the compressor as the
 measured maps scaled by ``compressor_scale`` (no efficiency of a model's own)
 and gives an unreachable rated capacity as its example of a failed reference
 state. ``docs/source/concepts/refrigerant-and-coolprop.rst`` says where a
@@ -75,7 +75,7 @@ def _quiet():
 
 @pytest.fixture(scope="module")
 def reference_page() -> str:
-    return (DOCS / "models" / "reference-state.rst").read_text()
+    return (DOCS / "concepts" / "shared" / "compressor.rst").read_text()
 
 
 @pytest.fixture(scope="module")
@@ -125,7 +125,7 @@ def _map_sentence() -> str:
 
 #: Where the maps are described: the count of maps, the points and the compressor they were fitted to.
 MAPS = {
-    "reference-state.rst": (
+    "shared/compressor.rst": (
         "The compressor of every model is described by {w} maps fitted to {} measured points of one {} cm³ {w} "
         "scroll (:mod:`tmhp.compressor_efficiency`):"
     ),
@@ -137,7 +137,7 @@ MAPS = {
 #: Where the scaling is named: no efficiency of a model's own, the argument, its class, and the function that
 #: fits a scale to a catalogue.
 SCALING = {
-    "reference-state.rst": (
+    "shared/compressor.rst": (
         "No isentropic or electromechanical efficiency is defined. A model takes no efficiencies of its own: a target "
         "machine is matched by scaling the maps, with ``{w}`` (a :class:`~tmhp.compressor_efficiency.{w}`) or a "
         "scale fitted to a catalogue by :func:`tmhp.{w}`."
@@ -151,7 +151,7 @@ SCALING = {
 
 
 def _text(where: str, reference_page: str) -> str:
-    return reference_page if where == "reference-state.rst" else inspect.getdoc(tmhp.AirSourceHeatPumpBoiler)
+    return reference_page if where == "shared/compressor.rst" else inspect.getdoc(tmhp.AirSourceHeatPumpBoiler)
 
 
 @pytest.mark.parametrize("where", list(MAPS))
@@ -212,14 +212,14 @@ GIVEN_SPEED = (
 def test_an_explicit_rated_speed_leaves_the_rated_mass_flow_to_the_solved_state(reference_page: str) -> None:
     solved_speed, solved_flow, *given, same_flow = _read(reference_page, GIVEN_SPEED)
     default = tmhp.AirSourceHeatPumpBoiler()
-    _quotes(solved_speed, default.rps_rated, "reference-state.rst, solved rated speed")
-    _quotes(solved_flow, default.m_dot_ref_rated, "reference-state.rst, solved rated mass flow")
+    _quotes(solved_speed, default.rps_rated, "shared/compressor.rst, solved rated speed")
+    _quotes(solved_flow, default.m_dot_ref_rated, "shared/compressor.rst, solved rated mass flow")
     assert len({_value(speed) for speed in given}) == 2
     for speed in given:
         model = tmhp.AirSourceHeatPumpBoiler(rps_rated=_value(speed))
         assert model.rps_rated == _value(speed)
         assert model.m_dot_ref_rated == pytest.approx(default.m_dot_ref_rated, rel=1e-12), speed
-        _quotes(same_flow, model.m_dot_ref_rated, f"reference-state.rst, rated mass flow at {speed} rev/s")
+        _quotes(same_flow, model.m_dot_ref_rated, f"shared/compressor.rst, rated mass flow at {speed} rev/s")
     # A state that cannot be solved: the mass flow is left unset, with a warning.
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -273,16 +273,16 @@ def test_an_unreachable_rated_capacity_is_refused(reference_page: str) -> None:
     with pytest.raises(ReferenceStateError, match=rf"^{re.escape(prefix)}\b") as refused:
         tmhp.AirSourceHeatPumpBoiler(ref=called, V_cmp_ref=45e-6)
     reached = float(str(refused.value).split("(at most ")[1].split(" W)")[0])
-    _quotes(most, reached, "reference-state.rst, the most the machine on another displacement delivers")
+    _quotes(most, reached, "shared/compressor.rst, the most the machine on another displacement delivers")
     # The speeds sampled: from the default rps_min to the search bound.
     assert f"rps_min={_value(lowest):g} .. rps_max={_value(highest):g}" in str(refused.value)
     assert tmhp.AirSourceHeatPumpBoiler(ref=machine).rps_min == _value(lowest)
     # A wider speed range reaches the capacity.
     wide = tmhp.AirSourceHeatPumpBoiler(ref=called, V_cmp_ref=45e-6, rps_max=_value(wider))
     assert wide.hp_capacity == 1000.0 * _value(reached_capacity)
-    _quotes(speed, wide.rps_rated, "reference-state.rst, rated speed on the wider range")
+    _quotes(speed, wide.rps_rated, "shared/compressor.rst, rated speed on the wider range")
     _quotes(
-        default, tmhp.AirSourceHeatPumpBoiler(ref=built).V_cmp_ref * 1e6, "reference-state.rst, default displacement"
+        default, tmhp.AirSourceHeatPumpBoiler(ref=built).V_cmp_ref * 1e6, "shared/compressor.rst, default displacement"
     )
 
 

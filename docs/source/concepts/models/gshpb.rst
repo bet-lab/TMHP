@@ -46,7 +46,7 @@ Default sizing
 ==============
 
 ``hp_capacity`` (default 8 kW) and the refrigerant set the component
-sizes. The constructor uses :doc:`B0/W55 </models/reference-state>` to solve
+sizes. The constructor uses :doc:`B0/W55 </concepts/shared/compressor>` to solve
 the rated compressor speed. At the default flow the plate condenser
 takes in water at 50 °C and delivers it at 55 °C.
 
@@ -115,7 +115,7 @@ The constructor warns (``UserWarning``) when
 
 The compressor envelope also ends at a condensing pressure (``T_cond_max``,
 by refrigerant: R410A, R32, R407C 65 °C; R290 75 °C; R134a 80 °C; see
-:doc:`/developer/reference-operating-limits`). The cycle condenses at the
+:doc:`/results/operating-limits`). The cycle condenses at the
 tank temperature plus the tank heat-exchanger approach, so the highest tank
 temperature the machine heats at its nameplate duty is ``T_cond_max`` less
 ``hp_capacity / K_tank_hx``. A ``T_tank_w_upper_bound`` above that cut-out
@@ -433,7 +433,7 @@ running extraction net of the injection), which the evaporator's
 source-side exergy uses. With the dynamic borehole (the default) they are
 the mean over the run itself, from the borehole's response to the running
 load over that part of the step, so they do not jump when the thermostat
-switches inside a step (:doc:`/models/ground-response`); ``T_bhe`` is the physical
+switches inside a step (:doc:`/concepts/shared/ground-response`); ``T_bhe`` is the physical
 borehole wall.
 
 The cycle of a step is solved against that running fluid of the *same*
@@ -481,7 +481,7 @@ steady borehole, and ``model.borehole_dynamics`` says which one is in use).
 A compressor that runs for part of a step sees the fluid of its own run, so
 its source temperature is continuous through thermostat switching. Bore
 fields other than a rectangular grid are set up with :mod:`tmhp.borefield`.
-All of this is described in :doc:`/models/ground-response`.
+All of this is described in :doc:`/concepts/shared/ground-response`.
 
 .. figure:: ../../_static/g_function_curve.svg
     :name: gshpb-g-function-figure

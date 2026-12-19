@@ -11,7 +11,7 @@ is not trusted further than the model behind it.
 
 The limits of the compressor envelope and the meaning of every
 ``failure_reason`` have their own pages
-(:doc:`/developer/reference-operating-limits`, :doc:`failure-reason-semantics`);
+(:doc:`/results/operating-limits`, :doc:`/results/failure-reasons`);
 they are linked here, not repeated.
 
 What a running result claims
@@ -24,7 +24,7 @@ exchanger, and the compressor is inside its envelope. It does *not* claim
 that the request was met (``capacity_clamped``, ``Q_unmet [W]``), that the
 compressor ran the whole step in a boiler simulation (``runtime_fraction [-]``), or that the
 compressor efficiency was read inside its data (``efficiency_extrapolated``).
-:doc:`result-keys` describes these keys.
+:doc:`/results/result-keys` describes these keys.
 
 .. _refused-outside-models:
 
@@ -76,14 +76,14 @@ named in ``capacity_binding``.
         up to 15 % below their catalogues at A−7/W55 and A−7/W65, the 9 and
         12 kW units below and the 16 kW one within 1 %
         (:ref:`high-lift-deficit`)
-      - :doc:`/developer/reference-operating-limits`
+      - :doc:`/results/operating-limits`
     * - Operation beyond the compressor envelope
       - Condensing above ``T_cond_max``, discharge above ``T_dis_max`` or a
         pressure ratio above 11: reduced duty, the off state below the smallest
         duty inside the envelope (a request refused only at low speed,
         ``compressor_min_speed``), or the off state with the limit's reason --
         never a running row outside it
-      - :doc:`failure-reason-semantics`
+      - :doc:`/results/failure-reasons`
     * - A source loop colder than its liquid allows
       - The loop liquid is never colder than its freezing point plus 3 K
         (25 % ethylene glycol in GSHP and GSHPB: −8.0 °C; water in WSHPB:
@@ -95,12 +95,12 @@ named in ``capacity_binding``.
       - A nameplate the default compressor cannot deliver at the rating
         point, or one whose rating point is outside the envelope, is refused
         at construction (``ReferenceStateError``)
-      - :doc:`/models/reference-state`
+      - :doc:`/concepts/shared/compressor`
     * - Inputs outside their physical range
       - ``ValueError`` before anything is computed (NaN, a negative capacity
         or flow, a kelvin value where °C is expected, a schedule of the wrong
         length)
-      - :doc:`failure-reason-semantics`
+      - :doc:`/results/failure-reasons`
     * - Water-source space conditioning
       - Not a released model: there is no class for it
       - :doc:`/models/index`
@@ -292,7 +292,7 @@ Ground and source water
         through a g-function and a borehole resistance; no seasonal surface
         wave, no gradient, no groundwater flow
       - ``T_bhe [°C]``; the limits of the dynamic borehole are listed in
-        :doc:`/models/ground-response`, *Limits*
+        :doc:`/concepts/shared/ground-response`, *Limits*
     * - ``analyze_steady`` has no ground history
       - A steady ground-source point is solved against the temperature you
         give (``T_source``, ``T_bhe_wall``, or the undisturbed ``Ts``); the

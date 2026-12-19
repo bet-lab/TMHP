@@ -114,7 +114,7 @@ Two adapter paths are supported:
 .. grid:: 1 2 2 2
     :gutter: 3
 
-    .. grid-item-card:: EnergyPlus Python Plugin
+    .. grid-item-card:: EnergyPlus plugin
         :link: energyplus-python
         :link-type: doc
 
@@ -122,7 +122,7 @@ Two adapter paths are supported:
         owns the plant loop and tank state; TMHP answers each heating request
         through ``analyze_steady()``.
 
-    .. grid-item-card:: FMI FMU
+    .. grid-item-card:: FMU export
         :link: fmu
         :link-type: doc
 

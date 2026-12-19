@@ -1,6 +1,6 @@
 """The operating-limits page quotes the default machines and the committed results: keep those figures current.
 
-``docs/source/developer/reference-operating-limits.rst`` gives the ground-loop
+``docs/source/results/operating-limits.rst`` gives the ground-loop
 reference flows, the speed ceiling's rule with the rated speeds of the
 default machines, the tank cut-outs the thermostat band is capped at, and a
 few operating points held by the pressure-ratio ceiling or the
@@ -62,7 +62,7 @@ from tmhp.dynamic_context import DUTY_MATCH_RTOL
 from tmhp.operating_limits import LIMITS
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGE_PATH = ROOT / "docs" / "source" / "developer" / "reference-operating-limits.rst"
+PAGE_PATH = ROOT / "docs" / "source" / "results" / "operating-limits.rst"
 RESULTS = ROOT / "validation" / "results"
 _N = NUMBER
 _KEY = r"``([^`]+)``"
@@ -195,9 +195,9 @@ def _kwh(df, column, dt) -> float:
 
 
 def test_the_page_opens_with_the_capacity_binding_table(page: str) -> None:
-    """The first section is the user-facing one; the developer naming rules follow it."""
+    """The first section is the user-facing one; the naming rules are on the Contributing page."""
     headings = re.findall(r"^(\S.*)\n-{3,}$", page, flags=re.MULTILINE)
-    assert headings[:2] == ["Reading ``capacity_binding``", "Developer reference: naming rules"], headings[:3]
+    assert headings[:2] == ["Reading ``capacity_binding``", "Ground-loop API and migration"], headings[:3]
 
 
 #: The limits an input sets: the input, and the first sentence of the limit's row in the table.

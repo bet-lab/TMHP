@@ -149,7 +149,7 @@ See the [installation guide](https://bet-lab.github.io/TMHP/getting-started/inst
 
 ## Quick start
 
-For grouped model inputs and typed results, see the [configuration API](https://bet-lab.github.io/TMHP/api/configuration.html) and [worked example](https://bet-lab.github.io/TMHP/tutorials/configuration-results.html). To compare sources or calculate annual electricity use, follow [space conditioning and water heating](https://bet-lab.github.io/TMHP/tutorials/source-workflows.html).
+For grouped model inputs and typed results, see the [configuration API](https://bet-lab.github.io/TMHP/api/configuration.html) and [worked example](https://bet-lab.github.io/TMHP/tutorials/configuration-results.html). To compare sources, follow [heat and cool a room over a day](https://bet-lab.github.io/TMHP/tutorials/heat-and-cool-a-room.html) or [heat water from a ground or water loop](https://bet-lab.github.io/TMHP/tutorials/hot-water-from-a-loop.html); for a year, [calculate annual electricity and COP](https://bet-lab.github.io/TMHP/tutorials/annual-electricity.html).
 
 ### Steady-state operating point
 
@@ -217,7 +217,7 @@ print("Electricity (kWh)", df["E_tot [W]"].sum() * dt_s / 3.6e6)
 
 ## Models
 
-All five families expose `analyze_steady()` and `analyze_dynamic()`. The latter returns a DataFrame with one row per step. [Column availability](https://bet-lab.github.io/TMHP/concepts/result-keys.html) depends on the family, method and options. The FMI adapters advance ASHPB one `step()` at a time. For GSHPB, pass the full schedule to `analyze_dynamic()` so the borehole model can use the load history. Calling `step()` on GSHPB raises `NotImplementedError`.
+All five families expose `analyze_steady()` and `analyze_dynamic()`. The latter returns a DataFrame with one row per step. [Column availability](https://bet-lab.github.io/TMHP/results/result-keys.html) depends on the family, method and options. The FMI adapters advance ASHPB one `step()` at a time. For GSHPB, pass the full schedule to `analyze_dynamic()` so the borehole model can use the load history. Calling `step()` on GSHPB raises `NotImplementedError`.
 
 ASHPB always uses one mixed tank and has no `tank_model` argument. Only the base GSHPB supports `tank_model="stratified"` or `"hybrid"`, with an always-full tank and no subsystems.
 
@@ -329,7 +329,7 @@ Jo, H. & Choi, W., *“Thermodynamic Modeling of Refrigerant Cycle in an Air-Sou
 
 The full documentation — getting-started guide, concept pages, tutorials, API reference, and validation report — lives at **<https://bet-lab.github.io/TMHP/>**.
 
-If you're new to the library, start with the [getting-started guide](https://bet-lab.github.io/TMHP/getting-started/) for a three-step path from `uv sync --locked --no-dev` to your first dynamic simulation.
+If you're new to the library, start with the [getting-started guide](https://bet-lab.github.io/TMHP/getting-started/) for a path from `uv sync --locked --no-dev` to your first dynamic simulation and a machine of your own size.
 
 ---
 

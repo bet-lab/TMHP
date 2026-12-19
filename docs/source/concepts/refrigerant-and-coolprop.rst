@@ -30,7 +30,7 @@ the box:
    AirSourceHeatPumpBoiler(ref="R600a")      # isobutane
 
 The compressor's rated speed is solved for each fluid at the model's rating
-condition (:doc:`/models/reference-state`), so swapping the fluid keeps the
+condition (:doc:`/concepts/shared/compressor`), so swapping the fluid keeps the
 rated capacity. A fluid with a low volumetric capacity needs a larger
 compressor for the same duty, and the default displacement of every family
 follows the fluid: it is the displacement a compressor catalogue gives for the
@@ -120,7 +120,7 @@ A rating point whose condenser would be supercritical (R744 in the
 space-conditioning families, or a boiler asked for colder water than that)
 fails in the reference solve with ``reference_capacity_inconsistent``,
 naming the condensing and the critical temperature
-(:doc:`/models/reference-state`).
+(:doc:`/concepts/shared/compressor`).
 
 A faithful transcritical model would need a gas-cooler block in place of the
 condenser. The cycle-closure interface (``_optimize_operation``) is
@@ -146,7 +146,7 @@ TMHP as:
 In both cases the relevant lever is the *operating point*:
 either move ``T_tank_w`` / ``T0`` / ``Q_ref_tank`` away from
 the EOS edge, or oversize the heat exchanger so the iteration
-doesn't push so hard. See :doc:`failure-reason-semantics` for
+doesn't push so hard. See :doc:`/results/failure-reasons` for
 the branching pattern.
 
 Why CoolProp specifically?

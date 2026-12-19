@@ -12,7 +12,7 @@ Thermodynamic Models for Heat Pumps
 
    :doc:`Quick start <getting-started/quickstart>`
    :doc:`Choose a model <models/index>`
-   :doc:`Installation <getting-started/installation>`
+   :doc:`Install <getting-started/installation>`
 
 Heating water with outdoor air
 ==============================
@@ -58,7 +58,7 @@ Explore the library
    :doc:`Check the validation results <validation/index>` against manufacturer
    catalogues for air-to-water and air-to-air units.
 
-   Look up :doc:`result keys <concepts/result-keys>`, :doc:`diagnose an unexpected result <results/index>`
+   Look up :doc:`result keys </results/result-keys>`, :doc:`diagnose an unexpected result <results/index>`
    or browse the :doc:`Python API <api/index>`.
 
 .. rst-class:: point-note
@@ -73,7 +73,7 @@ Explore the library
    :hidden:
 
    Getting started <getting-started/index>
-   models/index
+   Models <models/index>
    How-to guides <tutorials/index>
    results/index
    integrations/index
@@ -83,8 +83,9 @@ Explore the library
 
 .. toctree::
    :maxdepth: 1
-   :caption: Project Links
+   :caption: Project
    :hidden:
 
+   contributing/index
    GitHub Repository <https://github.com/bet-lab/TMHP>
    Sister project — Energy-Exergy Analysis Engine <https://github.com/bet-lab/enex-analysis-engine>

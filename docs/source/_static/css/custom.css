@@ -1393,16 +1393,16 @@ nav.toc a.is-active,
         color: var(--rx-ink-muted);
     }
     /* Keep the longest reason clear of the native select arrow. */
-    #failure-reason-semantics #reason-name { font-size: clamp(.8125rem, 5.1cqi, 1rem); }
-    #failure-reason-semantics h1 { line-height: 1.35; }
-    #failure-reason-semantics :is(table.reason-index, table.limit-index) td > p:only-child {
+    #failure-reasons #reason-name { font-size: clamp(.8125rem, 5.1cqi, 1rem); }
+    #failure-reasons h1 { line-height: 1.35; }
+    #failure-reasons :is(table.reason-index, table.limit-index) td > p:only-child {
         margin: 0;
     }
-    #failure-reason-semantics :is(table.reason-index, table.limit-index) td:not(:first-child)::before {
+    #failure-reasons :is(table.reason-index, table.limit-index) td:not(:first-child)::before {
         display: inline;
         margin-right: .5rem;
     }
-    #failure-reason-semantics :is(table.reason-index, table.limit-index) td:not(:first-child) > p:only-child {
+    #failure-reasons :is(table.reason-index, table.limit-index) td:not(:first-child) > p:only-child {
         display: inline;
     }
 

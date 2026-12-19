@@ -34,7 +34,7 @@ import pytest
 from tests._renamed_result_keys import RENAMED_RESULT_KEYS
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-RESULT_KEYS_PAGE = "docs/source/concepts/result-keys.rst"
+RESULT_KEYS_PAGE = "docs/source/results/result-keys.rst"
 TEXT_SUFFIXES = (".py", ".rst", ".md", ".json", ".toml", ".yml", ".yaml", ".txt", ".sh", ".ipynb", ".js", ".html")
 #: Files that name the old keys on purpose; the changelog records the renames.
 _OWN_FILES = {RESULT_KEYS_PAGE, "CHANGELOG.md", "tests/_renamed_result_keys.py", "tests/test_result_key_names.py"}
@@ -53,7 +53,7 @@ _FAN_HELPER: tuple[tuple[str, str | None], ...] = (
     ("tests/test_fan_single_zone_defaults.py", None),
     ("tests/test_fixed_speed_fan.py", r"\bout\["),
     (
-        "docs/source/developer/reference-operating-limits.rst",
+        "docs/source/results/operating-limits.rst",
         r"^``fan_flow_min_limit`` / ``fan_flow_max_limit``\. A nondefault",
     ),
 )

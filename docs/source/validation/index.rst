@@ -12,7 +12,6 @@ points fall short of the published capacity and have no comparable COP.
 
     defaults
     part-load
-    adding-a-catalogue
 
 
 Parity
@@ -164,7 +163,7 @@ pooled across standards. The two held catalogues are run and written but never
 enter a headline. The compressor efficiencies are the shipped
 ``ossorio-r290-2026-11-30`` maps (:doc:`defaults`), the same for every
 unit, applied unchanged, inside the compressor operating envelope
-(:doc:`/developer/reference-operating-limits`). Three properties of those
+(:doc:`/results/operating-limits`). Three properties of those
 maps are read with every figure below:
 
 - **They are one compressor's.** The maps are fitted to 134 measured points
@@ -252,7 +251,7 @@ where it acts.
         +34.4 % in heating
 
 The air-to-water headline by unit, with the compressor each catalogue
-publishes (``compressor_type``, ``injection``; :doc:`adding-a-catalogue`).
+publishes (``compressor_type``, ``injection``; :doc:`/contributing/adding-a-catalogue`).
 Every unit runs on the same maps:
 
 .. list-table::
@@ -920,7 +919,7 @@ rated speed held (the efficiency map takes the speed in rev/s).
 
 **Where the rest lies.** With the solved conductance, 13 of the 180 rows lie
 outside the data of the efficiency map
-(:doc:`/developer/reference-operating-limits`): below its lowest
+(:doc:`/results/operating-limits`): below its lowest
 pressure ratio at their evaporating temperature, 9 of them on the cycle's
 pressure-ratio floor of 1.5; none is outside its speed range of 30 to
 110 rev/s. Their bias is −3.1 % against −6.4 % for the rows inside, and they
@@ -1161,7 +1160,7 @@ fails when the model no longer reproduces it.
 
 On the model side, adding a machine is a transcription and nothing else; the
 results are then regenerated and the figures quoted on this page updated — see
-:doc:`adding-a-catalogue`.
+:doc:`/contributing/adding-a-catalogue`.
 
 
 Citations

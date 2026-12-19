@@ -31,7 +31,7 @@ flow (:doc:`/validation/defaults`, *Heat-exchanger conductance*), source-loop
 flow ``dV_b_f_lpm = 0.75 × hp_capacity / (ρ c · 3 K)`` (3.58 L/min
 per kW) and ``E_pmp = 75 W/ton × hp_capacity`` (21.3 W per kW).
 The constructor solves the rated compressor speed at
-:doc:`W10/W55 </models/reference-state>`. Water enters the plate condenser at
+:doc:`W10/W55 </concepts/shared/compressor>`. Water enters the plate condenser at
 50 °C and leaves at 55 °C at the default flow. For a lower-temperature
 example, the W10/W35 row of ``operating_range()`` uses 30 °C entering
 water and 35 °C leaving water. The default R290 machine gives a cycle

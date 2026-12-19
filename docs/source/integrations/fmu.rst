@@ -1,6 +1,6 @@
-==============
-FMI FMU export
-==============
+==========
+FMU export
+==========
 
 TMHP's FMU wraps :class:`~tmhp.AirSourceHeatPumpBoiler` (ASHPB) as an FMI
 Co-Simulation component. The FMI master owns the communication schedule;

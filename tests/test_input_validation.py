@@ -1,7 +1,7 @@
 """Input validation at every public entry point (issue #104 follow-up).
 
 Contract under test (see ``tmhp._validation`` and
-``docs/source/concepts/failure-reason-semantics.rst``):
+``docs/source/results/failure-reasons.rst``):
 
 * an input outside its physical range raises ``ValueError`` whose message names
   the argument ("<name> must be ..., got <value>") before any numerics run;

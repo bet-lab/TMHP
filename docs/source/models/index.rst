@@ -187,7 +187,7 @@ refrigerants and rating conditions.
 The air-source boiler supports ``analyze_steady()``, ``analyze_dynamic()``, ``step()``.
 All other families support steady and dynamic runs. For the ground-source
 boiler, point-state ``step()`` is intentionally unavailable because the
-:doc:`borehole response <ground-response>` depends on its history.
+:doc:`borehole response </concepts/shared/ground-response>` depends on its history.
 
 .. figure:: ../_static/source_sink_matrix.svg
    :alt: Air and ground sources serve both tank charging and space conditioning. The water loop serves tank charging only.

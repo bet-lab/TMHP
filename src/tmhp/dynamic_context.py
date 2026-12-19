@@ -1542,7 +1542,7 @@ def resolve_step_operation(
     of their own. Where another limit acts on a part of the
     stretch the caller did not look at, a step is withheld or not by where
     its cycle lands, and the charge then depends on the step size (measured
-    in ``docs/source/developer/reference-operating-limits.rst``, *Where it
+    in ``docs/source/results/operating-limits.rst``, *Where it
     applies*).
 
     A compressor stopped at the limit's stop rests for its minimum rest time

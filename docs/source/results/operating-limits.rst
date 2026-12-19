@@ -1,5 +1,5 @@
-Reference points and operating limits
-=====================================
+Operating limits
+================
 
 Reading ``capacity_binding``
 ----------------------------
@@ -19,7 +19,7 @@ delivered duty down. Find the value in the table, then change what the last
 column names. A result that was not reduced carries ``None`` (an empty cell in
 a data frame), except at the speed ceiling (``"compressor"`` below). A unit
 that did not run at all reports a ``failure_reason`` instead; look it up in
-:doc:`/concepts/failure-reason-semantics`.
+:doc:`/results/failure-reasons`.
 
 .. list-table::
     :header-rows: 1
@@ -83,23 +83,6 @@ more than the request, and ``Q_min [W]`` is that least duty. Its
 ``"compressor"`` when it is the compressor at ``rps_min``, another value of
 the table, such as ``"discharge_temperature"``, when that limit held the
 bottom of the range. Each limit is described in the sections below.
-
-Developer reference: naming rules
----------------------------------
-
-``rated`` means a manufacturer/design reference operating point, not a
-maximum operating limit. ``ref`` denotes a fixed normalization point in flow
-scaling APIs. Physical/control limits use explicit ``_min``/``_max`` names;
-fixed operating commands use ``_constant`` or ``_setpoint``. Ratios state their
-denominator, for example ``ground_flow_ratio`` or ``fan_flow_ratio_to_ref``.
-Never change a normalization denominator when expanding an operating range.
-
-Thermodynamic identifiers containing ``ref`` (refrigerant), such as
-``T_ref_sat_K`` and actual ``m_dot_ref``, are thermodynamic states, not scaling
-references. ``m_dot_ref_rated`` is the fixed refrigerant mass-flow reference
-for ground-HX scaling; when omitted it is solved at the compressor reference
-state, so no external reference run is needed. ``V_cmp_ref`` is swept displacement per revolution;
-it does not define speed limits. Compressor limits remain ``rps_min/rps_max``.
 
 Ground-loop API and migration
 -----------------------------
@@ -310,7 +293,7 @@ lie in its range -- ``eta_v > 0``, ``0 < eta_ov <= 1``, ``0 <= f_loss < 1``
 The maps take the shaft speed ``rps`` [rev/s] as an absolute speed; nothing is
 read relative to ``rps_rated``. When omitted, the reference state solves the
 speed delivering ``hp_capacity`` and its ``m_dot_ref_rated`` at the family's
-rating condition (:doc:`/models/reference-state`). Explicit rated speed and
+rating condition (:doc:`/concepts/shared/compressor`). Explicit rated speed and
 refrigerant flow remain available. The reference solve does not change
 ``rps_min``; an omitted ``rps_max`` is derived from the rated speed it finds
 (see the operating envelope below).
@@ -1234,7 +1217,7 @@ How each family answers a point the control cannot hold:
   pressure-ratio ceiling, then the speed ceiling ``rps_max`` (``"compressor"``,
   when the returned point already runs at it), then the limit the next larger
   duty ran into (``compressor_envelope._reduced_binding``; see
-  :doc:`/concepts/failure-reason-semantics`), ``Q_max [W]`` and
+  :doc:`/results/failure-reasons`), ``Q_max [W]`` and
   ``Q_request [W]``. The limits are not monotone in the duty, so the duty
   the search finds need not be the largest one that runs. If it finds
   none the off state carries the request's own

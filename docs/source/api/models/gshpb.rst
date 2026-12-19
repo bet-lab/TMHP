@@ -12,7 +12,7 @@ a schedule. Calling ``step`` raises ``NotImplementedError``.
 
    :meth:`~tmhp.GroundSourceHeatPumpBoiler.analyze_steady`
    :meth:`~tmhp.GroundSourceHeatPumpBoiler.analyze_dynamic`
-   :doc:`Result keys </concepts/result-keys>`
+   :doc:`Result keys </results/result-keys>`
 
 GroundSourceHeatPumpBoiler
 ==========================

@@ -8,7 +8,7 @@ For a worked example, see the :doc:`ASHP guide </models/ashp>`.
 
    :meth:`~tmhp.AirSourceHeatPump.analyze_steady`
    :meth:`~tmhp.AirSourceHeatPump.analyze_dynamic`
-   :doc:`Result keys </concepts/result-keys>`
+   :doc:`Result keys </results/result-keys>`
 
 AirSourceHeatPump
 =================

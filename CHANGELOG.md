@@ -28,8 +28,9 @@ behind a change are in its issue or pull request, not here.
 
 - `tmhp.equipment_presets.validated_rule_set()` returns `UA_tank_hx` instead
   of `UA_tank` ([#345](https://github.com/bet-lab/TMHP/pull/345), merged
-  2026-12-19). A caller who adds `UA_tank` to the returned dict gets a
-  `DeprecationWarning`, and the preset's `UA_tank_hx` is used.
+  2026-12-19). A caller who adds a `UA_tank` to the returned dict and passes
+  it to `AirSourceHeatPumpBoiler` gets a `DeprecationWarning`, and the
+  preset's `UA_tank_hx` is used.
 - The six solar-thermal boiler variants, `ASHPB_STC_preheat`,
   `ASHPB_STC_tank`, `GSHPB_STC_preheat`, `GSHPB_STC_tank`, `GSHPB_STC_ground`
   and `GSHPB_STC_routed`, raise `TypeError` when given a UV lamp (`uv=` other
@@ -247,11 +248,14 @@ behind a change are in its issue or pull request, not here.
 
 ### Deprecated
 
-- The older constructor argument names of the five models each raise
-  `DeprecationWarning` once, naming the class and the argument to use; when
-  both names are given, the current one wins
-  ([#345](https://github.com/bet-lab/TMHP/pull/345), merged 2026-12-19).
-  These did not warn before: `V_disp_cmp` on all five; `UA_tank`,
+- The older constructor argument names of the five models, given a value
+  other than `None`, each raise `DeprecationWarning` once, naming the class
+  and the argument to use ([#345](https://github.com/bet-lab/TMHP/pull/345),
+  merged 2026-12-19). The value still maps to the current argument. When both
+  names are given, the current one wins, except that ASHP's `n_cond` and
+  `n_evap` and the `refrigerant` of GSHPB and WSHPB override theirs, and that
+  `dp_common` with a nonzero `dp_aux_ref` raises `ValueError`. These did not
+  warn before: `V_disp_cmp` on all five; `UA_tank`,
   `UA_cond_design` and `UA_evap_design` on ASHPB, GSHPB and WSHPB; ASHPB's
   `dV_ou_fan_a_design`, `dP_ou_fan_design`, `A_cross_ou`, `eta_ou_fan_design`
   and `vsd_coeffs_ou`; and the fan `*_design` names of ASHP (six) and GSHP

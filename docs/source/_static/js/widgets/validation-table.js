@@ -20,10 +20,10 @@
     unscored: r => r.cohort === "hold", held: r => r.cohort === "hold", hold: r => r.cohort === "hold",
     unevaluated: r => !r.usable,
   };
-  // Status phrases are read as one word before the search is split into words.
+  // Status phrases, as the explorer prints them, are read as words before the search is split into words.
   const phrases = [
-    [/shown but not scored|not scored/g, "unscored"], [/not evaluated/g, "unevaluated"],
-    [/capacity short/g, "capacity_short"],
+    [/shown but not scored|not scored/g, "unscored"], [/not evaluated \(([^)]*)\)/g, "unevaluated $1"],
+    [/not evaluated/g, "unevaluated"], [/capacity short/g, "capacity_short"],
   ];
   const unitFilters = { manufacturer: "manufacturer", refrigerant: "refrigerant", capacity: "nominal_kw" };
   const pointFilters = { status: "cohort", mode: "mode", source: "t_source_c" };
@@ -230,7 +230,7 @@
 
     /** Update cohort counts, parity and results as one filtered data set. */
     function refresh() {
-      let text = get("search").value.toLowerCase().replaceAll("−", "-");
+      let text = get("search").value.toLowerCase().replaceAll("−", "-").replace(/\s+/g, " ");
       for (const [pattern, word] of phrases) text = text.replace(pattern, word);
       const terms = text.match(/\S+/g) || [];
       const current = Object.entries(pointFilters).map(([id, field]) => [field, get(id).value])
@@ -238,7 +238,7 @@
       const active = current.length + Number(terms.length > 0);
       get("summary").textContent = "Point filters and search" + (active ? " (" + active + " active)" : "");
       visible = scoped.filter(row => current.every(([field, value]) => String(row[field]) === value) &&
-        terms.every(term => keyWords[term] ? keyWords[term](row) : row.search.includes(term)));
+        terms.every(term => Object.hasOwn(keyWords, term) ? keyWords[term](row) : row.search.includes(term)));
       const plotted = visible.filter(r => r.usable);
       const summary = [visible.length + (visible.length === 1 ? " point" : " points")];
       const adopted = count(visible, "adopted"), held = count(visible, "hold");

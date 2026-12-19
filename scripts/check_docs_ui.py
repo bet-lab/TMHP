@@ -1028,10 +1028,16 @@ def validation(page: Page, root: Path) -> None:
         ("held", lambda r: r["usable"] and r["status"] == "hold"),
         ("Not scored", lambda r: r["usable"] and r["status"] == "hold"),
         ("not evaluated", lambda r: not r["usable"]),
+        ("Not evaluated (capacity short)", lambda r: r["failure_reason"] == "capacity_short"),
+        ("not  scored", lambda r: r["usable"] and r["status"] == "hold"),
+        ("constructor", lambda r: False),
         ("ASHP scored", lambda r: r["model_class"] == "ASHP" and r["usable"] and r["status"] == "adopted"),
     ):
         search.fill(words)
-        expect(page.locator("#vt-page")).to_have_text(f"1–6 of {sum(map(wanted, rows))}")
+        found = sum(map(wanted, rows))
+        expect(page.locator("#vt-results tr")).to_have_count(min(6, found))
+        if found:
+            expect(page.locator("#vt-page")).to_have_text(f"1–{min(6, found)} of {found}")
     search.fill("")
     status = page.locator("#vt-status")
     status.select_option("hold")
@@ -1067,10 +1073,9 @@ def validation(page: Page, root: Path) -> None:
         ("adopted", False),
     ):
         page.locator("#vt-search").fill(words)
+        expect(page.locator("#vt-results tr")).to_have_count(6 if found else 0)
         if found:
             expect(page.locator("#vt-page")).to_have_text("1–6 of 122")
-        else:
-            expect(page.locator("#vt-results tr")).to_have_count(0)
     page.locator("#vt-reset").click()
     expect(filters).not_to_contain_text("active")
     expect(unit).to_have_value("fujitsu_asuh09lpas")

@@ -430,8 +430,9 @@ def test_panel_a_decomposition_quotes_the_study(page: str) -> None:
 
 
 def test_floor_note_quotes_the_fan_and_air_side_of_the_sweeps(page: str) -> None:
-    """The least outdoor-fan flow and the largest approach of the ASHPB sweep, and those of the ASHP sweep, from
-    the committed fixed-boundary sweeps (9 kW R32 at 7 degC air, water entering at 42.5 degC)."""
+    """The least outdoor-fan flow and the largest air-side temperature drop of the running rows, from the committed
+    fixed-boundary sweeps: the ASHPB sweep at 9 kW R32, 7 degC air and water entering at 42.5 degC, and the whole
+    ASHP sweep."""
     data = REPO_ROOT / "validation" / "data" / "fixed_boundary_plr"
     water = pd.read_csv(data / "ashpb_sweep.csv")
     water = water[

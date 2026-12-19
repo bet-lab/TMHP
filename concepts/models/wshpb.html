@@ -12,8 +12,8 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=3cc7073b" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=8df3c1c4" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a working example and the main inputs, see the WSHPB guide. Overview: WaterSourceHeatPumpBoiler() uses a prescribed water-loop inlet temperature in °C. Set Q_ref_tank to the heat rate requested..." />
 
-    <meta property="article:modified_time" content="2026-12-19T04:52:48+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -44,7 +44,7 @@
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="../../getting-started/index.html">Getting started</a></li><li class="link"><a href="../../models/index.html">Choose a model</a></li>
+      <nav class="sy-head-links"><ul><li class="link"><a href="../../getting-started/index.html">Getting started</a></li><li class="link"><a href="../../models/index.html">Models</a></li>
       <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
             <span>Guides</span>
             <i class="i-lucide chevron-down"></i>
@@ -87,13 +87,13 @@ data-aria-dark="Switch to auto color mode">
         <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="../../getting-started/index.html">Getting started</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../getting-started/installation.html">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/installation.html">Install</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../getting-started/quickstart.html">Quick start</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../getting-started/first-dynamic-simulation.html">Your first dynamic simulation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../getting-started/minimal-input.html">Minimal input</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/first-dynamic-simulation.html">Run a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/minimal-input.html">Size your machine</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../../models/index.html">Choose a model</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../../models/index.html">Models</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
@@ -102,27 +102,25 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/index.html">How-to guides</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../tutorials/configuration-results.html">Set up a model and read its results</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html">Space conditioning and water heating</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#heating-and-cooling-over-a-day">Heating and cooling over a day</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#annual-heating-and-cooling-electricity">Annual heating and cooling electricity</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#ground-source-space-conditioning">Ground-source space conditioning</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../tutorials/source-workflows.html#hot-water-from-the-ground-or-a-water-loop">Hot water from the ground or a water loop</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../tutorials/realistic-dynamic-simulation.html">Realistic dynamic simulation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../tutorials/visualize-the-cycle.html">Visualize thermodynamic cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../results/index.html">Results &amp; troubleshooting</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../result-keys.html">Result keys</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../failure-reason-semantics.html">Failure reasons</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../results/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../results/failure-reasons.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../results/operating-limits.html">Operating limits</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../integrations/index.html">Integrations</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../integrations/energyplus-python.html">EnergyPlus Python Plugin</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../integrations/fmu.html">FMI FMU export</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../integrations/compatibility.html">Compatibility testing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/energyplus-python.html">EnergyPlus plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/fmu.html">FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/compatibility.html">Host compatibility</a></li>
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="reference internal" href="../index.html">Model theory</a><ul class="current">
@@ -135,9 +133,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2 current"><a class="current reference internal" href="#">WSHPB theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ashp.html">ASHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gshp.html">GSHP theory</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../models/reference-state.html">Compressor reference state</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../models/ground-response.html">Ground response</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../models/ground-flow.html">Coupled ground-loop flow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../shared/index.html">Shared submodels</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../shared/ground-flow.html">Ground-loop flow</a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../api/index.html">API reference</a><ul>
@@ -163,12 +164,17 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/part-load.html">Part-load behaviour</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../validation/adding-a-catalogue.html">Adding a catalogue</a></li>
 </ul>
 </li>
 </ul>
-<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project Links</span></p>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../contributing/index.html">Contributing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/naming.html">Naming rules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
 <li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
 </ul>
@@ -243,7 +249,7 @@ flow (<a class="reference internal" href="../../validation/defaults.html"><span 
 flow <code class="docutils literal notranslate"><span class="pre">dV_b_f_lpm</span> <span class="pre">=</span> <span class="pre">0.75</span> <span class="pre">×</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(ρ</span> <span class="pre">c</span> <span class="pre">·</span> <span class="pre">3</span> <span class="pre">K)</span></code> (3.58 L/min
 per kW) and <code class="docutils literal notranslate"><span class="pre">E_pmp</span> <span class="pre">=</span> <span class="pre">75</span> <span class="pre">W/ton</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code> (21.3 W per kW).
 The constructor solves the rated compressor speed at
-<a class="reference internal" href="../../models/reference-state.html"><span class="doc">W10/W55</span></a>. Water enters the plate condenser at
+<a class="reference internal" href="../shared/compressor.html"><span class="doc">W10/W55</span></a>. Water enters the plate condenser at
 50 °C and leaves at 55 °C at the default flow. For a lower-temperature
 example, the W10/W35 row of <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> uses 30 °C entering
 water and 35 °C leaving water. The default R290 machine gives a cycle
@@ -265,7 +271,7 @@ run charge on past that cut-out at the duty the limit leaves, as an inverter
 unit does, down to the smallest continuous duty; the set points are then
 capped where that duty meets the limit, evaluated with the loop liquid
 entering the heat pump at <code class="docutils literal notranslate"><span class="pre">Ts</span></code>, as <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> evaluates it with
-<code class="docutils literal notranslate"><span class="pre">T_source=Ts</span></code> (<a class="reference internal" href="../../developer/reference-operating-limits.html#reduced-duty-charging"><span class="std std-ref">operating-limits reference</span></a>). That
+<code class="docutils literal notranslate"><span class="pre">T_source=Ts</span></code> (<a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">operating-limits reference</span></a>). That
 applies where the condensing limit governs the stretch from the cut-out to
 that stop, which is checked once per source-water temperature with three
 cycles (the default unit qualifies from 6 to 30 °C, the warmest tried). The
@@ -277,7 +283,7 @@ cycle lands, and the charge depends on the step size: a unit built for the
 purpose (<code class="docutils literal notranslate"><span class="pre">T_dis_max</span> <span class="pre">=</span> <span class="pre">92.408</span> <span class="pre">°C</span></code> and an efficiency that dips around
 35 rev/s, source water 16 °C, one hour from 68.95 °C) delivers 0.4835 kWh
 with 60 s steps, 34 of them withheld, and 0.4605 kWh with 600 s and 3600 s
-steps (<a class="reference internal" href="../../developer/reference-operating-limits.html#reduced-duty-charging"><span class="std std-ref">reference</span></a>). With colder source water
+steps (<a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">reference</span></a>). With colder source water
 the freezing limit leaves less than the condensing limit at the cut-out (3.1
 against 8 kW at 4 °C), and reduced-duty charging is withheld: the step is
 solved exactly as <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> solves it – the compressor stops at the cut-out
@@ -364,7 +370,7 @@ off row with a <code class="docutils literal notranslate"><span class="pre">fail
 <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> ends with one <code class="docutils literal notranslate"><span class="pre">tmhp.OperatingLimitWarning</span></code> that counts
 such steps by limit and says what they did to the tank, and the same totals
 are in <code class="docutils literal notranslate"><span class="pre">df.attrs[&quot;operating_limits&quot;]</span></code>; <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> warns once about a
-point that does not run or runs reduced (<a class="reference internal" href="../failure-reason-semantics.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>).</p>
+point that does not run or runs reduced (<a class="reference internal" href="../../results/failure-reasons.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>).</p>
 <p>A tank whose level varies (<code class="docutils literal notranslate"><span class="pre">tank_always_full=False</span></code> or
 <code class="docutils literal notranslate"><span class="pre">prevent_simultaneous_flow</span></code>) follows the rules of the air-source boiler
 (<a class="reference internal" href="ashpb.html"><span class="doc">ASHPB theory</span></a>, Sink-side mechanics): the draw stops at <code class="docutils literal notranslate"><span class="pre">TANK_LEVEL_MIN</span></code>,
@@ -438,6 +444,6 @@ supply is <code class="docutils literal notranslate"><span class="pre">dV_mix_w_
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../../_static/js/core/reference.js?v=254c9d8f"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=d9f43517"></script>
       <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

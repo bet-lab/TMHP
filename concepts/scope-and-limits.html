@@ -12,8 +12,8 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=3cc7073b" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=8df3c1c4" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/scope-and-limits.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="TMHP aims at a useful accuracy from a nameplate ( Minimal input), not at reproducing one machine from its drawings. That bargain has a price: some things are outside the models and are refused, and..." />
+<meta property="og:description" content="TMHP aims at a useful accuracy from a nameplate ( Size your machine), not at reproducing one machine from its drawings. That bargain has a price: some things are outside the models and are refused,..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="TMHP aims at a useful accuracy from a nameplate ( Minimal input), not at reproducing one machine from its drawings. That bargain has a price: some things are outside the models and are refused, and..." />
+<meta name="description" content="TMHP aims at a useful accuracy from a nameplate ( Size your machine), not at reproducing one machine from its drawings. That bargain has a price: some things are outside the models and are refused,..." />
 
-    <meta property="article:modified_time" content="2026-12-19T01:10:57+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -44,7 +44,7 @@
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Getting started</a></li><li class="link"><a href="../models/index.html">Choose a model</a></li>
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Getting started</a></li><li class="link"><a href="../models/index.html">Models</a></li>
       <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
             <span>Guides</span>
             <i class="i-lucide chevron-down"></i>
@@ -87,13 +87,13 @@ data-aria-dark="Switch to auto color mode">
         <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="../getting-started/index.html">Getting started</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../getting-started/installation.html">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/installation.html">Install</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting-started/quickstart.html">Quick start</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../getting-started/first-dynamic-simulation.html">Your first dynamic simulation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../getting-started/minimal-input.html">Minimal input</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/first-dynamic-simulation.html">Run a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/minimal-input.html">Size your machine</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../models/index.html">Choose a model</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../models/index.html">Models</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
@@ -102,27 +102,25 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read its results</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html">Space conditioning and water heating</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#heating-and-cooling-over-a-day">Heating and cooling over a day</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#annual-heating-and-cooling-electricity">Annual heating and cooling electricity</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#ground-source-space-conditioning">Ground-source space conditioning</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#hot-water-from-the-ground-or-a-water-loop">Hot water from the ground or a water loop</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Realistic dynamic simulation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Visualize thermodynamic cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../results/index.html">Results &amp; troubleshooting</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="result-keys.html">Result keys</a></li>
-<li class="toctree-l2"><a class="reference internal" href="failure-reason-semantics.html">Failure reasons</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/failure-reasons.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/operating-limits.html">Operating limits</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../integrations/index.html">Integrations</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../integrations/energyplus-python.html">EnergyPlus Python Plugin</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../integrations/fmu.html">FMI FMU export</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../integrations/compatibility.html">Compatibility testing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/energyplus-python.html">EnergyPlus plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/fmu.html">FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/compatibility.html">Host compatibility</a></li>
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Model theory</a><ul class="current">
@@ -135,9 +133,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="models/wshpb.html">WSHPB theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="models/ashp.html">ASHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="models/gshp.html">GSHP theory</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/reference-state.html">Compressor reference state</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ground-response.html">Ground response</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ground-flow.html">Coupled ground-loop flow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="shared/index.html">Shared submodels</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/ground-flow.html">Ground-loop flow</a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../api/index.html">API reference</a><ul>
@@ -163,12 +164,17 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../validation/adding-a-catalogue.html">Adding a catalogue</a></li>
 </ul>
 </li>
 </ul>
-<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project Links</span></p>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/naming.html">Naming rules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
 <li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
 </ul>
@@ -233,7 +239,7 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="scope-and-limits">
 <h1>Scope and limits<a class="headerlink" href="#scope-and-limits" title="Link to this heading">¶</a></h1>
-<p>TMHP aims at a useful accuracy from a nameplate (<a class="reference internal" href="../getting-started/minimal-input.html"><span class="doc">Minimal input</span></a>),
+<p>TMHP aims at a useful accuracy from a nameplate (<a class="reference internal" href="../getting-started/minimal-input.html"><span class="doc">Size your machine</span></a>),
 not at reproducing one machine from its drawings. That bargain has a price:
 some things are outside the models and are refused, and others are computed
 with a simplification. This page lists both, and for each one says how it
@@ -241,7 +247,7 @@ shows in a result — the key to look at, the warning raised — so that a numbe
 is not trusted further than the model behind it.</p>
 <p>The limits of the compressor envelope and the meaning of every
 <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> have their own pages
-(<a class="reference internal" href="../developer/reference-operating-limits.html"><span class="doc">Reference points and operating limits</span></a>, <a class="reference internal" href="failure-reason-semantics.html"><span class="doc">failure_reason semantics</span></a>);
+(<a class="reference internal" href="../results/operating-limits.html"><span class="doc">Operating limits</span></a>, <a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a>);
 they are linked here, not repeated.</p>
 <section id="what-a-running-result-claims">
 <h2>What a running result claims<a class="headerlink" href="#what-a-running-result-claims" title="Link to this heading">¶</a></h2>
@@ -252,7 +258,7 @@ exchanger, and the compressor is inside its envelope. It does <em>not</em> claim
 that the request was met (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>), that the
 compressor ran the whole step in a boiler simulation (<code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code>), or that the
 compressor efficiency was read inside its data (<code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>).
-<a class="reference internal" href="result-keys.html"><span class="doc">Result keys</span></a> describes these keys.</p>
+<a class="reference internal" href="../results/result-keys.html"><span class="doc">Result keys</span></a> describes these keys.</p>
 </section>
 <section id="refused-outside-the-models">
 <span id="refused-outside-models"></span><h2>Refused: outside the models<a class="headerlink" href="#refused-outside-the-models" title="Link to this heading">¶</a></h2>
@@ -309,7 +315,7 @@ single-stage COP: the injection machines of the validation set run
 up to 15 % below their catalogues at A−7/W55 and A−7/W65, the 9 and
 12 kW units below and the 16 kW one within 1 %
 (<a class="reference internal" href="#high-lift-deficit"><span class="std std-ref">High lift: hot water in cold weather</span></a>)</p></td>
-<td><p><a class="reference internal" href="../developer/reference-operating-limits.html"><span class="doc">Reference points and operating limits</span></a></p></td>
+<td><p><a class="reference internal" href="../results/operating-limits.html"><span class="doc">Operating limits</span></a></p></td>
 </tr>
 <tr class="row-odd"><td><p>Operation beyond the compressor envelope</p></td>
 <td><p>Condensing above <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, discharge above <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> or a
@@ -317,7 +323,7 @@ pressure ratio above 11: reduced duty, the off state below the smallest
 duty inside the envelope (a request refused only at low speed,
 <code class="docutils literal notranslate"><span class="pre">compressor_min_speed</span></code>), or the off state with the limit’s reason –
 never a running row outside it</p></td>
-<td><p><a class="reference internal" href="failure-reason-semantics.html"><span class="doc">failure_reason semantics</span></a></p></td>
+<td><p><a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a></p></td>
 </tr>
 <tr class="row-even"><td><p>A source loop colder than its liquid allows</p></td>
 <td><p>The loop liquid is never colder than its freezing point plus 3 K
@@ -331,13 +337,13 @@ unit is off with <code class="docutils literal notranslate"><span class="pre">fa
 <td><p>A nameplate the default compressor cannot deliver at the rating
 point, or one whose rating point is outside the envelope, is refused
 at construction (<code class="docutils literal notranslate"><span class="pre">ReferenceStateError</span></code>)</p></td>
-<td><p><a class="reference internal" href="../models/reference-state.html"><span class="doc">Compressor reference state</span></a></p></td>
+<td><p><a class="reference internal" href="shared/compressor.html"><span class="doc">Compressor</span></a></p></td>
 </tr>
 <tr class="row-even"><td><p>Inputs outside their physical range</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ValueError</span></code> before anything is computed (NaN, a negative capacity
 or flow, a kelvin value where °C is expected, a schedule of the wrong
 length)</p></td>
-<td><p><a class="reference internal" href="failure-reason-semantics.html"><span class="doc">failure_reason semantics</span></a></p></td>
+<td><p><a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a></p></td>
 </tr>
 <tr class="row-odd"><td><p>Water-source space conditioning</p></td>
 <td><p>Not a released model: there is no class for it</p></td>
@@ -402,7 +408,7 @@ maps, fitted to dry-suction data, are used unchanged</p></td>
 COP bias against the catalogues. The 128 scored points without
 discharge control average +1.0 %. The duty at the edge of the limit
 is an upper estimate when liquid reduces compressor efficiency
-(<a class="reference internal" href="../developer/reference-operating-limits.html#discharge-control-against-catalogues"><span class="std std-ref">discharge control against the catalogues</span></a>)</p></td>
+(<a class="reference internal" href="../results/operating-limits.html#discharge-control-against-catalogues"><span class="std std-ref">discharge control against the catalogues</span></a>)</p></td>
 </tr>
 <tr class="row-odd"><td><p>No pressure drop</p></td>
 <td><p>Heat exchangers and lines are isobaric and the expansion is
@@ -569,7 +575,7 @@ and loop temperatures differ by about 0.1 K; a model whose
 through a g-function and a borehole resistance; no seasonal surface
 wave, no gradient, no groundwater flow</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">T_bhe</span> <span class="pre">[°C]</span></code>; the limits of the dynamic borehole are listed in
-<a class="reference internal" href="../models/ground-response.html"><span class="doc">Ground response</span></a>, <em>Limits</em></p></td>
+<a class="reference internal" href="shared/ground-response.html"><span class="doc">Ground response</span></a>, <em>Limits</em></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> has no ground history</p></td>
 <td><p>A steady ground-source point is solved against the temperature you
@@ -633,8 +639,8 @@ a source liquid that would freeze – is the off state or a reduced
 duty, not an error</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> / <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> on the row and one
 <code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code> per steady call or dynamic run
-(<a class="reference internal" href="failure-reason-semantics.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>); <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> for the
-standard test conditions (<a class="reference internal" href="failure-reason-semantics.html#operating-range"><span class="std std-ref">Checking the standard conditions first: operating_range()</span></a>)</p></td>
+(<a class="reference internal" href="../results/failure-reasons.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>); <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> for the
+standard test conditions (<a class="reference internal" href="../results/failure-reasons.html#operating-range"><span class="std std-ref">Checking the standard conditions first: operating_range()</span></a>)</p></td>
 </tr>
 <tr class="row-even"><td><p>Time step and thermostat</p></td>
 <td><p>The thermostat switches inside a step, but one cycle is solved per
@@ -747,10 +753,10 @@ same things once, in words: at construction for a set point the compressor
 envelope does not reach, from <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> for a point that does not run
 or runs below the request, and at the end of <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> with the
 steps stopped or limited and what they left unserved
-(<code class="docutils literal notranslate"><span class="pre">df.attrs[&quot;operating_limits&quot;]</span></code>; <a class="reference internal" href="failure-reason-semantics.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>). Before a
+(<code class="docutils literal notranslate"><span class="pre">df.attrs[&quot;operating_limits&quot;]</span></code>; <a class="reference internal" href="../results/failure-reasons.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>). Before a
 simulation, <code class="docutils literal notranslate"><span class="pre">hp.operating_range()</span></code> solves the standard test conditions of
 the machine’s kind and says at which it runs, at which it runs reduced, and
-what stops the rest (<a class="reference internal" href="failure-reason-semantics.html#operating-range"><span class="std std-ref">Checking the standard conditions first: operating_range()</span></a>).</p>
+what stops the rest (<a class="reference internal" href="../results/failure-reasons.html#operating-range"><span class="std std-ref">Checking the standard conditions first: operating_range()</span></a>).</p>
 </section>
 </section>
 
@@ -817,6 +823,6 @@ what stops the rest (<a class="reference internal" href="failure-reason-semantic
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=254c9d8f"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=d9f43517"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

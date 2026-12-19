@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Your first dynamic simulation - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Minimal input" href="minimal-input.html" /><link rel="prev" title="Quick start" href="quickstart.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Run a day - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Size your machine" href="minimal-input.html" /><link rel="prev" title="Quick start" href="quickstart.html" />
       <link rel="canonical" href="https://bet-lab.github.io/TMHP/getting-started/first-dynamic-simulation.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -12,8 +12,8 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=3cc7073b" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=8df3c1c4" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -24,7 +24,7 @@
 }
 </style>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta property="og:title" content="Your first dynamic simulation" />
+<meta property="og:title" content="Run a day" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/getting-started/first-dynamic-simulation.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For ASHPB, analyze_dynamic solves the same refrigerant cycle as analyze_steady at every time step, coupled to a tank-energy balance and any active subsystems. This page walks through the simplest p..." />
 
-    <meta property="article:modified_time" content="2026-12-19T01:10:57+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -44,7 +44,7 @@
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="index.html">Getting started</a></li><li class="link"><a href="../models/index.html">Choose a model</a></li>
+      <nav class="sy-head-links"><ul><li class="link"><a href="index.html">Getting started</a></li><li class="link"><a href="../models/index.html">Models</a></li>
       <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
             <span>Guides</span>
             <i class="i-lucide chevron-down"></i>
@@ -87,13 +87,13 @@ data-aria-dark="Switch to auto color mode">
         <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
 <ul class="current">
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Getting started</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html">Install</a></li>
 <li class="toctree-l2"><a class="reference internal" href="quickstart.html">Quick start</a></li>
-<li class="toctree-l2 current"><a class="current reference internal" href="#">Your first dynamic simulation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="minimal-input.html">Minimal input</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Run a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="minimal-input.html">Size your machine</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../models/index.html">Choose a model</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../models/index.html">Models</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
@@ -102,27 +102,25 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read its results</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html">Space conditioning and water heating</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#heating-and-cooling-over-a-day">Heating and cooling over a day</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#annual-heating-and-cooling-electricity">Annual heating and cooling electricity</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#ground-source-space-conditioning">Ground-source space conditioning</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#hot-water-from-the-ground-or-a-water-loop">Hot water from the ground or a water loop</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Realistic dynamic simulation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Visualize thermodynamic cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../results/index.html">Results &amp; troubleshooting</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/result-keys.html">Result keys</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/failure-reason-semantics.html">Failure reasons</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/failure-reasons.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/operating-limits.html">Operating limits</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../integrations/index.html">Integrations</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../integrations/energyplus-python.html">EnergyPlus Python Plugin</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../integrations/fmu.html">FMI FMU export</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../integrations/compatibility.html">Compatibility testing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/energyplus-python.html">EnergyPlus plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/fmu.html">FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/compatibility.html">Host compatibility</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../concepts/index.html">Model theory</a><ul>
@@ -135,9 +133,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/wshpb.html">WSHPB theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashp.html">ASHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/reference-state.html">Compressor reference state</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ground-response.html">Ground response</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ground-flow.html">Coupled ground-loop flow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../api/index.html">API reference</a><ul>
@@ -163,12 +164,17 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../validation/adding-a-catalogue.html">Adding a catalogue</a></li>
 </ul>
 </li>
 </ul>
-<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project Links</span></p>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/naming.html">Naming rules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
 <li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
 </ul>
@@ -213,7 +219,7 @@ data-aria-dark="Switch to auto color mode">
         <span>/</span>
         <meta itemprop="position" content="2" />
       </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
-        <strong itemprop="name">Your first dynamic simulation</strong>
+        <strong itemprop="name">Run a day</strong>
         <meta itemprop="position" content="3" />
       </li></ol>
     <div class="xl:hidden ml-1">
@@ -226,8 +232,8 @@ data-aria-dark="Switch to auto color mode">
 </div><div class="flex flex-col break-words justify-between">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
-          <section id="your-first-dynamic-simulation">
-<h1>Your first dynamic simulation<a class="headerlink" href="#your-first-dynamic-simulation" title="Link to this heading">¶</a></h1>
+          <section id="run-a-day">
+<h1>Run a day<a class="headerlink" href="#run-a-day" title="Link to this heading">¶</a></h1>
 <p>For ASHPB, <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> solves the same refrigerant cycle as
 <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> at every time step, coupled to a tank-energy balance
 and any active subsystems. This page walks through the simplest possible
@@ -287,7 +293,7 @@ COP divides heat to the tank by total electricity since midnight.</span><a class
 time step. The available columns depend on the model and its options.
 Some quantities appear in both methods. Others are specific to a run,
 such as the step time and compressor runtime. See the
-<a class="reference internal" href="../concepts/result-keys.html"><span class="doc">result key tables</span></a> for availability.</p>
+<a class="reference internal" href="../results/result-keys.html"><span class="doc">result key tables</span></a> for availability.</p>
 <ul class="simple">
 <li><p><strong>Cycle state points</strong> — <code class="docutils literal notranslate"><span class="pre">P_ref_*</span></code> pressures, <code class="docutils literal notranslate"><span class="pre">T_ref_*</span></code>, <code class="docutils literal notranslate"><span class="pre">h_ref_*</span></code>,
 <code class="docutils literal notranslate"><span class="pre">s_ref_*</span></code> at compressor / expander / evaporator / condenser nodes,
@@ -387,7 +393,7 @@ happened, and the totals are attached to the result:</p>
 </span></pre></div>
 </div>
 <p>The warning names each limit and what removes it
-(<a class="reference internal" href="../concepts/failure-reason-semantics.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>). <code class="docutils literal notranslate"><span class="pre">warnings.simplefilter(&quot;error&quot;,</span>
+(<a class="reference internal" href="../results/failure-reasons.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>). <code class="docutils literal notranslate"><span class="pre">warnings.simplefilter(&quot;error&quot;,</span>
 <span class="pre">tmhp.OperatingLimitWarning)</span></code> turns it into an exception for a batch that
 must not continue past such a run.</p>
 </section>
@@ -496,7 +502,7 @@ run as required and gave no name: the reference lists what that can be, one
 of them a limit the check of the source state did not see, with which the
 charge depends on the step size). See
 <a class="reference internal" href="../concepts/models/ashpb.html#ashpb-reduced-duty-charging"><span class="std std-ref">Charging past the cut-out at reduced duty</span></a> and the
-<a class="reference internal" href="../developer/reference-operating-limits.html#reduced-duty-charging"><span class="std std-ref">operating-limits reference</span></a>.</p>
+<a class="reference internal" href="../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">operating-limits reference</span></a>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">hp_on_schedule</span></code> limits when the heat pump may run, as windows
 <code class="docutils literal notranslate"><span class="pre">[(start_h,</span> <span class="pre">end_h),</span> <span class="pre">...]</span></code> of the hour of day (<code class="docutils literal notranslate"><span class="pre">start_h</span> <span class="pre">&lt;=</span> <span class="pre">hour</span> <span class="pre">&lt;</span>
 <span class="pre">end_h</span></code>). <code class="docutils literal notranslate"><span class="pre">None</span></code> (the default) is always; an empty list has no window,
@@ -522,7 +528,7 @@ so the heat pump never runs, as <code class="docutils literal notranslate"><span
     <a href="minimal-input.html">
       <div class="page-info">
         <span>Next</span>
-        <div class="title">Minimal input</div>
+        <div class="title">Size your machine</div>
       </div>
       <i class="i-lucide chevron-right"></i>
     </a>
@@ -567,6 +573,6 @@ so the heat pump never runs, as <code class="docutils literal notranslate"><span
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=254c9d8f"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=d9f43517"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

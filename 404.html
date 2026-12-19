@@ -12,8 +12,8 @@
     <link rel="stylesheet" type="text/css" href="/TMHP/_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="/TMHP/_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="/TMHP/_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="/TMHP/_static/css/custom.css?v=3cc7073b" />
-    <link rel="stylesheet" type="text/css" href="/TMHP/_static/css/integration-diagrams.css?v=8df3c1c4" />
+    <link rel="stylesheet" type="text/css" href="/TMHP/_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="/TMHP/_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -34,7 +34,7 @@
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="/TMHP/getting-started/index.html">Getting started</a></li><li class="link"><a href="/TMHP/models/index.html">Choose a model</a></li>
+      <nav class="sy-head-links"><ul><li class="link"><a href="/TMHP/getting-started/index.html">Getting started</a></li><li class="link"><a href="/TMHP/models/index.html">Models</a></li>
       <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
             <span>Guides</span>
             <i class="i-lucide chevron-down"></i>
@@ -77,13 +77,13 @@ data-aria-dark="Switch to auto color mode">
         <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="/TMHP/getting-started/index.html">Getting started</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/getting-started/installation.html">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="/TMHP/getting-started/installation.html">Install</a></li>
 <li class="toctree-l2"><a class="reference internal" href="/TMHP/getting-started/quickstart.html">Quick start</a></li>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/getting-started/first-dynamic-simulation.html">Your first dynamic simulation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/getting-started/minimal-input.html">Minimal input</a></li>
+<li class="toctree-l2"><a class="reference internal" href="/TMHP/getting-started/first-dynamic-simulation.html">Run a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="/TMHP/getting-started/minimal-input.html">Size your machine</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="/TMHP/models/index.html">Choose a model</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="/TMHP/models/index.html">Models</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="/TMHP/models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="/TMHP/models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="/TMHP/models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
@@ -92,27 +92,25 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="/TMHP/tutorials/index.html">How-to guides</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/tutorials/configuration-results.html">Set up a model and read its results</a></li>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/tutorials/source-workflows.html">Space conditioning and water heating</a></li>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/tutorials/source-workflows.html#heating-and-cooling-over-a-day">Heating and cooling over a day</a></li>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/tutorials/source-workflows.html#annual-heating-and-cooling-electricity">Annual heating and cooling electricity</a></li>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/tutorials/source-workflows.html#ground-source-space-conditioning">Ground-source space conditioning</a></li>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/tutorials/source-workflows.html#hot-water-from-the-ground-or-a-water-loop">Hot water from the ground or a water loop</a></li>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/tutorials/realistic-dynamic-simulation.html">Realistic dynamic simulation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/tutorials/visualize-the-cycle.html">Visualize thermodynamic cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="/TMHP/tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="/TMHP/tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
+<li class="toctree-l2"><a class="reference internal" href="/TMHP/tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="/TMHP/tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="/TMHP/tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="/TMHP/tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="/TMHP/tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="/TMHP/results/index.html">Results &amp; troubleshooting</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/concepts/result-keys.html">Result keys</a></li>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/concepts/failure-reason-semantics.html">Failure reasons</a></li>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/developer/reference-operating-limits.html">Reference points and operating limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="/TMHP/results/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="/TMHP/results/failure-reasons.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="/TMHP/results/operating-limits.html">Operating limits</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="/TMHP/integrations/index.html">Integrations</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/integrations/energyplus-python.html">EnergyPlus Python Plugin</a></li>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/integrations/fmu.html">FMI FMU export</a></li>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/integrations/compatibility.html">Compatibility testing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="/TMHP/integrations/energyplus-python.html">EnergyPlus plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="/TMHP/integrations/fmu.html">FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="/TMHP/integrations/compatibility.html">Host compatibility</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="/TMHP/concepts/index.html">Model theory</a><ul>
@@ -125,9 +123,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="/TMHP/concepts/models/wshpb.html">WSHPB theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="/TMHP/concepts/models/ashp.html">ASHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="/TMHP/concepts/models/gshp.html">GSHP theory</a></li>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/models/reference-state.html">Compressor reference state</a></li>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/models/ground-response.html">Ground response</a></li>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/models/ground-flow.html">Coupled ground-loop flow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="/TMHP/concepts/shared/index.html">Shared submodels</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="/TMHP/concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="/TMHP/concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="/TMHP/concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="/TMHP/api/index.html">API reference</a><ul>
@@ -153,12 +154,17 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="/TMHP/validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="/TMHP/validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="/TMHP/validation/part-load.html">Part-load behaviour</a></li>
-<li class="toctree-l2"><a class="reference internal" href="/TMHP/validation/adding-a-catalogue.html">Adding a catalogue</a></li>
 </ul>
 </li>
 </ul>
-<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project Links</span></p>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="/TMHP/contributing/index.html">Contributing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="/TMHP/contributing/naming.html">Naming rules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="/TMHP/contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
 <li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
 </ul>
@@ -686,6 +692,6 @@ window.runMermaid = runMermaid;</script>
       <script defer="defer" src="/TMHP/_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="/TMHP/_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="/TMHP/_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="/TMHP/_static/js/core/reference.js?v=254c9d8f"></script>
+      <script defer="defer" src="/TMHP/_static/js/core/reference.js?v=d9f43517"></script>
       <script defer="defer" src="/TMHP/_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

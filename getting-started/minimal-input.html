@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Minimal input - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Choose a model" href="../models/index.html" /><link rel="prev" title="Your first dynamic simulation" href="first-dynamic-simulation.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Size your machine - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Choose a model" href="../models/index.html" /><link rel="prev" title="Run a day" href="first-dynamic-simulation.html" />
       <link rel="canonical" href="https://bet-lab.github.io/TMHP/getting-started/minimal-input.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -12,8 +12,8 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=3cc7073b" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=8df3c1c4" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -24,7 +24,7 @@
 }
 </style>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta property="og:title" content="Minimal input" />
+<meta property="og:title" content="Size your machine" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/getting-started/minimal-input.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP is meant to run from a nameplate, not from a component datasheet. For every released family three statements describe a machine: which family — the class says what the heat comes from and wher..." />
 
-    <meta property="article:modified_time" content="2026-12-19T04:52:48+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -44,7 +44,7 @@
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="index.html">Getting started</a></li><li class="link"><a href="../models/index.html">Choose a model</a></li>
+      <nav class="sy-head-links"><ul><li class="link"><a href="index.html">Getting started</a></li><li class="link"><a href="../models/index.html">Models</a></li>
       <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
             <span>Guides</span>
             <i class="i-lucide chevron-down"></i>
@@ -87,13 +87,13 @@ data-aria-dark="Switch to auto color mode">
         <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
 <ul class="current">
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Getting started</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html">Install</a></li>
 <li class="toctree-l2"><a class="reference internal" href="quickstart.html">Quick start</a></li>
-<li class="toctree-l2"><a class="reference internal" href="first-dynamic-simulation.html">Your first dynamic simulation</a></li>
-<li class="toctree-l2 current"><a class="current reference internal" href="#">Minimal input</a></li>
+<li class="toctree-l2"><a class="reference internal" href="first-dynamic-simulation.html">Run a day</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Size your machine</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../models/index.html">Choose a model</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../models/index.html">Models</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
@@ -102,27 +102,25 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read its results</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html">Space conditioning and water heating</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#heating-and-cooling-over-a-day">Heating and cooling over a day</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#annual-heating-and-cooling-electricity">Annual heating and cooling electricity</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#ground-source-space-conditioning">Ground-source space conditioning</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#hot-water-from-the-ground-or-a-water-loop">Hot water from the ground or a water loop</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Realistic dynamic simulation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Visualize thermodynamic cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../results/index.html">Results &amp; troubleshooting</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/result-keys.html">Result keys</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/failure-reason-semantics.html">Failure reasons</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/failure-reasons.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/operating-limits.html">Operating limits</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../integrations/index.html">Integrations</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../integrations/energyplus-python.html">EnergyPlus Python Plugin</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../integrations/fmu.html">FMI FMU export</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../integrations/compatibility.html">Compatibility testing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/energyplus-python.html">EnergyPlus plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/fmu.html">FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/compatibility.html">Host compatibility</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../concepts/index.html">Model theory</a><ul>
@@ -135,9 +133,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/wshpb.html">WSHPB theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashp.html">ASHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/reference-state.html">Compressor reference state</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ground-response.html">Ground response</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ground-flow.html">Coupled ground-loop flow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../api/index.html">API reference</a><ul>
@@ -163,12 +164,17 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../validation/adding-a-catalogue.html">Adding a catalogue</a></li>
 </ul>
 </li>
 </ul>
-<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project Links</span></p>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/naming.html">Naming rules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
 <li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
 </ul>
@@ -210,7 +216,7 @@ data-aria-dark="Switch to auto color mode">
         <span>/</span>
         <meta itemprop="position" content="2" />
       </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
-        <strong itemprop="name">Minimal input</strong>
+        <strong itemprop="name">Size your machine</strong>
         <meta itemprop="position" content="3" />
       </li></ol>
     <div class="xl:hidden ml-1">
@@ -223,8 +229,8 @@ data-aria-dark="Switch to auto color mode">
 </div><div class="flex flex-col break-words justify-between">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
-          <section id="minimal-input">
-<h1>Minimal input<a class="headerlink" href="#minimal-input" title="Link to this heading">¶</a></h1>
+          <section id="size-your-machine">
+<h1>Size your machine<a class="headerlink" href="#size-your-machine" title="Link to this heading">¶</a></h1>
 <p>TMHP is meant to run from a nameplate, not from a component datasheet. For
 every released family three statements describe a machine:</p>
 <ol class="arabic simple">
@@ -288,7 +294,7 @@ you, what it fills in, and where each rule comes from.</p>
 </table>
 </div>
 <p>The constructor solves for the compressor speed that delivers
-<code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at the <a class="reference internal" href="../models/reference-state.html"><span class="doc">reference point</span></a>.
+<code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at the <a class="reference internal" href="../concepts/shared/compressor.html"><span class="doc">reference point</span></a>.
 For all three boilers W55 means 55 °C leaving water. At the default
 plate flow, water enters at 50 °C and gains 5 K at full duty.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -322,8 +328,8 @@ plate flow, water enters at 50 °C and gains 5 K at full duty.</p>
 </div>
 <p>Each call returns a running point (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code>) with a system
 COP of 4.60, 5.59, 3.15, 3.14 and 3.20 respectively. The keys of the result
-are listed in <a class="reference internal" href="../concepts/result-keys.html"><span class="doc">Result keys</span></a>. A time series needs the same
-quantities as schedules; see <a class="reference internal" href="first-dynamic-simulation.html"><span class="doc">Your first dynamic simulation</span></a>.</p>
+are listed in <a class="reference internal" href="../results/result-keys.html"><span class="doc">Result keys</span></a>. A time series needs the same
+quantities as schedules; see <a class="reference internal" href="first-dynamic-simulation.html"><span class="doc">Run a day</span></a>.</p>
 </section>
 <section id="what-follows-the-capacity">
 <h2>What follows the capacity<a class="headerlink" href="#what-follows-the-capacity" title="Link to this heading">¶</a></h2>
@@ -358,8 +364,8 @@ R134a, in every family</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> solved at the rating point; <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> 15 rev/s;
 <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> = <code class="docutils literal notranslate"><span class="pre">max(120,</span> <span class="pre">1.5</span> <span class="pre">×</span> <span class="pre">rps_rated)</span></code></p></td>
 <td><p>all</p></td>
-<td><p><a class="reference internal" href="../models/reference-state.html"><span class="doc">Compressor reference state</span></a>,
-<a class="reference internal" href="../developer/reference-operating-limits.html"><span class="doc">Reference points and operating limits</span></a></p></td>
+<td><p><a class="reference internal" href="../concepts/shared/compressor.html"><span class="doc">Compressor</span></a>,
+<a class="reference internal" href="../results/operating-limits.html"><span class="doc">Operating limits</span></a></p></td>
 </tr>
 <tr class="row-even"><td><p>Outdoor-coil conductance</p></td>
 <td><p>The effective <code class="docutils literal notranslate"><span class="pre">UA</span></code> [W/K] that reproduces the leaving-end approach
@@ -490,12 +496,12 @@ ASHPB and 63–74 GSHPB (its rating point is B0/W55)</p></td>
 </tr>
 <tr class="row-odd"><td><p>Discharge-temperature limit <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code></p></td>
 <td><p>150 °C for R32, 135 °C for every other refrigerant</p></td>
-<td><p><a class="reference internal" href="../developer/reference-operating-limits.html"><span class="doc">Reference points and operating limits</span></a></p></td>
+<td><p><a class="reference internal" href="../results/operating-limits.html"><span class="doc">Operating limits</span></a></p></td>
 </tr>
 <tr class="row-even"><td><p>Condensing limit <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code></p></td>
 <td><p>R410A, R32, R407C 65 °C; R290, R1234yf 75 °C; R134a 80 °C; R717
 70 °C; otherwise the dew point at 0.9 of the critical pressure</p></td>
-<td><p><a class="reference internal" href="../developer/reference-operating-limits.html"><span class="doc">Reference points and operating limits</span></a>, <em>Condensing limit</em></p></td>
+<td><p><a class="reference internal" href="../results/operating-limits.html"><span class="doc">Operating limits</span></a>, <em>Condensing limit</em></p></td>
 </tr>
 <tr class="row-odd"><td><p>Highest tank set point (boilers)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> less the tank heat-exchanger approach at the nameplate
@@ -536,7 +542,7 @@ quality 0.9) or condensing above <code class="docutils literal notranslate"><spa
 smaller duty meets runs at that duty</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code>, <code class="docutils literal notranslate"><span class="pre">T_dis_max=None</span></code>, <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>,
 <code class="docutils literal notranslate"><span class="pre">T_cond_max=None</span></code>
-(<a class="reference internal" href="../developer/reference-operating-limits.html"><span class="doc">Reference points and operating limits</span></a>)</p></td>
+(<a class="reference internal" href="../results/operating-limits.html"><span class="doc">Operating limits</span></a>)</p></td>
 </tr>
 <tr class="row-odd"><td><p>Below the minimum speed</p></td>
 <td><p>No on/off cycling and no minimum output set beforehand: a request no
@@ -557,7 +563,7 @@ EnergyPlus’ own coil temperature (<a class="reference internal" href="../conce
 <tr class="row-odd"><td><p>Dynamic borehole</p></td>
 <td><p>GSHP and GSHPB resolve the heat capacity of fluid, pipe and grout
 and the fluid transit</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">borehole_dynamics=False</span></code> (<a class="reference internal" href="../models/ground-response.html"><span class="doc">Ground response</span></a>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">borehole_dynamics=False</span></code> (<a class="reference internal" href="../concepts/shared/ground-response.html"><span class="doc">Ground response</span></a>)</p></td>
 </tr>
 <tr class="row-even"><td><p>Source-loop liquid and its freezing limit</p></td>
 <td><p>GSHP and GSHPB run on 25 % ethylene glycol (<code class="docutils literal notranslate"><span class="pre">&quot;MEG-25%&quot;</span></code>), WSHPB on
@@ -632,7 +638,7 @@ single U-tube in a 160 mm borehole</p></td>
 airflow, scale factors on the compressor maps as
 <code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>. The
 validation harness does exactly that with what manufacturers publish
-(<a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a>), and <a class="reference internal" href="../validation/adding-a-catalogue.html"><span class="doc">Adding a catalogue</span></a> shows
+(<a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a>), and <a class="reference internal" href="../contributing/adding-a-catalogue.html"><span class="doc">Adding a catalogue</span></a> shows
 the pattern. What the models leave out altogether is listed in
 <a class="reference internal" href="../concepts/scope-and-limits.html"><span class="doc">Scope and limits</span></a>.</p>
 </section>
@@ -650,7 +656,7 @@ the pattern. What the models leave out altogether is listed in
     <a href="first-dynamic-simulation.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title">Your first dynamic simulation</div></div>
+        <span>Previous</span><div class="title">Run a day</div></div>
     </a>
   </div><div class="navigation-next">
     <a href="../models/index.html">
@@ -701,6 +707,6 @@ the pattern. What the models leave out altogether is listed in
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=254c9d8f"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=d9f43517"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

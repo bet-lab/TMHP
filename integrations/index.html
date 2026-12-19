@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Integrations - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="EnergyPlus Python Plugin" href="energyplus-python.html" /><link rel="prev" title="Reference points and operating limits" href="../developer/reference-operating-limits.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Integrations - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="EnergyPlus plugin" href="energyplus-python.html" /><link rel="prev" title="Operating limits" href="../results/operating-limits.html" />
       <link rel="canonical" href="https://bet-lab.github.io/TMHP/integrations/" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -12,8 +12,8 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=3cc7073b" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=8df3c1c4" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Only AirSourceHeatPumpBoiler(ASHPB) runs inside another program. In EnergyPlus, a Python plugin answers each heating request with its analyze_steady(), and reuses the result when the rounded inputs..." />
 
-    <meta property="article:modified_time" content="2026-12-19T01:10:57+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -44,7 +44,7 @@
       <strong>TMHP</strong>
     </a>
     <div class="sy-head-nav" id="head-nav">
-      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Getting started</a></li><li class="link"><a href="../models/index.html">Choose a model</a></li>
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Getting started</a></li><li class="link"><a href="../models/index.html">Models</a></li>
       <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
             <span>Guides</span>
             <i class="i-lucide chevron-down"></i>
@@ -87,13 +87,13 @@ data-aria-dark="Switch to auto color mode">
         <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="../getting-started/index.html">Getting started</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../getting-started/installation.html">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/installation.html">Install</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting-started/quickstart.html">Quick start</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../getting-started/first-dynamic-simulation.html">Your first dynamic simulation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../getting-started/minimal-input.html">Minimal input</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/first-dynamic-simulation.html">Run a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/minimal-input.html">Size your machine</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../models/index.html">Choose a model</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="../models/index.html">Models</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
@@ -102,27 +102,25 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read its results</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html">Space conditioning and water heating</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#heating-and-cooling-over-a-day">Heating and cooling over a day</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#annual-heating-and-cooling-electricity">Annual heating and cooling electricity</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#ground-source-space-conditioning">Ground-source space conditioning</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/source-workflows.html#hot-water-from-the-ground-or-a-water-loop">Hot water from the ground or a water loop</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Realistic dynamic simulation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Swap refrigerants</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Visualize thermodynamic cycle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../results/index.html">Results &amp; troubleshooting</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/result-keys.html">Result keys</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../concepts/failure-reason-semantics.html">Failure reasons</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer/reference-operating-limits.html">Reference points and operating limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/failure-reasons.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/operating-limits.html">Operating limits</a></li>
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Integrations</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="energyplus-python.html">EnergyPlus Python Plugin</a></li>
-<li class="toctree-l2"><a class="reference internal" href="fmu.html">FMI FMU export</a></li>
-<li class="toctree-l2"><a class="reference internal" href="compatibility.html">Compatibility testing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="energyplus-python.html">EnergyPlus plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fmu.html">FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="compatibility.html">Host compatibility</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../concepts/index.html">Model theory</a><ul>
@@ -135,9 +133,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/wshpb.html">WSHPB theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashp.html">ASHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/reference-state.html">Compressor reference state</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ground-response.html">Ground response</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ground-flow.html">Coupled ground-loop flow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../api/index.html">API reference</a><ul>
@@ -163,12 +164,17 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../validation/adding-a-catalogue.html">Adding a catalogue</a></li>
 </ul>
 </li>
 </ul>
-<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project Links</span></p>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/naming.html">Naming rules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
 <li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
 </ul>
@@ -245,7 +251,7 @@ tooling comes with the <code class="docutils literal notranslate"><span class="p
 <tbody>
 <tr class="row-even"><td><p>Run a TMHP heat pump inside EnergyPlus?</p></td>
 <td><p>Yes, the ASHPB, as a <code class="docutils literal notranslate"><span class="pre">PlantComponent:UserDefined</span></code> through the Python
-plugin (<a class="reference internal" href="energyplus-python.html"><span class="doc">EnergyPlus Python Plugin</span></a>). Verified with EnergyPlus 24.2.0,
+plugin (<a class="reference internal" href="energyplus-python.html"><span class="doc">EnergyPlus plugin</span></a>). Verified with EnergyPlus 24.2.0,
 25.2.0 and 26.2.0 on Ubuntu 24.04 x86-64; the embedded Python of each
 release is 3.12.</p></td>
 </tr>
@@ -283,11 +289,11 @@ rest are the model’s defaults (<a class="reference internal" href="fmu.html#fm
 </tr>
 <tr class="row-odd"><td><p>Use the FMU in Simulink or OpenModelica?</p></td>
 <td><p>Yes. Simulink runs both FMI versions and OMSimulator runs FMI 2.0
-(<a class="reference internal" href="compatibility.html"><span class="doc">Compatibility testing</span></a>). Dymola has not been tested.</p></td>
+(<a class="reference internal" href="compatibility.html"><span class="doc">Host compatibility</span></a>). Dymola has not been tested.</p></td>
 </tr>
 <tr class="row-even"><td><p>Call TMHP from MATLAB?</p></td>
 <td><p>Through <code class="docutils literal notranslate"><span class="pre">pyenv</span></code>, with TMHP installed with the <code class="docutils literal notranslate"><span class="pre">integrations</span></code>
-extra. This path has not been tested (<a class="reference internal" href="compatibility.html"><span class="doc">Compatibility testing</span></a>).</p></td>
+extra. This path has not been tested (<a class="reference internal" href="compatibility.html"><span class="doc">Host compatibility</span></a>).</p></td>
 </tr>
 </tbody>
 </table>
@@ -358,23 +364,23 @@ composite FMU co-simulation while keeping the cycle physics in TMHP.</p>
 <div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
-EnergyPlus Python Plugin</div>
+EnergyPlus plugin</div>
 <p class="sd-card-text">Use TMHP as a <code class="docutils literal notranslate"><span class="pre">PlantComponent:UserDefined</span></code> surrogate. EnergyPlus
 owns the plant loop and tank state; TMHP answers each heating request
 through <code class="docutils literal notranslate"><span class="pre">analyze_steady()</span></code>.</p>
 </div>
-<a class="sd-stretched-link sd-hide-link-text reference internal" href="energyplus-python.html"><span class="doc">EnergyPlus Python Plugin</span></a></div>
+<a class="sd-stretched-link sd-hide-link-text reference internal" href="energyplus-python.html"><span class="doc">EnergyPlus plugin</span></a></div>
 </div>
 <div class="sd-col sd-d-flex-row docutils">
 <div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
-FMI FMU</div>
+FMU export</div>
 <p class="sd-card-text">Export the ASHPB’s dynamic <code class="docutils literal notranslate"><span class="pre">step()</span></code> as a
 co-simulation FMU with explicit input, output, unit, and diagnostic boundaries.
 TMHP provides separate FMI 2.0 and FMI 3.0 artifacts.</p>
 </div>
-<a class="sd-stretched-link sd-hide-link-text reference internal" href="fmu.html"><span class="doc">FMI FMU export</span></a></div>
+<a class="sd-stretched-link sd-hide-link-text reference internal" href="fmu.html"><span class="doc">FMU export</span></a></div>
 </div>
 </div>
 </div>
@@ -397,7 +403,7 @@ calls <code class="docutils literal notranslate"><span class="pre">do_step</span
 <p><strong>FMI 3.0</strong> is a separate major version, not a container that automatically
 includes FMI 2.0. The 3.0 specification adds features such as Scheduled
 Execution, clocks, early return, and array variables (<a class="reference external" href="https://fmi-standard.org/docs/3.0.2/">FMI 3.0.2 specification</a>). TMHP therefore ships two adapters
-over the ASHPB’s <code class="docutils literal notranslate"><span class="pre">step()</span></code> — see <a class="reference internal" href="fmu.html"><span class="doc">FMI FMU export</span></a> for how they differ.</p>
+over the ASHPB’s <code class="docutils literal notranslate"><span class="pre">step()</span></code> — see <a class="reference internal" href="fmu.html"><span class="doc">FMU export</span></a> for how they differ.</p>
 <p>The reason this matters is reach. The FMI project’s tools catalog covers
 hundreds of FMI-capable tools (<a class="reference external" href="https://fmi-standard.org/tools/">FMI tools</a>),
 and a 2025 project note reported 250 listed tools, including 178
@@ -408,10 +414,10 @@ FMI one rather than a TMHP-specific protocol.</p>
 </section>
 <section id="which-path-should-i-use">
 <h2>Which path should I use?<a class="headerlink" href="#which-path-should-i-use" title="Link to this heading">¶</a></h2>
-<p>Use <a class="reference internal" href="energyplus-python.html"><span class="doc">EnergyPlus Python Plugin</span></a> when EnergyPlus already owns the plant loop,
+<p>Use <a class="reference internal" href="energyplus-python.html"><span class="doc">EnergyPlus plugin</span></a> when EnergyPlus already owns the plant loop,
 schedule, and tank objects, and you want TMHP to replace an empirical
 heat-pump curve with a refrigerant-cycle-resolved answer.</p>
-<p>Use <a class="reference internal" href="fmu.html"><span class="doc">FMI FMU export</span></a> when an FMI master should own the co-simulation schedule and
+<p>Use <a class="reference internal" href="fmu.html"><span class="doc">FMU export</span></a> when an FMI master should own the co-simulation schedule and
 TMHP should advance the ASHPB’s tank state across each communication
 step. This path is best for tool-to-tool coupling, and for comparing the same
 dynamic boundary against native Python <code class="docutils literal notranslate"><span class="pre">analyze_dynamic()</span></code> runs.</p>
@@ -480,7 +486,7 @@ experiments while keeping the heat-pump physics in the FMU.</p></td>
 </table>
 </div>
 <p>Which hosts have been verified, at which level and how, is recorded on
-<a class="reference internal" href="compatibility.html"><span class="doc">Compatibility testing</span></a>.</p>
+<a class="reference internal" href="compatibility.html"><span class="doc">Host compatibility</span></a>.</p>
 <div class="toctree-wrapper compound">
 </div>
 </section>
@@ -495,16 +501,16 @@ experiments while keeping the heat-pump physics in the FMU.</p></td>
   </svg>
   <span>Back to top</span>
 </button><div class="navigation flex print:hidden"><div class="navigation-prev">
-    <a href="../developer/reference-operating-limits.html">
+    <a href="../results/operating-limits.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title">Reference points and operating limits</div></div>
+        <span>Previous</span><div class="title">Operating limits</div></div>
     </a>
   </div><div class="navigation-next">
     <a href="energyplus-python.html">
       <div class="page-info">
         <span>Next</span>
-        <div class="title">EnergyPlus Python Plugin</div>
+        <div class="title">EnergyPlus plugin</div>
       </div>
       <i class="i-lucide chevron-right"></i>
     </a>
@@ -549,6 +555,6 @@ experiments while keeping the heat-pump physics in the FMU.</p></td>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=254c9d8f"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=d9f43517"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

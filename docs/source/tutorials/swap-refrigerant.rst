@@ -333,8 +333,8 @@ Refrigerant catalogue
 
         *Watch outs*: A2L flammability constraints. With ~1.5 K
         glide, design the evaporator for a temperature spread.
-        Fractionation on a partial leak shifts the composition —
-        top off only with new refrigerant from liquid phase.
+        Fractionation during a partial leak shifts the composition;
+        top off only with new refrigerant from the liquid phase.
 
         *Typical use*: new residential and light-commercial AC
         and heat pumps in markets where R410A is being retired

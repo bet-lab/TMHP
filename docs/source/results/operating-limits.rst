@@ -147,8 +147,8 @@ compressor pressure-ratio floor. For example, cooling a room at 26 °C
 uses 1–25 K (minimum evaporating temperature 1 °C). These are numerical cycle
 search limits, not airflow or water-flow limits; declare them alongside
 the control envelope. With a custom fan curve, that case has a feasible point at
-PLR 0.3 and 36 L/min above 20 K. With the generic fan minimum of 15%, it
-has no steady solution at PLR 0.3: its pressure-ratio floor
+PLR 0.3 and 36 L/min, with an indoor approach above 20 K. With the generic fan
+minimum of 15 %, it has no steady solution at PLR 0.3: the pressure-ratio floor
 and both HX duties cannot be satisfied together. The result is an
 infeasible requested point, with no cycling model or constraint relaxation.
 
@@ -779,10 +779,10 @@ names what withheld the charging on every row in which the nameplate cut-out
 then acted (the compressor stopped at it, or stayed off above it;
 ``hp_stop_reason == "condensing_limit"``). The name is the
 ``capacity_binding`` of the first of the three cycles that was held below the
-limit's duty (``"source_fluid_freezing"``, ``"pressure_ratio"``,
+limit's duty (for example ``"source_fluid_freezing"``, ``"pressure_ratio"``,
 ``"outdoor_coil"``, ``"discharge_temperature"``; ``"compressor"`` for the
 speed ceiling), or the ``failure_reason`` of the
-first that did not run (``"source_fluid_freezing"``,
+first that did not run (for example ``"source_fluid_freezing"``,
 ``"discharge_temp_above_max"``); ``"no_smaller_duty"`` where no continuous
 duty below the nameplate runs at all. On every other row the key is ``None``.
 That includes every row whose stop was the boiling point

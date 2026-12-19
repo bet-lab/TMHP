@@ -189,7 +189,7 @@ For space conditioning the load sign sets the mode,
 :doc:`/getting-started/minimal-input` for the default capacities,
 refrigerants and rating conditions.
 
-The ASHPB supports ``analyze_steady()``, ``analyze_dynamic()``, ``step()``.
+The ASHPB supports ``analyze_steady()``, ``analyze_dynamic()`` and ``step()``.
 All other families support steady and dynamic runs. The GSHPB has no
 point-state ``step()``: the borehole temperature depends on its history
 (:doc:`/concepts/shared/ground-response`), so run a schedule with ``analyze_dynamic()``.

@@ -284,14 +284,14 @@ run then goes on past the envelope stop, the tank approaching the limit as a
 first-order lag that is solved inside the step, and ends where the limit
 leaves less than the compressor's smallest continuous duty (or at 100 °C,
 ``hp_stop_reason == "boiling_limit"``, if that comes first). This applies in
-the source states in which the condensing limit governs that whole stretch;
-in the others (a cold source that brings in the pressure-ratio ceiling, the
-freezing limit, a discharge-temperature limit or a low speed ceiling) the
-step is the one ``"stop"`` solves
-and ``reduced_duty_withheld`` says why (``"cycle"`` where a cycle did not
-run as required and gave no name: :doc:`/results/operating-limits` lists what
-that can be, one of them a limit the check of the source state did not see,
-with which the charge depends on the step size). See
+the source states in which the condensing limit governs that whole stretch.
+In the others (a cold source that brings in the pressure-ratio ceiling, the
+freezing limit, a discharge-temperature limit or a low speed ceiling), the
+step is the one ``"stop"`` solves, and ``reduced_duty_withheld`` says why.
+Its value is ``"cycle"`` where a cycle did not run as required and gave no
+name; :doc:`/results/operating-limits` lists what that can be. One of those
+causes is a limit that the check of the source state did not see, and with
+such a limit the charge depends on the step size. See
 :ref:`ashpb-reduced-duty-charging` and
 :ref:`reduced-duty charging in Operating limits <reduced-duty-charging>`.
 

@@ -393,6 +393,11 @@ MOVED_PAGES = (
         "concepts/shared/subsystems.html#solar-power-and-a-battery",
     ),
     ("concepts/models/ashpb.html#ashpb-pv-ess-balance", "concepts/shared/subsystems.html#ashpb-pv-ess-balance"),
+    (
+        "concepts/models/ashpb.html#ashpb-compressor-calibration",
+        "tutorials/calibrate-compressor.html#ashpb-compressor-calibration",
+    ),
+    ("concepts/models/ashpb.html#calibrating-the-compressor-to-a-catalogue", "tutorials/calibrate-compressor.html"),
     ("integrations/compatibility.html#running-the-tests", "contributing/host-tests.html#running-the-tests"),
     ("integrations/compatibility.html#running-fmusim", "contributing/host-tests.html#running-fmusim"),
     ("integrations/compatibility.html#compat-fmusim", "contributing/host-tests.html#compat-fmusim"),

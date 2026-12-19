@@ -254,6 +254,8 @@ moved_sections = {
         "pv-ess": "concepts/shared/subsystems#pv-ess",
         "solar-power-and-a-battery": "concepts/shared/subsystems#solar-power-and-a-battery",
         "ashpb-pv-ess-balance": "concepts/shared/subsystems#ashpb-pv-ess-balance",
+        "ashpb-compressor-calibration": "tutorials/calibrate-compressor#ashpb-compressor-calibration",
+        "calibrating-the-compressor-to-a-catalogue": "tutorials/calibrate-compressor",
     },
     "validation/index": {
         "capacity": "validation/ashpb-parity#capacity",

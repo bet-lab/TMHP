@@ -96,6 +96,11 @@ MOVED_SECTIONS = {
     ("concepts/models/ashpb", "pv-ess"): "concepts/shared/subsystems#pv-ess",
     ("concepts/models/ashpb", "solar-power-and-a-battery"): "concepts/shared/subsystems#solar-power-and-a-battery",
     ("concepts/models/ashpb", "ashpb-pv-ess-balance"): "concepts/shared/subsystems#ashpb-pv-ess-balance",
+    (
+        "concepts/models/ashpb",
+        "ashpb-compressor-calibration",
+    ): "tutorials/calibrate-compressor#ashpb-compressor-calibration",
+    ("concepts/models/ashpb", "calibrating-the-compressor-to-a-catalogue"): "tutorials/calibrate-compressor",
     ("integrations/compatibility", "running-the-tests"): "contributing/host-tests#running-the-tests",
     ("integrations/compatibility", "running-fmusim"): "contributing/host-tests#running-fmusim",
     ("integrations/compatibility", "compat-fmusim"): "contributing/host-tests#compat-fmusim",

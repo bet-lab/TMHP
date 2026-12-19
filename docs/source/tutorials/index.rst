@@ -39,6 +39,9 @@ your equipment and load.
    :doc:`Compare refrigerants <swap-refrigerant>`. Compare pressures, power
    and COP for four refrigerants at a common operating point.
 
+   :doc:`Calibrate the compressor to a catalogue <calibrate-compressor>`.
+   Fit the compressor maps to a product's published operating points.
+
    :doc:`Plot the refrigerant cycle <visualize-the-cycle>`. Locate all
    seven states on a pressure–enthalpy diagram.
 
@@ -58,4 +61,5 @@ or :doc:`connect to EnergyPlus or an FMI master </integrations/index>`.
     solar-preheat
     borehole-field
     swap-refrigerant
+    calibrate-compressor
     visualize-the-cycle

@@ -59,7 +59,7 @@ cycle at the larger duty
 
 .. math::
 
-   Q_{\text{frost-free}} = \frac{Q + Q_{defrost}}{\text{capacity multiplier}},
+   Q_{\text{frost-free}} = \frac{Q + Q_{\text{defrost}}}{\text{capacity multiplier}},
 
 with the capacity multiplier and ``Q_defrost`` of that candidate's own frost.
 It then ranks the candidates by their mean input over frosting and defrost per

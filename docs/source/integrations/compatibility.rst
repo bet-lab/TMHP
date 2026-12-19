@@ -164,7 +164,7 @@ Host and path matrix
    * - MATLAB ``pyenv``
      - ``py.tmhp`` called from MATLAB
      - L1, L2
-     - Not yet verified (manual procedure below).
+     - Not tested; manual procedure below.
    * - TRNSYS 18
      - Python-calling Types (Type 169, Type 3157)
      - L0
@@ -172,7 +172,7 @@ Host and path matrix
    * - Dymola
      - FMU import
      - L1, L2
-     - Not yet verified (manual procedure below).
+     - Not tested; manual procedure below.
 
 Each verified status ends with the date of the CI run it was checked
 against and a link to that run, whose job summaries and artifacts hold the
@@ -360,6 +360,8 @@ refusing the one it does) fails L2 with an ``invalid_replay`` failure; a
 host table that cannot be read is named first. ``python -m tests.compat
 summary receipt-*.json`` prints the table the CI shows.
 
+.. _compat-fmusim:
+
 Running fmusim
 --------------
 
@@ -432,6 +434,8 @@ step after it), for FMI 2.0 also the ``fmi2Terminated`` query answered 1,
 and when every recorded output read after the refusal equals its value at
 10800 s. The
 job writes the call log next to the outputs.
+
+.. _compat-omsimulator:
 
 Running OMSimulator
 -------------------
@@ -528,6 +532,8 @@ and the mains temperature still come from the S1 table.
   sees the ``E_tot`` the FMU reported at the start of the step, so the sum
   leaves out the last row.
 
+.. _compat-simulink:
+
 Running Simulink
 ----------------
 
@@ -608,7 +614,8 @@ export the eight outputs to CSV. The host machine needs the Python runtime of
 :ref:`fmu-runtime-contract`.
 
 **MATLAB pyenv.** Point ``pyenv`` at an environment where ``tmhp`` is
-installed, with ``ExecutionMode="OutOfProcess"``, which keeps Python's
+installed with the ``integrations`` extra (the slave class below imports
+PythonFMU), with ``ExecutionMode="OutOfProcess"``, which keeps Python's
 libraries out of MATLAB's process. ``import tmhp`` does not load h5py, but
 the irradiance functions of ``tmhp.weather`` do (through pvlib) when a
 calculation needs pvlib, and h5py's HDF5 library clashes with the one MATLAB

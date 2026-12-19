@@ -60,3 +60,10 @@ PythonPlugin:OutputVariable, TMHP Energy, tmhp_E_cmp_J, Summed, SystemTimestep, 
 Output:Variable, TMHP Energy, PythonPlugin:OutputVariable, Hourly;
 PythonPlugin:OutputVariable, TMHP Power, tmhp_E_cmp_W, Averaged, SystemTimestep, W;
 Output:Variable, TMHP Power, PythonPlugin:OutputVariable, Hourly;
+! The same timestep energy on EnergyPlus's meters: Metered sums it and adds it to its resource, group and end use.
+PythonPlugin:OutputVariable, TMHP Electricity, tmhp_E_cmp_J, Metered, SystemTimestep, J, Electricity, Plant, Heating, TMHP;
+Output:Meter, Heating:Electricity, Hourly;
+Output:Meter, Electricity:Plant, Hourly;
+Output:Meter, Electricity:Facility, Hourly;
+! The pump's electricity, the plant's other use on those meters.
+Output:Variable, Pump, Pump Electricity Energy, Hourly;

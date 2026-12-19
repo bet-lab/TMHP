@@ -83,6 +83,7 @@ SUMMARY = (
 HOURS = 24
 STEPS = 6  # zone timesteps per hour in plant.idf
 CP = 4180.0
+PUMP_W = 300.0  # the canned pump's electric power [W]
 #: The cycle a running hour of the canned design day replays: a converged, running solve.
 RUNNING_ARGS = {"T_tank_w": 39.0, "T0": 7.0, "Q_ref_tank": 7000.0, "m_dot_w": 2.0, "RH_out": 1.0}
 #: A request below the smallest continuous duty: the off row (``compressor_min_speed``).
@@ -135,13 +136,25 @@ def _per_step(value, steps):
 
 
 def _write_sql(
-    path, *, powers, q_tmhp, q_pump=800.0, q_load=8000.0, intervals=None, drop_step=None, energy_error_hour=None
+    path,
+    *,
+    powers,
+    q_tmhp,
+    q_pump=800.0,
+    q_load=8000.0,
+    intervals=None,
+    drop_step=None,
+    energy_error_hour=None,
+    meters=None,
+    pump_electricity=None,
 ):
-    """An EnergyPlus SQLite subset: the plugin's hourly J and W, and the loop's zone-timestep rates.
+    """An EnergyPlus SQLite subset: the plugin's hourly J and W, its meters, and the loop's zone-timestep rates.
 
     ``q_tmhp`` and ``q_load`` are a rate [W] or one per zone timestep; ``intervals`` the timestep lengths
-    [min] (10 each by default); ``drop_step`` leaves one timestep out of every loop series; and
-    ``energy_error_hour`` (1–24) puts 1 J too many in one hourly energy.
+    [min] (10 each by default); ``drop_step`` leaves one timestep out of every loop series;
+    ``energy_error_hour`` (1–24) puts 1 J too many in one hourly energy; ``meters`` replaces the hourly
+    values of the named meters (by default ``Heating:Electricity`` holds the plugin's energy, and the plant
+    and facility meters add the pump's ``PUMP_W``); and ``pump_electricity`` the pump's hourly J.
     """
     import sqlite3
 
@@ -151,8 +164,8 @@ def _write_sql(
     db.executescript(
         """
         CREATE TABLE Time (TimeIndex INTEGER PRIMARY KEY, Hour INTEGER, Minute INTEGER, Interval INTEGER);
-        CREATE TABLE ReportDataDictionary (ReportDataDictionaryIndex INTEGER PRIMARY KEY, KeyValue TEXT,
-            Name TEXT, Units TEXT, Type TEXT, ReportingFrequency TEXT);
+        CREATE TABLE ReportDataDictionary (ReportDataDictionaryIndex INTEGER PRIMARY KEY, IsMeter INTEGER,
+            KeyValue TEXT, Name TEXT, Units TEXT, Type TEXT, ReportingFrequency TEXT);
         CREATE TABLE ReportData (ReportDataIndex INTEGER PRIMARY KEY, TimeIndex INTEGER,
             ReportDataDictionaryIndex INTEGER, Value REAL);
         """
@@ -162,6 +175,16 @@ def _write_sql(
         ("TMHP Energy", "PythonPlugin:OutputVariable", "J", "Sum", "Hourly"): energies,
         ("TMHP Power", "PythonPlugin:OutputVariable", "W", "Avg", "Hourly"): list(powers),
     }
+    pump = [PUMP_W * 3600] * HOURS if pump_electricity is None else pump_electricity
+    variables[("PUMP", "Pump Electricity Energy", "J", "Sum", "Hourly")] = pump
+    with_pump = [e + p for e, p in zip(energies, [PUMP_W * 3600] * HOURS, strict=True)]
+    metered = {
+        "Heating:Electricity": energies,
+        "Electricity:Plant": with_pump,
+        "Electricity:Facility": with_pump,
+        **(meters or {}),
+    }
+    variables.update({(None, meter, "J", "Sum", "Hourly"): values for meter, values in metered.items()})
     t_in, m_dot = 39.0, 2.0
     zone = "Zone Timestep"
     variables.update(
@@ -183,7 +206,8 @@ def _write_sql(
         db.execute("INSERT INTO Time VALUES (?, ?, 0, 60)", (steps + hour + 1, hour + 1))
     for index, ((key, name, units, kind, frequency), values) in enumerate(variables.items(), 1):
         db.execute(
-            "INSERT INTO ReportDataDictionary VALUES (?, ?, ?, ?, ?, ?)", (index, key, name, units, kind, frequency)
+            "INSERT INTO ReportDataDictionary VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (index, int(key is None), key, name, units, kind, frequency),
         )
         first = 1 if frequency == zone else steps + 1
         db.executemany(
@@ -407,6 +431,66 @@ def test_smoke_model_refuses_a_malformed_version(version):
     """Only a major.minor version can go into the IDF's Version object."""
     with pytest.raises(ValueError, match="major.minor"):
         run_smoke.model_text(version, site_packages="/opt/venv/site-packages")
+
+
+@pytest.mark.parametrize(
+    ("meter", "plugin", "pump", "offset"),
+    [
+        ("Heating:Electricity", True, False, 1.0),
+        ("Heating:Electricity", True, False, -1.0),
+        ("Electricity:Plant", True, True, -1.0),
+        ("Electricity:Facility", True, True, 1.0),
+        ("Electricity:Plant", False, True, 0.0),
+        ("Electricity:Facility", True, False, 0.0),
+    ],
+    ids=["heating-above", "heating-below", "plant-below", "facility-above", "plant-pump-only", "facility-no-pump"],
+)
+def test_smoke_fails_a_meter_that_does_not_hold_the_plugin_energy(tmp_path, solves, meter, plugin, pump, offset):
+    """``Heating:Electricity`` holds exactly the plugin's hourly energy; the plant and facility meters exactly it
+    plus the pump's electricity (L4): a meter missing either fails, even when the other is larger."""
+    powers = _powers()
+    values = [(p * 3600 if plugin else 0.0) + (PUMP_W * 3600 if pump else 0.0) for p in powers]
+    values[0] += offset
+    error, receipt = _smoke(
+        tmp_path, powers=powers, replay_lines=_replay_lines(solves, RUNNING_HOURS), meters={meter: values}
+    )
+
+    assert error is not None and f"the {meter} meter" in str(error)
+    assert receipt["levels"]["L4"] == "fail"
+    assert receipt["levels"]["L2"] == "pass"
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [{"meters": {"Electricity:Facility": []}}, {"pump_electricity": []}],
+    ids=["facility-meter", "pump-electricity"],
+)
+def test_smoke_fails_a_missing_meter(tmp_path, solves, sql):
+    """A meter, or the pump's electricity, that the sample asks for but EnergyPlus did not write fails L4."""
+    error, receipt = _smoke(tmp_path, powers=_powers(), replay_lines=_replay_lines(solves, RUNNING_HOURS), **sql)
+
+    assert error is not None and ("Electricity:Facility" in str(error) or "Pump Electricity Energy" in str(error))
+    assert receipt["levels"]["L4"] == "fail"
+
+
+def test_the_sample_meters_its_energy_as_the_smoke_expects():
+    """The IDF declares the energy global ``Metered`` on Electricity, Plant, Heating and asks for each meter checked."""
+    from pathlib import Path
+
+    idf = (Path(run_smoke.__file__).with_name("plant.idf")).read_text()
+    (metered,) = re.findall(r"^PythonPlugin:OutputVariable, [^,]+, tmhp_E_cmp_J, Metered, (.*);$", idf, re.MULTILINE)
+    assert [field.strip() for field in metered.split(",")][:5] == [
+        "SystemTimestep",
+        "J",
+        "Electricity",
+        "Plant",
+        "Heating",
+    ]
+    requested = re.findall(r"^Output:Meter, ([^,]+), Hourly;$", idf, re.MULTILINE)
+    assert requested == list(run_smoke.METERS)
+    key, variable = run_smoke.PUMP_ELECTRICITY
+    assert re.findall(rf"^Output:Variable, (\w+), {variable}, Hourly;$", idf, re.MULTILINE | re.IGNORECASE) == ["Pump"]
+    assert re.search(rf"^Pump:VariableSpeed, {key}, ", idf, re.MULTILINE | re.IGNORECASE)
 
 
 def test_smoke_fails_hourly_joules_that_are_not_watts_times_an_hour(tmp_path, solves):

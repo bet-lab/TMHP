@@ -1,6 +1,10 @@
-========================================
-Air-source space conditioning API (ASHP)
-========================================
+.. The page's title before it was shortened: saved links to it keep working.
+
+.. _air-source-space-conditioning-api-ashp:
+
+========
+ASHP API
+========
 
 For a worked example, see the :doc:`ASHP guide </models/ashp>`.
 

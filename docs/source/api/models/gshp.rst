@@ -1,6 +1,10 @@
-===========================================
-Ground-source space conditioning API (GSHP)
-===========================================
+.. The page's title before it was shortened: saved links to it keep working.
+
+.. _ground-source-space-conditioning-api-gshp:
+
+========
+GSHP API
+========
 
 For a worked example, see the :doc:`GSHP guide </models/gshp>`.
 The empirical model uses :meth:`~tmhp.GroundSourceHeatPumpEmpirical.system_update`

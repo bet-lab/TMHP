@@ -1,6 +1,10 @@
-================================================
-Air-source heat pump (ASHP — space conditioning)
-================================================
+.. The page's title before it was shortened: saved links to it keep working.
+
+.. _air-source-heat-pump-ashp-space-conditioning:
+
+===========================
+Air-source heat pump (ASHP)
+===========================
 
 .. |ashp| raw:: html
 

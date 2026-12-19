@@ -479,9 +479,22 @@ def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: p
     section = raw.split("Curve-fit GSHP (``GroundSourceHeatPumpEmpirical``)")[1].split("A request above a limit")[0]
     rows = _reason_rows(section)
     assert set(rows) == {"Value", "``outside_curve_domain``", "``not_converged``"}
+    assert ":class: reason-index" in section  # the failure-reason lookup offers both values
     domain, unsettled = rows["``outside_curve_domain``"], rows["``not_converged``"]
+    assert rows["Value"] == ["Means", "Result", "Next step"]
+    assert domain[2] == (
+        "Read ``failure_detail``: it names the mode, the variable (``w`` the entering air, ``x`` the entering "
+        "water), its value and the fitted range. The entering water follows the borehole length, the ground "
+        "temperature ``T_g`` and the load history; a change that brings a value above the range back inside can take "
+        "one below it further out, so run again after each change. The entering air is ``T_a_room``, checked as "
+        "dry-bulb in heating and as the wet-bulb at 50 % relative humidity in cooling. "
+        "Otherwise use ``GroundSourceHeatPump``, which solves the refrigerant cycle instead of reading fitted curves."
+    )
+    assert unsettled[2] == (
+        "Treat the step of the curve-fit model as unsolved, and report a condition that fails repeatedly."
+    )
     assert domain[0].startswith("The entering air, or the entering water once it has converged, is outside")
-    assert "fitted range of the EquationFit curves (``tmhp.cop.GSHP_EQFIT_DOMAIN``)" in domain[0]
+    assert "fitted range of the EquationFit curves (``GSHP_EQFIT_DOMAIN`` in ``tmhp.cop``)" in domain[0]
     assert "``failure_detail`` names the variable and its value" in domain[0]
     assert domain[1].startswith("The unit is off for the step")
     assert unsettled[0].startswith("The loop fluid temperature did not settle against the borehole response")
@@ -552,6 +565,65 @@ def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: p
     as_stated(unsettled_step)
     assert repr(unsettled_step) == repr(domain_step)  # NaN-aware: the two off steps are the same
     assert not hasattr(model, "analyze_steady")
+
+
+def _curve_fit_step(load_W: float, *, H_b: float = 150.0, T_g: float = 15.0, T_a_room: float = 20.0):
+    """One step of the curve-fit GSHP (heating for a negative load); its reason, detail and the variable's value.
+
+    A detail must name the mode, the variable, its value and the fitted range of that variable in that mode.
+    """
+    from tmhp.cop import GSHP_EQFIT_DOMAIN
+
+    model = GroundSourceHeatPumpEmpirical(sim_hours=4, H_b=H_b, T_g=T_g)
+    model.Q_r_iu, model.T0, model.T_a_room = load_W, 0.0, T_a_room
+    model.system_update()
+    detail = model.failure_detail or ""
+    if not detail:
+        return model.failure_reason, detail, None
+    found = re.match(
+        r"GSHP EquationFit \((cooling|heating)\): ([wx])=(\S+) outside the fitted range \[(\S+), (\S+)\]", detail
+    )
+    assert found, detail
+    mode, variable, value, low, high = found.groups()
+    assert (mode == "cooling") == (load_W > 0), detail
+    assert (float(low), float(high)) == GSHP_EQFIT_DOMAIN[mode][variable], detail
+    return model.failure_reason, detail, float(value)
+
+
+def test_the_curve_fit_gshp_next_step_for_entering_water_outside_the_fit() -> None:
+    """The same change brings an entering water above the range back inside and takes one below it further out.
+
+    Cooling against a 5 °C ground: 16 kW on a 40 m borehole drives the water above the cooling fit, and 80 m
+    brings it back inside; 1 kW on 40 m leaves it below the fit, and 150 m takes it further below.
+    """
+    from tmhp.cop import GSHP_EQFIT_DOMAIN
+
+    low, high = GSHP_EQFIT_DOMAIN["cooling"]["x"]
+    cold = {"T_g": 5.0, "T_a_room": 26.0}
+    hot, detail, above = _curve_fit_step(16000.0, H_b=40.0, **cold)
+    assert hot == "outside_curve_domain" and detail.startswith("GSHP EquationFit (cooling): x=") and above > high
+    assert _curve_fit_step(16000.0, H_b=80.0, **cold)[0] == "none"
+    light, detail, below = _curve_fit_step(1000.0, H_b=40.0, **cold)
+    assert light == "outside_curve_domain" and detail.startswith("GSHP EquationFit (cooling): x=") and below < low
+    longer, _, further = _curve_fit_step(1000.0, **cold)
+    assert longer == "outside_curve_domain" and further < below
+
+
+def test_the_curve_fit_gshp_checks_the_entering_air_as_dry_bulb_in_heating_and_wet_bulb_in_cooling() -> None:
+    """A 15 °C room lies inside the heating fit as dry-bulb; in cooling its wet-bulb at 50 % RH is below the fit."""
+    from CoolProp.HumidAirProp import HAPropsSI
+
+    from tmhp.cop import GSHP_EQFIT_DOMAIN, GSHP_EQFIT_T_REF_K
+
+    low = GSHP_EQFIT_DOMAIN["cooling"]["w"][0] * GSHP_EQFIT_T_REF_K - 273.15
+    assert low < 15.0  # inside the range as a dry-bulb temperature
+    assert _curve_fit_step(-3000.0, T_a_room=15.0)[0] == "none"
+    reason, detail, w = _curve_fit_step(3000.0, T_a_room=15.0)
+    assert reason == "outside_curve_domain" and detail.startswith("GSHP EquationFit (cooling): w=")
+    wet_bulb = HAPropsSI("Twb", "T", 288.15, "RH", 0.5, "P", 101325.0)
+    assert w * GSHP_EQFIT_T_REF_K == pytest.approx(wet_bulb, abs=3e-3)  # w is printed to five decimals
+    assert abs(HAPropsSI("Twb", "T", 288.15, "RH", 0.4, "P", 101325.0) - wet_bulb) > 1.0  # 40 % would differ
+    assert _curve_fit_step(3000.0, T_a_room=26.0)[0] == "none"
 
 
 def test_the_operating_limit_totals_example_imports_tmhp() -> None:

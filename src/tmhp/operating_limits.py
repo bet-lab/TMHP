@@ -139,7 +139,7 @@ LIMITS: tuple[Limit, ...] = (
         None,
         "a heat exchanger cannot carry the duty inside its flow range and the approach temperatures the search admits",
         "Reduce the request, or enlarge the heat exchanger that is short (its UA or its largest flow); "
-        "failure_detail names the fan limit on the air-source boiler.",
+        "failure_detail names the fan limit on the ASHPB.",
     ),
     Limit(
         None,
@@ -198,7 +198,7 @@ LIMITS: tuple[Limit, ...] = (
         "no operating point delivers the request here: at its minimum speed rps_min the compressor delivers more "
         "at every operating point the search tried (the least of them is Q_min [W] of the row), and the unit "
         "does not run for the request",
-        "A smaller unit, or storage that takes the surplus, or a lower rps_min if the compressor turns slower.",
+        "Use a smaller unit or storage that takes the surplus, or lower rps_min if the compressor turns slower.",
     ),
     Limit(
         "compressor_capacity_limit",

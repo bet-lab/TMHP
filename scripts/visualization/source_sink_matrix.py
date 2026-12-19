@@ -11,11 +11,11 @@ OUT = ROOT / "docs" / "source" / "_static" / "source_sink_matrix.svg"
 SVG = """<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 548"
      role="img" aria-labelledby="sourceSinkTitle sourceSinkDesc">
-  <title id="sourceSinkTitle">TMHP released source and sink model families</title>
-  <desc id="sourceSinkDesc">Released TMHP model classes reuse the same
-  refrigerant-cycle core. ASHPB, GSHPB, and WSHPB expose domestic-hot-water
-  tank boundaries; ASHP and GSHP expose space-conditioning boundaries with
-  cooling selected by positive Q_r_iu and heating by negative Q_r_iu.</desc>
+  <title id="sourceSinkTitle">TMHP source and sink model families</title>
+  <desc id="sourceSinkDesc">The five TMHP models reuse the same
+  refrigerant-cycle core. ASHPB, GSHPB and WSHPB heat a domestic-hot-water
+  tank; ASHP and GSHP heat or cool a room, cooling for a positive Q_r_iu and
+  heating for a negative Q_r_iu.</desc>
   <style><![CDATA[
     @media (prefers-color-scheme: dark) {
       .panel { fill: #0b1020 !important; stroke: #1e2740 !important; }
@@ -121,8 +121,8 @@ SVG = """<?xml version="1.0" encoding="UTF-8"?>
 
   <rect class="bg-rect" width="1000" height="548" fill="#ffffff"/>
 
-  <text class="title" x="500" y="50" text-anchor="middle">One refrigerant cycle, released source/sink families</text>
-  <text class="subtitle" x="500" y="76" text-anchor="middle">Public classes expose DHW boilers for air, ground, and water; space-conditioning heat pumps for air and ground.</text>
+  <text class="title" x="500" y="50" text-anchor="middle">One refrigerant cycle, five models</text>
+  <text class="subtitle" x="500" y="76" text-anchor="middle">DHW boilers for air, ground and water; space-conditioning heat pumps for air and ground.</text>
 
   <!-- zone panels -->
   <rect class="panel" x="48" y="120" width="232" height="322" rx="20"/>
@@ -131,7 +131,7 @@ SVG = """<?xml version="1.0" encoding="UTF-8"?>
   <rect class="snk-wash" x="720" y="120" width="232" height="322" rx="20"/>
   <text class="group-label" x="164" y="150" text-anchor="middle">ENVIRONMENTAL SIDE</text>
   <text class="group-sub" x="164" y="168" text-anchor="middle">source side</text>
-  <text class="group-label" x="836" y="150" text-anchor="middle">RELEASED DEMAND BOUNDARY</text>
+  <text class="group-label" x="836" y="150" text-anchor="middle">DEMAND SIDE</text>
   <text class="group-sub" x="836" y="168" text-anchor="middle">sink side</text>
 
   <!-- flow connectors: source -> core -> sink, terminating on the box edges -->
@@ -142,9 +142,9 @@ SVG = """<?xml version="1.0" encoding="UTF-8"?>
   <path class="flow flow-snk" d="M640 324 C 684 324 704 360 738 360"/>
   <path class="flow flow-aux" d="M500 448 L500 405"/>
 
-  <!-- interface labels, anchored on the zone seams / source flow -->
+  <!-- labels of the two edges of the core, on the source flow -->
   <text class="edge-label" x="320" y="307" text-anchor="middle">source medium</text>
-  <text class="edge-label" x="681" y="307" text-anchor="middle">class boundary</text>
+  <text class="edge-label" x="681" y="307" text-anchor="middle">demand served</text>
 
   <!-- source family cards -->
   <g class="source">
@@ -196,7 +196,7 @@ SVG = """<?xml version="1.0" encoding="UTF-8"?>
     <text class="box-sub aux-sub" fill="#5b21b6" x="500" y="492" text-anchor="middle">augment the system without replacing the cycle core</text>
   </g>
 
-  <text class="footnote" fill="#64748b" x="500" y="532" text-anchor="middle">Water-source space-conditioning is not a released public API in the current package.</text>
+  <text class="footnote" fill="#64748b" x="500" y="532" text-anchor="middle">There is no water-source space-conditioning model.</text>
 </svg>
 """
 

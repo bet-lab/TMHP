@@ -57,7 +57,7 @@ def test_docs_do_not_claim_unreleased_water_source_space_conditioning() -> None:
         ]
     )
 
-    assert "Water-source space-conditioning is not a released public API" in docs
+    assert "There is no water-source space-conditioning model." in docs
     assert "air, water, and ground source sides paired with DHW" not in docs
     assert "Every model in TMHP is the same closed refrigerant cycle" not in docs
 
@@ -169,6 +169,104 @@ def test_result_key_dictionary_names_the_keys_callers_branch_on() -> None:
         assert key in documented, key
 
 
+def _key_description(page: str, key: str) -> str:
+    """The description cell of the result-key dictionary row whose first cell is ``key``."""
+    cells = [row.split("\n      - ") for row in page.split("\n    * - ")]
+    found = [" ".join(row[-1].split()) for row in cells if row[0].strip() == f"``{key}``"]
+    assert len(found) == 1, (key, len(found))
+    return found[0]
+
+
+def test_ground_flow_and_pump_speed_ratios_are_what_the_dictionary_says_off_failed_and_running() -> None:
+    """``ground_flow_ratio`` and ``pump_speed_ratio`` of a running row, off rows and failed coupled points.
+
+    A GSHP whose ground exchanger is far too small (UA 40 W/K) cannot deliver 4 kW of heating: with the default
+    constant flow the row is an ordinary off row; with a prescribed flow, or with a pump map, the coupled
+    ground-flow solve finds no flow that runs it, and the row keeps the pump speed of the diagnostic row it
+    reports (NaN without a pump map, the map's speed at the candidate flow with one). Each setting the page names,
+    alone, makes that solve run; the pump map alone uses a head curve that stays inside its catalogue without the
+    auxiliary loss. A mapped GSHPB below its minimum speed keeps the map's speed too. A GSHPB asked for a tank
+    against a -40 °C loop at a prescribed flow fails on the pressure ratio with no diagnostic row: speed 0. Points
+    the solve finds but a limit checked after it turns off (the loop liquid below its limit, a GSHPB condensing
+    above its maximum) are ordinary off rows: 0 and 0, with and without a pump map. A default GSHP runs the request
+    without a pump map.
+    """
+    from tests.test_pump_performance_map import PARAMETERS
+    from tmhp.ground_loop import ground_flow_state
+
+    page = _read(RESULT_KEYS_PAGE)
+    assert _key_description(page, "ground_flow_ratio") == (
+        "Loop flow over the normalization flow ``ground_flow_ref_lpm``. When the unit is off: NaN when the coupled "
+        "ground-flow solve (:doc:`/concepts/shared/ground-flow`) finds no flow that runs the requested point; 0 "
+        "otherwise, also when the solve finds one and a limit checked after it (the loop-liquid freezing limit, for "
+        "example) turns the unit off. The coupled solve runs for a prescribed ``ground_flow_lpm`` and whenever the "
+        "loop leaves its default: ``optimal_power`` control, variable UA or borehole resistance, the hydraulic pump "
+        "or a pump map, ``dp_aux_ref`` above zero, or a constant flow other than ``ground_flow_ref_lpm``."
+    )
+    assert _key_description(page, "pump_speed_ratio") == (
+        "The pump map's speed fraction at the operating point (``pump_map``, with the hydraulic pump model); NaN "
+        "for a running unit without a pump map. When the unit is off: 0, except when the coupled ground-flow solve "
+        "finds no flow that runs the requested point: then the value of the diagnostic row it reports (NaN, 0 or a "
+        "speed fraction)."
+    )
+    request = {"Q_r_iu": -4000.0, "T0": 0.0, "T_a_room": 20.0, "T_bhe_wall": 10.0}
+    mapping = {"pump_map": PARAMETERS, "ground_flow_ref_lpm": 36.0, "dp_aux_ref": 200000.0}
+    map_alone = {"pump_map": PARAMETERS | {"head_coefficients": [40, 0, -1, 0, 0, 0]}, "ground_flow_ref_lpm": 36.0}
+    hot_tank = {"T_tank_w": 75.0, "T_source": 10.0, "Q_ref_tank": 4000.0, "ground_flow_lpm": 24.0}
+    cold_wall = request | {"T_bhe_wall": -10.0}
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        small = GroundSourceHeatPump(UA_ground_evap_rated=40.0)
+        off = small.analyze_steady(**request)
+        prescribed = small.analyze_steady(**request, ground_flow_lpm=12.0)
+        mapped_models = [
+            GroundSourceHeatPump(UA_ground_evap_rated=40.0, **mapping),
+            GroundSourceHeatPump(UA_ground_evap_rated=40.0, **map_alone),
+            GroundSourceHeatPumpBoiler(**mapping),
+        ]
+        mapped = [
+            mapped_models[0].analyze_steady(**request),
+            mapped_models[1].analyze_steady(**request),
+            mapped_models[2].analyze_steady(T_tank_w=50.0, T_source=10.0, Q_ref_tank=200.0),
+        ]
+        settings = (
+            {"ground_flow_control": "optimal_power"},
+            {"variable_ground_hx_UA": True},
+            {"variable_Rb": True},
+            {"hydraulic_pump": True},
+            {"dp_aux_ref": 200000.0},
+            {"ground_flow_constant_lpm": 14.0},
+        )
+        coupled = [GroundSourceHeatPump(UA_ground_evap_rated=40.0, **one).analyze_steady(**request) for one in settings]
+        refused = GroundSourceHeatPumpBoiler().analyze_steady(
+            T_tank_w=40.0, T_source=-40.0, Q_ref_tank=4000.0, ground_flow_lpm=24.0
+        )
+        limited = [
+            GroundSourceHeatPump().analyze_steady(**cold_wall, ground_flow_lpm=12.0),
+            GroundSourceHeatPump(**mapping).analyze_steady(**cold_wall),
+            GroundSourceHeatPumpBoiler().analyze_steady(**hot_tank),
+            GroundSourceHeatPumpBoiler(**mapping).analyze_steady(**hot_tank),
+        ]
+        running = GroundSourceHeatPump().analyze_steady(**request)
+    assert not off["hp_is_on"] and off["failure_reason"] != "none"
+    assert off["ground_flow_ratio"] == 0.0 and off["pump_speed_ratio"] == 0.0
+    for row in (prescribed, refused, *mapped, *coupled):
+        assert not row["hp_is_on"] and row["failure_reason"] != "none" and np.isnan(row["ground_flow_ratio"])
+    assert np.isnan(prescribed["pump_speed_ratio"])
+    assert mapped[2]["failure_reason"] == "compressor_min_speed"
+    for model, row in zip(mapped_models, mapped, strict=True):
+        diagnostic = ground_flow_state(model._ground_settings, row["candidate_ground_flow_ratio"])
+        assert 0.0 < row["pump_speed_ratio"] < 1.0 and row["E_pmp [W]"] == 0.0
+        assert row["pump_speed_ratio"] == pytest.approx(diagnostic["pump_speed_ratio"], rel=1e-9)
+    assert refused["failure_reason"] == "pressure_ratio_limit" and refused["pump_speed_ratio"] == 0.0
+    reasons = ["source_fluid_freezing"] * 2 + ["condensing_temp_above_max"] * 2
+    for row, reason in zip(limited, reasons, strict=True):
+        assert not row["hp_is_on"] and row["failure_reason"] == reason
+        assert row["ground_flow_ratio"] == 0.0 and row["pump_speed_ratio"] == 0.0
+    assert running["hp_is_on"] and running["ground_flow_ratio"] == pytest.approx(1.0)
+    assert np.isnan(running["pump_speed_ratio"])
+
+
 def test_reason_lookup_covers_each_limit_once_and_reports_the_speed_floor() -> None:
     """The shared minimum-speed result must not be hidden by a ground-only definition."""
     tables = _read("docs/source/results/failure-reasons.rst").split(".. list-table::")[1:]
@@ -182,8 +280,12 @@ def test_reason_lookup_covers_each_limit_once_and_reports_the_speed_floor() -> N
             reason = value.strip("`")
             assert reason not in reasons, reason
             reasons[reason] = fields
-    # The lookup covers the result rows' values; the curve-fit GSHP's own values have their own table.
-    assert reasons.keys() == {"none"} | {limit.reason for limit in LIMITS if limit.reason}
+    # The lookup covers the result rows' values and the two the curve-fit GSHP sets as attributes.
+    curve_fit = {"outside_curve_domain", "not_converged"}
+    assert reasons.keys() == {"none"} | {limit.reason for limit in LIMITS if limit.reason} | curve_fit
+    # Those two are no operating limit: their row carries its own next step, which the lookup shows.
+    for reason in curve_fit:
+        assert len(reasons[reason]) == 3, reason
     _, result = reasons[BELOW_MIN_CAPACITY]
     assert MIN_CAPACITY_KEY in result
 

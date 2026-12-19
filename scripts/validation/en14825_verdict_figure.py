@@ -199,7 +199,7 @@ def main() -> None:
             fontsize=dm.fs(-2),
             color=LABEL_COLOR.get(key, color),
         )
-    ax.set_xlabel("Catalogue parity, air-to-water MAPE [%]")
+    ax.set_xlabel("ASHPB catalogue parity, MAPE [%]")
     ax.set_ylabel("EN 14825 distance from\ncertified median [%]")
     ax.grid(True, alpha=0.25, linewidth=GRIDLINE)
     ax.set_title("Both requirements at once", loc="left", fontsize=dm.fs(-1))

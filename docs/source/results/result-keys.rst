@@ -1075,7 +1075,7 @@ Keys that appear only in some results
 =====================================
 
 These are not in every default result. Composed variants (solar thermal, PV
-and storage, UV lamp) add their own columns, described on :doc:`/concepts/models/ashpb`
+and storage, UV lamp) add their own columns, described on :doc:`/concepts/shared/subsystems`
 and :doc:`/concepts/models/gshpb`.
 
 Check ``row.keys()`` or ``df.columns`` for the model, method and options

@@ -248,6 +248,8 @@ def model_bookmarks(page: Page) -> None:
         # Frost left the theory pages for a shared page: the guide's bookmark follows both moves.
         ("models/ashp.html#ashp-frost-coil", "concepts/shared/frost.html#ashp-frost-coil"),
         ("models/ashpb.html#ashpb-frost", "concepts/shared/frost.html#ashpb-frost"),
+        # The collector, PV and battery left the ASHPB theory page for a shared page.
+        ("models/ashpb.html#pv-ess", "concepts/shared/subsystems.html#pv-ess"),
     ):
         page.goto(BASE + bookmark)
         expect(page).to_have_url(BASE + landing)
@@ -271,7 +273,7 @@ def model_bookmarks(page: Page) -> None:
         ("ashp", 8, "Electricity of a heating season", frost),
         ("ashpb", 2, "system_schematic.png", "models/ashpb"),
         ("ashpb", 3, "The default 15 kW unit delivering 8 kW", frost),
-        ("ashpb", 4, "pv_ess_energy_balance.svg", "models/ashpb"),
+        ("ashpb", 4, "pv_ess_energy_balance.svg", "shared/subsystems"),
         ("gshp", 1, "4 kW R32 unit, heating at 20 °C", "models/gshp"),
         ("gshpb", 2, "g_function_curve.svg", "models/gshpb"),
     ):
@@ -371,6 +373,26 @@ MOVED_PAGES = (
     ("concepts/models/ashpb.html#ashpb-frost", "concepts/shared/frost.html#ashpb-frost"),
     ("concepts/models/ashpb.html#ashpb-frost-example", "concepts/shared/frost.html#ashpb-frost-example"),
     ("concepts/models/ashpb.html#solar-preheat-example", "tutorials/solar-preheat.html"),
+    ("concepts/models/ashpb.html#ashpb-solar-inputs", "concepts/shared/subsystems.html#ashpb-solar-inputs"),
+    (
+        "concepts/models/ashpb.html#solar-inputs-and-the-collector-model",
+        "concepts/shared/subsystems.html#solar-inputs-and-the-collector-model",
+    ),
+    ("concepts/models/ashpb.html#ashpb-stc-preheat", "concepts/shared/subsystems.html#ashpb-stc-preheat"),
+    ("concepts/models/ashpb.html#stc-preheat", "concepts/shared/subsystems.html#stc-preheat"),
+    (
+        "concepts/models/ashpb.html#the-solar-preheat-circuit",
+        "concepts/shared/subsystems.html#the-solar-preheat-circuit",
+    ),
+    ("concepts/models/ashpb.html#stc-tank-loop", "concepts/shared/subsystems.html#stc-tank-loop"),
+    ("concepts/models/ashpb.html#the-solar-tank-loop", "concepts/shared/subsystems.html#the-solar-tank-loop"),
+    ("concepts/models/ashpb.html#uv-lamp", "concepts/shared/subsystems.html#uv-lamp"),
+    ("concepts/models/ashpb.html#pv-ess", "concepts/shared/subsystems.html#pv-ess"),
+    (
+        "concepts/models/ashpb.html#solar-power-and-a-battery",
+        "concepts/shared/subsystems.html#solar-power-and-a-battery",
+    ),
+    ("concepts/models/ashpb.html#ashpb-pv-ess-balance", "concepts/shared/subsystems.html#ashpb-pv-ess-balance"),
     ("integrations/compatibility.html#running-the-tests", "contributing/host-tests.html#running-the-tests"),
     ("integrations/compatibility.html#running-fmusim", "contributing/host-tests.html#running-fmusim"),
     ("integrations/compatibility.html#compat-fmusim", "contributing/host-tests.html#compat-fmusim"),

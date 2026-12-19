@@ -416,7 +416,7 @@ def test_base_boiler_e_tot_includes_the_uv_lamp(name):
     np.testing.assert_allclose(col(df, "E_tot [W]"), col(df, "E_cmp [W]") + col(df, aux) + e_uv, rtol=1e-12, atol=1e-9)
 
 
-MODEL_PAGES = Path(__file__).resolve().parents[1] / "docs" / "source" / "concepts" / "models"
+THEORY_PAGES = Path(__file__).resolve().parents[1] / "docs" / "source" / "concepts"
 
 
 @pytest.mark.parametrize("name", STC_NAMES)
@@ -424,11 +424,12 @@ def test_stc_scenarios_refuse_the_uv_lamp_they_cannot_simulate(name):
     with pytest.raises(TypeError, match=rf"^{name} does not simulate a UV lamp; pass uv= to the boiler itself"):
         build(name, uv=True)
 
-    def page(family: str) -> str:
-        return " ".join((MODEL_PAGES / f"{family}.rst").read_text(encoding="utf-8").split())
+    def page(doc: str) -> str:
+        return " ".join((THEORY_PAGES / f"{doc}.rst").read_text(encoding="utf-8").split())
 
-    assert "the STC variants do not simulate a ``uv=`` lamp and refuse one" in page("gshpb")
-    assert "the STC variants do not simulate a lamp and refuse ``uv=``" in page("ashpb")
+    assert "the STC variants do not simulate a ``uv=`` lamp and refuse one" in page("models/gshpb")
+    # The UV lamp section left the ASHPB theory page for the shared subsystems page.
+    assert "the STC variants do not simulate a lamp and refuse ``uv=``" in page("shared/subsystems")
 
 
 @pytest.mark.parametrize("name", PV_ESS_NAMES)

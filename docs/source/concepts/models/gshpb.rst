@@ -36,8 +36,8 @@ The collector, its irradiance inputs (direct-normal ``I_DN`` and
 diffuse-horizontal ``I_dH``, transposed to the collector plane with the sun
 position from ``latitude``/``longitude``/``utc_offset_h``/``start_time``), the
 loop controller with its storage high limit and the preheat circuit are the
-same as for the ASHPB variants — see :doc:`ashpb`, "Solar inputs and the
-collector model". The STC scenario logic is shared by both families
+same as for the ASHPB variants — see :doc:`/concepts/shared/subsystems`,
+"Solar inputs and the collector model". The STC scenario logic is shared by both families
 (``tmhp._stc_scenarios``).
 
 .. _gshpb-defaults:
@@ -666,9 +666,9 @@ Composed variants
 =================
 
 The tank-side variants are composed the same way as the ASHPB's
-(:doc:`ashpb`). The ground-side STC variants route collected solar
-heat into the borehole field instead of, or in exclusive alternation with,
-the tank. For a day run through a GSHPB with a routed collector, and the keys
+(:doc:`ashpb`), from the subsystems of :doc:`/concepts/shared/subsystems`.
+The ground-side STC variants route collected solar heat into the borehole
+field instead of, or in exclusive alternation with, the tank. For a day run through a GSHPB with a routed collector, and the keys
 the variants add to the results, see :doc:`/models/solar-and-battery`.
 
 .. tab-set::
@@ -788,7 +788,7 @@ variant (``Q_sol_stc``, ``Q_stc_w_in``, ``Q_stc_w_out``, ``Q_stc_pump_w_out``,
 The loop runs inside the ``preheat_start_hour``–``preheat_end_hour`` window
 when the collector controller allows it (outlet at least ``dT_stc_off`` above
 the borehole wall, gain above the pump power). The freeze protection and the
-stagnation lock-out described in :doc:`ashpb` apply
+stagnation lock-out described in :doc:`/concepts/shared/subsystems` apply
 (``stc_freeze_protected [-]``, ``stc_stagnation_lockout [-]``): the loop does
 not run while the idle collector is below ``T_stc_freeze`` or the borehole
 wall is below 0 °C (the loop carries water; ``T_stc_freeze=None`` for an
@@ -820,7 +820,7 @@ Solar power and a battery
 -------------------------
 
 Routing and balances are the same as for :class:`~tmhp.ASHPB_PV_ESS` (see
-:doc:`ashpb`): no grid export (surplus is ``E_dump``), every loss is a column
+:doc:`/concepts/shared/subsystems`): no grid export (surplus is ``E_dump``), every loss is a column
 (``Q_l_ctrl``, ``Q_l_inv``, ``Q_l_ess``) and each step closes
 ``E_pv_out = Q_l_ctrl + E_pv_to_inv + E_ess_chg + E_dump`` and
 ``E_tot = E_inv_out + E_grid_import`` with ``E_tot = E_cmp + E_pmp + E_uv``.

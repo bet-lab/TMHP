@@ -307,6 +307,20 @@ def _index_api(app: Sphinx, doctree: nodes.document) -> None:
 
     python = app.env.get_domain("py")
     standard = app.env.get_domain("std")
+    # Each argument row of a constructor table gets an anchor; the argument's index entry points to it.
+    rows: dict[tuple[str, str], str] = {}
+    for table in doctree.findall(nodes.table):
+        if "constructor-parameters" not in table["classes"]:
+            continue
+        description = table.parent
+        while not isinstance(description, addnodes.desc):
+            description = description.parent
+        model = next(description.findall(addnodes.desc_signature))["fullname"].removesuffix(".__init__")
+        for row in next(table.findall(nodes.tbody)).findall(nodes.row):
+            argument = row[0].astext()
+            # Keep the case: GSHP, GSHPB and WSHPB take both R_b and r_b.
+            row["ids"].append("argument-" + re.sub(r"[^A-Za-z0-9_]+", "-", f"{model}-{argument}"))
+            rows[model, argument] = row["ids"][0]
     for signature in doctree.findall(addnodes.desc_signature):
         name = signature.get("fullname", "")
         root = name.partition(".")[0]
@@ -322,7 +336,8 @@ def _index_api(app: Sphinx, doctree: nodes.document) -> None:
         for parameter in signature.findall(addnodes.desc_parameter):
             argument = next(parameter.findall(addnodes.desc_sig_name), None)
             if argument is not None:
-                standard.note_object("model-parameter", f"{name}.{argument.astext()}", canonical.node_id)
+                anchor = rows.get((name, argument.astext()), canonical.node_id)
+                standard.note_object("model-parameter", f"{name}.{argument.astext()}", anchor)
 
 
 # Each model's key in tmhp._deprecated_arguments, which lists the older
@@ -433,6 +448,60 @@ class _DeprecatedArguments(SphinxDirective):
         return container.children
 
 
+# Constructors whose argument groups were rendered as tables; their type fields are dropped.
+_TABLED_CONSTRUCTORS: set[str] = set()
+
+
+def _constructor_tables(_app: Sphinx, what: str, name: str, _obj: object, _options: object, lines: list[str]) -> None:
+    """Render a model constructor's argument groups as tables; a variant points to its model's."""
+    if what != "method" or not name.endswith(".__init__"):
+        return
+    import tmhp
+    from tmhp._constructor_docs import parameter_tables, parse_groups
+
+    intro, groups = parse_groups(lines)
+    if not groups:
+        return
+    owner = getattr(tmhp, name.removesuffix(".__init__").rpartition(".")[2])
+    model = next(cls for cls in owner.__mro__ if cls.__name__ in _DEPRECATED_SCOPES)
+    if model is owner:
+        lines[:] = [*intro, "", *parameter_tables(model, groups)]
+        _TABLED_CONSTRUCTORS.add(name)
+    else:
+        # A solar or battery variant passes its other keyword arguments on to the model.
+        lines[:] = [
+            f"The keyword arguments not named here are those of :class:`~tmhp.{model.__name__}`,",
+            f"listed under :meth:`its constructor <tmhp.{model.__name__}.__init__>`.",
+        ]
+
+
+def _tables_its_constructor(what: str, obj: object) -> bool:
+    """Whether a documented class is a model whose constructor docstring groups its arguments."""
+    if what != "class" or getattr(obj, "__name__", "") not in _DEPRECATED_SCOPES:
+        return False
+    from tmhp._constructor_docs import parse_groups
+
+    return bool(parse_groups(inspect.getdoc(obj.__init__) or "")[1])
+
+
+def _drop_type_fields(_app: Sphinx, what: str, name: str, obj: object, _options: object, lines: list[str]) -> None:
+    """Keep only the tables in a tabled constructor: they give each argument's default, unit and meaning.
+
+    The model's class entry loses the same fields: they would list every argument a second time.
+    """
+    if name not in _TABLED_CONSTRUCTORS and not _tables_its_constructor(what, obj):
+        return
+    kept: list[str] = []
+    dropping = False
+    for line in lines:
+        if line.startswith((":param ", ":type ", ":rtype:")):
+            dropping = True
+        elif not (dropping and line.startswith(" ")):
+            dropping = False
+            kept.append(line)
+    lines[:] = kept
+
+
 def _check_public_api(app: Sphinx, env: BuildEnvironment) -> None:
     """Make a missing public import fail the docs job even without a nitpicky build."""
     import tmhp
@@ -480,6 +549,9 @@ def setup(app: Sphinx) -> None:
     # Before sphinx-autodoc-typehints (500) for the signature, after it for the fields it adds.
     app.connect("autodoc-process-signature", _current_signature, priority=400)
     app.connect("autodoc-process-docstring", _drop_older_argument_fields, priority=600)
+    # Before napoleon and sphinx-autodoc-typehints (500), and after them.
+    app.connect("autodoc-process-docstring", _constructor_tables, priority=400)
+    app.connect("autodoc-process-docstring", _drop_type_fields, priority=600)
     app.connect("viewcode-follow-imported", _viewcode_definitions)
     app.connect("doctree-read", _index_api)
     app.connect("doctree-read", _index_result_keys)

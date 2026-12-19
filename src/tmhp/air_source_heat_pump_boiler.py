@@ -616,6 +616,341 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # outdoor air below its dew / frost point (False: the dry coil).
         outdoor_wet_coil: bool = True,
     ):
+        """Set up an air-source heat pump boiler: its refrigerant cycle, outdoor unit, tank and controls.
+
+        Every argument has a default, so ``AirSourceHeatPumpBoiler()`` is a 15 kW R290 machine. An argument left as None
+        is derived as its entry says; the values estimated from equipment catalogues are recorded in
+        ``default_input_estimates``. A request that an operating limit refuses is delivered short at a smaller duty that
+        runs (``capacity_clamped == "max"``), or leaves the unit off when the model finds none (``failure_reason`` names
+        why); a request below what the compressor delivers at ``rps_min`` is off, as that entry says. The smaller duty
+        is found by a search, which need not reach the largest duty that runs, so a smaller request can run where a
+        larger one is delivered short or off; ``capacity_binding`` names what the model found to bind it. A request is
+        compared with what the unit delivers within the tolerance of the solve, so one within that tolerance of a limit
+        can be met in full, even on a row marked ``capacity_clamped == "max"``.
+
+        Compressor
+        ----------
+        ref
+            Refrigerant, as a CoolProp fluid name. The defaults of ``V_cmp_ref``, ``T_cond_max``, ``T_dis_max`` and
+            ``x_suction_min`` depend on it. The cycle is subcritical, so a refrigerant whose critical
+            temperature is not above ``T_mix_w_out`` raises ValueError.
+        V_cmp_ref [m³/rev]
+            Swept displacement of the compressor per revolution: the refrigerant mass flow is
+            ``V_cmp_ref rho_suc eta_v rps`` (suction density ``rho_suc``, volumetric efficiency ``eta_v``, speed
+            ``rps``). None: the displacement that catalogue inverter twin-rotary compressors of ``ref`` have for
+            ``hp_capacity`` taken as their catalogue cooling capacity
+            (:func:`tmhp.default_inputs.estimate_displacement`), recorded in ``default_input_estimates``.
+        dT_superheat [K]
+            Suction superheat at the evaporator outlet. It is capped at the evaporator approach less ``dT_hx_min``,
+            and the discharge-temperature control lowers it towards 0 when the discharge is above ``T_dis_max``.
+        dT_subcool [K]
+            Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``.
+        dT_hx_min [K]
+            Temperature difference that caps the superheat and the subcooling: the superheat is at most the
+            evaporator approach less ``dT_hx_min`` and the subcooling at most the condenser approach less
+            ``dT_hx_min``, neither below 0. It does not bound the approach itself: a smaller approach runs with no
+            superheat or subcooling.
+        hp_capacity [W]
+            Nameplate capacity: the load-side duty the machine delivers at the rating condition
+            (``rated_condition``), at which ``rps_rated`` is solved. The catalogue defaults of the arguments left as
+            None are sized from it. It is the heating duty to the tank water at the rating condition
+            (A7/W55 by default); it sizes the defaults of ``V_cmp_ref``, ``dV_fan_a_rated``, ``UA_ou_rated``,
+            ``m_dot_w_rated`` and ``UA_tank_hx`` and the defrost heat, and a dynamic run charges the tank at this
+            duty, or at the smaller duty an operating limit leaves.
+        compressor_scale
+            Scaling of the compressor maps, a :class:`~tmhp.compressor_efficiency.CompressorMapScale`. The maps
+            (volumetric efficiency ``eta_v``, overall efficiency ``eta_ov`` and heat-loss share ``f_loss``) are
+            fitted to one measured 46 cm³ R290 scroll; a scale matches them to another machine, and
+            :func:`tmhp.calibrate_compressor` fits one to a catalogue. None: the maps as they are. Anything else, a
+            subclass of CompressorMapScale included, raises TypeError.
+        rps_min [rev/s]
+            Lowest compressor speed of every solve, the solve of the rated speed included. Give it below
+            ``rps_max`` (below 150 when ``rps_max`` is None). A steady request smaller than what the
+            compressor delivers at this speed leaves the unit off (``failure_reason == "compressor_min_speed"``);
+            a dynamic run meets smaller loads by switching the compressor on and off.
+        rps_max [rev/s]
+            Highest compressor speed. None: ``max(120, 1.5 rps_rated)``, set once ``rps_rated`` is known; the rated
+            speed itself is then searched up to 150. A given value also bounds the search for the rated speed.
+        rps_rated [rev/s]
+            Compressor speed of the reference state, at which the machine delivers ``hp_capacity`` at the rating
+            condition. None: solved there between ``rps_min`` and ``rps_max``; a capacity that no speed in that
+            range delivers, or a rating point that condenses above ``T_cond_max``, raises ``ReferenceStateError``.
+            A given value is used as given. It sets the default ``rps_max``. It is also the denominator
+            of the reported speed ratio ``n_star [-]``.
+        m_dot_ref_rated [kg/s]
+            Refrigerant mass flow of the reference state. None: the mass flow of the state that delivers
+            ``hp_capacity`` at the rating condition, solved even when ``rps_rated`` is given (that solve does not
+            use the given speed); with ``rps_rated`` given, a state that cannot be solved leaves it None and issues
+            a RuntimeWarning. With both given, nothing is solved and ``reference_state`` is None. It is
+            stored only: no calculation uses it.
+        rated_condition
+            Rating condition of the reference state. None: the model's standard point. A mapping with any of the
+            keys ``mode``, ``source_T_C``, ``load_T_C`` and ``standard`` changes that point (other keys raise
+            ValueError, and a changed temperature without ``standard`` is named "user-specified rating
+            condition"); a :class:`~tmhp.reference_state.RatingCondition` is used as given, its heat-exchanger
+            sides included and its mode not checked. The standard point is EN 14511-2 A7/W55 (outdoor air at 7 °C,
+            water leaving the tank heat exchanger at 55 °C), and ``"heating"`` is the only mode a mapping accepts
+            (another raises ValueError). Its outdoor air temperature is
+            where the ``"reduce_duty"`` set-point cap is evaluated (``charge_limit_reference_C``); the default
+            ``UA_ou_rated`` is sized with air at 7 °C whatever this argument gives.
+
+        Operating limits
+        ----------------
+        PR_cycle_min
+            Lowest compressor pressure ratio, condensing over evaporating pressure. A cycle below it is raised onto
+            it: the condensing pressure becomes ``PR_cycle_min`` times the evaporating pressure. Must be at least 1
+            and below ``PR_cycle_max``.
+        PR_cycle_max
+            Highest compressor pressure ratio; the default is the limit of a single-stage scroll. A cycle above it has
+            no operating point; a request that needs one is delivered short or leaves the unit off, as the introduction
+            says (``failure_reason == "pr_above_max"`` when this limit leaves it off).
+        T_cond_max [°C]
+            Highest condensing temperature of the compressor envelope (a dew point for a blend). ``"auto"``: the
+            refrigerant's value (R290 75, R32, R410A and R407C 65, R134a 80, R1234yf 75, R1234ze(E) 90, R600a 100, R717
+            70), never above the dew point at 0.9 of the critical pressure, which alone is the value for a refrigerant
+            not listed. None: no limit. A given value is used as given and must lie below the critical temperature. When
+            the reference state is solved, a rating point that condenses above it is refused (see ``rps_rated``). A duty
+            that condenses above it is refused: the request is delivered short or leaves the unit off, as the
+            introduction says (``failure_reason == "condensing_temp_above_max"`` when this limit leaves it off). The
+            tank set points are capped below it as ``condensing_limit_control`` says.
+        T_dis_max [°C]
+            Highest compressor discharge temperature. ``"auto"``: the refrigerant's protection value, 150 for R32 and
+            135 for every other refrigerant. None: no limit. A number must lie within [0, 300]. Above it the
+            discharge-temperature control lowers the suction superheat towards 0 and then the suction quality towards
+            ``x_suction_min``. A state that the control cannot bring inside the limit is refused: the request is
+            delivered short or leaves the unit off, as the introduction says (``failure_reason ==
+            "discharge_temp_above_max"`` when this limit leaves it off).
+        x_suction_min
+            Lowest suction vapour quality the discharge-temperature control may reach once the superheat is 0 (wet
+            compression). ``"auto"``: the refrigerant's value, 0.9 for every refrigerant. 1 limits the control to
+            the superheat. None: no discharge-temperature control at all. A number must lie in (0, 1].
+        condensing_limit_control
+            What a dynamic run does where ``hp_capacity`` condenses on ``T_cond_max``, which happens with the tank
+            at ``T_cond_max`` (the bubble point of that pressure for a blend) less ``hp_capacity / K_tank_hx``.
+            ``"stop"``: the charge ends there, and a ``T_tank_w_upper_bound`` above that tank temperature is
+            lowered to it. ``"reduce_duty"``: an inverter unit that slows down and keeps charging at the largest
+            duty inside the limit, down to its smallest continuous duty; the upper set point is lowered only where
+            that smallest duty meets the limit, or, where the search finds no continuous duty below ``hp_capacity``
+            at the tank temperature of ``"stop"``, to that temperature. A lowered set point comes with an
+            :class:`~tmhp.operating_limits.OperatingLimitWarning`, and the values asked for stay in
+            ``T_tank_w_setpoints_requested``. ``analyze_steady`` is the same with either value. Any other value
+            raises ValueError. The ``"reduce_duty"`` cap is evaluated at the rating point's outdoor air
+            (``charge_limit_reference_C``), each step applies the limit of its own outdoor air, and the class
+            docstring says where another limit withholds the reduced duty.
+
+        Heat exchangers
+        ---------------
+        UA_tank_hx [W/K]
+            Conductance of the tank heat exchanger, an external plate condenser fed with tank water by a circulation
+            pump (the tank water is the water entering it). Per kelvin of condensing temperature above the tank
+            water it carries ``K_tank_hx = C_w (1 - exp(-UA_tank_hx / C_w))`` with ``C_w = m_dot_w_rated c_w``, or
+            ``UA_tank_hx`` itself without circulating water (``m_dot_w_rated`` 0). None: the effective conductance
+            that reproduces the leaving-end approach of the plate condensers of air-to-water units at
+            ``hp_capacity`` and ``m_dot_w_rated`` (:func:`tmhp.default_inputs.estimate_hx_UA`), recorded in
+            ``default_input_estimates``. Give it when ``m_dot_w_rated`` is 0: None then raises ValueError.
+        dT_w_rated [K]
+            Water temperature rise across the tank heat exchanger at ``hp_capacity``, used only for the default
+            ``m_dot_w_rated``.
+        m_dot_w_rated [kg/s]
+            Water flow through the tank heat exchanger (the circulation flow) at which ``UA_tank_hx`` is stated and
+            with which the model runs. None: ``hp_capacity / (c_w dT_w_rated)``. 0: no circulating water, a coil in
+            or around the tank whose ``UA_tank_hx`` works against the tank temperature. A dynamic run
+            uses this flow throughout, and ``analyze_steady`` takes another one through its ``m_dot_w``.
+        UA_ou_rated [W/K]
+            Conductance of the outdoor coil, the evaporator, at ``dV_fan_a_rated``; at another airflow ``dV`` it is
+            ``UA_ou_rated (dV / dV_fan_a_rated)^n_ou``. None: the effective conductance that reproduces the
+            leaving-end approach air-to-water outdoor units print as evaporators, for the duty they absorb per watt
+            of heating nameplate at ``hp_capacity``, with air at 7 °C at ``dV_fan_a_rated``
+            (:func:`tmhp.default_inputs.estimate_hx_UA`), recorded in ``default_input_estimates``. The default is
+            that of a dry coil.
+        n_ou
+            Exponent of the airflow ratio in the outdoor coil's conductance,
+            ``UA = UA_ou_rated (dV / dV_fan_a_rated)^n_ou``.
+        outdoor_wet_coil
+            Whether the outdoor coil takes water out of the outdoor air where the evaporating temperature is below
+            the air's dew or frost point. True: the coil duty is the sensible heat plus the latent heat of the water
+            condensed, or frozen below 0.01 °C, at the outdoor relative humidity of the call (``RH_out``). False: a
+            dry coil, sensible heat only. Anything other than True or False raises ValueError. The rating point and
+            the defaults are those of the dry coil either way.
+
+        Outdoor-unit fan
+        ----------------
+        dV_fan_a_rated [m³/s]
+            Rated airflow of the outdoor fan, by default its largest (see ``dV_fan_a_max``): ``UA_ou_rated``,
+            ``E_fan_rated`` and the default airflow limits are stated at it. None: the largest fan airflow that
+            air-to-water outdoor units of this heating capacity publish
+            (:func:`tmhp.default_inputs.estimate_max_airflow`), recorded in ``default_input_estimates``. A given
+            ``dV_fan_a_ref`` replaces it.
+        dV_fan_a_ref [m³/s]
+            Outdoor airflow at which ``UA_ou_rated`` and ``E_fan_rated`` are stated, the same quantity as
+            ``dV_fan_a_rated``. When given it replaces ``dV_fan_a_rated``. None: ``dV_fan_a_rated``.
+        dV_fan_a_min [m³/s]
+            Smallest airflow of the outdoor fan. None: ``0.15 dV_fan_a_rated``. With the generic ASHRAE curve in
+            ``vsd_coeffs`` a smaller value is raised to ``0.15 dV_fan_a_rated``, and limits that do not overlap 0.15
+            to 1.0 of ``dV_fan_a_rated`` raise ValueError; any other curve, the default one included, takes it as
+            given. Equal to ``dV_fan_a_max`` it describes a constant-speed fan. Must be at
+            least 0 and not above ``dV_fan_a_max``.
+        dV_fan_a_max [m³/s]
+            Largest airflow of the outdoor fan. None: ``dV_fan_a_rated``. With the generic ASHRAE curve a larger
+            value is lowered to ``dV_fan_a_rated``; any other curve takes it as given. Must be positive.
+        E_fan_rated [W]
+            Electric power of the outdoor fan at ``dV_fan_a_rated``, for example a catalogue fan power. None:
+            ``dV_fan_a_rated dP_fan_rated / eta_fan_rated``. The fan draws it times the curve of ``vsd_coeffs``; the
+            default curve gives 0.998 of it at ``dV_fan_a_rated``. Do not give it together with ``dP_fan_rated`` or
+            ``eta_fan_rated``: that raises ValueError.
+        dP_fan_rated [Pa]
+            Pressure rise of the outdoor fan at ``dV_fan_a_rated``, used only to compute ``E_fan_rated`` when that
+            is None. None: 60.
+        eta_fan_rated
+            Efficiency of the outdoor fan from electric power to air power at ``dV_fan_a_rated``, used only to
+            compute ``E_fan_rated`` when that is None. None: 0.6. Must lie in (0, 1].
+        A_cross [m²]
+            Face area of the outdoor coil. It gives only the reported face velocity ``v_ou_a [m/s]``, the airflow
+            over ``A_cross``; the coil's conductance does not depend on it. None: ``dV_fan_a_rated / (2 m/s)``.
+        vsd_coeffs
+            Part-airflow power curve of the outdoor fan, a dict: the power is
+            ``E_fan_rated max(0, c1 + c2 x + c3 x^2 + c4 x^3 + c5 x^4, power_min_ratio)`` with ``x`` the airflow
+            over ``dV_fan_a_rated``. A missing coefficient ``c1`` to ``c5`` takes the ASHRAE 90.1 Appendix G
+            Method 2 value, a missing ``power_min_ratio`` is 0, and ``curve_type="custom"`` marks a custom curve.
+            None or an empty dict: the PNNL-26917 single-zone VAV curve, a custom curve with ``c1`` 0.027828,
+            ``c2`` 0.026583, ``c3`` -0.087069, ``c4`` 1.030920, ``c5`` 0 and ``power_min_ratio`` 0.10. Coefficients
+            equal to the ASHRAE ones, without ``curve_type="custom"``, are the generic ASHRAE curve, which holds the
+            airflow within 0.15 to 1.0 of ``dV_fan_a_rated``.
+
+        Frost and defrost
+        -----------------
+        defrost
+            Frost on the outdoor coil and its reverse-cycle defrost, the EnergyPlus / DOE-2.1E adjustment of a
+            :class:`~tmhp.defrost.DefrostModel`. True: ``DefrostModel()`` with its defaults (frost at and below
+            5 °C outdoor air). A DefrostModel is used as given. None or False: no frost, the frost-free steady
+            state. Any other value raises ValueError. With frost, ``analyze_steady`` and each dynamic step report
+            the mean over frosting and defrost, the defrost takes its heat from the tank, and an outdoor relative
+            humidity that a call does not give is the model's ``RH_out``.
+
+        Tank
+        ----
+        r0 [m]
+            Inner radius of the cylindrical tank. With ``H`` it gives the full volume ``pi r0^2 H`` and the water's
+            heat capacity; the wall layers start at it.
+        H [m]
+            Height of the tank, of its water and of its side wall.
+        T_tank_w_upper_bound [°C]
+            Upper set point of the tank thermostat: a running compressor stops when the tank water reaches it. A
+            value above the tank temperature the compressor envelope allows is lowered to that temperature, as
+            ``condensing_limit_control`` says. Must be above ``T_tank_w_lower_bound``.
+        T_tank_w_lower_bound [°C]
+            Lower set point of the tank thermostat: the compressor is called when the tank water falls to it, within
+            ``hp_on_schedule``. When the upper set point is lowered to a limit, a lower set point that is not below
+            that limit is moved down to keep the band's width.
+
+        Tank wall
+        ---------
+        x_shell [m]
+            Thickness of the tank shell, the inner layer of the side wall, the top and the bottom.
+        x_ins [m]
+            Thickness of the insulation outside the shell.
+        k_shell [W/(m·K)]
+            Thermal conductivity of the shell.
+        k_ins [W/(m·K)]
+            Thermal conductivity of the insulation.
+        h_o [W/(m²·K)]
+            Heat transfer coefficient from the outer surface of the tank to the surrounding air.
+        T_sur [°C]
+            Temperature of the air around the tank. The tank loses ``UA_tank_wall (T_tank - T_sur)``, where
+            ``UA_tank_wall`` combines the shell and the insulation (radial conduction through the side wall, plane
+            conduction through the top and the bottom) with ``h_o`` outside. It is the value a dynamic
+            run uses when ``analyze_dynamic`` gets no ``T_sur_schedule``. A ``step`` takes it from its inputs and
+            keeps it on the model, so a later run without a schedule uses the last step's value.
+            ``analyze_steady`` has no wall loss.
+
+        Tank water level
+        ----------------
+        tank_always_full
+            Whether mains water replaces every draw at once, so that the tank stays full. False: the level varies;
+            the draw lowers it, a refill valve opens when it falls to ``tank_level_lower_bound`` and closes when it
+            is back at ``tank_level_upper_bound``, and a draw the tank cannot pass at its lowest level is reported
+            as ``dV_mix_w_out_unmet [m3/s]``.
+        tank_level_lower_bound
+            Fill level, as a fraction of the full volume, at which the refill valve opens. Used only when
+            ``tank_always_full`` is False. Must lie in [0, 1] and below ``tank_level_upper_bound``.
+        tank_level_upper_bound
+            Fill level, as a fraction of the full volume, at which the refill valve closes. Used only when
+            ``tank_always_full`` is False. Must lie in [0, 1].
+        dV_tank_w_in_refill [m³/s]
+            Make-up water flow while the refill valve is open: with ``tank_always_full`` False, and between draws
+            with ``prevent_simultaneous_flow``. A step in which this flow would overshoot the target level takes
+            the part that reaches it.
+        prevent_simultaneous_flow
+            Whether make-up water and the hot-water draw are kept apart in a tank kept full
+            (``tank_always_full=True``): a step that draws takes no make-up, and a step without a draw refills at
+            ``dV_tank_w_in_refill`` until the tank is full, so the level varies. With ``tank_always_full=False`` it
+            changes nothing.
+
+        Hot-water draw
+        --------------
+        T_mix_w_out [°C]
+            Delivery temperature of the mixing valve at the tank outlet: the valve mixes tank water with mains
+            water to reach it. It delivers mains water alone when the mains water is not colder than it, and
+            otherwise tank water unmixed when the tank is not hotter than it. A refrigerant whose
+            critical temperature is not above it raises ValueError. A warning is issued when it is above
+            ``T_tank_w_upper_bound`` or not above the mains water temperature. The mains water is at
+            ``T_sup_w``.
+        T_sup_w [°C]
+            Mains water temperature: the make-up water entering the tank and the cold side of the mixing valve. It
+            is the value a dynamic run uses when ``analyze_dynamic`` gets no ``T_sup_w_schedule``. A ``step`` takes
+            it from its inputs and keeps it on the model, so a later run without a schedule uses the last step's
+            value. ``analyze_steady`` draws no water and only reports it.
+        dV_mix_w_out_max [m³/s]
+            Largest hot-water flow at the mixing-valve outlet. It is stored as ``dV_mix_w_out_max`` and no
+            calculation uses it: the draw of a dynamic run is the ``dhw_usage_schedule`` of ``analyze_dynamic``
+            or the inputs of a ``step``. Must be positive.
+
+        Heat-pump schedule
+        ------------------
+        hp_on_schedule
+            Hours of the day in which the heat pump may run, a list of ``(start_hour, end_hour)`` windows with
+            ``0 <= start_hour <= end_hour <= 24``. The hour is a step's ``current_time_s`` modulo 24 h, and it is
+            in a window when ``start_hour <= hour < end_hour``. Outside every window the compressor is off,
+            whatever the tank temperature and the minimum run time. None: ``[(0.0, 24.0)]``, always. Split a
+            window across midnight in two; ``start_hour == end_hour`` is an empty window.
+        min_on_time_s [s]
+            Minimum compressor run time: a compressor that started runs at least this long, past the upper set
+            point if need be, but not past the tank cut-out, 100 °C at most: with ``"stop"`` the tank temperature
+            at which ``hp_capacity`` condenses on ``T_cond_max``, with ``"reduce_duty"`` the one at which the
+            smallest continuous duty does, or the ``"stop"`` one in a step where reduced-duty charging is withheld
+            (``reduced_duty_withheld``). 0: no minimum.
+        min_off_time_s [s]
+            Minimum compressor rest time: after a stop the compressor waits at least this long before a call can start
+            it again. 0: no minimum. With ``"reduce_duty"``, where reduced-duty charging is not withheld, it also sets
+            what the compressor does once a call brings the tank to the condensing cut-out, by the heat the tank loses
+            there without the compressor (losses and draws, less any other heat it takes in). Where it loses as much as
+            the compressor delivers at the cut-out, or more, the compressor runs on while the call lasts, and the tank
+            stays at the cut-out or, losing more, settles below it. Where it loses less, but some, a value of 0, or one
+            too small to count as a switching time (the step solve treats times below a microsecond as instants), holds
+            the tank at the cut-out while the call lasts, and a larger value stops the compressor there and starts it
+            again once this time has passed, the call still lasts and the tank has cooled below the cut-out. Where it
+            loses none, the compressor stops.
+
+        Solar and battery subsystems
+        ----------------------------
+        stc
+            Solar thermal collector, a :class:`~tmhp.subsystems.SolarThermalCollector`. None: no collector. The
+            model stores it, has ``analyze_dynamic`` pass the irradiance schedules, and steps every attached
+            subsystem through a ``step`` method, which a SolarThermalCollector does not have, so a dynamic run
+            raises AttributeError. Give the collector to a solar variant instead; for ASHPB these are
+            :class:`~tmhp.ashpb_stc_preheat.ASHPB_STC_preheat` (the collector preheats the mains water) and
+            :class:`~tmhp.ashpb_stc_tank.ASHPB_STC_tank` (a collector loop on the tank).
+        pv
+            Photovoltaic system, a :class:`~tmhp.subsystems.PhotovoltaicSystem`. None: no photovoltaic system. The
+            model stores it, has ``analyze_dynamic`` pass the irradiance schedules, and steps it through a ``step``
+            method, which a PhotovoltaicSystem does not have, so a dynamic run raises AttributeError. Give it to
+            the battery variant instead; for ASHPB that is :class:`~tmhp.ashpb_pv_ess.ASHPB_PV_ESS`, which supplies
+            the heat pump from the photovoltaic system, a battery and the grid.
+        uv
+            UV disinfection lamp in the tank, a :class:`~tmhp.subsystems.UVLamp` or an object with its ``step``
+            and ``assemble_results`` methods. None: no lamp. Each step adds the lamp's step-average electric power
+            to ``E_tot`` and ``heat_to_water_fraction`` of it to the tank water as heat.
+        """
         validate_ctor("ASHPB", locals())
         warn_deprecated_arguments("ASHPB", locals())
         self.condensing_limit_control: str = resolve_condensing_limit_control(condensing_limit_control)

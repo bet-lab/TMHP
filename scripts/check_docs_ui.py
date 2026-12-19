@@ -55,6 +55,7 @@ def reference_search(page: Page) -> None:
         ),
         ("cop_sys", "concepts/result-keys.html#key-cop_sys"),
         ("n_cond", "api/models/ashp.html#deprecated-ashp-n-cond"),
+        ("v_river", "api/models/wshpb.html#argument-WaterSourceHeatPumpBoiler-v_river"),
         ("failure_reason", "concepts/result-keys.html#key-failure_reason"),
     ):
         page.keyboard.press("Control+k")
@@ -68,15 +69,19 @@ def reference_search(page: Page) -> None:
             expect(page.locator(":target")).to_be_visible()
 
 
+#: Each model's API page.
+MODEL_PAGES = (
+    ("ashp", "AirSourceHeatPump"),
+    ("ashpb", "AirSourceHeatPumpBoiler"),
+    ("gshp", "GroundSourceHeatPump"),
+    ("gshpb", "GroundSourceHeatPumpBoiler"),
+    ("wshpb", "WaterSourceHeatPumpBoiler"),
+)
+
+
 def deprecated_arguments(page: Page) -> None:
     """Each model is signed with its current arguments, and its older ones have their own table."""
-    for family, model in (
-        ("ashp", "AirSourceHeatPump"),
-        ("ashpb", "AirSourceHeatPumpBoiler"),
-        ("gshp", "GroundSourceHeatPump"),
-        ("gshpb", "GroundSourceHeatPumpBoiler"),
-        ("wshpb", "WaterSourceHeatPumpBoiler"),
-    ):
+    for family, model in MODEL_PAGES:
         page.goto(BASE + f"api/models/{family}.html")
         found = page.evaluate(
             r"""model => {
@@ -98,6 +103,56 @@ def deprecated_arguments(page: Page) -> None:
         assert not signature.intersection(older), (family, signature.intersection(older))
         assert set(found["use"]) <= signature, (family, set(found["use"]) - signature)
         assert all(anchor.startswith("deprecated-") for anchor in found["ids"]), (family, found["ids"])
+
+
+def constructor_parameters(page: Page, mobile: bool) -> None:
+    """Each constructor tables every current argument once, with an anchor, and stacks the tables on a phone."""
+    for family, model in MODEL_PAGES:
+        page.goto(BASE + f"api/models/{family}.html")
+        page.evaluate("document.fonts.ready")
+        found = page.evaluate(
+            r"""model => {
+                const entry = id => document.querySelector(`dt[id$="${id}"]`);
+                const init = entry(`.${model}.__init__`);
+                const tables = [...init.nextElementSibling.querySelectorAll("table.constructor-parameters")];
+                const rows = tables.flatMap(table => [...table.tBodies[0].rows]);
+                const fieldLists = entry => [...entry.nextElementSibling.children].filter(node =>
+                    node.matches("dl.field-list")).length;
+                return {
+                    init: [...init.querySelectorAll(".sig-param > .n")].map(node => node.textContent),
+                    arguments: rows.map(row => row.cells[0].textContent.trim()),
+                    ids: rows.map(row => row.id),
+                    headers: tables.map(table => [...table.tHead.rows[0].cells].map(cell => cell.textContent.trim())),
+                    fields: fieldLists(init) + fieldLists(entry(`.${model}`)),
+                    // Names, defaults and units on one line each: a code element that wraps has several boxes.
+                    broken: rows.flatMap(row => [...row.cells].slice(0, 3).flatMap(cell =>
+                        [...cell.querySelectorAll("code")].filter(code => code.getClientRects().length > 1)
+                            .map(code => code.textContent))),
+                    tables: tables.map(table => {
+                        const box = table.closest(".table-wrapper") ?? table.parentElement;
+                        return {display: getComputedStyle(table).display, width: box.clientWidth,
+                                content: box.scrollWidth, labelled: [...table.tBodies[0].rows].every(row =>
+                                    [...row.cells].every(cell => cell.dataset.column))};
+                    }),
+                };
+            }""",
+            model,
+        )
+        listed = found["arguments"]
+        assert listed and sorted(listed) == sorted(found["init"]), (family, set(listed) ^ set(found["init"]))
+        assert len(set(listed)) == len(listed), family
+        assert all(header == ["Argument", "Default", "Unit", "Meaning"] for header in found["headers"]), family
+        assert len(set(found["ids"])) == len(found["ids"]), family
+        assert all(anchor.startswith("argument-") for anchor in found["ids"]), family
+        assert not found["broken"], (family, found["broken"])
+        # The tables replace the field lists: no argument is listed a second time.
+        assert found["fields"] == 0, (family, found["fields"])
+        for i, table in enumerate(found["tables"], 1):
+            if mobile:
+                assert table["display"] == "block" and table["labelled"], (family, i, table)
+                assert table["content"] <= table["width"], (family, i, table)
+            else:
+                assert table["display"] == "table", (family, i, table)
 
 
 def touch_search(page: Page) -> None:
@@ -1013,6 +1068,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         model_bookmarks(page)
         model_tables(page, mobile)
         deprecated_arguments(page)
+        constructor_parameters(page, mobile)
         models(page)
         figure_zoom(page)
         integrations(page)

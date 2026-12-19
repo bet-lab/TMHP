@@ -591,6 +591,286 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # outdoor air below its dew / frost point (False: the dry coil).
         outdoor_wet_coil: bool = True,
     ):
+        """Set up an air-source heat pump: its refrigerant cycle, outdoor unit, indoor unit and frost model.
+
+        Every argument has a default, so ``AirSourceHeatPump()`` is a 4 kW R32 machine rated in cooling. An argument
+        left as None is derived as its entry says; the catalogue-based defaults (displacement, airflows and
+        conductances) are recorded in ``default_input_estimates``. A request that an operating limit refuses is
+        delivered short at a smaller duty that runs (``capacity_clamped == "max"``), or leaves the unit off when the
+        model finds none (``failure_reason`` names why); a request below what the compressor delivers at ``rps_min`` is
+        off, as that entry says. The smaller duty is found by a search, which need not reach the largest duty that runs,
+        so a smaller request can run where a larger one is delivered short or off; ``capacity_binding`` names what the
+        model found to bind it. A request is compared with what the unit delivers within the tolerance of the solve, so
+        one within that tolerance of a limit can be met in full, even on a row marked ``capacity_clamped == "max"``.
+
+        Compressor
+        ----------
+        ref
+            Refrigerant, as a CoolProp fluid name. The defaults of ``V_cmp_ref``, ``T_cond_max``, ``T_dis_max`` and
+            ``x_suction_min`` depend on it. The cycle is subcritical: a cycle that condenses or evaporates at or above
+            the critical temperature has no operating point, and a rating point that needs one is refused (see
+            ``rps_rated``).
+        V_cmp_ref [m³/rev]
+            Swept displacement of the compressor per revolution: the refrigerant mass flow is
+            ``V_cmp_ref rho_suc eta_v rps`` (suction density ``rho_suc``, volumetric efficiency ``eta_v``, speed
+            ``rps``). None: the displacement that catalogue inverter twin-rotary compressors of ``ref`` have for
+            ``hp_capacity`` taken as their catalogue cooling capacity
+            (:func:`tmhp.default_inputs.estimate_displacement`), recorded in ``default_input_estimates``.
+        dT_superheat [K]
+            Suction superheat at the evaporator outlet. It is capped at the evaporator approach less ``dT_hx_min``,
+            and the discharge-temperature control lowers it towards 0 when the discharge is above ``T_dis_max``.
+        dT_subcool [K]
+            Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``.
+        dT_hx_min [K]
+            Temperature difference that caps the superheat and the subcooling: the superheat is at most the
+            evaporator approach less ``dT_hx_min`` and the subcooling at most the condenser approach less
+            ``dT_hx_min``, neither below 0. It does not bound the approach itself: a smaller approach runs with no
+            superheat or subcooling.
+        hp_capacity [W]
+            Nameplate capacity: the load-side duty the machine delivers at the rating condition
+            (``rated_condition``), at which ``rps_rated`` is solved. It is the duty of the indoor coil, a cooling
+            duty at ISO 5151 T1 by default and a heating duty with a heating ``rated_condition``. It
+            sizes the defaults of ``V_cmp_ref``, ``dV_ou_fan_a_rated``, ``dV_iu_fan_a_rated``, ``UA_ou_rated``,
+            ``UA_ou_evap_rated`` and ``UA_iu_rated`` and the defrost heat, and ``operating_range`` asks for shares
+            of it. It is not a ceiling on the delivered duty, which ``rps_max``, the coils and the operating limits
+            set.
+        compressor_scale
+            Scaling of the compressor maps, a :class:`~tmhp.compressor_efficiency.CompressorMapScale`. The maps
+            (volumetric efficiency ``eta_v``, overall efficiency ``eta_ov`` and heat-loss share ``f_loss``) are
+            fitted to one measured 46 cm³ R290 scroll; a scale matches them to another machine, and
+            :func:`tmhp.calibrate_compressor` fits one to a catalogue. None: the maps as they are. Anything else, a
+            subclass of CompressorMapScale included, raises TypeError.
+        rps_min [rev/s]
+            Lowest compressor speed of every solve, the solve of the rated speed included. Give a positive value
+            below ``rps_max`` (below 150 when ``rps_max`` is None); anything else raises ValueError. A request
+            smaller than what the compressor delivers at this speed at every operating point the search tries
+            leaves the unit off (``failure_reason == "compressor_min_speed"``, the least of those deliveries in
+            ``Q_min [W]``). The model does not switch the compressor on and off, so such a step of a dynamic run is
+            off too.
+        rps_max [rev/s]
+            Highest compressor speed. None: ``max(120, 1.5 rps_rated)``, set once ``rps_rated`` is known; the rated
+            speed itself is then searched up to 150. A given value also bounds the search for the rated speed. A request
+            that needs more is delivered short or leaves the unit off, as the introduction says.
+        rps_rated [rev/s]
+            Compressor speed of the reference state, at which the machine delivers ``hp_capacity`` at the rating
+            condition. None: solved there between ``rps_min`` and ``rps_max``; a capacity that no speed in that range
+            delivers, a rating point that the subcritical cycle or the rated coils cannot reach, or one that
+            condenses above ``T_cond_max``, raises ``ReferenceStateError``. A given value is used as given. It sets
+            the default ``rps_max`` and is the denominator of the reported speed ratio ``n_star [-]``.
+        m_dot_ref_rated [kg/s]
+            Refrigerant mass flow of the reference state. None: the mass flow of the state that delivers
+            ``hp_capacity`` at the rating condition, solved even when ``rps_rated`` is given (that solve does not
+            use the given speed); with ``rps_rated`` given, a state that cannot be solved leaves it None and issues
+            a RuntimeWarning. With both given, nothing is solved and ``reference_state`` is None. It is stored only:
+            no calculation uses it.
+        rated_condition
+            Rating condition of the reference state. None: the model's standard point. A mapping with any of the
+            keys ``mode``, ``source_T_C``, ``load_T_C`` and ``standard`` changes that point (other keys raise
+            ValueError, and a changed temperature without ``standard`` is named "user-specified rating
+            condition"); a :class:`~tmhp.reference_state.RatingCondition` is used as given, its heat-exchanger
+            sides included. The standard point is ISO 5151 T1 cooling (outdoor air at 35 °C, indoor air at 27 °C);
+            ``"mode": "heating"`` switches to H1 (outdoor air at 7 °C, indoor air at 20 °C), and any other mode
+            raises ValueError. ``source_T_C`` is the outdoor air and ``load_T_C`` the indoor air in either mode. The
+            mode says which duty ``hp_capacity`` is, and the defaults of ``dV_ou_fan_a_rated``,
+            ``dV_iu_fan_a_rated``, ``UA_ou_rated`` and ``UA_ou_evap_rated`` are sized for that duty; the two
+            conductances take air at 35 °C and 7 °C whatever this argument gives. The rating point uses
+            ``UA_ou_rated`` in cooling and ``UA_ou_evap_rated`` in heating.
+
+        Operating limits
+        ----------------
+        PR_cycle_min
+            Lowest compressor pressure ratio, condensing over evaporating pressure. A cycle below it is raised onto
+            it: the condensing pressure becomes ``PR_cycle_min`` times the evaporating pressure. Must be at least 1
+            and below ``PR_cycle_max``.
+        PR_cycle_max
+            Highest compressor pressure ratio; the default is the limit of a single-stage scroll. A cycle above it has
+            no operating point; a request that needs one is delivered short or leaves the unit off, as the introduction
+            says (``failure_reason == "pr_above_max"`` when this limit leaves it off).
+        T_cond_max [°C]
+            Highest condensing temperature of the compressor envelope (a dew point for a blend). ``"auto"``: the
+            refrigerant's value (R290 75, R32, R410A and R407C 65, R134a 80, R1234yf 75, R1234ze(E) 90, R600a 100, R717
+            70), never above the dew point at 0.9 of the critical pressure, which alone is the value for a refrigerant
+            not listed. None: no limit. A given value is used as given and must lie below the critical temperature. When
+            the reference state is solved, a rating point that condenses above it is refused (see ``rps_rated``). An
+            operating point that condenses above it is rejected; a request that needs one is delivered short or leaves
+            the unit off, as the introduction says (``failure_reason == "condensing_temp_above_max"`` when this limit
+            leaves it off).
+        T_dis_max [°C]
+            Highest compressor discharge temperature. ``"auto"``: the refrigerant's protection value, 150 for R32 and
+            135 for every other refrigerant. None: no limit and no control. A number must lie within [0, 300]. Above it
+            the discharge-temperature control lowers the suction superheat towards 0 and then the suction quality
+            towards ``x_suction_min``; an operating point the control cannot bring inside it is rejected, and a request
+            that needs one is delivered short or leaves the unit off, as the introduction says (``failure_reason ==
+            "discharge_temp_above_max"`` when this limit leaves it off).
+        x_suction_min
+            Lowest suction vapour quality the discharge-temperature control may reach once the superheat is 0 (wet
+            compression). ``"auto"``: the refrigerant's value, 0.9 for every refrigerant. 1 limits the control to
+            the superheat. None: no discharge-temperature control at all, so an operating point above
+            ``T_dis_max`` is rejected at once. A number must lie in (0, 1].
+
+        Heat exchangers
+        ---------------
+        UA_ou_rated [W/K]
+            Effective conductance of the outdoor coil as a condenser, in cooling, at ``dV_ou_fan_a_rated``; at
+            another airflow ``dV`` it is ``UA_ou_rated (dV / dV_ou_fan_a_rated)^n_ou``. None: the effective
+            conductance that reproduces the leaving-end approach at which the fin-tube outdoor coils of catalogue
+            machines condense, ``C ln(1 + Q / (C dT_out))`` with ``C`` the heat-capacity rate of air at 35 °C (the
+            outdoor air of ISO 5151 T1, whatever ``rated_condition`` gives) at ``dV_ou_fan_a_rated`` and ``Q`` the
+            duty such coils reject per watt of nameplate, for the mode of ``rated_condition``, times ``hp_capacity``
+            (:func:`tmhp.default_inputs.estimate_hx_UA`), recorded in ``default_input_estimates``. The default is
+            that of a dry coil. A value given also serves as the evaporator conductance when ``UA_ou_evap_rated``
+            is None.
+        UA_ou_evap_rated [W/K]
+            Effective conductance of the outdoor coil as an evaporator, in heating, at ``dV_ou_fan_a_rated``; it
+            scales with the airflow as ``UA_ou_rated`` does. None: ``UA_ou_rated`` when that is given; otherwise
+            the rule of ``UA_ou_rated`` for outdoor coils as evaporators, with the duty they absorb per watt of
+            nameplate and air at 7 °C (the outdoor air of ISO 5151 H1), recorded in ``default_input_estimates``.
+        n_ou
+            Exponent of the airflow ratio in the outdoor coil's conductance,
+            ``UA = UA_rated (dV / dV_ou_fan_a_rated)^n_ou`` with ``UA_rated`` the value of ``UA_ou_rated`` in
+            cooling and of ``UA_ou_evap_rated`` in heating. Must be positive.
+        outdoor_wet_coil
+            Whether the outdoor coil, the evaporator in heating, takes water out of the outdoor air where the
+            evaporating temperature is below the air's dew or frost point. True: in heating the coil duty is the
+            sensible heat plus the latent heat of the water condensed, or frozen below 0.01 °C, at the outdoor
+            relative humidity of the call (``RH_out``; without one, the ``RH_out`` of ``defrost``, and 0.84 with
+            ``defrost`` off). False: a dry coil, sensible heat only. Cooling is the same either way. Anything other
+            than True or False raises ValueError. The rating point and the defaults are those of the dry coil either
+            way.
+        UA_iu_rated [W/K]
+            Conductance of the indoor coil at ``dV_iu_fan_a_rated``, one value in both modes (the condenser in
+            heating, the evaporator in cooling); at another airflow ``dV`` it is
+            ``UA_iu_rated (dV / dV_iu_fan_a_rated)^n_iu``. None: ``0.16 hp_capacity``, recorded in
+            ``default_input_estimates``; it depends on neither the indoor airflow nor ``indoor_unit_type``.
+        n_iu
+            Exponent of the airflow ratio in the indoor coil's conductance,
+            ``UA = UA_iu_rated (dV / dV_iu_fan_a_rated)^n_iu``. Must be positive.
+        dT_approach_bounds [K]
+            Smallest and largest approach temperature the operating-point search tries, a ``(min, max)`` pair that
+            bounds both coils: how far the evaporating temperature may lie below the air entering the evaporator,
+            and the condensing temperature above the air entering the condenser. Both must be positive and ``min``
+            below ``max`` (ValueError otherwise). The upper bound is a bound of the search, not of a component: a
+            duty that a coil at its largest airflow carries only beyond it is not delivered, and the ceiling there
+            is reported with ``capacity_binding == "cycle"``. The bounds hold for the approaches the search tries;
+            a cycle raised onto ``PR_cycle_min`` afterwards condenses higher, so its condenser approach can exceed
+            ``max``.
+
+        Outdoor-unit fan
+        ----------------
+        dV_ou_fan_a_rated [m³/s]
+            Rated airflow of the outdoor fan, by default its largest: ``UA_ou_rated``, ``UA_ou_evap_rated`` and
+            ``E_ou_fan_rated`` are stated at it, the fan-power curve is normalised to it, and the default airflow
+            limits are taken from it. None: the largest fan airflow single-split outdoor units of this capacity
+            publish, fitted against the cooling or the heating capacity by the mode of ``rated_condition``
+            (:func:`tmhp.default_inputs.estimate_max_airflow`), recorded in ``default_input_estimates``. A given
+            ``dV_ou_fan_a_ref`` replaces it.
+        dV_ou_fan_a_ref [m³/s]
+            Outdoor airflow at which ``UA_ou_rated``, ``UA_ou_evap_rated`` and ``E_ou_fan_rated`` are stated, the
+            same quantity as ``dV_ou_fan_a_rated``. When given it replaces ``dV_ou_fan_a_rated``. None:
+            ``dV_ou_fan_a_rated``.
+        dV_ou_fan_a_min [m³/s]
+            Smallest airflow of the outdoor fan. None: ``0.15 dV_ou_fan_a_rated``. With the generic ASHRAE curve in
+            ``vsd_coeffs_ou`` a smaller value is raised to ``0.15 dV_ou_fan_a_rated``, and limits that do not
+            overlap 0.15 to 1.0 of ``dV_ou_fan_a_rated`` raise ValueError; any other curve, the default one
+            included, takes it as given. Equal to ``dV_ou_fan_a_max`` it describes a constant-speed fan. Must be at
+            least 0 and not above ``dV_ou_fan_a_max``.
+        dV_ou_fan_a_max [m³/s]
+            Largest airflow of the outdoor fan. None: ``dV_ou_fan_a_rated``. With the generic ASHRAE curve a larger
+            value is lowered to ``dV_ou_fan_a_rated``; any other curve takes it as given. Must be positive.
+        E_ou_fan_rated [W]
+            Electric power of the outdoor fan at ``dV_ou_fan_a_rated``, for example a catalogue fan power. None:
+            ``dV_ou_fan_a_rated dP_ou_fan_rated / eta_ou_fan_rated``. The fan draws it times the curve of
+            ``vsd_coeffs_ou``; the default curve gives 0.998 of it at ``dV_ou_fan_a_rated``. Do not give it
+            together with ``dP_ou_fan_rated`` or ``eta_ou_fan_rated``: that raises ValueError.
+        dP_ou_fan_rated [Pa]
+            Pressure rise of the outdoor fan at ``dV_ou_fan_a_rated``, used only to compute ``E_ou_fan_rated`` when
+            that is None. None: 60.
+        eta_ou_fan_rated
+            Efficiency of the outdoor fan from electric power to air power at ``dV_ou_fan_a_rated``, used only to
+            compute ``E_ou_fan_rated`` when that is None. None: 0.6. Must lie in (0, 1].
+        A_cross_ou [m²]
+            Face area of the outdoor coil. It gives only the reported face velocity ``v_ou_a [m/s]``, the airflow
+            over ``A_cross_ou``; the coil's conductance does not depend on it. None:
+            ``dV_ou_fan_a_rated / (2 m/s)``.
+        vsd_coeffs_ou
+            Part-airflow power curve of the outdoor fan, a dict: the power is
+            ``E_ou_fan_rated max(0, c1 + c2 x + c3 x^2 + c4 x^3 + c5 x^4, power_min_ratio)`` with ``x`` the airflow
+            over ``dV_ou_fan_a_rated``. A missing coefficient ``c1`` to ``c5`` takes the ASHRAE 90.1 Appendix G
+            Method 2 value, a missing ``power_min_ratio`` is 0 (a solve raises ValueError for one outside [0, 1]),
+            and ``curve_type="custom"`` marks a custom curve. None or an empty dict: the PNNL-26917 single-zone VAV
+            curve, a custom curve with ``c1`` 0.027828, ``c2`` 0.026583, ``c3`` -0.087069, ``c4`` 1.030920, ``c5``
+            0 and ``power_min_ratio`` 0.10. Coefficients equal to the ASHRAE ones, without ``curve_type="custom"``,
+            are the generic ASHRAE curve, which holds the airflow within 0.15 to 1.0 of ``dV_ou_fan_a_rated``.
+
+        Indoor-unit fan
+        ---------------
+        dV_iu_fan_a_rated [m³/s]
+            Rated indoor airflow: the airflow at which ``UA_iu_rated`` and ``E_iu_fan_rated`` are stated and to
+            which the fan-power curve is normalised, and the default of ``dV_iu_fan_a_max``. ``dV_iu_fan_a_ref``,
+            when given, replaces it. None: the largest fan airflow indoor units of the class ``indoor_unit_type``
+            publish for ``hp_capacity`` (a fit against the cooling or the heating capacity, by the mode of
+            ``rated_condition``; :func:`tmhp.default_inputs.estimate_max_airflow`), recorded in
+            ``default_input_estimates``.
+        indoor_unit_type
+            Class of indoor unit whose catalogue airflow is the default ``dV_iu_fan_a_rated``: ``"wall_mounted"``
+            or ``"floor_standing"``. It is read only when neither ``dV_iu_fan_a_rated`` nor ``dV_iu_fan_a_ref`` is
+            given, and any other value then raises ValueError; for another kind of indoor unit, give its
+            ``dV_iu_fan_a_rated``. It does not change ``UA_iu_rated``.
+        dV_iu_fan_a_ref [m³/s]
+            Rated indoor airflow given under this name instead of ``dV_iu_fan_a_rated``. When given it replaces
+            ``dV_iu_fan_a_rated``.
+        dV_iu_fan_a_min [m³/s]
+            Lowest airflow the indoor fan runs at. None: ``0.15 * dV_iu_fan_a_rated``. Require
+            ``0 <= dV_iu_fan_a_min <= dV_iu_fan_a_max``; equal limits describe a constant-speed fan, whose coil duty
+            then changes only through the approach. With the generic ASHRAE curve (``vsd_coeffs_iu``) both limits
+            are clipped to ``[0.15, 1] * dV_iu_fan_a_rated``, and limits that do not overlap that band raise
+            ValueError; with any custom curve, the default included, they are used as given.
+        dV_iu_fan_a_max [m³/s]
+            Highest airflow the indoor fan runs at. None: ``dV_iu_fan_a_rated``. Must be positive; the rules of
+            ``dV_iu_fan_a_min`` apply.
+        dP_iu_fan_rated [Pa]
+            Fan pressure rise at the rated airflow, used only to compute
+            ``E_iu_fan_rated = dV_iu_fan_a_rated * dP_iu_fan_rated / eta_iu_fan_rated`` when ``E_iu_fan_rated`` is
+            None; None then takes 60. Do not give it together with ``E_iu_fan_rated`` (ValueError).
+        eta_iu_fan_rated
+            Fan and motor efficiency at the rated airflow, in (0, 1], used only to compute ``E_iu_fan_rated`` as
+            above; None then takes 0.6. Do not give it together with ``E_iu_fan_rated`` (ValueError).
+        E_iu_fan_rated [W]
+            Electric power of the indoor fan at the rated airflow, for example a catalogue fan power. None:
+            ``dV_iu_fan_a_rated * dP_iu_fan_rated / eta_iu_fan_rated``. The power at other airflows follows
+            ``vsd_coeffs_iu``; the default curve gives 0.998 of ``E_iu_fan_rated`` at the rated airflow.
+        A_cross_iu [m²]
+            Face area of the indoor coil, used only to report the face velocity ``v_iu_a [m/s]`` (airflow over
+            area). None: ``dV_iu_fan_a_rated / 2``.
+        vsd_coeffs_iu
+            Fan-power curve of the indoor fan: a dict of ``c1`` to ``c5``, optionally ``curve_type`` and
+            ``power_min_ratio``. The fan draws
+            ``E_iu_fan_rated * max(0, c1 + c2 x + c3 x**2 + c4 x**3 + c5 x**4, power_min_ratio)`` at
+            ``x = dV / dV_iu_fan_a_rated``; a missing coefficient takes its ASHRAE 90.1 Appendix G value, a missing
+            ``power_min_ratio`` 0 (it must lie in [0, 1]). None or an empty dict: the single-zone VAV curve of
+            PNNL-26917 (``c1 = 0.027828``, ``c2 = 0.026583``, ``c3 = -0.087069``, ``c4 = 1.030920``, ``c5 = 0``,
+            ``power_min_ratio = 0.10``, ``curve_type = "custom"``). A dict whose coefficients are the ASHRAE values
+            and whose ``curve_type`` is not ``"custom"`` is the generic ASHRAE curve, which confines the airflow
+            limits (``dV_iu_fan_a_min``).
+
+        Frost and defrost
+        -----------------
+        defrost
+            Frost on the outdoor coil in heating and its reverse-cycle defrost, the EnergyPlus / DOE-2.1E adjustment
+            of a :class:`~tmhp.defrost.DefrostModel`. True: ``DefrostModel()`` with its defaults (frost at and below
+            5 °C outdoor air). A DefrostModel is used as given. None or False: no frost, the frost-free steady
+            state. Any other value raises ValueError. With frost, a heating solve (``analyze_steady``, each step of
+            ``analyze_dynamic``, ``max_capacity``) reports the mean over frosting and defrost, the defrost takes its
+            heat from the room, and an outdoor relative humidity that a call does not give is the ``RH_out`` of the
+            DefrostModel. Cooling is the same either way.
+
+        Room air
+        --------
+        T_a_room [°C]
+            Room air temperature at the indoor-coil inlet, used when a call gives none: by ``analyze_steady`` and
+            ``max_capacity`` when their ``T_a_room`` is None and by ``analyze_dynamic`` when ``T_a_room_schedule``
+            is None. It does not enter the rating condition, which has its own indoor temperature.
+        """
         validate_ctor("ASHP", locals())
         warn_deprecated_arguments("ASHP", locals())
 

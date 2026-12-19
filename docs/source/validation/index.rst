@@ -193,10 +193,10 @@ parity pages with three properties of those maps:
 - **They are one compressor's.** The maps are fitted to 134 measured points
   of one 46 cm³/rev R290 scroll. Every unit runs on them, whatever its
   refrigerant and its compressor: the rotary and swing compressors of the set
-  as much as its scrolls. A particular machine is followed by calibrating the
-  maps (:func:`tmhp.calibrate_compressor`), which no figure on this page,
-  :doc:`ashpb-parity` or :doc:`ashp-parity` does;
-  :ref:`validation-calibrated-parity` does it for the ASHPB units.
+  as much as its scrolls. To model a particular machine, calibrate the maps
+  to its data (:func:`tmhp.calibrate_compressor`). No figure on this page,
+  on :doc:`ashpb-parity` or on :doc:`ashp-parity` is calibrated;
+  :ref:`validation-calibrated-parity` calibrates the maps for the ASHPB units.
 - **Outside their data they are followed as they are.** The data cover 30 to
   110 rev/s and a hull in pressure ratio and evaporating temperature; outside
   it the result carries ``efficiency_extrapolated``.

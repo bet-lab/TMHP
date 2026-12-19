@@ -28,7 +28,7 @@ behind a change are in its issue or pull request, not here.
 
 - The FMI 2.0 and FMI 3.0 FMUs and the EnergyPlus Python Plugin default to
   `ref="R290"` instead of `"R32"` (the plugin's `TMHP_ASHPB_REF`)
-  ([#PR](https://github.com/bet-lab/TMHP/pull/PR), merged YYYY-MM-DD).
+  ([#354](https://github.com/bet-lab/TMHP/pull/354), merged 2026-12-19).
 - `tmhp.equipment_presets.validated_rule_set()` returns `UA_tank_hx` instead
   of the deprecated `UA_tank` ([#345](https://github.com/bet-lab/TMHP/pull/345),
   merged 2026-12-19).

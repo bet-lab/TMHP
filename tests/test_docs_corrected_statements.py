@@ -5,11 +5,11 @@ Each test reads its sentence off the page (:mod:`tests._docs_figures`) and check
 * the make-up of ``prevent_simultaneous_flow`` (``concepts/models/ashpb.rst``);
 * the fans' power at their rated flow and the fans' largest airflow (``ashp.rst``, ``gshp.rst``,
   ``getting-started/minimal-input.rst``; the ASHPB fan is in ``tests/test_docs_air_ashpb_page.py``);
-* the outdoor humidity a call without one uses (``ashp.rst``);
+* the outdoor humidity a call without one uses (``concepts/shared/frost.rst``);
 * the constant ground-loop flow and where the loop pump's heat goes (``concepts/shared/ground-flow.rst``);
 * the rise of the boilers' tank circulation at the rating point (``validation/defaults.rst``);
 * where the water-source boiler's reduced-duty cap is evaluated (``wshpb.rst``);
-* the reduced-duty line and stop on a frosting outdoor coil (``ashpb.rst``);
+* the reduced-duty line and stop on a frosting outdoor coil (``ashpb.rst``, ``concepts/shared/frost.rst``);
 * the duty searches, which need not reach the largest duty that runs (``results/failure-reasons.rst``,
   ``results/operating-limits.rst``, ``ashp.rst``).
 """
@@ -235,7 +235,7 @@ def test_the_rated_airflow_is_the_largest_unless_a_largest_one_is_given() -> Non
 
 
 # ---------------------------------------------------------------------------
-# ASHP: the outdoor humidity of a call that gives none
+# The outdoor humidity of a call that gives none (frost page, checked on the ASHP)
 # ---------------------------------------------------------------------------
 
 HUMIDITY = (
@@ -247,7 +247,7 @@ HUMIDITY = (
 def test_a_call_without_a_humidity_uses_the_defrost_models() -> None:
     from CoolProp.HumidAirProp import HAPropsSI
 
-    percent, dry, wet = sentence(_page("concepts", "models", "ashp.rst"), HUMIDITY)
+    percent, dry, wet = sentence(_page("concepts", "shared", "frost.rst"), HUMIDITY)
     assert value(percent) / 100.0 == RH_OUT_DEFAULT == tmhp.DefrostModel().RH_out
     # A2 of EN 14511: dry bulb 2 °C, wet bulb 1 °C at sea level is the 84 %.
     rh_a2 = HAPropsSI("R", "T", value(dry) + 273.15, "B", value(wet) + 273.15, "P", 101325.0)
@@ -263,6 +263,13 @@ def test_a_call_without_a_humidity_uses_the_defrost_models() -> None:
         # A run without RH_out_schedule too.
         rows = _quiet(model.analyze_dynamic, 7200, 3600, np.full(2, -2000.0), np.full(2, 2.0), np.full(2, 20.0))
         assert np.allclose(rows["w_ou_a_in [kg/kg]"], humidity_ratio(2.0, rh), rtol=1e-12)
+    # The frost page is shared by both air-source models: the boiler reads the same default.
+    for model, rh in (
+        (_quiet(tmhp.AirSourceHeatPumpBoiler), RH_OUT_DEFAULT),
+        (_quiet(tmhp.AirSourceHeatPumpBoiler, defrost=tmhp.DefrostModel(RH_out=0.6)), 0.6),
+    ):
+        row = _quiet(model.analyze_steady, T_tank_w=45.0, T0=2.0, Q_ref_tank=8000.0)
+        assert row["w_ou_a_in [kg/kg]"] == pytest.approx(humidity_ratio(2.0, rh), rel=1e-12)
 
 
 # ---------------------------------------------------------------------------
@@ -409,9 +416,13 @@ _ON_LIMIT_K = 0.05
 
 def test_the_reduced_duty_line_and_stop_with_and_without_frost() -> None:
     page = _page("concepts", "models", "ashpb.rst")
-    for text in (STEADY_AND_DYNAMIC, REDUCE_DUTY_ROW, FROST_STATE):
+    for text in (STEADY_AND_DYNAMIC, REDUCE_DUTY_ROW):
         _once(page, text)
-    assert "the frost of the cycle where it begins" not in flat(page)
+    # The frost state of the stretch is in the ASHPB's section of the frost page.
+    frost = _page("concepts", "shared", "frost.rst")
+    _once(frost, FROST_STATE)
+    for text in (page, frost):
+        assert "the frost of the cycle where it begins" not in flat(text)
     # Without frost (35 °C outdoor): the line K_tank_hx (T_reach - T), the stop T_reach - Q_min / K_tank_hx, and
     # analyze_steady delivers the line's duty at the middle of the stretch.
     warm, checked = _stretch_cycles(35.0)

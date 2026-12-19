@@ -26,7 +26,6 @@ Base usage
    from tmhp import GroundSourceHeatPumpBoiler
 
    gshpb = GroundSourceHeatPumpBoiler(
-       ref="R290",
        N_1=1, N_2=1,      # single borehole
        H_b=150.0,         # depth [m]
    )

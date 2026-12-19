@@ -388,169 +388,13 @@ duty the speed floor delivers) for ``runtime_fraction [-]`` of a step. The
 tank stores what the compressor delivers, so no request without an operating
 point arises there. This control is not part of the rule above.
 
-.. _ashpb-frost:
-
 Frost and defrost
 =================
 
-Below 5 °C outdoor the coil frosts and the unit stops heating from time to
-time to melt it; a catalogue figure at A2 or A−7 is the mean over both. The
-boiler applies the adjustment :doc:`ashp` applies (:mod:`tmhp.defrost`: the
-EnergyPlus DX heating-coil model with on-demand reverse-cycle defrost, its
-constants unchanged, switched on at and below 5 °C), on by default, in
-``analyze_steady`` and in the cycle of every dynamic step. The coil
-temperature of the correction is the evaporating temperature of the
-operating point (:ref:`the coil temperature <ashp-frost-coil>`):
-
-- The operating-point search evaluates the correction for every outdoor
-  approach it tries, at that candidate's ``T_ref_evap_sat``. A request is met
-  by the mean, so each candidate's frost-free cycle is solved at the larger
-  duty ``(Q_ref_tank + Q_defrost) / frost_capacity_factor`` of its own frost,
-  and the candidates are ranked by the mean: the input over frosting and
-  defrost per unit of the heat that reaches the tank. A warmer coil frosts
-  less and costs more outdoor-fan power; the search weighs the two. Nothing
-  about the frost is fixed before the cycle is solved, and there is no loop
-  between the two. ``T_frost_coil [°C]`` is the coil temperature the row was
-  corrected at, its own ``T_ref_evap_sat [°C]``.
-- ``Q_ref_tank [W]`` is the mean heat that reaches the tank: the request,
-  unless the larger duty runs into the compressor's speed ceiling or the
-  operating envelope (``capacity_clamped == "max"``); the ceiling is then
-  that of the ceiling machine's own frost.
-- ``E_cmp [W]`` is the frost-free compressor power times
-  ``frost_power_factor + defrost_fraction`` (heating, then defrosting — the
-  compressor is taken to draw the same power while it defrosts);
-  ``E_defrost [W]`` is the defrosting part. ``E_ou_fan [W]`` is multiplied by
-  ``frost_power_factor [-]``.
-- ``Q_defrost [W]`` is the heat a reverse-cycle defrost takes back from the
-  tank water.
-- Heat and flow rates (``Q_ref_ou``, ``Q_ou_a``, ``m_dot_ref``, ``dV_ou_a``)
-  are scaled with the delivered heat; temperatures, pressures, speed and
-  efficiencies are those of the frost-free cycle, whose duty and input are
-  ``Q_ref_tank_frost_free [W]`` and ``E_tot_frost_free [W]``. A request whose
-  frost-free duty has no operating point is the off row; its ``Q_min [W]`` is
-  the mean the least floor delivery makes under frost (a diagnostic).
-- In a dynamic step the thermostat asks for ``hp_capacity`` and the running
-  cycle is that mean, searched the same way; ``E_defrost [W]`` and
-  ``Q_defrost [W]`` are step averages like the other rates. The stretch a
-  ``condensing_limit_control="reduce_duty"`` step charges on the condensing
-  limit is a straight line in the tank temperature only with one frost
-  state, so the line holds one frost correction and one defrost heat over
-  the whole stretch; the stretch's own cycles are solved with their own
-  frost.
-
-.. code-block:: python
-
-   from tmhp import AirSourceHeatPumpBoiler
-   from tmhp.defrost import DefrostModel
-
-   AirSourceHeatPumpBoiler()                                   # frost and defrost, 84 % RH
-   AirSourceHeatPumpBoiler(defrost=False)                      # the frost-free steady state
-   AirSourceHeatPumpBoiler(defrost=DefrostModel(RH_out=0.70))  # another default humidity
-   AirSourceHeatPumpBoiler(defrost=DefrostModel(coil_temperature="correlation"))  # EnergyPlus' coil
-   AirSourceHeatPumpBoiler(defrost=DefrostModel(frost_point_band_K=3.0))  # no fixed losses in dry air
-
-   # Humidity per call, per step, or as a schedule (fraction, 0-1):
-   # model.analyze_steady(T_tank_w=45.0, T0=0.0, Q_ref_tank=8000.0, RH_out=0.9)
-   # model.analyze_dynamic(..., RH_out_schedule=rh)      # one value per step
-   # model.step(state, {..., "RH_out": 0.9}, dt_s)
-
-The default 15 kW unit delivering 8 kW to a 45 °C tank at 84 % relative
-humidity (``defrost=False`` is the frost-free cycle; all with the wet outdoor
-coil, :ref:`ashpb-wet-outdoor-coil`):
-
-.. list-table:: The default 15 kW unit delivering 8 kW to a 45 °C tank
-    :name: ashpb-frost-example
-    :header-rows: 1
-    :widths: 30 12 12 12 12 12 12
-
-    * - Outdoor air
-      - 7 °C
-      - 4 °C
-      - 2 °C
-      - 0 °C
-      - −7 °C
-      - −15 °C
-    * - System COP, frost-free
-      - 3.64
-      - 3.40
-      - 3.25
-      - 3.10
-      - 2.64
-      - 2.23
-    * - System COP, with frost and defrost
-      - 3.64
-      - 2.96
-      - 2.84
-      - 2.71
-      - 2.35
-      - 2.01
-    * - System COP, ``coil_temperature="correlation"``
-      - 3.64
-      - 2.72
-      - 2.64
-      - 2.55
-      - 2.28
-      - 1.99
-    * - ``defrost_fraction [-]``
-      - 0
-      - 0.037
-      - 0.036
-      - 0.034
-      - 0.022
-      - 0.011
-    * - ``T_ref_evap_sat [°C]``, frost-free
-      - 2.39
-      - −0.52
-      - −2.40
-      - −4.29
-      - −11.24
-      - −19.07
-    * - ``T_ref_evap_sat [°C]``, with frost (``T_frost_coil``)
-      - 2.39
-      - −0.35
-      - −2.26
-      - −4.19
-      - −11.25
-      - −19.18
-    * - Coil of the correlation [°C]
-      - —
-      - −5.31
-      - −6.95
-      - −8.59
-      - −14.33
-      - −20.89
-
-With frost the unit runs a frost-free duty of about 9.5 kW to deliver the
-mean 8 kW, yet evaporates no colder than the frost-free 8 kW cycle near
-freezing: the search buys a lighter frost with more outdoor air. The
-correlation's coil is 4 to 5 K colder than the evaporating temperature
-between 0 and 4 °C and collects much more frost there; at −15 °C the two are
-within 2 K. At 4 kW the unit frosts less (2.92 at 2 °C, evaporating at
-−1.14 °C, against 3.26 frost-free): the fixed losses of the frosted coil
-(12.5 % of the capacity, 4.6 % of the power) apply at every load, and only
-the deposition follows the coil. Frost also lowers what the unit can deliver:
-at A2 against a 35 °C tank the default unit reaches its speed ceiling at a
-frost-free 27.8 kW, a mean of 21.6 kW -- what a 25 kW request receives.
-
-**Dry air.** The default keeps EnergyPlus' rule: the fixed losses apply in
-any air below 5 °C, also air whose frost point is below the evaporating
-temperature (:ref:`dry air <ashp-frost-dry>`). At −5 °C and 50 % relative
-humidity the default 15 kW unit delivering 10 kW to a 40 °C tank draws
-3,734 W, where the frost-free cycle draws 3,391 W; with a frost-point band
-(``DefrostModel(frost_point_band_K=3.0)``) the air,
-whose frost point is below the coil, is not corrected and the unit draws the
-frost-free figure. At 60 % it draws 3,737 W against 3,391 W with the band,
-and at the rating humidity, 84 %, 3,787 W either way.
-
-.. note::
-
-   The multipliers come from air-to-air DX coils and were fitted with
-   EnergyPlus' coil-temperature correlation; evaluated at the evaporating
-   temperature they are an extrapolation, not refitted (:doc:`ashp`,
-   *Frost and defrost*). The condenser approach, the discharge temperature
-   and the envelope checks are those of the frost-free cycle at the larger
-   duty, not of a coil with frost on it. See
-   :doc:`/concepts/scope-and-limits`.
+``AirSourceHeatPumpBoiler`` charges the tank under the frost adjustment both
+air-source models share: each steady row and the running cycle of each dynamic step are the mean over
+frosting and defrost of the outdoor coil, evaluated at the evaporating
+temperature of the operating point (:doc:`/concepts/shared/frost`).
 
 Default compressor efficiencies
 ===============================
@@ -914,6 +758,10 @@ point that does not run or runs reduced (:ref:`operating-limit-warning`).
 Composed variants
 =================
 
+For a day run through an ASHPB with PV and a battery, and the keys the
+variants add to the results, see :doc:`/models/solar-and-battery`; for the
+collector in the mains line, see :doc:`/tutorials/solar-preheat`.
+
 .. tab-set::
    :class: composition-tabs
 
@@ -975,6 +823,8 @@ Composed variants
              ess=EnergyStorageSystem(),
              ref="R32",
          )
+
+.. _ashpb-solar-inputs:
 
 Solar inputs and the collector model
 ------------------------------------
@@ -1051,7 +901,7 @@ The pump latch, the limit hold and the lock-out are state of the run: they
 travel in ``DynamicState.subsystem_state`` between ``step()`` calls, and a
 run starts with all of them cleared.
 
-.. _solar-preheat-example:
+.. _ashpb-stc-preheat:
 
 STC preheat
 -----------
@@ -1072,83 +922,9 @@ the collector has no flow, so on a clear day it idles far above 100 °C
 (``T_stc_stag [°C]``) and the next draw passes through it: check that column
 before relying on this placement where draws are rare.
 
-.. code-block:: python
-
-   import numpy as np
-   import pandas as pd
-   import pvlib
-
-   from tmhp import ASHPB_STC_preheat
-   from tmhp.subsystems import SolarThermalCollector
-
-   stc = SolarThermalCollector(
-       A_stc=4.0,             # 4 m² collector area
-       stc_tilt=35.0,
-       stc_azimuth=180.0,
-       start_time="2026-03-20",   # local time of second 0 (Seoul by default)
-   )
-
-   settings = dict(ref="R32", T_tank_w_lower_bound=50.0, T_tank_w_upper_bound=55.0)
-   model = ASHPB_STC_preheat(stc=stc, **settings)
-
-Use the same 50–55 °C thermostat band in both runs. At noon, draw
-6 L/min of mixed water for 20 minutes (120 L in total). This gives
-the collector make-up water to heat while the sun is up. Supply
-direct-normal and diffuse-horizontal irradiance in W/m² for each step.
-
-.. code-block:: python
-
-   dt_s = 300
-   n_steps = 24 * 3600 // dt_s
-
-   # Clear-sky DNI / DHI for Seoul on the start day (step midpoints).
-   site  = pvlib.location.Location(37.57, 126.98, "Asia/Seoul")
-   times = pd.date_range("2026-03-20", periods=n_steps, freq=f"{dt_s}s", tz="Asia/Seoul")
-   sky   = site.get_clearsky(times + pd.Timedelta(seconds=dt_s / 2))
-   I_DN  = sky["dni"].to_numpy()
-   I_dH  = sky["dhi"].to_numpy()
-
-   T0 = np.full(n_steps, 5.0)
-   dhw = np.zeros(n_steps)
-   dhw[(times.hour == 12) & (times.minute < 20)] = 6e-3 / 60  # m³/s
-
-   df = model.analyze_dynamic(
-       simulation_period_sec = n_steps * dt_s,
-       dt_s                  = dt_s,
-       T_tank_w_init_C       = 50.0,
-       dhw_usage_schedule    = dhw,
-       T0_schedule           = T0,
-       I_DN_schedule         = I_DN,
-       I_dH_schedule         = I_dH,
-   )
-
-Run the same schedules through a base ``AirSourceHeatPumpBoiler``.
-Multiply each step's mean compressor power by its duration and divide
-the total by 3.6 million to convert joules to kWh.
-
-.. code-block:: python
-
-   from tmhp import AirSourceHeatPumpBoiler
-
-   base = AirSourceHeatPumpBoiler(**settings).analyze_dynamic(
-       simulation_period_sec = n_steps * dt_s,
-       dt_s                  = dt_s,
-       T_tank_w_init_C       = 50.0,
-       dhw_usage_schedule    = dhw,
-       T0_schedule           = T0,
-   )
-
-   def daily_kwh(s, dt_s=dt_s):
-       return float(s.sum()) * dt_s / 3.6e6
-
-   saving = daily_kwh(base["E_cmp [W]"]) - daily_kwh(df["E_cmp [W]"])
-   print(f"STC preheat saving: {saving:.2f} kWh/day")
-
-On this clear day, preheating saves about 0.43 kWh of compressor
-electricity. Both tanks finish near 52.44 °C and meet the full draw.
-Moving the draw outside the preheat window removes that saving.
-
-See :class:`~tmhp.ASHPB_STC_preheat` for the constructor parameters.
+:doc:`/tutorials/solar-preheat` runs this variant through a clear day
+and compares its compressor electricity with the base boiler's. See
+:class:`~tmhp.ASHPB_STC_preheat` for the constructor parameters.
 
 STC tank loop
 -------------

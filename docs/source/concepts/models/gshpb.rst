@@ -665,11 +665,11 @@ evaluated at the mean temperature.
 Composed variants
 =================
 
-Usage patterns for the tank-side variants follow the same demand-side
-composition pattern as the air-source boiler family — see :doc:`ashpb`
-for full STC preheat and PV + ESS examples. The ground-side STC
-variants route collected solar heat into the borehole field instead
-of, or in exclusive alternation with, the tank.
+The tank-side variants are composed the same way as the air-source boiler
+family's (:doc:`ashpb`). The ground-side STC variants route collected solar
+heat into the borehole field instead of, or in exclusive alternation with,
+the tank. For a day run through a GSHPB with a routed collector, and the keys
+the variants add to the results, see :doc:`/models/solar-and-battery`.
 
 .. tab-set::
    :class: composition-tabs

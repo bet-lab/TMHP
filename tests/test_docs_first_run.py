@@ -2,6 +2,7 @@
 
 import re
 import textwrap
+import warnings
 from pathlib import Path
 
 import pytest
@@ -22,10 +23,11 @@ def _examples(text: str, language: str = "python") -> list[str]:
 
 
 def _first_point() -> dict:
-    """Run the shared example with the default R32 warning and keep its namespace for later blocks."""
+    """Run the shared example, which uses the default refrigerant and warns of nothing, and keep its namespace."""
     (code,) = _examples((DOCS / "getting-started/first-point.inc").read_text(encoding="utf-8"))
     scope: dict = {}
-    with pytest.warns(OperatingLimitWarning, match=r"R32.*58\.0 °C.*53\.0 °C"):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
         exec(code, scope)
     return scope
 
@@ -35,12 +37,16 @@ def test_first_run_output_matches_both_the_plot_and_the_transcript(capsys):
     home = (DOCS / "index.rst").read_text(encoding="utf-8")
     guide = (DOCS / "getting-started/quickstart.rst").read_text(encoding="utf-8")
     assert "first-point.inc" in home and "first-point.inc" in guide
-    row = _first_point()["result"]
+    scope = _first_point()
+    row = scope["result"]
+    assert scope["model"].ref == "R290" and "ref=" not in (DOCS / "getting-started/first-point.inc").read_text()
+    assert "R290 enters the compressor" in home and "R290 leaves the compressor" in guide
+    assert "warning" not in home.lower()
     assert row["failure_reason"] == "none"
     assert row["capacity_clamped"] is None
     assert row["T_tank_w [°C]"] == 55 and row["T0 [°C]"] == 5
     assert row["Q_ref_tank [W]"] == pytest.approx(8000)
-    assert row["cop_sys [-]"] == pytest.approx(2.41, abs=0.005)
+    assert row["cop_sys [-]"] == pytest.approx(2.48, abs=0.005)
     assert row["cop_ref [-]"] == pytest.approx(row["Q_ref_tank [W]"] / row["E_cmp [W]"])
     assert row["defrost_fraction [-]"] > 0
     output = capsys.readouterr().out.strip()
@@ -105,7 +111,8 @@ def test_quick_start_reduces_exchanger_conductance_at_fixed_duty(capsys):
     guide = (DOCS / "getting-started/quickstart.rst").read_text(encoding="utf-8")
     scope = _first_point()
     capsys.readouterr()
-    with pytest.warns(OperatingLimitWarning, match=r"R32.*57\.1 °C.*52\.1 °C"):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
         exec(_examples(guide)[2], scope)
     trial = scope["trial"]
     assert trial["failure_reason"] == "none" and trial["capacity_clamped"] is None
@@ -142,3 +149,34 @@ def test_model_picker_covers_each_released_source_and_load():
         assert row["cop_sys [-]"] > 0
         expected.remove((model, row["mode"]))
     assert not expected
+
+
+def test_quick_start_explains_which_refrigerants_shift_the_thermostat():
+    """The swap block warns for R32 and R410A only; the shifted range is the one the page states."""
+    guide = (DOCS / "getting-started/quickstart.rst").read_text(encoding="utf-8")
+    swap = _examples(guide)[3]
+    refs = re.findall(r'AirSourceHeatPumpBoiler\(ref="([^"]+)"\)', swap)
+    assert refs == ["R32", "R410A", "R134a"]
+    section = guide.split("Why R32 and R410A warn\n")[1].split("\n====")[0]
+    low, high = (int(t) for t in re.search(r"to about \*\*(\d+)–(\d+) °C\*\*", section).groups())
+    from tmhp import AirSourceHeatPumpBoiler
+
+    for ref in refs:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            model = AirSourceHeatPumpBoiler(ref=ref)
+        limits = [w for w in caught if issubclass(w.category, OperatingLimitWarning)]
+        if ref == "R134a":
+            assert not limits
+            assert (model.T_tank_w_lower_bound, model.T_tank_w_upper_bound) == (60, 65)
+            continue
+        assert len(limits) == 1 and ref in str(limits[0].message)
+        assert round(model.T_tank_w_lower_bound) == low and round(model.T_tank_w_upper_bound) == high
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", OperatingLimitWarning)
+            row = model.analyze_steady(T0=5, T_tank_w=55, Q_ref_tank=8_000)
+        assert row["failure_reason"] == "none" and row["capacity_clamped"] is None
+        assert row["Q_ref_tank [W]"] == pytest.approx(8000)
+    default = AirSourceHeatPumpBoiler()
+    assert (default.T_tank_w_lower_bound, default.T_tank_w_upper_bound) == (60, 65)
+    assert "R290 and\nR134a keep the 60–65 °C range." in section

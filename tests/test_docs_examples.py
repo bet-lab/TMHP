@@ -1,5 +1,6 @@
 """Regression tests for copy-runnable documentation examples."""
 
+import ast
 import math
 import re
 import textwrap
@@ -80,23 +81,39 @@ def test_readme_refrigerant_swap_example_is_copy_runnable() -> None:
     # R744 is transcritical at DHW temperatures; the cycle does not support it (#96).
     assert "R744" not in code
 
-    namespace: dict[str, object] = {}
-    exec(code, namespace)
+    from tmhp import OperatingLimitWarning
 
-    assert namespace["ashpb_r290"].ref == "R290"
+    namespace: dict[str, object] = {}
+    with pytest.warns(OperatingLimitWarning) as caught:
+        exec(code, namespace)
+
+    assert namespace["ashpb_r32"].ref == "R32"
     assert namespace["ashpb_r410"].ref == "R410A"
     assert namespace["ashpb_r134a"].ref == "R134a"
+    # The sentence after the block: R32 and R410A warn, and their tank limits move to about 53–58 °C.
+    assert len(caught) == 2
+    for model in (namespace["ashpb_r32"], namespace["ashpb_r410"]):
+        assert round(model.T_tank_w_lower_bound) == 53
+        assert round(model.T_tank_w_upper_bound) == 58
+    assert (namespace["ashpb_r134a"].T_tank_w_lower_bound, namespace["ashpb_r134a"].T_tank_w_upper_bound) == (60, 65)
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert "from 60–65 °C to about 53–58 °C" in readme
 
 
 def test_quickstart_refrigerant_swap_example_is_copy_runnable() -> None:
     path = REPO_ROOT / "docs/source/getting-started/quickstart.rst"
     code = _find_block(
         _rst_python_blocks(path),
-        'AirSourceHeatPumpBoiler(ref="R290")',
+        'AirSourceHeatPumpBoiler(ref="R32")',
     )
     assert "R744" not in code
 
-    exec(code, {})
+    # R32 and R410A shift the thermostat and say so; test_docs_first_run checks the warnings and the page.
+    from tmhp import OperatingLimitWarning
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", OperatingLimitWarning)
+        exec(code, {})
 
 
 def test_coolprop_refrigerant_list_example_is_copy_runnable() -> None:
@@ -201,7 +218,8 @@ def test_indoor_fan_example_uses_declared_power_and_airflow() -> None:
 
 def test_solar_preheat_saves_compressor_energy_for_the_same_daytime_draw() -> None:
     """A dry collector cannot preheat make-up water, even on a clear day."""
-    blocks = _rst_python_blocks(REPO_ROOT / "docs/source/concepts/models/ashpb.rst")
+    page = REPO_ROOT / "docs/source/tutorials/solar-preheat.rst"
+    blocks = _rst_python_blocks(page)
     scope = {}
     for marker in ('start_time="2026-03-20"', "site.get_clearsky", "saving = daily_kwh"):
         exec(_find_block(blocks, marker), scope)
@@ -216,6 +234,16 @@ def test_solar_preheat_saves_compressor_energy_for_the_same_daytime_draw() -> No
     expected = (base["E_cmp [W]"].sum() - solar["E_cmp [W]"].sum()) * dt / 3.6e6
     assert expected > 0
     assert scope["saving"] == pytest.approx(expected)
+    # The page quotes the saving and the final tank temperature of both runs.
+    text = re.sub(r"\s+", " ", page.read_text(encoding="utf-8"))
+    (saved, final) = re.fullmatch(
+        r".*preheating saves about (\d+\.\d+) kWh of compressor electricity\. "
+        r"Both tanks finish near (\d+\.\d+) °C and meet the full draw\..*",
+        text,
+    ).groups()
+    assert float(saved) == pytest.approx(expected, abs=0.006)
+    for run in (solar, base):
+        assert float(final) == pytest.approx(run["T_tank_w [°C]"].iloc[-1], abs=0.006)
 
 
 @pytest.mark.filterwarnings(DYNAMIC_BELOW_DUTY)
@@ -317,7 +345,12 @@ def test_model_guide_delivers_the_quoted_duty_and_system_cop(family):
     """Each guide's first example should deliver its stated heat and COP without clipping."""
     path = REPO_ROOT / f"docs/source/models/{family}.rst"
     scope = {}
-    exec(_rst_python_blocks(path)[0], scope)
+    code = _rst_python_blocks(path)[0]
+    # Each guide builds the family's default machine, refrigerant included, and warns of nothing.
+    assert "ref=" not in code
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        exec(code, scope)
     result = scope["result"]
     assert result["hp_is_on"] and result["failure_reason"] == "none"
     assert result["capacity_clamped"] is None
@@ -328,15 +361,14 @@ def test_model_guide_delivers_the_quoted_duty_and_system_cop(family):
 
 
 @pytest.mark.filterwarnings(STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED)
-@pytest.mark.parametrize("family", ["ashp", "gshp", "ashpb", "gshpb", "wshpb"])
-def test_theory_examples_work_without_imports_from_the_model_guide(family):
+@pytest.mark.parametrize(
+    "page", ["models/ashp", "models/gshp", "models/ashpb", "models/gshpb", "models/wshpb", "shared/frost"]
+)
+def test_theory_examples_work_without_imports_from_the_model_guide(page):
     """Individually copied examples should work, including those nested in tabs."""
-    blocks = _rst_python_blocks(REPO_ROOT / f"docs/source/concepts/models/{family}.rst")
+    blocks = _rst_python_blocks(REPO_ROOT / f"docs/source/concepts/{page}.rst")
     assert blocks
     for block in blocks:
-        # The solar comparison above exercises these three consecutive blocks in one namespace.
-        if any(marker in block for marker in ('start_time="2026-03-20"', "site.get_clearsky", "saving = daily_kwh")):
-            continue
         exec(block, {})
 
 
@@ -359,8 +391,23 @@ def test_readme_steady_and_dynamic_examples_use_available_outputs():
     """The two README examples run independently and read fields available in each mode."""
     blocks = _markdown_python_blocks(REPO_ROOT / "README.md")
     steady, dynamic = {}, {}
-    exec(_find_block(blocks, "result = ashpb.analyze_steady"), steady)
-    exec(_find_block(blocks, "df = ashpb.analyze_dynamic"), dynamic)
+    steady_code = _find_block(blocks, "result = ashpb.analyze_steady")
+    dynamic_code = _find_block(blocks, "df = ashpb.analyze_dynamic")
+    # Both examples run the default refrigerant, without an operating-limit warning.
+    for code in (steady_code, dynamic_code):
+        calls = [node for node in ast.walk(ast.parse(code)) if isinstance(node, ast.Call)]
+        assert not any(keyword.arg == "ref" for call in calls for keyword in call.keywords), code
+    from tmhp import OperatingLimitWarning
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", OperatingLimitWarning)
+        exec(steady_code, steady)
+        exec(dynamic_code, dynamic)
+    # However the refrigerant is passed (keyword, position, unpacked), the model that ran is on the default.
+    from tmhp import AirSourceHeatPumpBoiler
+
+    default = AirSourceHeatPumpBoiler().ref
+    assert steady["ashpb"].ref == default and dynamic["ashpb"].ref == default
     assert steady["result"]["Q_ref_tank [W]"] == pytest.approx(8000)
     df = dynamic["df"]
     assert len(df) == 1440

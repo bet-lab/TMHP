@@ -219,6 +219,50 @@ redirects = {
 }
 redirect_html_template_file = "_templates/moved-page.html"
 
+# Sections that left a page which is still there: each old anchor (a heading's id or a label) and
+# the page the section went to, with the anchor to open there (none: the top of the page, as in the
+# redirect template's map). The old page carries every
+# anchor in a hidden link (``_keep_moved_sections``), and ``js/core/model-links.js`` follows it, so
+# a bookmark of the section lands on its new page. Without JavaScript the old page opens at the
+# top, where a link names the new page.
+moved_sections = {
+    "concepts/models/ashp": {
+        "ashp-frost": "concepts/shared/frost#ashp-frost",
+        "ashp-frost-coil": "concepts/shared/frost#ashp-frost-coil",
+        "ashp-frost-adjustment": "concepts/shared/frost#ashp-frost-adjustment",
+        "ashp-frost-load": "concepts/shared/frost#ashp-frost-load",
+        "ashp-frost-load-cop": "concepts/shared/frost#ashp-frost-load-cop",
+        "ashp-frost-dry": "concepts/shared/frost#ashp-frost-dry",
+        "ashp-frost-band": "concepts/shared/frost#ashp-frost-band",
+        "ashp-frost-band-cop": "concepts/shared/frost#ashp-frost-band-cop",
+        "ashp-frost-band-capacity": "concepts/shared/frost#ashp-frost-band-capacity",
+        "ashp-frost-band-figure": "concepts/shared/frost#ashp-frost-band-figure",
+        "ashp-frost-season-energy": "concepts/shared/frost#ashp-frost-season-energy",
+    },
+    "concepts/models/ashpb": {
+        "solar-preheat-example": "tutorials/solar-preheat",
+        "ashpb-frost": "concepts/shared/frost#ashpb-frost",
+        "ashpb-frost-example": "concepts/shared/frost#ashpb-frost-example",
+    },
+    "validation/index": {
+        "capacity": "validation/ashpb-parity#capacity",
+        "cooling-and-latent-load": "validation/ashp-parity#cooling-and-latent-load",
+        "indoor-coil-conductance": "validation/ashp-parity#indoor-coil-conductance",
+        "calibrated-parity": "validation/calibrated",
+        "validation-calibrated-parity": "validation/calibrated",
+        # The figure and tables that left have their own names now; these were their numbered ids.
+        "id3": "validation/ashp-parity#validation-residual-figure",
+        "id4": "validation/ashp-parity#validation-daikin-wet-coil",
+        "id5": "validation/ashp-parity#validation-fujitsu-wet-coil",
+        "id6": "validation/ashp-parity#validation-implied-indoor-conductance",
+        "id7": "validation/calibrated#validation-calibrated-cop",
+    },
+    "getting-started/installation": {
+        "running-the-dev-checks": "contributing/dev-checks#lint-types-and-tests",
+        "building-the-docs-locally": "contributing/dev-checks#build-the-docs",
+    },
+}
+
 # -- 404 page -----------------------------------------------------------------
 
 # Render relative to the docs root rather than the failing page's directory so
@@ -250,6 +294,12 @@ _PAGE_ASSETS = {
         "js": ("js/widgets/architecture.js",),
     },
 }
+
+
+for _page in moved_sections:
+    _assets = _PAGE_ASSETS.setdefault(_page, {})
+    if "js/core/model-links.js" not in _assets.get("js", ()):
+        _assets["js"] = (*_assets.get("js", ()), "js/core/model-links.js")
 
 
 def _track_page_assets(app: Sphinx, docname: str, _source: list[str]) -> None:
@@ -292,6 +342,15 @@ def _keep_model_bookmarks(app: Sphinx, doctree: nodes.document, docname: str) ->
         link = next((node for node in doctree.findall(nodes.reference) if node.get("refuri") == href), None)
         if link is None or destination not in app.env.found_docs:
             continue
+        # A section that left the theory page is followed there first; the theory page sends it on.
+        for anchor in moved_sections.get(destination, {}):
+            if anchor in existing:
+                continue
+            ids = [anchor]
+            if (legacy := _LEGACY_MODEL_BOOKMARKS.get(anchor)) and legacy not in existing:
+                ids.append(legacy)
+            link += nodes.inline("", "", ids=ids, classes=["moved-anchor"])
+            existing.update(ids)
         for anchor, target in app.env.get_doctree(destination).ids.items():
             # Explicit labels may belong to paragraphs, tables or figures. Skip
             # generated table IDs and named external links, which have no local target.
@@ -307,6 +366,28 @@ def _keep_model_bookmarks(app: Sphinx, doctree: nodes.document, docname: str) ->
                 ids.append(legacy)
             link += nodes.inline("", "", ids=ids, classes=["moved-anchor"])
             existing.update(ids)
+
+
+def _keep_moved_sections(app: Sphinx, doctree: nodes.document, docname: str) -> None:
+    """Carry the anchors of sections that left this page in a hidden link to each page they went to."""
+    moved = moved_sections.get(docname)
+    if app.builder.format != "html" or not moved:
+        return
+    pages: dict[str, list[tuple[str, str]]] = {}
+    for anchor, target in moved.items():
+        if anchor in doctree.ids:
+            if re.fullmatch(r"id\d+", anchor):
+                continue  # a numbered id the page gave something else since: that element keeps it
+            raise ValueError(f"{docname}#{anchor} is still on the page; drop it from moved_sections")
+        page, _, fragment = target.partition("#")
+        pages.setdefault(page, []).append((anchor, fragment))
+    html = ['<div class="moved-sections" hidden>']
+    for page, anchors in pages.items():
+        html.append(f'<a href="{app.builder.get_relative_uri(docname, page)}" tabindex="-1">')
+        html.extend(f'<span class="moved-anchor" id="{a}" data-hash="{f}"></span>' for a, f in anchors)
+        html.append("</a>")
+    html.append("</div>")
+    doctree += nodes.raw("", "".join(html), format="html")
 
 
 def _viewcode_definitions(_app: Sphinx, module: str, _fullname: str) -> str | None:
@@ -577,5 +658,6 @@ def setup(app: Sphinx) -> None:
     app.connect("doctree-read", _index_result_keys)
     app.connect("env-updated", _check_public_api)
     app.connect("doctree-resolved", _keep_model_bookmarks)
+    app.connect("doctree-resolved", _keep_moved_sections)
     app.connect("source-read", _track_page_assets)
     app.connect("html-page-context", _add_page_assets)

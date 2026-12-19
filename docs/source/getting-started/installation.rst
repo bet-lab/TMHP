@@ -65,44 +65,5 @@ plus a few smaller libraries for the PV and ground-loop subsystems.
 The project declares requirements in ``pyproject.toml`` and records the
 resolved versions in ``uv.lock``.
 
-Running the dev checks
-======================
-
-CI runs Ruff and mypy on Python 3.12. The test matrix runs on Python
-3.11 through 3.14 for main pushes and pull requests with changes beyond
-the root license file. The tests include the FMU adapters and executable
-documentation examples. Run the checks from the repository root.
-
-.. code-block:: bash
-
-   uv sync --group dev --extra integrations --locked
-   uv run ruff check src/tmhp tests scripts validation
-   uv run ruff format --check src/tmhp tests scripts validation
-   uv run mypy src/tmhp
-   uv run pytest -q -n auto --dist loadgroup
-
-On Python 3.12, CI runs pytest with coverage and requires 88 percent.
-
-.. code-block:: bash
-
-   COVERAGE_CORE=sysmon uv run pytest -q -n auto --dist loadgroup \
-       --cov=tmhp --cov-report=term --cov-report=xml --cov-fail-under=88
-
-Building the docs locally
-=========================
-
-Use the CI data profile and treat Sphinx warnings as errors.
-
-.. code-block:: bash
-
-   uv sync --group docs --locked
-   make -C docs html SPHINXOPTS="-W --keep-going" DOCS_DATA_PROFILE="ci" DOCS_FRESH_DATA=1
-
-Open ``docs/build/html/index.html`` after the build. The hosted docs job
-also checks the rendered pages at desktop and mobile sizes using
-Chromium. To run the browser checks locally, install the browser through
-the check script.
-
-.. code-block:: bash
-
-   uv run scripts/check_docs_ui.py --install chromium
+To run the lint, type, test and documentation checks CI runs, see
+:doc:`/contributing/dev-checks`.

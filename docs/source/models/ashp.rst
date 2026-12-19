@@ -25,7 +25,7 @@ Base usage
 
    from tmhp import AirSourceHeatPump
 
-   ashp = AirSourceHeatPump(ref="R32")
+   ashp = AirSourceHeatPump()
 
    result = ashp.analyze_steady(
        Q_r_iu=-3_000, T0=7, T_a_room=20

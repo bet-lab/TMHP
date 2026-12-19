@@ -430,8 +430,8 @@ larger (the airflow laws have an intercept).
     under-predict a high-efficiency product line and over-predict a
     lower-efficiency one**. If you know the machine, pass its conductances
     (``UA_ou_rated``, ``UA_ou_evap_rated``, ``UA_iu_rated``,
-    ``UA_tank_hx`` …). :doc:`index` backs the conductance out of each
-    validation unit's own rating point, and decomposes the rest of the
+    ``UA_tank_hx`` …). :doc:`ashp-parity` backs the conductance out of each
+    air-to-air unit's own rating point, and decomposes the rest of the
     residual, which is not all conductance.
 
     .. note::

@@ -35,6 +35,7 @@ def _conf_value(name: str) -> object:
 
 
 REDIRECTS: dict[str, str] = _conf_value("redirects")  # type: ignore[assignment]
+SECTIONS: dict[str, dict[str, str]] = _conf_value("moved_sections")  # type: ignore[assignment]
 TEMPLATE = DOCS / str(_conf_value("redirect_html_template_file"))
 
 #: Every page that moved, and the document its old address opens.
@@ -63,6 +64,38 @@ MAPPED = {
 }
 
 
+#: Sections that left a page which is still there: (old page, old anchor) and the page it went to, with the anchor
+#: it opens there (none: the top of the page).
+MOVED_SECTIONS = {
+    ("concepts/models/ashp", "ashp-frost"): "concepts/shared/frost#ashp-frost",
+    ("concepts/models/ashp", "ashp-frost-coil"): "concepts/shared/frost#ashp-frost-coil",
+    ("concepts/models/ashp", "ashp-frost-adjustment"): "concepts/shared/frost#ashp-frost-adjustment",
+    ("concepts/models/ashp", "ashp-frost-load"): "concepts/shared/frost#ashp-frost-load",
+    ("concepts/models/ashp", "ashp-frost-load-cop"): "concepts/shared/frost#ashp-frost-load-cop",
+    ("concepts/models/ashp", "ashp-frost-dry"): "concepts/shared/frost#ashp-frost-dry",
+    ("concepts/models/ashp", "ashp-frost-band"): "concepts/shared/frost#ashp-frost-band",
+    ("concepts/models/ashp", "ashp-frost-band-cop"): "concepts/shared/frost#ashp-frost-band-cop",
+    ("concepts/models/ashp", "ashp-frost-band-capacity"): "concepts/shared/frost#ashp-frost-band-capacity",
+    ("concepts/models/ashp", "ashp-frost-band-figure"): "concepts/shared/frost#ashp-frost-band-figure",
+    ("concepts/models/ashp", "ashp-frost-season-energy"): "concepts/shared/frost#ashp-frost-season-energy",
+    ("concepts/models/ashpb", "solar-preheat-example"): "tutorials/solar-preheat",
+    ("concepts/models/ashpb", "ashpb-frost"): "concepts/shared/frost#ashpb-frost",
+    ("concepts/models/ashpb", "ashpb-frost-example"): "concepts/shared/frost#ashpb-frost-example",
+    ("getting-started/installation", "running-the-dev-checks"): "contributing/dev-checks#lint-types-and-tests",
+    ("getting-started/installation", "building-the-docs-locally"): "contributing/dev-checks#build-the-docs",
+    ("validation/index", "capacity"): "validation/ashpb-parity#capacity",
+    ("validation/index", "cooling-and-latent-load"): "validation/ashp-parity#cooling-and-latent-load",
+    ("validation/index", "indoor-coil-conductance"): "validation/ashp-parity#indoor-coil-conductance",
+    ("validation/index", "calibrated-parity"): "validation/calibrated",
+    ("validation/index", "validation-calibrated-parity"): "validation/calibrated",
+    ("validation/index", "id3"): "validation/ashp-parity#validation-residual-figure",
+    ("validation/index", "id4"): "validation/ashp-parity#validation-daikin-wet-coil",
+    ("validation/index", "id5"): "validation/ashp-parity#validation-fujitsu-wet-coil",
+    ("validation/index", "id6"): "validation/ashp-parity#validation-implied-indoor-conductance",
+    ("validation/index", "id7"): "validation/calibrated#validation-calibrated-cop",
+}
+
+
 def _doc_of(source: str, target: str) -> str:
     """The document a target relative to the old page names, without its suffix."""
     path = posixpath.normpath(posixpath.join(posixpath.dirname(source), target))
@@ -77,9 +110,10 @@ def _make_id(text: str) -> str:
 
 
 def _anchors(doc: str) -> set[str]:
-    """The ids a page's headings and explicit labels give it."""
+    """The ids a page's headings, explicit labels and named tables or figures give it."""
     lines = (DOCS / f"{doc}.rst").read_text(encoding="utf-8").split("\n")
     ids = {m.group(1) for line in lines if (m := re.fullmatch(r"\.\. _([\w-]+):", line))}
+    ids |= {m.group(1) for line in lines if (m := re.fullmatch(r"\s+:name: ([\w-]+)", line))}
     for text, underline in zip(lines, lines[1:], strict=False):
         if text.strip() and not text.startswith((" ", "..")) and re.fullmatch(r"([=\-~^\"'`#*+])\1{2,}", underline):
             ids.add(_make_id(text.replace("``", "")))
@@ -158,3 +192,35 @@ def test_the_naming_rules_moved_to_contributing() -> None:
     assert "Naming rules\n" not in limits
     # Without JavaScript the old anchor opens this page; a link names where the rules went.
     assert ":doc:`naming rules </contributing/naming>`" in limits
+
+
+def test_conf_carries_each_moved_section() -> None:
+    assert {(page, anchor): target for page, anchors in SECTIONS.items() for anchor, target in anchors.items()} == (
+        MOVED_SECTIONS
+    )
+
+
+@pytest.mark.parametrize(("source", "anchor"), sorted(MOVED_SECTIONS))
+def test_each_moved_section_left_a_page_that_still_links_its_new_page(source: str, anchor: str) -> None:
+    """The anchor is gone from the old page (the hidden link would repeat an id) and on the new one."""
+    assert (DOCS / f"{source}.rst").is_file(), source
+    assert anchor not in _anchors(source), f"#{anchor} is still on {source}"
+    page, _, fragment = MOVED_SECTIONS[source, anchor].partition("#")
+    assert (DOCS / f"{page}.rst").is_file(), page
+    if fragment:
+        assert fragment in _anchors(page), (page, fragment)
+    # Without JavaScript the old page opens at the top; a link on it names the new page.
+    text = (DOCS / f"{source}.rst").read_text(encoding="utf-8")
+    names = {f"/{page}"}  # a link from the docs root, or one relative to a page in the same folder
+    if posixpath.dirname(page) == posixpath.dirname(source):
+        names.add(posixpath.basename(page))
+    assert any(f":doc:`{name}`" in text or f"<{name}>`" in text for name in names), (source, page)
+
+
+def test_the_moved_sections_follow_their_anchors_in_the_browser() -> None:
+    """``scripts/check_docs_ui.py`` visits every moved section (and its model guide bookmark) in Chromium."""
+    script = (REPO_ROOT / "scripts" / "check_docs_ui.py").read_text(encoding="utf-8")
+    for (source, anchor), target in MOVED_SECTIONS.items():
+        page, _, fragment = target.partition("#")
+        landing = f"{page}.html" + (f"#{fragment}" if fragment else "")
+        assert f'("{source}.html#{anchor}", "{landing}")' in script, (source, anchor)

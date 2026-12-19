@@ -332,7 +332,7 @@ All ``E_*`` are electrical input, ≥ 0, and 0 on an off row. COPs are NaN on an
 Frost and defrost (ASHP, ASHPB)
 ===============================
 
-Present on every ASHP and ASHPB row; neutral (0 or 1) in cooling, above the frosting limit and with ``defrost=False``. In an ASHPB dynamic frame ``E_defrost``, ``Q_defrost`` and the two frost-free rates are step averages like the other rates. See :doc:`/concepts/models/ashp` and :doc:`/concepts/models/ashpb`.
+Present on every ASHP and ASHPB row; neutral (0 or 1) in cooling, above the frosting limit and with ``defrost=False``. In an ASHPB dynamic frame ``E_defrost``, ``Q_defrost`` and the two frost-free rates are step averages like the other rates. See :doc:`/concepts/shared/frost`.
 
 .. list-table::
     :class: key-index

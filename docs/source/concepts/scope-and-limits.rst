@@ -217,7 +217,7 @@ Air side
         ``request_basis="sensible"``).
         The default indoor ``UA`` was not derived for a wet coil, and the
         model's sensible heat ratio lies above the catalogues'
-        (:doc:`/validation/index`, *Cooling and latent load*). The GSHP
+        (:doc:`/validation/ashp-parity`, *Cooling and latent load*). The GSHP
         indoor coil is always dry
       - ``Q_iu_sensible [W]``, ``Q_iu_latent [W]``, ``SHR_iu [-]`` and
         ``m_dot_iu_condensate [kg/s]`` on every ASHP row (latent 0, ratio 1
@@ -396,7 +396,7 @@ three points are within it:
       - pressure ratio 7.5, 81 rev/s, overall efficiency 0.571
 
 All three deliver the published duty below the 120 rev/s ceiling, so each
-COP is compared (:doc:`/validation/index`). WH-UQ09HE8 is the closest to
+COP is compared (:doc:`/validation/ashpb-parity`). WH-UQ09HE8 is the closest to
 the tolerance, and the gate is met as it is written. At A−7 the default
 outdoor humidity (relative humidity 0.84) deposits frost on the coil, and the
 latent heat it gives up raises the evaporating temperature
@@ -407,7 +407,7 @@ speed and evaporating temperature; ``efficiency_extrapolated`` is false at
 each), which reach a pressure ratio of 12.67 at an evaporating temperature
 of −30 °C. Of the machines without
 injection, the six rotaries of the parity set, the 18 points evaluated at
-−7 °C run +0.1 % on average (:doc:`/validation/index`).
+−7 °C run +0.1 % on average (:doc:`/validation/ashpb-parity`).
 
 **Vapour injection, which the model does not have.** The Panasonic T-CAP M
 units (WH-WXG09/12/16, R290) are sold with an injection scroll; a

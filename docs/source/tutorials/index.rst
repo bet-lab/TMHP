@@ -26,8 +26,11 @@ your equipment and load.
    :doc:`Heat water from a ground or water loop <hot-water-from-a-loop>`.
    Run the ground-source and water-source boilers on the same draws.
 
-   :ref:`Preheat mains water with a solar collector <solar-preheat-example>`.
+   :doc:`Preheat mains water with a solar collector <solar-preheat>`.
    Compare compressor energy with and without preheating.
+
+   :doc:`Configure a borehole field <borehole-field>`.
+   Describe the boreholes and the ground, and compare fields over a run.
 
    :doc:`Compare refrigerants <swap-refrigerant>`. Compare pressures, power
    and COP for four refrigerants at a common operating point.
@@ -47,5 +50,7 @@ or :doc:`connect to EnergyPlus or an FMI master </integrations/index>`.
     heat-and-cool-a-room
     annual-electricity
     hot-water-from-a-loop
+    solar-preheat
+    borehole-field
     swap-refrigerant
     visualize-the-cycle

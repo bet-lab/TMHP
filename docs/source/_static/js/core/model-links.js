@@ -1,4 +1,4 @@
-/** Follow only the fragments Sphinx moved from this guide to theory or the API. */
+/** Follow only the fragments that moved from this page: a guide's to theory or the API, a section's to its new page. */
 (function () {
   "use strict";
 
@@ -7,7 +7,8 @@
     if (!target) return;
     const link = target.parentElement;
     const destination = new URL(link.href);
-    destination.hash = target.id;
+    // A moved section names the anchor of its new page, or "" for the top of it.
+    destination.hash = target.dataset.hash ?? target.id;
     location.replace(destination);
   }
 

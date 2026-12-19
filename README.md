@@ -159,7 +159,7 @@ The first runnable example uses `AirSourceHeatPumpBoiler` because it is the quan
 from tmhp import AirSourceHeatPumpBoiler
 
 # Build a model — the refrigerant is a constructor argument (default: R290)
-ashpb = AirSourceHeatPumpBoiler(ref="R32")
+ashpb = AirSourceHeatPumpBoiler()
 
 # Steady state: tank at 55 °C, ambient at 5 °C, target condenser duty 8 kW
 result = ashpb.analyze_steady(
@@ -181,10 +181,12 @@ Select a refrigerant with `ref`. TMHP models subcritical single-stage compressio
 ```python
 from tmhp import AirSourceHeatPumpBoiler
 
-ashpb_r290 = AirSourceHeatPumpBoiler(ref="R290")    # propane
+ashpb_r32 = AirSourceHeatPumpBoiler(ref="R32")
 ashpb_r410 = AirSourceHeatPumpBoiler(ref="R410A")
 ashpb_r134a = AirSourceHeatPumpBoiler(ref="R134a")
 ```
+
+With R32 or R410A the compressor's 65 °C condensing limit leaves about 58 °C for the tank, so the boiler lowers the default thermostat range from 60–65 °C to about 53–58 °C and says so in an `OperatingLimitWarning`.
 
 ### Time-stepping dynamic simulation
 
@@ -192,7 +194,7 @@ ashpb_r134a = AirSourceHeatPumpBoiler(ref="R134a")
 import numpy as np
 from tmhp import AirSourceHeatPumpBoiler
 
-ashpb = AirSourceHeatPumpBoiler(ref="R32")
+ashpb = AirSourceHeatPumpBoiler()
 
 simulation_period_sec = 24 * 3600
 dt_s                  = 60

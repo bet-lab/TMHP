@@ -630,12 +630,19 @@ SOURCE_TEXTS = {
     "frost_band_sensitivity/study.py": DOCS.parents[1] / "validation" / "frost_band_sensitivity" / "study.py",
 }
 
-#: A sentence about the frost adjustment's constants, multipliers or coil correlation. The correlation by name counts
-#: with the coil: ``defaults.rst`` also discusses the compressor maps' correlations.
-FROST_SUBJECT = re.compile(
-    r"0\.01446|0\.875|0\.954|8\.589|\bconstants\b|\bmultipliers?\b|\bfrost|\bdefrost|\bcorrelation\b.*\bcoil"
-    r"|\bcoil.*\bcorrelation\b"
-)
+#: A sentence about the frost adjustment's constants, multipliers or frosting.
+FROST_TERMS = re.compile(r"0\.01446|0\.875|0\.954|8\.589|\bconstants\b|\bmultipliers?\b|\bfrost|\bdefrost")
+#: The correlation by name is the frost correlation unless the sentence is on the compressor's: ``defaults.rst`` also
+#: discusses the compressor maps and the correlations of 2024 they were compared with.
+COMPRESSOR_CORRELATION = re.compile(r"\b(?:19|20)\d\d correlations?\b|\bcompressor|\bmaps?\b|\\eta|pressure ratio")
+
+
+def _frost_subject(sentence: str) -> bool:
+    if FROST_TERMS.search(sentence):
+        return True
+    return bool(re.search(r"\bcorrelation\b", sentence)) and not COMPRESSOR_CORRELATION.search(sentence)
+
+
 #: A sentence about the correlation's coil (with or without a word on frost).
 CORRELATION_COIL = re.compile(r"correlation|8\.589")
 #: What no source found supports (#263): the Engineering Reference cites the DOE-2.1E source code and an EPRI report
@@ -672,7 +679,7 @@ def test_no_unsupported_reading_of_the_frost_sources(name: str) -> None:
             assert not MACHINE_STATE.search(sentence), (
                 f"{name}: the correlation's coil as a machine state: {sentence!r}"
             )
-        if not FROST_SUBJECT.search(sentence):
+        if not _frost_subject(sentence):
             continue
         for fitted in FITTED.finditer(sentence):
             # Fitting only as an indirect question ("what they were fitted to", "under what conditions it was

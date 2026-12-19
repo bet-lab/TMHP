@@ -61,7 +61,7 @@ TABLES = (
 
 
 def _read(name: str) -> pd.DataFrame:
-    return pd.read_csv(OUT / name, float_precision="round_trip")
+    return pd.read_csv(OUT / name)
 
 
 @pytest.fixture(scope="module")
@@ -82,8 +82,8 @@ def _mismatches(fresh: pd.DataFrame, old: pd.DataFrame, *, rerun: bool = False) 
     ``rerun``: the rows were solved again, on a platform that need not be the one the files were written
     on; the evaporating and condensing temperatures are then held to :data:`RERUN_T_SAT_ABS_K`.
     """
-    fresh = pd.read_csv(io.StringIO(fresh.to_csv(index=False)), float_precision="round_trip")
-    old = pd.read_csv(io.StringIO(old.to_csv(index=False)), float_precision="round_trip")
+    fresh = pd.read_csv(io.StringIO(fresh.to_csv(index=False)))
+    old = pd.read_csv(io.StringIO(old.to_csv(index=False)))
     assert list(fresh.columns) == list(old.columns) and len(fresh) == len(old), f"shape changed. {HINT}."
     out = []
     for i in range(len(fresh)):
@@ -274,7 +274,7 @@ def test_tables_and_manifest_are_those_of_the_committed_rows(committed):
     assert study.parity_gate(points, "dry") <= 1e-6 and study.parity_gate(held, "dry") <= 1e-6
     assert study.parity_gate(heating, "heat") <= 1e-6
     # The wet pass is the wet pass of the study this one starts from, row for row.
-    wet_study = pd.read_csv(RESULTS / "wet_coil_shr_once" / "wet_coil_shr_once.csv", float_precision="round_trip")
+    wet_study = pd.read_csv(RESULTS / "wet_coil_shr_once" / "wet_coil_shr_once.csv")
     both = points.merge(wet_study[["slug", "point_id", "cop_wet"]], on=["slug", "point_id"], suffixes=("", "_other"))
     assert len(both) == 180 and ((both.cop_wet - both.cop_wet_other).abs() <= 1e-6 * both.cop_wet_other).all()
     loo = study.with_model_results(study.leave_one_out(units), points, heating)

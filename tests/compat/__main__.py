@@ -88,7 +88,7 @@ def _reference(scenario: Scenario, fmi: Fmi, replay: Path | None) -> tuple[pd.Da
     if replay is None:
         return native_reference(scenario, fmi), None
     try:
-        replayed = pd.read_csv(replay, float_precision="round_trip")
+        replayed = pd.read_csv(replay)
         doubled = doubled_columns(replay)
     except (OSError, ValueError) as error:
         return None, f"{replay}: {error}"

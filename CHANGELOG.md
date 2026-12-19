@@ -26,6 +26,11 @@ behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- TMHP requires NumPy 2.3.5 or later instead of 2.2.3
+  ([#365](https://github.com/bet-lab/TMHP/issues/365), merged 2026-12-20).
+  NumPy 2.2.3 to 2.3.0 on macOS arm64 raise spurious `RuntimeWarning`s from
+  matrix products, among them the quadrature of the finite line source
+  g-function.
 - The FMI 2.0 and FMI 3.0 FMUs and the EnergyPlus Python Plugin default to
   `ref="R290"` instead of `"R32"` (the plugin's `TMHP_ASHPB_REF`)
   ([#354](https://github.com/bet-lab/TMHP/pull/354), merged 2026-12-19).

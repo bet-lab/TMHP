@@ -81,12 +81,12 @@ def page() -> str:
 
 @pytest.fixture(scope="module")
 def sweep() -> pd.DataFrame:
-    return pd.read_csv(DATA / "sweep.csv", float_precision="round_trip")
+    return pd.read_csv(DATA / "sweep.csv")
 
 
 @pytest.fixture(scope="module")
 def trajectory() -> pd.DataFrame:
-    return pd.read_csv(DATA / "trajectory.csv", float_precision="round_trip").set_index("point")
+    return pd.read_csv(DATA / "trajectory.csv").set_index("point")
 
 
 @pytest.fixture(scope="module")
@@ -303,7 +303,7 @@ def test_the_turn_over_at_7_45_is_the_wet_coil(page: str, figure, monkeypatch: p
     """'With a dry coil (outdoor_wet_coil=False) the same curve rises at every step down to the speed floor, from
     COP 2.84 to a peak of 3.67 at 16 rev/s, before its own turned-down end; the wet coil adds 8.8 % at the top
     speed and 3.3 % at the peak.'"""
-    wet = _curve(pd.read_csv(DATA / "sweep.csv", float_precision="round_trip"), 7.0, 45.0)
+    wet = _curve(pd.read_csv(DATA / "sweep.csv"), 7.0, 45.0)
     monkeypatch.setattr(figure, "MODEL_SETTINGS", {**figure.MODEL_SETTINGS, "outdoor_wet_coil": False})
     dry_rows = pd.DataFrame(figure.sweep_fixed_temperatures(conditions=((7.0, 45.0),)))
     assert dry_rows.failure_reason.isin(["none", "compressor_min_speed"]).all()
@@ -365,7 +365,7 @@ def test_denominator_paragraph_quotes_the_nameplate_share(page: str, sweep: pd.D
 
 def test_entering_water_paragraph_quotes_its_sweep(page: str, sweep: pd.DataFrame) -> None:
     """The same machine with the entering water held: its floor against the leaving-water curve."""
-    rows = pd.read_csv(DATA / "entering_water.csv", float_precision="round_trip")
+    rows = pd.read_csv(DATA / "entering_water.csv")
     assert rows.failure_reason.isin(["none", "compressor_min_speed"]).all(), "an entering-water sweep point failed"
     rows = rows[rows.failure_reason == "none"]
     nameplate = rows[rows.is_nameplate].iloc[0]
@@ -637,7 +637,7 @@ def test_trajectory_check_counts_quote_the_study(page: str) -> None:
 # CSV -> code
 # ---------------------------------------------------------------------------
 def _mismatches(fresh: pd.DataFrame, committed: pd.DataFrame, label: str) -> list[str]:
-    fresh = pd.read_csv(io.StringIO(fresh.to_csv(index=False)), float_precision="round_trip")
+    fresh = pd.read_csv(io.StringIO(fresh.to_csv(index=False)))
     assert list(fresh.columns) == list(committed.columns), f"{label}: columns changed. {HINT}."
     assert len(fresh) == len(committed), f"{label}: {len(fresh)} rows now, {len(committed)} committed. {HINT}."
     out = []
@@ -663,17 +663,17 @@ def figure():
 def test_committed_csvs_are_what_the_model_gives(figure) -> None:
     mismatches = _mismatches(
         pd.DataFrame(figure.sweep_fixed_temperatures()),
-        pd.read_csv(DATA / "sweep.csv", float_precision="round_trip"),
+        pd.read_csv(DATA / "sweep.csv"),
         "sweep.csv",
     )
     mismatches += _mismatches(
         pd.DataFrame(figure.trajectory_en14825()),
-        pd.read_csv(DATA / "trajectory.csv", float_precision="round_trip"),
+        pd.read_csv(DATA / "trajectory.csv"),
         "trajectory.csv",
     )
     mismatches += _mismatches(
         pd.DataFrame(figure.sweep_entering_water()),
-        pd.read_csv(DATA / "entering_water.csv", float_precision="round_trip"),
+        pd.read_csv(DATA / "entering_water.csv"),
         "entering_water.csv",
     )
     assert not mismatches, f"validation/data/part_load_figure: {HINT}.\n  " + "\n  ".join(mismatches[:15])
@@ -868,7 +868,7 @@ A2A_NAMEPLATE_W = 3500.0
 
 @pytest.fixture(scope="module")
 def ashp() -> pd.DataFrame:
-    sweep = pd.read_csv(ASHP_SWEEP, float_precision="round_trip")
+    sweep = pd.read_csv(ASHP_SWEEP)
     return sweep[(sweep.capacity_kW == 3.5) & (sweep.refrigerant == "R32")]
 
 

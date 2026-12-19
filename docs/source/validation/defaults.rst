@@ -83,7 +83,7 @@ Summary
     * - Compressor displacement
       - ``V = Q̇ / (ρ₁ · Δh · η_vol·n)`` with ``η_vol·n`` = 53.2 rev/s, so it
         follows the refrigerant (``estimate_displacement``); every family,
-        the ground- and water-source boilers included
+        the GSHPB and the WSHPB included
       - 41 catalogue rows of inverter twin-rotary compressors (LG, Mitsubishi
         Electric SCI; 14 families), pooled by dividing out ``ρ₁ · Δh`` at each
         row's own rating point, then evaluated at that rating point
@@ -584,7 +584,7 @@ delivers its nameplate at its rating condition — from the displacement:
 Every machine of the table is rated inside the speed range of the efficiency
 data, 30 to 110 rev/s (`Compressor efficiency`_).
 
-One limit belongs to the rule. A ground-source boiler is rated high — at
+One limit belongs to the rule. A GSHPB is rated high — at
 8 kW, 63.1 rev/s with R32, 65.5 with R410A, 66.7 with R290 and 71.8 with
 R134a, above the 60 rev/s the catalogue rows are published at —
 because its nameplate condition, B0/W55, is harsher than the catalogue rating
@@ -1087,7 +1087,7 @@ but not scored, enter no headline. The row is the ASHPB row of :doc:`index`,
 one description on all ten units. A point the model cannot
 deliver at the catalogue's duty is not scored: of the 153 points of the ten
 units, 145 are evaluated with the defaults. The row carries the frost and
-defrost adjustment of the air-source boiler (:ref:`ashpb-frost`).
+defrost adjustment of the ASHPB (:ref:`ashpb-frost`).
 
 **The compressor description carries most of the model.** The default maps
 come to 6.36 % with a +1.16 % bias. The case for these maps is the

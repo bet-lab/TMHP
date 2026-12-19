@@ -282,8 +282,8 @@ Scope
     coaxial and plate exchangers of real machines (:doc:`defaults`), not the
     air-coil values.
 
-    The default compressor displacement of every family, the ground- and
-    water-source boilers included, is the one a compressor catalogue gives for
+    The default compressor displacement of every family, the GSHPB and the
+    WSHPB included, is the one a compressor catalogue gives for
     the capacity and the refrigerant
     (:func:`tmhp.default_inputs.estimate_displacement`, :doc:`defaults`). For
     the liquid-source families no unit data exist to judge it.

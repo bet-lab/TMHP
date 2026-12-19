@@ -96,3 +96,28 @@ def test_every_verified_cell_gives_the_date_and_run_it_was_checked_in(text: str)
     )
     for cell in cells:
         assert bool(checked.search(cell)) == cell.startswith("Verified"), cell[:60]
+
+
+def test_each_matrix_row_links_the_procedure_for_its_own_host(text: str) -> None:
+    """The matrix links each host's procedure on the host-tests page, and each label sits on that host's heading."""
+    after = text.split("Host and path matrix", 1)[1]
+    after = after[after.index(".. list-table::") :]
+    table = re.split(r"\n\n(?=\S)", after, maxsplit=1)[0]
+    rows = re.split(r"^   \* - ", table, flags=re.MULTILINE)[2:]
+    links = {re.sub(r"\s+", " ", row.split("\n     - ")[0]): re.findall(r":ref:`([^`]+)`", row) for row in rows}
+    linked = {host: refs for host, refs in links.items() if refs}
+    assert {host.split(" ")[0].strip("`"): refs for host, refs in linked.items()} == {
+        "OpenModelica": ["compat-omsimulator", "compat-omsimulator"],
+        "Simulink": ["compat-simulink"],
+        "MATLAB": ["manual-hosts"],
+        "Dymola": ["manual-hosts"],
+    }
+    procedures = HOST_TESTS.read_text(encoding="utf-8")
+    for label, heading in (
+        ("compat-omsimulator", "Running OMSimulator"),
+        ("compat-simulink", "Running Simulink"),
+        ("manual-hosts", "Manual hosts"),
+    ):
+        assert re.search(rf"^\.\. _{label}:\n\n(?:\.\. _[\w-]+:\n\n)*{heading}\n[=\-]+\n", procedures, re.MULTILINE), (
+            label
+        )

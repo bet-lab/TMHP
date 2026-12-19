@@ -1917,7 +1917,9 @@ MODEL_GUIDE_LINES: dict[str, tuple[Selector, str, str] | None] = {
 @pytest.mark.parametrize("guide", sorted(MODEL_GUIDE_LINES))
 def test_each_model_guide_opens_with_its_validation_status(points: pd.DataFrame, guide: str) -> None:
     """The line above a guide's navigation quotes the harness, or says the family has no catalogue comparison."""
-    head = _read(guide).split(".. container:: model-navigation")[0]
+    page = _read(guide)
+    assert page.count("**Validation:**") == 1, guide  # one status line, above the navigation
+    head = page.split(".. container:: model-navigation")[0]
     line = re.sub(r"\s+", " ", head.split("**Validation:** ")[1]).strip().replace("−", "-")
     entry = MODEL_GUIDE_LINES[guide]
     if entry is None:

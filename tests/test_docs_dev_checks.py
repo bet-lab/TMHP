@@ -237,8 +237,16 @@ def test_the_pip_install_names_the_repository_and_the_dartwork_range_the_code_ne
         f'python -m pip install "tmhp[integrations] @ git+{repository}.git" {pin}',
     ]
     # The extra holds the three FMU tools: PythonFMU and PythonFMU3 build the archives, FMPy simulates them.
-    extra = {re.match(r"[A-Za-z0-9_]+", entry).group(0) for entry in project["optional-dependencies"]["integrations"]}
-    assert extra == {"fmpy", "pythonfmu", "pythonfmu3"}
+    from packaging.requirements import Requirement
+
+    entries = [Requirement(entry) for entry in project["optional-dependencies"]["integrations"]]
+    for minor in range(11, 15):  # every supported Python installs all three
+        active = {
+            entry.name
+            for entry in entries
+            if entry.marker is None or entry.marker.evaluate({"python_version": f"3.{minor}", "extra": "integrations"})
+        }
+        assert active == {"fmpy", "pythonfmu", "pythonfmu3"}, minor
     fmu_page = (REPO_ROOT / "docs" / "source" / "integrations" / "fmu.rst").read_text(encoding="utf-8")
     assert "from fmpy import simulate_fmu" in fmu_page
     integrations = REPO_ROOT / "src" / "tmhp" / "integrations"
@@ -259,7 +267,11 @@ def test_the_pip_install_names_the_repository_and_the_dartwork_range_the_code_ne
         "``integrations``"
     )
     requirements = " ".join(
-        install.split("Requirements\n")[1].split("Install into an existing environment\n")[0].split()
+        install.split("Requirements\n============\n")[1].split("Install into an existing environment\n")[0].split()
     )
-    assert "`Git <https://git-scm.com/>`_, which both ways of installing use to fetch the repository" in requirements
+    assert requirements == (
+        "- Python **3.11 – 3.14** - `Git <https://git-scm.com/>`_, which both ways of installing use to fetch the "
+        "repository - pip, to install into an environment you already have, or the `uv <https://docs.astral.sh/uv/>`_ "
+        "package manager, to work in a clone of the repository"
+    )
     assert "git clone https://github.com/bet-lab/TMHP.git" in install

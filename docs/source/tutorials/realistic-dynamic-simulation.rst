@@ -2,7 +2,7 @@
 Simulate a day of hot water use
 ===============================
 
-Run an air-source heat pump boiler (ASHPB) for one day. The tank
+Run an ASHPB (air-to-water) for one day. The tank
 starts at 55 °C and supplies 100 L of domestic hot water (DHW) in
 two draws. The compressor starts four times. Why does it sometimes
 reduce its output even though every draw is met?

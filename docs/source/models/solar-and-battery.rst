@@ -3,7 +3,7 @@ Solar and battery variants
 ==========================
 
 Add a solar thermal collector, or a photovoltaic (PV) array with a
-battery, to an air-source or a ground-source boiler. Each variant is a
+battery, to an ASHPB (air-to-water) or a GSHPB. Each variant is a
 subclass of its base boiler: it takes the base boiler's arguments and a
 component object, and its dynamic results carry the component's keys.
 

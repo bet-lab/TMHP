@@ -2,20 +2,20 @@
 Run a day
 =========
 
-For ASHPB, ``analyze_dynamic`` solves the same refrigerant cycle as
+For the ASHPB (air-to-water), ``analyze_dynamic`` solves the same refrigerant cycle as
 ``analyze_steady`` at every time step, coupled to a tank-energy balance
 and any active subsystems. This page walks through the simplest possible
 call — 24 hours of operation against a constant outdoor temperature and
 zero DHW draw — so you can see the shape of the per-step result before
 adding realistic schedules in the
-:doc:`tutorials <../tutorials/index>`.
+:doc:`How-to guides <../tutorials/index>`.
 
 Minimum viable example
 ======================
 
-As in :doc:`quickstart`, this first dynamic example uses the ASHPB
-reference class. Treat it as the smallest complete dynamic state
-boundary — not as a limit on TMHP's source mediums or demand sides.
+As in :doc:`quickstart`, this first dynamic example uses the ASHPB.
+For a ground or water source, or for heating and cooling a room,
+:doc:`choose a model </models/index>`.
 
 .. code-block:: python
 
@@ -43,7 +43,7 @@ boundary — not as a limit on TMHP's source mediums or demand sides.
 Adding two hot-water draws
 ==========================
 
-The :doc:`24-hour tutorial <../tutorials/realistic-dynamic-simulation>`
+The guide :doc:`Simulate a day of hot water use <../tutorials/realistic-dynamic-simulation>`
 starts the tank at 55 °C, varies the outdoor temperature from −3 to
 13 °C and requests 100 L of hot water. Follow the four compressor
 starts in the plot. Heat enters the tank in short bursts even though
@@ -126,8 +126,8 @@ You can pull any of these out by name once the run finishes:
    cop_day = df_steady["Q_ref_tank [W]"].sum() / df_steady["E_tot [W]"].sum()
    print(f"Daily COP_sys: {cop_day:.2f}")
 
-For the full column list, ``df.columns.tolist()`` after a short run is
-the fastest reference.
+For the full column list, run a short simulation and read
+``df.columns.tolist()``.
 
 .. _hot-water-service:
 
@@ -179,9 +179,9 @@ happened, and the totals are attached to the result:
    print(f"tank minimum:   {limits['T_tank_w_min [°C]']:.1f} °C")
 
 The warning names each limit and what removes it
-(:ref:`operating-limit-warning`). ``warnings.simplefilter("error",
-tmhp.OperatingLimitWarning)`` turns it into an exception for a batch that
-must not continue past such a run.
+(:ref:`operating-limit-warning`). To stop a batch at such a run, turn the
+warning into an exception with ``warnings.simplefilter("error",
+tmhp.OperatingLimitWarning)``.
 
 Common next moves
 =================
@@ -289,11 +289,11 @@ in the others (a cold source that brings in the pressure-ratio ceiling, the
 freezing limit, a discharge-temperature limit or a low speed ceiling) the
 step is the one ``"stop"`` solves
 and ``reduced_duty_withheld`` says why (``"cycle"`` where a cycle did not
-run as required and gave no name: the reference lists what that can be, one
-of them a limit the check of the source state did not see, with which the
-charge depends on the step size). See
-:ref:`ashpb-reduced-duty-charging` and the
-:ref:`operating-limits reference <reduced-duty-charging>`.
+run as required and gave no name: :doc:`/results/operating-limits` lists what
+that can be, one of them a limit the check of the source state did not see,
+with which the charge depends on the step size). See
+:ref:`ashpb-reduced-duty-charging` and the operating limits of
+:ref:`reduced-duty charging <reduced-duty-charging>`.
 
 ``hp_on_schedule`` limits when the heat pump may run, as windows
 ``[(start_h, end_h), ...]`` of the hour of day (``start_h <= hour <

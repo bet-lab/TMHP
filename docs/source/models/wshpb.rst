@@ -6,7 +6,7 @@ Water-source heat pump boiler (WSHPB)
 
    <span class="glossary" data-term="wshpb">WSHPB</span>
 
-Use a water-source boiler to heat a domestic hot-water tank when the
+Use the |wshpb| to heat a domestic hot-water tank when the
 source water temperature comes from a measurement or another simulation.
 
 .. container:: model-navigation
@@ -74,7 +74,7 @@ See :doc:`/results/failure-reasons` for other limits.
 API reference
 =============
 
-See :doc:`water-source boiler classes and methods </api/models/wshpb>`
+See :doc:`WSHPB classes and methods </api/models/wshpb>`
 for parameters, defaults and return types.
 
 For a complete schedule, see :doc:`/tutorials/hot-water-from-a-loop`.

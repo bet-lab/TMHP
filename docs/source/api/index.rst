@@ -5,7 +5,7 @@ API reference
 Import the model classes directly from ``tmhp``. Each model page
 lists constructor parameters, simulation methods and return types.
 For a worked example, :doc:`choose a model </models/index>` or
-:doc:`configure a run and read its results </tutorials/configuration-results>`.
+:doc:`set up a model and read results </tutorials/configuration-results>`.
 
 Model classes
 =============
@@ -75,7 +75,7 @@ Lower-level building blocks used by the system models.
         :link: support/integrations
         :link-type: doc
 
-        Implementation reference for the FMI co-simulation and
+        Classes and functions of the FMI co-simulation and
         EnergyPlus Python Plugin adapters. For usage guides, see
         :doc:`../integrations/index`.
 

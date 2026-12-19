@@ -18,13 +18,13 @@ your equipment and load.
    the results as CSV.
 
    :doc:`Heat and cool a room over a day <heat-and-cool-a-room>`.
-   Pass a signed load schedule to an air-source or ground-source unit.
+   Pass a signed load schedule to an ASHP (air-to-air) or a GSHP.
 
    :doc:`Calculate annual electricity and COP <annual-electricity>`.
    Convert step-average power to energy over the full schedule.
 
    :doc:`Heat water from a ground or water loop <hot-water-from-a-loop>`.
-   Run the ground-source and water-source boilers on the same draws.
+   Run the GSHPB and the WSHPB on the same draws.
 
    :doc:`Preheat mains water with a solar collector <solar-preheat>`.
    Compare compressor energy with and without preheating.

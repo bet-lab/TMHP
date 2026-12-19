@@ -4,12 +4,12 @@
 Preheat mains water with a solar collector
 ===========================================
 
-Put a solar collector in the mains line that refills the tank, then
-compare the compressor electricity with a boiler without one on the same
-day and the same draws. The collector heats only the water that enters
-the tank, so it saves energy only while the sun is up and water is drawn.
-How the collector sits in the line, and when it is bypassed, is described
-under :ref:`STC preheat <ashpb-stc-preheat>` in the ASHPB theory.
+Put a solar collector in the mains line that refills the tank of an
+ASHPB (air-to-water), then compare the compressor electricity with a boiler
+without one on the same day and the same draws. The collector heats only the
+water that enters the tank, so it saves energy only while the sun is up and
+water is drawn. How the collector sits in the line, and when it is bypassed,
+is described in :ref:`the ASHPB theory <ashpb-stc-preheat>`.
 
 Set up the collector
 ====================

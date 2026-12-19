@@ -3,7 +3,7 @@ Size your machine
 =================
 
 TMHP is meant to run from a nameplate, not from a component datasheet. For
-every released family three statements describe a machine:
+every model family three statements describe a machine:
 
 1. **which family** — the class says what the heat comes from and where it
    goes (and, for a ground loop, that it is filled with antifreeze);

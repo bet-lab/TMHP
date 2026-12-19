@@ -6,8 +6,9 @@ Air-source heat pump boiler (ASHPB)
 
    <span class="glossary" data-term="ashpb">ASHPB</span>
 
-Use an air-source boiler to heat a domestic hot-water tank. This is the
-model used in the :doc:`quick start </getting-started/quickstart>`.
+Use the |ashpb| (air-to-water) to heat a domestic hot-water tank from
+outdoor air. This is the model used in the
+:doc:`quick start </getting-started/quickstart>`.
 
 .. container:: model-navigation
 
@@ -77,8 +78,8 @@ See :doc:`/results/failure-reasons` for other limits.
 API reference
 =============
 
-See :doc:`air-source boiler classes and methods </api/models/ashpb>`
+See :doc:`ASHPB classes and methods </api/models/ashpb>`
 for parameters, defaults and return types.
 
-For a complete schedule, see :doc:`24-hour hot-water simulation </tutorials/realistic-dynamic-simulation>` and :ref:`solar preheating <solar-preheat-example>`.
+For a complete schedule, see :doc:`Simulate a day of hot water use </tutorials/realistic-dynamic-simulation>` and :ref:`Preheat mains water with a solar collector <solar-preheat-example>`.
 For the equations and assumptions, see :doc:`/concepts/models/ashpb`.

@@ -19,7 +19,7 @@ off without reporting a failure.
 
    `The values`_
    `How to branch on it`_
-   :ref:`Operating limits <operating-range>`
+   :ref:`Standard conditions <operating-range>`
    :doc:`Result keys </results/result-keys>`
 
 Invalid input versus an unsolvable point
@@ -40,9 +40,9 @@ The values
 ==========
 
 ``analyze_steady`` reports why a requested point could not be solved.
-The first two tables cover the five released families (ASHPB, GSHPB,
-WSHPB, ASHP, GSHP). The others cover specific models and the ground-coupled
-solve path.
+The first two tables cover the five model families: ASHPB (air-to-water),
+GSHPB, WSHPB, ASHP (air-to-air) and GSHP. The others cover specific models and
+the ground-coupled solve path.
 
 Common to all families
 ----------------------
@@ -360,8 +360,10 @@ limit, and otherwise left as it is. With ``T_cond_max=None`` it stays a
 failure: the largest smaller duty would sit on the critical point itself, a
 state no machine runs at.
 
-``failure_detail``
-------------------
+.. _failure-detail:
+
+Failure details
+---------------
 
 When available, ``failure_detail`` names the check that rejected the point.
 
@@ -777,7 +779,7 @@ model, so what a solve writes on the model stays on the copy.
 **Why it is a method and not part of construction.** It solves the cycle at
 every condition, which costs far more than building an air-source model.
 Measured on an Apple-silicon Mac, each in a fresh process, median of three
-(2026-11-15; other jobs shared the machine, so read them as orders of
+(other jobs shared the machine, so read them as orders of
 magnitude):
 
 .. list-table::
@@ -878,8 +880,8 @@ the recommended lever to pull when you hit each one.
     numerically -- or returned a non-dict, at the
     requested ``T_tank_w`` / ``T0`` / ``Q_ref_tank`` — or, for the
     boilers, returned a state that is not an operating point (see
-    ``failure_detail`` above). The model falls back to off-mode
-    placeholders (``E_cmp = 0``, ``Q_ref_tank = 0``).
+    ``failure_detail`` above). The model falls back to the off-mode
+    row, with zero heat and power (``E_cmp = 0``, ``Q_ref_tank = 0``).
 
     In the GSHPB and WSHPB cycle search a numerical failure is
     ``ValueError`` (CoolProp, SciPy), ``RuntimeError`` (a SciPy root
@@ -906,7 +908,7 @@ the recommended lever to pull when you hit each one.
     The final operating point needs a compressor pressure ratio
     above ``PR_cycle_max`` (checked by
     :func:`tmhp.compressor_envelope.check_pr_envelope`). The model
-    falls back to off-mode placeholders and says so in its
+    falls back to the off-mode row, with zero heat and power, and says so in its
     ``OperatingLimitWarning`` (the ratio it reached, where the solve left
     one, next to ``PR_cycle_max``). Nothing is printed to standard output.
 
@@ -983,8 +985,8 @@ the recommended lever to pull when you hit each one.
 
     Inside ``_calc_state`` the condensing temperature
     ``T_cond_K <= T_tank_w_K``, so the condenser cannot heat the water.
-    The cycle returns no state and the model falls back to off-mode
-    placeholders.
+    The cycle returns no state and the model falls back to the off-mode
+    row, with zero heat and power.
 
     **What to do.** Usually the optimiser probed an evaporating
     temperature that is too low for the tank temperature. Move the

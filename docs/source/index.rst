@@ -48,7 +48,7 @@ Explore the library
    Use this boiler in an :doc:`EnergyPlus plant loop <integrations/energyplus-python>`
    or :doc:`export an FMU <integrations/fmu>` for FMI co-simulation with a dynamic tank.
 
-   :doc:`Explore a 14 kW cycle <tutorials/visualize-the-cycle>` on a pressure–enthalpy
+   :doc:`Plot the refrigerant cycle <tutorials/visualize-the-cycle>` at 14 kW on a pressure–enthalpy
    chart and trace the :doc:`four stages <concepts/cycle-architecture>` of heat transfer.
 
    :doc:`Simulate a day <getting-started/first-dynamic-simulation>` with a hot-water schedule

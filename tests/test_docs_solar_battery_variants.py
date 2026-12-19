@@ -294,8 +294,9 @@ def test_a_variant_takes_the_base_boilers_arguments():
     for name in ("GSHPB_STC_preheat", "GSHPB_STC_tank", "GSHPB_STC_ground", "GSHPB_STC_routed", "GSHPB_PV_ESS"):
         component = {"pv": PhotovoltaicSystem()} if name.endswith("PV_ESS") else {"stc": SolarThermalCollector()}
         getattr(tmhp, name)(**component, tank_model="lumped")
-        with pytest.raises(NotImplementedError):
-            getattr(tmhp, name)(**component, tank_model="stratified")
+        for multi_node in ("stratified", "hybrid"):
+            with pytest.raises(NotImplementedError):
+                getattr(tmhp, name)(**component, tank_model=multi_node)
 
 
 def test_without_the_schedules_the_irradiance_is_zero(examples):

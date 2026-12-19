@@ -20,6 +20,7 @@ The collector, UV lamp and storage-limit physics themselves are tested in
 from __future__ import annotations
 
 import warnings
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -384,7 +385,7 @@ BASE_BOILERS = {
     "GroundSourceHeatPumpBoiler": ("E_pmp [W]", dict(dt_s=600.0, t_max_s=86400.0), {}),
     "WaterSourceHeatPumpBoiler": (
         "E_pmp [W]",
-        dict(dt_s=600.0, t_max_s=86400.0),
+        dict(dt_s=600.0),
         dict(T_source_w_schedule=np.full(9, 8.0)),
     ),
 }
@@ -415,10 +416,19 @@ def test_base_boiler_e_tot_includes_the_uv_lamp(name):
     np.testing.assert_allclose(col(df, "E_tot [W]"), col(df, "E_cmp [W]") + col(df, aux) + e_uv, rtol=1e-12, atol=1e-9)
 
 
+MODEL_PAGES = Path(__file__).resolve().parents[1] / "docs" / "source" / "concepts" / "models"
+
+
 @pytest.mark.parametrize("name", STC_NAMES)
-def test_stc_scenarios_warn_when_the_uv_lamp_cannot_be_simulated(name):
-    with pytest.warns(UserWarning, match="uv"):
+def test_stc_scenarios_refuse_the_uv_lamp_they_cannot_simulate(name):
+    with pytest.raises(TypeError, match=rf"^{name} does not simulate a UV lamp; pass uv= to the boiler itself"):
         build(name, uv=True)
+
+    def page(family: str) -> str:
+        return " ".join((MODEL_PAGES / f"{family}.rst").read_text(encoding="utf-8").split())
+
+    assert "the STC variants do not simulate a ``uv=`` lamp and refuse one" in page("gshpb")
+    assert "the STC variants do not simulate a lamp and refuse ``uv=``" in page("ashpb")
 
 
 @pytest.mark.parametrize("name", PV_ESS_NAMES)

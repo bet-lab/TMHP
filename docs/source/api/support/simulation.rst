@@ -2,30 +2,35 @@
 Simulation helpers
 ==================
 
-Per-step state, energy / exergy helpers, and the stdout summary tables
-emitted at the end of a dynamic run.
+Per-step state, energy / exergy helpers, and summary tables of a dynamic
+run. The ``print_*`` functions of :mod:`tmhp.simulation_summary` print
+their tables to stdout when you call them with a result frame; no model
+calls them for you.
 
 Per-step dynamic context
 ========================
 
 .. automodule:: tmhp.dynamic_context
     :members:
-    :undoc-members:
+    :no-undoc-members:
     :show-inheritance:
-    :no-index:
 
 Energy & exergy helpers
 =======================
+
+For the source of a re-exported function, see its defining module under
+:mod:`tmhp.thermodynamics`, :mod:`tmhp.cop`, :mod:`tmhp.g_function`,
+:mod:`tmhp.hx_fan`, :mod:`tmhp.heat_exchanger` or :mod:`tmhp.uv_treatment`.
 
 .. automodule:: tmhp.enex_functions
     :members:
     :undoc-members:
     :show-inheritance:
 
-On/off cycling below the minimum capacity
-=========================================
+A request without an operating point
+====================================
 
-.. automodule:: tmhp.cycling
+.. automodule:: tmhp.min_capacity
     :members:
     :undoc-members:
     :show-inheritance:

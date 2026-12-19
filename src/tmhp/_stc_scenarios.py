@@ -87,7 +87,7 @@ import pandas as pd
 from . import calc_util as cu
 from .constants import c_w, rho_w
 from .dynamic_context import SUBSYSTEM_STATE_KEY, tank_mass_energy_residual
-from .subsystems import SolarThermalCollector, stc_result_columns, warn_if_uv_ignored
+from .subsystems import SolarThermalCollector, stc_result_columns
 from .thermodynamics import calc_energy_flow
 
 if TYPE_CHECKING:
@@ -128,6 +128,7 @@ STC_CONTROLLER_STATE0: dict[str, bool] = {"pump_on": False, "limit_hold": False,
 class STCScenario:
     """Construction and solar hooks common to every STC scenario."""
 
+    _REQUIRES_LUMPED_TANK = True
     _stc: SolarThermalCollector
     # Provided by the boiler the mixin is combined with.
     stc: SolarThermalCollector | None
@@ -144,12 +145,23 @@ class STCScenario:
         self._stc = stc
         # Expose as self.stc so analyze_dynamic() passes the I_DN/I_dH schedules.
         self.stc = stc
-        warn_if_uv_ignored(self)
 
-    @staticmethod
-    def _check_stc(stc: Any) -> None:
+    def _check_stc(self, stc: Any, kwargs: dict[str, Any]) -> None:
         if not isinstance(stc, SolarThermalCollector):
             raise TypeError(f"stc must be a SolarThermalCollector instance, got {type(stc)!r}")
+        # The scenario steps its own collector, not the base model's subsystems, so a lamp
+        # would draw no power and give the tank no heat in the results.
+        if kwargs.get("uv") is not None:
+            raise TypeError(
+                f"{type(self).__name__} does not simulate a UV lamp; pass uv= to the boiler itself "
+                "or to its PV + ESS variant."
+            )
+
+    @staticmethod
+    def _take_pv(kwargs: dict[str, Any]) -> Any:
+        """The ``pv`` given, taken out of the boiler's arguments: the collector loop does not run one, so it is kept
+        as ``self.pv`` and not coupled as a subsystem."""
+        return kwargs.pop("pv", None)
 
     def _needs_solar_input(self) -> bool:
         return True
@@ -506,9 +518,11 @@ class STCTankLoop(STCScenario):
     """
 
     def __init__(self, *, stc: SolarThermalCollector, **kwargs: Any) -> None:
-        self._check_stc(stc)
+        self._check_stc(stc, kwargs)
+        pv = self._take_pv(kwargs)
         # Do NOT pass stc to super().__init__ — keeps self._subsystems empty.
         super().__init__(**kwargs)  # type: ignore[call-arg]
+        self.pv = pv
         self._init_stc(stc)
 
     def _get_activation_flags(self, hour_of_day: float) -> dict[str, bool]:
@@ -581,8 +595,10 @@ class STCPreheat(STCScenario):
     """
 
     def __init__(self, *, stc: SolarThermalCollector, **kwargs: Any) -> None:
-        self._check_stc(stc)
+        self._check_stc(stc, kwargs)
+        pv = self._take_pv(kwargs)
         super().__init__(**kwargs)  # type: ignore[call-arg]
+        self.pv = pv
         # Mains pressure drives the loop: no pump power. Applied to a copy, so the
         # caller's collector keeps its pump for other models.
         self._init_stc(dataclasses.replace(stc, E_stc_pump=0.0))

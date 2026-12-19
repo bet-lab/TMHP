@@ -1,6 +1,6 @@
-============
-Installation
-============
+=======
+Install
+=======
 
 Requirements
 ============
@@ -15,34 +15,25 @@ Clone and install
 
    git clone https://github.com/bet-lab/TMHP.git
    cd TMHP
-   uv sync --locked
+   uv sync --locked --no-dev
+   uv run --no-dev python -c "from tmhp import AirSourceHeatPumpBoiler"
 
-The ``--locked`` flag tells ``uv`` to respect the committed
-``uv.lock`` and fail rather than silently re-resolve versions. This
-is the same contract CI uses, so your local environment matches the
-one we test against. (If you're hacking on dependencies and want to
-let ``uv`` re-resolve, drop ``--locked``.)
+The ``--locked`` flag checks that ``uv.lock`` matches the project.
+Use ``--no-dev`` with both ``sync`` and ``run`` for a runtime-only
+environment. By default, uv includes the development group.
 
 Optional dependency groups
 ==========================
 
-Development and documentation tooling are exposed as `PEP 735
-<https://peps.python.org/pep-0735/>`_ dependency groups so they don't
-pollute the runtime install.
+Choose the group for the task. The docs job in CI includes the default
+development tools and the docs group. The validation group adds tools
+for reading manufacturer catalogues.
 
 .. code-block:: bash
 
-   # Runtime only — what most users want
-   uv sync --locked
-
-   # + ruff, mypy, pytest, pytest-cov
-   uv sync --group dev --locked
-
-   # + sphinx, shibuya theme, MyST, sphinx-design, etc.
-   uv sync --group docs --locked
-
-   # Everything at once (mirrors the docs CI job)
-   uv sync --all-groups --locked
+   uv sync --group dev --locked       # Ruff, mypy and pytest
+   uv sync --group docs --locked      # development tools and Sphinx
+   uv sync --all-groups --locked      # also includes validation tools
 
 Optional integration extras
 ===========================
@@ -52,9 +43,9 @@ The core package does not install co-simulation runtimes by default. Add the
 
 .. code-block:: bash
 
-   uv sync --extra integrations --locked
+   uv sync --locked --no-dev --extra integrations
 
-This installs ``pythonfmu`` for FMI 2.0 export, ``pythonfmu3`` for FMI 3.0
+This installs ``pythonfmu`` for FMI 2.0 export, ``pythonfmu3`` (1.x) for FMI 3.0
 export, and ``fmpy`` for model-description validation and smoke simulation. Both
 FMU adapters wrap ``AirSourceHeatPumpBoiler.step()`` but produce separate FMI
 major-version artifacts. The EnergyPlus Python Plugin adapter does not have a
@@ -71,31 +62,8 @@ The runtime install pulls in `CoolProp <http://www.coolprop.org>`_
 for refrigerant thermodynamics, NumPy / SciPy for numerical work,
 pandas for per-timestep result frames, and Matplotlib for plotting,
 plus a few smaller libraries for the PV and ground-loop subsystems.
-The full, version-pinned list lives in ``pyproject.toml`` and
-``uv.lock``.
+The project declares requirements in ``pyproject.toml`` and records the
+resolved versions in ``uv.lock``.
 
-Running the dev checks
-======================
-
-After ``uv sync --group dev --locked``, the three commands CI runs
-on every PR are:
-
-.. code-block:: bash
-
-   uv run ruff check src/tmhp tests
-   uv run mypy src/tmhp
-   uv run pytest --cov=tmhp
-
-Building the docs locally
-=========================
-
-After ``uv sync --group docs --locked``:
-
-.. code-block:: bash
-
-   cd docs
-   uv run make html
-
-The rendered HTML lands in ``docs/build/html``. CI builds the same
-target with ``sphinx-build -W --keep-going``, so any new warning
-fails the documentation job.
+To run the lint, type, test and documentation checks CI runs, see
+:doc:`/contributing/dev-checks`.

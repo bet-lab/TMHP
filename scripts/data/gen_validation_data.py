@@ -36,6 +36,11 @@ def _clean(value):
 
 
 def build_validation_points() -> list[dict]:
+    """Export all attempted points with catalogue status, duty and any operating limit.
+
+    A held catalogue can have a prediction, while an unevaluated point
+    has no comparable COP even when the model reported a smaller duty.
+    """
     frames = [pd.read_csv(p) for p in sorted(RESULTS.glob("*.csv")) if p.name != "summary.csv"]
     if not frames:
         raise SystemExit("no results under validation/results/ -- run\n  uv run python -m validation.parity.run")
@@ -51,6 +56,8 @@ def build_validation_points() -> list[dict]:
                 "slug": row.slug,
                 "manufacturer": row.manufacturer,
                 "model_class": row.model_class,
+                "rating_standard": row.rating_standard,
+                "status": row.status,
                 "case_id": int(row.point_id),
                 "refrigerant": row.refrigerant,
                 "nominal_kw": _clean(float(row.nominal_kW)),
@@ -58,8 +65,10 @@ def build_validation_points() -> list[dict]:
                 "t_source_c": _clean(float(row.t_source_C)),
                 "t_sink_c": _clean(float(row.t_sink_C)),
                 "q_cat_kw": _clean(float(row.q_kW)),
+                "q_pred_kw": _clean(float(row.q_pred_kW)),
+                "capacity_binding": _clean(row.capacity_binding),
                 "cop_cat": _clean(float(row.cop_target)),
-                "cop_mod": _clean(float(row.cop_pred)),
+                "cop_mod": _clean(float(row.cop_pred)) if usable else None,
                 "delta_pct": _clean(float(delta)),
                 "failure_reason": row.failure_reason,
                 "usable": usable,

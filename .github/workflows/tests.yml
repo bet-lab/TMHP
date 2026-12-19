@@ -101,8 +101,16 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      - name: Check the runtime-only installation
+        run: |
+          uv sync --locked --no-dev
+          uv run --no-dev python -c "from tmhp import AirSourceHeatPumpBoiler"
+
       - name: Install project (dev group + integrations extra, lockfile pinned)
         run: uv sync --group dev --extra integrations --locked
+
+      - name: Require the FMU tools for the documentation and adapter tests
+        run: uv run --no-sync python -c "import fmpy, pythonfmu, pythonfmu3"
 
       - name: Verify matrix interpreter
         run: uv run python -c 'import sys; assert ".".join(map(str, sys.version_info[:2])) == "${{ matrix.python-version }}", sys.version'
@@ -172,3 +180,6 @@ jobs:
 
       - name: Build docs with interactive data (warnings-as-errors)
         run: make -C docs html SPHINXOPTS="-W --keep-going" DOCS_DATA_PROFILE="ci" DOCS_FRESH_DATA=1
+
+      - name: Check documentation in desktop and mobile Chromium
+        run: uv run scripts/check_docs_ui.py --install chromium-with-deps

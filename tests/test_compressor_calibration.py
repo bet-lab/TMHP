@@ -17,6 +17,7 @@ import pytest
 
 from tmhp import AirSourceHeatPumpBoiler, CompressorCalibration, CompressorMapScale, calibrate_compressor
 from tmhp.compressor_calibration import (
+    DEFAULT_BOUNDS,
     DEFAULT_STAGES,
     FAIL_RESIDUAL,
     AdoptionRule,
@@ -25,7 +26,10 @@ from tmhp.compressor_calibration import (
     CataloguePoint,
     _Evaluator,
     _Fit,
+    _fit,
+    _folds,
     _identification,
+    _read_points,
 )
 
 #: Outdoor air [°C], leaving water [°C], duty [W]: a spread of lift and speed for a 9 kW R32 boiler.
@@ -268,10 +272,139 @@ def test_the_committed_calibration_study_reads_back_on_the_present_maps() -> Non
         assert (np.isfinite(ours) == np.isfinite(theirs)).all(), slug
         np.testing.assert_allclose(ours[np.isfinite(ours)], theirs[np.isfinite(theirs)], rtol=1e-12, err_msg=slug)
         assert cal.adopted_stage == summary.set_index("slug").loc[slug, "adopted_stage"]
-    page = (root.parents[1] / "docs" / "source" / "validation" / "index.rst").read_text(encoding="utf-8")
-    for _, r in summary.iterrows():  # the docs table prints the summary
-        assert f"{r.default_mape_pct:.2f} → {r.cal_mape_pct:.2f}" in page, r.slug
-        assert f"{r.default_cv_ln_rmse:.3f} → {r.cal_cv_ln_rmse:.3f}" in page, r.slug
+
+
+def _signed2(value: float) -> str:
+    """A bias as the calibrated page prints it: two decimals with its sign (U+2212 minus), +0.00 for a vanishing one."""
+    text = f"{value:+.2f}"
+    return "+0.00" if text == "-0.00" else text.replace("-", "−")
+
+
+def test_the_calibrated_page_prints_the_calibration_study() -> None:
+    """validation/calibrated.rst: every cell of the table is its unit's row of the summary, and the pooled
+    figures and the outlier's refused stage after it are recomputed from the study's records."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "validation" / "results"
+    summary = pd.read_csv(root / "calibration" / "summary.csv").set_index("unit")
+    page = (root.parents[1] / "docs" / "source" / "validation" / "calibrated.rst").read_text(encoding="utf-8")
+    table = page.split(":name: validation-calibrated-cop", 1)[1].split("\n\nPooled over", 1)[0]
+    header, *rows = ([cell.strip() for cell in row.split("\n      - ")] for row in table.split("\n    * - ")[1:])
+    assert header == ["Unit", "Rows fitted", "Stage", "Adopted factors", "MAPE", "Bias", "CV ln-RMSE"]
+    cells = {row[0]: row[1:] for row in rows}
+    assert len(cells) == len(rows) == len(summary) and set(cells) == set(summary.index)  # one row per unit
+    factors = ("k_v", "k_ov", "k_f", "delta_N", "w_N", "delta_r", "w_r")
+    printed = {"k_ov": "{:.3f}", "delta_N": "{:+.1f} rev/s"}  # the factors any unit adopts, as the page prints them
+    for unit, r in summary.iterrows():
+        names = [name for name in factors if r[f"{name}_status"] == "adopted"]
+        assert set(names) <= set(printed), (unit, names)
+        adopted = [f"``{name}`` " + printed[name].format(r[name]).replace("-", "−") for name in names]
+        assert cells[unit] == [
+            f"{r.fitted}/{r.rows}",
+            r.adopted_stage,
+            ", ".join(adopted) or "--",
+            f"{r.default_mape_pct:.2f} → {r.cal_mape_pct:.2f}",
+            f"{_signed2(r.default_bias_pct)} → {_signed2(r.cal_bias_pct)}",
+            f"{r.default_cv_ln_rmse:.3f} → {r.cal_cv_ln_rmse:.3f}",
+        ], unit
+
+    # "Pooled over the 145 fitted rows, MAPE falls from 6.36 to 5.92 % and the bias goes from +1.16 to +0.45 %;
+    # the cross-validated ln-RMSE from 0.081 to 0.075." The cross-validated figure pools each unit's by its rows.
+    points = []
+    for slug in summary["slug"]:
+        cal = CompressorCalibration.from_dict(json.loads((root / "calibration" / f"{slug}.json").read_text()))
+        points.append(cal.points[cal.points["fitted"].astype(bool) & np.isfinite(cal.points["cop_default"])])
+    pooled = pd.concat(points)
+    default_err = (pooled["cop_default"] - pooled["cop"]) / pooled["cop"] * 100.0
+    cal_err = (pooled["cop_cal"] - pooled["cop"]) / pooled["cop"] * 100.0
+    weights = summary["fitted"].astype(float)
+
+    def cv(column: str) -> float:
+        return float(np.sqrt((weights * summary[column] ** 2).sum() / weights.sum()))
+
+    flat = " ".join(page.split())
+    assert (
+        f"Pooled over the {len(pooled)} fitted rows, MAPE falls from {default_err.abs().mean():.2f} to "
+        f"{cal_err.abs().mean():.2f} % and the bias goes from {default_err.mean():+.2f} to {cal_err.mean():+.2f} %; "
+        f"the cross-validated ln-RMSE from {cv('default_cv_ln_rmse'):.3f} to {cv('cal_cv_ln_rmse'):.3f}."
+    ) in flat
+    assert len(pooled) == summary["fitted"].sum()
+    # "Two units adopt the level k_ov alone (WH-MXC09J3E8, WH-UQ16HE8); WH-WXG16ME8 adopts a shift of the peak
+    # speed as well; the other seven keep the default maps", each unit named where the study puts it.
+    words = dict(enumerate(("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")))
+    level_only = [u for u, r in summary.iterrows() if r.adopted_stage == "L0"]
+    (shifted,) = (u for u, r in summary.iterrows() if r.delta_N_status == "adopted")
+    assert summary.loc[shifted, "k_ov_status"] == "adopted"
+    kept = int((summary["adopted_stage"] == "default").sum())
+    assert len(level_only) + 1 + kept == len(summary)
+    assert (
+        f"{words[len(level_only)].capitalize()} units adopt the level ``k_ov`` alone ({', '.join(level_only)}); "
+        f"{shifted} adopts a shift of the peak speed as well; the other {words[kept]} keep the default maps"
+    ) in flat
+    # "WH-MXC16J9E8, the outlier at +12.1 %, is among them": the unit furthest off on the default maps, kept on them.
+    outlier_unit = summary["default_bias_pct"].abs().idxmax()
+    outlier = summary.loc[outlier_unit]
+    assert outlier.adopted_stage == "default"
+    assert f"{outlier_unit}, the outlier at {outlier.default_bias_pct:+.1f} %, is among them" in flat
+    # Its refused level stage: "A level k_ov of 1.36 fits its rows to 5.2 % MAPE, but its cross-validated
+    # ln-RMSE is above the default maps' (0.138 against 0.126)".
+    cal = CompressorCalibration.from_dict(json.loads((root / "calibration" / f"{outlier.slug}.json").read_text()))
+    default, level = cal.stages[0], next(stage for stage in cal.stages if stage.label == "L0")
+    assert not level.adopted and level.rmse_cv > default.rmse_cv
+    assert f"A level ``k_ov`` of {level.scale['k_ov']:.2f} fits its rows to {100.0 * level.mape_fit:.1f} % MAPE" in flat
+    # "Above", the side the records give (the assertion before this one).
+    assert (
+        f"but its cross-validated ln-RMSE is above the default maps' ({level.rmse_cv:.3f} against "
+        f"{default.rmse_cv:.3f})."
+    ) in flat
+    # And why: the stage's cross-validation, rerun with the record's seed and fold count on the model the study
+    # builds, gives the recorded score; exactly one fold leaves a held-out row unsolved, and that row's fixed
+    # residual alone puts the score above the default maps'.
+    from validation.calibration.run import catalogues
+    from validation.calibration.run import table as catalogue_table
+    from validation.parity.run import _build_model
+
+    catalog = catalogues([outlier.slug])[0]
+    rows = _read_points(catalogue_table(catalog), None)
+    ev = _Evaluator(
+        lambda scale: _build_model(catalog, {"compressor_scale": scale}), BoilerCatalogue(), rows, cal.table, 50.0
+    )
+    fitted = np.flatnonzero(cal.points["fitted"].astype(bool).to_numpy())
+    held, order, failed = [], [], []
+    for test in _folds(len(fitted), cal.rule.n_folds, cal.rule.seed):
+        train = np.delete(fitted, test)
+        scale = _fit(ev, level.free, CompressorMapScale(**level.scale), train, DEFAULT_BOUNDS).scale
+        held.append(ev.residuals(scale, fitted[test]))
+        order += [int(i) for i in fitted[test]]
+        failed += [
+            (int(i), len(test), len(train), scale) for i in fitted[test] if not ev.outcome(scale, int(i)).feasible
+        ]
+    residuals = np.concatenate(held)
+    assert len(residuals) == len(order) == len(fitted)  # one residual per row: COP only, the table prints no more
+    assert float(np.sqrt(np.mean(residuals**2))) == pytest.approx(level.rmse_cv, rel=1e-4)
+    ((row, n_test, n_train, scale),) = failed
+    point = rows[row]
+    assert ev.outcome(scale, row).reason == "capacity_short"
+    condition = f"A{point.T0:.0f}/W{point.T_w_out:.0f}".replace("-", "−")
+    numbers = dict(enumerate(("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")))
+    numbers |= {11: "eleven", 12: "twelve", 13: "thirteen", 14: "fourteen"}
+    assert (
+        f"One of the {numbers[cal.rule.n_folds]} folds holds out the {condition} row with {numbers[n_test - 1]} "
+        f"others; the factor fitted on the remaining {numbers[n_train]} rows is {scale.k_ov:.2f}, and with it the "
+        "model falls short of the published duty on that row (``capacity_short``)."
+    ) in flat
+    failed_residual = ev.residuals(scale, [row])
+    assert (failed_residual == FAIL_RESIDUAL).all() and FAIL_RESIDUAL == 0.5
+    others = residuals[np.array(order) != row]
+    without = float(np.sqrt(np.mean(others**2)))  # the score of the other rows
+    alone = FAIL_RESIDUAL / math.sqrt(len(residuals))  # the score with every other residual zero
+    # "Which alone puts the cross-validated ln-RMSE above the default maps'": the other rows score below the
+    # default maps, the failed row's share of the score is above them on its own, and so is the whole score.
+    assert without < default.rmse_cv < alone <= level.rmse_cv
+    assert (
+        f"(``capacity_short``). The failed row takes the fixed residual of {FAIL_RESIDUAL:g}, which alone puts the "
+        "cross-validated ln-RMSE above the default maps'. Shift stages"
+    ) in flat
 
 
 @pytest.mark.parametrize("jac_entry", [1.0e-5, math.nan])

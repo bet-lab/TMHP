@@ -87,3 +87,36 @@ def test_writes_both_json_files(tmp_path, monkeypatch):
     assert payload[0].keys() >= REQUIRED_FIELDS
     summary = json.loads((tmp_path / "validation-summary.json").read_text())
     assert summary["rows"]
+
+
+def test_explorer_keeps_the_catalogue_status_and_unscored_duty(points: list[dict]) -> None:
+    """The raw CSV distinguishes a held result from a short delivery with no COP prediction."""
+    import csv
+
+    from scripts.data.gen_validation_data import RESULTS
+
+    source = {}
+    for path in sorted(RESULTS.glob("*.csv")):
+        if path.name == "summary.csv":
+            continue
+        with path.open(encoding="utf-8", newline="") as stream:
+            for raw in csv.DictReader(stream):
+                source[raw["slug"], int(raw["point_id"])] = raw
+    assert len(points) == len(source)
+    json.dumps(points, allow_nan=False)
+    for point in points:
+        row = source.pop((point["slug"], point["case_id"]))
+        assert {"status", "rating_standard", "q_pred_kw", "capacity_binding"} <= point.keys()
+        assert point["status"] == row["status"]
+        assert point["rating_standard"] == row["rating_standard"]
+        assert point["t_source_c"] == pytest.approx(float(row["t_source_C"]))
+        assert point["t_sink_c"] == pytest.approx(float(row["t_sink_C"]))
+        assert point["capacity_binding"] == (row["capacity_binding"] or None)
+        if row["q_pred_kW"]:
+            assert point["q_pred_kw"] == pytest.approx(float(row["q_pred_kW"]))
+        else:
+            assert point["q_pred_kw"] is None
+        if row["failure_reason"] == "capacity_short":
+            assert point["q_pred_kw"] < 0.99 * point["q_cat_kw"]
+            assert point["cop_mod"] is point["delta_pct"] is None
+    assert not source

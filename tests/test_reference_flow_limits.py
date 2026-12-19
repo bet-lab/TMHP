@@ -15,13 +15,13 @@ from tmhp.heat_exchanger import calc_HX_perf_for_target_heat, calc_UA_from_dV_fa
 from tmhp.hx_fan import calc_fan_power_from_dV_fan
 
 from ._compressor_double import CompressorDouble, build
-from ._expected_warnings import ENVELOPE_BELOW_SET_POINT, SET_POINT_AT_CRITICAL_POINT
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT, SET_POINT_AT_CRITICAL_POINT, STEADY_COMPRESSOR_OFF
 
-pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, SET_POINT_AT_CRITICAL_POINT)
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, SET_POINT_AT_CRITICAL_POINT, STEADY_COMPRESSOR_OFF)
 
 
 @lru_cache(maxsize=8)
-def ground_model(cls=GroundSourceHeatPump, maximum=36, constant=24, control="constant"):
+def ground_model(cls=GroundSourceHeatPump, maximum=36, constant=24, control="constant", **changes):
     params = dict(
         ref="R410A",
         hp_capacity=8000,
@@ -50,7 +50,7 @@ def ground_model(cls=GroundSourceHeatPump, maximum=36, constant=24, control="con
         # takes the displacement of before the catalogue default (42 cm3/rev per 9 kW).
         else dict(UA_tank_hx=2000, UA_ground=2000, V_cmp_ref=8000 * 42e-6 / 9000)
     )
-    return cls(**params)
+    return cls(**params | changes)
 
 
 @pytest.mark.parametrize("cls", [GroundSourceHeatPump, GroundSourceHeatPumpBoiler])
@@ -187,7 +187,7 @@ def test_each_air_side_model_exposes_independent_reference_and_max(cls, unit, mo
     prefix = f"dV_{unit}_fan_a" if unit else "dV_fan_a"
     custom_coeffs = dict(c1=0, c2=0, c3=0, c4=1, c5=0)
     coeff_name = f"vsd_coeffs_{unit}" if unit else "vsd_coeffs"
-    kwargs = {prefix + "_ref": 1, prefix + "_min": 0.05, prefix + "_max": 1.2, coeff_name: custom_coeffs}
+    kwargs = {prefix + "_rated": 1, prefix + "_min": 0.05, prefix + "_max": 1.2, coeff_name: custom_coeffs}
     if cls is GroundSourceHeatPump:
         kwargs["R_b"] = 0.2
         kwargs["t_max_s"] = 3600
@@ -238,10 +238,12 @@ def test_legacy_fan_solver_matches_explicit_reference_and_compatibility_bounds()
 
 
 def test_legacy_ground_inputs_warn_and_map_to_the_same_fixed_reference():
-    with pytest.warns(DeprecationWarning, match="dV_b_f_lpm"):
+    with pytest.warns(DeprecationWarning) as record:
         hp = GroundSourceHeatPump(
             dV_b_f_lpm=24, ground_flow_min_ratio=0.4, ground_flow_max_ratio=1.5, R_b=0.2, t_max_s=3600
         )
+    warned = {str(w.message).split("(", 1)[1].split("=", 1)[0] for w in record}
+    assert warned == {"dV_b_f_lpm", "ground_flow_min_ratio", "ground_flow_max_ratio"}
     assert hp.ground_flow_ref_lpm == hp.ground_flow_constant_lpm == 24
     assert hp.ground_flow_min_lpm == pytest.approx(9.6)
     assert hp.ground_flow_max_lpm == 36

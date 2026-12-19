@@ -6,7 +6,7 @@ one. ``None`` means the key was removed without a one-key replacement
 electromechanical efficiencies are not defined since #274, whose compressor
 reports ``eta_v [-]``, ``eta_ov [-]`` and ``f_loss [-]``). ``eta_v [-]`` was
 renamed ``eta_cmp_vol [-]`` in #96 and is the key again since #274. The table is the one on
-``docs/source/concepts/result-keys.rst`` ("Renamed keys");
+``docs/source/results/result-keys.rst`` ("Renamed keys");
 ``tests/test_result_key_names.py`` and ``tests/test_docs_alignment.py`` hold the
 results, the repository and that page to it.
 """

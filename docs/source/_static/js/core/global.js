@@ -1,20 +1,146 @@
-/**
- * docs interactive layer — global entry.
- *
- * Wires modules that need an explicit registration call. Modules that
- * self-wire (cmdk's document keydown, reading-progress / scroll-spy on
- * load) don't show up here.
- *
- * Loaded with `defer`, so the DOM is parsed before this runs.
- */
+/** Progressive enhancements for Sphinx articles. The deferred script runs after parsing. */
 (function () {
   "use strict";
 
-  // ⑥ glossary
-  if (window.tmhpGlossary && typeof window.tmhpGlossary.attach === "function") {
-    document.addEventListener("DOMContentLoaded", window.tmhpGlossary.attach);
+  /** Filter the rendered examples, keeping native radio keys and Sphinx's copy buttons. */
+  function enablePicker(form) {
+    const examples = document.querySelectorAll(".model-example");
+    const announcement = form.querySelector("output");
+
+    /** Display the chosen pairing and announce its class, or its availability notice. */
+    function update() {
+      const selection = new FormData(form);
+      const pairing = selection.get("source") + "-" + selection.get("load");
+      for (const example of examples) {
+        example.hidden = !example.classList.contains(pairing);
+        if (!example.hidden) announcement.textContent = example.querySelector("p").textContent;
+      }
+    }
+
+    form.addEventListener("change", update);
+    window.addEventListener("pageshow", update);
+    update();
+    form.hidden = false;
   }
 
-  // ⑧ cmdk — self-wires its keydown listener.
-  // ⑨ reading-progress + scroll-spy — both self-wire on load.
+  /** Show a scalable copy of the article SVG and return focus to its opener on close. */
+  function expandFigure(image, opener) {
+    const dialog = document.createElement("dialog");
+    dialog.className = "figure-viewer";
+    dialog.setAttribute("aria-label", "Expanded figure");
+    dialog.innerHTML = `
+      <div class="figure-controls">
+        <button type="button" class="zoom-out">Zoom out</button>
+        <output class="figure-scale" aria-label="Zoom level" aria-live="polite">1×</output>
+        <button type="button" class="zoom-in">Zoom in</button>
+        <button type="button" class="zoom-fit">Fit</button>
+        <a download>Download SVG</a>
+        <button type="button" class="dismiss" autofocus>Close</button>
+      </div>
+      <div class="figure-scroll" tabindex="0" role="region" aria-label="Scrollable figure">
+        <img alt="">
+      </div>
+    `;
+    const target = dialog.querySelector("img");
+    const viewport = dialog.querySelector(".figure-scroll");
+    const zoomIn = dialog.querySelector(".zoom-in");
+    const zoomOut = dialog.querySelector(".zoom-out");
+    const scale = dialog.querySelector(".figure-scale");
+    target.src = image.src;
+    target.alt = image.alt;
+    dialog.querySelector("a").href = image.src;
+    document.body.appendChild(dialog);
+
+    let zoom = 1;
+    let centerX = 0.5, centerY = 0.5;
+    let layout;
+
+    /** Keep the user's focal point even when rotation temporarily clamps a scroll offset. */
+    function rememberPan() {
+      if (!layout) return;
+      const { clientWidth, clientHeight, scrollLeft, scrollTop, scrollWidth, scrollHeight } = viewport;
+      // Layout may have changed before ResizeObserver runs. Ignore those scroll events
+      // and the ones caused by our own clamped scrollTo below.
+      if (clientWidth !== layout.width || clientHeight !== layout.height) return;
+      if (scrollLeft !== layout.left) centerX = (scrollLeft + clientWidth / 2) / scrollWidth;
+      if (scrollTop !== layout.top) centerY = (scrollTop + clientHeight / 2) / scrollHeight;
+      layout.left = scrollLeft;
+      layout.top = scrollTop;
+    }
+    viewport.addEventListener("scroll", rememberPan);
+
+    /** Scale from the full, scrollbar-free viewport and keep the same point in view. */
+    function resize() {
+      const source = image.naturalWidth ? image : target;
+      if (!dialog.open || !source.naturalWidth || !source.naturalHeight) return;
+      const { width, height } = viewport.getBoundingClientRect();
+      if (!width || !height) return;
+      const fit = Math.min(width / source.naturalWidth, height / source.naturalHeight);
+
+      target.style.width = source.naturalWidth * fit * zoom + "px";
+      target.style.height = source.naturalHeight * fit * zoom + "px";
+
+      // Read after layout so classic scrollbars count against the visible area.
+      const { clientWidth, clientHeight, scrollWidth, scrollHeight } = viewport;
+      viewport.scrollTo(centerX * scrollWidth - clientWidth / 2, centerY * scrollHeight - clientHeight / 2);
+      layout = { width: clientWidth, height: clientHeight, left: viewport.scrollLeft, top: viewport.scrollTop };
+    }
+
+    /** Apply a half-step between 1× and 4×, announcing only user-driven changes. */
+    function setZoom(value) {
+      rememberPan();
+      if (value === 1) centerX = centerY = 0.5;
+      zoom = value;
+      scale.value = zoom + "×";
+      zoomIn.disabled = zoom >= 4;
+      zoomOut.disabled = zoom <= 1;
+      resize();
+    }
+    zoomIn.addEventListener("click", () => setZoom(zoom + 0.5));
+    zoomOut.addEventListener("click", () => setZoom(zoom - 0.5));
+    dialog.querySelector(".zoom-fit").addEventListener("click", () => setZoom(1));
+    dialog.querySelector(".dismiss").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+    // Some WebKit builds leave the dialog open when a zoom control has focus.
+    const listener = new AbortController();
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && dialog.open) {
+        event.preventDefault();
+        dialog.close();
+      }
+    }, { signal: listener.signal });
+    const observer = new ResizeObserver(resize);
+    dialog.addEventListener("close", () => {
+      observer.disconnect();
+      listener.abort();
+      dialog.remove();
+      opener.focus({ preventScroll: true });
+    });
+    if (!image.naturalWidth) target.addEventListener("load", resize, { once: true, signal: listener.signal });
+    dialog.showModal();
+    setZoom(1);
+    observer.observe(viewport, { box: "border-box" });
+  }
+
+  /** Give each standalone Sphinx figure explicit controls, preserving normal link gestures. */
+  function addFigureControls(image) {
+    const link = image.closest("a");
+    if (link && link.href !== image.src) return;
+    const controls = document.createElement("div");
+    controls.className = "figure-controls";
+    controls.innerHTML = '<button type="button" aria-haspopup="dialog">Expand figure</button><a download>Download SVG</a>';
+    controls.querySelector("a").href = image.src;
+    const expand = controls.querySelector("button");
+    expand.addEventListener("click", () => expandFigure(image, expand));
+    (link || image).addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      expandFigure(image, link || expand);
+    });
+    (link || image).after(controls);
+  }
+
+  if (window.tmhpGlossary) window.tmhpGlossary.attach();
+  document.querySelectorAll(".model-picker").forEach(enablePicker);
+  document.querySelectorAll('.yue figure img[src$=".svg"]').forEach(addFigureControls);
 })();

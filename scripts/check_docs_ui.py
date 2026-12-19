@@ -1,0 +1,1368 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["playwright>=1.50,<2"]
+# ///
+"""Exercise a local Sphinx build as GitHub Pages under /TMHP/, without a server.
+
+After building either data profile, run
+`uv run scripts/check_docs_ui.py --install chromium [docs/build/html]`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import TYPE_CHECKING
+from urllib.parse import unquote, urlsplit
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Browser, Locator, Page, Route
+
+BASE = "https://docs.test/TMHP/"
+
+
+def search(page: Page, start: str) -> None:
+    """Keyboard search must preserve the project prefix from both root and nested pages."""
+    from playwright.sync_api import expect
+
+    page.goto(BASE + start)
+    page.keyboard.press("Control+k")
+    query = page.get_by_role("combobox", name="Find a page")
+    expect(query).to_be_focused()
+    query.fill("Quick start")
+    expect(page.get_by_role("option", selected=True)).to_contain_text("getting-started/quickstart")
+    query.press("Enter")
+    expect(page).to_have_url(BASE + "getting-started/quickstart.html")
+
+
+def reference_search(page: Page) -> None:
+    """Check real index entries and their destinations, including same-page results."""
+    from playwright.sync_api import expect
+
+    page.goto(BASE + "api/index.html")
+    for query, target in (
+        ("ASHPB", "models/ashpb.html"),
+        ("AirSourceHeatPumpBoiler", "api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler"),
+        ("GroundSourceHeatPumpEmpirical", "api/models/gshp.html#tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical"),
+        ("analyze_dynamic", "api/models/ashp.html#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_dynamic"),
+        (
+            "T_source",
+            "api/models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.analyze_steady",
+        ),
+        ("cop_sys", "results/result-keys.html#key-cop_sys"),
+        ("n_cond", "api/models/ashp.html#deprecated-ashp-n-cond"),
+        ("v_river", "api/models/wshpb.html#argument-WaterSourceHeatPumpBoiler-v_river"),
+        ("failure_reason", "results/result-keys.html#key-failure_reason"),
+    ):
+        page.keyboard.press("Control+k")
+        field = page.get_by_role("combobox", name="Find a page")
+        field.fill(query)
+        expect(page.get_by_role("listbox").get_by_role("option", selected=True)).to_contain_text(query)
+        field.press("Enter")
+        expect(page).to_have_url(BASE + target)
+        expect(field).to_be_hidden()
+        if "#" in target:
+            expect(page.locator(":target")).to_be_visible()
+
+
+#: Each model's API page.
+MODEL_PAGES = (
+    ("ashp", "AirSourceHeatPump"),
+    ("ashpb", "AirSourceHeatPumpBoiler"),
+    ("gshp", "GroundSourceHeatPump"),
+    ("gshpb", "GroundSourceHeatPumpBoiler"),
+    ("wshpb", "WaterSourceHeatPumpBoiler"),
+)
+
+
+def deprecated_arguments(page: Page) -> None:
+    """Each model is signed with its current arguments, and its older ones have their own table."""
+    for family, model in MODEL_PAGES:
+        page.goto(BASE + f"api/models/{family}.html")
+        found = page.evaluate(
+            r"""model => {
+                const names = selector => [...document.querySelectorAll(selector)].map(node => node.textContent);
+                const rows = [...document.querySelectorAll("table.deprecated-arguments tbody tr")];
+                return {
+                    signature: names(`dt[id$=".${model}"] .sig-param > .n`),
+                    init: names(`dt[id$=".${model}.__init__"] .sig-param > .n`),
+                    older: rows.map(row => row.cells[0].textContent.trim()),
+                    use: rows.flatMap(row => [...row.cells[1].querySelectorAll("code")].map(code => code.textContent)),
+                    ids: rows.map(row => row.id),
+                };
+            }""",
+            model,
+        )
+        signature, older = set(found["signature"]), found["older"]
+        assert signature and set(found["init"]) == signature, (family, found["init"])
+        assert older and len(set(older)) == len(older), (family, older)
+        assert not signature.intersection(older), (family, signature.intersection(older))
+        assert set(found["use"]) <= signature, (family, set(found["use"]) - signature)
+        assert all(anchor.startswith("deprecated-") for anchor in found["ids"]), (family, found["ids"])
+
+
+def constructor_parameters(page: Page, mobile: bool) -> None:
+    """Each constructor tables every current argument once, with an anchor, and stacks the tables on a phone."""
+    for family, model in MODEL_PAGES:
+        page.goto(BASE + f"api/models/{family}.html")
+        page.evaluate("document.fonts.ready")
+        found = page.evaluate(
+            r"""model => {
+                const entry = id => document.querySelector(`dt[id$="${id}"]`);
+                const init = entry(`.${model}.__init__`);
+                const tables = [...init.nextElementSibling.querySelectorAll("table.constructor-parameters")];
+                const rows = tables.flatMap(table => [...table.tBodies[0].rows]);
+                const fieldLists = entry => [...entry.nextElementSibling.children].filter(node =>
+                    node.matches("dl.field-list")).length;
+                return {
+                    init: [...init.querySelectorAll(".sig-param > .n")].map(node => node.textContent),
+                    arguments: rows.map(row => row.cells[0].textContent.trim()),
+                    ids: rows.map(row => row.id),
+                    headers: tables.map(table => [...table.tHead.rows[0].cells].map(cell => cell.textContent.trim())),
+                    fields: fieldLists(init) + fieldLists(entry(`.${model}`)),
+                    // Names, defaults and units on one line each: a code element that wraps has several boxes.
+                    broken: rows.flatMap(row => [...row.cells].slice(0, 3).flatMap(cell =>
+                        [...cell.querySelectorAll("code")].filter(code => code.getClientRects().length > 1)
+                            .map(code => code.textContent))),
+                    tables: tables.map(table => {
+                        const box = table.closest(".table-wrapper") ?? table.parentElement;
+                        return {display: getComputedStyle(table).display, width: box.clientWidth,
+                                content: box.scrollWidth, labelled: [...table.tBodies[0].rows].every(row =>
+                                    [...row.cells].every(cell => cell.dataset.column))};
+                    }),
+                };
+            }""",
+            model,
+        )
+        listed = found["arguments"]
+        assert listed and sorted(listed) == sorted(found["init"]), (family, set(listed) ^ set(found["init"]))
+        assert len(set(listed)) == len(listed), family
+        assert all(header == ["Argument", "Default", "Unit", "Meaning"] for header in found["headers"]), family
+        assert len(set(found["ids"])) == len(found["ids"]), family
+        assert all(anchor.startswith("argument-") for anchor in found["ids"]), family
+        assert not found["broken"], (family, found["broken"])
+        # The tables replace the field lists: no argument is listed a second time.
+        assert found["fields"] == 0, (family, found["fields"])
+        for i, table in enumerate(found["tables"], 1):
+            if mobile:
+                assert table["display"] == "block" and table["labelled"], (family, i, table)
+                assert table["content"] <= table["width"], (family, i, table)
+            else:
+                assert table["display"] == "table", (family, i, table)
+
+
+def touch_search(page: Page) -> None:
+    """Reach a result without a keyboard on phones and tablets, keeping full-text search available."""
+    from playwright.sync_api import expect
+
+    original = page.viewport_size
+    assert original
+    try:
+        for width in (390, 768, 1024):
+            page.set_viewport_size({"width": width, "height": original["height"]})
+            page.goto(BASE)
+            page.evaluate("document.fonts.ready")
+            trigger = page.get_by_role("button", name="Find a page, API or result key")
+            expect(trigger).to_have_text("Find", use_inner_text=True)
+            bounds = trigger.bounding_box()
+            assert bounds and bounds["width"] >= 44 and bounds["height"] >= 44, (width, bounds)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+            if width == 390:
+                page.locator("button[aria-controls='head-nav']").tap()
+            expect(page.locator(".searchbox input[name=q]")).to_be_visible()
+            if width == 390:
+                page.locator("button[aria-controls='head-nav']").tap()
+            trigger.tap()
+            dialog = page.get_by_role("dialog", name="Find a page, API or result key")
+            field = dialog.get_by_role("combobox")
+            expect(field).to_be_focused()
+            dialog.get_by_role("button", name="Close").tap()
+            expect(trigger).to_be_focused()
+            trigger.tap()
+            field.fill("cop_sys")
+            dialog.get_by_role("option", name=re.compile("cop_sys")).tap()
+            expect(page).to_have_url(BASE + "results/result-keys.html#key-cop_sys")
+            expect(page.locator(":target")).to_contain_text("cop_sys [-]")
+    finally:
+        page.set_viewport_size(original)
+
+
+def navigation(page: Page, mobile: bool) -> None:
+    """Keep the home menu compact, the current section open and old fragments reachable."""
+    from playwright.sync_api import expect
+
+    page.goto(BASE)
+    sidebar = page.locator(".globaltoc > ul:first-of-type")
+    if mobile:
+        page.locator("button[aria-controls='lside']").tap()
+    entries = sidebar.locator(":scope > li > a")
+    expect(entries).to_have_text(
+        [
+            "Getting started",
+            "Models",
+            "How-to guides",
+            "Results & troubleshooting",
+            "Integrations",
+            "Model theory",
+            "API reference",
+            "Validation",
+        ]
+    )
+    expect(entries.last).to_be_in_viewport()
+    entries.filter(has_text="Results & troubleshooting").click()
+    expect(page).to_have_url(BASE + "results/index.html")
+    if mobile:
+        page.locator("button[aria-controls='lside']").tap()
+    expect(sidebar.get_by_role("link", name="Result keys", exact=True)).to_be_visible()
+    expect(sidebar.locator(":scope > li > ul:visible")).to_have_count(1)
+
+    page.goto(BASE)
+    if mobile:
+        page.locator("button[aria-controls='head-nav']").tap()
+    header = page.locator(".sy-head-links")
+    if not mobile:
+        header.get_by_role("button", name="Reference").press("Enter")
+    header.get_by_role("link", name="API reference").click()
+    expect(page).to_have_url(BASE + "api/index.html")
+
+
+#: What a bookmark lands on: its target, or the section that holds it when the target is a label's
+#: empty span written before the section's heading.
+LANDED = ":target:not(:empty), section:has(> :target:empty)"
+
+
+def model_bookmarks(page: Page) -> None:
+    """Check where permalinks from the original single-page guides actually land."""
+    from playwright.sync_api import expect
+
+    for bookmark, landing in (
+        (
+            "models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.analyze_steady",
+            "api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.analyze_steady",
+        ),
+        ("models/ashpb.html#source-side-mechanics", "concepts/models/ashpb.html#source-side-mechanics"),
+        # Frost left the theory pages for a shared page: the guide's bookmark follows both moves.
+        ("models/ashp.html#ashp-frost-coil", "concepts/shared/frost.html#ashp-frost-coil"),
+        ("models/ashpb.html#ashpb-frost", "concepts/shared/frost.html#ashpb-frost"),
+    ):
+        page.goto(BASE + bookmark)
+        expect(page).to_have_url(BASE + landing)
+        expect(page.locator(LANDED)).to_be_visible()
+    for family in ("ashpb", "gshpb"):
+        for anchor, variant in (("usage", "preheat"), ("id1", "tank")):
+            bookmark = f"models/{family}.html#{anchor}"
+            page.goto(BASE + bookmark)
+            expect(page).to_have_url(BASE + "api/" + bookmark)
+            expect(page.locator(":target")).to_contain_text(f"{family.upper()}_STC_{variant}")
+
+    frost = "shared/frost"  # the frost tables and figure moved on from the theory pages
+    for family, number, content, theory in (
+        ("ashp", 1, "System COP by fan flow", "models/ashp"),
+        ("ashp", 2, "Default 4 kW unit, 35 °C outdoor", "models/ashp"),
+        ("ashp", 3, "Frost adjustment at 2 °C", frost),
+        ("ashp", 4, "System COP under frost", frost),
+        ("ashp", 5, "COP multiplier at the rated load", frost),
+        ("ashp", 6, "Capacity multiplier at the rated load", frost),
+        ("ashp", 7, "frost_band_sensitivity.svg", frost),
+        ("ashp", 8, "Electricity of a heating season", frost),
+        ("ashpb", 2, "system_schematic.png", "models/ashpb"),
+        ("ashpb", 3, "The default 15 kW unit delivering 8 kW", frost),
+        ("ashpb", 4, "pv_ess_energy_balance.svg", "models/ashpb"),
+        ("gshp", 1, "4 kW R32 unit, heating at 20 °C", "models/gshp"),
+        ("gshpb", 2, "g_function_curve.svg", "models/gshpb"),
+    ):
+        page.goto(BASE + f"models/{family}.html#id{number}")
+        expect(page).to_have_url(re.compile(rf"/concepts/{theory}\.html#"))
+        target = page.locator(":target")
+        if content.endswith((".svg", ".png")):
+            expect(target.locator("img")).to_have_attribute("src", re.compile(re.escape(content) + "$"))
+        else:
+            expect(target.locator("caption")).to_contain_text(content)
+
+
+#: Old address of a moved page (with an anchor) and where it must land.
+MOVED_PAGES = (
+    ("concepts/result-keys.html#key-cop_sys", "results/result-keys.html#key-cop_sys"),
+    (
+        "concepts/failure-reason-semantics.html#invalid-input-versus-an-unsolvable-point",
+        "results/failure-reasons.html#invalid-input-versus-an-unsolvable-point",
+    ),
+    (
+        "developer/reference-operating-limits.html#reading-capacity-binding",
+        "results/operating-limits.html#reading-capacity-binding",
+    ),
+    ("developer/reference-operating-limits.html#developer-reference-naming-rules", "contributing/naming.html"),
+    ("models/reference-state.html#rating-conditions", "concepts/shared/compressor.html#rating-conditions"),
+    ("models/ground-response.html#the-steady-model", "concepts/shared/ground-response.html#the-steady-model"),
+    ("models/ground-flow.html#example", "concepts/shared/ground-flow.html#example"),
+    ("validation/adding-a-catalogue.html#the-steps", "contributing/adding-a-catalogue.html#the-steps"),
+    ("tutorials/source-workflows.html", "tutorials/index.html"),
+    ("tutorials/source-workflows.html#heating-and-cooling-over-a-day", "tutorials/heat-and-cool-a-room.html"),
+    (
+        "tutorials/source-workflows.html#ground-source-space-conditioning",
+        "tutorials/heat-and-cool-a-room.html#ground-source-space-conditioning",
+    ),
+    ("tutorials/source-workflows.html#annual-electricity", "tutorials/annual-electricity.html"),
+    ("tutorials/source-workflows.html#annual-heating-and-cooling-electricity", "tutorials/annual-electricity.html"),
+    (
+        "tutorials/source-workflows.html#hot-water-from-the-ground-or-a-water-loop",
+        "tutorials/hot-water-from-a-loop.html",
+    ),
+    # Sections that left a page which is still there (conf.py moved_sections).
+    ("concepts/models/ashp.html#ashp-frost", "concepts/shared/frost.html#ashp-frost"),
+    ("concepts/models/ashp.html#ashp-frost-coil", "concepts/shared/frost.html#ashp-frost-coil"),
+    ("concepts/models/ashp.html#ashp-frost-adjustment", "concepts/shared/frost.html#ashp-frost-adjustment"),
+    ("concepts/models/ashp.html#ashp-frost-load", "concepts/shared/frost.html#ashp-frost-load"),
+    ("concepts/models/ashp.html#ashp-frost-load-cop", "concepts/shared/frost.html#ashp-frost-load-cop"),
+    ("concepts/models/ashp.html#ashp-frost-dry", "concepts/shared/frost.html#ashp-frost-dry"),
+    ("concepts/models/ashp.html#ashp-frost-band", "concepts/shared/frost.html#ashp-frost-band"),
+    ("concepts/models/ashp.html#ashp-frost-band-cop", "concepts/shared/frost.html#ashp-frost-band-cop"),
+    ("concepts/models/ashp.html#ashp-frost-band-capacity", "concepts/shared/frost.html#ashp-frost-band-capacity"),
+    ("concepts/models/ashp.html#ashp-frost-band-figure", "concepts/shared/frost.html#ashp-frost-band-figure"),
+    ("concepts/models/ashp.html#ashp-frost-season-energy", "concepts/shared/frost.html#ashp-frost-season-energy"),
+    ("concepts/models/ashpb.html#ashpb-frost", "concepts/shared/frost.html#ashpb-frost"),
+    ("concepts/models/ashpb.html#ashpb-frost-example", "concepts/shared/frost.html#ashpb-frost-example"),
+    ("concepts/models/ashpb.html#solar-preheat-example", "tutorials/solar-preheat.html"),
+    ("getting-started/installation.html#running-the-dev-checks", "contributing/dev-checks.html#lint-types-and-tests"),
+    ("getting-started/installation.html#building-the-docs-locally", "contributing/dev-checks.html#build-the-docs"),
+    ("validation/index.html#capacity", "validation/ashpb-parity.html#capacity"),
+    ("validation/index.html#cooling-and-latent-load", "validation/ashp-parity.html#cooling-and-latent-load"),
+    ("validation/index.html#indoor-coil-conductance", "validation/ashp-parity.html#indoor-coil-conductance"),
+    ("validation/index.html#calibrated-parity", "validation/calibrated.html"),
+    ("validation/index.html#validation-calibrated-parity", "validation/calibrated.html"),
+    ("validation/index.html#id3", "validation/ashp-parity.html#validation-residual-figure"),
+    ("validation/index.html#id4", "validation/ashp-parity.html#validation-daikin-wet-coil"),
+    ("validation/index.html#id5", "validation/ashp-parity.html#validation-fujitsu-wet-coil"),
+    ("validation/index.html#id6", "validation/ashp-parity.html#validation-implied-indoor-conductance"),
+    ("validation/index.html#id7", "validation/calibrated.html#validation-calibrated-cop"),
+    # A model guide's bookmark of a section that moved on from its theory page follows both moves.
+    ("models/ashpb.html#solar-preheat-example", "tutorials/solar-preheat.html"),
+    # The result-key search and the failure reason keep their selection in the query string.
+    (
+        "concepts/result-keys.html?key=cop_sys&model=ASHP&unit=-#key-cop_sys",
+        "results/result-keys.html?key=cop_sys&model=ASHP&unit=-#key-cop_sys",
+    ),
+    (
+        "concepts/failure-reason-semantics.html?reason=compressor_min_speed",
+        "results/failure-reasons.html?reason=compressor_min_speed",
+    ),
+)
+
+
+def moved_pages(page: Page) -> None:
+    """A bookmark of a moved page lands on its new page, at the same section where the heading kept its text."""
+    from playwright.sync_api import expect
+
+    for old, new in MOVED_PAGES:
+        page.goto(BASE + old)
+        expect(page).to_have_url(BASE + new)
+        if "#" in new:
+            expect(page.locator(LANDED)).to_be_visible()
+    expect(page.locator(".reason-lookup select")).to_have_value("compressor_min_speed")
+
+
+def moved_pages_without_script(page: Page) -> None:
+    """Without JavaScript an old address opens its new page at the top (no anchor, no map).
+
+    The page that became three opens the How-to list, and the operating-limits page links the naming rules.
+    """
+    from playwright.sync_api import expect
+
+    page.goto(BASE + "concepts/result-keys.html")
+    expect(page).to_have_url(BASE + "results/result-keys.html")
+    page.goto(BASE + "tutorials/source-workflows.html#annual-electricity")
+    expect(page).to_have_url(BASE + "tutorials/index.html")
+    for title in (
+        "Heat and cool a room over a day",
+        "Calculate annual electricity and COP",
+        "Heat water from a ground or water loop",
+    ):
+        expect(page.locator(".next-steps").get_by_role("link", name=title)).to_be_visible()
+    page.goto(BASE + "developer/reference-operating-limits.html#developer-reference-naming-rules")
+    expect(page).to_have_url(BASE + "results/operating-limits.html")
+    expect(page.locator("article").get_by_role("link", name="naming rules")).to_have_attribute(
+        "href", "../contributing/naming.html"
+    )
+
+
+def model_tables(page: Page, mobile: bool) -> None:
+    """Keep theory tables readable after moving them out of the model guides, the shared frost page's too."""
+    for family in ("models/ashp", "models/ashpb", "models/gshp", "models/gshpb", "shared/frost"):
+        page.goto(BASE + f"concepts/{family}.html")
+        page.evaluate("document.fonts.ready")
+        tables = page.locator(".yue table").evaluate_all(r"""tables => tables.map(table => {
+            const box = table.closest(".table-wrapper");
+            const headers = [...table.tHead.rows[0].cells].map(cell => cell.textContent.trim());
+            const labelled = [...table.tBodies[0].rows].every(row => [...row.cells].every((cell, i) =>
+                cell.dataset.column === headers[i] && !headers[i].includes("\\(") &&
+                getComputedStyle(cell, "::before").content !== "none"));
+            return {display: getComputedStyle(table).display, labelled,
+                    width: box.clientWidth, content: box.scrollWidth};
+        })""")
+        assert tables, family
+        for i, table in enumerate(tables, 1):
+            if mobile:
+                assert table["display"] == "block" and table["labelled"], (family, i, table)
+                assert table["content"] <= table["width"], (family, i, table)
+            else:
+                assert table["display"] == "table", (family, i, table)
+
+
+def models(page: Page) -> None:
+    """Selecting a source changes the example, and closing the enlarged figure restores focus."""
+    from playwright.sync_api import expect
+
+    page.goto(BASE + "models/")
+    page.locator(".model-picker label").get_by_text("Ground", exact=True).click()
+    expect(page.locator(".model-example:visible pre")).to_contain_text("GroundSourceHeatPumpBoiler")
+    expand = page.get_by_role("button", name="Expand figure").first
+    expand.press("Enter")
+    dialog = page.get_by_role("dialog", name="Expanded figure")
+    expect(dialog.get_by_role("button", name="Close")).to_be_focused()
+    image = dialog.locator("img")
+    initial = image.evaluate("img => img.clientWidth")
+    dialog.get_by_role("button", name="Zoom in").click()
+    assert image.evaluate("img => img.clientWidth") > initial
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    expect(expand).to_be_focused()
+
+
+def figure_zoom(page: Page) -> None:
+    """Zoom relative to the fitted SVG on either limiting axis, then restore its position."""
+    from playwright.sync_api import expect
+
+    page.goto(BASE + "tutorials/swap-refrigerant.html")
+    figure = page.locator("figure#id1")
+    source = figure.locator("img").evaluate("img => img.src")
+    figure.get_by_role("button", name="Expand figure").click()
+    dialog = page.get_by_role("dialog", name="Expanded figure")
+    image = dialog.locator("img")
+    image.evaluate("img => img.decode()")
+    viewport = dialog.get_by_role("region", name="Scrollable figure")
+    bounds = viewport.bounding_box()
+    assert bounds
+    ratio = image.evaluate("img => img.naturalWidth / img.naturalHeight")
+    fitted = min(bounds["width"], bounds["height"] * ratio)
+    initial = image.bounding_box()
+    assert initial and abs(initial["width"] - fitted) <= 1
+    assert abs(initial["height"] - fitted / ratio) <= 1
+    download = dialog.get_by_role("link", name="Download SVG")
+    expect(download).to_have_js_property("href", source)
+    assert download.get_attribute("download") is not None
+    zoom_in = dialog.get_by_role("button", name="Zoom in")
+    zoom_out = dialog.get_by_role("button", name="Zoom out")
+    scale = dialog.locator("output.figure-scale")
+    expect(zoom_out).to_be_disabled()
+    for factor in (1.5, 2, 2.5, 3, 3.5, 4):
+        zoom_in.click()
+        box = image.bounding_box()
+        assert box and abs(box["width"] - initial["width"] * factor) <= 1, (factor, initial, box)
+        assert abs(box["height"] - initial["height"] * factor) <= 1, (factor, initial, box)
+        expect(scale).to_have_text(f"{factor}×")
+    expect(zoom_in).to_be_disabled()
+    expect(zoom_out).to_be_enabled()
+    size = page.viewport_size
+    if size and size["width"] < size["height"]:
+        # The browser can clamp scrollLeft before the resize handler sees the old position.
+        viewport.evaluate("el => el.scrollLeft = el.scrollWidth")
+        settle = "() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))"
+        page.evaluate(settle)
+        try:
+            page.set_viewport_size({"width": size["height"], "height": size["width"]})
+            page.evaluate(settle)
+            remaining = viewport.evaluate("el => el.scrollWidth - el.clientWidth - el.scrollLeft")
+            assert abs(remaining) <= 1, remaining
+        finally:
+            page.set_viewport_size(size)
+            page.evaluate(settle)
+    viewport.evaluate("el => el.scrollTo(100, 100)")
+    dialog.get_by_role("button", name="Fit").click()
+    expect(scale).to_have_text("1×")
+    expect(zoom_out).to_be_disabled()
+    expect(zoom_in).to_be_enabled()
+    assert image.bounding_box() == initial
+
+
+def integrations(page: Page) -> None:
+    """Keyboard selection changes the return values while all three routes stay in place."""
+    from playwright.sync_api import expect
+
+    page.goto(BASE + "integrations/")
+    diagram = page.locator('[data-diagram="hero"]')
+    controls = diagram.locator(".tid-ctl button[data-lane]")
+    routes = diagram.locator(".tid-lanes [data-lane]")
+    active = diagram.locator(".tid-lanes .tid-active")
+    outputs = diagram.locator(".tid-returns")
+    expect(controls).to_have_count(4)
+    expect(diagram.locator('.tid-ctl [data-lane="all"]')).to_have_attribute("aria-pressed", "true")
+    expect(routes).to_have_count(3)
+    expect(outputs).to_be_visible()
+    page.evaluate("document.fonts.ready")
+    expect(diagram.locator(".tid-wires .tid-branch")).to_have_count(3)
+    expect(diagram.locator(".tid-wires .tid-entry")).to_have_count(1)
+    overview = outputs.inner_text()
+    assert overview.strip()
+
+    def positions() -> list[list[float]]:
+        """Use local coordinates because focusing a control may scroll the page."""
+        coordinates: list[list[float]] = diagram.evaluate("""view => {
+            const frame = view.getBoundingClientRect();
+            return [...view.querySelectorAll('.tid-lanes [data-lane], .tid-core')].map(item => {
+                const rect = item.getBoundingClientRect();
+                return [rect.x - frame.x, rect.y - frame.y];
+            });
+        }""")
+        return coordinates
+
+    initial = positions()
+    for lane, terms in (
+        ("py", ("state points", "time series")),
+        ("ep", ("outlet", "flow", "electricity")),
+        ("fm", ("E_tot", "Q_ref_tank", "T_tank_w")),
+        ("all", ()),
+    ):
+        button = diagram.locator(f'.tid-ctl button[data-lane="{lane}"]')
+        button.press("Enter")
+        expect(button).to_be_focused()
+        expect(button).to_have_attribute("aria-pressed", "true")
+        expect(diagram.locator('.tid-ctl [aria-pressed="false"]')).to_have_count(3)
+        expect(diagram.locator(".tid-core")).to_be_visible()
+        assert routes.evaluate_all("""rows => rows.length === 3 && rows.every(row =>
+            ['.tid-host', '.tid-input', '.tid-api'].every(selector => {
+                const label = row.querySelector(selector);
+                return label?.checkVisibility({visibilityProperty: true, opacityProperty: true}) &&
+                    label.innerText.trim() && parseFloat(getComputedStyle(label).fontSize) >= 13;
+            })
+        )"""), lane
+        for before, after in zip(initial, positions(), strict=True):
+            assert all(abs(a - b) <= 1 for a, b in zip(before, after, strict=True)), (lane, before, after)
+        if lane == "all":
+            expect(active).to_have_count(0)
+            expect(outputs).to_have_text(overview, use_inner_text=True)
+        else:
+            expect(active).to_have_attribute("data-lane", lane)
+            expect(outputs).not_to_have_text(overview, use_inner_text=True)
+            for term in terms:
+                expect(outputs).to_contain_text(term, ignore_case=True, use_inner_text=True)
+        if lane == "ep":
+            viewport = page.viewport_size
+            assert viewport
+            branch = diagram.locator('.tid-wires [data-route="ep"] .tid-branch')
+            wire = diagram.locator(".tid-wires [data-route].tid-active")
+            expect(wire).to_have_attribute("data-route", lane)
+            for width in (390 if viewport["width"] >= 600 else 1440, viewport["width"]):
+                previous = branch.get_attribute("d")
+                assert previous
+                page.set_viewport_size({"width": width, "height": viewport["height"]})
+                # ResizeObserver rebuilds the SVG asynchronously when the flow changes direction.
+                expect(branch).not_to_have_attribute("d", previous)
+                expect(button).to_have_attribute("aria-pressed", "true")
+                expect(wire).to_have_attribute("data-route", lane)
+                assert branch.evaluate("""path => {
+                    const end = path.getPointAtLength(path.getTotalLength());
+                    const entry = path.ownerSVGElement.querySelector('.tid-entry').getPointAtLength(0);
+                    return Math.hypot(end.x - entry.x, end.y - entry.y) <= 1;
+                }"""), width
+
+
+def activate(button: Locator, mobile: bool) -> None:
+    """Exercise touch on the narrow viewport and keyboard activation on desktop."""
+    if mobile:
+        button.tap()
+    else:
+        button.press("Enter")
+
+
+def energyplus(page: Page, mobile: bool) -> None:
+    """Plant controls expose the same COPs as the fallback table, with no jumps between calls."""
+    from playwright.sync_api import expect
+
+    page.goto(BASE + "integrations/energyplus-python.html")
+    plant = page.locator('[data-diagram="ep-example"]')
+    note = plant.locator('.tid-detail [aria-hidden="false"]')
+    for topic in ("building", "loop", "plugin"):
+        stage = plant.locator(f'.tid-stage[data-topic="{topic}"]')
+        previous = note.inner_text()
+        activate(stage, mobile)
+        expect(stage).to_have_attribute("aria-pressed", "true")
+        expect(note).not_to_have_text(previous, use_inner_text=True)
+
+    rows = page.locator("table.ep-point-data tbody tr")
+    expect(rows).to_have_count(4)
+    for row in rows.all():
+        ref, *_, cop = (cell.strip() for cell in row.locator("td").all_text_contents())
+        bar = plant.get_by_role("button", name=re.compile(rf"{ref}.*COP {re.escape(cop)}"))
+        activate(bar, mobile)
+        expect(bar).to_have_attribute("aria-pressed", "true")
+        expect(note).to_contain_text(ref)
+        expect(note).to_contain_text(cop)
+
+    communication_steps(page, page.locator('[data-diagram="ep-seq"]'), mobile, direct=False)
+
+
+def fmu(page: Page, mobile: bool) -> None:
+    """Both adapters share a kernel, with state retained before returning outputs to the master."""
+    from playwright.sync_api import expect
+
+    page.goto(BASE + "integrations/fmu.html")
+    comparison = page.locator('[data-diagram="fmi-compare"]')
+    for version, tool, scalar, result in (
+        ("FMI 2.0", "pythonfmu", "Real", "bool"),
+        ("FMI 3.0", "pythonfmu3", "Float64", "Fmi3StepResult"),
+    ):
+        adapter = comparison.locator(".tid-versions .tid-stage").filter(has_text=version)
+        expect(adapter).to_be_visible()
+        for value in (tool, scalar, result):
+            expect(adapter.get_by_text(value, exact=True)).to_be_visible()
+    expect(comparison.locator(".tid-core")).to_contain_text("AirSourceHeatPumpBoiler.step()")
+
+    interval = page.locator('[data-diagram="fmu-example"]')
+    note = interval.locator('.tid-detail [aria-hidden="false"]')
+    for topic, keyword in (("inputs", "draw"), ("boiler", "tank"), ("outputs", "power")):
+        stage = interval.locator(f'button[data-topic="{topic}"]')
+        previous = note.inner_text()
+        activate(stage, mobile)
+        expect(stage).to_have_attribute("aria-pressed", "true")
+        expect(note).not_to_have_text(previous, use_inner_text=True)
+        expect(note).to_contain_text(keyword, ignore_case=True)
+        if topic == "inputs":
+            for name in ("T0", "RH_out", "dhw_draw", "T_sup_w"):
+                expect(stage).to_contain_text(name)
+
+    sequence = page.locator('[data-diagram="fmu-seq"]')
+    messages = sequence.locator(".tid-msg")
+    exchanges = (
+        ("right", "FMI master to FMU adapter"),
+        ("right", "FMI master to FMU adapter"),
+        ("right", "FMU adapter to TMHP"),
+        ("left", "TMHP to FMU adapter"),
+        ("self", "FMU adapter"),
+        ("left", "FMU adapter to FMI master"),
+    )
+    for i, (direction, exchange) in enumerate(exchanges):
+        message = messages.nth(i)
+        expect(message).to_have_attribute("data-direction", direction)
+        expect(message).to_have_accessible_name(re.compile(rf"^{i + 1}\. {re.escape(exchange)}\."))
+    communication_steps(page, sequence, mobile, direct=True)
+
+
+def communication_steps(page: Page, sequence: Locator, mobile: bool, *, direct: bool) -> None:
+    """Selecting each call directly or via Step must leave every message in place."""
+    from playwright.sync_api import expect
+
+    messages = sequence.locator(".tid-msg")
+    expect(messages).to_have_count(6)
+    page.evaluate("document.fonts.ready")
+
+    def positions() -> list[float]:
+        """Measure each step relative to its diagram, ignoring page scrolling."""
+        coordinates: list[float] = sequence.evaluate("""view => {
+            const frame = view.getBoundingClientRect();
+            return [...view.querySelectorAll('.tid-msg')].flatMap(item => {
+                const rect = item.getBoundingClientRect();
+                return [rect.x - frame.x, rect.y - frame.y];
+            });
+        }""")
+        return coordinates
+
+    initial = positions()
+    advance = sequence.locator('[data-act="step"]')
+    for step in range(1, 7):
+        activate(messages.nth(step - 1) if direct else advance, mobile)
+        expect(sequence.locator('.tid-msg[aria-current="step"] .tid-no')).to_have_text(str(step))
+        expect(sequence.locator('.tid-detail [aria-hidden="false"]')).to_contain_text(f"Step {step}")
+        expect(sequence.locator(".tid-hint")).to_have_text(f"Step {step} of 6")
+        current = positions()
+        assert all(abs(a - b) <= 1 for a, b in zip(initial, current, strict=True)), (step, initial, current)
+    expect(advance).to_be_disabled()
+    activate(sequence.locator('[data-act="reset"]'), mobile)
+    expect(sequence.locator('[aria-current="step"]')).to_have_count(0)
+
+
+def architecture(page: Page, root: Path) -> None:
+    """The cycle stays aligned during selection, opens matching references and pans when zoomed."""
+    from playwright.sync_api import expect
+
+    page.goto(BASE + "concepts/cycle-architecture.html")
+    diagram = page.locator("#cy-arch")
+    viewport = diagram.locator("#cy-arch-viewport")
+    expect(viewport).to_be_visible()
+    components = ("compressor", "condenser", "valve", "evaporator", "source", "sink", "solver")
+    buttons = viewport.locator("button[data-component]")
+    expect(buttons).to_have_count(len(components))
+    paths = viewport.locator("[data-from][data-to] path")
+    expect(paths).to_have_count(8)
+    # Axis-aligned SVG paths can have zero bounding width or height.
+    assert paths.evaluate_all("""paths => paths.every(path =>
+        path.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && path.getTotalLength() > 0)
+    """)
+    expect(viewport.locator(".cy-phase:visible")).to_have_count(4)
+    expect(viewport.locator(".cy-state circle:visible")).to_have_count(4)
+    for start, end in (("source", "evaporator"), ("condenser", "sink")):
+        expect(viewport.locator(f'[data-from="{start}"][data-to="{end}"]')).to_be_visible()
+    page.evaluate("document.fonts.ready")
+    clipped = viewport.evaluate("""view => {
+        const frame = view.getBoundingClientRect();
+        return [...view.querySelectorAll('button[data-component], [data-from][data-to]')].filter(item => {
+            const rect = item.getBoundingClientRect();
+            return rect.left < frame.left - 1 || rect.right > frame.right + 1 ||
+                   rect.top < frame.top - 1 || rect.bottom > frame.bottom + 1;
+        }).map(item => item.dataset.component || item.dataset.from + '-' + item.dataset.to);
+    }""")
+    assert not clipped, clipped
+
+    def centers() -> dict[str, list[float]]:
+        """Measure within the diagram so scrolling to a focused button cannot look like a layout shift."""
+        coordinates: dict[str, list[float]] = viewport.evaluate("""view => {
+            const frame = view.getBoundingClientRect();
+            return Object.fromEntries([...view.querySelectorAll('button[data-component], .cy-state circle')].map(el => {
+                const key = el.dataset.component ||
+                    el.closest('.cy-state').querySelector('text:not(.cy-phase)').textContent.trim();
+                const rect = el.getBoundingClientRect();
+                return [key, [rect.x + rect.width / 2 - frame.x, rect.y + rect.height / 2 - frame.y]];
+            }));
+        }""")
+        return coordinates
+
+    nodes = centers()
+    top, bottom = nodes["compressor"], nodes["valve"]
+    left, right = nodes["evaporator"], nodes["condenser"]
+    assert abs(top[0] - bottom[0]) <= 1 and abs(left[1] - right[1]) <= 1, nodes
+    assert abs((left[0] + right[0]) / 2 - top[0]) <= 1, nodes
+    assert abs((top[1] + bottom[1]) / 2 - left[1]) <= 1, nodes
+    for a, b in (("1", "2"), ("4", "3")):
+        assert abs(nodes[a][1] - nodes[b][1]) <= 1, nodes
+    # Both heat links run horizontally or both run vertically, depending on the space left by the sidebar.
+    links = ((nodes["source"], left), (nodes["sink"], right))
+    assert any(all(abs(port[i] - exchanger[i]) <= 1 for port, exchanger in links) for i in (0, 1)), nodes
+
+    def assert_stable(action: str) -> None:
+        """Allow one CSS pixel of rounding after focus scrolls or the zoom resets."""
+        current = centers()
+        assert current.keys() == nodes.keys(), action
+        for key, initial_center in nodes.items():
+            assert all(abs(current[key][i] - initial_center[i]) <= 1 for i in (0, 1)), (action, key, current[key])
+
+    panels = diagram.locator("#cy-arch-info [data-panel]:visible")
+    for component in components:
+        button = viewport.locator(f'button[data-component="{component}"]')
+        expect(button).to_be_visible()
+        if component != "compressor":  # Check the initial selection before any input.
+            button.press("Enter")
+        expect(viewport.locator('button[data-component][aria-pressed="true"]')).to_have_count(1)
+        expect(button).to_have_attribute("aria-pressed", "true")
+        expect(panels).to_have_count(1)
+        expect(panels).to_have_attribute("data-panel", component)
+        assert_stable(component)
+        source = panels.locator("a.cy-source").first
+        expect(source).to_be_visible()
+        expect(panels.locator("a.cy-api").first).to_be_visible()
+        source_url = source.evaluate("link => link.href")
+        github = "https://github.com/bet-lab/TMHP/blob/"
+        assert source_url.startswith((BASE + "_modules/tmhp/", github)) and urlsplit(source_url).fragment, source_url
+        for href in panels.locator("a").evaluate_all("links => links.map(link => link.href)"):
+            if href.startswith(github):
+                continue
+            assert href.startswith(BASE), (component, href)
+            url = urlsplit(href.removeprefix(BASE))
+            target = root / unquote(url.path)
+            if target.is_dir():
+                target /= "index.html"
+            assert target.is_file(), (component, href)
+            if url.fragment:
+                assert f'id="{unquote(url.fragment)}"' in target.read_text(encoding="utf-8"), (component, href)
+
+    compressor = viewport.locator('button[data-component="compressor"]')
+    width = "button => button.getBoundingClientRect().width"
+    initial = compressor.evaluate(width)
+    diagram.locator("#cy-arch-zoom-in").click()
+    enlarged = compressor.evaluate(width)
+    assert enlarged > initial
+    diagram.locator("#cy-arch-zoom-out").click()
+    assert compressor.evaluate(width) < enlarged
+    diagram.locator("#cy-arch-zoom-in").click()
+    before = centers()["compressor"]
+    box = viewport.bounding_box()
+    assert box is not None
+    viewport.drag_to(viewport, target_position={"x": box["width"] / 2 + 20, "y": box["height"] / 2})
+    assert abs(centers()["compressor"][0] - before[0] - 20) <= 1
+    diagram.locator("#cy-arch-fit").click()
+    assert abs(compressor.evaluate(width) - initial) < 1
+    assert_stable("fit")
+
+
+def cycle(page: Page, root: Path, mobile: bool) -> None:
+    """Compare aligned plots and recover from stale data and unavailable R410A settings."""
+    from playwright.sync_api import expect
+
+    grid = json.loads((root / "_static/widgets/cycle/index.json").read_text(encoding="utf-8"))
+    # A stale index may be served while a new version of the fluid files goes live.
+    page.route(
+        "**/widgets/cycle/index.json",
+        lambda route: route.fulfill(json={**grid, "grid": "previous"}),
+        times=1,
+    )
+    page.goto(BASE + "tutorials/visualize-the-cycle.html")
+    charts = page.locator("#cwStage svg")
+    page.locator("#cwRetry").click()
+    expect(charts).to_have_count(1)
+    # ResizeObserver may redraw the SVG while the surrounding stage scrolls into view.
+    page.locator("#cwStage").scroll_into_view_if_needed()
+    for state in ("1s", "3s"):
+        marker = charts.locator(f'[data-point="{state}"] .cw-marker')
+        box = marker.bounding_box()
+        assert box is not None
+        # Click through overlapping touch targets, as a pointer on the plot does.
+        page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        expect(page.locator("#cwPoint")).to_have_value(state)
+    page.locator("#cwCompare").select_option("R290")
+    expect(charts).to_have_count(2)
+    if not mobile:
+        # Force only R290's metrics to wrap, independent of the installed fonts.
+        wrap = page.add_style_tag(content="#cwStage .cw-plot:last-child .cw-metrics > * { flex-basis: 100% }")
+        try:
+            # Query and measure in one frame so a redraw cannot detach the two grid rectangles.
+            boxes = page.locator("#cwStage").evaluate(
+                """stage => Array.from(stage.querySelectorAll("svg rect.cw-grid"),
+                    node => node.getBoundingClientRect().toJSON())"""
+            )
+            left, right = boxes
+            assert left["right"] < right["left"], boxes
+            for key in ("top", "width", "height"):
+                assert abs(left[key] - right[key]) <= 1, boxes
+            ticks = [chart.locator(":scope > text:not(.cw-axis)").all_text_contents() for chart in charts.all()]
+            assert ticks[0] == ticks[1] and len(ticks[0]) >= 2, ticks
+        finally:
+            wrap.evaluate("node => node.remove()")
+    page.locator('#cwDiagram [data-type="ts"]').click()
+    page.locator('#cwRoot button[data-component="valve"]').click()
+    expect(charts.first).to_have_accessible_name(re.compile("Entropy.*Expansion valve"))
+    expect(page.locator("#cwPoint")).to_have_value("4")
+    expect(charts.locator('[data-point="4"] .cw-halo')).to_have_count(2)
+    expect(page.locator("#cwReadout")).to_contain_text("R290")
+    page.locator("#cwReset").click()
+    page.locator("#cwRef").select_option("R410A")
+    sink = page.locator("#cw-T_sink")
+    sink.press("End")
+    expect(page.locator("#cwStatus")).to_contain_text("unavailable")
+    expect(charts).to_have_count(0)
+    sink.press("ArrowLeft")
+    expect(sink).to_have_attribute("aria-valuetext", f"{grid['params']['T_sink'][-2]:g} °C")
+    expect(charts).to_have_count(1)
+    expect(page.locator("#cwStatus")).to_be_empty()
+
+
+def explore(page: Page) -> None:
+    """Check key search history across a table jump and reset, and retained time across profiles."""
+    from playwright.sync_api import expect
+
+    keys = BASE + "results/result-keys.html?via=docs"
+    search_url = keys + "&key=cop_sys&model=ASHP&unit=-"
+    page.goto(search_url)
+    results = page.locator(".key-matches details")
+    expect(results).to_have_count(1)
+    results.get_by_role("link", name="View in table").click()
+    expect(page.locator("tr:target td:first-child code")).to_have_text("cop_sys [-]")
+    page.locator('.key-lookup button[type="reset"]').press("Enter")
+    expect(results).to_have_count(0)
+    expect(page).to_have_url(keys)
+    page.go_back()
+    expect(page).to_have_url(search_url)
+    expect(page.locator("#key-name")).to_have_value("cop_sys")
+    expect(page.locator("#key-family")).to_have_value("ASHP")
+    expect(page.locator("#key-unit")).to_have_value("-")
+    expect(results.locator("summary")).to_have_text("cop_sys [-]")
+    page.go_forward()
+    expect(page).to_have_url(keys)
+    expect(page.locator("#key-name")).to_have_value("")
+    expect(results).to_have_count(0)
+
+    page.goto(BASE + "tutorials/realistic-dynamic-simulation.html")
+    page.locator("#day-minute").press("Home")
+    expect(page.locator("#day-time")).to_have_text("00:00")
+    energy = page.locator("#day-energy")
+    before = energy.inner_text()
+    page.locator("#day-profile").select_option("heavy")
+    expect(energy).not_to_have_text(before)
+    expect(page.locator("#day-time")).to_have_text("00:00")
+
+
+def failure_reasons(page: Page) -> None:
+    """Keep the reason, explanation and both source links in sync with browser history."""
+    from playwright.sync_api import expect
+
+    url = BASE + "results/failure-reasons.html?via=docs"
+    speed = url + "&reason=compressor_min_speed"
+    selector = page.locator(".reason-lookup select")
+    result = page.locator(".reason-result")
+    definition = result.get_by_role("link", name="Full definition")
+    limit = result.get_by_role("link", name="Operating limit")
+    target = page.locator(".reason-index tr:target td:first-child code")
+    page.goto(speed)
+    definition.click()
+    expect(target).to_have_text("compressor_min_speed")
+    selector.select_option("none")
+    expect(page).to_have_url(url + "&reason=none")
+    page.go_back()
+    expect(page).to_have_url(speed)
+    expect(selector).to_have_value("compressor_min_speed")
+    expect(result).to_contain_text("Q_min [W]")
+    expect(limit).to_be_visible()
+    page.go_forward()
+    expect(page).to_have_url(url + "&reason=none")
+    expect(selector).to_have_value("none")
+    expect(result).to_contain_text("No failure")
+    expect(limit).to_have_count(0)
+
+    page.goto(url)
+    expect(selector).to_have_value("none")
+    expect(result).to_contain_text("No failure")
+    names = page.locator(".reason-index tbody tr td:first-child code").all_text_contents()
+    assert len(set(names)) == 16
+    expect(selector.locator("option")).to_have_text(names)
+    for name in reversed(names):
+        selector.select_option(name)
+        expect(page).to_have_url(url + "&reason=" + name)
+        definition.press("Enter")
+        expect(target).to_have_text(name)
+        if name != "none":
+            limit.press("Enter")
+            expect(page.locator(".limit-index tr:target td:first-child code").first).to_have_text(name)
+
+    page.goto(url + "&reason=unknown")
+    expect(selector).to_have_value("")
+    expect(result).to_contain_text("Unknown")
+    expect(result.locator("dl, a")).to_have_count(0)
+    selector.select_option("none")
+    expect(selector.locator("option")).to_have_text(names)
+    expect(result).to_contain_text("No failure")
+
+
+def square_parity(page: Page) -> None:
+    """Equal COP increments must span equal screen distances, even after resizing or filtering."""
+    from playwright.sync_api import expect
+
+    plot = page.locator("#vt-parity")
+    expect(plot).to_be_visible()
+    # Measure SVG geometry without the stroke widths and line caps in Playwright's bounding box.
+    bounds = "node => node.getBoundingClientRect().toJSON()"
+    box = plot.evaluate(bounds)
+    assert abs(box["width"] - box["height"]) < 1, box
+    axes = plot.locator(".domain").all()
+    assert len(axes) == 2
+    horizontal, vertical = (axis.evaluate(bounds) for axis in axes)
+    assert abs(horizontal["width"] - vertical["height"]) < 1, (horizontal, vertical)
+    ticks = [axis.locator("..").locator(".tick text").all_text_contents() for axis in axes]
+    assert ticks[0] == ticks[1] and len(ticks[0]) >= 2, ticks
+    diagonal = plot.locator(".vt-reference").evaluate(bounds)
+    assert abs(diagonal["width"] - diagonal["height"]) < 1, diagonal
+    assert abs(diagonal["width"] - horizontal["width"]) < 1
+
+
+#: The case of every row the explorer lists, read page by page from the first page to the last.
+CASES_ON_EVERY_PAGE = """root => {
+  const next = root.querySelector("#vt-next");
+  const cases = [];
+  for (let turn = 0; turn <= 1000; turn++) {
+    cases.push(...Array.from(root.querySelectorAll("#vt-results tr"), tr => tr.dataset.case));
+    if (next.disabled) return cases;
+    next.click();
+  }
+  throw new Error("The explorer did not reach its last page");
+}"""
+
+
+def case(row: dict) -> str:
+    """The ``data-case`` the explorer gives a point's row."""
+    return f"{row['slug']}-{row['case_id']}"
+
+
+def listed(page: Page, expected: list[str], words: str) -> None:
+    """From its first page to its last, the explorer lists exactly the expected points, each once."""
+    cases = page.locator("#validation-table-mount").evaluate(CASES_ON_EVERY_PAGE)
+    twice = sorted({c for c in cases if cases.count(c) > 1})
+    assert not twice, f"{words!r} lists {twice[:5]} more than once"
+    extra, missing = sorted(set(cases) - set(expected)), sorted(set(expected) - set(cases))
+    assert not extra and not missing, f"{words!r} lists {extra[:5]} and leaves out {missing[:5]}"
+
+
+def validation(page: Page, root: Path) -> None:
+    """Keep the square parity plot, table and selected point inside the chosen catalogue."""
+    from playwright.sync_api import expect
+
+    rows = json.loads((root / "_static/data/validation-points.json").read_text(encoding="utf-8"))
+    slugs = {row["slug"] for row in rows}
+    default = next(
+        row["slug"] for row in rows if row["model_class"] == "ASHPB" and row["status"] == "adopted" and row["usable"]
+    )
+    initial = [row for row in rows if row["slug"] == default]
+    held = sum(row["status"] == "hold" and row["usable"] for row in rows)
+    short = sum(row["failure_reason"] == "capacity_short" for row in rows)
+    url = BASE + "validation/?via=docs"
+    page.goto(url)
+    unit = page.get_by_role("combobox", name="Catalogue / unit")
+    plots = page.locator("#vt-plots")
+    detail = page.locator("#vt-detail")
+    filters = page.locator("#vt-summary")
+    expect(page.locator("#vt-count")).to_have_text(re.compile(rf"^{len(initial)} points?\b.*"))
+    expect(unit).to_have_value(default)
+    expect(unit.locator("option")).to_have_count(len(slugs) + 1)
+    square_parity(page)
+    expect(plots.locator("svg")).to_have_count(1)
+    expect(page.locator("#vt-residual, [data-plot]")).to_have_count(0)
+    expect(plots.locator("circle.vt-water")).to_have_count(sum(row["usable"] for row in initial))
+    expect(page.locator(f"#vt-results tr[data-case^='{default}-']")).to_have_count(min(6, len(initial)))
+    for asset, attribute in (("validation-explorer.css", "href"), ("validation-table.js", "src")):
+        expect(page.locator(f'[{attribute}*="{asset}"]')).to_have_attribute(attribute, re.compile(r"\?v=\w+$"))
+
+    unit.select_option("panasonic_wh_mxc09j3e8")
+    # Point 4 is well separated from its neighbours, including at phone width.
+    plots.locator("circle.vt-water").nth(3).click()
+    expect(detail).to_contain_text("Point 4 · Scored")
+    expect(page.locator("#vt-results button").nth(3)).to_have_attribute("aria-pressed", "true")
+    page.locator("#vt-results button").first.press("Enter")
+    expect(detail).to_contain_text("Point 1 · Scored")
+    expect(detail).to_contain_text("% error")
+    page.locator("#vt-next").click()
+    expect(page.locator("#vt-page")).to_have_text("7–12 of 15")
+
+    # Changing the unit replaces just the current fragment's history entry.
+    page.locator("#parity h2 a.headerlink").evaluate("link => link.click()")
+    unit.select_option("all")
+    expect(page).to_have_url(url + "&unit=all#parity")
+    page.go_back()
+    expect(unit).to_have_value("panasonic_wh_mxc09j3e8")
+    expect(page.locator("#vt-page")).to_have_text("1–6 of 15")
+    expect(plots.locator("circle:not(.vt-cursor)")).to_have_count(15)
+    square_parity(page)
+    page.go_forward()
+    expect(unit).to_have_value("all")
+    expect(page.locator("#vt-page")).to_have_text(f"1–6 of {len(rows)}")
+    expect(plots.locator("circle:not(.vt-cursor)")).to_have_count(sum(row["usable"] for row in rows))
+    square_parity(page)
+    filters.click()
+    # Over every unit, a family or status word finds exactly the points with that key, and any other word
+    # matches anywhere, in the status each point is shown with too ("shown"). Each search lists those points
+    # themselves across its pages, not just as many.
+    search = page.locator("#vt-search")
+    for words, wanted in (
+        ("ASHP", lambda r: r["model_class"] == "ASHP"),
+        ("ASHPB", lambda r: r["model_class"] == "ASHPB"),
+        ("scored", lambda r: r["usable"] and r["status"] == "adopted"),
+        ("evaluated", lambda r: r["usable"]),
+        ("shown", lambda r: r["usable"] and r["status"] == "hold"),
+        ("Shown but", lambda r: r["usable"] and r["status"] == "hold"),
+        ("held", lambda r: r["usable"] and r["status"] == "hold"),
+        ("Not scored", lambda r: r["usable"] and r["status"] == "hold"),
+        ("not evaluated", lambda r: not r["usable"]),
+        ("Not evaluated (capacity short)", lambda r: r["failure_reason"] == "capacity_short"),
+        ("not  scored", lambda r: r["usable"] and r["status"] == "hold"),
+        ("constructor", lambda r: False),
+        ("ASHP scored", lambda r: r["model_class"] == "ASHP" and r["usable"] and r["status"] == "adopted"),
+    ):
+        search.fill(words)
+        expected = [case(row) for row in rows if wanted(row)]
+        found = len(expected)
+        expect(page.locator("#vt-results tr")).to_have_count(min(6, found))
+        if found:
+            expect(page.locator("#vt-page")).to_have_text(f"1–{min(6, found)} of {found}")
+            listed(page, expected, words)
+    search.fill("")
+    status = page.locator("#vt-status")
+    status.select_option("hold")
+    expect(detail).to_contain_text("Not scored")
+    expect(page.locator("#vt-count")).to_contain_text(f"{held} shown but not scored")
+    expect(plots.locator("circle.vt-held")).to_have_count(held)
+    square_parity(page)
+    listed(page, [case(row) for row in rows if row["status"] == "hold" and row["usable"]], "status hold")
+    status.select_option("capacity_short")
+    expect(detail).to_contain_text("No comparable COP")
+    expect(page.locator("#vt-count")).to_contain_text(f"{short} not evaluated (capacity short)")
+    expect(plots).to_be_hidden()
+    listed(page, [case(row) for row in rows if row["failure_reason"] == "capacity_short"], "status capacity short")
+
+    unit.select_option("fujitsu_asuh09lpas")
+    expect(page).to_have_url(url + "&unit=fujitsu_asuh09lpas#parity")
+    expect(status).to_have_value("all")
+    expect(plots.locator("circle.vt-held")).to_have_count(122)
+    expect(detail).to_contain_text("ASUH09LPAS")
+    page.locator("#vt-search").fill("Daikin")
+    expect(filters).to_contain_text("1 active")
+    expect(plots).to_be_hidden()
+    expect(detail).to_be_hidden()
+    expect(page.locator("#vt-results tr")).to_have_count(0)
+    # A family or status word matches its key, not part of a longer word: this held ASHP unit is all
+    # "ASHP", "held" and "not scored", and none of it "ASHPB" or "scored".
+    fujitsu = [case(row) for row in rows if row["slug"] == "fujitsu_asuh09lpas"]
+    for words, found in (
+        ("ASHP", True),
+        ("ashpb", False),
+        ("air-to-air", True),
+        ("held", True),
+        ("not scored", True),
+        ("shown but not scored", True),
+        ("scored", False),
+        ("adopted", False),
+    ):
+        page.locator("#vt-search").fill(words)
+        expect(page.locator("#vt-results tr")).to_have_count(6 if found else 0)
+        if found:
+            expect(page.locator("#vt-page")).to_have_text("1–6 of 122")
+            listed(page, fujitsu, words)
+    page.locator("#vt-reset").click()
+    expect(filters).not_to_contain_text("active")
+    expect(unit).to_have_value("fujitsu_asuh09lpas")
+    expect(page.locator("#vt-page")).to_have_text("1–6 of 122")
+    page.reload()
+    expect(unit).to_have_value("fujitsu_asuh09lpas")
+    expect(detail).to_contain_text("Not scored")
+    page.goto(url + "&unit=unknown#parity")
+    expect(unit).to_have_value(default)
+
+
+THEME_PAGES = (
+    "index.html",
+    "getting-started/quickstart.html",
+    "concepts/models/ashpb.html",
+    "results/failure-reasons.html",
+    "validation/index.html",
+    "integrations/index.html",
+)
+# A theme or extension rule that no page uses today: rendered once, injected into a page.
+LATENT_PARTS = (
+    '<details class="toggle-details"><summary class="toggle-details__summary">Show</summary><p>Text</p></details>'
+    '<div class="edit-this-page"><a href="#">Edit this page</a></div>'
+)
+
+
+def theme_defaults(page: Page) -> None:
+    """No box pairs rounded corners with a line on one side, and no link carries an arrow after its text."""
+    scan = r"""() => {
+        const found = [];
+        for (const el of document.querySelectorAll("body *")) {
+            const s = getComputedStyle(el);
+            const sides = ["Top", "Right", "Bottom", "Left"].map((k) => [
+                parseFloat(s[`border${k}Width`]) * (s[`border${k}Style`] === "none" ? 0 : 1), s[`border${k}Color`]]);
+            const round = ["TopLeft", "TopRight", "BottomRight", "BottomLeft"]
+                .some((k) => parseFloat(s[`border${k}Radius`]) > 0);
+            // A line down one side: a left or right border unlike the other three, or an inset
+            // shadow offset sideways only, with no blur. (A key cap's bottom edge or a tab row's
+            // underline runs along, not down, and is not one.)
+            const shadow = s.boxShadow.split(/,(?![^(]*\))/).some((part) => {
+                if (!part.includes("inset")) return false;
+                const [x, y, blur] = (part.match(/-?[\d.]+px/g) || []).map(parseFloat);
+                return blur === 0 && x !== 0 && y === 0;
+            });
+            const side = [1, 3].some((i) => sides[i][0] > 0 && sides.some(([w, c], j) => j !== i && (w !== sides[i][0] || c !== sides[i][1])));
+            if (round && (side || shadow) && el.getClientRects().length) found.push(el.outerHTML.slice(0, 120));
+            if (el.matches("a")) {
+                for (const part of ["::before", "::after"]) {
+                    const text = getComputedStyle(el, part).content;
+                    if (/[\u2192\u203a\u00bb\u27f6]/.test(text)) found.push(`${part} ${text} ${el.outerHTML.slice(0, 80)}`);
+                }
+            }
+        }
+        return found;
+    }"""
+    for name in THEME_PAGES:
+        page.goto(BASE + name)
+        if name == "index.html":
+            page.locator("article").evaluate(
+                "(article, html) => article.insertAdjacentHTML('beforeend', html)", LATENT_PARTS
+            )
+            summary = page.locator("details.toggle-details summary")
+            widths = summary.evaluate(
+                "el => ['Top', 'Right', 'Bottom', 'Left'].map((k) => getComputedStyle(el)[`border${k}Width`])"
+            )
+            assert len(set(widths)) == 1, widths
+            after = page.locator(".edit-this-page a").evaluate("el => getComputedStyle(el, '::after').content")
+            assert after in ("none", "normal"), after
+        found = page.evaluate(scan)
+        assert not found, (name, found)
+
+
+def catalogue_filters(page: Page) -> None:
+    """Unit choices follow type and specifications, independent of point filters and anchor navigation."""
+    from playwright.sync_api import expect
+
+    url = BASE + "validation/?via=docs"
+    page.goto(url + "#per-unit-results")
+    unit = page.get_by_role("combobox", name="Catalogue / unit")
+    air = page.get_by_role("radio", name="ASHP", exact=True)
+    water = page.get_by_role("radio", name="ASHPB", exact=True)
+    all_types = page.get_by_role("radio", name="All", exact=True)
+    matches = page.locator("#vt-matches")
+    points = page.locator("#vt-parity circle:not(.vt-cursor)")
+    expect(all_types).to_be_checked()
+    all_types.press("ArrowRight")
+    expect(air).to_be_checked()
+    expect(matches).to_have_text("7 units")
+    expect(unit.locator("option")).to_have_count(8)
+    expect(unit).to_have_value("daikin_rxm20a")
+    expect(points).to_have_count(72)
+    unit.select_option("daikin_rxm35a")
+    page.locator("#vt-unit-summary").click()
+    manufacturer = page.locator("#vt-manufacturer")
+    manufacturer.select_option("Daikin")
+    expect(unit).to_have_value("daikin_rxm35a")
+    expect(matches).to_have_text("5 units")
+    expect(unit.locator("option")).to_have_count(6)
+    unit.select_option("all")
+    expect(points).to_have_count(360)
+    expect(page.locator("#vt-page")).to_have_text("1–6 of 360")
+    page.locator("#vt-summary").click()
+    mode = page.locator("#vt-mode")
+    mode.select_option("heating")
+    expect(page.locator("#vt-count")).not_to_contain_text("360 points")
+    page.locator("#vt-reset").click()
+    expect(points).to_have_count(360)
+    expect(manufacturer).to_have_value("Daikin")
+    expect(air).to_be_checked()
+
+    # The old manufacturer is incompatible. Changing type must still give a scored unit.
+    water.check()
+    expect(manufacturer).to_have_value("all")
+    expect(matches).to_have_text("10 units")
+    expect(unit).to_have_value("panasonic_wh_mxc09j3e8")
+    expect(points).to_have_count(15)
+    page.locator("#vt-refrigerant").select_option("R290")
+    expect(matches).to_have_text("3 units")
+    page.locator("#vt-capacity").select_option("16")
+    expect(matches).to_have_text("1 unit")
+    expect(unit).to_have_value("panasonic_wh_wxg16me8")
+    expect(points).to_have_count(12)
+    expect(page.locator("#vt-count")).to_contain_text("3 not evaluated (capacity short)")
+    expect(page.locator("#vt-unit-summary")).to_contain_text("R290")
+    expect(page.locator("#vt-unit-summary")).to_contain_text("16 kW")
+    square_parity(page)
+    preset = page.url
+    for part in ("via=docs", "family=ASHPB", "refrigerant=R290", "capacity=16", "#per-unit-results"):
+        assert part in preset, preset
+
+    page.locator("#parity h2 a.headerlink").evaluate("link => link.click()")
+    page.locator("#vt-clear").click()
+    expect(unit).to_have_value("panasonic_wh_wxg16me8")
+    expect(matches).to_have_text("17 units")
+    page.go_back()
+    expect(page).to_have_url(preset)
+    expect(matches).to_have_text("1 unit")
+    page.go_forward()
+    expect(matches).to_have_text("17 units")
+    page.goto(preset)
+    page.reload()
+    expect(water).to_be_checked()
+    expect(matches).to_have_text("1 unit")
+    expect(points).to_have_count(12)
+    expect(page.locator("#vt-capacity")).to_have_value("16")
+
+    # Same-scope anchor traversal preserves the active operating-point filter.
+    page.goto(url + "&family=ASHP&manufacturer=Fujitsu&unit=all#parity")
+    expect(matches).to_have_text("2 units")
+    expect(points).to_have_count(244)
+    page.locator("#vt-summary").click()
+    mode.select_option("cooling")
+    cooling = points.count()
+    assert 0 < cooling < 244
+    page.evaluate("location.hash = 'per-unit-results'")
+    page.go_back()
+    expect(mode).to_have_value("cooling")
+    expect(points).to_have_count(cooling)
+    page.goto(url + "&family=bad&manufacturer=missing&capacity=99&unit=missing")
+    expect(all_types).to_be_checked()
+    expect(matches).to_have_text("17 units")
+    expect(points).to_have_count(15)
+
+
+def check(browser: Browser, root: Path, width: int) -> None:
+    """Isolate each viewport, failing on uncaught script errors and missing local assets."""
+    mobile = width < 600
+    errors: list[str] = []
+
+    def serve(route: Route) -> None:
+        """Block off-site requests and let Playwright infer the MIME type from the local file."""
+        url = route.request.url
+        if urlsplit(url).netloc != urlsplit(BASE).netloc:
+            route.abort()
+            return
+        relative = unquote(urlsplit(url).path.removeprefix(urlsplit(BASE).path))
+        if not relative or relative.endswith("/"):
+            relative += "index.html"
+        file = (root / relative).resolve()
+        if not url.startswith(BASE) or not file.is_relative_to(root) or not file.is_file():
+            errors.append(f"Missing asset {url}")
+            route.fulfill(status=404)
+            return
+        route.fulfill(path=file)
+
+    with browser.new_context(
+        viewport={"width": width, "height": 844 if mobile else 900},
+        has_touch=mobile,
+        color_scheme="dark" if mobile else "light",
+        reduced_motion="reduce",
+        service_workers="block",
+    ) as context:
+        context.route("**/*", serve)
+        page = context.new_page()
+        page.set_default_timeout(8000)
+        page.on("pageerror", lambda error: errors.append(f"{page.url} {error}"))
+        if mobile:
+            touch_search(page)
+        search(page, "")
+        search(page, "concepts/why-physics-based.html")
+        reference_search(page)
+        navigation(page, mobile)
+        model_bookmarks(page)
+        moved_pages(page)
+        model_tables(page, mobile)
+        deprecated_arguments(page)
+        constructor_parameters(page, mobile)
+        models(page)
+        figure_zoom(page)
+        integrations(page)
+        theme_defaults(page)
+        energyplus(page, mobile)
+        fmu(page, mobile)
+        architecture(page, root)
+        cycle(page, root, mobile)
+        explore(page)
+        failure_reasons(page)
+        validation(page, root)
+        catalogue_filters(page)
+    with browser.new_context(
+        viewport={"width": width, "height": 844 if mobile else 900}, java_script_enabled=False, service_workers="block"
+    ) as context:
+        context.route("**/*", serve)
+        page = context.new_page()
+        page.set_default_timeout(8000)
+        moved_pages_without_script(page)
+        assert not errors, "\n".join(errors)
+    print(f"Docs UI passed at {width}px")
+
+
+if __name__ == "__main__":
+    from playwright.sync_api import sync_playwright
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("html", nargs="?", type=Path, default=Path("docs/build/html"))
+    parser.add_argument(
+        "--install",
+        choices=("chromium", "chromium-with-deps"),
+        help="Install the headless browser matching this script's Playwright version before testing.",
+    )
+    args = parser.parse_args()
+    root = args.html.resolve()
+    if not (root / "index.html").is_file():
+        parser.error(f"No Sphinx build found in {root}")
+    if args.install:
+        install = [sys.executable, "-m", "playwright", "install", "--only-shell", "chromium"]
+        if args.install == "chromium-with-deps":
+            install.append("--with-deps")
+        subprocess.run(install, check=True)
+    with sync_playwright() as playwright, playwright.chromium.launch() as browser:
+        for width in (1440, 390):
+            check(browser, root, width)

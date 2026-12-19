@@ -11,7 +11,7 @@ is not trusted further than the model behind it.
 
 The limits of the compressor envelope and the meaning of every
 ``failure_reason`` have their own pages
-(:doc:`/developer/reference-operating-limits`, :doc:`failure-reason-semantics`);
+(:doc:`/results/operating-limits`, :doc:`/results/failure-reasons`);
 they are linked here, not repeated.
 
 What a running result claims
@@ -22,9 +22,11 @@ A row with ``hp_is_on == True``, ``converged == True`` and
 cycle: the energy balance holds, heat flows from warm to cold in every heat
 exchanger, and the compressor is inside its envelope. It does *not* claim
 that the request was met (``capacity_clamped``, ``Q_unmet [W]``), that the
-compressor ran the whole time (``runtime_fraction [-]``), or that the
+compressor ran the whole step in a boiler simulation (``runtime_fraction [-]``), or that the
 compressor efficiency was read inside its data (``efficiency_extrapolated``).
-:doc:`result-keys` describes these keys.
+:doc:`/results/result-keys` describes these keys.
+
+.. _refused-outside-models:
 
 Refused: outside the models
 ===========================
@@ -48,9 +50,22 @@ named in ``capacity_binding``.
         the condensing temperature and the critical temperature
       - :doc:`refrigerant-and-coolprop`
     * - User-defined ``HEOS::`` mixtures
-      - Not supported. The constructor raises ``ValueError`` (the default
-        ``T_cond_max`` is not defined for a mixture); with
-        ``T_cond_max=None`` it does not return
+      - Not supported. With the reference state left to be solved
+        (``rps_rated`` and ``m_dot_ref_rated`` omitted), construction
+        fails. With the default compressor
+        displacement every family raises CoolProp's ``ValueError`` while
+        it sizes the compressor at the rating point, whatever
+        ``T_cond_max`` is: "Unable to use input parameter [Tcrit] …" for
+        ``HEOS::R32[0.7]&R1234yf[0.3]``, "phase envelope must be built …"
+        for ``HEOS::R32[0.5]&R125[0.5]``. With ``V_cmp_ref`` given, the
+        first fails the same way and the second raises TMHP's
+        ``ValueError`` (no default ``T_cond_max`` for a mixture); with
+        ``T_cond_max=None`` as well, ``AirSourceHeatPump`` raises
+        ``ReferenceStateError`` and ``AirSourceHeatPumpBoiler`` runs for
+        more than a minute without returning. With ``V_cmp_ref``,
+        ``T_cond_max=None``, ``rps_rated`` and ``m_dot_ref_rated`` all
+        given, the second mixture builds, and the points tried are off with
+        ``failure_reason == "cycle_invalid"``
       - :doc:`refrigerant-and-coolprop`
     * - Two-stage compression, vapour or liquid injection, economisers
       - The cycle is single-stage. Where a real unit would need them the
@@ -61,13 +76,14 @@ named in ``capacity_binding``.
         up to 15 % below their catalogues at A−7/W55 and A−7/W65, the 9 and
         12 kW units below and the 16 kW one within 1 %
         (:ref:`high-lift-deficit`)
-      - :doc:`/developer/reference-operating-limits`
+      - :doc:`/results/operating-limits`
     * - Operation beyond the compressor envelope
       - Condensing above ``T_cond_max``, discharge above ``T_dis_max`` or a
-        pressure ratio above 11: reduced duty, on/off cycling at the smallest duty inside the envelope
-        (a request refused only at low speed), or the off state -- never a
-        running row outside it
-      - :doc:`failure-reason-semantics`
+        pressure ratio above 11: reduced duty, the off state below the smallest
+        duty inside the envelope (a request refused only at low speed,
+        ``compressor_min_speed``), or the off state with the limit's reason --
+        never a running row outside it
+      - :doc:`/results/failure-reasons`
     * - A source loop colder than its liquid allows
       - The loop liquid is never colder than its freezing point plus 3 K
         (25 % ethylene glycol in GSHP and GSHPB: −8.0 °C; water in WSHPB:
@@ -79,14 +95,14 @@ named in ``capacity_binding``.
       - A nameplate the default compressor cannot deliver at the rating
         point, or one whose rating point is outside the envelope, is refused
         at construction (``ReferenceStateError``)
-      - :doc:`/models/reference-state`
+      - :doc:`/concepts/shared/compressor`
     * - Inputs outside their physical range
       - ``ValueError`` before anything is computed (NaN, a negative capacity
         or flow, a kelvin value where °C is expected, a schedule of the wrong
         length)
-      - :doc:`failure-reason-semantics`
+      - :doc:`/results/failure-reasons`
     * - Water-source space conditioning
-      - Not a released model: there is no class for it
+      - Not available: there is no class for it
       - :doc:`/models/index`
 
 Simplified: computed, but approximately
@@ -117,7 +133,8 @@ The refrigerant cycle
         air-to-water ones on average (+1.2 %: low where the coil frosts, high
         in warm, humid air).
         A model can only scale these maps (``compressor_scale``), not replace
-        them. Outside the data the maps are followed as they are, not held
+        them. Outside the data the maps are extrapolated, not clamped at its
+        edge
       - ``efficiency_extrapolated == True`` outside the data (30–110 rev/s
         and the measured hull in pressure ratio and evaporating
         temperature), often at ordinary points: every speed below 30 rev/s
@@ -128,7 +145,7 @@ The refrigerant cycle
       - The share of the electrical input that leaves the shell as heat
         instead of reaching the gas (``f_loss``) is that of the measured R290
         scroll at the same pressure ratio and speed, and it is not tied to the
-        overall efficiency: a scale that changes one leaves the other (#275)
+        overall efficiency: a scale that changes one leaves the other
       - Not flagged. ``T_ref_cmp_out [°C]`` follows the discharge
         temperatures of that compressor, not those of the machine modelled
     * - Wet suction without an efficiency penalty
@@ -157,13 +174,13 @@ The refrigerant cycle
         warm-up after a start are not simulated. Thermal mass is in the tank
         water and the borehole only
       - Starts cost nothing in a dynamic boiler run (``hp_starts [-]`` counts
-        them). Below the minimum speed, ASHP and GSHP rows and every
-        ``analyze_steady`` apply the EN 14825 degradation instead
-        (``E_cycling_loss [W]``)
+        them). No on/off cycling is modelled: a request no operating point
+        delivers is the unit off, the whole request unmet
+        (``compressor_min_speed`` below the minimum speed;
+        :mod:`tmhp.min_capacity`)
     * - No standby power
       - An off row draws nothing: crankcase heater, controls and an idling
-        pump are not modelled, except through the EN 14825 ``Cc`` of a
-        boiler's steady on/off mean
+        pump are not modelled
       - ``E_tot [W]`` is 0 on off rows; add a standby load yourself for an
         annual balance
 
@@ -178,10 +195,11 @@ Air side
       - What it means
       - How it shows
     * - Dry air at one standard atmosphere
-      - Every air coil (ASHP both coils, ASHPB, the GSHP indoor coil, also in
-        the empirical GSHP) takes the density of the air it draws in —
-        outdoor air at ``T0``, room air at ``T_a_room`` — as dry ideal-gas air
-        at 101 325 Pa (:func:`tmhp.air_properties.air_density`). The specific
+      - Every air coil takes the density of the air it draws in — outdoor air
+        at ``T0``, room air at ``T_a_room`` — as dry ideal-gas air at
+        101 325 Pa (:func:`tmhp.air_properties.air_density`): both coils of
+        ASHP (air-to-air), the outdoor coil of ASHPB (air-to-water) and the
+        GSHP indoor coil, also in the empirical GSHP. The specific
         heat is constant (1005 J/(kg K)); humidity and altitude are left out,
         and fan power does not follow the density
       - Not flagged. ``dV_ou_a [m3/s]`` and ``dV_iu_a [m3/s]`` are volumes at
@@ -196,10 +214,12 @@ Air side
         coil's ``UA``, Lewis number 1 and condensate leaving at the coil
         temperature (:ref:`ashp-wet-coil`). Not modelled: wet-surface
         enhancement, re-evaporation while the compressor cycles, frost on the
-        indoor coil, a request stated as room load, heating humidification.
+        indoor coil, heating humidification, and in GSHP a request stated as
+        the room's sensible load (ASHP takes one with
+        ``request_basis="sensible"``).
         The default indoor ``UA`` was not derived for a wet coil, and the
         model's sensible heat ratio lies above the catalogues'
-        (:doc:`/validation/index`, *Cooling and latent load*). The GSHP
+        (:doc:`/validation/ashp-parity`, *Cooling and latent load*). The GSHP
         indoor coil is always dry
       - ``Q_iu_sensible [W]``, ``Q_iu_latent [W]``, ``SHR_iu [-]`` and
         ``m_dot_iu_condensate [kg/s]`` on every ASHP row (latent 0, ratio 1
@@ -230,11 +250,11 @@ Air side
     * - Frost as a correlation (ASHP, ASHPB)
       - At and below 5 °C outdoor the EnergyPlus frost multipliers are
         applied to a frost-free cycle, evaluated at the evaporating
-        temperature of each candidate operating point (#280). EnergyPlus
-        uses the constants with its coil-temperature correlation, and what
-        they were fitted to is not known (#263). They are not refitted, so
-        at the evaporating temperature -- colder than the fin surface --
-        they are an extrapolation; a defrost is in the mean, not
+        temperature of each candidate operating point. EnergyPlus uses the
+        constants with its coil-temperature correlation, and what they were
+        fitted to is not known. They are not refitted, so at the evaporating
+        temperature -- colder than the fin surface -- they are an
+        extrapolation; a defrost is in the mean, not
         resolved in time. As in EnergyPlus the fixed losses apply in any air
         below 5 °C, also air too dry to frost the coil (an optional
         frost-point band removes them). EnergyPlus applies the multipliers
@@ -243,7 +263,7 @@ Air side
       - ``defrost_fraction [-]``, ``frost_capacity_factor [-]``,
         ``E_defrost [W]``, ``T_frost_coil [°C]``; ``Q_ref_iu_frost_free [W]`` (ASHP) or
         ``Q_ref_tank_frost_free [W]`` (ASHPB) is the cycle that was solved
-        (:doc:`/models/ashp`, :doc:`/models/ashpb`)
+        (:ref:`ASHP <ashp-frost>`, :ref:`ASHPB <ashpb-frost>`)
 
 Ground and source water
 -----------------------
@@ -275,7 +295,7 @@ Ground and source water
         through a g-function and a borehole resistance; no seasonal surface
         wave, no gradient, no groundwater flow
       - ``T_bhe [°C]``; the limits of the dynamic borehole are listed in
-        :doc:`/models/ground-response`, *Limits*
+        :doc:`/concepts/shared/ground-response`, *Limits*
     * - ``analyze_steady`` has no ground history
       - A steady ground-source point is solved against the temperature you
         give (``T_source``, ``T_bhe_wall``, or the undisturbed ``Ts``); the
@@ -286,7 +306,11 @@ Ground and source water
     * - Source water as a temperature (WSHPB)
       - The source is a prescribed water temperature around a submerged
         coil; the water body itself is not modelled
-      - ``Ts [°C]`` repeats the input (:doc:`/models/wshpb`)
+      - In ``analyze_dynamic``, ``Ts [°C]`` repeats the step's
+        ``T_source_w_schedule`` value. In ``analyze_steady``, ``T_source``
+        is the loop fluid leaving the source-water coil and appears as
+        ``T_bhe_f_out [°C]``; ``Ts [°C]`` there is the constructor's ``Ts``
+        (default 16 °C), not the input (:doc:`/concepts/models/wshpb`)
 
 Demand side
 -----------
@@ -308,7 +332,7 @@ Demand side
         (``tank_model``). Tank properties are those of water at constant
         density and specific heat
       - ``T_tank_w [°C]`` is the single tank temperature
-        (:doc:`/models/gshpb`, *Tank backends*)
+        (:ref:`GSHPB tank backends <gshpb-tank-backends>`)
     * - Hot water that is not delivered
       - A draw the tank cannot serve at the set point is not an error
       - ``Q_dhw_unmet [W]`` per step and one ``DHWUnmetWarning`` per run
@@ -334,19 +358,19 @@ What has been compared with data
 The air-source families are compared with manufacturer catalogues, with no
 parameter fitted to them; the ground- and water-source families share the
 same cycle core but have not been compared with unit data. The numbers, the
-units held back and the reasons are in :doc:`/validation/index`.
+units shown but not scored and the reasons are in :doc:`/validation/index`.
 
 .. _high-lift-deficit:
 
 High lift: hot water in cold weather
 ------------------------------------
 
-The acceptance gate of the sixth round of work
+The acceptance gate for high lift
 (``validation/gate/high_lift_gate.yaml``; ``uv run python -m
 validation.gate.evaluate`` prints where it stands) is the catalogue COP within
 10 % at A−7/W55 on the three Panasonic WH-UQ units, which publish their
 displacement, airflow and compressor (a rotary without injection, the
-machine the single-stage cycle represents). With the present defaults all
+machine the single-stage cycle represents). With the defaults all
 three points are within it:
 
 .. list-table::
@@ -375,22 +399,18 @@ three points are within it:
       - pressure ratio 7.5, 81 rev/s, overall efficiency 0.571
 
 All three deliver the published duty below the 120 rev/s ceiling, so each
-COP is compared (:doc:`/validation/index`). WH-UQ09HE8 is the closest to
-the tolerance, and the gate is met as it is written. With the dry outdoor coil
-before the wet coil of :ref:`ashpb-wet-outdoor-coil` it was −10.0 %, just
-outside it: at A−7 the default outdoor humidity (relative humidity 0.84)
-deposits frost on the coil, and the latent heat it gives up raises the
-evaporating temperature. With the wet coil but the frost correction taken at
-the coil temperature of the correlation (before #280) it was −8.0 %.
+COP is compared (:doc:`/validation/ashpb-parity`). WH-UQ09HE8 is the closest to
+the tolerance, and the gate is met as it is written. At A−7 the default
+outdoor humidity (relative humidity 0.84) deposits frost on the coil, and the
+latent heat it gives up raises the evaporating temperature
+(:ref:`ashpb-wet-outdoor-coil`).
 
 All three points are solved inside the data of the maps (pressure ratio,
 speed and evaporating temperature; ``efficiency_extrapolated`` is false at
 each), which reach a pressure ratio of 12.67 at an evaporating temperature
-of −30 °C. In the previous release, with the semi-empirical
-models, two of the three were within the gate (−2.9 and +1.6 %) and
-WH-UQ12HE8 fell short of the duty at the ceiling. Of the machines without
+of −30 °C. Of the machines without
 injection, the six rotaries of the parity set, the 18 points evaluated at
-−7 °C run +0.1 % on average (:doc:`/validation/index`).
+−7 °C run +0.1 % on average (:doc:`/validation/ashpb-parity`).
 
 **Vapour injection, which the model does not have.** The Panasonic T-CAP M
 units (WH-WXG09/12/16, R290) are sold with an injection scroll; a
@@ -412,12 +432,17 @@ A short checklist for any result
 
 .. code-block:: python
 
-   ok = (df["failure_reason"] == "none") & df["converged"]   # an operating point (or a legitimate off row)
-   averaged = df["runtime_fraction [-]"] < 1                 # a time average, not a continuous point
+   ok = (df["failure_reason"] == "none") & df["converged"]
+   running = df["hp_is_on"]
+   below_range = df["failure_reason"] == "compressor_min_speed"
+   reduced = running & (df["capacity_clamped"] == "max")
+   if "runtime_fraction [-]" in df:  # boiler simulations only
+       fraction = df["runtime_fraction [-]"]
+       part_step = (fraction > 0) & (fraction < 1)
 
-Then, where they exist: ``capacity_clamped == "max"`` for a row that delivered less than
-asked, ``Q_unmet [W]`` or ``Q_dhw_unmet [W]`` for demand
-that was not served, ``efficiency_extrapolated`` and ``discharge_control`` for
+A request below the compressor's operating range leaves the unit off.
+For unmet demand, check ``Q_unmet [W]`` or ``Q_dhw_unmet [W]`` where available.
+Use ``efficiency_extrapolated`` and ``discharge_control`` to identify
 points at the edge of the compressor data. ``tmhp.OperatingLimitWarning`` says the
 same things once, in words: at construction for a set point the compressor
 envelope does not reach, from ``analyze_steady`` for a point that does not run

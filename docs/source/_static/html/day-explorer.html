@@ -1,0 +1,33 @@
+<link rel="stylesheet" href="../_static/css/day-explorer.css">
+<div id="day-explorer" class="tmhp-day" role="region" aria-label="24-hour simulation" hidden>
+  <div class="day-controls">
+    <label for="day-profile">Draw profile</label>
+    <select id="day-profile">
+      <option value="tutorial">100 L · 07:00 and 19:00</option>
+      <option value="heavy">High demand · 1,293 L</option>
+    </select>
+    <button type="button" id="day-jump">Next start</button>
+  </div>
+  <div class="day-note" id="day-settings"></div>
+  <div class="day-row day-scrubber">
+    <label for="day-minute">Minute <strong id="day-time"></strong></label>
+    <div>
+      <input id="day-minute" type="range" min="0" max="1439" step="1" value="375" aria-describedby="day-hint">
+      <div class="day-scale" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+    </div>
+  </div>
+  <div class="day-plot"></div>
+  <div class="day-current">
+    <strong id="day-limit"></strong>
+    <span id="day-cumulative"></span>
+    <span id="day-demand"></span>
+  </div>
+  <div class="day-totals">
+    <strong>24 h totals</strong>
+    <span id="day-energy"></span>
+    <span id="day-diagnostics"></span>
+  </div>
+  <div class="day-note" id="day-hint">Drag across the plots or use the slider’s arrow keys. Tank readings are at the end of each minute. COP dots mark running cycles and the line shows the cumulative ratio.</div>
+</div>
+<div id="day-error" role="status" hidden></div>
+<script src="../_static/js/widgets/day-explorer.js" defer></script>

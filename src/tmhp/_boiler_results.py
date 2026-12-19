@@ -7,7 +7,7 @@ terms only on a running row. A dynamic frame is the union of its rows, so its
 columns then depended on what the run happened to do. The helpers here give
 every row of a family the same keys: what does not apply to a row is ``None``
 (a name) or NaN (a number), what is zero is ``0.0`` -- the conventions of
-``docs/source/concepts/result-keys.rst``.
+``docs/source/results/result-keys.rst``.
 
 They only add keys a row does not have and fill in the zeotropic dew point;
 no cycle, control or tank quantity changes.

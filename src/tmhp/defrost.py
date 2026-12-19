@@ -80,10 +80,11 @@ candidates are ranked by the mean -- the electrical input of that mean per
 unit of the heat it delivers. A warmer coil collects less frost and costs
 more fan power or a larger coil approach; the search weighs one against the
 other. There is no fixed point to iterate: each candidate's frost follows
-from its own evaporating temperature. A unit cycling on its speed floor
-frosts at the evaporating temperature of the running floor machine
-(:func:`frosted_cycling`), and a unit held at its ceiling at that of the
-ceiling machine.
+from its own evaporating temperature. A unit held at its ceiling frosts at
+the evaporating temperature of the ceiling machine. A request whose
+candidates all deliver more than it on the speed floor -- the mean over
+frost included -- has no operating point and the unit is off
+(:mod:`tmhp.min_capacity`); its frost is not corrected.
 
 The correction is continuous in ``T_e``, so the objective of a search has no
 step: through the frost point of the air, where :math:`\\Delta\\omega`
@@ -212,12 +213,9 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable
 from dataclasses import InitVar, dataclass
-from typing import TYPE_CHECKING, Literal, cast
+from typing import Literal, cast
 
 from .compressor_efficiency import restate_compressor_loss
-
-if TYPE_CHECKING:
-    from .cycling import CyclingDegradation, CyclingState
 
 __all__ = [
     "T_OUT_MAX_DEFROST_C",
@@ -239,7 +237,6 @@ __all__ = [
     "resolve_defrost",
     "frost_free_keys",
     "apply_defrost",
-    "frosted_cycling",
     "saturation_humidity_ratio",
     "humidity_ratio",
     "outdoor_humidity",
@@ -802,42 +799,3 @@ def apply_defrost(
     result[FROST_COIL_TEMPERATURE_KEY] = frost.T_coil_C
     restate_compressor_loss(result, compressor_power_key)
     return result
-
-
-def frosted_cycling(
-    cycling: CyclingDegradation, request: float, Q_min_frost_free: float, frost: FrostState, Q_defrost: float
-) -> CyclingState:
-    """Cycling state of a unit on its speed floor whose coil frosts.
-
-    The unit runs the frost-free floor duty ``Q_min_frost_free`` [W] for the
-    capacity ratio ``CR`` of the time it is asked for, and it defrosts only
-    while it runs: the heat its defrosts take is ``Q_defrost`` [W] (the
-    continuous-operation figure) times the runtime fraction. ``CR`` is the
-    root of
-
-        capacity multiplier * CR * Q_min_frost_free - Q_defrost * runtime(CR) = request,
-
-    a scalar balance; for a unit delivering to water the runtime fraction is
-    ``CR`` and the root is the request over the mean the running floor
-    machine delivers. The returned state is that of ``CR``
-    (:meth:`~tmhp.cycling.CyclingDegradation.state` of ``CR * Q_min``):
-    applied to the frost-free floor row, which is then averaged over frost
-    with that runtime fraction, the delivered mean is the request.
-    """
-    m = frost.capacity_multiplier
-    q_min = abs(float(Q_min_frost_free))
-    target = abs(float(request))
-    running_mean = m * q_min - Q_defrost
-    if not (q_min > 0.0 and running_mean > target > 0.0):
-        return cycling.state(min(target, q_min), q_min) if q_min > 0.0 else cycling.state(0.0, 1.0)
-    if Q_defrost <= 0.0 or cycling.sink == "water":
-        ratio = target / running_mean
-    else:
-        from scipy.optimize import brentq
-
-        def balance(cr: float) -> float:
-            return m * cr * q_min - Q_defrost * cycling.runtime_fraction(cr) - target
-
-        low = target / (m * q_min)
-        ratio = float(brentq(balance, low, 1.0, xtol=1e-14, rtol=1e-13)) if balance(low) < 0.0 else low
-    return cycling.state(ratio * q_min, q_min)

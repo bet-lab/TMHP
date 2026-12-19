@@ -15,7 +15,7 @@ units, and the two held Fujitsu units in files of their own. Checked here:
   committed rows;
 - what a run writes: its files and no others in the record, ``null`` for a
   statistic with no row behind it, nothing when the code changed meanwhile;
-- the figures ``docs/source/validation/index.rst`` quotes from it.
+- the figures ``docs/source/validation/ashp-parity.rst`` quotes from it.
 """
 
 from __future__ import annotations
@@ -537,7 +537,7 @@ def test_run_writes_nothing_when_the_code_changed_while_it_ran(monkeypatch, tmp_
 
 
 # ---------------------------------------------------------------------------
-# docs/source/validation/index.rst, "Cooling and latent load"
+# docs/source/validation/ashp-parity.rst, "Cooling and latent load"
 # ---------------------------------------------------------------------------
 
 
@@ -546,9 +546,9 @@ def _signed(value: float, digits: int = 1) -> str:
 
 
 def _section() -> str:
-    text = (REPO_ROOT / "docs" / "source" / "validation" / "index.rst").read_text(encoding="utf-8")
+    text = (REPO_ROOT / "docs" / "source" / "validation" / "ashp-parity.rst").read_text(encoding="utf-8")
     match = re.search(r"^Cooling and latent load\n=+\n(.*?)(?=^[^\n]+\n=+\n)", text, flags=re.M | re.S)
-    assert match, "index.rst has no 'Cooling and latent load' section"
+    assert match, "ashp-parity.rst has no 'Cooling and latent load' section"
     return match.group(1)
 
 
@@ -610,6 +610,7 @@ def test_docs_prose_quotes_the_study(committed, held):
     assert fewer + equal + numbers["rows_wet_draws_more_than_dry"] == len(both)
     held_numbers = study.headline(held)
     held_low = held[held.shr_catalog < 0.75]
+    assert 0.0 < held_numbers["shr_correlation"] < 0.5  # "The two correlate weakly"
     # A row without a coil temperature lies below the coil line's lowest ratio or inside its step at 0.01 degC.
     from tmhp.defrost import humidity_ratio
 
@@ -671,18 +672,21 @@ def test_docs_prose_quotes_the_study(committed, held):
         f"raises it by {numbers['catalogue_adp_fan_minus_adp_K_mean']:.2f} K on average",
         # The held units.
         f"the {len(held)} cooling rows of the two units are run wet as well",
-        f"it lies between {held_low.shr_catalog.min():.2f} and {held_low.shr_catalog.max():.2f} on {len(held_low)} of "
-        f"the {len(held)} rows",
-        f"(*r* = {held_numbers['shr_correlation']:.2f}, mean absolute difference "
-        f"{held_numbers['shr_abs_error_mean']:.3f}), and {held_numbers['rows_published_ratio_below_coil_line_minimum']} "
-        f"rows publish a ratio a straight coil line cannot give at their room state: {below_minimum} lie below its "
-        f"lowest ratio and {inside_step} inside the step it takes at the triple point",
+        f"The published ratio lies between {held_low.shr_catalog.min():.2f} and {held_low.shr_catalog.max():.2f} on "
+        f"{len(held_low)} of the {len(held)} rows",
+        f"The two correlate weakly (*r* = {held_numbers['shr_correlation']:.2f}, mean absolute difference "
+        f"{held_numbers['shr_abs_error_mean']:.3f}). On {held_numbers['rows_published_ratio_below_coil_line_minimum']} "
+        f"rows the published ratio is one that a straight coil line cannot give at the row's room state: on "
+        f"{below_minimum} it lies below the line's lowest ratio, and on {inside_step} inside the step the line takes at "
+        f"the triple point",
         f"(mean absolute error {held_numbers['cop_MAPE_pct_dry']:.1f} % dry, {held_numbers['cop_MAPE_pct_wet']:.1f} % wet)",
     ):
-        assert sentence in flat, f"index.rst lacks {sentence!r}"
+        assert sentence in flat, f"ashp-parity.rst lacks {sentence!r}"
     assert numbers["scored_dry_net"] == numbers["scored_wet_net"] == len(committed)
     # The same figure where the residuals are read.
-    page = " ".join((REPO_ROOT / "docs" / "source" / "validation" / "index.rst").read_text(encoding="utf-8").split())
+    page = " ".join(
+        (REPO_ROOT / "docs" / "source" / "validation" / "ashp-parity.rst").read_text(encoding="utf-8").split()
+    )
     assert f"at {_signed(numbers['cop_bias_pct_wet'])} % over the same rows" in page
     # ... and where the held units are named beside it.
     by_unit = study.by_unit(held).set_index("slug")

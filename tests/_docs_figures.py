@@ -25,6 +25,26 @@ def value(cell: str) -> float:
     return float(cell.replace("−", "-").replace(",", ""))
 
 
+class Shown(float):
+    """A figure read off a page: its number, which arithmetic takes as a plain float, and the text the page shows
+    (:attr:`cell`), so that a comparison at the figure's digits takes them from the page (:func:`shown`), not from
+    a formatting of the number (``f"{10.00001:g}"`` is ``"10"``)."""
+
+    cell: str
+
+    def __new__(cls, cell: str) -> Shown:
+        figure = super().__new__(cls, value(cell))
+        figure.cell = cell
+        return figure
+
+
+def shown(figure: float) -> str:
+    """The text the page shows for ``figure``: only a :class:`Shown` has one (a number computed from a figure is a
+    plain float, and has no digits of the page)."""
+    assert isinstance(figure, Shown), f"{figure!r} was not read off the page"
+    return figure.cell
+
+
 def decimals(cell: str) -> int:
     return len(cell.split(".")[1]) if "." in cell else 0
 
@@ -33,6 +53,38 @@ def quotes(cell: str, number: float, what: str) -> None:
     """``cell`` is ``number`` rounded to the digits it shows (0.6 of the last digit: see the module docstring)."""
     step = 10.0 ** -decimals(cell)
     assert abs(value(cell) - number) <= 0.6 * step, f"{what}: the page says {cell}, the model gives {number:.6g}"
+
+
+def states(cell: str, number: float, what: str) -> None:
+    """``cell`` is ``number`` rounded to the digits it shows, with no allowance: for an exact constant.
+
+    A constant of the code (a default, a limit) is not the result of a solve, so it is not given the
+    platform allowance of :func:`quotes`: 149.45 is not "150".
+    """
+    shown = float(f"{number:.{decimals(cell)}f}")
+    assert value(cell) == shown, f"{what}: the page says {cell}, the code gives {number:.6g}"
+
+
+#: How far from a rounding boundary [in units of a figure's last shown digit] a computed number must lie for
+#: :func:`states_clear` to take it as the figure.
+ROUNDING_MARGIN = 0.1
+
+
+def states_clear(cell: str, number: float, what: str) -> None:
+    """``cell`` is ``number`` rounded to the digits it shows (:func:`states`), and ``number`` lies at least
+    :data:`ROUNDING_MARGIN` of the last shown digit away from the nearest rounding boundary (the ``x.5`` of that
+    digit): for a number a solve, an inversion, a bisection or a run gives, not an exact constant of the code.
+
+    A computed number a hair from a boundary rounds one way or the other by less than the solve resolves, so the
+    page cannot be said to state it: a code value at 10.50000001 that an inversion finds at 10.49999998 is not
+    "10".
+    """
+    states(cell, number, what)
+    clearance = abs((number * 10.0 ** decimals(cell)) % 1.0 - 0.5)
+    assert clearance >= ROUNDING_MARGIN, (
+        f"{what}: the page says {cell}, the code gives {number!r}, {clearance:.3g} of the last digit from a rounding "
+        f"boundary (at least {ROUNDING_MARGIN})"
+    )
 
 
 def table(page: str, marker: str) -> dict[str, list[str]]:

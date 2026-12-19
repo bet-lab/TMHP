@@ -12,7 +12,8 @@ _Refrigerant-agnostic · condition-agnostic · integration-ready · first-princi
 [![CoolProp](https://img.shields.io/badge/powered%20by-CoolProp-orange.svg)](http://www.coolprop.org)
 
 [**Documentation**](https://bet-lab.github.io/TMHP/) ·
-[**Quick start**](https://bet-lab.github.io/TMHP/getting-started/) ·
+[**Quick start**](https://bet-lab.github.io/TMHP/getting-started/quickstart.html) ·
+[**API reference**](https://bet-lab.github.io/TMHP/api/) ·
 [**Integrations**](https://bet-lab.github.io/TMHP/integrations/) ·
 [**Validation**](https://bet-lab.github.io/TMHP/validation/) ·
 Sister project: [**Energy-Exergy Analysis Engine**](https://github.com/bet-lab/enex-analysis-engine)
@@ -25,9 +26,9 @@ Sister project: [**Energy-Exergy Analysis Engine**](https://github.com/bet-lab/e
 
 TMHP is a Python library of **thermodynamic cycle models** for heat pumps. The released public model families currently cover air-, ground-, and water-source DHW boilers plus air- and ground-source space-conditioning heat pumps for heating and cooling.
 
-Each released cycle-resolved model family solves the same closed refrigerant cycle from first principles — no manufacturer-specific curve fits, no per-unit recalibration. Swap the refrigerant, change the source side, or move the operating point, and the shared core produces a coherent answer.
+Each released cycle-resolved model family solves the same closed refrigerant cycle from first principles. No coefficient is fitted to a manufacturer's performance curve, and a unit runs from its nameplate without recalibration. The one measured input is the compressor: three efficiency maps of one R290 scroll compressor, used for every machine and refrigerant, which you can scale to a specific machine when you have its data. Swap the refrigerant, change the source side, or move the operating point, and the shared core produces a coherent answer.
 
-TMHP is now also an integration package. The same cycle-resolved heat-pump core can run natively in Python, answer a building-simulator plant callback, or be exported as FMI 2.0 and FMI 3.0 Co-Simulation FMUs. The current EnergyPlus and FMI adapters wrap the validated ASHPB reference implementation, while the documentation keeps that adapter scope separate from the broader refrigerant-cycle model family.
+TMHP is also an integration package. The same cycle-resolved heat-pump core can run natively in Python, answer a building-simulator plant callback, or be exported as FMI 2.0 and FMI 3.0 Co-Simulation FMUs. The current EnergyPlus and FMI adapters wrap the validated ASHPB reference implementation, while the documentation keeps that adapter scope separate from the broader refrigerant-cycle model family.
 
 | What you need | What TMHP gives you |
 | --- | --- |
@@ -60,9 +61,9 @@ TMHP keeps the heat-pump thermodynamics in one reusable model boundary instead o
 
 | Integration path | Use it when | TMHP boundary |
 | --- | --- | --- |
-| [Native Python](https://bet-lab.github.io/TMHP/getting-started/) | You are running design studies, validation, notebooks, or regression tests directly in Python | `analyze_steady()` and `analyze_dynamic()` across released model families; `step()` for the current ASHPB dynamic adapter boundary |
-| [EnergyPlus Python Plugin](https://bet-lab.github.io/TMHP/integrations/energyplus-python.html) | EnergyPlus should keep the IDF, schedules, plant loop, tank state, meters, and reporting | TMHP answers each plant-solver request through the current steady ASHPB reference adapter |
-| [FMI FMU](https://bet-lab.github.io/TMHP/integrations/fmu.html) | A co-simulation master such as FMPy, Modelica tooling, OMSimulator, Dymola, or Simulink should drive the heat pump as an external component | TMHP provides separate FMI 2.0 and FMI 3.0 adapters over the current ASHPB dynamic boundary: weather, draw, tank, power, heat, COP, and diagnostics |
+| [Native Python](https://bet-lab.github.io/TMHP/getting-started/) | You are running design studies, validation, notebooks, or regression tests directly in Python | All five model families support `analyze_steady()` and `analyze_dynamic()`. Only ASHPB supports `step()` |
+| [EnergyPlus plugin](https://bet-lab.github.io/TMHP/integrations/energyplus-python.html) | EnergyPlus should keep the IDF, schedules, plant loop, tank state, meters, and reporting | TMHP answers each plant-solver request through the current steady ASHPB reference adapter |
+| [FMU export](https://bet-lab.github.io/TMHP/integrations/fmu.html) | A co-simulation master such as FMPy, Modelica tooling, OMSimulator, Dymola, or Simulink should drive the heat pump as an external component | TMHP provides separate FMI 2.0 and FMI 3.0 adapters over the current ASHPB dynamic boundary: weather, draw, tank, power, heat, COP, and diagnostics |
 
 This makes TMHP useful for whole-building studies, model-based controls, refrigerant screening, heat-pump component benchmarking, and cross-tool validation while keeping the core package independent of any one simulator.
 
@@ -82,7 +83,7 @@ This makes TMHP useful for whole-building studies, model-based controls, refrige
   <img src="docs/source/_static/cycle-architecture.svg" alt="Cycle architecture: source → evaporator → compressor → condenser → expander, with a cycle-closure solver optimizing the evaporating-side approach temperature and compressor speed" width="900">
 </a>
 
-<sub><i>Shared cycle architecture — bold blocks are reused across ASHPB, GSHPB, WSHPB, ASHP, and GSHP. <a href="https://bet-lab.github.io/TMHP/concepts/cycle-architecture.html">Open the interactive version →</a></i></sub>
+<sub><i>Shared cycle architecture — bold blocks are reused across ASHPB, GSHPB, WSHPB, ASHP, and GSHP. <a href="https://bet-lab.github.io/TMHP/concepts/cycle-architecture.html">Open the interactive version</a></i></sub>
 
 </div>
 
@@ -91,9 +92,9 @@ Each time step solves a closed refrigerant cycle coupled to the surrounding syst
 | Sub-model                | Method                                                                                                |
 | ------------------------ | ----------------------------------------------------------------------------------------------------- |
 | Refrigerant state points | [CoolProp](http://www.coolprop.org) (REFPROP-grade equation of state)                                 |
-| Compressor work          | Isentropic + volumetric + mechanical efficiency                                                       |
+| Compressor work          | Three measured maps — volumetric efficiency η_v, overall efficiency η_ov (at the inverter input) and heat-loss share f_loss — fitted to 134 measured points of one 46 cm³ R290 scroll compressor. η_v and η_ov are evaluated at pressure ratio, shaft speed and evaporating temperature, f_loss at pressure ratio and shaft speed. No isentropic or electromechanical efficiency is defined. Match a specific machine with `CompressorMapScale` or `calibrate_compressor` |
 | Condenser / evaporator   | ε-NTU (effectiveness-NTU) heat exchanger model                                                        |
-| Outdoor unit fan         | ASHRAE 90.1-style variable-speed-drive (VSD) power curve + air-side ε-NTU                             |
+| Outdoor unit fan         | Single-zone VAV fan power curve of PNNL-26917 with a floor of 10 % of rated power + air-side ε-NTU     |
 | Ground heat exchanger    | g-function (ground thermal response) via [pygfunction](https://github.com/MassimoCimmino/pygfunction), with borehole heat capacity and fluid transit by default |
 | PV / solar thermal       | [pvlib](https://pvlib-python.readthedocs.io)-driven irradiance & power                                |
 | Cycle closure            | Internal minimization → optimal evaporating temperature                                               |
@@ -114,12 +115,12 @@ Each concrete model in the [next section](#models) is a fixed, code-backed combi
 Requires Python ≥ 3.11 and the [`uv`](https://github.com/astral-sh/uv) package manager.
 
 ```bash
-git clone https://github.com/bet-lab/tmhp.git
-cd tmhp
-uv sync
+git clone https://github.com/bet-lab/TMHP.git
+cd TMHP
+uv sync --locked --no-dev
 ```
 
-That's it — `uv sync` reads `pyproject.toml` and resolves every dependency against the committed `uv.lock`.
+The `--locked` flag checks the committed `uv.lock`. Use `--no-dev` to omit the default development group. Save a Python example as `first.py` and run `uv run --no-dev python first.py` from the repository root.
 
 Runtime dependencies pulled in automatically:
 
@@ -130,14 +131,14 @@ Runtime dependencies pulled in automatically:
 Optional dev / docs tooling lives behind [PEP 735](https://peps.python.org/pep-0735/) dependency groups, so the runtime install stays lean:
 
 ```bash
-uv sync --group dev      # ruff, mypy, pytest, pytest-cov
-uv sync --group docs     # sphinx + shibuya theme + authoring / UX extensions
+uv sync --locked --group dev      # ruff, mypy, pytest, pytest-cov
+uv sync --locked --group docs     # sphinx + shibuya theme + authoring / UX extensions
 ```
 
 Optional co-simulation tooling lives behind the `integrations` extra:
 
 ```bash
-uv sync --extra integrations  # pythonfmu, pythonfmu3, and fmpy for FMU adapters
+uv sync --locked --no-dev --extra integrations  # pythonfmu, pythonfmu3, and fmpy for FMU adapters
 ```
 
 The EnergyPlus Python Plugin adapter uses `pyenergyplus`, which is bundled with an EnergyPlus installation rather than published on PyPI.
@@ -148,6 +149,8 @@ See the [installation guide](https://bet-lab.github.io/TMHP/getting-started/inst
 
 ## Quick start
 
+For grouped model inputs and typed results, see the [configuration API](https://bet-lab.github.io/TMHP/api/configuration.html) and [worked example](https://bet-lab.github.io/TMHP/tutorials/configuration-results.html). To compare sources, follow [heat and cool a room over a day](https://bet-lab.github.io/TMHP/tutorials/heat-and-cool-a-room.html) or [heat water from a ground or water loop](https://bet-lab.github.io/TMHP/tutorials/hot-water-from-a-loop.html); for a year, [calculate annual electricity and COP](https://bet-lab.github.io/TMHP/tutorials/annual-electricity.html).
+
 ### Steady-state operating point
 
 The first runnable example uses `AirSourceHeatPumpBoiler` because it is the quantitatively validated reference case and has the smallest input surface. The same refrigerant argument and diagnostic pattern carry over to the other cycle-resolved source/sink families documented below; load inputs and heat-duty output names are model-specific.
@@ -156,7 +159,7 @@ The first runnable example uses `AirSourceHeatPumpBoiler` because it is the quan
 from tmhp import AirSourceHeatPumpBoiler
 
 # Build a model — the refrigerant is a constructor argument (default: R290)
-ashpb = AirSourceHeatPumpBoiler(ref="R32")
+ashpb = AirSourceHeatPumpBoiler()
 
 # Steady state: tank at 55 °C, ambient at 5 °C, target condenser duty 8 kW
 result = ashpb.analyze_steady(
@@ -173,15 +176,17 @@ print(f"Evap sat. temp.   : {result['T_ref_evap_sat [°C]']:.1f} °C")
 print(f"Cond sat. temp.   : {result['T_ref_cond_sat_v [°C]']:.1f} °C")
 ```
 
-Select a refrigerant with `ref`. The cycle assumes subcritical single-stage compression. Refrigerants that go supercritical at DHW temperatures (R744 / CO₂) and user-defined `HEOS::` mixtures are not supported: on the boiler families `analyze_steady` with R744 fails with a CoolProp `ValueError` because the condensing temperature exceeds the critical temperature.
+Select a refrigerant with `ref`. TMHP models subcritical single-stage compression. With default hot-water settings, `AirSourceHeatPumpBoiler(ref="R744")` raises `ValueError` during construction. CO₂'s critical temperature (about 31 °C) is below the 40 °C delivery set point. User-defined `HEOS::` mixtures are unsupported.
 
 ```python
 from tmhp import AirSourceHeatPumpBoiler
 
-ashpb_r290 = AirSourceHeatPumpBoiler(ref="R290")    # propane
+ashpb_r32 = AirSourceHeatPumpBoiler(ref="R32")
 ashpb_r410 = AirSourceHeatPumpBoiler(ref="R410A")
 ashpb_r134a = AirSourceHeatPumpBoiler(ref="R134a")
 ```
+
+With R32 or R410A the compressor's 65 °C condensing limit leaves about 58 °C for the tank, so the boiler lowers the default thermostat range from 60–65 °C to about 53–58 °C and says so in an `OperatingLimitWarning`.
 
 ### Time-stepping dynamic simulation
 
@@ -189,7 +194,7 @@ ashpb_r134a = AirSourceHeatPumpBoiler(ref="R134a")
 import numpy as np
 from tmhp import AirSourceHeatPumpBoiler
 
-ashpb = AirSourceHeatPumpBoiler(ref="R32")
+ashpb = AirSourceHeatPumpBoiler()
 
 simulation_period_sec = 24 * 3600
 dt_s                  = 60
@@ -206,17 +211,17 @@ df = ashpb.analyze_dynamic(
     T0_schedule           = T0_schedule,
 )
 
-# df is a pandas DataFrame with the same keys as analyze_steady, per time step.
+print(df[["time [h]", "T_tank_w [°C]", "runtime_fraction [-]", "E_tot [W]"]].head())
+print("Electricity (kWh)", df["E_tot [W]"].sum() * dt_s / 3.6e6)
 ```
 
 ---
 
 ## Models
 
-The core public families below are code-backed combinations of source
-boundary and demand boundary. ASHPB also exposes the current dynamic
-`step()` boundary used by the FMI adapters; the other families use
-`analyze_steady()` and `analyze_dynamic()`.
+All five families expose `analyze_steady()` and `analyze_dynamic()`. The latter returns a DataFrame with one row per step. [Column availability](https://bet-lab.github.io/TMHP/results/result-keys.html) depends on the family, method and options. The FMI adapters advance ASHPB one `step()` at a time. For GSHPB, pass the full schedule to `analyze_dynamic()` so the borehole model can use the load history. Calling `step()` on GSHPB raises `NotImplementedError`.
+
+ASHPB always uses one mixed tank and has no `tank_model` argument. Only the base GSHPB supports `tank_model="stratified"` or `"hybrid"`, with an always-full tank and no subsystems.
 
 <details open>
 <summary><b>Air-source heat pump boilers (ASHPB)</b></summary>
@@ -225,7 +230,7 @@ boundary and demand boundary. ASHPB also exposes the current dynamic
 | ------------------------- | --------------------------------------------- |
 | `AirSourceHeatPumpBoiler` | Core ASHPB — refrigerant cycle + storage tank |
 | `ASHPB_STC_preheat`       | + Solar thermal collector preheat             |
-| `ASHPB_STC_tank`          | + STC with stratified tank                    |
+| `ASHPB_STC_tank`          | Pumped collector loop charging one mixed tank |
 | `ASHPB_PV_ESS`            | + PV + Energy Storage System                  |
 
 </details>
@@ -237,7 +242,7 @@ boundary and demand boundary. ASHPB also exposes the current dynamic
 | ---------------------------- | ----------------------------------------- |
 | `GroundSourceHeatPumpBoiler` | Core GSHPB with g-function borehole model |
 | `GSHPB_STC_preheat`          | + STC preheat                             |
-| `GSHPB_STC_tank`             | + STC with stratified tank                |
+| `GSHPB_STC_tank`             | Pumped collector loop charging one mixed tank |
 | `GSHPB_STC_ground`           | + STC charging the borehole loop          |
 | `GSHPB_STC_routed`           | + STC routed per step to tank or ground   |
 | `GSHPB_PV_ESS`               | + PV + Energy Storage System              |
@@ -306,7 +311,7 @@ boundary and demand boundary. ASHPB also exposes the current dynamic
 
 The current [catalogue parity harness](validation/parity/) runs shipped defaults against registered manufacturer data. Its documented coverage includes air-to-water `AirSourceHeatPumpBoiler` and air-to-air `AirSourceHeatPump`, heating and cooling, R32/R410A/R290, and multiple manufacturers. Read the [validation report](docs/source/validation/index.rst) for per-unit boundaries, unevaluated points, held catalogues and residual analysis; catalogue standards are not pooled into one interchangeable COP definition.
 
-Committed harness output, shipped defaults applied unchanged, one figure per family (catalogue rating standards are not pooled): **air-to-water (`AirSourceHeatPumpBoiler`, 10 units): COP MAPE 6.4 %, bias +1.2 %, 145/153 points**; **air-to-air (`AirSourceHeatPump`, 5 Daikin units): COP MAPE 10.1 %, bias −9.3 %, 360/360 points**. The compressor efficiencies are the default maps of `tmhp.compressor_efficiency` (`ossorio-r290-2026-11-30`): three maps of one 46 cm³/rev R290 scroll, fitted to 134 measured points on the power of compressor and inverter together, the same for every unit whatever its refrigerant and compressor. Applied without calibration they run low against the air-to-air catalogues; against the air-to-water ones they run low where the coil frosts and high in warm air (below). The previous release (semi-empirical models by compressor type) gave 8.3 % / −5.0 % and 8.5 % / −5.1 %. Air-to-air cooling runs low (−12.8 %; from −13.5 % at 20 °C to −12.3 % at 40 °C outdoor, and lowest where the catalogue carries no latent load, so the dry indoor coil is not what makes it low), while heating carries the EnergyPlus frost and defrost adjustment and runs low (−5.9 % over its 180 points; −8.1 % at −10 °C, −10.2 % at 0 °C, and −4.5 % at +6 °C, where the coil does not frost), except at −15 °C (+3.6 %). The frost adjustment follows the load on the outdoor coil, which these full-load catalogues do not exercise (the EN 14825 part-load trajectory does: `docs/source/validation/part-load.rst`). The air-to-water set carries the same frost and defrost adjustment: it runs high at +7 °C outdoor and above (+5.6 %; +9.5 % at +25 °C, where the wet outdoor coil takes latent heat from air at the default relative humidity of 0.84, which the harness does not replace with the catalogues' unstated one) and low where the adjustment applies (−2 % at +2 °C, −2 % at −7 °C, −3 % below; without the adjustment +19 %, +15 % and +11 %). With the dry outdoor coil of earlier releases the two family biases were −5.8 % (air-to-water) and −11.4 % (air-to-air heating), and with the wet coil but the frost correction at the coil temperature of the correlation (before #280) +0.0 % and −7.6 %. Split by the published injection, the six rotaries without injection — the machines the single-stage cycle represents — run 6.9 % / +2.4 % (93/93 points) and the four injection scrolls 5.4 % / −1.1 % (52/60). The 8 air-to-water points not evaluated all run below the published duty, so their COP is not compared with the catalogue's full-load figure: three at the 120 rev/s speed ceiling (all three because of the frost adjustment), five of the Samsung unit at 65 °C leaving water on the R32 condensing limit. Ground-source, water-source and subsystem-augmented families are not compared against catalogue data.
+Committed harness output, shipped defaults applied unchanged, one figure per family (catalogue rating standards are not pooled): **air-to-water (`AirSourceHeatPumpBoiler`, 10 units): COP MAPE 6.4 %, bias +1.2 %, 145/153 points**; **air-to-air (`AirSourceHeatPump`, 5 Daikin units): COP MAPE 10.1 %, bias −9.3 %, 360/360 points**. The compressor efficiencies are the default maps of `tmhp.compressor_efficiency` (`ossorio-r290-2026-11-30`): three maps of one 46 cm³/rev R290 scroll, fitted to 134 measured points on the power of compressor and inverter together, the same for every unit whatever its refrigerant and compressor. Applied without calibration they run low against the air-to-air catalogues; against the air-to-water ones they run low where the coil frosts and high in warm air (below). Air-to-air cooling runs low (−12.8 %; from −13.5 % at 20 °C to −12.3 % at 40 °C outdoor, and lowest where the catalogue carries no latent load, so the dry indoor coil is not what makes it low), while heating carries the EnergyPlus frost and defrost adjustment and runs low (−5.9 % over its 180 points; −8.1 % at −10 °C, −10.2 % at 0 °C, and −4.5 % at +6 °C, where the coil does not frost), except at −15 °C (+3.6 %). The frost adjustment follows the load on the outdoor coil, which these full-load catalogues do not exercise (the EN 14825 part-load trajectory does: `docs/source/validation/part-load.rst`). The air-to-water set carries the same frost and defrost adjustment: it runs high at +7 °C outdoor and above (+5.6 %; +9.5 % at +25 °C, where the wet outdoor coil takes latent heat from air at the default relative humidity of 0.84, which the harness does not replace with the catalogues' unstated one) and low where the adjustment applies (−2 % at +2 °C, −2 % at −7 °C, −3 % below; without the adjustment +19 %, +15 % and +11 %). The frost adjustment is evaluated at the evaporating temperature of each operating point, so a unit at part load, which evaporates warmer, collects less frost. Split by the published injection, the six rotaries without injection — the machines the single-stage cycle represents — run 6.9 % / +2.4 % (93/93 points) and the four injection scrolls 5.4 % / −1.1 % (52/60). The 8 air-to-water points not evaluated all run below the published duty, so their COP is not compared with the catalogue's full-load figure: three at the 120 rev/s speed ceiling (all three because of the frost adjustment), five of the Samsung unit at 65 °C leaving water on the R32 condensing limit. Ground-source, water-source and subsystem-augmented families are not compared against catalogue data.
 
 ```bash
 uv sync --locked --all-groups
@@ -326,7 +331,7 @@ Jo, H. & Choi, W., *“Thermodynamic Modeling of Refrigerant Cycle in an Air-Sou
 
 The full documentation — getting-started guide, concept pages, tutorials, API reference, and validation report — lives at **<https://bet-lab.github.io/TMHP/>**.
 
-If you're new to the library, start with the [getting-started guide](https://bet-lab.github.io/TMHP/getting-started/) for a three-step path from `uv sync` to your first dynamic simulation.
+If you're new to the library, start with the [getting-started guide](https://bet-lab.github.io/TMHP/getting-started/) for a path from `uv sync --locked --no-dev` to your first dynamic simulation and a machine of your own size.
 
 ---
 

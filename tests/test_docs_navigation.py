@@ -1,0 +1,226 @@
+"""Moved documentation pages keep their old addresses working.
+
+``docs/source/conf.py`` maps each moved page's old address to its new one
+(``redirects``), and ``docs/source/_templates/moved-page.html`` sends a reader on,
+with the section anchor. An anchor follows the page when its heading kept its
+text; the template maps the few that did not. This checks the map against the
+source tree: an old page is gone, its new page exists, and every anchor the
+template maps would otherwise be lost. The lists below name the old addresses
+and the mapped anchors on their own, so a row dropped from either map fails
+here. ``scripts/check_docs_ui.py`` follows the same addresses in a browser on a
+built site, with and without JavaScript.
+"""
+
+from __future__ import annotations
+
+import ast
+import posixpath
+import re
+import unicodedata
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+DOCS = REPO_ROOT / "docs" / "source"
+
+
+def _conf_value(name: str) -> object:
+    """A literal assigned at the top level of conf.py, read without running it."""
+    tree = ast.parse((DOCS / "conf.py").read_text(encoding="utf-8"))
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == name for t in node.targets):
+            return ast.literal_eval(node.value)
+    raise AssertionError(f"conf.py does not set {name}")
+
+
+REDIRECTS: dict[str, str] = _conf_value("redirects")  # type: ignore[assignment]
+SECTIONS: dict[str, dict[str, str]] = _conf_value("moved_sections")  # type: ignore[assignment]
+TEMPLATE = DOCS / str(_conf_value("redirect_html_template_file"))
+
+#: Every page that moved, and the document its old address opens.
+MOVED = {
+    "concepts/result-keys": "results/result-keys",
+    "concepts/failure-reason-semantics": "results/failure-reasons",
+    "developer/reference-operating-limits": "results/operating-limits",
+    "models/reference-state": "concepts/shared/compressor",
+    "models/ground-response": "concepts/shared/ground-response",
+    "models/ground-flow": "concepts/shared/ground-flow",
+    "validation/adding-a-catalogue": "contributing/adding-a-catalogue",
+    # Became three pages; the How-to list links all three.
+    "tutorials/source-workflows": "tutorials/index",
+}
+
+#: The old anchors whose heading did not survive on the page the old address opens, and where each goes.
+MAPPED = {
+    ("tutorials/source-workflows", "heating-and-cooling-over-a-day"): "tutorials/heat-and-cool-a-room",
+    ("tutorials/source-workflows", "ground-source-space-conditioning"): (
+        "tutorials/heat-and-cool-a-room#ground-source-space-conditioning"
+    ),
+    ("tutorials/source-workflows", "annual-electricity"): "tutorials/annual-electricity",
+    ("tutorials/source-workflows", "annual-heating-and-cooling-electricity"): "tutorials/annual-electricity",
+    ("tutorials/source-workflows", "hot-water-from-the-ground-or-a-water-loop"): "tutorials/hot-water-from-a-loop",
+    ("developer/reference-operating-limits", "developer-reference-naming-rules"): "contributing/naming",
+}
+
+
+#: Sections that left a page which is still there: (old page, old anchor) and the page it went to, with the anchor
+#: it opens there (none: the top of the page).
+MOVED_SECTIONS = {
+    ("concepts/models/ashp", "ashp-frost"): "concepts/shared/frost#ashp-frost",
+    ("concepts/models/ashp", "ashp-frost-coil"): "concepts/shared/frost#ashp-frost-coil",
+    ("concepts/models/ashp", "ashp-frost-adjustment"): "concepts/shared/frost#ashp-frost-adjustment",
+    ("concepts/models/ashp", "ashp-frost-load"): "concepts/shared/frost#ashp-frost-load",
+    ("concepts/models/ashp", "ashp-frost-load-cop"): "concepts/shared/frost#ashp-frost-load-cop",
+    ("concepts/models/ashp", "ashp-frost-dry"): "concepts/shared/frost#ashp-frost-dry",
+    ("concepts/models/ashp", "ashp-frost-band"): "concepts/shared/frost#ashp-frost-band",
+    ("concepts/models/ashp", "ashp-frost-band-cop"): "concepts/shared/frost#ashp-frost-band-cop",
+    ("concepts/models/ashp", "ashp-frost-band-capacity"): "concepts/shared/frost#ashp-frost-band-capacity",
+    ("concepts/models/ashp", "ashp-frost-band-figure"): "concepts/shared/frost#ashp-frost-band-figure",
+    ("concepts/models/ashp", "ashp-frost-season-energy"): "concepts/shared/frost#ashp-frost-season-energy",
+    ("concepts/models/ashpb", "solar-preheat-example"): "tutorials/solar-preheat",
+    ("concepts/models/ashpb", "ashpb-frost"): "concepts/shared/frost#ashpb-frost",
+    ("concepts/models/ashpb", "ashpb-frost-example"): "concepts/shared/frost#ashpb-frost-example",
+    ("getting-started/installation", "running-the-dev-checks"): "contributing/dev-checks#lint-types-and-tests",
+    ("getting-started/installation", "building-the-docs-locally"): "contributing/dev-checks#build-the-docs",
+    ("validation/index", "capacity"): "validation/ashpb-parity#capacity",
+    ("validation/index", "cooling-and-latent-load"): "validation/ashp-parity#cooling-and-latent-load",
+    ("validation/index", "indoor-coil-conductance"): "validation/ashp-parity#indoor-coil-conductance",
+    ("validation/index", "calibrated-parity"): "validation/calibrated",
+    ("validation/index", "validation-calibrated-parity"): "validation/calibrated",
+    ("validation/index", "id3"): "validation/ashp-parity#validation-residual-figure",
+    ("validation/index", "id4"): "validation/ashp-parity#validation-daikin-wet-coil",
+    ("validation/index", "id5"): "validation/ashp-parity#validation-fujitsu-wet-coil",
+    ("validation/index", "id6"): "validation/ashp-parity#validation-implied-indoor-conductance",
+    ("validation/index", "id7"): "validation/calibrated#validation-calibrated-cop",
+}
+
+
+def _doc_of(source: str, target: str) -> str:
+    """The document a target relative to the old page names, without its suffix."""
+    path = posixpath.normpath(posixpath.join(posixpath.dirname(source), target))
+    assert path.endswith(".html"), target
+    return path.removesuffix(".html")
+
+
+def _make_id(text: str) -> str:
+    """The id docutils gives a heading: lower-case ASCII words joined by hyphens (``docutils.nodes.make_id``)."""
+    ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", ascii_text.lower()).strip("-")
+
+
+def _anchors(doc: str) -> set[str]:
+    """The ids a page's headings, explicit labels and named tables or figures give it."""
+    lines = (DOCS / f"{doc}.rst").read_text(encoding="utf-8").split("\n")
+    ids = {m.group(1) for line in lines if (m := re.fullmatch(r"\.\. _([\w-]+):", line))}
+    ids |= {m.group(1) for line in lines if (m := re.fullmatch(r"\s+:name: ([\w-]+)", line))}
+    for text, underline in zip(lines, lines[1:], strict=False):
+        if text.strip() and not text.startswith((" ", "..")) and re.fullmatch(r"([=\-~^\"'`#*+])\1{2,}", underline):
+            ids.add(_make_id(text.replace("``", "")))
+    return ids
+
+
+def _moved_anchors() -> dict[tuple[str, str], str]:
+    """The template's anchor map: (old page, anchor) to the document and anchor it opens."""
+    text = TEMPLATE.read_text(encoding="utf-8")
+    rows = re.findall(r'\["(/[\w-]+)", "#([\w-]+)", "([\w./#-]+)"\]', text)
+    assert rows, "the template's anchor map"
+    found = {}
+    for part, anchor, target in rows:
+        (source,) = [old for old in REDIRECTS if f"/{posixpath.basename(old)}" == part]
+        page, _, fragment = target.partition("#")
+        found[source, anchor] = _doc_of(source, page) + (f"#{fragment}" if fragment else "")
+    return found
+
+
+def test_every_moved_page_has_a_redirect_to_its_new_page() -> None:
+    assert {source: _doc_of(source, target) for source, target in REDIRECTS.items()} == MOVED
+
+
+@pytest.mark.parametrize(("source", "target"), sorted(MOVED.items()))
+def test_each_redirect_leaves_an_old_page_for_an_existing_one(source: str, target: str) -> None:
+    assert not (DOCS / f"{source}.rst").exists(), f"{source} still exists; Sphinx would build it over the redirect"
+    assert not (DOCS / f"{source}.md").exists(), source
+    assert (DOCS / f"{target}.rst").is_file(), (source, target)
+
+
+def test_the_template_sends_on_with_the_query_and_anchor_and_says_so() -> None:
+    text = TEMPLATE.read_text(encoding="utf-8")
+    assert text.count("${to_uri}") == 4  # canonical link, no-script refresh, script target, visible link
+    assert re.search(r'<noscript><meta http-equiv="refresh" content="0; url=\$\{to_uri\}"></noscript>', text)
+    # The result-key search and the failure reason keep their selection in the query string.
+    assert "window.location.replace(target + window.location.search + hash)" in text
+    assert "window.location.hash" in text
+    assert re.search(r"<body>\s*<p>This page has moved to <a href=\"\$\{to_uri\}\">", text)
+    # string.Template reads every other "$" as a placeholder.
+    assert text.count("$") == text.count("${to_uri}")
+
+
+def test_the_template_maps_each_anchor_whose_heading_did_not_survive() -> None:
+    assert _moved_anchors() == MAPPED
+
+
+@pytest.mark.parametrize(("source", "anchor"), sorted(MAPPED))
+def test_each_mapped_anchor_would_be_lost_without_the_map(source: str, anchor: str) -> None:
+    default = MOVED[source]
+    assert anchor not in _anchors(default), f"#{anchor} is on {default}; the map is not needed"
+    mapped, _, fragment = MAPPED[source, anchor].partition("#")
+    assert mapped != default
+    assert (DOCS / f"{mapped}.rst").is_file(), mapped
+    if fragment:
+        assert fragment in _anchors(mapped), (mapped, fragment)
+
+
+def test_the_split_page_opens_a_list_of_all_three_pages() -> None:
+    """Without JavaScript there is no anchor map; the How-to list still names the page each section went to."""
+    listing = (DOCS / "tutorials" / "index.rst").read_text(encoding="utf-8")
+    for page in {MAPPED[key].partition("#")[0] for key in MAPPED if key[0] == "tutorials/source-workflows"}:
+        assert f"<{posixpath.basename(page)}>`" in listing, page
+
+
+def test_the_annual_example_keeps_its_label_on_its_own_page() -> None:
+    """``:ref:`annual-electricity``` and the old page's anchor both lead to the annual page."""
+    assert "annual-electricity" in _anchors("tutorials/annual-electricity")
+
+
+def test_the_naming_rules_moved_to_contributing() -> None:
+    limits = (DOCS / "results" / "operating-limits.rst").read_text(encoding="utf-8")
+    naming = (DOCS / "contributing" / "naming.rst").read_text(encoding="utf-8")
+    rule = "``rated`` means a manufacturer/design reference operating point"
+    assert rule in naming
+    assert rule not in limits
+    assert "Naming rules\n" not in limits
+    # Without JavaScript the old anchor opens this page; a link names where the rules went.
+    assert ":doc:`naming rules </contributing/naming>`" in limits
+
+
+def test_conf_carries_each_moved_section() -> None:
+    assert {(page, anchor): target for page, anchors in SECTIONS.items() for anchor, target in anchors.items()} == (
+        MOVED_SECTIONS
+    )
+
+
+@pytest.mark.parametrize(("source", "anchor"), sorted(MOVED_SECTIONS))
+def test_each_moved_section_left_a_page_that_still_links_its_new_page(source: str, anchor: str) -> None:
+    """The anchor is gone from the old page (the hidden link would repeat an id) and on the new one."""
+    assert (DOCS / f"{source}.rst").is_file(), source
+    assert anchor not in _anchors(source), f"#{anchor} is still on {source}"
+    page, _, fragment = MOVED_SECTIONS[source, anchor].partition("#")
+    assert (DOCS / f"{page}.rst").is_file(), page
+    if fragment:
+        assert fragment in _anchors(page), (page, fragment)
+    # Without JavaScript the old page opens at the top; a link on it names the new page.
+    text = (DOCS / f"{source}.rst").read_text(encoding="utf-8")
+    names = {f"/{page}"}  # a link from the docs root, or one relative to a page in the same folder
+    if posixpath.dirname(page) == posixpath.dirname(source):
+        names.add(posixpath.basename(page))
+    assert any(f":doc:`{name}`" in text or f"<{name}>`" in text for name in names), (source, page)
+
+
+def test_the_moved_sections_follow_their_anchors_in_the_browser() -> None:
+    """``scripts/check_docs_ui.py`` visits every moved section (and its model guide bookmark) in Chromium."""
+    script = (REPO_ROOT / "scripts" / "check_docs_ui.py").read_text(encoding="utf-8")
+    for (source, anchor), target in MOVED_SECTIONS.items():
+        page, _, fragment = target.partition("#")
+        landing = f"{page}.html" + (f"#{fragment}" if fragment else "")
+        assert f'("{source}.html#{anchor}", "{landing}")' in script, (source, anchor)

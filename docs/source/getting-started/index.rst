@@ -2,16 +2,16 @@
 Getting Started
 ===============
 
-From a fresh ``uv`` environment to a working dynamic simulation in
-three short steps. Read in order — each page picks up where the
-previous one left off, and the three together get you from "I just
+From a fresh ``uv`` environment to a working dynamic simulation, then to
+a machine of your own size. Read in order — each page picks up where the
+previous one left off, and the first three together get you from "I just
 cloned the repo" to "I'm reading per-step results out of a 24-hour
 DataFrame."
 
-.. grid:: 1 2 3 3
+.. grid:: 1 2 2 2
     :gutter: 3
 
-    .. grid-item-card:: Installation
+    .. grid-item-card:: Install
         :link: installation
         :link-type: doc
 
@@ -25,16 +25,20 @@ DataFrame."
         Run a single steady-state operating point and inspect
         the returned cycle, COP, and capacity.
 
-    .. grid-item-card:: Your first dynamic simulation
+    .. grid-item-card:: Run a day
         :link: first-dynamic-simulation
         :link-type: doc
 
         Drive ``analyze_dynamic`` over a 24-hour schedule and
         read the per-step results.
 
-Once the first call runs, :doc:`minimal-input` says what each model family
-needs from you — a capacity, a refrigerant, the kind of source and sink — and
-which defaults follow from them.
+    .. grid-item-card:: Size your machine
+        :link: minimal-input
+        :link-type: doc
+
+        Say what each model family needs from you — a capacity,
+        a refrigerant, the kind of source and sink — and which
+        defaults follow from them.
 
 .. toctree::
     :maxdepth: 1

@@ -48,6 +48,8 @@ from typing import NamedTuple
 import pandas as pd
 
 from tmhp import AirSourceHeatPump
+from validation.floor import at_floor as solve_at_floor
+from validation.floor import at_lowest_step, floor_duty
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA = REPO_ROOT / "validation" / "data"
@@ -123,39 +125,63 @@ SWEEP_STEP = 0.04
 CEILING_MARGIN = 0.01
 
 #: Model settings, chosen for the question rather than left to the defaults.
-#: Both curves are the *running* machine: the declared COP of a part-load
-#: condition belongs to the capacity the unit runs at there, and EN 14825
-#: applies the cycling degradation afterwards, in the bin calculation -- as
-#: ``validation.analysis.en14825_trend`` does for air-to-water. So no on-off
-#: averaging below the minimum capacity (``Cd_cycling=None``). The trajectory
-#: is held against declared values, which are measured with the unit's
-#: defrosts, so it keeps frost and defrost; the fixed-temperature sweep
+#: The trajectory is held against declared values, which are measured with the
+#: unit's defrosts, so it keeps frost and defrost; the fixed-temperature sweep
 #: isolates what the correlations and the heat exchangers do as the load
-#: moves, so it has none.
-TRAJECTORY_SETTINGS: dict = {"Cd_cycling": None, "defrost": True}
-SWEEP_SETTINGS: dict = {"Cd_cycling": None, "defrost": False}
+#: moves, so it has none. The declared COP of a part-load condition belongs to
+#: the capacity the unit runs at there (EN 14825 applies a cycling degradation
+#: afterwards, in the bin calculation): a trajectory point below the smallest
+#: continuous duty is solved at that duty (:mod:`validation.floor`), as
+#: ``validation.analysis.en14825_trend`` does for air-to-water. A sweep point
+#: below it is the unit off and has no COP.
+TRAJECTORY_SETTINGS: dict = {"defrost": True}
+SWEEP_SETTINGS: dict = {"defrost": False}
 PROVENANCE = DATA / "provenance" / "ashp_trend.json"
 
 
 def _run(
-    model: AirSourceHeatPump, duty: Duty, load_w: float, t_outdoor: float, *, sweep_columns: bool = False
+    model: AirSourceHeatPump,
+    duty: Duty,
+    load_w: float,
+    t_outdoor: float,
+    *,
+    sweep_columns: bool = False,
+    at_floor: bool = False,
+    lowest_step: bool = False,
 ) -> dict | None:
-    """One steady-state point, or None when the model declined to converge.
+    """One steady-state point, or None when the model declined to converge (or is off below its range).
 
     ``sweep_columns`` adds the result's ``capacity_binding`` (what stops a
     request at the ceiling: the compressor's top speed, or a coil at its largest
     airflow, ``"cycle"``, before it) and ``efficiency_extrapolated`` (the point
     lies outside the default compressor maps' data); the sweep records them so
     the figure can draw that stretch apart, the trajectory does not need them.
+    With ``at_floor`` a request the speed floor delivers more than is solved
+    at the bottom of the range (:func:`validation.floor.at_floor`: the least
+    the floor was found to deliver, where the sweep's curve ends); with
+    ``lowest_step`` at the unit's lowest step as EN 14825 declares it
+    (:func:`validation.floor.at_lowest_step`: the most efficient operating
+    point at the minimum speed). Either is flagged ``"min"`` in
+    ``capacity_clamped``.
     """
-    result = model.analyze_steady(
-        Q_r_iu=duty.sign * load_w,
-        T0=t_outdoor,
-        T_a_room=duty.t_room_C,
-        return_dict=True,
-        verbose=False,
-    )
-    assert isinstance(result, dict)
+
+    def solve(request_w: float) -> dict:
+        result = model.analyze_steady(
+            Q_r_iu=request_w,
+            T0=t_outdoor,
+            T_a_room=duty.t_room_C,
+            return_dict=True,
+            verbose=False,
+        )
+        assert isinstance(result, dict)
+        return result
+
+    result = solve(duty.sign * load_w)
+    if (at_floor or lowest_step) and floor_duty(result, duty.sign * load_w) is not None:
+        pick = at_lowest_step if lowest_step else solve_at_floor
+        result = pick(solve, duty.sign * load_w)
+        if result.get("failure_reason", "none") == "none":
+            result["capacity_clamped"] = "min"
     if result.get("failure_reason", "none") != "none":
         return None
     cop = float(result.get("cop_sys [-]", float("nan")))
@@ -204,7 +230,9 @@ def _on_the_ceiling(request_w: float, q_max_w: float) -> bool:
 def sweep() -> pd.DataFrame:
     """Fixed-temperature part-load sweep: both air temperatures held, from the speed floor to the capacity ceiling.
 
-    The ceiling is the top speed's unless another limit binds first (``capacity_binding``).
+    The ceiling is the top speed's unless another limit binds first (``capacity_binding``). A request below the
+    smallest continuous duty is the unit off and has no row; the floor itself is one row, the machine solved at
+    that duty (``capacity_clamped == "min"``, :mod:`validation.floor`).
     """
     rows = []
     for capacity_w, refrigerant in CONFIGURATIONS:
@@ -220,11 +248,13 @@ def sweep() -> pd.DataFrame:
                         f"{capacity_w / 1000:g} kW {refrigerant} {duty.name} at {t_outdoor} °C: no capacity ceiling "
                         f"(binding {ceiling.get('binding')!r}, Q_max {q_max!r} W)"
                     )
+                below_floor = []
                 for fraction in (*_above_nameplate(q_max, capacity_w)[::-1], *SWEEP_FRACTIONS):
                     if _on_the_ceiling(capacity_w * fraction, q_max):
                         continue
                     point = _run(model, duty, capacity_w * fraction, t_outdoor, sweep_columns=True)
                     if point is None:
+                        below_floor.append(fraction)
                         continue
                     rows.append(
                         {
@@ -240,6 +270,27 @@ def sweep() -> pd.DataFrame:
                             "delivered_fraction_of_max": point["q_delivered_W"] / q_max,
                         }
                     )
+                if below_floor:
+                    # Below the bottom of the range the unit is off (no COP): the curve ends there, the
+                    # machine solved at the least the speed floor was found to deliver (validation.floor),
+                    # flagged "min".
+                    smallest = min(below_floor)
+                    point = _run(model, duty, capacity_w * smallest, t_outdoor, sweep_columns=True, at_floor=True)
+                    if point is not None:
+                        rows.append(
+                            {
+                                "duty": duty.name,
+                                "capacity_kW": capacity_w / 1000.0,
+                                "refrigerant": refrigerant,
+                                "t_outdoor_C": t_outdoor,
+                                "t_room_C": duty.t_room_C,
+                                "plr_nameplate": point["q_delivered_W"] / capacity_w,
+                                **point,
+                                "q_max_W": q_max,
+                                "plr_max": point["q_delivered_W"] / q_max,
+                                "delivered_fraction_of_max": point["q_delivered_W"] / q_max,
+                            }
+                        )
     return pd.DataFrame(rows)
 
 
@@ -252,7 +303,7 @@ def trajectory() -> pd.DataFrame:
                 design_w = capacity_w * oversizing
                 model = AirSourceHeatPump(hp_capacity=capacity_w, ref=refrigerant, **TRAJECTORY_SETTINGS)
                 for label, t_outdoor, plr in duty.points:
-                    point = _run(model, duty, design_w * plr, t_outdoor)
+                    point = _run(model, duty, design_w * plr, t_outdoor, lowest_step=True)
                     rows.append(
                         {
                             "duty": duty.name,

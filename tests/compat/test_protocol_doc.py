@@ -1,0 +1,90 @@
+"""The public protocol page states the numbers and names the protocol code uses, so neither drifts alone."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+from tests.compat.compare import DEFAULT_ATOL, DEFAULT_RTOL
+from tests.compat.hosts._common import number_text
+from tests.compat.receipt import LEVELS, PROTOCOL
+from tests.compat.scenarios import PARAMETERS, SCENARIOS
+
+DOC = Path(__file__).resolve().parents[2] / "docs" / "source" / "integrations" / "compatibility.rst"
+
+
+@pytest.fixture(scope="module")
+def text() -> str:
+    """The protocol page source."""
+    return DOC.read_text(encoding="utf-8")
+
+
+def test_protocol_doc_states_comparator_tolerances(text: str) -> None:
+    """The page gives ``rtol = …`` and ``atol = …`` once each, equal to the comparator's defaults."""
+    for name, value in (("rtol", DEFAULT_RTOL), ("atol", DEFAULT_ATOL)):
+        stated = re.findall(rf"\b{name} = ([0-9.eE+-]+)", text)
+        assert stated, f"the page does not state {name}"
+        assert {float(v) for v in stated} == {value}, f"{name} on the page {stated} != {value}"
+
+
+def test_protocol_doc_lists_every_level_and_scenario(text: str) -> None:
+    """Every compatibility level and every scenario id appears on the page."""
+    missing = [name for name in (*LEVELS, *SCENARIOS) if re.search(rf"\b{re.escape(name)}\b", text) is None]
+    assert not missing, f"not on the protocol page: {missing}"
+
+
+def test_protocol_doc_states_the_scenario_parameters(text: str) -> None:
+    """The scenario paragraph and the fmusim example give each parameter's value, and no other value."""
+    for name, value in PARAMETERS.items():
+        shown = f'"{value}"' if isinstance(value, str) else number_text(value)
+        stated = re.findall(rf"``{name} = (\"[^\"]*\"|[0-9.]+)``", text)
+        assert stated == [shown], f"the scenario paragraph gives {name} = {stated}, the scenarios {shown}"
+        started = re.findall(rf"--start-value {name}=(\S+)", text)
+        assert started == [number_text(value)], f"the fmusim example sets {name}={started}, the scenarios {value}"
+
+
+def test_protocol_doc_names_receipt_protocol(text: str) -> None:
+    """The page names the receipt protocol identifier the receipts carry."""
+    assert f"``{PROTOCOL}``" in text
+
+
+def test_omsimulator_package_is_pinned_where_the_page_says(text: str) -> None:
+    """Every ``apt-get install`` of omsimulator in the workflow takes ``OMSIMULATOR_APT``, the build the page names."""
+    import yaml
+
+    workflow = DOC.parents[3] / ".github" / "workflows" / "compat.yml"
+    loaded = yaml.safe_load(workflow.read_text(encoding="utf-8"))
+    pin = loaded["env"]["OMSIMULATOR_APT"]
+    assert f"pinned to ``{pin}``" in text
+    installs = [
+        line
+        for job in loaded["jobs"].values()
+        for step in job["steps"]
+        for line in step.get("run", "").splitlines()
+        if "apt-get install" in line and "omsimulator" in line.lower()
+    ]
+    assert installs, "no job installs omsimulator"
+    assert all('"omsimulator=$OMSIMULATOR_APT"' in line for line in installs), installs
+
+
+def _status_cells(text: str) -> list[str]:
+    """The Status cell of every row of the host table, as its source lines joined."""
+    after = text.split("Host and path matrix", 1)[1]
+    after = after[after.index(".. list-table::") :]
+    table = re.split(r"\n\n(?=\S)", after, maxsplit=1)[0]  # the table ends at the first unindented paragraph
+    rows = re.split(r"^   \* - ", table, flags=re.MULTILINE)[2:]  # [0] is the directive, [1] the header row
+    return [re.split(r"^     - ", row, flags=re.MULTILINE)[3] for row in rows]
+
+
+def test_every_verified_cell_gives_the_date_and_run_it_was_checked_in(text: str) -> None:
+    """A Verified status ends with the date of the CI run it was checked against and a link to that run."""
+    cells = _status_cells(text)
+    verified = [cell for cell in cells if cell.startswith("Verified")]
+    assert len(verified) >= 6
+    checked = re.compile(
+        r"\n\n       Checked on \d{4}-\d{2}-\d{2} \(`CI run <https://github\.com/bet-lab/TMHP/actions/runs/\d+>`__\)\.\s*$"
+    )
+    for cell in cells:
+        assert bool(checked.search(cell)) == cell.startswith("Verified"), cell[:60]

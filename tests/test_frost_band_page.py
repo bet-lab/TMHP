@@ -3,7 +3,7 @@
 ``validation/frost_band_sensitivity/`` asks how much depends on
 ``DefrostModel.frost_point_band_K`` (3 K, an input no measurement fixes): the
 rated-load multipliers over outdoor temperature and humidity, and a heating
-season in three cold climates. ``docs/source/models/ashp.rst`` ("How much the
+season in three cold climates. ``docs/source/concepts/shared/frost.rst`` ("How much the
 band matters") quotes its tables. Here:
 
 * the committed tables are what the model gives (the multipliers in full; one
@@ -52,7 +52,7 @@ def _quiet():
 
 @pytest.fixture(scope="module")
 def page() -> str:
-    return (DOCS / "models" / "ashp.rst").read_text()
+    return (DOCS / "concepts" / "shared" / "frost.rst").read_text()
 
 
 @pytest.fixture(scope="module")
@@ -146,15 +146,15 @@ def test_page_tables_of_the_multipliers(page: str, multipliers: pd.DataFrame, ti
                     & ((multipliers.RH - humidity).abs() < 1e-9)
                 ]
                 assert len(row) == 1
-                _quotes(figure, float(row[column].iloc[0]), f"ashp.rst, {title}: {label}, {humidity:.0%}, {band} K")
+                _quotes(figure, float(row[column].iloc[0]), f"frost.rst, {title}: {label}, {humidity:.0%}, {band} K")
 
 
 def test_page_sentences_on_the_multipliers(page: str, multipliers: pd.DataFrame) -> None:
     RH_room, T_room, humid, T_low, T_high, RH_low, RH_high, largest, T_largest, RH_largest = _sentence(
         page,
-        "In air as humid as a test room ({} % and more) down to {} °C a band of 0 K and 3 K give the "
-        "same figures and 6 K differs by at most {} in the COP multiplier; on the whole grid, {} to {} °C and "
-        "{} to {} %, the largest difference from 3 K is {} (0 K at {} °C and {} %)",
+        "In air as humid as a test room ({} % and more) down to {} °C, bands of 0 K and 3 K give the same figures, "
+        "and a band of 6 K differs from them by at most {} in the COP multiplier. On the whole grid, {} to {} °C and "
+        "{} to {} %, the largest difference from 3 K is {}, with a band of 0 K at {} °C and {} %",
     )
     cop = multipliers.pivot_table(index=["T_out_C", "RH"], columns="band", values="cop_multiplier")
     T_out, RH = cop.index.get_level_values("T_out_C"), cop.index.get_level_values("RH")
@@ -164,9 +164,9 @@ def test_page_sentences_on_the_multipliers(page: str, multipliers: pd.DataFrame)
     test_room = cop[(T_out >= _value(T_room)) & (_value(RH_room) / 100.0 - 1e-9 <= RH)]
     assert len(test_room) == 26 * 4
     assert (test_room["0"] - test_room["3"]).abs().max() < 1e-12
-    _quotes(humid, (test_room["6"] - test_room["3"]).abs().max(), "ashp.rst, 6 K against 3 K in humid air")
+    _quotes(humid, (test_room["6"] - test_room["3"]).abs().max(), "frost.rst, 6 K against 3 K in humid air")
     from_default = pd.concat([(cop["0"] - cop["3"]).abs(), (cop["6"] - cop["3"]).abs()], axis=1, keys=["0", "6"])
-    _quotes(largest, from_default.to_numpy().max(), "ashp.rst, largest difference of the COP multiplier")
+    _quotes(largest, from_default.to_numpy().max(), "frost.rst, largest difference of the COP multiplier")
     assert from_default["0"].max() > from_default["6"].max() + 0.01
     assert from_default["0"].idxmax() == (_value(T_largest), _value(RH_largest) / 100.0)
 
@@ -192,34 +192,34 @@ def test_page_table_and_sentences_of_the_season(page: str, season: pd.DataFrame)
         assert _value(total) == weather.hours.sum() and _value(cold) == weather[weather.T_out_C < -10.0].hours.sum()
         at = {(r.humidity, r.band): r for r in season[season.site == site].itertuples()}
         for figure, reading in zip(cop.split(" / "), study.HUMIDITY_READINGS, strict=True):
-            _quotes(figure, at[reading, "3"].scop_system, f"ashp.rst, seasonal COP at {site}, {reading}")
+            _quotes(figure, at[reading, "3"].scop_system, f"frost.rst, seasonal COP at {site}, {reading}")
         for cell, band in zip(against, ("none", "0", "6"), strict=True):
             for figure, reading in zip(cell.split(" / "), study.HUMIDITY_READINGS, strict=True):
                 value = at[reading, band].electricity_vs_default_pct
-                _quotes(figure.removesuffix(" %").replace("+", ""), value, f"ashp.rst, {site}, band {band}, {reading}")
+                _quotes(figure.removesuffix(" %").replace("+", ""), value, f"frost.rst, {site}, band {band}, {reading}")
                 spans["none" if band == "none" else "band"].append(value)
         both = [at[reading, "3"].electricity_kWh for reading in study.HUMIDITY_READINGS]
         spans["reading"].append(100.0 * (1.0 - both[1] / both[0]))
 
     low, high = _sentence(page, "a band of 0 or 6 K moves a season's electricity by {} to +{} % against 3 K")
-    _quotes(low, min(spans["band"]), "ashp.rst, least effect of the band")
-    _quotes(high, max(spans["band"]), "ashp.rst, largest effect of the band")
+    _quotes(low, min(spans["band"]), "frost.rst, least effect of the band")
+    _quotes(high, max(spans["band"]), "frost.rst, largest effect of the band")
     least, most = _sentence(
         page,
-        "and dropping the band (the fixed losses in any air below 5 °C, as shipped) by {} to {} %",
+        "and dropping the band (the fixed losses in any air below 5 °C, the default) by {} to {} %",
     )
-    _quotes(least, min(spans["none"]), "ashp.rst, least effect of dropping the band")
-    _quotes(most, max(spans["none"]), "ashp.rst, largest effect of dropping the band")
-    # "as shipped ... the most pessimistic of the four settings at every site and reading" (#280).
+    _quotes(least, min(spans["none"]), "frost.rst, least effect of dropping the band")
+    _quotes(most, max(spans["none"]), "frost.rst, largest effect of dropping the band")
+    # "the default ... the most pessimistic of the four settings at every site and reading" (#280).
     assert DefrostModel().frost_point_band_K is None
     for _, part in season.groupby(["site", "humidity"]):
         assert part.set_index("band").electricity_kWh.idxmax() == "none"
-    assert "the shipped default is the most pessimistic of the four settings at every site and reading" in re.sub(
+    assert "the default is the most pessimistic of the four settings at every site and reading" in re.sub(
         r"\s+", " ", page
     )
     readings = _sentence(page, "moves it by as much: {} % (Denver), {} % (Helena) and {} % (Fairbanks) with 3 K")
     for figure, value, site in zip(readings, spans["reading"], SITE_ROWS.values(), strict=True):
-        _quotes(figure, value, f"ashp.rst, effect of the humidity reading at {site}")
+        _quotes(figure, value, f"frost.rst, effect of the humidity reading at {site}")
 
 
 def test_page_sentence_on_the_two_readings_in_cold_air(page: str) -> None:
@@ -235,15 +235,15 @@ def test_page_sentence_on_the_two_readings_in_cold_air(page: str) -> None:
         reading: 100.0 * part[_value(threshold) / 100.0 - 1e-9 <= part.RH].hours.sum() / part.hours.sum()
         for reading, part in cold.groupby("humidity")
     }
-    _quotes(from_dew_point, shares["dew_point"], "ashp.rst, humid cold hours in Fairbanks from the dew point")
-    _quotes(from_column, shares["relative_humidity"], "ashp.rst, humid cold hours in Fairbanks from the RH column")
+    _quotes(from_dew_point, shares["dew_point"], "frost.rst, humid cold hours in Fairbanks from the dew point")
+    _quotes(from_column, shares["relative_humidity"], "frost.rst, humid cold hours in Fairbanks from the RH column")
 
 
 def test_page_statements_about_humidity_over_ice_and_the_onset(page: str) -> None:
     over_water, T_cell, over_ice = _sentence(page, "{} % over water at {} °C is {} % over ice")
     T = _value(T_cell)
     vapour = _value(over_water) / 100.0 * float(study._vapour_pressure_over_water(np.array([T]))[0])
-    _quotes(over_ice, 100.0 * vapour / study._model_saturation_pressure(T), "ashp.rst, relative humidity over ice")
+    _quotes(over_ice, 100.0 * vapour / study._model_saturation_pressure(T), "frost.rst, relative humidity over ice")
     (onset,) = _sentence(page, "the frost point reaches the coil of the correlation at {} % at 0 °C")
     coil = 0.82 * 0.0 - 8.589
     humidity = _value(onset) / 100.0

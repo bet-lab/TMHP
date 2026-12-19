@@ -157,6 +157,7 @@ def test_tank_colder_than_the_mains_is_not_pinned_at_the_mains_temperature(famil
         pytest.importorskip("pygfunction")
         m = tmhp.GroundSourceHeatPumpBoiler(**kw)
     else:
+        kw.pop("t_max_s")  # the water-source boiler has no g-function
         m = tmhp.WaterSourceHeatPumpBoiler(**kw)
         schedules["T_source_w_schedule"] = _flat(n, 8.0)
     with warnings.catch_warnings():

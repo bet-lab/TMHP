@@ -12,13 +12,13 @@ import dataclasses
 import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from ._capacity_binding import BINDING_CONDENSING
 from .constants import c_w, rho_w
 
 if TYPE_CHECKING:
-    import pandas as pd
+    pass
 
 __all__ = [
     "ControlState",
@@ -33,6 +33,7 @@ __all__ = [
     "bound_tolerance",
     "Subsystem",
     "SubsystemExergy",
+    "SUBSYSTEM_METHODS",
     "SUBSYSTEM_STATE_KEY",
     "check_hp_schedule_active",
     "collect_subsystem_state",
@@ -271,18 +272,60 @@ def collect_subsystem_state(previous: Mapping[str, dict], sub_states: Mapping[st
     return carried
 
 
-class Subsystem(Protocol):
-    """Pluggable subsystem interface.
+#: The methods a subsystem given to a boiler's ``stc``, ``pv`` or ``uv`` argument must have (:class:`Subsystem`).
+SUBSYSTEM_METHODS: tuple[str, ...] = ("step", "assemble_results")
 
-    Each subsystem computes its contribution for a single
-    timestep and assembles result columns for the output
-    DataFrame.  New subsystems (PV, battery, …) implement
-    this protocol and register with the boiler model.
+
+@runtime_checkable
+class Subsystem(Protocol):
+    """What a subsystem given to a heat-pump boiler's ``stc``, ``pv`` or ``uv`` argument must provide.
+
+    :class:`~tmhp.AirSourceHeatPumpBoiler`, :class:`~tmhp.GroundSourceHeatPumpBoiler` and
+    :class:`~tmhp.WaterSourceHeatPumpBoiler` couple a subsystem to the tank the same way: they accept any object
+    with the two methods below and step it in every step of a dynamic run, and they refuse at construction
+    (``TypeError``), naming the method, an object that lacks either (one inherited unimplemented from this class
+    counts as lacking), whose method is asynchronous or a generator, or whose method's signature does not take
+    the four positional arguments a step passes. A method whose signature cannot be read (a builtin) is not checked. A
+    :class:`~tmhp.subsystems.SolarThermalCollector` and a :class:`~tmhp.subsystems.PhotovoltaicSystem` are physics
+    engines without these methods: the solar and battery variants (``ASHPB_STC_*``, ``GSHPB_STC_*``,
+    ``*_PV_ESS``) couple them in their own way. A :class:`~tmhp.subsystems.UVLamp` follows this protocol.
+
+    In each step the model calls ``step()`` once, before it solves the tank temperature, then solves the tank
+    with the heat that ``step()`` returned held over the step, and then calls ``assemble_results()`` with the
+    solved temperature. The subsystems are taken in the order ``stc``, ``pv``, ``uv``.
+
+    Heat and electricity
+    --------------------
+    The dict ``step()`` returns gives, in watts averaged over the step:
+
+    - ``"E_subsystem"``: the electric power the subsystem draws, at least 0. The tank balance counts it as heat
+      into the tank water.
+    - ``"Q_contribution"``: any other heat into the tank water, positive when it heats the tank. A subsystem
+      whose electricity does not all end up in the tank gives the part that leaves as a negative
+      ``Q_contribution``, as :class:`~tmhp.subsystems.UVLamp` does.
+    - ``"T_tank_w_in_override_K"``: the temperature [K] of the mains water entering the tank where the
+      subsystem changes it (a preheater), else ``None``. The first subsystem that gives one sets it.
+
+    ``E_subsystem`` is not added to ``E_tot [W]``. When the model has a ``uv`` subsystem, ``E_tot`` adds the
+    row's ``E_uv [W]``, the column a :class:`~tmhp.subsystems.UVLamp` reports from its ``assemble_results()``;
+    without a ``uv`` subsystem no subsystem power joins ``E_tot``. A base
+    boiler routes no generated electricity: a photovoltaic system that supplies the heat pump is the PV + ESS
+    variants' (:class:`~tmhp.ashpb_pv_ess.ASHPB_PV_ESS`, :class:`~tmhp.gshpb_pv_ess.GSHPB_PV_ESS`).
+
+    What a step gives the subsystem
+    -------------------------------
+    ``ctx`` is the step's :class:`StepContext`. In ``analyze_dynamic`` its irradiance ``I_DN`` and ``I_dH`` are
+    the schedules when the model has an ``stc`` or a ``pv``, and 0 otherwise; ASHPB's ``step()`` passes the
+    irradiance of its inputs as given (0 where they have none). ``ctx.activation_flags["stc"]`` is
+    ``stc.is_preheat_on(ctx.hour_of_day)`` when the ``stc`` subsystem has that method; ``activation_flags`` is
+    empty otherwise.
 
     Carried state
     -------------
-    A subsystem with memory between steps (a controller latch, a lock-out)
-    does not keep it on its own instance: it is part of the run and travels
+    A base boiler hands a subsystem no state from the previous step. Memory
+    between steps (a controller latch, a lock-out) is kept by the hooks of a
+    host class, as the solar variants keep their collector loop's; it does
+    not live on the subsystem's instance: it is part of the run and travels
     in ``DynamicState.subsystem_state[name]``.
 
     - *Read*: during a step the host model holds the previous step's states
@@ -298,10 +341,17 @@ class Subsystem(Protocol):
       state may depend on the solved tank temperature). The host gathers
       these with :func:`collect_subsystem_state`.
 
-    A ``step()``-driven host (ASHPB) threads the states through the
-    ``DynamicState`` it returns; a host that only offers ``analyze_dynamic``
-    (GSHPB) keeps them for the run and clears them when a run starts. Either
-    way a second run with the same inputs starts from empty state.
+    A ``step()``-driven host (ASHPB and its variants) threads the states
+    through the ``DynamicState`` it returns; the GSHPB solar variants, which
+    only offer ``analyze_dynamic``, keep them for the run and clear them when
+    a run starts. Either way a second run with the same inputs starts from
+    empty state. The base GSHPB and WSHPB gather no state.
+
+    Exergy
+    ------
+    A subsystem may also have ``calc_exergy(df, T0_K)``, returning a :class:`SubsystemExergy` or ``None``; the
+    model calls it after the run when the subsystem has it, and adds its columns and terms to the exergy
+    balance.
     """
 
     def step(
@@ -311,7 +361,7 @@ class Subsystem(Protocol):
         dt: float,
         T_tank_w_in_K: float,
     ) -> dict:
-        """Compute subsystem state for this timestep.
+        """The subsystem's heat and electricity for this step.
 
         Parameters
         ----------
@@ -322,19 +372,13 @@ class Subsystem(Protocol):
         dt : float
             Time-step size [s].
         T_tank_w_in_K : float
-            Mains water inlet temperature [K].
+            Mains water temperature [K].
 
         Returns
         -------
         dict
-            Must include at least the following keys:
-
-            - ``'Q_contribution'`` (float) — net energy contribution to the
-              tank [W].
-            - ``'E_subsystem'`` (float) — electrical power consumed [W].
-            - ``'T_tank_w_in_override_K'`` (float | None) — heated tank-inlet
-              temperature [K] if the subsystem modifies the inlet (e.g. mains
-              preheat); ``None`` if there is no modification.
+            At least ``"E_subsystem"``, ``"Q_contribution"`` and ``"T_tank_w_in_override_K"``, as the class
+            docstring says, and any other entries ``assemble_results()`` needs.
         """
         ...
 
@@ -345,7 +389,7 @@ class Subsystem(Protocol):
         step_state: dict,
         T_solved_K: float,
     ) -> dict:
-        """Build result columns for DataFrame output.
+        """The subsystem's columns of the step's result row.
 
         Parameters
         ----------
@@ -361,20 +405,8 @@ class Subsystem(Protocol):
         Returns
         -------
         dict
-            Keyed result entries for the output DataFrame.
+            Result entries (``"name [unit]": value``) added to the row.
         """
-        ...
-
-    def calc_exergy(
-        self,
-        df: pd.DataFrame,
-        T0_K: pd.Series,
-    ) -> SubsystemExergy | None:
-        """Compute subsystem-level exergy items."""
-        ...
-
-    def calc_performance(self, **kwargs) -> dict:
-        """Calculate performance at a specific condition."""
         ...
 
 
@@ -1542,7 +1574,7 @@ def resolve_step_operation(
     of their own. Where another limit acts on a part of the
     stretch the caller did not look at, a step is withheld or not by where
     its cycle lands, and the charge then depends on the step size (measured
-    in ``docs/source/developer/reference-operating-limits.rst``, *Where it
+    in ``docs/source/results/operating-limits.rst``, *Where it
     applies*).
 
     A compressor stopped at the limit's stop rests for its minimum rest time

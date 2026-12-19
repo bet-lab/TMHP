@@ -128,8 +128,14 @@ def test_c11_wshpb_suction_not_hotter_than_source():
     # compressor envelope; the defect is in the suction state, so look at it with
     # the discharge check off.
     # A -5 degC loop is an antifreeze loop (water would be refused: source_fluid_freezing).
+    # 400 W is below the smallest continuous duty (the unit off, tmhp.min_capacity):
+    # the speed-floor machine is the row of that duty.
     case = SteadyCase(T_source=-5.0, T_demand=55.0, load_W=400.0)
-    _, r = FAMILIES["WSHPB"].run("R32", case, T_dis_max=None, source_fluid=ANTIFREEZE_WITH_WATER_PROPERTIES)
+    kwargs = {"T_dis_max": None, "source_fluid": ANTIFREEZE_WITH_WATER_PROPERTIES}
+    _, r = FAMILIES["WSHPB"].run("R32", case, **kwargs)
+    if r.get("failure_reason") == "compressor_min_speed":
+        floor = SteadyCase(T_source=-5.0, T_demand=55.0, load_W=1.001 * num(r, "Q_min [W]"))
+        _, r = FAMILIES["WSHPB"].run("R32", floor, **kwargs)
     require(is_reported_running(r), f"expected a running result, got {r.get('failure_reason')!r}")
     expect(num(r, "T_ref_cmp_in [°C]") <= -5.0 + 0.05, 'num(r, "T_ref_cmp_in [°C]") <= -5.0 + 0.05')
 
@@ -199,7 +205,7 @@ def test_t14_off_rows_have_nan_cop(family):
         m = tmhp.GroundSourceHeatPumpBoiler(dt_s=dt, t_max_s=86400.0)
         df = m.analyze_dynamic(n * dt, dt, 50.0, np.zeros(n), _flat(n, 5.0))
     else:
-        m = tmhp.WaterSourceHeatPumpBoiler(dt_s=dt, t_max_s=86400.0)
+        m = tmhp.WaterSourceHeatPumpBoiler(dt_s=dt)
         df = m.analyze_dynamic(n * dt, dt, 50.0, np.zeros(n), _flat(n, 5.0), T_source_w_schedule=_flat(n, 8.0))
     off = _off_rows(df)
     require(off.any(), "scenario must contain an off row")
@@ -699,7 +705,7 @@ def _repeat_gshpb():
 
 def _repeat_wshpb():
     n = 12
-    m = tmhp.WaterSourceHeatPumpBoiler(dt_s=3600.0, t_max_s=86400.0)
+    m = tmhp.WaterSourceHeatPumpBoiler(dt_s=3600.0)
     draw = np.where(np.isin(np.arange(n), [7, 9]), 8.0 / 60000.0, 0.0)
     return lambda: m.analyze_dynamic(n * 3600, 3600, 55.0, draw, _flat(n, 8.0), T_source_w_schedule=_flat(n, 10.0))
 
@@ -712,7 +718,7 @@ def _repeat_ashp():
 
 def _repeat_gshp():
     n = 12
-    m = tmhp.GroundSourceHeatPump(dt_s=3600.0, t_max_s=86400.0, N_1=2, N_2=1, H_b=100.0, hp_capacity=8000)
+    m = tmhp.GroundSourceHeatPump(t_max_s=86400.0, N_1=2, N_2=1, H_b=100.0, hp_capacity=8000)
     return lambda: m.analyze_dynamic(n * 3600, 3600, _flat(n, 3000.0), _flat(n, 8.0))
 
 
@@ -747,7 +753,7 @@ def test_t13_same_model_same_inputs_same_result(make_run):
 
 def _gshp_cold_ground():
     dt = 3600
-    m = tmhp.GroundSourceHeatPump(dt_s=dt, t_max_s=86400.0, UA_iu_rated=2000.0, Ts=8.0, H_b=60, hp_capacity=8000)
+    m = tmhp.GroundSourceHeatPump(t_max_s=86400.0, UA_iu_rated=2000.0, Ts=8.0, H_b=60, hp_capacity=8000)
     return m.analyze_dynamic(2 * dt, dt, _flat(2, -8000.0), np.zeros(2))
 
 

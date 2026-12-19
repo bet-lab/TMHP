@@ -23,9 +23,13 @@ def resolve_ground_flow_rates(
     constant_lpm: float | None,
     min_lpm: float | None,
     max_lpm: float | None,
+    warn: bool = True,
 ) -> dict[str, float]:
-    """Resolve independent reference, constant setpoint and control limits [L/min]."""
-    if legacy_ref_lpm is not None or min_ratio is not None or max_ratio is not None:
+    """Resolve independent reference, constant setpoint and control limits [L/min].
+
+    ``warn=False`` is for a model constructor, which has already warned about each of its older flow arguments.
+    """
+    if warn and (legacy_ref_lpm is not None or min_ratio is not None or max_ratio is not None):
         warnings.warn(
             "dV_b_f_lpm/ground_flow_min_ratio/ground_flow_max_ratio are deprecated; "
             "use ground_flow_ref_lpm/constant_lpm/min_lpm/max_lpm. Explicit absolute inputs take precedence.",

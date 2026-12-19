@@ -14,7 +14,10 @@ Two defects of the default 4 kW unit, each a result no machine gives:
 
 The ceiling is now the unit running flat out -- compressor at ``rps_max``,
 both fans at their largest airflow -- or, where that is outside the envelope,
-the largest duty whose least-lift point is an operating point.
+the indoor coil's own limit if that runs, else the duty a ladder of smaller
+duties and a bisection find whose least-lift point is an operating point (with
+a wet coil in cooling, also between refused rungs; not a search of every
+duty).
 """
 
 from __future__ import annotations
@@ -84,12 +87,14 @@ def _mid_speed_dip(pressure_ratio: float, rps: float, T_evap_C: float) -> float:
     return (0.35 + 0.2 * ((rps - 35.0) / 20.0) ** 2) * (1.0 - map_f_loss(pressure_ratio, rps))
 
 
-def test_a_duty_the_envelope_refuses_below_the_ceiling_runs_at_the_largest_duty_below_it(r32):
+def test_a_duty_the_envelope_refuses_below_the_ceiling_runs_at_a_smaller_duty_the_search_finds(r32):
     """The envelope is not monotone in the duty: at mid speed the discharge runs hotter than flat out.
 
     2.0 kW has no operating point here although 2.6 kW has one. The unit runs
-    at the largest duty below the request that does, as the water-heating
-    models do, and names the limit.
+    at the smaller duty its search finds, as the water-heating models do, and
+    names the limit. The search is a ladder and a bisection, not a search of
+    every duty: here it lands no lower than 1.92 kW, a duty that runs as asked,
+    to the 0.1 % the search resolves.
 
     The shape is constructed: the compressor maps of 2026-11-21 do not
     produce it (#222), so the compressor is given (:func:`_mid_speed_dip`), and the outdoor fan is held at its largest

@@ -99,13 +99,12 @@ Discharge temperature (``T_dis_max``)
     The envelope also has a lower side: at a large lift the overall
     efficiency falls towards low speed, so the discharge runs hotter there
     (past the limit even with the control used up) -- while larger duties
-    run. A boiler's
-    ``analyze_steady`` answers a request refused there with the smallest duty
-    that runs (:func:`raise_duty_within_envelope`, ``capacity_clamped='min'``),
-    which is then reported as the mean of on/off cycling like a request below
-    the minimum speed; :class:`~tmhp.AirSourceHeatPump` does the same in its
-    own search. ``failure_reason='discharge_temp_above_max'`` is left for a
-    condition at which no duty runs.
+    run. A request refused there has no operating point and is answered
+    with the unit off, ``failure_reason='discharge_temp_above_max'``, by
+    every model: no larger duty is run in its place (:mod:`tmhp.min_capacity`).
+    The smallest duty that runs there is searched only where a boiler's
+    tank control needs the smallest continuous duty
+    (:func:`raise_duty_within_envelope`, :func:`smallest_continuous_duty`).
 
 Condensing pressure (``T_cond_max``)
     The top of every published envelope is a maximum condensing temperature,
@@ -240,7 +239,7 @@ import inspect
 import io
 import math
 import warnings
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Mapping
 from functools import lru_cache, wraps
 from typing import Any, Literal, TypeVar, cast
 
@@ -251,6 +250,7 @@ from ._capacity_binding import BINDING_CONDENSING as _BINDING_CONDENSING
 from .compressor_efficiency import IDENTITY_SCALE, CompressorMapScale
 from .compressor_speed import CAPACITY_CLAMPED_MAX
 from .dynamic_context import DUTY_MATCH_RTOL, T_WATER_BOIL_C
+from .min_capacity import is_below_min_capacity
 from .operating_limits import OperatingLimitWarning
 from .refrigerant import _props
 
@@ -310,8 +310,6 @@ __all__ = [
     "steady_envelope",
     "reduce_duty_within_envelope",
     "raise_duty_within_envelope",
-    "remembering_smallest_duties",
-    "remember_smallest_duty",
     "X_SUCTION_MIN",
     "X_SUCTION_MIN_DEFAULT",
     "default_x_suction_min",
@@ -820,7 +818,7 @@ def smallest_duty_on_condensing_limit(
     ``T_reach - floor / K_tank_hx`` (:func:`condensing_tank_reach`), or
     ``T_zero - floor / K`` on another duty line ``line = (T_zero, K)`` (a
     frosting coil's: the duties are then the mean over frosting and defrost,
-    :meth:`tmhp.AirSourceHeatPumpBoiler._duty_line`); the floor
+    ``AirSourceHeatPumpBoiler._duty_line``); the floor
     depends on that temperature only through the condensing pressure, weakly,
     so a fixed-point iteration from the nameplate cut-out closes in two or
     three evaluations (to :data:`_FLOOR_CLOSE_K`). A trial the limit refuses
@@ -870,22 +868,32 @@ def steady_smallest_duty(model: Any, **source: Any) -> Callable[[float], float |
 
     ``source`` are the steady call's source arguments (``T0=...`` or
     ``T_source=...``). The probe request of :func:`smallest_continuous_duty`
-    is solved by ``analyze_steady`` itself; a row on the speed floor carries
-    the continuous duty in ``Q_min [W]`` (the row is the on/off mean).
+    is solved by ``analyze_steady`` itself. A probe below what the compressor
+    delivers at its minimum speed is the off row of :mod:`tmhp.min_capacity`,
+    whose ``Q_min [W]`` is the least the probe's search found the floor to
+    deliver; a probe the discharge limit refuses at low speed is followed up
+    to the smallest duty that runs (:func:`raise_duty_within_envelope`).
     """
     from .operating_limits import silenced
 
     probe = _REDUCTION_LADDER[-1] * float(model.hp_capacity)
 
-    def floor_at(T_tank_w: float) -> float | None:
+    def solve(T_tank_w: float, q: float) -> dict:
         with silenced(), warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
             warnings.simplefilter("ignore")
-            row = model.analyze_steady(T_tank_w=T_tank_w, Q_ref_tank=probe, **source)
-        if not _running(row):
-            return None
-        duty = _delivered(row, "Q_min [W]") if row.get("capacity_clamped") == "min" else math.nan
-        if not math.isfinite(duty):
+            row = model.analyze_steady(T_tank_w=T_tank_w, Q_ref_tank=q, **source)
+        return row if isinstance(row, dict) else {}
+
+    def floor_at(T_tank_w: float) -> float | None:
+        row = solve(T_tank_w, probe)
+        if row.get("failure_reason") in _RAISED_OVER:
+            row = raise_duty_within_envelope(model, row, lambda q: solve(T_tank_w, q), probe)
+        if is_below_min_capacity(row):
+            duty = _delivered(row, "Q_min [W]")
+        elif _running(row):
             duty = _delivered(row, "Q_ref_tank [W]")
+        else:
+            return None
         return duty if math.isfinite(duty) and duty > 0.0 else None
 
     return floor_at
@@ -1593,17 +1601,14 @@ _CURED_BY_MORE_DUTY = frozenset({DISCHARGE_TEMP_ABOVE_MAX, "cycle_invalid"})
 _RAISE_LADDER = (0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.6, 0.8, 1.0, 1.5, 2.0)
 #: Relative width at which the bisection for the smallest continuous duty stops.
 _RAISE_REL_TOL = 5e-3
-#: Refusals of a request that :func:`raise_duty_within_envelope` answers with
-#: the smallest duty that runs: the limit the compressor meets towards *low*
+#: Refusals of a duty above which :func:`raise_duty_within_envelope` looks
+#: for the smallest duty that runs: the limit the compressor meets towards *low*
 #: speed at a large lift. The overall efficiency falls there, so the
 #: discharge runs hotter (:data:`DISCHARGE_TEMP_ABOVE_MAX`, once the
 #: discharge-temperature control is used up). A larger duty leaves it behind.
 #: The discharge limit also refuses duties from above (the lift grows with the
 #: duty); that side is :func:`reduce_duty_within_envelope`'s.
 _RAISED_OVER = frozenset({DISCHARGE_TEMP_ABOVE_MAX})
-#: Model attribute holding the smallest continuous rows found while
-#: :func:`remembering_smallest_duties` is active (``None`` outside it).
-_SMALLEST_DUTY_MEMO = "_smallest_duty_memo"
 
 
 def duty_reduction_binding(result: Mapping[str, Any], bindings: Mapping[str, str] | None = None) -> str | None:
@@ -2021,73 +2026,19 @@ def reduce_duty_within_envelope(
     return reduced
 
 
-@contextlib.contextmanager
-def remembering_smallest_duties(model: Any) -> Iterator[None]:
-    """Reuse the rows of :func:`raise_duty_within_envelope` while the block runs.
-
-    The smallest continuous duty belongs to the condition, not to the request.
-    One ``analyze_steady`` call can solve the same condition at several duties
-    (with a frosting coil each candidate runs the duty of its own frost,
-    :class:`tmhp.defrost.FrostCondition`); inside the
-    block the search runs once per condition. The memory ends with the block,
-    because the model may be changed between calls.
-    """
-    outer = getattr(model, _SMALLEST_DUTY_MEMO, None)
-    if outer is None:
-        setattr(model, _SMALLEST_DUTY_MEMO, {})
-    try:
-        yield
-    finally:
-        setattr(model, _SMALLEST_DUTY_MEMO, outer)
-
-
-def remember_smallest_duty(function: _F) -> _F:
-    """Decorate an ``analyze_steady`` so that its trial solves share :func:`remembering_smallest_duties`.
-
-    Outermost: above the frost correction, whose solves at other duties are
-    the ones that share the search.
-    """
-
-    @wraps(function)
-    def wrapped(self: Any, *args: Any, **kwargs: Any) -> Any:
-        with remembering_smallest_duties(self):
-            return function(self, *args, **kwargs)
-
-    # ``analyze_steady.__wrapped__`` stays the undecorated solve.
-    wrapped.__wrapped__ = getattr(function, "__wrapped__", function)  # type: ignore[attr-defined]
-    return cast(_F, wrapped)
-
-
 def _as_smallest_duty(model: Any, running: Mapping[str, Any], request: float) -> dict:
-    """``running`` as the row of a ``request`` below it: ``capacity_clamped='min'`` and the caller's request."""
+    """``running`` as the row of a ``request`` below it: ``capacity_clamped='min'`` and the caller's request.
+
+    ``capacity_binding`` is the discharge temperature, the limit that refuses
+    the duties below this one (:data:`_RAISED_OVER`).
+    """
     floor = dict(running)
     floor["capacity_clamped"] = "min"
+    floor["capacity_binding"] = BINDING_DISCHARGE
     floor["Q_request [W]"] = request
     if "PLR_request [-]" in floor and getattr(model, "hp_capacity", 0) > 0:
         floor["PLR_request [-]"] = request / model.hp_capacity
     return floor
-
-
-def _condition_key(arguments: Mapping[str, Any], duty_arg: str) -> object:
-    """Everything an ``analyze_steady`` call was given but the duty, as a dictionary key (``None`` if unhashable)."""
-    items = tuple((name, value) for name, value in arguments.items() if name not in ("self", duty_arg, "return_dict"))
-    try:
-        hash(items)
-    except TypeError:
-        return None
-    return items
-
-
-def _remembered_smallest_duty(
-    model: Any, result: Mapping[str, Any], request: float, delivered_key: str, condition: object
-) -> dict | None:
-    """The smallest continuous row already found at this condition, for a request refused from below it."""
-    memo = getattr(model, _SMALLEST_DUTY_MEMO, None)
-    if memo is None or condition is None or condition not in memo:
-        return None
-    if result.get("failure_reason") not in _RAISED_OVER or not request < _delivered(memo[condition], delivered_key):
-        return None
-    return _as_smallest_duty(model, memo[condition], request)
 
 
 def raise_duty_within_envelope(
@@ -2096,9 +2047,8 @@ def raise_duty_within_envelope(
     solve: Callable[[float], Any],
     request: float,
     delivered_key: str = "Q_ref_tank [W]",
-    condition: object = None,
 ) -> dict:
-    """The smallest duty with an operating point when the envelope refuses the request from below.
+    """The smallest duty with an operating point when the envelope refuses a duty from below.
 
     The counterpart of :func:`reduce_duty_within_envelope`. The compressor's
     speed floor is not the only lower end of continuous operation. At a large
@@ -2107,18 +2057,13 @@ def raise_duty_within_envelope(
     temperature, which the falling efficiency drives above ``T_dis_max`` even
     with the discharge-temperature control used up. Every duty below the one
     at which that limit lets go is refused, while larger duties run.
-    A unit does not stay off there: it runs at the smallest duty the envelope
-    admits and switches off when the tank has had enough, exactly as it does
-    below its minimum speed. (Variable-speed compressors are sold with that
-    restriction: the published envelope of the lowest speeds does not reach
-    the pressure ratios of the higher ones, and the controller holds the
-    frequency above it.)
-
-    Why the smallest duty and not the most efficient one above it: the request
-    just above that duty is met in continuous operation at it, so cycling at
-    any other duty would make the result jump at the boundary -- and a
-    controller that cycles runs as long as it can, at the lowest frequency its
-    protections allow.
+    (Variable-speed compressors are sold with that restriction: the
+    published envelope of the lowest speeds does not reach the pressure
+    ratios of the higher ones, and the controller holds the frequency above
+    it.) The duty found is the smallest continuous duty of a boiler's tank
+    control (:func:`smallest_continuous_duty`); ``analyze_steady`` does not
+    run it in place of a request (a refused request is the unit off,
+    :mod:`tmhp.min_capacity`).
 
     ``result`` is the solve at ``request``, refused for the discharge limit
     (:data:`_RAISED_OVER`) after no smaller duty ran; ``solve(q)`` solves the
@@ -2132,17 +2077,11 @@ def raise_duty_within_envelope(
     rung below, and the bisection goes by which side refuses the trial.
     The continuous row found is returned with ``capacity_clamped='min'`` and
     the caller's request in its request keys: it delivers more than the
-    request, and :func:`tmhp.cycling.steady_cycling` averages it over the
-    on/off period like a minimum-speed row (``Q_min [W]`` is its duty).
-    ``result`` is returned unchanged when no duty runs: the limits of the two
+    request. ``result`` is returned unchanged when no duty runs: the limits of the two
     sides then meet, or the discharge limit refuses every duty (it also binds
     from above, where the lift grows with the duty). A trial at the
     compressor's speed ceiling (it delivers less than its duty) bounds the
     search from above but is not returned. The trial solves run silently.
-
-    ``condition`` identifies the operating condition (everything but the
-    duty); with it and inside :func:`remembering_smallest_duties` the row
-    found is reused for every smaller request at the same condition.
     """
     capacity = float(getattr(model, "hp_capacity", math.nan))
     if not (
@@ -2153,10 +2092,6 @@ def raise_duty_within_envelope(
         and result.get("failure_reason") in _RAISED_OVER
     ):
         return result
-    remembered = _remembered_smallest_duty(model, result, request, delivered_key, condition)
-    if remembered is not None:
-        return remembered
-    memo = getattr(model, _SMALLEST_DUTY_MEMO, None)
 
     def trial(q: float) -> tuple[dict | None, dict]:
         with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
@@ -2205,8 +2140,6 @@ def raise_duty_within_envelope(
             q_hi = mid  # refused from above: the duties that run, if any, are below
     if running is None:
         return result
-    if memo is not None and condition is not None:
-        memo[condition] = dict(running)
     return _as_smallest_duty(model, running, request)
 
 
@@ -2262,11 +2195,9 @@ def steady_envelope(
     smaller duties; the largest one with an operating point is returned with
     ``capacity_clamped='max'``, ``capacity_binding`` naming the limit,
     ``Q_max [W]`` and ``Q_request [W]`` (the caller's request). If no smaller duty runs, the original off-state
-    result stands -- unless the discharge limit refused
-    the request and a larger duty runs: the smallest such duty is then returned with
-    ``capacity_clamped='min'`` (:func:`raise_duty_within_envelope`), for the
-    cycling decorator outside this one to average. The trial solves run
-    silently. ``bindings`` renames a
+    result stands; no larger duty is run in place of the request (a request
+    the discharge limit refuses at low speed is the unit off). The trial
+    solves run silently. ``bindings`` renames a
     ``capacity_binding`` for the family (:func:`duty_reduction_binding`).
     """
 
@@ -2305,13 +2236,7 @@ def steady_envelope(
                     trial = inspect.BoundArguments(signature, arguments)  # type: ignore[arg-type]
                     return function(*trial.args, **trial.kwargs)
 
-                condition = _condition_key(bound.arguments, duty_arg)
-                remembered = _remembered_smallest_duty(self, result, request, delivered_key, condition)
-                if remembered is not None:
-                    result = remembered
-                else:
-                    result = reduce_duty_within_envelope(self, result, solve, request, delivered_key, bindings)
-                    result = raise_duty_within_envelope(self, result, solve, request, delivered_key, condition)
+                result = reduce_duty_within_envelope(self, result, solve, request, delivered_key, bindings)
             _annotate(self, result)
             if want_dict:
                 return result

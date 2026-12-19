@@ -24,7 +24,7 @@ Interoperability contracts
 ==========================
 
 FMI co-simulation is exposed through separate FMI 2.0 and FMI 3.0 adapters.
-FMI 2.0 uses PythonFMU; FMI 3.0 uses PythonFMU3. The generated FMUs are
+FMI 2.0 uses PythonFMU; FMI 3.0 uses PythonFMU3 1.x. The generated FMUs are
 tool-coupling artifacts: Python, TMHP, CoolProp, NumPy, and SciPy must be
 available in the importing environment. The FMU model descriptions are validated
 with FMPy in tests. The XML declares units for power, temperature, DHW draw, and
@@ -42,20 +42,25 @@ resolves and validates all handles, then reads only finite boundary values
 before calling ``analyze_steady()``. Invalid boundary data is reported through
 ``issue_severe()``, the plant actuator is driven to a safe off state, and the
 plugin returns a non-zero status instead of silently computing with bad data.
-Compressor electricity is exposed with explicit plugin-global units:
-``tmhp_E_cmp_J`` receives timestep energy in joules by multiplying cycle power
-in watts by EnergyPlus's fractional-hour ``system_time_step()``, while optional
-``tmhp_E_cmp_W`` receives the instantaneous cycle power. Older IDFs that
-declare only ``tmhp_E_cmp`` are still accepted; that legacy global is treated as
-a joule sink.
+The plugin meters the electricity of the whole system, compressor and outdoor
+fan (``E_tot``), scaled to the heat actually delivered to the loop:
+``E_tot × q_loop / Q_cycle``, where ``Q_cycle`` is the heat of the solved cycle
+and ``q_loop`` the part of it the loop receives. ``tmhp_E_cmp_J`` receives
+that power over the timestep in joules (watts × 3600 × EnergyPlus's
+``system_time_step()``, which is in hours), and the optional
+``tmhp_E_cmp_W`` receives the same power in watts. The
+``tmhp_E_cmp*`` names are kept for IDF compatibility. Older IDFs
+that declare only ``tmhp_E_cmp`` are still accepted; that legacy global is
+treated as a joule sink.
 
 Adapter package
 ===============
 
+The adapter classes are documented once, in the module sections below; the
+package re-exports them when their optional runtime is installed.
+
 .. automodule:: tmhp.integrations
-    :members:
-    :undoc-members:
-    :show-inheritance:
+    :no-members:
 
 FMI 2.0 co-simulation
 =====================
@@ -86,7 +91,7 @@ Ground response from geolink
 
 Optional. ``geolink`` is a separate package and is imported only when
 :func:`~tmhp.integrations.geolink.geolink_gfunction` is called; see
-:doc:`../../models/ground-response`.
+:doc:`/concepts/shared/ground-response`.
 
 .. automodule:: tmhp.integrations.geolink
     :members:

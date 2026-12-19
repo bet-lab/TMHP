@@ -16,6 +16,8 @@ import atexit
 import os
 import random
 import re
+import warnings
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -47,7 +49,7 @@ def test_energyplus_model_kwargs_apply_validated_preset_without_pyenergyplus():
     assert kwargs["ref"] == "R32"
     assert kwargs["hp_capacity"] == 9000.0
     assert kwargs["V_cmp_ref"] == pytest.approx(4.2e-5)
-    assert kwargs["UA_tank"] == pytest.approx(1800.0)
+    assert kwargs["UA_tank_hx"] == pytest.approx(1800.0)
     assert kwargs["UA_ou_rated"] == pytest.approx(1260.0)
     assert kwargs["dV_fan_a_rated"] == pytest.approx(1.153)
 
@@ -231,6 +233,152 @@ def test_surrogate_solve_passes_loop_flow_and_cp_and_caches_by_flow():
         "RH_out": None,
     }
     assert calls[1]["m_dot_w"] == 2.5
+
+
+def _replay_lines(text: str) -> list[str]:
+    return [line for line in text.splitlines() if line.startswith("[replay] ")]
+
+
+_STUB_CYCLE = {
+    "E_tot [W]": 2000.0,
+    "E_cmp [W]": 1900.0,
+    "Q_ref_tank [W]": 8000.0,
+    "converged": True,
+    "failure_reason": "none",
+}
+
+
+def _sampling_surrogate(monkeypatch, *, t_in=50.0, load=6000.0, mdot=1.25):
+    """A surrogate on the fake API whose cycle always returns ``_STUB_CYCLE``; also returns the solves it ran."""
+    plant = _real_surrogate(t_in, 7.0, load, mdot=mdot)
+    plant.api.exchange.values[10] = 100.0
+    solves = []
+
+    def analyze_steady(**kwargs):
+        solves.append(kwargs)
+        return dict(_STUB_CYCLE)
+
+    monkeypatch.setattr(plant.hp, "analyze_steady", analyze_steady)
+    return plant, solves
+
+
+def _dispatch(plant, *, warmup=False, day=21, hour=0, step=1, t_in=None):
+    ex = plant.api.exchange
+    ex.warmup, ex.day, ex.hour_value, ex.zone_step = warmup, day, hour, step
+    if t_in is not None:
+        ex.values[1] = t_in
+    assert plant.on_user_defined_component_model(object()) == 0
+
+
+def test_surrogate_samples_the_first_dispatch_of_each_hour_outside_warmup(monkeypatch, capsys):
+    """One ``[replay]`` line per simulated hour, from its first dispatched call; warmup days are not sampled.
+
+    The line holds the simulation time, the ``analyze_steady`` arguments and results, and the arguments
+    and answer of the heat and electricity the plugin handed the loop for that call.
+    """
+    import json
+
+    plant, _ = _sampling_surrogate(monkeypatch)
+    capsys.readouterr()
+
+    _dispatch(plant, warmup=True, hour=0, t_in=45.0)
+    _dispatch(plant, warmup=True, hour=1, t_in=45.0)
+    assert _replay_lines(capsys.readouterr().out) == []
+
+    _dispatch(plant, hour=0, step=1, t_in=50.0)
+    _dispatch(plant, hour=0, step=1, t_in=52.0)
+    _dispatch(plant, hour=0, step=2, t_in=52.0)
+    _dispatch(plant, hour=1, step=1, t_in=50.0)
+
+    lines = _replay_lines(capsys.readouterr().out)
+    assert len(lines) == 2
+    first = json.loads(lines[0].removeprefix("[replay] "))
+    assert first == {
+        "time": {"environment": 1, "day_of_year": 21, "hour": 0, "zone_timestep": 1},
+        "args": {"T_tank_w": 50.0, "T0": 7.0, "Q_ref_tank": 6000.0, "m_dot_w": 1.25, "RH_out": 1.0},
+        "result": _STUB_CYCLE,
+        "delivered": {
+            "args": {"q_request": 6000.0, "t_in": 50.0, "m_dot": 1.25, "cp": CP_WATER},
+            "result": {"Q_loop [W]": 6000.0, "E_meter [W]": 1500.0},
+        },
+    }
+    assert json.loads(lines[1].removeprefix("[replay] "))["time"]["hour"] == 1
+    # The [replay] lines report exactly what the plugin metered.
+    assert plant.api.exchange.globals[9] == 1500.0
+
+
+def test_surrogate_sample_of_a_cache_hit_logs_the_solve_it_reuses(monkeypatch, capsys):
+    """A call answered from the cache is sampled with the arguments of the solve that made the answer.
+
+    The loop part keeps the call's own inlet temperature, so the replay checks what EnergyPlus handed in.
+    """
+    import json
+
+    plant, solves = _sampling_surrogate(monkeypatch)
+    capsys.readouterr()
+
+    _dispatch(plant, hour=0, t_in=50.0)
+    _dispatch(plant, hour=1, t_in=45.0)
+    _dispatch(plant, hour=2, t_in=50.04)  # rounds to the cached 50.0 °C, after another solve
+
+    assert [solve["T_tank_w"] for solve in solves] == [50.0, 45.0]
+    entry = json.loads(_replay_lines(capsys.readouterr().out)[2].removeprefix("[replay] "))
+    assert entry["args"]["T_tank_w"] == 50.0
+    assert entry["delivered"]["args"]["t_in"] == 50.04
+
+
+def test_surrogate_samples_at_most_the_replay_limit_hours(monkeypatch, capsys):
+    """A plugin instance logs ``REPLAY_LOG_LIMIT`` hours: one design day."""
+    import json
+
+    from tmhp.integrations.energyplus_plugin import REPLAY_LOG_LIMIT
+
+    plant, _ = _sampling_surrogate(monkeypatch)
+    capsys.readouterr()
+
+    for hour in range(REPLAY_LOG_LIMIT + 6):
+        _dispatch(plant, day=21 + hour // 24, hour=hour % 24)
+
+    assert REPLAY_LOG_LIMIT == 24
+    lines = _replay_lines(capsys.readouterr().out)
+    assert len(lines) == REPLAY_LOG_LIMIT
+    assert [json.loads(line.removeprefix("[replay] "))["time"]["hour"] for line in lines] == list(range(24))
+
+
+def test_surrogate_with_no_flow_and_nothing_delivered_keeps_the_inlet_temperature(monkeypatch):
+    """With no design flow and no inlet flow, a call that delivers nothing returns the inlet temperature
+    (no 0/0 from the outlet-temperature step)."""
+    from tmhp.integrations import energyplus_plugin
+
+    monkeypatch.setattr(energyplus_plugin, "LOOP_DESIGN_VDOT", 0.0)
+    off = {**_STUB_CYCLE, "Q_ref_tank [W]": 0.0, "converged": False, "failure_reason": "compressor_min_speed"}
+
+    plant, ex = _run_surrogate(monkeypatch, off, t_in=41.5, mdot=0.0)
+
+    assert ex.actuators[5] == 41.5
+    assert ex.globals[9] == 0.0
+
+
+@pytest.mark.parametrize(
+    ("result", "expected"),
+    [
+        (_STUB_CYCLE, (6000.0, 1500.0)),
+        ({**_STUB_CYCLE, "failure_reason": "t_cond_below_t_in"}, (0.0, 0.0)),
+        ({**_STUB_CYCLE, "E_tot [W]": 0.0, "E_cmp [W]": 0.0}, (0.0, 0.0)),
+        ({**_STUB_CYCLE, "Q_ref_tank [W]": 0.0, "converged": False, "failure_reason": "compressor_min_speed"}, (0, 0)),
+    ],
+    ids=["running", "guard-trip", "no-power", "off-row"],
+)
+def test_metered_heat_and_power_is_what_the_plugin_actuates(monkeypatch, result, expected):
+    """The loop heat and metered power of one call: the delivered share, or nothing on a guard trip or an
+    unusable result. The plugin actuates and meters exactly this, so a replay of it checks the plugin."""
+    from tmhp.integrations.energyplus_plugin import metered_heat_and_power
+
+    assert metered_heat_and_power(result, q_request=6000.0, t_in=50.0, m_dot=1.25, cp=CP_WATER) == expected
+
+    plant, ex = _run_surrogate(monkeypatch, result, load=6000.0, mdot=1.25)
+    assert ex.globals[9] == expected[1]
+    assert ex.actuators[5] == pytest.approx(50.0 + expected[0] / (1.25 * CP_WATER), rel=1e-15)
 
 
 @pytest.mark.parametrize(
@@ -725,7 +873,11 @@ def test_surrogate_adds_fan_when_result_has_no_e_tot(monkeypatch):
 
 
 def test_surrogate_does_not_deliver_more_heat_than_requested(monkeypatch):
-    """Minimum-speed clamp: the cycle gives 6 kW, EnergyPlus asked for 1.5 kW -> cycling average."""
+    """A (stubbed) row that delivers more than the request: the loop gets the request, metered for its share.
+
+    The model itself no longer returns such a row below its smallest continuous
+    duty (it returns the off row, ``tmhp.min_capacity``); the cap stays a guard.
+    """
     from tmhp.integrations.energyplus_plugin import LOOP_DESIGN_VDOT, RHO_WATER
 
     res = {
@@ -771,12 +923,13 @@ def test_surrogate_metered_power_and_loop_heat_share_one_operating_state(monkeyp
         assert ex.globals[9] / q_loop == pytest.approx(2000.0 / 6000.0)
 
 
-def test_surrogate_with_real_model_at_minimum_speed_clamp(monkeypatch):
-    """Real ASHPB at a clamped point: loop heat = request, metered power includes the fan.
+def test_surrogate_with_real_model_below_the_smallest_continuous_duty(monkeypatch):
+    """Real ASHPB asked for less than its smallest continuous duty: no heat to the loop, nothing metered.
 
-    ``analyze_steady`` reports such a point as the mean over the on/off
-    cycling period (heat = request, electrical input with the EN 14825
-    degradation), and the plugin meters that row as it is.
+    ``analyze_steady`` returns the off row (``failure_reason == "compressor_min_speed"``,
+    ``tmhp.min_capacity``); the plugin hands EnergyPlus the inlet temperature back and
+    meters nothing, and the tally names the reason. EnergyPlus's own thermostat is the
+    only on/off control (#269).
     """
     from tmhp.integrations.energyplus_plugin import TmhpPlantSurrogate
 
@@ -787,21 +940,46 @@ def test_surrogate_with_real_model_at_minimum_speed_clamp(monkeypatch):
     plant.h = _surrogate_handles()
     plant.api = _FakeApi({1: 30.0, 2: 3.0, 3: CP_WATER, 4: 1500.0, 7: 7.0})
     full = plant.hp.analyze_steady(T_tank_w=30.0, T0=7.0, Q_ref_tank=1500.0, m_dot_w=3.0)
-    assert full["capacity_clamped"] == "min" and full["Q_min [W]"] > 1500.0  # scenario precondition
-    assert full["Q_ref_tank [W]"] == pytest.approx(1500.0)
-    assert full["E_ou_fan [W]"] > 0.0
+    assert full["failure_reason"] == "compressor_min_speed" and full["Q_min [W]"] > 1500.0  # scenario precondition
 
     assert plant.on_user_defined_component_model(object()) == 0
 
     ex = plant.api.exchange
-    q_loop = 3.0 * CP_WATER * (ex.actuators[5] - 30.0)
-    assert q_loop == pytest.approx(1500.0)
-    assert ex.globals[9] == pytest.approx(full["E_tot [W]"])
-    assert ex.globals[9] > full["E_cmp [W]"]
-    # More than the running machine's input for the share of the time it runs:
-    # the row carries the cycling degradation.
-    running_input = (full["E_tot [W]"] - full["E_cycling_loss [W]"]) / full["capacity_ratio [-]"]
-    assert ex.globals[9] > running_input * 1500.0 / full["Q_min [W]"]
+    assert ex.actuators[5] == pytest.approx(30.0)  # outlet = inlet: no heat
+    assert ex.globals[9] == 0.0 and ex.globals[8] == 0.0
+    assert plant._reasons == {"compressor_min_speed": 1}
+
+
+def test_issue_269_maintenance_requests_meter_no_cycling_loss():
+    """#269: a tank held at its set point asks for tens to hundreds of watts.
+
+    The 9 kW R32 machine of the issue (42 cm3/rev, 69.2 m3/min outdoors) at a
+    59.9 °C inlet, 0.6 kg/s and 1 °C outdoors: a request below its smallest
+    continuous duty is not run (no heat, no power), where the cycling mean
+    metered 170 W for 40 W (COP 0.24). A request at or above that duty runs
+    continuously, metered at the row's own COP.
+    """
+    from tmhp.integrations.energyplus_plugin import _ashpb_model_kwargs, delivered_heat_and_power
+
+    T_IN, T0, M_DOT = 59.9, 1.0, 0.6
+    kw = _ashpb_model_kwargs(ref="R32", hp_capacity=9000.0)
+    kw.update(V_cmp_ref=42.0e-6, dV_fan_a_rated=69.2 / 60.0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        hp = AirSourceHeatPumpBoiler(**kw)
+        q_min = None
+        for q in (40.0, 100.0, 300.0, 1000.0):
+            res = hp.analyze_steady(T_tank_w=T_IN, T0=T0, Q_ref_tank=q, m_dot_w=M_DOT)
+            assert res["failure_reason"] == "compressor_min_speed"
+            assert delivered_heat_and_power(res, q_request=q, t_in=T_IN, m_dot=M_DOT, cp=CP_WATER) == (0.0, 0.0)
+            q_min = res["Q_min [W]"]
+        assert q_min is not None and q_min > 1000.0
+        q = 1.01 * q_min
+        res = hp.analyze_steady(T_tank_w=T_IN, T0=T0, Q_ref_tank=q, m_dot_w=M_DOT)
+    assert res["failure_reason"] == "none"
+    q_loop, e_meter = delivered_heat_and_power(res, q_request=q, t_in=T_IN, m_dot=M_DOT, cp=CP_WATER)
+    assert q_loop == pytest.approx(q, rel=1e-9)
+    assert q_loop / e_meter == pytest.approx(res["Q_ref_tank [W]"] / res["E_tot [W]"], rel=1e-12)
 
 
 def test_plugin_classes_when_energyplus_available():
@@ -832,8 +1010,49 @@ def _real_surrogate(t_in, t0, load, mdot=3.0):
     return plant
 
 
+def test_documented_refrigerant_comparison(monkeypatch):
+    """Recompute the table used by the EnergyPlus diagram with real cycle solves."""
+    from tmhp.integrations import energyplus_plugin as plugin
+
+    page = Path(__file__).resolve().parents[1] / "docs/source/integrations/energyplus-python.rst"
+    table = page.read_text(encoding="utf-8").split(":class: ep-point-data", 1)[1].split("\n\n", 2)[1]
+    rows = [row.strip().split("\n     - ") for row in table.split("   * - ")[2:]]
+    assert [row[0] for row in rows] == ["R32", "R290", "R410A", "R1234yf"]
+
+    analyze_steady = AirSourceHeatPumpBoiler.analyze_steady
+    solves = []
+
+    def record_solve(hp, **kwargs):
+        """Capture the real cycle result that supplies the plugin's meter."""
+        result = analyze_steady(hp, **kwargs)
+        solves.append((kwargs, result))
+        return result
+
+    monkeypatch.setattr(AirSourceHeatPumpBoiler, "analyze_steady", record_solve)
+    monkeypatch.setattr(plugin, "HP_CAPACITY", 15000.0)
+    monkeypatch.setattr(plugin, "PRESET", "")
+    monkeypatch.setattr(plugin, "V_CMP_DISP_CC", 0.0)
+    monkeypatch.setattr(plugin, "DV_FAN_A_RATED", 0.0)
+    for ref, *values in rows:
+        monkeypatch.setattr(plugin, "REF", ref)
+        plant = _real_surrogate(t_in=55.0, t0=5.0, load=8000.0, mdot=3.0)
+        solves.clear()
+        assert plant.on_user_defined_component_model(object()) == 0
+        point, result = solves[-1]
+        assert point == {"T_tank_w": 55.0, "T0": 5.0, "Q_ref_tank": 8000.0, "m_dot_w": 3.0, "RH_out": 0.84}
+        assert result["converged"]
+        compressor = result["E_cmp [W]"]
+        fan = result["E_ou_fan [W]"]
+        ex = plant.api.exchange
+        delivered = 3.0 * CP_WATER * (ex.actuators[plant.h["t_out_act"]] - 55.0)
+        power = ex.globals[plant.h["e_cmp_w"]]
+        assert delivered == pytest.approx(8000.0)
+        assert power == pytest.approx(compressor + fan)
+        assert values == [f"{compressor:.1f}", f"{fan:.1f}", f"{power:.1f}", f"{delivered / power:.2f}"], ref
+
+
 @pytest.mark.earlier_defaults  # tests/conftest.py
-def test_surrogate_with_real_model_at_the_condensing_temperature_ceiling():
+def test_surrogate_with_real_model_at_the_condensing_temperature_ceiling(monkeypatch):
     """R32 at A-2 with a 60 degC loop: the condensing temperature reaches ``T_cond_max``
     (65 degC) at a reduced duty (``capacity_clamped='max'``), with the discharge-temperature
     control holding 150 degC. The loop gets that duty, not the request, and the machine is
@@ -843,6 +1062,9 @@ def test_surrogate_with_real_model_at_the_condensing_temperature_ceiling():
     2026-11-21 the control holds the discharge of this machine at 150 degC until the condensing
     temperature or the pressure ratio binds.
     """
+    from tmhp.integrations import energyplus_plugin as plugin
+
+    monkeypatch.setattr(plugin, "REF", "R32")
     plant = _real_surrogate(60.0, -2.0, 15000.0)
     full = plant.hp.analyze_steady(T_tank_w=60.0, T0=-2.0, Q_ref_tank=15000.0, m_dot_w=3.0)
     # scenario precondition
@@ -858,13 +1080,16 @@ def test_surrogate_with_real_model_at_the_condensing_temperature_ceiling():
 
 
 @pytest.mark.earlier_defaults  # tests/conftest.py
-def test_surrogate_with_real_model_outside_the_envelope_delivers_nothing():
+def test_surrogate_with_real_model_outside_the_envelope_delivers_nothing(monkeypatch):
     """R32 at A-25 with a 55 degC loop: outside the envelope even under control.
 
     No duty keeps the pressure ratio within ``PR_cycle_max``. Until #222 the scenario was the
     discharge-temperature limit at A-10 with a 50 degC loop, which runs on the compressor maps
     of 2026-11-21.
     """
+    from tmhp.integrations import energyplus_plugin as plugin
+
+    monkeypatch.setattr(plugin, "REF", "R32")
     plant = _real_surrogate(55.0, -25.0, 15000.0)
     off = plant.hp.analyze_steady(T_tank_w=55.0, T0=-25.0, Q_ref_tank=15000.0, m_dot_w=3.0)
     assert off["failure_reason"] == "pr_above_max"  # scenario precondition

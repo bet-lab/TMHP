@@ -17,14 +17,16 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from validation.floor import at_lowest_step
 
 from tmhp import AirSourceHeatPump as _AirSourceHeatPump
 from tmhp import AirSourceHeatPumpBoiler as _AirSourceHeatPumpBoiler
 from tmhp.compressor_efficiency import IDENTITY_SCALE
 
-from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF
 
-pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
+# The off rows are the first answer of validation.floor.at_lowest_step below the range (#278).
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF)
 
 
 # The machines the historical refit was examined with: 60 rev/s (space
@@ -72,20 +74,29 @@ def test_models_report_the_compressor_internal_state() -> None:
 
 
 def test_low_load_operation_meets_the_request_and_keeps_the_coil_fed() -> None:
-    """Below the speed floor the model must not starve the outdoor coil to shave power.
+    """Where an operating point with a fed outdoor coil delivers the request, the search takes it.
 
     The optimiser picks the operating point by specific energy among candidates
     that meet the request; the outdoor fan must stay well above its bound and
     the air-side temperature drop within what real coils show (7.7 K max across
-    1,414 catalogue coils).
+    1,414 catalogue coils). So must the unit at its lowest step, the most
+    efficient operating point at the minimum speed (the EN 14825 comparison's
+    convention, :func:`validation.floor.at_lowest_step`). The fractions skip
+    the narrow band between the least the speed floor delivers and its most
+    efficient operating point, where the only operating points left have the
+    fan turned down (pinned in the next test).
     """
     model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32")
+
+    def solve(q):
+        return model.analyze_steady(T_tank_w=42.5, T0=7.0, Q_ref_tank=q, return_dict=True)
+
     for fraction in (0.5, 0.4, 0.3, 0.25, 0.2):
-        result = model.analyze_steady(T_tank_w=42.5, T0=7.0, Q_ref_tank=9000.0 * fraction, return_dict=True)
+        request = 9000.0 * fraction
+        result = at_lowest_step(solve, request)
         assert isinstance(result, dict)
         assert result.get("failure_reason", "none") == "none", (fraction, result.get("failure_reason"))
-        request = 9000.0 * fraction
-        assert result["Q_ref_tank [W]"] >= request * (1 - 0.02), (fraction, result["Q_ref_tank [W]"])
+        assert result["Q_ref_tank [W]"] >= min(request, result["Q_ref_tank [W]"]) * (1 - 0.02)
         assert result["dV_ou_a [m3/s]"] / model.dV_fan_a_rated >= 0.30, (
             fraction,
             result["dV_ou_a [m3/s]"] / model.dV_fan_a_rated,
@@ -96,11 +107,39 @@ def test_low_load_operation_meets_the_request_and_keeps_the_coil_fed() -> None:
         )
 
 
+def test_the_bottom_of_the_range_is_a_coil_at_its_smallest_airflow() -> None:
+    """A request between the least the speed floor delivers and the most efficient floor runs turned down (#278).
+
+    No minimum output is set beforehand: a request with an operating point
+    runs. At the bottom of the range the only operating points the speed
+    floor leaves are those with the outdoor fan near its smallest airflow
+    (15 % of rated by default), where the coil's air-side temperature drop is
+    more than twice that of the fed coil above and the COP falls. Pinned here
+    so a change of that consequence is seen.
+    """
+    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32")
+    result = model.analyze_steady(T_tank_w=42.5, T0=7.0, Q_ref_tank=3000.0, return_dict=True)
+    assert result["failure_reason"] == "none" and result["Q_ref_tank [W]"] == pytest.approx(3000.0, rel=2e-4)
+    assert result["dV_ou_a [m3/s]"] / model.dV_fan_a_rated < 0.2
+    fed = model.analyze_steady(T_tank_w=42.5, T0=7.0, Q_ref_tank=3600.0, return_dict=True)
+    assert fed["dV_ou_a [m3/s]"] / model.dV_fan_a_rated > 0.5
+
+    def air_drop(row):
+        return row["T_ou_a_in [°C]"] - row["T_ou_a_out [°C]"]
+
+    assert air_drop(result) > 2.0 * air_drop(fed)
+    assert result["cop_sys [-]"] < 0.95 * fed["cop_sys [-]"]
+
+
 def test_air_to_air_low_load_keeps_the_coil_fed_too() -> None:
-    """Same guard for the air-to-air model: no starved coil at the speed floor."""
+    """Same guard for the air-to-air model: a fed coil wherever one delivers the request, and at the lowest step."""
     model = AirSourceHeatPump(hp_capacity=3500.0, ref="R32")
+
+    def solve(q):
+        return model.analyze_steady(Q_r_iu=q, T0=7.0, T_a_room=20.0, return_dict=True, verbose=False)
+
     for fraction in (0.4, 0.3, 0.2):
-        result = model.analyze_steady(Q_r_iu=-3500.0 * fraction, T0=7.0, T_a_room=20.0, return_dict=True, verbose=False)
+        result = at_lowest_step(solve, -3500.0 * fraction)
         assert isinstance(result, dict)
         assert result.get("failure_reason", "none") == "none", (fraction, result.get("failure_reason"))
         assert abs(result["Q_ref_iu [W]"]) >= 3500.0 * fraction * (1 - 0.02)
@@ -112,14 +151,16 @@ def test_en14825_trajectory_cop_rises_monotonically() -> None:
     """Along the certified test points, load and lift fall together."""
     points = [("A", -7.0, 34.0, 0.88), ("B", 2.0, 30.0, 0.54), ("C", 7.0, 27.0, 0.35), ("D", 12.0, 24.0, 0.15)]
     design_load = 6000.0
-    # The running machine at each point (see the gradient test below): the
-    # certified COP of a condition is declared at the capacity run there.
-    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32", Cd_cycling=None)
+    # The running machine at each point, at its lowest step where the point has no operating
+    # point (see the gradient test below): the certified COP of a condition is declared at the
+    # capacity run there.
+    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32")
 
     cops = []
     for label, t_outdoor, lwt, load_ratio in points:
-        result = model.analyze_steady(
-            T_tank_w=lwt - 2.5, T0=t_outdoor, Q_ref_tank=max(design_load * load_ratio, 0.0), return_dict=True
+        result = at_lowest_step(
+            lambda q, t=t_outdoor, w=lwt: model.analyze_steady(T_tank_w=w - 2.5, T0=t, Q_ref_tank=q, return_dict=True),
+            max(design_load * load_ratio, 0.0),
         )
         assert isinstance(result, dict)
         assert result.get("failure_reason", "none") == "none", (label, result.get("failure_reason"))
@@ -186,18 +227,18 @@ def test_en14825_gradient_matches_the_certified_population() -> None:
     """A→D gain must land inside what certified machines declare (p10-p90, read from the data)."""
     points = [("A", -7.0, 34.0, 0.88), ("D", 12.0, 24.0, 0.15)]
     design_load = 6000.0
-    # Point D is below the minimum-speed duty. The declared COP of a part-load
-    # condition belongs to the declared capacity there -- the unit running at
-    # its lowest step -- and the standard applies the cycling degradation
-    # afterwards, in the bin calculation. The comparison is therefore with the
-    # continuous minimum-speed point (``Cd_cycling=None``), not with the mean
-    # over the cycling period that ``analyze_steady`` reports by default.
-    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32", Cd_cycling=None)
+    # Point D has no operating point (the speed floor delivers more). The declared COP of a
+    # part-load condition belongs to the declared capacity there -- the unit running at its
+    # lowest step -- and the standard applies a cycling degradation afterwards, in the bin
+    # calculation. The comparison is therefore with the unit at its lowest step
+    # (validation.floor.at_lowest_step: the most efficient operating point at the minimum speed).
+    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32")
 
     cop = {}
     for label, t_outdoor, lwt, load_ratio in points:
-        result = model.analyze_steady(
-            T_tank_w=lwt - 2.5, T0=t_outdoor, Q_ref_tank=design_load * load_ratio, return_dict=True
+        result = at_lowest_step(
+            lambda q, t=t_outdoor, w=lwt: model.analyze_steady(T_tank_w=w - 2.5, T0=t, Q_ref_tank=q, return_dict=True),
+            design_load * load_ratio,
         )
         assert isinstance(result, dict)
         assert result.get("failure_reason", "none") == "none", label

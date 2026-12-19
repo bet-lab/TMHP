@@ -1,21 +1,24 @@
 {
  "script": "scripts/visualization/refrigerant_compare_ph.py",
  "command": "python scripts/visualization/refrigerant_compare_ph.py",
- "question": "the cycle of each refrigerant at T_tank_w 55.0 °C, T0 7.0 °C, 8000 W",
+ "question": "the cycle of each refrigerant at T_tank_w 55.0 °C, T0 5.0 °C, 8000 W",
  "model_settings": {
   "refrigerants": [
    "R32",
    "R290",
+   "R410A",
    "R134a"
   ],
-  "Cd_cycling": null,
-  "defrost": false
+  "T0": 5.0,
+  "T_tank_w": 55.0,
+  "Q_ref_tank": 8000,
+  "settings": "ASHPB defaults, including frost and defrost"
  },
  "outputs": [
   "docs/source/_static/refrigerant_compare_ph.svg"
  ],
  "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "8e83e19a10058dff82253f3b3e3dcdcc29e0dcd6",
+ "git_head": "3cde0a727caad66273c6739eedd209f4c8cb07d7",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -27,34 +30,58 @@
  ],
  "src_tmhp_tree": "b554c283a6fbb7021940da92e3e627b160a7ca3e",
  "validation_parity_tree": "ebb3ecd0c3d1ef5ab26a905003f4cfb42cffe551",
- "python": "3.11.15",
+ "python": "3.12.13",
  "coolprop": "7.2.0",
- "platform": "Linux-x86_64",
- "run_at": "2026-12-15T10:27:17+00:00",
+ "platform": "Darwin-arm64",
+ "run_at": "2026-12-16T04:40:58+00:00",
  "data": {
   "R32": {
-   "cop_sys [-]": 2.866379601663563,
-   "E_cmp [W]": 2732.728968749822,
-   "Q_ref_tank [W]": 7999.999999999999,
-   "T_ref_evap_sat [°C]": 2.760955256360205,
-   "T_ref_cond_sat_v [°C]": 58.73809112941137,
-   "T_ref_cmp_out [°C]": 121.38325493096772
+   "cop_sys [-]": 2.408977258294624,
+   "E_cmp [W]": 3200.911997206066,
+   "E_tot [W]": 3320.9113836397946,
+   "defrost_fraction [-]": 0.032976345444359886,
+   "P_ref_evap_sat [Pa]": 837741.0942428277,
+   "P_ref_cond_sat_v [Pa]": 3883732.730171849,
+   "Q_ref_tank [W]": 7999.999999999998,
+   "T_ref_evap_sat [°C]": 0.9353674362083098,
+   "T_ref_cond_sat_v [°C]": 59.42375658096233,
+   "T_ref_cmp_out [°C]": 125.23821109123065
   },
   "R290": {
-   "cop_sys [-]": 2.954340855266631,
-   "E_cmp [W]": 2653.4559781524435,
-   "Q_ref_tank [W]": 7999.999999999999,
-   "T_ref_evap_sat [°C]": 2.6679238715627775,
-   "T_ref_cond_sat_v [°C]": 58.73809112941137,
-   "T_ref_cmp_out [°C]": 77.71102450671981
+   "cop_sys [-]": 2.480516743779675,
+   "E_cmp [W]": 3110.2019041159565,
+   "E_tot [W]": 3225.1344483206512,
+   "defrost_fraction [-]": 0.03429845999332366,
+   "P_ref_evap_sat [Pa]": 487124.0730992996,
+   "P_ref_cond_sat_v [Pa]": 2092041.4628904425,
+   "Q_ref_tank [W]": 8000.0,
+   "T_ref_evap_sat [°C]": 0.8656858424702705,
+   "T_ref_cond_sat_v [°C]": 59.43005270128208,
+   "T_ref_cmp_out [°C]": 78.95561214168617
+  },
+  "R410A": {
+   "cop_sys [-]": 2.3083863726259928,
+   "E_cmp [W]": 3346.707888612099,
+   "E_tot [W]": 3465.624340391204,
+   "defrost_fraction [-]": 0.0318289568791113,
+   "P_ref_evap_sat [Pa]": 823718.3211326832,
+   "P_ref_cond_sat_v [Pa]": 3793942.4689696487,
+   "Q_ref_tank [W]": 8000.000000000001,
+   "T_ref_evap_sat [°C]": 0.9954327496625979,
+   "T_ref_cond_sat_v [°C]": 59.513054332360014,
+   "T_ref_cmp_out [°C]": 99.1146870489946
   },
   "R134a": {
-   "cop_sys [-]": 2.932727881574776,
-   "E_cmp [W]": 2668.4174437806464,
-   "Q_ref_tank [W]": 7999.999999999998,
-   "T_ref_evap_sat [°C]": 2.740365390150771,
-   "T_ref_cond_sat_v [°C]": 58.73809112941137,
-   "T_ref_cmp_out [°C]": 79.0096318384837
+   "cop_sys [-]": 2.4551278168588264,
+   "E_cmp [W]": 3138.285374310663,
+   "E_tot [W]": 3258.4861550041296,
+   "defrost_fraction [-]": 0.033640730891311255,
+   "P_ref_evap_sat [Pa]": 302475.996862977,
+   "P_ref_cond_sat_v [Pa]": 1659096.219808817,
+   "Q_ref_tank [W]": 8000.0,
+   "T_ref_evap_sat [°C]": 0.9004144226005906,
+   "T_ref_cond_sat_v [°C]": 59.42691833697165,
+   "T_ref_cmp_out [°C]": 80.5955438436452
   }
  }
 }

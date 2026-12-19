@@ -18,18 +18,18 @@
 
   const STATE = { terms: null, active: null, pop: null, hideTimer: null };
 
-  function staticDir() {
-    const parts = window.location.pathname.replace(/\/$/, "").split("/").filter(Boolean);
-    return parts.length ? "../".repeat(parts.length - 1) + "_static" : "_static";
-  }
+  const root = new URL("../../../", document.currentScript.src);
 
+  /** Resolve the dictionary against the published script, including a Pages prefix. */
   async function loadTerms() {
     if (STATE.terms) return STATE.terms;
-    const r = await fetch(`${staticDir()}/data/glossary.json`, { credentials: "same-origin" });
-    STATE.terms = await r.json();
+    const response = await fetch(new URL("_static/data/glossary.json", root));
+    if (!response.ok) throw new Error(response.statusText);
+    STATE.terms = await response.json();
     return STATE.terms;
   }
 
+  /** Keep the definition open while moving between its trigger and link. */
   function cancelHide() {
     if (STATE.hideTimer) {
       clearTimeout(STATE.hideTimer);
@@ -37,6 +37,7 @@
     }
   }
 
+  /** Leave a short gap for the pointer to cross before dismissal. */
   function scheduleHide() {
     cancelHide();
     STATE.hideTimer = setTimeout(() => {
@@ -45,11 +46,16 @@
     }, HIDE_DELAY_MS);
   }
 
+  /** Reuse one nonmodal definition with a follow-up link for all terms. */
   function ensurePopover() {
     if (STATE.pop) return STATE.pop;
     const el = document.createElement("div");
     el.className = "glossary-pop";
-    el.setAttribute("role", "tooltip");
+    el.id = "tmhp-definition";
+    el.hidden = true;
+    el.innerHTML = '<div class="head"></div><div class="def"></div><a class="link">Read more</a>';
+    el.addEventListener("focusin", cancelHide);
+    el.addEventListener("focusout", scheduleHide);
     // Either end of the hover bridge cancels a pending hide; leaving the
     // popover reschedules one.
     el.addEventListener("mouseenter", cancelHide);
@@ -59,14 +65,15 @@
     return el;
   }
 
-  function show(span, entry, baseUrl) {
+  /** Populate the popover and keep it inside the visible viewport. */
+  function show(span, entry) {
     cancelHide();
     const pop = ensurePopover();
-    pop.innerHTML = `
-      <div class="head">${entry.name}</div>
-      <div class="def">${entry.def}</div>
-      <a class="link" href="${baseUrl}/${entry.link}">↳ Concepts page</a>
-    `;
+    pop.hidden = false;
+    pop.querySelector(".head").textContent = entry.name;
+    pop.querySelector(".def").textContent = entry.def;
+    pop.querySelector("a").href = new URL(entry.link, root).href;
+    pop.querySelector("a").setAttribute("aria-label", "Read more about " + entry.name);
     // Show invisibly first so the browser computes the real popover size,
     // then position it. 2 px gap (down from 4) closes the dead zone the
     // cursor used to cross when reaching for the link.
@@ -96,16 +103,21 @@
     STATE.active = span;
   }
 
+  /** Hide the link from keyboard navigation as well as pointer interaction. */
   function doHide() {
-    if (STATE.pop) STATE.pop.classList.remove("visible");
+    if (STATE.pop) {
+      STATE.pop.classList.remove("visible");
+      STATE.pop.hidden = true;
+    }
     STATE.active = null;
   }
 
+  /** Enhance only defined terms, leaving plain text when the dictionary is offline. */
   async function attach() {
     const spans = document.querySelectorAll("span.glossary[data-term]");
     if (!spans.length) return;
-    const terms = await loadTerms();
-    const baseUrl = staticDir().replace(/\/_static$/, "");
+    const terms = await loadTerms().catch(() => null);
+    if (!terms) return;
 
     spans.forEach(span => {
       const term = terms[span.dataset.term];
@@ -113,12 +125,25 @@
       span.tabIndex = 0;
       span.setAttribute("aria-label", term.name);
 
-      span.addEventListener("mouseenter", () => show(span, term, baseUrl));
+      span.addEventListener("mouseenter", () => show(span, term));
       span.addEventListener("mouseleave", scheduleHide);
-      span.addEventListener("focus", () => show(span, term, baseUrl));
+      span.addEventListener("focus", () => show(span, term));
       span.addEventListener("blur", scheduleHide);
+      span.addEventListener("click", () => show(span, term));
+      span.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          show(span, term);
+          STATE.pop.querySelector("a").focus();
+        }
+      });
     });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { cancelHide(); doHide(); } });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !STATE.active) return;
+      if (STATE.pop.contains(document.activeElement)) STATE.active.focus();
+      cancelHide();
+      doHide();
+    });
     document.addEventListener("click", (e) => {
       if (STATE.active && !STATE.active.contains(e.target) &&
           STATE.pop && !STATE.pop.contains(e.target)) {

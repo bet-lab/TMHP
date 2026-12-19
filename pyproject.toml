@@ -44,7 +44,7 @@ dependencies = [
 integrations = [
     "fmpy>=0.3.21",
     "pythonfmu>=0.7.0,<0.8",
-    "pythonfmu3>=0.3.4,<0.4",
+    "pythonfmu3>=1.4.0,<2",
 ]
 
 [build-system]
@@ -87,6 +87,7 @@ docs = [
     "sphinx-notfound-page>=1.0.4",
     "sphinx-sitemap>=2.6.0",
     "sphinx-last-updated-by-git>=0.3.8",
+    "sphinx-reredirects>=1.1",
 ]
 
 [project.urls]

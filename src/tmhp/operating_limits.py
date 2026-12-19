@@ -22,7 +22,7 @@ for the person who made the call:
   ``df.attrs["operating_limits"]`` (:func:`summarize_operating_limits`).
 - **One table** (:data:`LIMITS`): what each ``failure_reason`` /
   ``capacity_binding`` means and what to do about it. The warnings and the
-  documentation page *failure_reason semantics* both take their wording from
+  documentation page *Failure reasons* both take their wording from
   it.
 
 **Repetition.** A sweep of thousands of points must not print thousands of
@@ -195,9 +195,10 @@ LIMITS: tuple[Limit, ...] = (
     Limit(
         "compressor_min_speed",
         None,
-        "the request is below what the compressor delivers at its minimum speed, and on/off cycling is switched "
-        "off (Cd_cycling=None)",
-        "Leave on/off cycling on (the default Cd_cycling), or lower rps_min.",
+        "no operating point delivers the request here: at its minimum speed rps_min the compressor delivers more "
+        "at every operating point the search tried (the least of them is Q_min [W] of the row), and the unit "
+        "does not run for the request",
+        "A smaller unit, or storage that takes the surplus, or a lower rps_min if the compressor turns slower.",
     ),
     Limit(
         "compressor_capacity_limit",
@@ -231,7 +232,7 @@ LIMITS: tuple[Limit, ...] = (
 _BY_REASON: dict[str, Limit] = {limit.reason: limit for limit in LIMITS if limit.reason is not None}
 _BY_BINDING: dict[str, Limit] = {limit.binding: limit for limit in LIMITS if limit.binding is not None}
 
-_DOCS = "see 'failure_reason semantics' in the documentation"
+_DOCS = "see 'Failure reasons' in the documentation"
 
 
 def limit_for(reason: str | None = None, binding: str | None = None) -> Limit:
@@ -290,6 +291,12 @@ def _numbers(model: Any, limit: Limit, note: _Note | None, where: str = "at this
         bound = attribute("rps_max")
         if bound is not None:
             parts.append(f"rps_max = {bound:.1f} rev/s")
+    elif key == "compressor_min_speed":
+        bound = attribute("rps_min")
+        if bound is not None:
+            parts.append(f"rps_min = {bound:.1f} rev/s")
+        if here is not None:
+            parts.append(f"least delivery found at rps_min {here:.0f} W {where}")
     return f" ({'; '.join(parts)})" if parts else ""
 
 
@@ -501,8 +508,8 @@ def steady_message(
     """The warning text of a steady result, and the key it is reported once under; ``None`` if there is nothing to say.
 
     Nothing is said about a row whose compressor was not asked to run
-    (``Q_request [W]`` zero or absent), a row that meets its request, or an
-    on/off mean (``capacity_clamped == "min"``): those are normal operation.
+    (``Q_request [W]`` zero or absent) or a row that meets its request: those
+    are normal operation.
 
     What is delivered is read from ``delivered_key``, the basis of
     ``Q_request [W]`` -- except on a row that says its request is the room's
@@ -529,6 +536,9 @@ def steady_message(
     if reason != "none":
         limit = limit_for(reason=reason)
         note = _note_for(notes or [], reason)
+        if reason == "compressor_min_speed" and math.isfinite(_number(row, "Q_min [W]")):
+            # The row itself carries the least delivery its search found at the speed floor.
+            note = _Note(reason, request, _number(row, "Q_min [W]"), None)
         detail = _text(row.get("failure_detail")) or (note.detail if note is not None else None)
         named = f"failure_reason={reason!r}" + (f", failure_detail={detail!r}" if detail else "")
         if running:

@@ -13,9 +13,25 @@ from .constants import c_w, rho_w
 from .ground_loop import calc_bhe_fluid_temperatures
 
 
-def failed_ground_point(reason: str, diagnostic: dict | None = None) -> dict:
-    """A failed requested operating point: no delivered heat or usable COP."""
+def failed_ground_point(reason: str, diagnostic: dict | None = None, load_key: str | None = None) -> dict:
+    """A failed requested operating point: no delivered heat or usable COP.
+
+    For ``reason == "compressor_min_speed"`` (no operating point delivers
+    the request: the compressor at its minimum speed delivers more,
+    :mod:`tmhp.min_capacity`) the heat the diagnostic row delivers at the
+    speed floor is kept as ``Q_min [W]`` (its ``load_key``), a diagnostic,
+    and the row says what held it
+    (``capacity_clamped == "min"``, ``capacity_binding == "compressor"``).
+    """
     result = dict(diagnostic or {})
+    if reason == "compressor_min_speed":
+        # Without ``load_key`` the diagnostic is itself such a row: its value stays.
+        floor = result.get(load_key) if load_key is not None else result.get("Q_min [W]")
+        try:
+            q_min = abs(float(floor)) if floor is not None else np.nan
+        except (TypeError, ValueError):
+            q_min = np.nan
+        result.update({"Q_min [W]": q_min, "capacity_clamped": "min", "capacity_binding": "compressor"})
     result.update(
         {
             "candidate_ground_flow_ratio": result.get("ground_flow_ratio", np.nan),
@@ -156,6 +172,9 @@ def solve_ground_approach(
                 pass
         previous = (x, value)
     failures = []
+    # Candidates on the compressor's speed floor: they deliver more than the
+    # request (the least of them is the row's ``Q_min [W]``, a diagnostic).
+    floor_rows: list[dict] = []
     for approach, row in candidates:
         if not row.get("hx_feasible", False):
             continue
@@ -165,6 +184,8 @@ def solve_ground_approach(
                     str(row.get("capacity_clamped")), "compressor_capacity_limit"
                 )
             )
+            if row.get("capacity_clamped") == "min":
+                floor_rows.append(row)
             continue
         if not row.get("converged_rps", True):
             failures.append(str(row.get("failure_reason", "compressor_speed_limit")))
@@ -189,7 +210,9 @@ def solve_ground_approach(
         else max(valid, key=lambda r: r["hx_capacity_ratio"], default={})
     )
     reason = failures[0] if failures else ("ground_hx_capacity_insufficient" if valid else "cycle_invalid")
-    return failed_ground_point(reason, diagnostic)
+    if reason == "compressor_min_speed" and floor_rows:
+        diagnostic = min(floor_rows, key=lambda r: abs(float(r[load_key])))
+    return failed_ground_point(reason, diagnostic, load_key)
 
 
 def select_ground_flow(
@@ -239,7 +262,14 @@ def select_ground_flow(
         rows = list(cache.values())
         reasons = [r["failure_reason"] for r in rows]
         reason = "ground_hx_capacity_insufficient" if "ground_hx_capacity_insufficient" in reasons else reasons[0]
-        result = failed_ground_point(reason, rows[0])
+        diagnostic = rows[0]
+        if reason == "compressor_min_speed":
+            # On the speed floor above the request at every flow: the least
+            # floor delivery over the flows tried is the row's ``Q_min [W]``.
+            floors = [r for r in rows if r.get("failure_reason") == reason and np.isfinite(r.get("Q_min [W]", np.nan))]
+            if floors:
+                diagnostic = min(floors, key=lambda r: float(r["Q_min [W]"]))
+        result = failed_ground_point(reason, diagnostic)
         result["flow_optimizer_nfev"] = len(cache)
         return result
     best = min(feasible, key=lambda i: powers[i])

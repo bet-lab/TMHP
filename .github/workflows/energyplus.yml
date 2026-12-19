@@ -6,6 +6,7 @@ on:
       - ".github/workflows/energyplus.yml"
       - "src/tmhp/**"
       - "tests/energyplus/**"
+      - "tests/compat/*.py" # the receipt format the smoke run writes
       - "tests/test_energyplus_plugin.py"
       - "pyproject.toml"
       - "uv.lock"
@@ -18,6 +19,7 @@ on:
       - ".github/workflows/energyplus.yml"
       - "src/tmhp/**"
       - "tests/energyplus/**"
+      - "tests/compat/*.py" # the receipt format the smoke run writes
       - "tests/test_energyplus_plugin.py"
       - "pyproject.toml"
       - "uv.lock"
@@ -35,12 +37,28 @@ concurrency:
 
 jobs:
   plant:
-    name: EnergyPlus 24.2 plant
+    name: EnergyPlus ${{ matrix.version }} plant
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: "24.2"
+            tag: v24.2.0
+            release: EnergyPlus-24.2.0-e7ecb2d53b-Linux-Ubuntu24.04-x86_64
+            sha256: fe7a9d780f71b7201f6a25df4b43b7c44b8610aecb87f800b6a6d4c07d48b126
+          - version: "25.2"
+            tag: v25.2.0
+            release: EnergyPlus-25.2.0-cf7368216c-Linux-Ubuntu24.04-x86_64
+            sha256: 4641bc1cb4fd94267eb0e66d8b84a3a2ecc6735fa8d5007206df265508e15f85
+          - version: "26.2"
+            tag: v26.2.0
+            release: EnergyPlus-26.2.0-4bd7a1f26f-Linux-Ubuntu24.04-x86_64
+            sha256: b848da8236482a2171a67d7eab00c82162105b653ffab3ae3b6c2217c433a8a1
     runs-on: ubuntu-24.04
     env:
-      UV_PYTHON: "3.12" # ABI of the release's embedded CPython
-      RELEASE: EnergyPlus-24.2.0-e7ecb2d53b-Linux-Ubuntu24.04-x86_64
-      SHA256: fe7a9d780f71b7201f6a25df4b43b7c44b8610aecb87f800b6a6d4c07d48b126
+      UV_PYTHON: "3.12" # ABI of the embedded CPython of every release in the matrix
+      RELEASE: ${{ matrix.release }}
+      SHA256: ${{ matrix.sha256 }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
@@ -60,11 +78,29 @@ jobs:
         run: |
           if [[ ! -f energyplus.tar.gz ]]; then
             curl --fail --location --silent --show-error --retry 2 --output energyplus.tar.gz \
-              "https://github.com/NatLabRockies/EnergyPlus/releases/download/v24.2.0/$RELEASE.tar.gz"
+              "https://github.com/NatLabRockies/EnergyPlus/releases/download/${{ matrix.tag }}/$RELEASE.tar.gz"
           fi
           echo "$SHA256  energyplus.tar.gz" | sha256sum --check
           tar -xzf energyplus.tar.gz
           "$RELEASE/energyplus" --version
 
-      - name: Run the plant and verify 24 hourly J/W readings
-        run: .venv/bin/python tests/energyplus/run_smoke.py "$RUNNER_TEMP/$RELEASE/energyplus"
+      - name: Run the design day and judge the plugin (L0, L1, L2 replay, L4 plant loop)
+        run: |
+          .venv/bin/python -m tests.energyplus.run_smoke "$RUNNER_TEMP/$RELEASE/energyplus" \
+            --idf-version "${{ matrix.version }}" --receipt "compat-out/receipt-energyplus-${{ matrix.version }}.json"
+
+      - name: Summarize the receipt
+        if: always()
+        run: |
+          shopt -s nullglob
+          receipts=(compat-out/receipt-*.json)
+          if (( ${#receipts[@]} )); then
+            .venv/bin/python -m tests.compat summary "${receipts[@]}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: compat-energyplus-${{ matrix.version }}
+          path: compat-out/
+          if-no-files-found: warn

@@ -1,6 +1,6 @@
 """What the docs say about the discharge-temperature control against the catalogues.
 
-``docs/source/developer/reference-operating-limits.rst`` and the scope table
+``docs/source/results/operating-limits.rst`` and the scope table
 quote how many catalogue points the
 control acts on, how wet their suction is and how their COP compares. The
 figures are those of the committed ``validation/results`` (which
@@ -39,13 +39,15 @@ def points() -> pd.DataFrame:
 
 
 def test_the_counts_and_the_suction_qualities(points: pd.DataFrame) -> None:
-    page = _flat("developer/reference-operating-limits.rst")
+    page = _flat("results/operating-limits.rst")
     controlled = points[points.discharge_control.eq(True)]
     wet = controlled[controlled.x_suction < 1.0]
     dry = controlled[controlled.x_suction.eq(1.0)]
     assert len(wet) + len(dry) == len(controlled)
     assert set(wet.refrigerant) == {"R32"}
-    assert (f"Discharge control acts on {len(controlled)} of {len(points)} air-to-water catalogue points.") in page
+    assert (
+        f"Discharge control acts on {len(controlled)} of the {len(points)} catalogue points of the scored ASHPB units."
+    ) in page
     assert (
         f"It reduces superheat alone on {len(dry)} points, including {dry.refrigerant.eq('R410A').sum()} with R410A."
     ) in page
@@ -56,7 +58,7 @@ def test_the_counts_and_the_suction_qualities(points: pd.DataFrame) -> None:
 
 
 def test_the_cop_against_the_catalogues(points: pd.DataFrame) -> None:
-    page = _flat("developer/reference-operating-limits.rst")
+    page = _flat("results/operating-limits.rst")
     controlled = points[points.discharge_control.eq(True)]
     wet = controlled[controlled.x_suction < 1.0]
     excluded = wet[~wet.usable]
@@ -65,7 +67,7 @@ def test_the_cop_against_the_catalogues(points: pd.DataFrame) -> None:
     scored_dry = controlled[controlled.usable & controlled.x_suction.eq(1.0)]
     free = points[points.usable & points.discharge_control.eq(False)]
     assert (
-        f"One wet-suction point falls short of its published duty and is excluded from the COP score. "
+        f"One wet-suction point falls short of its published duty and is not evaluated. "
         f"The other {len(scored_wet)} average {_pct(scored_wet.bias.mean())} % COP bias against the catalogue. "
         f"The {len(scored_dry)} points with reduced superheat average {_pct(scored_dry.bias.mean())} %, "
         f"and the {len(free)} scored points without control average {_pct(free.bias.mean())} %."
@@ -87,4 +89,4 @@ def test_the_derated_catalogue_duty_quoted(points: pd.DataFrame) -> None:
     assert (
         f"For example, Panasonic lists {point.q_kW:g} kW at −15 °C outdoors and 60 °C leaving water "
         f"for its nominal {catalogue.nominal_capacity_kW:g} kW WH-MXC12J9E8."
-    ) in _flat("developer/reference-operating-limits.rst")
+    ) in _flat("results/operating-limits.rst")

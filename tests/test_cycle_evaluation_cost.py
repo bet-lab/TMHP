@@ -405,7 +405,7 @@ def test_a_steady_point_solves_its_speed_with_fewer_residual_evaluations(monkeyp
 
 STEADY_ROWS = [
     dict(Q_r_iu=-4000.0, T0=7.0, T_a_room=20.0),  # heating
-    dict(Q_r_iu=-200.0, T0=7.0, T_a_room=20.0),  # heating, on/off
+    dict(Q_r_iu=-1300.0, T0=7.0, T_a_room=20.0),  # heating, just above the smallest continuous duty
     dict(Q_r_iu=4000.0, T0=35.0, T_a_room=27.0),  # cooling
     dict(Q_r_iu=-60000.0, T0=-15.0, T_a_room=20.0),  # above the ceiling
 ]
@@ -435,7 +435,7 @@ def test_exergy_of_a_row_is_the_frames_to_the_last_bit(ashp, steady_rows, index)
     assert row["hp_is_on"] and "h_ref_cmp_in [J/kg]" in row
     now = ashp._exergy_of_row(dict(row))
     _same_row(now, _frame_row(ashp, dict(row)))
-    assert len([key for key in now if key not in row]) == 48  # the exergy columns, none missing, none extra
+    assert len([key for key in now if key not in row]) == 47  # the exergy columns, none missing, none extra
 
 
 def test_a_steady_point_is_post_processed_without_a_frame(ashp, monkeypatch):

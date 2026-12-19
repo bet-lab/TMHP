@@ -1,40 +1,56 @@
-=========
-Tutorials
-=========
+.. _tutorials:
 
-Focused, end-to-end walkthroughs that pick up where Getting Started
-leaves off. Each tutorial is self-contained — copy the snippet,
-change one or two values, and you have a working starting point for
-your own analysis.
+=============
+How-to guides
+=============
 
-.. grid:: 2
-    :gutter: 3
+After the :doc:`quick start </getting-started/quickstart>`, choose the
+calculation you want to run. Each guide includes Python you can adapt to
+your equipment and load.
 
-    .. grid-item-card:: Swap refrigerants
-        :link: swap-refrigerant
-        :link-type: doc
+.. container:: next-steps
 
-        Sweep R32, R290, R410A, R134a at one operating point and
-        compare COP — no recalibration required.
+   :doc:`Set up a model and read results <configuration-results>`.
+   Group inputs by component and inspect a steady point or a time series.
 
-    .. grid-item-card:: Realistic dynamic simulation
-        :link: realistic-dynamic-simulation
-        :link-type: doc
+   :doc:`Simulate a day of hot water use <realistic-dynamic-simulation>`.
+   Supply draws and outdoor temperatures, follow the thermostat and save
+   the results as CSV.
 
-        Extend the 24-hour Getting Started example with a real DHW
-        draw profile, a sinusoidal outdoor schedule, and CSV output.
+   :doc:`Heat and cool a room over a day <heat-and-cool-a-room>`.
+   Pass a signed load schedule to an ASHP (air-to-air) or a GSHP.
 
-    .. grid-item-card:: Visualize the thermodynamic cycle
-        :link: visualize-the-cycle
-        :link-type: doc
+   :doc:`Calculate annual electricity and COP <annual-electricity>`.
+   Convert step-average power to energy over the full schedule.
 
-        Plot a solved refrigerant cycle on a pressure–enthalpy
-        chart using only CoolProp and Matplotlib.
+   :doc:`Heat water from a ground or water loop <hot-water-from-a-loop>`.
+   Run the GSHPB and the WSHPB on the same draws.
+
+   :doc:`Preheat mains water with a solar collector <solar-preheat>`.
+   Compare compressor energy with and without preheating.
+
+   :doc:`Configure a borehole field <borehole-field>`.
+   Describe the boreholes and the ground, and compare fields over a run.
+
+   :doc:`Compare refrigerants <swap-refrigerant>`. Compare pressures, power
+   and COP for four refrigerants at a common operating point.
+
+   :doc:`Plot the refrigerant cycle <visualize-the-cycle>`. Locate all
+   seven states on a pressure–enthalpy diagram.
+
+For the next step, :doc:`diagnose unexpected results </results/index>`
+or :doc:`connect to EnergyPlus or an FMI master </integrations/index>`.
 
 .. toctree::
     :maxdepth: 1
     :hidden:
 
-    swap-refrigerant
+    configuration-results
     realistic-dynamic-simulation
+    heat-and-cool-a-room
+    annual-electricity
+    hot-water-from-a-loop
+    solar-preheat
+    borehole-field
+    swap-refrigerant
     visualize-the-cycle

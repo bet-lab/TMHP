@@ -287,6 +287,15 @@ def test_a_variant_takes_the_base_boilers_arguments():
     model = tmhp.ASHPB_PV_ESS(pv=PhotovoltaicSystem(), hp_capacity=12_000)
     assert model.hp_capacity == 12_000
     assert "``ASHPB_PV_ESS(pv=pv, hp_capacity=12_000)``" in _page()
+    # "The GSHPB variants keep the single mixed tank: they refuse tank_model="stratified" and the other multi-node
+    # tanks (NotImplementedError). The ASHPB has only the mixed tank."
+    assert 'they refuse\n   ``tank_model="stratified"``' in _page()
+    assert "tank_model" not in inspect.signature(tmhp.AirSourceHeatPumpBoiler).parameters
+    for name in ("GSHPB_STC_preheat", "GSHPB_STC_tank", "GSHPB_STC_ground", "GSHPB_STC_routed", "GSHPB_PV_ESS"):
+        component = {"pv": PhotovoltaicSystem()} if name.endswith("PV_ESS") else {"stc": SolarThermalCollector()}
+        getattr(tmhp, name)(**component, tank_model="lumped")
+        with pytest.raises(NotImplementedError):
+            getattr(tmhp, name)(**component, tank_model="stratified")
 
 
 def test_without_the_schedules_the_irradiance_is_zero(examples):
@@ -381,16 +390,29 @@ def test_the_pv_example_states_the_days_energy(examples):
     quotes(grid, kwh["E_grid_import [W]"], "E_grid_import")
     (dump,) = sentence(page, "so {} kWh of array output is discarded")
     quotes(dump, kwh["E_dump [W]"], "E_dump")
-    # The heat pump runs at midnight (tank below its lower set point, no sun) and after the two draws.
+    # The heat pump runs at midnight (tank below its lower set point, no sun) and during and just after the draws.
     hours = times.hour
     assert sorted(set(hours[df["E_tot [W]"] > 0])) == [0, 12, 19]
+    draw = np.asarray(examples["shared"]["day"]["dhw_usage_schedule"]) > 0
+    running = df["E_tot [W]"].to_numpy() > 0
+    for hour in (12, 19):
+        steps = np.flatnonzero(draw & (hours == hour))
+        assert running[steps].all() and running[steps[-1] + 1], hour
     assert examples["shared"]["day"]["T_tank_w_init_C"] < AirSourceHeatPumpBoiler().T_tank_w_lower_bound
     assert (df["E_pv_out [W]"][hours == 0] == 0).all() and df["E_grid_import [W]"][hours == 0].sum() > 0
-    # The battery is full before noon and discharges after both draws.
+    # "The battery is full before noon and charges again in the afternoon; it covers the start of each draw and is
+    # empty before the draw ends." It gives nothing outside the draws.
     ess = EnergyStorageSystem()
-    assert df["SOC_ess [-]"][hours < 12].max() == pytest.approx(ess.SOC_max)
-    for hour in (12, 19):
-        assert df["E_ess_dis [W]"][hours == hour].sum() > 0
+    soc, discharge = df["SOC_ess [-]"].to_numpy(), df["E_ess_dis [W]"].to_numpy()
+    assert soc[hours < 12].max() == pytest.approx(ess.SOC_max)
+    noon, evening = (np.flatnonzero(draw & (hours == hour)) for hour in (12, 19))
+    assert soc[evening[0] - 1] > soc[noon[-1] + 1] + 0.5  # recharged between the draws
+    for steps in (noon, evening):
+        assert discharge[steps[0]] > 0
+        assert discharge[steps[-1]] == pytest.approx(0.0, abs=1e-6)
+        assert soc[steps[-1]] == pytest.approx(ess.SOC_min)
+    assert (discharge[~draw] < 1e-6).all()
+    assert "it covers the start of\neach draw and is empty before the draw ends." in page
 
 
 def test_the_routed_example_states_where_the_heat_went(examples):

@@ -88,6 +88,11 @@ MOVED_SECTIONS = {
     ("validation/index", "indoor-coil-conductance"): "validation/ashp-parity#indoor-coil-conductance",
     ("validation/index", "calibrated-parity"): "validation/calibrated",
     ("validation/index", "validation-calibrated-parity"): "validation/calibrated",
+    ("validation/index", "id3"): "validation/ashp-parity#validation-residual-figure",
+    ("validation/index", "id4"): "validation/ashp-parity#validation-daikin-wet-coil",
+    ("validation/index", "id5"): "validation/ashp-parity#validation-fujitsu-wet-coil",
+    ("validation/index", "id6"): "validation/ashp-parity#validation-implied-indoor-conductance",
+    ("validation/index", "id7"): "validation/calibrated#validation-calibrated-cop",
 }
 
 

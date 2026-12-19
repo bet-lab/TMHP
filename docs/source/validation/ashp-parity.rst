@@ -17,7 +17,9 @@ describe: the Fujitsu units publish a rotary compressor; their bias is
 +16.7 % (all 244). The Daikin units
 publish a swing compressor.
 
-The biases are stated here, not corrected. **ASHP cooling runs low at
+The biases are stated here, not corrected. The figures in the rest of this
+paragraph are those of the five Daikin units; the Fujitsu units run high in
+both modes (:ref:`group figures <validation-group-headlines>`). **Daikin cooling runs low at
 every outdoor temperature**, from −13.5 % at 20 °C to −12.3 % at 40 °C
 outdoor. The dry indoor coil (see `Cooling and latent load`_) does not make it
 optimistic: the cooling rows with the least latent load (sensible heat ratio
@@ -26,7 +28,7 @@ optimistic: the cooling rows with the least latent load (sensible heat ratio
 the room humidity of each row, the wet coil is at −3.1 % over the same rows,
 +7.0 % on the wettest and −15.5 % on the driest (② below). At
 the rating point the three smallest Daikin units, with the highest nameplate
-EER, sit 12 to 16 % low (①). **ASHP heating runs low at every outdoor
+EER, sit 12 to 16 % low (①). **Daikin heating runs low at every outdoor
 temperature but the coldest**, the frost-free ones included: with the frost
 and defrost adjustment (the EnergyPlus DX heating-coil model, its constants
 unchanged; :ref:`ASHP frost and defrost <ashp-frost>`) the bias is −10.2 % at 0 °C, −11.3 % at
@@ -158,6 +160,7 @@ separates its causes.
         look better placed in its population than it is.
 
 .. figure:: ../_static/validation_residuals.svg
+    :name: validation-residual-figure
     :alt: Three panels: the conductance back-out per machine, those machines
         placed against the 1,414-coil measured band, and model bias at each
         machine's rating point sorted by nameplate EER.
@@ -282,6 +285,7 @@ units, shown but not scored, are run the same way and reported apart, at the
 end of this section.
 
 .. list-table:: Daikin cooling points with the dry and the wet indoor coil, by published sensible heat ratio
+    :name: validation-daikin-wet-coil
     :header-rows: 1
     :widths: 22 12 16 16 17 17
 
@@ -378,6 +382,7 @@ its capacities are net of the indoor fan's heat), and nothing of theirs
 enters a figure above.
 
 .. list-table:: Fujitsu cooling points, shown but not scored, with the dry and the wet indoor coil
+    :name: validation-fujitsu-wet-coil
     :header-rows: 1
     :widths: 22 12 16 16 17 17
 
@@ -441,6 +446,7 @@ as the default. It changes no default; the two Fujitsu units, shown but not
 scored, are an out-of-family check of the ratio only.
 
 .. list-table:: Indoor conductance at which the model's wet coil prints the published sensible heat ratio
+    :name: validation-implied-indoor-conductance
     :header-rows: 1
     :widths: 22 11 15 12 15 13 12
 

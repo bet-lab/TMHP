@@ -97,7 +97,10 @@ Build a variant
    second 0: set it to the first timestamp of your weather data, at local
    midnight.
 3. Pass the component and any argument of the base boiler as keywords,
-   for example ``ASHPB_PV_ESS(pv=pv, hp_capacity=12_000)``.
+   for example ``ASHPB_PV_ESS(pv=pv, hp_capacity=12_000)``. The GSHPB
+   variants keep the single mixed tank: they refuse
+   ``tank_model="stratified"`` and the other multi-node tanks
+   (``NotImplementedError``). The ASHPB has only the mixed tank.
 4. Run ``analyze_dynamic`` with ``I_DN_schedule`` and ``I_dH_schedule``,
    the direct-normal and diffuse-horizontal irradiance in W/m² for each
    step. Without them the irradiance is zero. The other arguments are
@@ -167,10 +170,11 @@ Run the day through an ASHPB with the default array and battery.
 
 The boiler draws 5.23 kWh (``E_tot [W]``) and the array produces
 5.59 kWh (``E_pv_out [W]``), but mostly at other times: the heat pump
-runs at midnight to charge the cold tank, and after the draws at noon
-and at 19:00. Only 0.30 kWh of the array output goes straight to the
-inverter (``E_pv_to_inv [W]``). The battery is full before noon and
-helps after both draws. The grid supplies the remaining 3.41 kWh
+runs at midnight to charge the cold tank, and during and just after the
+draws at noon and at 19:00. Only 0.30 kWh of the array output goes
+straight to the inverter (``E_pv_to_inv [W]``). The battery is full
+before noon and charges again in the afternoon; it covers the start of
+each draw and is empty before the draw ends. The grid supplies the remaining 3.41 kWh
 (``E_grid_import [W]``). There is no grid export, so 2.90 kWh of array
 output is discarded (``E_dump [W]``).
 

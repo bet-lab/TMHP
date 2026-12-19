@@ -391,14 +391,15 @@ def test_readme_steady_and_dynamic_examples_use_available_outputs():
     blocks = _markdown_python_blocks(REPO_ROOT / "README.md")
     steady, dynamic = {}, {}
     steady_code = _find_block(blocks, "result = ashpb.analyze_steady")
-    # The first example runs the default refrigerant, without an operating-limit warning.
-    assert "ref=" not in steady_code
+    dynamic_code = _find_block(blocks, "df = ashpb.analyze_dynamic")
+    # Both examples run the default refrigerant, without an operating-limit warning.
+    assert "ref=" not in steady_code and "ref=" not in dynamic_code
     from tmhp import OperatingLimitWarning
 
     with warnings.catch_warnings():
         warnings.simplefilter("error", OperatingLimitWarning)
         exec(steady_code, steady)
-    exec(_find_block(blocks, "df = ashpb.analyze_dynamic"), dynamic)
+        exec(dynamic_code, dynamic)
     assert steady["result"]["Q_ref_tank [W]"] == pytest.approx(8000)
     df = dynamic["df"]
     assert len(df) == 1440

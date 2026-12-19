@@ -480,9 +480,10 @@ At the 5 °C onset the COP of the default unit steps from 3.56 to 4.56 between
 **Dry air.** At −5 °C and
 50 % relative humidity the air cannot deposit on the coil of the default unit
 delivering 2 kW — its frost point, −12.9 °C, is below the coil at −10.1 °C —
-and the correction still multiplies the COP by 0.917, with a defrost time of
-0.01 % of the runtime: 3.62 against 4.02 frost-free. With the band that unit
-draws the frost-free figure.
+and the correction still applies its COP multiplier of 0.917, with a defrost
+time of 0.01 % of the runtime. The cycle then runs at the larger frost-free
+duty that mean needs, so the system COP falls further: 3.62 against 4.02
+frost-free. With the band that unit draws the frost-free figure.
 
 What it leaves out: the room is not cooled in time during a defrost — its
 effect is in the mean.

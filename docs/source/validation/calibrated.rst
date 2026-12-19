@@ -16,6 +16,7 @@ tables print no discharge temperature and no speed, so only ``k_ov`` and the
 shape factors are free; ``k_v`` and ``k_f`` are unidentified on every unit.
 
 .. list-table:: COP after calibration, on the rows the default maps solve (MAPE and bias in %, ln-RMSE cross-validated 5-fold)
+    :name: validation-calibrated-cop
     :header-rows: 1
     :widths: 24 8 9 22 13 13 11
 

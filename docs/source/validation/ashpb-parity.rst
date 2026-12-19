@@ -5,13 +5,14 @@ ASHPB parity
 See how the ASHPB (air-to-water) units compare with their catalogues: which
 points are not evaluated and why, the error of each unit, how the bias
 changes with the outdoor temperature, and the capacity the model reaches.
-Every figure runs the default compressor maps unchanged; read it with the
-properties of those maps in :ref:`validation-reading-the-residuals`, where
-the group figures of both families are as well.
+Every result on this page uses the default compressor maps unchanged. Read
+each one with the properties of those maps in
+:ref:`validation-reading-the-residuals`, which also gives the group figures
+of both families.
 
-**8 ASHPB points are not evaluated, all of them because the model
-delivers more than 1 % less than the published duty** (``capacity_short``);
-their COP belongs to a smaller operating point and is not compared with the
+**8 ASHPB points are not evaluated, all of them because the model falls
+short of the published duty by more than 1 %** (``capacity_short``); their
+COP belongs to a smaller operating point and is not compared with the
 catalogue's full-load COP. Three run at the 120 rev/s speed ceiling and
 deliver 95 to 98 % of the duty: WH-WXG16 at −15 °C outdoor, at 45, 55 and
 65 °C leaving water. All three meet the published duty with the frost and
@@ -121,9 +122,10 @@ and defrost adjustment as ASHP (air-to-air) and runs lowest where it applies**
 the bias is +5.6 % over the 63 points at +7 °C outdoor and above, where the
 coil does not frost, −2.2 % at +2 °C, −1.8 % at −7 °C and −2.9 % below
 −7 °C. Without the adjustment the same rows run +19.3 % at +2 °C, +15.5 % at
-−7 °C and +10.9 % below. Split by injection, the machines without it run
-+7.3 % frost-free, −2.1 % at +2 °C, +0.1 % at −7 °C and −1.1 % below, the
-injection machines +3.0 %, −2.4 %, −5.4 % and −7.0 %. **The warm rows run
+−7 °C and +10.9 % below. The machines without injection run +7.3 %
+frost-free, −2.1 % at +2 °C, +0.1 % at −7 °C and −1.1 % below −7 °C. The
+machines with injection run +3.0 %, −2.4 %, −5.4 % and −7.0 % in the same
+four groups. **The warm rows run
 high.** The frost-free figure is +2.1 % at +7 °C but +9.5 % over the 27
 points at +25 °C and +19.4 % over the three at +16 °C. The outdoor coil
 is wet (:ref:`ashpb-wet-outdoor-coil`), and the
@@ -180,9 +182,9 @@ near-identical machines at different sizes, which is what the rules say; the
 manufacturer's own data says the largest is 15 % worse on average over the
 fifteen conditions. The residual is that gap.
 
-This is the Fujitsu finding again at smaller scale and inside a single
-manufacturer's range, which is worth noticing: **the limitation is not one
-unusual product line, it is capacity-normalised scaling itself.** The defaults
+This is the Fujitsu finding again, at smaller scale and within a single
+manufacturer's range. **The limitation is therefore not one unusual product
+line but capacity-normalised scaling itself.** The defaults
 describe a typical machine of a given size; they do not know that a
 manufacturer's 16 kW model is built to a different cost target than its 9 kW
 model.

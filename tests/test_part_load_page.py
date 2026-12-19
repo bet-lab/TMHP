@@ -761,7 +761,7 @@ def test_the_cold_rise_is_the_defrost_adjustment(
 def test_max_capacity_paragraph_describes_the_model(page: str, figure, sweep: pd.DataFrame) -> None:
     """'A request above what the machine can deliver is answered at the top speed ... capacity_clamped == "max" ...
     Q_max [W] ... Q_request [W]; a larger request gives the same point. Below the ceiling Q_max [W] is NaN ...
-    three times the nameplate ... AirSourceHeatPump has the same ceiling as a method'."""
+    three times the nameplate ... For ASHP (AirSourceHeatPump), read the same ceiling from a method'."""
     import warnings
 
     from tmhp import AirSourceHeatPump, OperatingLimitWarning

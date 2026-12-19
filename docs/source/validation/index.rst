@@ -18,8 +18,8 @@ have no comparable COP.
    what the offset is made of, and what the wet indoor coil and its
    conductance change.
 
-   :doc:`calibrated`. What calibrating the compressor maps to each ASHPB
-   catalogue changes in the error.
+   :doc:`calibrated`. How the error changes when the compressor maps are
+   calibrated to each ASHPB catalogue.
 
    :doc:`part-load`. Whether the COP of an inverter heat pump falls away at
    low load, in certified data and in the model.
@@ -182,12 +182,13 @@ Reading the residuals
 There is no single headline number: the two families answer different
 questions, and the set mixes rating standards (EN 14511 and AHRI 210/240) that
 define COP differently, so each family is reported on its own and nothing is
-pooled across standards. The two catalogues shown but not scored are run and
-written but never enter a headline. The compressor efficiencies are the
-default compressor maps, ``ossorio-r290-2026-11-30`` (:doc:`defaults`), the
-same for every unit, applied unchanged, inside the compressor operating envelope
-(:doc:`/results/operating-limits`). Three properties of those
-maps are read with every figure below and on the parity pages:
+pooled across standards. The harness runs the two catalogues shown but not
+scored and writes their results, but no statistic of the scored units
+includes them. For every unit, the compressor efficiencies come from the same
+default compressor maps, ``ossorio-r290-2026-11-30`` (:doc:`defaults`),
+applied unchanged inside the compressor operating envelope
+(:doc:`/results/operating-limits`). Read every figure below and on the
+parity pages with three properties of those maps:
 
 - **They are one compressor's.** The maps are fitted to 134 measured points
   of one 46 cm³/rev R290 scroll. Every unit runs on them, whatever its

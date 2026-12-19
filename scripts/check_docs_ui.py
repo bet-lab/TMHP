@@ -1019,12 +1019,16 @@ def validation(page: Page, root: Path) -> None:
     expect(plots.locator("circle:not(.vt-cursor)")).to_have_count(sum(row["usable"] for row in rows))
     square_parity(page)
     filters.click()
-    # Over every unit, a family or status word finds exactly the points with that key.
+    # Over every unit, a family or status word finds exactly the points with that key, and any other word
+    # matches anywhere, in the status each point is shown with too ("shown").
     search = page.locator("#vt-search")
     for words, wanted in (
         ("ASHP", lambda r: r["model_class"] == "ASHP"),
         ("ASHPB", lambda r: r["model_class"] == "ASHPB"),
         ("scored", lambda r: r["usable"] and r["status"] == "adopted"),
+        ("evaluated", lambda r: r["usable"]),
+        ("shown", lambda r: r["usable"] and r["status"] == "hold"),
+        ("Shown but", lambda r: r["usable"] and r["status"] == "hold"),
         ("held", lambda r: r["usable"] and r["status"] == "hold"),
         ("Not scored", lambda r: r["usable"] and r["status"] == "hold"),
         ("not evaluated", lambda r: not r["usable"]),

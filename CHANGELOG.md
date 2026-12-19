@@ -27,10 +27,8 @@ behind a change are in its issue or pull request, not here.
 ### Changed
 
 - `tmhp.equipment_presets.validated_rule_set()` returns `UA_tank_hx` instead
-  of `UA_tank` ([#345](https://github.com/bet-lab/TMHP/pull/345), merged
-  2026-12-19). A caller who adds a `UA_tank` to the returned dict and passes
-  it to `AirSourceHeatPumpBoiler` gets a `DeprecationWarning`, and the
-  preset's `UA_tank_hx` is used.
+  of the deprecated `UA_tank` ([#345](https://github.com/bet-lab/TMHP/pull/345),
+  merged 2026-12-19).
 - The six solar-thermal boiler variants, `ASHPB_STC_preheat`,
   `ASHPB_STC_tank`, `GSHPB_STC_preheat`, `GSHPB_STC_tank`, `GSHPB_STC_ground`
   and `GSHPB_STC_routed`, raise `TypeError` when given a UV lamp (`uv=` other
@@ -248,20 +246,14 @@ behind a change are in its issue or pull request, not here.
 
 ### Deprecated
 
-- The older constructor argument names of the five models, given a value
-  other than `None`, each raise `DeprecationWarning` once, naming the class
-  and the argument to use ([#345](https://github.com/bet-lab/TMHP/pull/345),
-  merged 2026-12-19). The value still maps to the current argument. When both
-  names are given, the current one wins, except that ASHP's `n_cond` and
-  `n_evap` and the `refrigerant` of GSHPB and WSHPB override theirs, and that
-  `dp_common` with a nonzero `dp_aux_ref` raises `ValueError`. These did not
-  warn before: `V_disp_cmp` on all five; `UA_tank`,
-  `UA_cond_design` and `UA_evap_design` on ASHPB, GSHPB and WSHPB; ASHPB's
-  `dV_ou_fan_a_design`, `dP_ou_fan_design`, `A_cross_ou`, `eta_ou_fan_design`
-  and `vsd_coeffs_ou`; and the fan `*_design` names of ASHP (six) and GSHP
-  (three). The names that warned already now warn once per name, so
-  `dV_b_f_lpm`, `ground_flow_min_ratio` and `ground_flow_max_ratio` given
-  together give three warnings instead of one. Each model's API page lists
+- The older constructor argument names of the five models raise
+  `DeprecationWarning`, naming the class and the argument to use
+  ([#345](https://github.com/bet-lab/TMHP/pull/345), merged 2026-12-19); how
+  their values are used is unchanged. These did not warn before: `V_disp_cmp`
+  on all five; `UA_tank`, `UA_cond_design` and `UA_evap_design` on ASHPB,
+  GSHPB and WSHPB; ASHPB's `dV_ou_fan_a_design`, `dP_ou_fan_design`,
+  `A_cross_ou`, `eta_ou_fan_design` and `vsd_coeffs_ou`; and the fan
+  `*_design` names of ASHP (six) and GSHP (three). Each model's API page lists
   its older names and what replaces them under *Deprecated arguments*.
 
 ### Removed

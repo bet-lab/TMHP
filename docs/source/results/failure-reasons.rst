@@ -778,9 +778,8 @@ model, so what a solve writes on the model stays on the copy.
 
 **Why it is a method and not part of construction.** It solves the cycle at
 every condition, which costs far more than building an air-source model.
-Measured on an Apple-silicon Mac, each in a fresh process, median of three
-(other jobs shared the machine, so read them as orders of
-magnitude):
+The times below are medians of three runs, each in a fresh process, on an
+Apple-silicon Mac that other jobs shared; read them as orders of magnitude.
 
 .. list-table::
     :header-rows: 1

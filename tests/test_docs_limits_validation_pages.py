@@ -255,7 +255,7 @@ def test_what_the_standards_and_the_held_units_are_kept_apart_in() -> None:
         "summary's ``cop_mape_pct`` pools every unit.",
         "``hold`` shows the unit without scoring it and keeps it out of the COP statistics of the scored units: the "
         "harness's per-standard figures, Gate A's headline, rated-point count and residual bins, the strata, and the "
-        "parity figure's panel statistics, which draw a ``hold`` unit as a grey ring without counting it.",
+        "parity figure's panel statistics. The parity figure draws a ``hold`` unit as a grey ring without counting it.",
         "The harness still runs a ``hold`` unit and writes its results, and prints its capacity statistics apart from "
         "the scored units'.",
         "The site's data include it: its points are in ``validation-points.json`` with their status, and "

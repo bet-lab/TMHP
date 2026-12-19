@@ -1046,6 +1046,67 @@ def validation(page: Page, root: Path) -> None:
     expect(unit).to_have_value(default)
 
 
+THEME_PAGES = (
+    "index.html",
+    "getting-started/quickstart.html",
+    "concepts/models/ashpb.html",
+    "results/failure-reasons.html",
+    "validation/index.html",
+    "integrations/index.html",
+)
+# A theme or extension rule that no page uses today: rendered once, injected into a page.
+LATENT_PARTS = (
+    '<details class="toggle-details"><summary class="toggle-details__summary">Show</summary><p>Text</p></details>'
+    '<div class="edit-this-page"><a href="#">Edit this page</a></div>'
+)
+
+
+def theme_defaults(page: Page) -> None:
+    """No box pairs rounded corners with a line on one side, and no link carries an arrow after its text."""
+    scan = r"""() => {
+        const found = [];
+        for (const el of document.querySelectorAll("body *")) {
+            const s = getComputedStyle(el);
+            const sides = ["Top", "Right", "Bottom", "Left"].map((k) => [
+                parseFloat(s[`border${k}Width`]) * (s[`border${k}Style`] === "none" ? 0 : 1), s[`border${k}Color`]]);
+            const round = ["TopLeft", "TopRight", "BottomRight", "BottomLeft"]
+                .some((k) => parseFloat(s[`border${k}Radius`]) > 0);
+            // A line down one side: a left or right border unlike the other three, or an inset
+            // shadow offset sideways only, with no blur. (A key cap's bottom edge or a tab row's
+            // underline runs along, not down, and is not one.)
+            const shadow = s.boxShadow.split(/,(?![^(]*\))/).some((part) => {
+                if (!part.includes("inset")) return false;
+                const [x, y, blur] = (part.match(/-?[\d.]+px/g) || []).map(parseFloat);
+                return blur === 0 && x !== 0 && y === 0;
+            });
+            const side = [1, 3].some((i) => sides[i][0] > 0 && sides.some(([w, c], j) => j !== i && (w !== sides[i][0] || c !== sides[i][1])));
+            if (round && (side || shadow) && el.getClientRects().length) found.push(el.outerHTML.slice(0, 120));
+            if (el.matches("a")) {
+                for (const part of ["::before", "::after"]) {
+                    const text = getComputedStyle(el, part).content;
+                    if (/[\u2192\u203a\u00bb\u27f6]/.test(text)) found.push(`${part} ${text} ${el.outerHTML.slice(0, 80)}`);
+                }
+            }
+        }
+        return found;
+    }"""
+    for name in THEME_PAGES:
+        page.goto(BASE + name)
+        if name == "index.html":
+            page.locator("article").evaluate(
+                "(article, html) => article.insertAdjacentHTML('beforeend', html)", LATENT_PARTS
+            )
+            summary = page.locator("details.toggle-details summary")
+            widths = summary.evaluate(
+                "el => ['Top', 'Right', 'Bottom', 'Left'].map((k) => getComputedStyle(el)[`border${k}Width`])"
+            )
+            assert len(set(widths)) == 1, widths
+            after = page.locator(".edit-this-page a").evaluate("el => getComputedStyle(el, '::after').content")
+            assert after in ("none", "normal"), after
+        found = page.evaluate(scan)
+        assert not found, (name, found)
+
+
 def catalogue_filters(page: Page) -> None:
     """Unit choices follow type and specifications, independent of point filters and anchor navigation."""
     from playwright.sync_api import expect
@@ -1184,6 +1245,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         models(page)
         figure_zoom(page)
         integrations(page)
+        theme_defaults(page)
         energyplus(page, mobile)
         fmu(page, mobile)
         architecture(page, root)

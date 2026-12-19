@@ -758,6 +758,10 @@ point that does not run or runs reduced (:ref:`operating-limit-warning`).
 Composed variants
 =================
 
+For a day run through an ASHPB with PV and a battery, and the keys the
+variants add to the results, see :doc:`/models/solar-and-battery`; for the
+collector in the mains line, see :doc:`/tutorials/solar-preheat`.
+
 .. tab-set::
    :class: composition-tabs
 

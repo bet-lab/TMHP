@@ -136,6 +136,16 @@ def test_the_models_index_lists_and_links_the_page():
     assert ":doc:`solar and battery variants <solar-and-battery>`" in families.split(".. figure::")[0]
 
 
+def test_the_theory_pages_send_their_variant_sections_here():
+    """The Composed variants section of each boiler theory page links this page for a worked day and the keys."""
+    for name in ("ashpb", "gshpb"):
+        theory = (DOCS / "concepts" / "models" / f"{name}.rst").read_text(encoding="utf-8")
+        section = theory.split("\nComposed variants\n=================\n", 1)[1].split(".. tab-set::", 1)[0]
+        assert ":doc:`/models/solar-and-battery`" in section, name
+    ashpb = (DOCS / "concepts" / "models" / "ashpb.rst").read_text(encoding="utf-8")
+    assert ":doc:`/tutorials/solar-preheat`" in ashpb.split("\nComposed variants\n", 1)[1].split(".. tab-set::", 1)[0]
+
+
 def test_the_page_links_the_theory_the_how_to_and_the_api():
     page = _page()
     for link in (

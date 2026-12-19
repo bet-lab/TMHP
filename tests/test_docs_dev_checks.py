@@ -227,7 +227,7 @@ def test_the_pip_install_names_the_repository_and_the_dartwork_range_the_code_ne
 
     install = (REPO_ROOT / "docs" / "source" / "getting-started" / "installation.rst").read_text(encoding="utf-8")
     section = install.split("Install into an existing environment\n")[1].split("Clone and install\n")[0]
-    commands = [line.strip() for line in section.splitlines() if line.startswith("   python ")]
+    commands = [command for block in _bash_blocks(section) for command in block]  # every command, nothing between
     project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     repository = project["urls"]["Repository"]
     pin = '"dartwork-mpl>=0.7.1,<0.8"'
@@ -240,13 +240,8 @@ def test_the_pip_install_names_the_repository_and_the_dartwork_range_the_code_ne
     from packaging.requirements import Requirement
 
     entries = [Requirement(entry) for entry in project["optional-dependencies"]["integrations"]]
-    for minor in range(11, 15):  # every supported Python installs all three
-        active = {
-            entry.name
-            for entry in entries
-            if entry.marker is None or entry.marker.evaluate({"python_version": f"3.{minor}", "extra": "integrations"})
-        }
-        assert active == {"fmpy", "pythonfmu", "pythonfmu3"}, minor
+    assert {entry.name for entry in entries} == {"fmpy", "pythonfmu", "pythonfmu3"}
+    assert all(entry.marker is None for entry in entries)  # on every Python and platform the extra installs all three
     fmu_page = (REPO_ROOT / "docs" / "source" / "integrations" / "fmu.rst").read_text(encoding="utf-8")
     assert "from fmpy import simulate_fmu" in fmu_page
     integrations = REPO_ROOT / "src" / "tmhp" / "integrations"

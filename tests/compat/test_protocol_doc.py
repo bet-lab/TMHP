@@ -121,3 +121,14 @@ def test_each_matrix_row_links_the_procedure_for_its_own_host(text: str) -> None
         assert re.search(rf"^\.\. _{label}:\n\n(?:\.\. _[\w-]+:\n\n)*{heading}\n[=\-]+\n", procedures, re.MULTILINE), (
             label
         )
+
+
+def test_the_host_tests_page_sends_the_reader_back_to_the_protocol() -> None:
+    """The procedures page opens by naming the compatibility page as the one that defines what a run is checked against."""
+    intro = re.sub(r"\s+", " ", HOST_TESTS.read_text(encoding="utf-8").split("Running the tests\n")[0])
+    assert intro.split("=== ")[-1].strip() == (
+        "Run a host of :doc:`/integrations/compatibility` on your own machine: the command line that writes a "
+        "scenario's inputs, the same-commit reference and the receipt, the job each CI host runs, and the procedure "
+        "for the hosts the CI cannot run. The levels, scenarios, tolerances and receipt format are defined on that "
+        "page, and its references give the sources."
+    )

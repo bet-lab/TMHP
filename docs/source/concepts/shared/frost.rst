@@ -206,7 +206,7 @@ Dry air
 The frosted-coil multipliers 0.875 and 0.954 apply whenever the
 outdoor air is below the limit, whatever its humidity, as in EnergyPlus. They
 are what a coil loses, on average, to the frost it carries between two
-defrosts, and the rating conditions they describe are humid (EN 14511 puts the
+defrosts. The conditions of a catalogue rating are humid (EN 14511 puts the
 wet bulb 1 K below the dry bulb: 84 % at 2 °C, 75 % at −7 °C). A frost-point
 band ends the correction where the frost does:
 ``DefrostModel(frost_point_band_K=3.0)`` does not

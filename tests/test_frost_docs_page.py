@@ -17,6 +17,7 @@ checked the same way.
 from __future__ import annotations
 
 import math
+import re
 import warnings
 from pathlib import Path
 
@@ -626,44 +627,81 @@ SOURCE_TEXTS = {
     "defaults.rst": DOCS / "validation" / "defaults.rst",
     "part-load.rst": DOCS / "validation" / "part-load.rst",
     "defrost.py": Path(tmhp.defrost.__file__),
+    "frost_band_sensitivity/study.py": DOCS.parents[1] / "validation" / "frost_band_sensitivity" / "study.py",
 }
 
-#: Readings that no source found supports (#263): what the constants were fitted with or to, and the operating
-#: conditions of the correlation's coil. The Engineering Reference cites the DOE-2.1E source code and an EPRI report
-#: that was not obtained; neither says it.
-UNSUPPORTED_READINGS = (
-    "were fitted with",
-    "fitted to air-to-air",
-    "come from air-to-air",
-    "running flat out",
-    "at its rated load",
-)
+#: A sentence about the frost adjustment's constants, multipliers or coil correlation.
+FROST_SUBJECT = re.compile(r"0\.01446|0\.875|0\.954|8\.589|\bconstants\b|\bmultipliers?\b|\bfrost|\bdefrost")
+#: A sentence about the correlation's coil (with or without a word on frost).
+CORRELATION_COIL = re.compile(r"correlation|8\.589")
+#: What no source found supports (#263): the Engineering Reference cites the DOE-2.1E source code and an EPRI report
+#: that was not obtained, and no source examined says what the constants and the correlation were fitted to, or
+#: under what operating conditions.
+UNKNOWN = re.compile(r"not known|do(?:es)? not say|no source found|not obtained")
+#: The operating condition the correlation's coil was read as (a machine state no source gives).
+MACHINE_STATE = re.compile(r"flat[ -]out|\bits rated load|\bfull load")
+#: The units the multipliers were read as fitted to or taken from.
+FITTED_TO_UNITS = re.compile(r"(?:fitted to|come from|taken from|derived from) air-to-air")
+
+
+def _sentences(text: str) -> list[str]:
+    return re.split(r"(?<=[.;])\s+", " ".join(text.split()))
 
 
 @pytest.mark.parametrize("name", sorted(SOURCE_TEXTS))
 def test_no_unsupported_reading_of_the_frost_sources(name: str) -> None:
-    text = " ".join(SOURCE_TEXTS[name].read_text().split())
-    for reading in UNSUPPORTED_READINGS:
-        assert reading not in text, f"{name}: {reading!r}"
+    """No fitting basis, units or operating condition for the constants or the correlation that no source gives (#263).
+
+    A sentence on the constants or multipliers says they were fitted only to say that to what is not known, and does
+    not say they were fitted to or come from air-to-air units; a sentence on the correlation's coil gives it no
+    machine state (flat out, its rated load, full load).
+    """
+    for sentence in _sentences(SOURCE_TEXTS[name].read_text()):
+        if CORRELATION_COIL.search(sentence):
+            assert not MACHINE_STATE.search(sentence), (
+                f"{name}: the correlation's coil as a machine state: {sentence!r}"
+            )
+        if not FROST_SUBJECT.search(sentence):
+            continue
+        if "fitted" in sentence:
+            assert UNKNOWN.search(sentence), f"{name}: fitted, and not that it is unknown to what: {sentence!r}"
+        assert not FITTED_TO_UNITS.search(sentence), f"{name}: {sentence!r}"
 
 
 def test_the_sources_of_the_frost_adjustment_as_far_as_they_were_found(frost_page: str) -> None:
     """The module names the sources the Engineering Reference cites and says the report was not obtained."""
     module = " ".join(tmhp.defrost.__doc__.split())
     for statement in (
-        "the Engineering Reference cites the DOE-2.1E source code (ESTSC 2001) and Miller and Jaster (1985)",
-        "EPRI EM-4226. That report was not obtained",
-        "no source found says what units, test data or range of temperature and humidity the constants below were "
-        "fitted to",
-        "the sources do not say under what operating conditions it was fitted",
+        "which it takes from the model in DOE-2.1E. For that model the Engineering Reference cites the DOE-2.1E source "
+        "code (ESTSC 2001) and Miller and Jaster (1985), *Performance of Air-Source Heat Pumps*, EPRI EM-4226.",
+        "That report was not obtained (#263), and no source found says what units, test data or range of temperature "
+        "and humidity the constants below were fitted to",
+        "``T_coil = 0.82 T_out - 8.589``, whatever the load or the airflow; the sources do not say under what "
+        "operating conditions it was fitted (#263).",
+        "EnergyPlus uses 0.01446, 0.875 and 0.954 with the correlation's coil temperature, and what they were fitted "
+        "to is not known (#263)",
     ):
         assert statement in module, statement
     page = " ".join(frost_page.split())
     for statement in (
-        "the EPRI report the Engineering Reference cites for the model was not obtained",
-        "the sources do not say under what operating conditions it was fitted",
-        "what they were fitted to is not known",
+        # the adjustment: where the sources are
+        "(:mod:`tmhp.defrost` gives the sources; the EPRI report the Engineering Reference cites for the model was "
+        "not obtained)",
+        # the coil temperature: the correlation
+        ":math:`T_{coil} = 0.82\\,T_{out} - 8.589`, whatever the load or the airflow (the sources do not say under "
+        "what operating conditions it was fitted).",
+        # the coil temperature: the constants
+        "EnergyPlus uses the constants 0.01446, 0.875 and 0.954 with the correlation's coil temperature; what they "
+        "were fitted to is not known, and they are not refitted here",
+        # the ASHPB note: the multipliers
+        "The multipliers are those EnergyPlus applies to air-to-air DX coils with its coil-temperature correlation, "
+        "and what they were fitted to is not known;",
     ):
         assert statement in page, statement
     limits = " ".join(SOURCE_TEXTS["scope-and-limits.rst"].read_text().split())
-    assert "what they were fitted to is not known" in limits
+    for statement in (
+        "EnergyPlus uses the constants with its coil-temperature correlation, and what they were fitted to is not "
+        "known.",
+        "EnergyPlus applies the multipliers to air-to-air DX coils;",
+    ):
+        assert statement in limits, statement

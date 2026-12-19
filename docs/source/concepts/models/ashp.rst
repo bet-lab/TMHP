@@ -105,8 +105,10 @@ outdoor fan is the unit's own to control in either case, and the search slows
 it with the load as a controller does (0.61 to 0.43 m³/s from nameplate to
 half load in cooling).
 
-**Fan power.** Each fan draws its rated power at its rated (largest) flow and
-less along the fan curve below it. The rated power is the rated flow times
+**Fan power.** Each fan's rated power is stated at its rated flow, which is
+also its largest flow unless ``dV_*_fan_a_max`` is given. The default
+fan curve draws 0.998 of the rated power at the rated flow and less below it.
+The rated power is the rated flow times
 ``dP_*_fan_rated`` over ``eta_*_fan_rated`` (60 Pa and 0.6 when not given), or,
 where a catalogue gives the fan's power in watts, ``E_iu_fan_rated`` /
 ``E_ou_fan_rated`` as given. A power and a pressure or efficiency for the same
@@ -237,7 +239,7 @@ cooling-rated unit, 0.232 m³/s (209 m³/h per kW) at the default 4 kW
 ``indoor_unit_type="floor_standing"`` selects that class instead. Pass
 ``dV_iu_fan_a_rated`` when the unit's own figure is known — a cassette or
 ducted unit has no catalogue class and needs it. The rated airflow is also the
-fan's maximum.
+fan's largest airflow unless ``dV_iu_fan_a_max`` is given.
 
 The airflow decides the supply-air temperature and, through the indoor coil's
 approach, most of the temperature lift. At the default a unit delivering its
@@ -805,9 +807,15 @@ is delivered; if this point is outside the compressor envelope, so is every
 other approach pair delivering the duty. It is solved directly (both approach
 temperatures as a fixed point, about twenty cycle evaluations), not searched
 for. Where it is outside the envelope, or beyond what a coil carries inside
-the approach bounds, a unit's controller holds the compressor back, and the
-ceiling is the largest duty whose least-lift point is an operating point,
-bisected to 0.1 %.
+the approach bounds, a unit's controller holds the compressor back. The
+ceiling is then the indoor coil's own limit, the largest duty it carries at
+its largest airflow and widest approach, if that duty runs; otherwise it is
+the duty a search below that limit finds: a ladder of smaller duties finds
+one whose least-lift point is an operating point, and a bisection closes on
+the limit above it, to 0.1 %. In cooling with a wet indoor coil it also tries
+duties between rungs that are refused, so it can find a ceiling where no rung
+runs. The search does not try every duty between its rungs, and the envelope
+need not be monotone in the duty (below).
 
 What stops the unit is in ``capacity_binding``, with the names the
 water-heating models use (:doc:`/concepts/failure-reason-semantics`):
@@ -1053,8 +1061,9 @@ it.
 
 The outdoor humidity is an optional input: ``analyze_steady(..., RH_out=0.7)``
 and ``analyze_dynamic(..., RH_out_schedule=...)`` take a relative humidity as a
-fraction. Without it the model uses 84 %, the humidity of the EN 14511 rating
-condition A2 (dry bulb 2 °C, wet bulb 1 °C). Below 0 °C it is relative to
+fraction. Without it the model uses the ``RH_out`` of its
+:class:`tmhp.DefrostModel`, 84 % by default, the humidity of the EN 14511
+rating condition A2 (dry bulb 2 °C, wet bulb 1 °C). Below 0 °C it is relative to
 saturation over ice (:func:`tmhp.defrost.humidity_ratio`), where a weather
 station's relative humidity and dew point are usually over liquid water: 80 %
 over water at −20 °C is 97 % over ice (:ref:`what that is worth

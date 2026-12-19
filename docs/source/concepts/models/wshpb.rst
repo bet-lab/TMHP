@@ -52,8 +52,9 @@ the off state with ``failure_reason == "condensing_temp_above_max"``.
 ``condensing_limit_control="reduce_duty"`` (default ``"stop"``) lets a dynamic
 run charge on past that cut-out at the duty the limit leaves, as an inverter
 unit does, down to the smallest continuous duty; the set points are then
-capped where that duty meets the limit, evaluated with the source water at
-``Ts`` (:ref:`operating-limits reference <reduced-duty-charging>`). That
+capped where that duty meets the limit, evaluated with the loop liquid
+entering the heat pump at ``Ts``, as ``analyze_steady`` evaluates it with
+``T_source=Ts`` (:ref:`operating-limits reference <reduced-duty-charging>`). That
 applies where the condensing limit governs the stretch from the cut-out to
 that stop, which is checked once per source-water temperature with three
 cycles (the default unit qualifies from 6 to 30 °C, the warmest tried). The

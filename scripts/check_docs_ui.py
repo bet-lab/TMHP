@@ -301,6 +301,12 @@ MOVED_PAGES = (
         "tutorials/source-workflows.html#hot-water-from-the-ground-or-a-water-loop",
         "tutorials/hot-water-from-a-loop.html",
     ),
+    # Sections that left a page which is still there (conf.py moved_sections).
+    ("concepts/models/ashpb.html#solar-preheat-example", "tutorials/solar-preheat.html"),
+    ("getting-started/installation.html#running-the-dev-checks", "contributing/dev-checks.html#lint-types-and-tests"),
+    ("getting-started/installation.html#building-the-docs-locally", "contributing/dev-checks.html#build-the-docs"),
+    # A model guide's bookmark of a section that moved on from its theory page follows both moves.
+    ("models/ashpb.html#solar-preheat-example", "tutorials/solar-preheat.html"),
     # The result-key search and the failure reason keep their selection in the query string.
     (
         "concepts/result-keys.html?key=cop_sys&model=ASHP&unit=-#key-cop_sys",

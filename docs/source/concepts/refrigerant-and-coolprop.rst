@@ -125,7 +125,7 @@ naming the condensing and the critical temperature
 A faithful transcritical model would need a gas-cooler block in place of the
 condenser. The cycle-closure interface (``_optimize_operation``) is
 designed so that swapping the high-side block in is a localised
-change, but no such block exists today.
+change, but TMHP has no such block.
 
 Mapping CoolProp errors to ``failure_reason``
 ==============================================
@@ -155,7 +155,7 @@ Why CoolProp specifically?
 - **Coverage** — every common refrigerant plus most blends, with
   the same call shape.
 - **Quality** — REFPROP-grade EOS for the major fluids, validated
-  against the same reference data that commercial property
+  against the same measured property data that commercial property
   packages use.
 - **License** — MIT, redistributable.
 - **Cost** — pure-Python wrapper over a C++ core, fast enough

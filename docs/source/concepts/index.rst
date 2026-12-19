@@ -22,8 +22,7 @@ room. For help interpreting a simulation, see :doc:`/results/index`.
         :link-type: doc
 
         How source side, refrigerant cycle, and sink side connect,
-        and how the same core cycle is reused across released
-        cycle-resolved families.
+        and how the model families reuse the same core cycle.
 
     .. grid-item-card:: Refrigerants and CoolProp
         :link: refrigerant-and-coolprop

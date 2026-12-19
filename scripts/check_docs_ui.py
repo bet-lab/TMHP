@@ -284,6 +284,50 @@ def model_bookmarks(page: Page) -> None:
             expect(target.locator("caption")).to_contain_text(content)
 
 
+#: A heading whose text changed: its page, the old id it keeps (conf.py ``renamed_sections`` or an explicit
+#: label) and its new text.
+RENAMED_HEADINGS = (
+    ("concepts/models/gshpb.html", "stc-preheat", "The solar preheat circuit"),
+    ("concepts/models/gshpb.html", "stc-tank-loop", "The solar tank loop"),
+    ("concepts/models/gshpb.html", "stc-to-ground-loop", "Solar heat to the ground loop"),
+    ("concepts/models/gshpb.html", "stc-routed-between-tank-and-ground", "Solar heat routed between tank and ground"),
+    ("concepts/models/gshpb.html", "pv-ess", "Solar power and a battery"),
+    ("integrations/index.html", "model-core-and-adapter-seams", "How EnergyPlus and an FMI master run the ASHPB"),
+    ("integrations/fmu.html", "input-output-boundary", "Inputs and outputs"),
+    ("integrations/energyplus-python.html", "input-output-boundary", "Inputs and outputs"),
+    ("models/ashp.html", "air-source-heat-pump-ashp-space-conditioning", "Air-source heat pump (ASHP)"),
+    ("models/gshp.html", "ground-source-heat-pump-gshp-space-conditioning", "Ground-source heat pump (GSHP)"),
+    ("api/models/ashpb.html", "air-source-boiler-api-ashpb", "ASHPB API"),
+    ("api/models/gshpb.html", "ground-source-boiler-api-gshpb", "GSHPB API"),
+    ("api/models/wshpb.html", "water-source-boiler-api-wshpb", "WSHPB API"),
+    ("api/models/ashp.html", "air-source-space-conditioning-api-ashp", "ASHP API"),
+    ("api/models/gshp.html", "ground-source-space-conditioning-api-gshp", "GSHP API"),
+)
+
+
+def renamed_headings(page: Page) -> None:
+    """An old heading id is on its page once and opens the renamed heading, from its page and from the guide.
+
+    A model guide forwards a bookmark of its theory or API page's old id there (``_keep_model_bookmarks``).
+    """
+    from playwright.sync_api import expect
+
+    for address, old, heading in RENAMED_HEADINGS:
+        bookmarks = [address]
+        if address.startswith(("concepts/models/", "api/models/")):
+            bookmarks.append("models/" + address.rsplit("/", 1)[1])
+        for bookmark in bookmarks:
+            page.goto(f"{BASE}{bookmark}#{old}")
+            expect(page).to_have_url(f"{BASE}{address}#{old}")
+            expect(page.locator(f'[id="{old}"]')).to_have_count(1)
+            section = page.locator(f'section:has(> [id="{old}"]:empty)')
+            expect(section).to_have_count(1)
+            # The heading link after the text is a pilcrow or an icon.
+            expect(section.locator(":scope > :is(h1, h2, h3)")).to_have_text(
+                re.compile("^" + re.escape(heading) + r"\W*$")
+            )
+
+
 #: Old address of a moved page (with an anchor) and where it must land.
 MOVED_PAGES = (
     ("concepts/result-keys.html#key-cop_sys", "results/result-keys.html#key-cop_sys"),
@@ -923,14 +967,22 @@ def failure_reasons(page: Page) -> None:
     expect(selector).to_have_value("none")
     expect(result).to_contain_text("No failure")
     names = page.locator(".reason-index tbody tr td:first-child code").all_text_contents()
-    assert len(set(names)) == 16
+    assert len(set(names)) == 18
     expect(selector.locator("option")).to_have_text(names)
+    # No operating limit stands behind these: the curve-fit GSHP's two give their own next step.
+    own_advice = {
+        "outside_curve_domain": "run again after each change",
+        "not_converged": "Treat the step of the curve-fit",
+    }
     for name in reversed(names):
         selector.select_option(name)
         expect(page).to_have_url(url + "&reason=" + name)
         definition.press("Enter")
         expect(target).to_have_text(name)
-        if name != "none":
+        if name in own_advice:
+            expect(limit).to_have_count(0)
+            expect(result.locator("dd").nth(2)).to_contain_text(own_advice[name])
+        elif name != "none":
             limit.press("Enter")
             expect(page.locator(".limit-index tr:target td:first-child code").first).to_have_text(name)
 
@@ -1317,6 +1369,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         reference_search(page)
         navigation(page, mobile)
         model_bookmarks(page)
+        renamed_headings(page)
         moved_pages(page)
         model_tables(page, mobile)
         deprecated_arguments(page)

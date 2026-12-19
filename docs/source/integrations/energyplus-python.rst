@@ -39,7 +39,7 @@ it reads plant-loop values and writes actuators or plugin globals during
 runtime callback methods (`EnergyPlus Python API
 <https://energyplus.readthedocs.io/en/latest/api.html>`_).
 
-For TMHP, this is a narrow and useful boundary. EnergyPlus keeps the
+TMHP needs only this part. EnergyPlus keeps the
 IDF, weather file, schedules, plant loop iteration, the demand the loop
 serves, sizing, and reporting. The plugin only replaces the heat-pump
 component response with a cycle-resolved steady solve, then returns
@@ -194,7 +194,7 @@ Python plugin managers:
        sizes the plant connection so EnergyPlus can dispatch load.
    * - Simulation program-calling manager
      - :class:`tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate`
-       reads loop boundary values, solves TMHP, and writes actuators.
+       reads the loop's values, solves TMHP, and writes actuators.
    * - ``PythonPlugin:Variables``
      - Declare ``tmhp_E_cmp_J`` for timestep energy. Optionally declare
        ``tmhp_E_cmp_W`` for system power in watts. An IDF that declares
@@ -256,10 +256,10 @@ resource type, the group and the end use; the end-use subcategory
 ``Heating:Electricity`` equals the plugin's energy and that the plant and
 facility meters equal it plus the pump's electricity.
 
-Input / output boundary
-=======================
+Inputs and outputs
+==================
 
-The plugin reads only finite EnergyPlus boundary values before calling
+The plugin reads only finite EnergyPlus values before calling
 TMHP. Invalid required inputs are reported through ``issue_severe()``, the plant
 component is driven to a safe off state, and the callback returns a
 non-zero status. The EPW format accepts relative humidity up to 110%, and
@@ -461,8 +461,8 @@ The plugin therefore asks TMHP for a steady component response:
    )
 
 The FMU adapter uses :meth:`~tmhp.AirSourceHeatPumpBoiler.step` instead
-because the FMU owns its own dynamic state. Keeping those seams separate
-prevents EnergyPlus tank state and FMU tank state from being mixed.
+because the FMU owns its own dynamic state. So the tank state is
+EnergyPlus's on this path and the FMU's on the other; the two are never mixed.
 
 API reference
 =============

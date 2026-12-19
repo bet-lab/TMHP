@@ -1,6 +1,10 @@
-================================
-Ground-source boiler API (GSHPB)
-================================
+.. The page's title before it was shortened: saved links to it keep working.
+
+.. _ground-source-boiler-api-gshpb:
+
+=========
+GSHPB API
+=========
 
 For a worked example, see the :doc:`GSHPB guide </models/gshpb>`.
 The solar and battery variants inherit the simulation methods of

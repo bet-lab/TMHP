@@ -13,7 +13,7 @@ See :doc:`/integrations/fmu` for validation and a simulation with FMPy.
 
 The adapter intentionally does not expose FMI 3.0 clocks, Scheduled Execution,
 or array variables. Those features are useful for embedded controls and
-multi-rate models; TMHP's current ASHPB FMU boundary is scalar Co-Simulation.
+multi-rate models; the ASHPB FMU exchanges scalars in Co-Simulation.
 
 Run as an FMU, or imported by the PythonFMU3 builder in a process without
 numpy, this script sets ``OPENBLAS_NUM_THREADS=1`` before numpy loads unless the

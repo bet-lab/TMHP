@@ -129,7 +129,7 @@ class TmhpAshpbSlave(Fmi2Slave):
         super().__init__(**kwargs)
 
         # --- Parameters (fixed at initialization) ---
-        self.ref = "R32"
+        self.ref = "R290"
         self.hp_capacity = 15000.0
         self.T_tank_w_init = 55.0
         self.T_sur = 20.0  # surrounding (tank-loss) temperature [°C]

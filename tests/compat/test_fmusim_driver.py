@@ -33,7 +33,7 @@ def test_fmusim_command_uses_scenario_grid():
     assert "--start-time 0 " in joined
     assert "--stop-time 172800 " in joined
     assert "--output-interval 900 " in joined
-    for setting in ("ref=R290", "hp_capacity=12000", "T_tank_w_init=50", "T_sur=15"):
+    for setting in ("ref=R1234yf", "hp_capacity=12000", "T_tank_w_init=50", "T_sur=15"):
         assert f"--start-value {setting}" in joined
     assert "--log-fmi-calls" in command
     assert "--logging-on" not in command  # fmusim 0.18.0 crashes on an FMI 2 log message (spike P1)

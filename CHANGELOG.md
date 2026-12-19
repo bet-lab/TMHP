@@ -26,6 +26,9 @@ behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- The FMI 2.0 and FMI 3.0 FMUs and the EnergyPlus Python Plugin default to
+  `ref="R290"` instead of `"R32"` (the plugin's `TMHP_ASHPB_REF`)
+  ([#354](https://github.com/bet-lab/TMHP/pull/354), merged 2026-12-19).
 - The base boilers ASHPB, GSHPB and WSHPB take for `stc`, `pv` and `uv` an
   object with the `step()` and `assemble_results()` methods of
   `tmhp.dynamic_context.Subsystem`, and raise `TypeError` at construction for

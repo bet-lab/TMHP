@@ -334,7 +334,7 @@ variables:
    * - Variable
      - Meaning
    * - ``TMHP_ASHPB_REF``
-     - Refrigerant name. Default ``R32``.
+     - Refrigerant name. Default ``R290``.
    * - ``TMHP_ASHPB_CAPACITY``
      - Nominal heat-pump capacity in watts. Default ``15000``.
    * - ``TMHP_ASHPB_PRESET``

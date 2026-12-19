@@ -14,11 +14,8 @@ pytest.importorskip("pythonfmu3")
 from tmhp.integrations.fmu import TmhpAshpbSlave
 from tmhp.integrations.fmu3 import TmhpAshpbFmi3Slave
 
-from .._expected_warnings import ENVELOPE_BELOW_SET_POINT
 from .compare import compare
 from .scenarios import OUTPUTS_EXACT, OUTPUTS_REAL, PARAMETERS, SCENARIOS, native_reference, write_inputs_csv
-
-pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
 
 
 def test_s1_inputs_cover_frost_on_off_and_idle():

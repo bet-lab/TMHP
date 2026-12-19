@@ -15,8 +15,9 @@ Two defects of the default 4 kW unit, each a result no machine gives:
 The ceiling is now the unit running flat out -- compressor at ``rps_max``,
 both fans at their largest airflow -- or, where that is outside the envelope,
 the indoor coil's own limit if that runs, else the duty a ladder of smaller
-duties and a bisection find whose least-lift point is an operating point (not
-a search of every duty).
+duties and a bisection find whose least-lift point is an operating point (with
+a wet coil in cooling, also between refused rungs; not a search of every
+duty).
 """
 
 from __future__ import annotations

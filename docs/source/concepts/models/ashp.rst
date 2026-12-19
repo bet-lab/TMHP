@@ -812,8 +812,10 @@ ceiling is then the indoor coil's own limit, the largest duty it carries at
 its largest airflow and widest approach, if that duty runs; otherwise it is
 the duty a search below that limit finds: a ladder of smaller duties finds
 one whose least-lift point is an operating point, and a bisection closes on
-the limit above it, to 0.1 %. The search does not try every duty between its
-rungs, and the envelope need not be monotone in the duty (below).
+the limit above it, to 0.1 %. In cooling with a wet indoor coil it also tries
+duties between rungs that are refused, so it can find a ceiling where no rung
+runs. The search does not try every duty between its rungs, and the envelope
+need not be monotone in the duty (below).
 
 What stops the unit is in ``capacity_binding``, with the names the
 water-heating models use (:doc:`/concepts/failure-reason-semantics`):

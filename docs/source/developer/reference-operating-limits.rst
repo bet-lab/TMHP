@@ -202,10 +202,14 @@ airflow, so a duty is carried only through the approach temperature: ASHPB,
 GSHP and ASHP solve that single approach (the band of approaches the fan can
 serve collapses to a point) and report the duty exactly. A request the coil
 cannot carry is answered as for a variable fan: the unit runs at a smaller
-duty (``capacity_clamped == "max"``). ASHPB runs at the duty its search of
-smaller duties finds the coil to carry (``capacity_binding ==
-"outdoor_coil"``); ASHP and GSHP whose indoor fan is the constant one run at
-the duty the indoor coil carries (``capacity_binding == "cycle"``).
+duty when its search finds one that runs (``capacity_clamped == "max"``).
+ASHPB runs at the duty its search of smaller duties finds the coil to carry
+(``capacity_binding == "outdoor_coil"``); ASHP and GSHP whose indoor fan is
+the constant one run at the duty the indoor coil carries (``capacity_binding
+== "cycle"``). A request below the least the coil carries at its one airflow
+has no operating point, and a smaller duty does not help: the unit is off with
+``failure_reason == "hx_not_converged"`` (ASHPB: ``failure_detail ==
+"outdoor_coil_excess_at_min_airflow"``).
 
 A constant-speed fan sits at both limits, so both ``ou_fan_flow_min_limit`` and
 ``ou_fan_flow_max_limit`` (``iu_*`` for an indoor fan) are true; the direction in which a

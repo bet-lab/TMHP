@@ -31,6 +31,7 @@ from tests._docs_figures import flat, quotes, sentence, value
 from tests.test_docs_limits_operating_page import (
     _FROST_LINE_CASE,
     _line_terms,
+    _r32_steps,
     _stop_of,
     _stretch_cycles,
 )
@@ -445,6 +446,20 @@ def test_the_reduced_duty_line_and_stop_with_and_without_frost() -> None:
     # Without frost every cycle of the stretch is on the limit.
     for _, _, cycle in _stretch_cycles(35.0)[1]:
         assert abs(cycle["T_ref_cond_sat_v [°C]"] - warm.T_cond_max) < _ON_LIMIT_K
+    # The cycles a frosting step runs on the limit carry their own frost, lighter than the line's.
+    ran: list[dict] = []
+    _r32_steps(62.0, 65.0, T0, 61.0, 1200.0, 1, 0.0, spy=lambda asked, cycle, T_C: ran.append(cycle))
+    assert ran
+    for cycle in ran:
+        assert m < cycle["frost_capacity_factor [-]"] < 1.0
+    # Without frost a step ends the charge at the stop T_reach − Q_min / K_tank_hx, with Q_min the smallest duty
+    # analyze_steady finds the speed floor to deliver there (62.28 °C at 35 °C, below the 63.30 °C cap).
+    floor_35 = smallest_duty_on_condensing_limit(warm, steady_smallest_duty(warm, T0=35.0))
+    stop_35 = condensing_tank_reach(warm) - floor_35 / warm.K_tank_hx
+    model, _, rows = _r32_steps(62.0, 65.0, 35.0, 61.0, 1200.0, 2, 0.0)
+    assert stop_35 < model.T_tank_w_upper_bound
+    assert rows[-1]["T_tank_w [°C]"] == pytest.approx(stop_35, abs=0.01)
+    assert rows[-1]["hp_stop_reason"] == "condensing_limit"
 
 
 def test_the_set_points_are_capped_without_frost_at_the_rating_point() -> None:
@@ -462,8 +477,16 @@ def test_the_set_points_are_capped_without_frost_at_the_rating_point() -> None:
     )
     assert model.charge_limit_reference_C == -7.0
     reach, K = condensing_tank_reach(model), model.K_tank_hx
-    frost_free = smallest_duty_on_condensing_limit(model, model._frost_free_steady_floor(-7.0))
-    assert model.T_tank_w_upper_bound == pytest.approx(reach - frost_free / K, abs=1e-9)
+    # The same machine without a frost model: its smallest duty at −7 °C gives the cap.
+    dry = _quiet(
+        tmhp.AirSourceHeatPumpBoiler,
+        ref="R32",
+        outdoor_wet_coil=False,
+        defrost=None,
+        rated_condition={"source_T_C": -7.0},
+    )
+    frost_free = smallest_duty_on_condensing_limit(dry, steady_smallest_duty(dry, T0=-7.0))
+    assert model.T_tank_w_upper_bound == pytest.approx(reach - frost_free / K, abs=1e-6)
     # A frosting step at that outdoor air stops elsewhere: the second formula.
     frosting, checked = _stretch_cycles(-7.0)
     m, q_defrost = _line_terms(frosting)
@@ -482,10 +505,13 @@ SEARCH = (
 )
 SEARCH_METHOD = (
     "The search tries a ladder of smaller duties and bisects between a rung that runs and a neighbouring rung that "
-    "does not (a boiler closes the condensing limit directly, below). Where no rung runs, a boiler bisects between "
-    "two neighbouring rungs refused by different limits, the upper by one a smaller duty cures and the lower by one a "
-    "larger duty cures, and continues from the first duty that runs there. The limits are not monotone in the duty, "
-    "so the duty it finds need not be the largest one that runs:"
+    "does not (a boiler closes the condensing limit directly, below). A boiler refused by a limit that tightens with "
+    "the duty (the pressure ratio, the condensing temperature, an outdoor coil that absorbs too little at its largest "
+    "airflow) tries the smallest rung first and stops there when such a limit refuses it too: no smaller duty runs. "
+    "Where no rung runs and two neighbouring rungs are refused by opposite limits, the upper by one a smaller duty "
+    "cures and the lower by one a larger duty cures, a boiler bisects between them and goes on from the first duty "
+    "that runs there. The limits are not monotone in the duty, so the duty it finds need not be the largest one that "
+    "runs:"
 )
 OFF_STATE = (
     "When the search finds no smaller duty that runs, the result is the off state with the request's own "
@@ -508,12 +534,16 @@ FAILURE_PAGE_SEARCH_PHRASES = (
     "A boiler request above the ceiling for which the search of smaller duties finds one that runs is not a failure",
     "A request for which the search finds a *smaller* duty that runs is not a failure",
     "only when the search finds no duty that runs.",
+    "Not reduced: ``cycle_invalid`` for any other cause, ``t_cond_below_t_in``, ``optimizer_failed`` and ASHPB's "
+    '``hx_not_converged`` with ``failure_detail == "outdoor_coil_excess_at_min_airflow"``.',
 )
 CONSTANT_FAN = (
-    "A request the coil cannot carry is answered as for a variable fan: the unit runs at a smaller duty "
-    '(``capacity_clamped == "max"``). ASHPB runs at the duty its search of smaller duties finds the coil to carry '
-    '(``capacity_binding == "outdoor_coil"``); ASHP and GSHP whose indoor fan is the constant one run at the duty the '
-    'indoor coil carries (``capacity_binding == "cycle"``).'
+    "A request the coil cannot carry is answered as for a variable fan: the unit runs at a smaller duty when its "
+    'search finds one that runs (``capacity_clamped == "max"``). ASHPB runs at the duty its search of smaller duties '
+    'finds the coil to carry (``capacity_binding == "outdoor_coil"``); ASHP and GSHP whose indoor fan is the constant '
+    'one run at the duty the indoor coil carries (``capacity_binding == "cycle"``). A request below the least the coil '
+    "carries at its one airflow has no operating point, and a smaller duty does not help: the unit is off with "
+    '``failure_reason == "hx_not_converged"`` (ASHPB: ``failure_detail == "outdoor_coil_excess_at_min_airflow"``).'
 )
 LIMITS_PAGE_SEARCH_PHRASES = (
     CONSTANT_FAN,
@@ -530,7 +560,9 @@ ASHP_CEILING = (
     "The ceiling is then the indoor coil's own limit, the largest duty it carries at its largest airflow and widest "
     "approach, if that duty runs; otherwise it is the duty a search below that limit finds: a ladder of smaller duties "
     "finds one whose least-lift point is an operating point, and a bisection closes on the limit above it, to {} %. "
-    "The search does not try every duty between its rungs, and the envelope need not be monotone in the duty (below)."
+    "In cooling with a wet indoor coil it also tries duties between rungs that are refused, so it can find a ceiling "
+    "where no rung runs. The search does not try every duty between its rungs, and the envelope need not be monotone "
+    "in the duty (below)."
 )
 #: Promises of the largest duty the pages made before.
 PROMISES = (
@@ -581,8 +613,10 @@ def test_the_duty_searches_need_not_reach_the_largest_duty() -> None:
     assert asked["failure_reason"] == "none" and asked["capacity_clamped"] is None
     assert found["Q_ref_tank [W]"] < asked["Q_ref_tank [W]"] == pytest.approx(2600.0)
     assert re.search(r"need not be the largest one that runs", flat(failure))
-    # The bisection: the duty found is none of the ladder's rungs.
+    # The bisection: the duty found is none of the ladder's rungs, and 1 % of the request above it is refused.
     assert all(abs(found["Q_ref_tank [W]"] - f * 3000.0) > 1.0 for f in _REDUCTION_LADDER)
+    above = _quiet(_own_solve(small), small, 35.0, 10.0, found["Q_ref_tank [W]"] + value(boiler) / 100.0 * 3000.0)
+    assert above["failure_reason"] != "none"
 
 
 def _own_solve(model):
@@ -603,10 +637,19 @@ def test_a_boiler_search_between_rungs_refused_by_different_limits() -> None:
     assert all(own(55.0, -24.0, f * request)["failure_reason"] != "none" for f in _REDUCTION_LADDER)
     upper, lower = (own(55.0, -24.0, f * request) for f in _REDUCTION_LADDER[-2:])
     assert upper["failure_reason"] == "pr_above_max" and lower["failure_reason"] == "discharge_temp_above_max"
-    # Between them the search finds a duty that runs.
+    # Between them the search finds a duty that runs, and goes on from it: 1 % of the request above is refused.
     found = _quiet(model.analyze_steady, 55.0, -24.0, request)
     assert found["failure_reason"] == "none" and found["capacity_clamped"] == "max"
     assert _REDUCTION_LADDER[-1] * request < found["Q_ref_tank [W]"] < _REDUCTION_LADDER[-2] * request
+    first = 0.5 * sum(f * request for f in _REDUCTION_LADDER[-2:])
+    assert own(55.0, -24.0, first)["failure_reason"] == "none" and found["Q_ref_tank [W]"] > first
+    assert own(55.0, -24.0, found["Q_ref_tank [W]"] + _REDUCTION_REL_TOL * request)["failure_reason"] != "none"
+    # At −30 °C the smallest rung meets the pressure ratio too: the search stops there, and the off state keeps the
+    # request's own reason.
+    assert own(55.0, -30.0, request)["failure_reason"] == "pr_above_max"
+    assert own(55.0, -30.0, _REDUCTION_LADDER[-1] * request)["failure_reason"] == "pr_above_max"
+    off = _quiet(model.analyze_steady, 55.0, -30.0, request)
+    assert off["failure_reason"] == "pr_above_max" and off["Q_ref_tank [W]"] == 0.0
 
 
 def test_the_off_state_reason_when_the_smallest_duty_condenses_above_the_limit() -> None:
@@ -662,6 +705,28 @@ def test_a_constant_indoor_fan_runs_at_the_duty_its_coil_carries() -> None:
         row = row_of(model)
         assert row["failure_reason"] == "none" and row["capacity_clamped"] == "max", cls.__name__
         assert row["capacity_binding"] == "cycle" and 0.0 < row["Q_ref_iu [W]"] < 10000.0, cls.__name__
+    # ASHPB: an 8 kW machine with a 300 W/K coil held at 1.4 m³/s, asked for 9 kW.
+    boiler = _quiet(
+        tmhp.AirSourceHeatPumpBoiler,
+        hp_capacity=8000.0,
+        dV_fan_a_rated=1.4,
+        dV_fan_a_min=1.4,
+        dV_fan_a_max=1.4,
+        UA_ou_rated=300.0,
+        outdoor_wet_coil=False,
+    )
+    row = _quiet(boiler.analyze_steady, 40.0, 7.0, 9000.0)
+    assert row["failure_reason"] == "none" and row["capacity_clamped"] == "max"
+    assert row["capacity_binding"] == "outdoor_coil" and 0.0 < row["Q_ref_tank [W]"] < 9000.0
+    # Below the least the coil carries: ASHP's indoor fan held at its rated flow, 2.3 kW of cooling for a saturated
+    # 27 °C room; ASHPB's 30 kW/K outdoor coil held at 10 m³/s (the detail is in the test above).
+    default = _quiet(tmhp.AirSourceHeatPump)
+    held = _quiet(
+        tmhp.AirSourceHeatPump, dV_iu_fan_a_min=default.dV_iu_fan_a_rated, dV_iu_fan_a_max=default.dV_iu_fan_a_rated
+    )
+    row = _quiet(held.analyze_steady, 2300.0, 15.0, 27.0, RH_room=1.0, verbose=False, postprocess=False)
+    assert row["failure_reason"] == "hx_not_converged" and row["Q_ref_iu [W]"] == 0.0
+    assert row["capacity_clamped"] is None
 
 
 def test_the_air_to_air_ceiling_is_the_indoor_coils_limit_or_a_search_below_it() -> None:
@@ -680,3 +745,39 @@ def test_the_air_to_air_ceiling_is_the_indoor_coils_limit_or_a_search_below_it()
     without._CEILING_LADDER = ()
     assert _quiet(without.max_capacity, 50.0, 27.0, mode="cooling")["Q_max [W]"] == 0.0
     assert value(ceiling_tol) / 100.0 == inspect.signature(unit.max_capacity).parameters["rel_tol"].default
+    # To 0.1 %: a request 0.1 % above the ceiling does not run as asked.
+    above = _quiet(
+        unit.analyze_steady,
+        ceiling["Q_max [W]"] * (1.0 + value(ceiling_tol) / 100.0),
+        50.0,
+        27.0,
+        verbose=False,
+        postprocess=False,
+    )
+    assert above["capacity_clamped"] == "max"
+    # Cooling a saturated 35 °C room at 15 °C outdoor with both fans held at their rated flow: every rung is refused,
+    # and the search finds the ceiling between them.
+    rated = _quiet(tmhp.AirSourceHeatPump)
+    flows = {
+        f"dV_{fan}_fan_a_{end}": getattr(rated, f"dV_{fan}_fan_a_rated")
+        for fan in ("iu", "ou")
+        for end in ("min", "max")
+    }
+    held = _quiet(tmhp.AirSourceHeatPump, **flows)
+    trials: list[tuple[float, object]] = []
+    inner = held._largest_airflow_point
+
+    def spy(q, *args, **kwargs):
+        out = inner(q, *args, **kwargs)
+        trials.append((abs(q), out[2]))
+        return out
+
+    held._largest_airflow_point = spy
+    wet = _quiet(held.max_capacity, 15.0, 35.0, mode="cooling", RH_room=1.0)
+    # The top of the ladder: the wet coil's own limit, the largest duty tried below flat out.
+    q_top = max(q for q, _ in trials if q < held._FLAT_OUT_FACTOR * held.hp_capacity)
+    for fraction in held._CEILING_LADDER:
+        tried = [reason for q, reason in trials if q == pytest.approx(fraction * q_top, rel=1e-9)]
+        assert tried and all(reason is not None for reason in tried), fraction
+    assert 0.0 < wet["Q_max [W]"] < q_top
+    assert all(abs(wet["Q_max [W]"] - f * q_top) > 1.0 for f in held._CEILING_LADDER)

@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Start with one operating point or one row of a dynamic run. Check hp_is_on, failure_reason and capacity_clamped together before comparing heat rates or COP. What does a column mean? Look up its nam..." />
 
-    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -235,17 +235,17 @@ comparing heat rates or COP.</p>
 in <a class="reference internal" href="result-keys.html"><span class="doc">Result keys</span></a>. For energy in kWh, multiply the mean
 power of each step in watts by its duration in seconds, sum the
 products and divide by 3,600,000.</p>
-<p><strong>The compressor stayed off.</strong> Use the
-<a class="reference internal" href="failure-reasons.html"><span class="doc">failure reason lookup</span></a>.
+<p><strong>The compressor stayed off.</strong> Look up the reason in
+<a class="reference internal" href="failure-reasons.html"><span class="doc">Failure reasons</span></a>.
 A zero request can produce an off row with <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code>.
 A request below minimum speed can also leave the unit off.</p>
 <p><strong>The unit ran but delivered less than requested.</strong> If
 <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>, check <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> against the
 <a class="reference internal" href="operating-limits.html"><span class="doc">operating limits</span></a>.
 A limit can reduce delivery even when <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code>.</p>
-<p><strong>The simulation raised an exception.</strong> Check the
-<a class="reference internal" href="../getting-started/minimal-input.html"><span class="doc">model inputs</span></a> and the units in the
-<a class="reference internal" href="../api/index.html"><span class="doc">API reference</span></a>. A schedule needs one entry per step.
+<p><strong>The simulation raised an exception.</strong> Check the inputs:
+<a class="reference internal" href="../getting-started/minimal-input.html"><span class="doc">Size your machine</span></a> lists what each model needs and the
+<a class="reference internal" href="../api/index.html"><span class="doc">API reference</span></a> gives the units. A schedule needs one entry per step.
 Read <a class="reference internal" href="../concepts/scope-and-limits.html"><span class="doc">Scope and limits</span></a> for assumptions and supported conditions.</p>
 </div>
 <p>For a complete example, see <a class="reference internal" href="../tutorials/configuration-results.html"><span class="doc">Set up a model and read results</span></a>.</p>

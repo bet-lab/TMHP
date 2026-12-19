@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP decides a lot on your behalf. Hand it a capacity and a refrigerant and it produces heat-exchanger conductances, a compressor displacement, a rated air flow and the efficiency model of a compre..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:09:51+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -313,14 +313,14 @@ points (11 / 8 product lines, 4 / 2 manufacturers) of split and
 air-to-water outdoor units; the law chosen by product-line hold-out</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">default_inputs.hx_approach</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Indoor coil conductance (air-to-air)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span> <span class="pre">=</span> <span class="pre">0.16</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code>, provisional</p></td>
+<tr class="row-odd"><td><p>Indoor coil conductance, ASHP (air-to-air)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span> <span class="pre">=</span> <span class="pre">0.16</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code>, not derived from data</p></td>
 <td><p>A fixed ratio to the capacity, not derived from the archive. The
 wall-mounted indoor-coil rows come from one manufacturer and disagree
 on the leaving approach, so no value is issued (<a class="reference internal" href="#heat-exchanger-conductance">Heat-exchanger conductance</a>)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">default_inputs.hx_approach</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Indoor coil conductance (water-to-air)</p></td>
+<tr class="row-even"><td><p>Indoor coil conductance, GSHP (water-to-air)</p></td>
 <td><p>Leaving-end approach 2.79 K at the rated indoor airflow
 (<code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code> of <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code>, both modes)</p></td>
 <td><p>113 operating points of water-to-air units (5 product lines, 2
@@ -347,7 +347,7 @@ product lines, 2 manufacturers)</p></td>
 <tr class="row-odd"><td><p>Compressor displacement</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">V</span> <span class="pre">=</span> <span class="pre">Q̇</span> <span class="pre">/</span> <span class="pre">(ρ₁</span> <span class="pre">·</span> <span class="pre">Δh</span> <span class="pre">·</span> <span class="pre">η_vol·n)</span></code> with <code class="docutils literal notranslate"><span class="pre">η_vol·n</span></code> = 53.2 rev/s, so it
 follows the refrigerant (<code class="docutils literal notranslate"><span class="pre">estimate_displacement</span></code>); every family,
-the ground- and water-source boilers included</p></td>
+the GSHPB and the WSHPB included</p></td>
 <td><p>41 catalogue rows of inverter twin-rotary compressors (LG, Mitsubishi
 Electric SCI; 14 families), pooled by dividing out <code class="docutils literal notranslate"><span class="pre">ρ₁</span> <span class="pre">·</span> <span class="pre">Δh</span></code> at each
 row’s own rating point, then evaluated at that rating point
@@ -393,7 +393,7 @@ the floor and the ceiling lie outside the efficiency data, 30 to
 <td><p><a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_envelope" title="tmhp.compressor_envelope"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_envelope</span></code></a></p></td>
 </tr>
 <tr class="row-odd"><td><p>Pressure-ratio limit</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code> 11 (air-to-air), 11 (air-to-water)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code> 11 for ASHP, 11 for ASHPB (air-to-water)</p></td>
 <td><p>Operating points above it are rejected. 11 is the hardware limit of a
 single-stage scroll (self-unloading), kept as the bound for every
 compressor; a default split unit delivering its nameplate heating
@@ -404,8 +404,8 @@ control) binds before it almost everywhere</p></td>
 <td><p><a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_envelope" title="tmhp.compressor_envelope"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_envelope</span></code></a></p></td>
 </tr>
 <tr class="row-even"><td><p>Rated outdoor air flow</p></td>
-<td><p>Air-to-air: <code class="docutils literal notranslate"><span class="pre">0.1084·Q</span> <span class="pre">+</span> <span class="pre">0.1776</span></code> m³/s (<code class="docutils literal notranslate"><span class="pre">Q</span></code> in kW, cooling-rated).
-Air-to-water: <code class="docutils literal notranslate"><span class="pre">0.0864·Q</span> <span class="pre">+</span> <span class="pre">0.2208</span></code> m³/s (heating-rated)</p></td>
+<td><p>ASHP: <code class="docutils literal notranslate"><span class="pre">0.1084·Q</span> <span class="pre">+</span> <span class="pre">0.1776</span></code> m³/s (<code class="docutils literal notranslate"><span class="pre">Q</span></code> in kW, cooling-rated).
+ASHPB: <code class="docutils literal notranslate"><span class="pre">0.0864·Q</span> <span class="pre">+</span> <span class="pre">0.2208</span></code> m³/s (heating-rated)</p></td>
 <td><p>Largest printed fan step of 128 single-split outdoor units (31
 families, four manufacturers) and of 59 air-to-water outdoor units
 (13 families, 6 manufacturers; the widest scatter of the airflow
@@ -413,8 +413,8 @@ laws, see <a class="reference internal" href="#maximum-fan-airflow">Maximum fan 
 <td><p><code class="docutils literal notranslate"><span class="pre">default_inputs.fan_airflow</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>Rated indoor air flow</p></td>
-<td><p>Wall-mounted split: <code class="docutils literal notranslate"><span class="pre">0.0320·Q</span> <span class="pre">+</span> <span class="pre">0.1035</span></code> m³/s. Water-to-air
-(ground source): <code class="docutils literal notranslate"><span class="pre">0.0491·Q</span> <span class="pre">+</span> <span class="pre">0.1305</span></code> m³/s (cooling-rated)</p></td>
+<td><p>Wall-mounted split: <code class="docutils literal notranslate"><span class="pre">0.0320·Q</span> <span class="pre">+</span> <span class="pre">0.1035</span></code> m³/s. GSHP:
+<code class="docutils literal notranslate"><span class="pre">0.0491·Q</span> <span class="pre">+</span> <span class="pre">0.1305</span></code> m³/s (cooling-rated)</p></td>
 <td><p>Largest printed fan step of 130 wall-mounted units (38 families, five
 manufacturers) and 52 water-to-air units (7 families, four
 manufacturers). The validation units publish their own indoor airflow
@@ -432,7 +432,7 @@ results</p></td>
 </span><span data-line="3"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">validation</span><span class="o">.</span><span class="n">default_inputs</span><span class="o">.&lt;</span><span class="n">name</span><span class="o">&gt;.</span><span class="n">build</span>
 </span></pre></div>
 </div>
-<p>The shipped compressor maps are version <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>
+<p>The default compressor maps are version <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>
 (<code class="xref py py-data docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency.COEFFICIENT_VERSION</span></code>).
 <code class="docutils literal notranslate"><span class="pre">validation/coefficients/ossorio-r290-2026-11-30/</span></code> holds the measured
 points as extracted, the efficiencies computed from them, the fitted
@@ -489,8 +489,8 @@ refrigerant role, each candidate law is fitted with one product line held out
 (product lines that share hardware count as one) and scored by how well it
 predicts the saturation temperature of the held-out units at their own flow and
 duty. The rule, fixed before the data were collected: the simplest law within
-10 % of the lowest error ships, if the stratum has at least three product lines
-and two manufacturers.</p>
+10 % of the lowest error becomes the default, if the stratum has at least three
+product lines and two manufacturers.</p>
 <div class="table-wrapper colwidths-given docutils container" id="id1">
 <table class="docutils align-default" id="id1">
 <caption><span class="caption-text">Product-line hold-out error of the predicted saturation temperature (RMSE)</span><a class="headerlink" href="#id1" title="Link to this table">¶</a></caption>
@@ -551,18 +551,18 @@ closed form,</p>
 <div class="math notranslate nohighlight">
 \[UA = C \ln\!\left(1 + \frac{\dot Q}{C\,\Delta T_{\mathrm{out}}}\right)\]</div>
 </div>
-<p>with <code class="docutils literal notranslate"><span class="pre">C</span></code> the fluid’s heat capacity rate at the reference flow and <code class="docutils literal notranslate"><span class="pre">Q̇</span></code> the
+<p>with <code class="docutils literal notranslate"><span class="pre">C</span></code> the fluid’s heat capacity rate at the rated flow and <code class="docutils literal notranslate"><span class="pre">Q̇</span></code> the
 exchanger’s own duty. A solution exists for every positive duty and flow. A
-fixed inlet difference has none once <code class="docutils literal notranslate"><span class="pre">Q̇</span> <span class="pre">≥</span> <span class="pre">C</span> <span class="pre">·</span> <span class="pre">ITD</span></code> — a reference flow 15 %
+fixed inlet difference has none once <code class="docutils literal notranslate"><span class="pre">Q̇</span> <span class="pre">≥</span> <span class="pre">C</span> <span class="pre">·</span> <span class="pre">ITD</span></code> — a rated flow 15 %
 below the one assumed can be enough — and conductance per unit capacity
 ignores the flow altogether.</p>
 <p>The duty is the exchanger’s, not the nameplate: as a condenser the outdoor coil
 of a split unit rejects 1.24 W per watt of cooling nameplate (the nameplate
 plus the compressor work), and as an evaporator absorbs 0.76 W per watt of
 heating nameplate, both archive medians
-(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.default_inputs.hx_duty_per_nameplate()</span></code>). The reference flow is the
-rated airflow of the coil (<a class="reference internal" href="#maximum-fan-airflow">Maximum fan airflow</a>), the rated loop flow, or the
-rated circulation flow of a plate condenser.</p>
+(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.default_inputs.hx_duty_per_nameplate()</span></code>). The rated flow is the
+airflow of the coil (<a class="reference internal" href="#maximum-fan-airflow">Maximum fan airflow</a>), the loop flow, or the
+circulation flow of a plate condenser, each at its rating.</p>
 </section>
 <section id="what-the-archive-says">
 <h3>What the archive says<a class="headerlink" href="#what-the-archive-says" title="Link to this heading">¶</a></h3>
@@ -637,7 +637,7 @@ construction and their leaving approaches agree (as condensers 2.5 K for
 wall-mounted splits, 2.3 K for ducted splits and 3.7 K for air-to-water units).
 Indoor coils are not pooled — 6.8 K for wall-mounted units, 2.6 K for ducted
 ones, 2.8 K for water-to-air units — and each model takes the stratum of its
-own kind of indoor unit, where one ships.</p>
+own kind of indoor unit, where one exists.</p>
 <p>The same outdoor coil has a smaller effective conductance as an evaporator than
 as a condenser (a median ratio of 0.72 over the units printed in both modes),
 so each role takes the law of its own stratum: <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> has
@@ -743,7 +743,7 @@ under-predict a high-efficiency product line and over-predict a
 lower-efficiency one</strong>. If you know the machine, pass its conductances
 (<code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_ou_evap_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code>,
 <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> …). <a class="reference internal" href="ashp-parity.html"><span class="doc">ASHP parity</span></a> backs the conductance out of each
-air-to-air unit’s own rating point, and decomposes the rest of the
+ASHP unit’s own rating point, and decomposes the rest of the
 residual, which is not all conductance.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -755,7 +755,7 @@ carries the spread of airflow per watt, and is wider.</p>
 <div class="warning admonition">
 <p class="admonition-title">Where this does not apply</p>
 <ul class="simple">
-<li><p><strong>Wall-mounted indoor coils.</strong> No value is shipped. Every row that gives
+<li><p><strong>Wall-mounted indoor coils.</strong> No value is issued. Every row that gives
 duty, airflow and pressure at one point comes from one manufacturer
 (Mitsubishi Electric, six product lines), and the evidence disagrees
 on the quantity the law uses: 6.8 K of leaving approach on the declared
@@ -838,7 +838,7 @@ the nameplate capacity standing in for the compressor’s catalogue capacity
 <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>, <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code>, <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>,
 <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code> and <code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code> — uses it when
 <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code> is left out, and says so: <code class="docutils literal notranslate"><span class="pre">model.default_input_estimates[&quot;V_cmp_ref&quot;]</span></code>
-holds the value, the data release, the capacity range of the catalogue rows,
+holds the value, the version of the data, the capacity range of the catalogue rows,
 whether the capacity lies outside that range (<code class="docutils literal notranslate"><span class="pre">extrapolated</span></code>) and the source
 documents. A <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code> you pass is used as given and has no entry there.</p>
 <div class="table-wrapper colwidths-given docutils container" id="id4">
@@ -919,7 +919,7 @@ delivers its nameplate at its rating condition — from the displacement:</p>
 </div>
 <p>Every machine of the table is rated inside the speed range of the efficiency
 data, 30 to 110 rev/s (<a class="reference internal" href="#compressor-efficiency">Compressor efficiency</a>).</p>
-<p>One limit belongs to the rule. A ground-source boiler is rated high — at
+<p>One limit belongs to the rule. A GSHPB is rated high — at
 8 kW, 63.1 rev/s with R32, 65.5 with R410A, 66.7 with R290 and 71.8 with
 R134a, above the 60 rev/s the catalogue rows are published at —
 because its nameplate condition, B0/W55, is harsher than the catalogue rating
@@ -932,14 +932,15 @@ know the compressor of such a machine, pass <code class="docutils literal notran
 <h3>The class rating points<a class="headerlink" href="#the-class-rating-points" title="Link to this heading">¶</a></h3>
 <p><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.compressor_speed.refrigerant_aware_displacement()</span></code> evaluates the same
 relation at any declared rating point and rated speed. Two are declared per
-equipment class — EN 14511 A7/W35 for air-to-water, ISO 5151 T1 for
-air-to-air — and their rated speed is the one quantity that carries real
+equipment class — EN 14511 A7/W35 for ASHPB, ISO 5151 T1 for ASHP — and
+their rated speed is the one quantity that carries real
 uncertainty, since the result is exactly inversely proportional to it. They are
 not what the default uses; they bound the rated speed of each class from the
 published data of whole units rather than from compressor catalogues.</p>
-<p>For air-to-water it is not a guess. Inverting the relation against the nine
-Panasonic Aquarea units whose compressor displacement is published by the
-manufacturer’s compressor division gives a median rated speed of 42 rev/s, and</p>
+<p>For ASHPB the rated speed rests on published data. Inverting the relation
+against the nine Panasonic Aquarea units whose compressor displacement is
+published by the manufacturer’s compressor division gives a median rated
+speed of 42 rev/s, and</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -974,7 +975,7 @@ carries the fluid dependence on its own. The scatter that remains is the
 manufacturers’ practice of sharing one compressor across adjacent capacity
 steps: in all three of those product lines the 9 and 12 kW units use the same
 machine, which no continuous rule can reproduce.</p>
-<p>For air-to-air the evidence is thinner. Daikin’s SL-series service manual
+<p>For ASHP the evidence is thinner. Daikin’s SL-series service manual
 publishes rated compressor frequency in place of displacement — 52 rev/s
 cooling for the 2.5 kW class, 72 for the 3.5 kW class — and no displacement is
 published anywhere to check the result against. A search of five data books,
@@ -1166,8 +1167,8 @@ can differ from the default by about ±23 %); a published airflow passed as
 <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code> (<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>): a
 46 cm³/rev R290 scroll, measured at 134 operating points. The same maps serve
 every refrigerant and every compressor; the library has no compressor type to
-choose. A particular machine is followed by calibrating the maps to its
-data (<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>), not by a form of its own. This section says what the maps are,
+choose. To model a particular machine, calibrate the maps to its data
+(<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>). This section says what the maps are,
 what they were fitted to, how their axes were chosen and where they are weak.
 The authority for every statement is the archive,
 <code class="docutils literal notranslate"><span class="pre">validation/coefficients/ossorio-r290-2026-11-30/</span></code>, and its README.</p>
@@ -1177,11 +1178,11 @@ The authority for every statement is the archive,
 <li><p>The maps describe <strong>one</strong> compressor, an R290 scroll. Every default
 machine is given its efficiencies, whatever the refrigerant and the
 compressor of the machine (<a class="reference internal" href="#limits">Limits</a>).</p></li>
-<li><p>Uncalibrated, the defaults run <strong>low</strong> against the air-to-air
-catalogues and come close to the air-to-water ones on average: a COP
-bias of +1.2 % for the air-to-water units and −9.3 % for the
-air-to-air units (<a class="reference internal" href="index.html"><span class="doc">Validation</span></a>). The air-to-water mean nets a low bias
-where the coil frosts against a high one in warm, humid air.</p></li>
+<li><p>Uncalibrated, the defaults run <strong>low</strong> against the ASHP catalogues and
+come close to the ASHPB ones on average: a COP bias of +1.2 % for the
+ASHPB units and −9.3 % for the ASHP units (<a class="reference internal" href="index.html"><span class="doc">Validation</span></a>). The ASHPB
+mean is close because two errors offset: the COP runs low where the
+outdoor coil frosts and high in warm, humid air.</p></li>
 </ul>
 </div>
 <section id="what-is-modelled-and-where-each-loss-sits">
@@ -1355,7 +1356,7 @@ three steps: no calibration, then the level <span class="math notranslate nohigh
 <td><p>1.176 / 0.842 / 0.723</p></td>
 </tr>
 <tr class="row-even"><td><ol class="loweralpha simple" start="2">
-<li><p>PR–N + <span class="math notranslate nohighlight">\(T_e\)</span>, adopted</p></li>
+<li><p>PR–N + <span class="math notranslate nohighlight">\(T_e\)</span>, chosen</p></li>
 </ol>
 </td>
 <td><p>0.021 (0.022)</p></td>
@@ -1391,10 +1392,10 @@ and to R32, R410A and R134a as much as to R290. The refrigerant enters
 through the fluid properties, not through the efficiency. Nothing in the
 archive says how far another compressor sits from this one. Injection
 compressors are not modelled.</p>
-<p><strong>Uncalibrated, the defaults run low against the air-to-air catalogues.</strong>
-Applied unchanged, the shipped defaults give a COP bias of +1.2 % for the ten
-air-to-water units and −9.3 % for the five air-to-air units, low in cooling
-and in heating (<a class="reference internal" href="index.html"><span class="doc">Validation</span></a>). The air-to-water mean is a balance, not a
+<p><strong>Uncalibrated, the defaults run low against the ASHP catalogues.</strong>
+Applied unchanged, the defaults give a COP bias of +1.2 % for the ten
+ASHPB units and −9.3 % for the five ASHP units, low in cooling
+and in heating (<a class="reference internal" href="index.html"><span class="doc">Validation</span></a>). The ASHPB mean is a balance, not a
 match: those units run low where the coil frosts and high in warm air, where
 the wet outdoor coil takes latent heat from air at the default relative
 humidity of 0.84. How much of either is the compressor was not separated.</p>
@@ -1412,7 +1413,7 @@ terms, a quadratic in <span class="math notranslate nohighlight">\(n\)</span>, a
 <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code> is set. At a pressure ratio of 3 and
 <span class="math notranslate nohighlight">\(T_e\)</span> = 0 °C the map’s <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> is 0.649 at 70 rev/s, 0.616 at
 30 and 0.582 at 15 rev/s, and 0.598 at 110 and 0.572 at 120 rev/s. In a
-machine, with frost left out, the default 9 kW R32 air-to-water unit at −7 °C
+machine, with frost left out, the default 9 kW R32 ASHPB at −7 °C
 outdoor air and 45 °C leaving water has a COP of 2.71 at full load, 2.75 at
 75 % load and 2.62 at its lowest step (22 % of the nameplate); at +7 °C and
 35 °C it has 4.65, 4.74 and 4.75 (32 %), with the wet outdoor coil at 84 %
@@ -1437,10 +1438,10 @@ certified <em>population</em> (<a class="reference internal" href="part-load.htm
 every individual machine. That is what the catalogue parity set answers
 (<a class="reference internal" href="index.html"><span class="doc">Validation</span></a>).</p></li>
 </ul>
-<p>The shipped compressor was run through both with the current model code.
-Neither half was used to fit the maps or to choose their axes.</p>
+<p>The default compressor maps were run through both, with the model code these
+pages document. Neither half was used to fit the maps or to choose their axes.</p>
 <figure class="align-center" id="id10">
-<a class="reference internal image-reference" href="../_images/validation_en14825_verdict.svg"><img alt="Three panels: EN 14825 trajectories for the low- and medium-temperature applications against the Keymark band for the shipped compressor, and a plane placing it against catalogue parity error and distance from the certified median." src="../_images/validation_en14825_verdict.svg" style="width: 100%;" />
+<a class="reference internal image-reference" href="../_images/validation_en14825_verdict.svg"><img alt="Three panels: EN 14825 trajectories for the low- and medium-temperature applications against the Keymark band for the default compressor maps, and a plane placing them against catalogue parity error and distance from the certified median." src="../_images/validation_en14825_verdict.svg" style="width: 100%;" />
 </a>
 <figcaption>
 <p><span class="caption-text"><strong>(a, b)</strong> The certified trajectory, low- and medium-temperature
@@ -1459,15 +1460,15 @@ application. <strong>(c)</strong> Both requirements at once.</span><a class="hea
 <thead>
 <tr class="row-odd"><th class="head"><p>Description</p></th>
 <th class="head"><p>What it is</p></th>
-<th class="head"><p>Parity MAPE (air-to-water)</p></th>
+<th class="head"><p>Parity MAPE (ASHPB)</p></th>
 <th class="head"><p>Bias</p></th>
 <th class="head"><p>Evaluated points (all catalogues)</p></th>
 </tr>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">defaults</span></code></p></td>
-<td><p>what TMHP ships: the maps <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>, the same
-for every unit</p></td>
+<td><p>what TMHP uses by default: the maps <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>, the
+same for every unit</p></td>
 <td><p>6.4 %</p></td>
 <td><p>+1.2 %</p></td>
 <td><p>749</p></td>
@@ -1475,14 +1476,15 @@ for every unit</p></td>
 </tbody>
 </table>
 </div>
-<p>Parity figures are the ten adopted air-to-water units; the held Fujitsu
-catalogues are excluded from every headline. The row is the air-to-water row
-of <a class="reference internal" href="index.html"><span class="doc">Validation</span></a>, one description on all ten units. A point the model cannot
-deliver at the catalogue’s duty is not scored: of the 153 points of the ten
-units, 145 are evaluated with the defaults. The row carries the frost and
-defrost adjustment of the air-source boiler (<a class="reference internal" href="../concepts/shared/frost.html#ashpb-frost"><span class="std std-ref">ASHPB: charging a tank under frost</span></a>).</p>
-<p><strong>The compressor description carries most of the model.</strong> The shipped maps
-come to 6.36 % with a +1.16 % bias. The case for the present maps is the
+<p>The parity MAPE and bias are those of the ten scored ASHPB units; the Fujitsu
+catalogues, shown but not scored, enter no headline statistic. The row is the
+ASHPB row of <a class="reference internal" href="index.html"><span class="doc">Validation</span></a>: one compressor description on all ten units. A
+point at which the model cannot deliver the catalogue’s duty is not
+evaluated: of the 153 points of the ten units, 145 are evaluated with the
+defaults. The row includes the ASHPB frost and defrost adjustment
+(<a class="reference internal" href="../concepts/shared/frost.html#ashpb-frost"><span class="std std-ref">ASHPB: charging a tank under frost</span></a>).</p>
+<p><strong>The compressor description carries most of the model.</strong> The default maps
+come to 6.36 % with a +1.16 % bias. The case for these maps is the
 compressor-level evidence of the previous subsections; this table neither
 adds to it nor takes from it.</p>
 <p><strong>The shape passes.</strong> Across fifteen combinations of capacity, refrigerant
@@ -1571,12 +1573,12 @@ checksum is running on identical bytes, and everything under
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The compressor maps described above (<a class="reference internal" href="#compressor-efficiency">Compressor efficiency</a>) are the
-shipped ones, version <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>. Their archive is
+default ones, version <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>. Their archive is
 <code class="docutils literal notranslate"><span class="pre">validation/coefficients/ossorio-r290-2026-11-30/</span></code>; the three commands
 under the <a class="reference internal" href="#summary">Summary</a> regenerate it and the constants of
 <a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>. The comparison in
 <a class="reference internal" href="#does-the-map-survive-both-tests">Does the map survive both tests?</a> and the results on <a class="reference internal" href="index.html"><span class="doc">Validation</span></a> are for
-the shipped defaults.</p>
+the defaults.</p>
 </div>
 </section>
 </section>

@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/configuration-results.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Use the same air-source boiler to check a steady heating point and follow the tank temperature over an hour. The optional tmhp.configuration module groups constructor inputs by component and gives ..." />
+<meta property="og:description" content="Use one ASHPB (air-to-water) to check a steady heating point and follow the tank temperature over an hour. The optional tmhp.configuration module groups constructor inputs by component and gives co..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Use the same air-source boiler to check a steady heating point and follow the tank temperature over an hour. The optional tmhp.configuration module groups constructor inputs by component and gives ..." />
+<meta name="description" content="Use one ASHPB (air-to-water) to check a steady heating point and follow the tank temperature over an hour. The optional tmhp.configuration module groups constructor inputs by component and gives co..." />
 
-    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -236,7 +236,7 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="set-up-a-model-and-read-results">
 <h1>Set up a model and read results<a class="headerlink" href="#set-up-a-model-and-read-results" title="Link to this heading">¶</a></h1>
-<p>Use the same air-source boiler to check a steady heating point and follow
+<p>Use one ASHPB (air-to-water) to check a steady heating point and follow
 the tank temperature over an hour. The optional <a class="reference internal" href="../api/configuration.html#module-tmhp.configuration" title="tmhp.configuration"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.configuration</span></code></a>
 module groups constructor inputs by component and gives common results
 short names with units. You can use either feature on its own.</p>
@@ -275,10 +275,10 @@ temperature <code class="docutils literal notranslate"><span class="pre">T_sup_w
 <p>The same groups work with the two space-conditioning models and the
 three boilers. Choose fields that your model accepts. For example,
 <code class="docutils literal notranslate"><span class="pre">Source(Ts=16.0,</span> <span class="pre">H_b=100.0)</span></code> sets the ground temperature in °C and
-borehole depth in metres on a ground-source model. On the water-source
-boiler, <code class="docutils literal notranslate"><span class="pre">H_b</span></code> is the length of a submerged coil and <code class="docutils literal notranslate"><span class="pre">v_river</span></code> is the
-water velocity in m/s. See the <a class="reference internal" href="../api/configuration.html"><span class="doc">API reference</span></a>
-for the groups and <a class="reference internal" href="../models/index.html"><span class="doc">model reference</span></a> for defaults.</p>
+borehole depth in metres on a ground-source model. On the WSHPB,
+<code class="docutils literal notranslate"><span class="pre">H_b</span></code> is the length of a submerged coil and <code class="docutils literal notranslate"><span class="pre">v_river</span></code> is the
+water velocity in m/s. See <a class="reference internal" href="../api/configuration.html"><span class="doc">Configuration and results</span></a>
+for the groups and <a class="reference internal" href="../models/index.html"><span class="doc">Choose a model</span></a> for defaults.</p>
 </section>
 <section id="read-a-steady-operating-point">
 <h2>Read a steady operating point<a class="headerlink" href="#read-a-steady-operating-point" title="Link to this heading">¶</a></h2>

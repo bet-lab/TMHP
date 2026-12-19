@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="stylesheet" type="text/css" href="../_static/css/validation-explorer.css?v=23d25974" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,12 +29,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/validation/index.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Compare the shipped models with 757 catalogue operating points. The adopted units contribute 505 usable points. Another 244 come from two held catalogues with a different rating standard. Eight poi..." />
+<meta property="og:description" content="Compare ASHPB (air-to-water) and ASHP (air-to-air) with 757 catalogue operating points. 505 points are scored. 244 more, from two catalogues rated to another standard, are shown but not scored. Eig..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Compare the shipped models with 757 catalogue operating points. The adopted units contribute 505 usable points. Another 244 come from two held catalogues with a different rating standard. Eight poi..." />
+<meta name="description" content="Compare ASHPB (air-to-water) and ASHP (air-to-air) with 757 catalogue operating points. 505 points are scored. 244 more, from two catalogues rated to another standard, are shown but not scored. Eig..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:09:51+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -235,19 +235,20 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="validation">
 <h1>Validation<a class="headerlink" href="#validation" title="Link to this heading">¶</a></h1>
-<p>Compare the shipped models with 757 catalogue operating points.
-The adopted units contribute 505 usable points. Another 244 come
-from two held catalogues with a different rating standard. Eight
-points fall short of the published capacity and have no comparable COP.</p>
+<p>Compare ASHPB (air-to-water) and ASHP (air-to-air) with 757 catalogue
+operating points. 505 points are scored. 244 more, from two catalogues
+rated to another standard, are shown but not scored. Eight points are not
+evaluated: the model falls short of the published capacity there, so they
+have no comparable COP.</p>
 <div class="next-steps docutils container">
-<p><a class="reference internal" href="ashpb-parity.html"><span class="doc">ASHPB parity</span></a>. How close each air-to-water unit comes to its
-catalogue, which points are not evaluated, and how the bias changes with
-the outdoor temperature.</p>
-<p><a class="reference internal" href="ashp-parity.html"><span class="doc">ASHP parity</span></a>. How close the air-to-air units come in cooling and
-heating, what the offset is made of, and what the wet indoor coil and its
+<p><a class="reference internal" href="ashpb-parity.html"><span class="doc">ASHPB parity</span></a>. How close each ASHPB unit comes to its catalogue,
+which points are not evaluated, and how the bias changes with the outdoor
+temperature.</p>
+<p><a class="reference internal" href="ashp-parity.html"><span class="doc">ASHP parity</span></a>. How close the ASHP units come in cooling and heating,
+what the offset is made of, and what the wet indoor coil and its
 conductance change.</p>
-<p><a class="reference internal" href="calibrated.html"><span class="doc">Calibrated parity</span></a>. What calibrating the compressor maps to each
-air-to-water catalogue changes in the error.</p>
+<p><a class="reference internal" href="calibrated.html"><span class="doc">Calibrated parity</span></a>. How the error changes when the compressor maps are
+calibrated to each ASHPB catalogue.</p>
 <p><a class="reference internal" href="part-load.html"><span class="doc">Part-load behaviour</span></a>. Whether the COP of an inverter heat pump falls away at
 low load, in certified data and in the model.</p>
 <p><a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>. Which published document and which script each default
@@ -261,8 +262,8 @@ value is traced to.</p>
   <div id="validation-table-mount" class="tmhp-validation" role="region" aria-label="Validation explorer" hidden>
     <div id="vt-family" role="radiogroup" aria-label="Heat pump type">
       <label><input type="radio" name="vt-family" value="all" checked>All</label>
-      <label><input type="radio" name="vt-family" value="ASHP">Air-to-air</label>
-      <label><input type="radio" name="vt-family" value="ASHPB">Air-to-water</label>
+      <label><input type="radio" name="vt-family" value="ASHP">ASHP</label>
+      <label><input type="radio" name="vt-family" value="ASHPB">ASHPB</label>
     </div>
     <details class="vt-options">
       <summary id="vt-unit-summary">Unit filters</summary>
@@ -296,9 +297,9 @@ value is traced to.</p>
       <div class="vt-inspection">
         <div id="vt-guide">
           <div class="vt-key">
-            <span class="vt-water">Air-to-water</span>
-            <span class="vt-air">Air-to-air</span>
-            <span class="vt-held">Held (unscored)</span>
+            <span class="vt-water">ASHPB</span>
+            <span class="vt-air">ASHP</span>
+            <span class="vt-held">Shown but not scored</span>
           </div>
           <div class="vt-caption">The dashed line marks equal COP. Shading shows ±10% of catalogue COP. Select a point or table row to inspect it.</div>
         </div>
@@ -330,14 +331,14 @@ value is traced to.</p>
   </div>
   <div id="vt-error" role="status" hidden></div>
 </div><figure class="validation-static align-center" id="id1">
-<a class="reference internal image-reference" href="../_images/validation_parity.svg"><img alt="Predicted against published COP for every catalogue point, split into air-to-water and air-to-air panels, coloured by refrigerant and sized by nominal capacity, with ±10 % and ±20 % bands. Units on hold are hollow grey rings." src="../_images/validation_parity.svg" style="width: 100%;" />
+<a class="reference internal image-reference" href="../_images/validation_parity.svg"><img alt="Predicted against published COP for every catalogue point, split into ASHPB (air-to-water) and ASHP (air-to-air) panels, coloured by refrigerant and sized by nominal capacity, with ±10 % and ±20 % bands. Units shown but not scored are hollow grey rings." src="../_images/validation_parity.svg" style="width: 100%;" />
 </a>
 <figcaption>
 <p><span class="caption-text">Predicted against published COP. Colour is refrigerant, marker size is
 nominal capacity. A model quietly tuned to one unit would show one tight
 cluster on the diagonal and the rest scattered. The statistics on each
-panel are those of the adopted units; the two units on hold are drawn as
-hollow grey rings and not scored.</span><a class="headerlink" href="#id1" title="Link to this image">¶</a></p>
+panel are those of the scored units; the two units shown but not scored
+are drawn as hollow grey rings.</span><a class="headerlink" href="#id1" title="Link to this image">¶</a></p>
 </figcaption>
 </figure>
 <div class="table-wrapper colwidths-given docutils container" id="id2">
@@ -354,8 +355,7 @@ hollow grey rings and not scored.</span><a class="headerlink" href="#id1" title=
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Families</p></td>
-<td><p>Air-to-water (<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>), air-to-air
-(<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>)</p></td>
+<td><p>ASHPB (<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>), ASHP (<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>)</p></td>
 </tr>
 <tr class="row-odd"><td><p>Refrigerants</p></td>
 <td><p>R32, R410A, R290</p></td>
@@ -373,7 +373,7 @@ hollow grey rings and not scored.</span><a class="headerlink" href="#id1" title=
 <td><p>Heating and cooling</p></td>
 </tr>
 <tr class="row-even"><td><p>Source temperature</p></td>
-<td><p>−15 to +46.1 °C (adopted units −15 to +40 °C)</p></td>
+<td><p>−15 to +46.1 °C (scored units −15 to +40 °C)</p></td>
 </tr>
 <tr class="row-odd"><td><p>Sink temperature</p></td>
 <td><p>15 to 65 °C leaving water / indoor dry bulb</p></td>
@@ -384,7 +384,7 @@ hollow grey rings and not scored.</span><a class="headerlink" href="#id1" title=
 <div class="important admonition">
 <p class="admonition-title">How to read these numbers</p>
 <p><strong>Nothing here is fitted to anything here.</strong> Every unit is run with the
-library defaults exactly as shipped. The only per-unit inputs are values the
+library’s default values, unchanged. The only per-unit inputs are values the
 manufacturer publishes about the machine itself — nameplate capacity,
 refrigerant, and, where the manufacturer publishes them at all, compressor
 displacement and rated air flow. Those have the same status as the
@@ -392,11 +392,11 @@ nameplate: specification, not tuning. Where the evidence for a default came
 from is a separate page, <a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>.</p>
 <p><strong>The explorer lists every attempted point.</strong> If the model delivers more
 than 1 % less than the published duty, its COP describes a different
-operating point. The comparison excludes that point and records
+operating point. That point is not evaluated, and the comparison records
 <code class="docutils literal notranslate"><span class="pre">capacity_short</span></code>. Below the minimum continuous duty, the model switches
 the unit off and reports <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code>.
-These points are also excluded from scoring. None of the current
-catalogue points falls below that minimum.</p>
+These points are not evaluated either. No catalogue point falls below
+that minimum.</p>
 </div>
 </section>
 <section id="reading-the-residuals">
@@ -404,20 +404,21 @@ catalogue points falls below that minimum.</p>
 <p>There is no single headline number: the two families answer different
 questions, and the set mixes rating standards (EN 14511 and AHRI 210/240) that
 define COP differently, so each family is reported on its own and nothing is
-pooled across standards. The two held catalogues are run and written but never
-enter a headline. The compressor efficiencies are the shipped
-<code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code> maps (<a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>), the same for every
-unit, applied unchanged, inside the compressor operating envelope
-(<a class="reference internal" href="../results/operating-limits.html"><span class="doc">Operating limits</span></a>). Three properties of those
-maps are read with every figure below and on the parity pages:</p>
+pooled across standards. The harness runs the two catalogues shown but not
+scored and writes their results, but no statistic of the scored units
+includes them. For every unit, the compressor efficiencies come from the same
+default compressor maps, <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code> (<a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>),
+applied unchanged inside the compressor operating envelope
+(<a class="reference internal" href="../results/operating-limits.html"><span class="doc">Operating limits</span></a>). Read every figure below and on the
+parity pages with three properties of those maps:</p>
 <ul class="simple">
 <li><p><strong>They are one compressor’s.</strong> The maps are fitted to 134 measured points
 of one 46 cm³/rev R290 scroll. Every unit runs on them, whatever its
 refrigerant and its compressor: the rotary and swing compressors of the set
-as much as its scrolls. A particular machine is followed by calibrating the
-maps (<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>), which no figure on this page,
-<a class="reference internal" href="ashpb-parity.html"><span class="doc">ASHPB parity</span></a> or <a class="reference internal" href="ashp-parity.html"><span class="doc">ASHP parity</span></a> does;
-<a class="reference internal" href="calibrated.html#validation-calibrated-parity"><span class="std std-ref">Calibrated parity</span></a> does it for the air-to-water units.</p></li>
+as much as its scrolls. To model a particular machine, calibrate the maps
+to its data (<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>). No figure on this page,
+on <a class="reference internal" href="ashpb-parity.html"><span class="doc">ASHPB parity</span></a> or on <a class="reference internal" href="ashp-parity.html"><span class="doc">ASHP parity</span></a> is calibrated;
+<a class="reference internal" href="calibrated.html#validation-calibrated-parity"><span class="std std-ref">Calibrated parity</span></a> calibrates the maps for the ASHPB units.</p></li>
 <li><p><strong>Outside their data they are followed as they are.</strong> The data cover 30 to
 110 rev/s and a hull in pressure ratio and evaporating temperature; outside
 it the result carries <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>.</p></li>
@@ -443,28 +444,28 @@ separate drive model.</p></li>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Air-to-water, 10 units</p></td>
+<tr class="row-even"><td><p>ASHPB, 10 units</p></td>
 <td><p>6.4 %</p></td>
 <td><p>+1.2 %</p></td>
 <td><p>145 / 153</p></td>
 <td><p>Low at and below +2 °C, most below −7 °C, where frost and defrost are
 adjusted; high at +7 °C and above, most at +16 and +25 °C</p></td>
 </tr>
-<tr class="row-odd"><td><p>Air-to-water, no injection, 6 units</p></td>
+<tr class="row-odd"><td><p>ASHPB, no injection, 6 units</p></td>
 <td><p>6.9 %</p></td>
 <td><p>+2.4 %</p></td>
 <td><p>93 / 93</p></td>
 <td><p>Rotary compressors without injection: the machines the single-stage
 cycle represents</p></td>
 </tr>
-<tr class="row-even"><td><p>Air-to-water, injection, 4 units</p></td>
+<tr class="row-even"><td><p>ASHPB, injection, 4 units</p></td>
 <td><p>5.4 %</p></td>
 <td><p>−1.1 %</p></td>
 <td><p>52 / 60</p></td>
 <td><p>Scroll compressors with vapour or flash injection, which the
 single-stage cycle does not represent; reported, not corrected</p></td>
 </tr>
-<tr class="row-odd"><td><p>Air-to-air, Daikin, 5 units</p></td>
+<tr class="row-odd"><td><p>ASHP, Daikin, 5 units</p></td>
 <td><p>10.1 %</p></td>
 <td><p>−9.3 %</p></td>
 <td><p>360 / 360</p></td>
@@ -488,12 +489,12 @@ single-stage cycle does not represent; reported, not corrected</p></td>
 <td><p>60 / 60</p></td>
 <td><p>Low at −10 °C, optimistic at −15 °C</p></td>
 </tr>
-<tr class="row-odd"><td><p>Air-to-air, Fujitsu, 2 units</p></td>
+<tr class="row-odd"><td><p>ASHP, Fujitsu, 2 units</p></td>
 <td><p>23.7 %</p></td>
 <td><p><strong>+16.7 %</strong></p></td>
 <td><p>244 / 244</p></td>
-<td><p>Held: AHRI 210/240, COP boundary not stated; +4.4 % in cooling,
-+34.4 % in heating</p></td>
+<td><p>Shown but not scored: AHRI 210/240, COP boundary not stated;
++4.4 % in cooling, +34.4 % in heating</p></td>
 </tr>
 </tbody>
 </table>
@@ -503,12 +504,13 @@ single-stage cycle does not represent; reported, not corrected</p></td>
 <h2>Scope<a class="headerlink" href="#scope" title="Link to this heading">¶</a></h2>
 <div class="note admonition">
 <p class="admonition-title">What has and has not been benchmarked</p>
-<p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> and <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> are benchmarked
-against manufacturer catalogues here. The ground-source and water-source
-families (<a class="reference internal" href="../api/models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a>,
-<a class="reference internal" href="../api/models/wshpb.html#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler" title="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code></a>,
-<a class="reference internal" href="../api/models/gshp.html#tmhp.ground_source_heat_pump.GroundSourceHeatPump" title="tmhp.ground_source_heat_pump.GroundSourceHeatPump"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code></a>, and the
-subsystem-augmented variants) share the same refrigerant-cycle core. The
+<p>ASHPB (<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>) and ASHP (<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>) are
+benchmarked against manufacturer catalogues here. The ground-source and
+water-source families, GSHPB
+(<a class="reference internal" href="../api/models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a>),
+WSHPB (<a class="reference internal" href="../api/models/wshpb.html#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler" title="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code></a>),
+GSHP (<a class="reference internal" href="../api/models/gshp.html#tmhp.ground_source_heat_pump.GroundSourceHeatPump" title="tmhp.ground_source_heat_pump.GroundSourceHeatPump"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code></a>) and the
+subsystem-augmented variants, share the same refrigerant-cycle core. The
 test suite only checks that the three base models solve a representative
 operating point (<code class="docutils literal notranslate"><span class="pre">tests/test_models_smoke.py</span></code>: one tank-heating point for
 each boiler, a heating and a cooling point for the ground-source unit; each
@@ -517,8 +519,8 @@ their numbers are right: none has been compared against unit-specific
 data. Their liquid-coupled faces take the approach temperatures of the
 coaxial and plate exchangers of real machines (<a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>), not the
 air-coil values.</p>
-<p>The default compressor displacement of every family, the ground- and
-water-source boilers included, is the one a compressor catalogue gives for
+<p>The default compressor displacement of every family, the GSHPB and the
+WSHPB included, is the one a compressor catalogue gives for
 the capacity and the refrigerant
 (<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.default_inputs.estimate_displacement()</span></code>, <a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>). For
 the liquid-source families no unit data exist to judge it.</p>
@@ -544,10 +546,9 @@ Python, CoolProp and platform. The summary refuses units whose records
 disagree, and <code class="docutils literal notranslate"><span class="pre">validation/results/manifest.json</span></code> carries what they share.
 <code class="docutils literal notranslate"><span class="pre">tests/test_validation_results_current.py</span></code> reruns every committed point and
 fails when the model no longer reproduces it.</p>
-<p>On the model side, adding a machine is a transcription and nothing else; the
-results are then regenerated and the figures quoted on this page and the
-parity pages updated — see
-<a class="reference internal" href="../contributing/adding-a-catalogue.html"><span class="doc">Adding a catalogue</span></a>.</p>
+<p>To add a catalogue, follow <a class="reference internal" href="../contributing/adding-a-catalogue.html"><span class="doc">Adding a catalogue</span></a>. On the
+model side it is a transcription and nothing else; the results are then
+regenerated and the figures quoted on this page and the parity pages updated.</p>
 </section>
 <section id="citations">
 <h2>Citations<a class="headerlink" href="#citations" title="Link to this heading">¶</a></h2>
@@ -623,7 +624,7 @@ catalogues</em> (2025).</p></li>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=cac61aee"></script>
       <script defer="defer" src="../_static/js/lib/d3.v7.custom.min.js?v=7bf30acd"></script>
-      <script defer="defer" src="../_static/js/widgets/validation-table.js?v=b21722b8"></script>
+      <script defer="defer" src="../_static/js/widgets/validation-table.js?v=f9b4f5dc"></script>
       <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>

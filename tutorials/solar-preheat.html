@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/solar-preheat.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Put a solar collector in the mains line that refills the tank, then compare the compressor electricity with a boiler without one on the same day and the same draws. The collector heats only the wat..." />
+<meta property="og:description" content="Put a solar collector in the mains line that refills the tank of an ASHPB (air-to-water). Then compare the compressor electricity with and without the collector over the same day and the same draws..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Put a solar collector in the mains line that refills the tank, then compare the compressor electricity with a boiler without one on the same day and the same draws. The collector heats only the wat..." />
+<meta name="description" content="Put a solar collector in the mains line that refills the tank of an ASHPB (air-to-water). Then compare the compressor electricity with and without the collector over the same day and the same draws..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:09:51+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -237,18 +237,23 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="preheat-mains-water-with-a-solar-collector">
 <span id="solar-preheat-example"></span><h1>Preheat mains water with a solar collector<a class="headerlink" href="#preheat-mains-water-with-a-solar-collector" title="Link to this heading">¶</a></h1>
-<p>Put a solar collector in the mains line that refills the tank, then
-compare the compressor electricity with a boiler without one on the same
-day and the same draws. The collector heats only the water that enters
-the tank, so it saves energy only while the sun is up and water is drawn.
-How the collector sits in the line, and when it is bypassed, is described
-under <a class="reference internal" href="../concepts/models/ashpb.html#ashpb-stc-preheat"><span class="std std-ref">STC preheat</span></a> in the ASHPB theory.</p>
+<p>Put a solar collector in the mains line that refills the tank of an
+ASHPB (air-to-water). Then compare the compressor electricity with and
+without the collector over the same day and the same draws. The collector
+heats only the water that enters the tank, so it saves energy only while the
+sun is up and water is drawn. <a class="reference internal" href="../concepts/models/ashpb.html#ashpb-stc-preheat"><span class="std std-ref">The solar preheat circuit</span></a> in the ASHPB theory
+shows where the collector sits in the line and when it is bypassed.</p>
 <section id="set-up-the-collector">
 <h2>Set up the collector<a class="headerlink" href="#set-up-the-collector" title="Link to this heading">¶</a></h2>
 <p>Give the collector its area and orientation, and the local time of
 simulation second 0 (<code class="docutils literal notranslate"><span class="pre">start_time</span></code>). The site defaults to Seoul; set
-<code class="docutils literal notranslate"><span class="pre">latitude</span></code>, <code class="docutils literal notranslate"><span class="pre">longitude</span></code> and <code class="docutils literal notranslate"><span class="pre">utc_offset_h</span></code> for another one, and
-start at the first timestamp of your weather data.</p>
+<code class="docutils literal notranslate"><span class="pre">latitude</span></code>, <code class="docutils literal notranslate"><span class="pre">longitude</span></code> and <code class="docutils literal notranslate"><span class="pre">utc_offset_h</span></code> for another one.</p>
+<p>Start the run at local midnight: set <code class="docutils literal notranslate"><span class="pre">start_time</span></code> to that midnight and
+begin your weather data and draws there. <code class="docutils literal notranslate"><span class="pre">start_time</span></code> places the sun, but
+the collector’s clock window (<code class="docutils literal notranslate"><span class="pre">preheat_start_hour</span></code> to <code class="docutils literal notranslate"><span class="pre">preheat_end_hour</span></code>,
+6–18 h by default) counts hours from simulation second 0. A run that starts
+at noon puts its noon draw at hour 0 of that clock, outside the window, and
+the collector is bypassed even in full sun.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 </span><span data-line="2"><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 </span><span data-line="3"><span class="kn">import</span><span class="w"> </span><span class="nn">pvlib</span>
@@ -260,7 +265,7 @@ start at the first timestamp of your weather data.</p>
 </span><span data-line="9">    <span class="n">A_stc</span><span class="o">=</span><span class="mf">4.0</span><span class="p">,</span>             <span class="c1"># 4 m² collector area</span>
 </span><span data-line="10">    <span class="n">stc_tilt</span><span class="o">=</span><span class="mf">35.0</span><span class="p">,</span>
 </span><span data-line="11">    <span class="n">stc_azimuth</span><span class="o">=</span><span class="mf">180.0</span><span class="p">,</span>
-</span><span data-line="12">    <span class="n">start_time</span><span class="o">=</span><span class="s2">&quot;2026-03-20&quot;</span><span class="p">,</span>   <span class="c1"># local time of second 0 (Seoul by default)</span>
+</span><span data-line="12">    <span class="n">start_time</span><span class="o">=</span><span class="s2">&quot;2026-03-20&quot;</span><span class="p">,</span>   <span class="c1"># second 0 at local midnight (Seoul by default)</span>
 </span><span data-line="13"><span class="p">)</span>
 </span><span data-line="14">
 </span><span data-line="15"><span class="n">settings</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R32&quot;</span><span class="p">,</span> <span class="n">T_tank_w_lower_bound</span><span class="o">=</span><span class="mf">50.0</span><span class="p">,</span> <span class="n">T_tank_w_upper_bound</span><span class="o">=</span><span class="mf">55.0</span><span class="p">)</span>
@@ -332,8 +337,9 @@ Moving the draw outside the preheat window removes that saving.</p>
 </section>
 <section id="check-the-collector-between-draws">
 <h2>Check the collector between draws<a class="headerlink" href="#check-the-collector-between-draws" title="Link to this heading">¶</a></h2>
-<p>The collector is bypassed outside the <code class="docutils literal notranslate"><span class="pre">preheat_start_hour</span></code>–<code class="docutils literal notranslate"><span class="pre">preheat_end_hour</span></code>
-window and without a draw. Between draws it has no flow, so on a clear
+<p>The collector is bypassed whenever the clock is outside the
+<code class="docutils literal notranslate"><span class="pre">preheat_start_hour</span></code>–<code class="docutils literal notranslate"><span class="pre">preheat_end_hour</span></code> window or no water is drawn.
+Between draws it has no flow, so on a clear
 day it idles far above 100 °C (<code class="docutils literal notranslate"><span class="pre">T_stc_stag</span> <span class="pre">[°C]</span></code>) and the next draw
 passes through it. Check that column before relying on this placement
 where draws are rare, or circulate tank water through the collector with

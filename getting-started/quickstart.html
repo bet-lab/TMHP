@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/getting-started/quickstart.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Trace R290 through an air-source heat pump boiler, then change the tank heat exchanger. Keep the outdoor air at 5 °C, the tank at 55 °C and the heating request at 8 kW. Install TMHP with uv and Pyt..." />
+<meta property="og:description" content="Trace R290 through an ASHPB (air-to-water), then change the tank heat exchanger. Keep the outdoor air at 5 °C, the tank at 55 °C and the heating request at 8 kW. Install TMHP with uv and Python 3.1..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Trace R290 through an air-source heat pump boiler, then change the tank heat exchanger. Keep the outdoor air at 5 °C, the tank at 55 °C and the heating request at 8 kW. Install TMHP with uv and Pyt..." />
+<meta name="description" content="Trace R290 through an ASHPB (air-to-water), then change the tank heat exchanger. Keep the outdoor air at 5 °C, the tank at 55 °C and the heating request at 8 kW. Install TMHP with uv and Python 3.1..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:09:51+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -244,7 +244,7 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="quick-start">
 <h1>Quick start<a class="headerlink" href="#quick-start" title="Link to this heading">¶</a></h1>
-<p>Trace R290 through an air-source heat pump boiler, then change the tank
+<p>Trace R290 through an ASHPB (air-to-water), then change the tank
 heat exchanger. Keep the outdoor air at 5 °C, the tank at 55 °C and
 the heating request at 8 kW.</p>
 <div class="setup-command docutils container">
@@ -410,8 +410,8 @@ R134a keep the 60–65 °C range.</p>
 <section id="next-steps">
 <h2>Next steps<a class="headerlink" href="#next-steps" title="Link to this heading">¶</a></h2>
 <div class="next-steps docutils container">
-<p><a class="reference internal" href="first-dynamic-simulation.html"><span class="doc">Run a 24-hour simulation</span></a> to follow the tank temperature through a day of hot-water use.</p>
-<p>Reuse the air-source boiler in the <a class="reference internal" href="../integrations/energyplus-python.html"><span class="doc">EnergyPlus plant plugin</span></a>
+<p><a class="reference internal" href="first-dynamic-simulation.html"><span class="doc">Run a day</span></a> and follow the tank temperature through hot-water use.</p>
+<p>Reuse the ASHPB in the <a class="reference internal" href="../integrations/energyplus-python.html"><span class="doc">EnergyPlus plant plugin</span></a>
 for steady calls with an EnergyPlus tank. For FMI co-simulation,
 <a class="reference internal" href="../integrations/fmu.html"><span class="doc">export an FMU</span></a> that advances its own tank temperature.</p>
 <p><a class="reference internal" href="../models/index.html"><span class="doc">Choose a model</span></a> for a different source or demand and check its <a class="reference internal" href="minimal-input.html"><span class="doc">required inputs</span></a>.</p>

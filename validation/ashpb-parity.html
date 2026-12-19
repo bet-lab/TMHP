@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/validation/ashpb-parity.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="See how the air-to-water units (ASHPB) compare with their catalogues: which points are not evaluated and why, the error of each unit, how the bias changes with the outdoor temperature, and the capa..." />
+<meta property="og:description" content="See how the ASHPB (air-to-water) units compare with their catalogues: which points are not evaluated and why, the error of each unit, how the bias changes with the outdoor temperature, and the capa..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="See how the air-to-water units (ASHPB) compare with their catalogues: which points are not evaluated and why, the error of each unit, how the bias changes with the outdoor temperature, and the capa..." />
+<meta name="description" content="See how the ASHPB (air-to-water) units compare with their catalogues: which points are not evaluated and why, the error of each unit, how the bias changes with the outdoor temperature, and the capa..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:09:51+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -235,15 +235,16 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="ashpb-parity">
 <h1>ASHPB parity<a class="headerlink" href="#ashpb-parity" title="Link to this heading">¶</a></h1>
-<p>See how the air-to-water units (ASHPB) compare with their catalogues: which
+<p>See how the ASHPB (air-to-water) units compare with their catalogues: which
 points are not evaluated and why, the error of each unit, how the bias
 changes with the outdoor temperature, and the capacity the model reaches.
-Every figure runs the default compressor maps unchanged; read it with the
-properties of those maps in <a class="reference internal" href="index.html#validation-reading-the-residuals"><span class="std std-ref">Reading the residuals</span></a>, where
-the group figures of both families are as well.</p>
-<p><strong>8 air-to-water points are not evaluated, all of them because the model
-delivers more than 1 % less than the published duty</strong> (<code class="docutils literal notranslate"><span class="pre">capacity_short</span></code>);
-their COP belongs to a smaller operating point and is not compared with the
+Every result on this page uses the default compressor maps unchanged. Read
+each one with the properties of those maps in
+<a class="reference internal" href="index.html#validation-reading-the-residuals"><span class="std std-ref">Reading the residuals</span></a>, which also gives the group figures
+of both families.</p>
+<p><strong>8 ASHPB points are not evaluated, all of them because the model falls
+short of the published duty by more than 1 %</strong> (<code class="docutils literal notranslate"><span class="pre">capacity_short</span></code>); their
+COP belongs to a smaller operating point and is not compared with the
 catalogue’s full-load COP. Three run at the 120 rev/s speed ceiling and
 deliver 95 to 98 % of the duty: WH-WXG16 at −15 °C outdoor, at 45, 55 and
 65 °C leaving water. All three meet the published duty with the frost and
@@ -252,10 +253,10 @@ and defrost needs a larger frost-free duty than the ceiling allows. The other
 five are the Samsung unit at 65 °C leaving water, held at 77 to 88 % of the
 duty by the 65 °C condensing limit of R32
 (<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;condensing_temperature&quot;</span></code>). No point stops on the
-discharge-temperature limit; other air-to-water points are evaluated under
-the discharge-temperature control, with wet suction or reduced superheat
-where it acts.</p>
-<p>The air-to-water headline by unit, with the compressor each catalogue
+discharge-temperature limit; other ASHPB points are evaluated under the
+discharge-temperature control, with wet suction or reduced superheat where
+it acts.</p>
+<p>The ASHPB headline by unit, with the compressor each catalogue
 publishes (<code class="docutils literal notranslate"><span class="pre">compressor_type</span></code>, <code class="docutils literal notranslate"><span class="pre">injection</span></code>; <a class="reference internal" href="../contributing/adding-a-catalogue.html"><span class="doc">Adding a catalogue</span></a>).
 Every unit runs on the same maps:</p>
 <div class="table-wrapper colwidths-given docutils container">
@@ -367,15 +368,16 @@ Every unit runs on the same maps:</p>
 maps describe: the four scrolls of the set have vapour or flash injection,
 which the single-stage cycle does not represent, and the six others are
 rotaries.</p>
-<p>The biases are stated here, not corrected. <strong>Air-to-water carries the same
-frost and defrost adjustment as air-to-air and runs lowest where it applies</strong>
+<p>The biases are stated here, not corrected. <strong>ASHPB carries the same frost
+and defrost adjustment as ASHP (air-to-air) and runs lowest where it applies</strong>
 (<a class="reference internal" href="../concepts/shared/frost.html#ashpb-frost"><span class="std std-ref">ASHPB: charging a tank under frost</span></a>):
 the bias is +5.6 % over the 63 points at +7 °C outdoor and above, where the
 coil does not frost, −2.2 % at +2 °C, −1.8 % at −7 °C and −2.9 % below
 −7 °C. Without the adjustment the same rows run +19.3 % at +2 °C, +15.5 % at
-−7 °C and +10.9 % below. Split by injection, the machines without it run
-+7.3 % frost-free, −2.1 % at +2 °C, +0.1 % at −7 °C and −1.1 % below, the
-injection machines +3.0 %, −2.4 %, −5.4 % and −7.0 %. <strong>The warm rows run
+−7 °C and +10.9 % below. The machines without injection run +7.3 %
+frost-free, −2.1 % at +2 °C, +0.1 % at −7 °C and −1.1 % below −7 °C. The
+machines with injection run +3.0 %, −2.4 %, −5.4 % and −7.0 % in the same
+four groups. <strong>The warm rows run
 high.</strong> The frost-free figure is +2.1 % at +7 °C but +9.5 % over the 27
 points at +25 °C and +19.4 % over the three at +16 °C. The outdoor coil
 is wet (<a class="reference internal" href="../concepts/models/ashpb.html#ashpb-wet-outdoor-coil"><span class="std std-ref">Wet outdoor coil</span></a>), and the
@@ -389,7 +391,7 @@ evaluated at the evaporating temperature of each operating point
 load on the coil; these catalogues are rated at or near full load, so what
 the load changes shows in the part-load trajectory of <a class="reference internal" href="part-load.html"><span class="doc">Part-load behaviour</span></a> and
 <a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>.</p>
-<p><strong>The one air-to-water outlier turns out to be the same story as the Fujitsu
+<p><strong>The one ASHPB outlier turns out to be the same story as the Fujitsu
 offset</strong> (<a class="reference internal" href="ashp-parity.html#validation-ashp-offset"><span class="std std-ref">ASHP parity</span></a>). The 16 kW R32
 unit runs +12.1 % optimistic where the set runs +1.2 % (its 9 and 12 kW
 siblings −4.8 and +1.7 %). Neither of its published inputs explains it:
@@ -443,9 +445,9 @@ written per kilowatt cannot know that. The model treats the three units as
 near-identical machines at different sizes, which is what the rules say; the
 manufacturer’s own data says the largest is 15 % worse on average over the
 fifteen conditions. The residual is that gap.</p>
-<p>This is the Fujitsu finding again at smaller scale and inside a single
-manufacturer’s range, which is worth noticing: <strong>the limitation is not one
-unusual product line, it is capacity-normalised scaling itself.</strong> The defaults
+<p>This is the Fujitsu finding again, at smaller scale and within a single
+manufacturer’s range. <strong>The limitation is therefore not one unusual product
+line but capacity-normalised scaling itself.</strong> The defaults
 describe a typical machine of a given size; they do not know that a
 manufacturer’s 16 kW model is built to a different cost target than its 9 kW
 model.</p>
@@ -466,7 +468,8 @@ Capacity scores are grouped by catalogue status and model class. In
 <code class="docutils literal notranslate"><span class="pre">summary.csv</span></code>, the <code class="docutils literal notranslate"><span class="pre">class_</span></code> columns describe
 the model class and status of the catalogue on that row. In <code class="docutils literal notranslate"><span class="pre">manifest.json</span></code>,
 <code class="docutils literal notranslate"><span class="pre">capacity_by_status_and_model_class</span></code> uses the status keys <code class="docutils literal notranslate"><span class="pre">adopted</span></code>
-and <code class="docutils literal notranslate"><span class="pre">hold</span></code> for the groups present in the results.</p>
+(scored) and <code class="docutils literal notranslate"><span class="pre">hold</span></code> (shown but not scored) for the groups present in the
+results.</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -481,8 +484,8 @@ and <code class="docutils literal notranslate"><span class="pre">hold</span></co
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Air-to-water</p></td>
-<td><p>Adopted</p></td>
+<tr class="row-even"><td><p>ASHPB</p></td>
+<td><p>Scored</p></td>
 <td><p>8 / 153</p></td>
 <td><p>99.37 %</p></td>
 <td><p>76.88 %</p></td>
@@ -493,10 +496,10 @@ and <code class="docutils literal notranslate"><span class="pre">hold</span></co
 </tbody>
 </table>
 </div>
-<p>Compressor speed binds three of the air-to-water points, and the condensing
+<p>Compressor speed binds three of the ASHPB points, and the condensing
 temperature limit binds five. Probe headroom is the probed duty divided by
 the published duty. For
-air-to-water, the probe requests 1.5 times the published duty at the same outdoor
+ASHPB, the probe requests 1.5 times the published duty at the same outdoor
 temperature, entering water temperature and water flow. The multiplier
 allows the probe to reach limits above the published duty with a bounded
 overload request. Meeting the overload within the relative validation tolerance of
@@ -505,11 +508,11 @@ A smaller return beyond that tolerance gives a ceiling.
 If the probe returns a lower duty than the ordinary solve within the same
 tolerance, the probe records the duty from the ordinary solve. A larger drop
 or a failed probe leaves the estimate missing.</p>
-<p>Among scored air-to-water points, COP MAPE and bias were 6.2 % and +1.0 %
+<p>Among scored ASHPB points, COP MAPE and bias were 6.2 % and +1.0 %
 without discharge control (128 points), 6.0 % and −6.0 % with reduced
 superheat (2 points), and 8.1 % and +3.4 % with wet suction (15 points).
-Scored adopted points with a missing control flag, or with control active
-and missing suction quality, are counted in the <code class="docutils literal notranslate"><span class="pre">unknown</span></code> stratum.</p>
+Scored points with a missing control flag, or with control active and
+missing suction quality, are counted in the <code class="docutils literal notranslate"><span class="pre">unknown</span></code> stratum.</p>
 </section>
 <section id="citations">
 <h2>Citations<a class="headerlink" href="#citations" title="Link to this heading">¶</a></h2>

@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Every compressor-based model – tmhp.AirSourceHeatPump, tmhp.GroundSourceHeatPump, tmhp.AirSourceHeatPumpBoiler, tmhp.GroundSourceHeatPumpBoiler, tmhp.WaterSourceHeatPumpBoiler and the composed vari..." />
 
-    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -279,8 +279,8 @@ not identify the exact manufacturer compressor.</p>
 from the nominal heat-pump capacity and the refrigerant
 (<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.default_inputs.estimate_displacement()</span></code>, every family), and the
 estimate is kept in <code class="docutils literal notranslate"><span class="pre">default_input_estimates</span></code>. The rated compressor
-speed and reference refrigerant mass flow are then solved self-consistently at
-the model’s standard/reference rating condition.</p>
+speed and the refrigerant mass flow of the reference state are then solved
+self-consistently at the model’s rating condition.</p>
 <section id="what-each-symbol-means">
 <h2>What each symbol means<a class="headerlink" href="#what-each-symbol-means" title="Link to this heading">¶</a></h2>
 <div class="table-wrapper colwidths-given docutils container">
@@ -296,7 +296,7 @@ the model’s standard/reference rating condition.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code></p></td>
-<td><p>Rated/reference capacity: load-side duty at the rating condition.</p></td>
+<td><p>Rated capacity: load-side duty at the rating condition.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code></p></td>
 <td><p>Compressor swept displacement [m3/rev].</p></td>
@@ -409,7 +409,7 @@ With another plate flow the inlet is the specified outlet minus
 ASHPB sets a flow for an 8 K rise, with water entering at 47 °C. GSHPB
 and WSHPB keep their rated flow and use a 50 °C inlet by default. See
 <a class="reference internal" href="../../results/failure-reasons.html"><span class="doc">Failure reasons</span></a> for the operating conditions.</p>
-<p>Secondary flows are each model’s own reference flows (<code class="docutils literal notranslate"><span class="pre">dV_*_fan_a_ref</span></code>,
+<p>Secondary flows are each model’s own rated flows (<code class="docutils literal notranslate"><span class="pre">dV_*_fan_a_ref</span></code>,
 <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_b_f_lpm</span></code>) and both heat exchangers use their
 rated UA. The ground-loop points of GSHP (heating) and GSHPB are brine points:
 the liquid enters at 0 °C and leaves below it. The reference state is a sizing

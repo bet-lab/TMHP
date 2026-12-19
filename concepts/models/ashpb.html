@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,13 +28,13 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/models/ashpb.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="For a working example and the main inputs, see the ASHPB guide. Overview: solves the closed refrigerant cycle every step against an outdoor coil (ε-NTU air-side) and an external plate condenser thr..." />
+<meta property="og:description" content="For a working example and the main inputs, see the ASHPB guide. Overview:(air-to-water) solves the closed refrigerant cycle every step against an outdoor coil (ε-NTU air-side) and an external plate..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_images/system_schematic.png" />
-<meta property="og:image:alt" content="Reference ASHPB instantiation with outdoor unit,
-refrigerant loop, hot-water tank, and mixing valve." />
-<meta name="description" content="For a working example and the main inputs, see the ASHPB guide. Overview: solves the closed refrigerant cycle every step against an outdoor coil (ε-NTU air-side) and an external plate condenser thr..." />
+<meta property="og:image:alt" content="ASHPB system with outdoor unit, refrigerant loop, hot-water
+tank, and mixing valve." />
+<meta name="description" content="For a working example and the main inputs, see the ASHPB guide. Overview:(air-to-water) solves the closed refrigerant cycle every step against an outdoor coil (ε-NTU air-side) and an external plate..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:09:51+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -220,10 +220,10 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li><a class="reference internal" href="#composed-variants">Composed variants</a><ul>
 <li><a class="reference internal" href="#solar-inputs-and-the-collector-model">Solar inputs and the collector model</a></li>
-<li><a class="reference internal" href="#stc-preheat">STC preheat</a></li>
-<li><a class="reference internal" href="#stc-tank-loop">STC tank loop</a></li>
+<li><a class="reference internal" href="#the-solar-preheat-circuit">The solar preheat circuit</a></li>
+<li><a class="reference internal" href="#the-solar-tank-loop">The solar tank loop</a></li>
 <li><a class="reference internal" href="#uv-lamp">UV lamp</a></li>
-<li><a class="reference internal" href="#pv-ess">PV + ESS</a></li>
+<li><a class="reference internal" href="#solar-power-and-a-battery">Solar power and a battery</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#validation">Validation</a></li>
@@ -266,7 +266,7 @@ data-aria-dark="Switch to auto color mode">
 <p>For a working example and the main inputs, see the <a class="reference internal" href="../../models/ashpb.html"><span class="doc">ASHPB guide</span></a>.</p>
 <section id="overview">
 <h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">¶</a></h2>
-<p><span class="glossary" data-term="ashpb">ASHPB</span> solves the closed refrigerant cycle every step against an
+<p><span class="glossary" data-term="ashpb">ASHPB</span> (air-to-water) solves the closed refrigerant cycle every step against an
 outdoor coil (ε-NTU air-side) and an external plate condenser through which
 tank water is circulated (<a class="reference internal" href="#ashpb-tank-hx"><span class="std std-ref">Tank heat exchanger</span></a>). The
 class is <a class="reference internal" href="../../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler" title="tmhp.AirSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.AirSourceHeatPumpBoiler</span></code></a>. Three composed
@@ -280,13 +280,13 @@ tank, with a storage high limit.</p></li>
 electricity to the compressor and auxiliaries before drawing grid.</p></li>
 </ul>
 <figure class="align-center" id="ashpb-system-diagram">
-<a class="reference internal image-reference" href="../../_images/system_schematic.png"><img alt="Reference ASHPB instantiation with outdoor unit, refrigerant loop, hot-water tank, and mixing valve." src="../../_images/system_schematic.png" style="width: 100%;" />
+<a class="reference internal image-reference" href="../../_images/system_schematic.png"><img alt="ASHPB system with outdoor unit, refrigerant loop, hot-water tank, and mixing valve." src="../../_images/system_schematic.png" style="width: 100%;" />
 </a>
 <figcaption>
-<p><span class="caption-text">Reference ASHPB instantiation. This physical wiring view is useful
-for the validated air-source DHW case, while the shared compressor /
-expander / heat-exchanger cycle core is reused by the other TMHP
-source and demand-side families.</span><a class="headerlink" href="#ashpb-system-diagram" title="Link to this image">¶</a></p>
+<p><span class="caption-text">The ASHPB system: outdoor unit, refrigerant loop, hot-water tank and
+mixing valve. ASHPB is the family compared with air-to-water
+catalogues; the other TMHP source and demand-side families reuse the
+same compressor / expander / heat-exchanger cycle core.</span><a class="headerlink" href="#ashpb-system-diagram" title="Link to this image">¶</a></p>
 </figcaption>
 </figure>
 </section>
@@ -335,7 +335,7 @@ its high-pressure protection. An inverter unit slows its compressor there and
 keeps charging. <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> reports that reduced duty against a hotter
 tank; on a frosting outdoor coil a dynamic run holds one frost correction over
 the whole stretch, so with the default frost correction its duty can lie below
-the steady one (<a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">operating-limits reference</span></a>).
+the steady one (<a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">reduced-duty charging in Operating limits</span></a>).
 <code class="docutils literal notranslate"><span class="pre">condensing_limit_control</span></code> chooses between the two:</p>
 <p>(The figures of this section are those of the dry outdoor coil,
 <code class="docutils literal notranslate"><span class="pre">outdoor_wet_coil=False</span></code>. With the default wet coil
@@ -380,7 +380,7 @@ point’s outdoor air (<code class="docutils literal notranslate"><span class="p
 with the time constant <code class="docutils literal notranslate"><span class="pre">C_tank</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code> (295 s for the default tank and
 a 15 kW unit), far shorter than an hourly step. The in-step thermostat follows
 it in closed form, so the charge below comes out the same at any step; see
-<a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">the operating-limits reference</span></a> for the method,
+<a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">reduced-duty charging in Operating limits</span></a> for the method,
 its error, and where that stops holding (a tank that loses much of the
 compressor’s heat) or does not apply (another limit than the condensing one
 on the way, below). A row of such a run
@@ -431,8 +431,8 @@ within 0.006 K, 0.005 % of heat and 0.11 % of electricity of one another. That i
 this tank (loss coefficient 1.15 W/K) and this limit. A tank that loses heat
 fast depends on the step with either option, because a step’s tank
 temperature is one implicit solve with the loss at its end: 0.02 K and 0.02 %
-of heat at 4.6 W/K, 0.2 K and 1.8 % at 76.65 W/K, against a fine-step
-reference (0.1 K and 0.3 % with <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>).</p>
+of heat at 4.6 W/K, 0.2 K and 1.8 % at 76.65 W/K, against a run with fine
+steps (0.1 K and 0.3 % with <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>).</p>
 <p>The smallest continuous duty depends on the outdoor air: warmer air gives the
 compressor denser suction gas, so more duty at its lowest speed, and the limit
 is met at a colder tank (63.30 °C at 7 °C outdoor, 62.28 °C at 35 °C for the
@@ -471,14 +471,14 @@ is not capped again, so the call above the envelope stop stands. The three
 cycles are a sample of the stretch. Each step that charges on the limit also
 checks its own cycles the same way, at the mean of its own stretch, and is
 withheld alone if one fails (<code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span> <span class="pre">==</span> <span class="pre">&quot;cycle&quot;</span></code>, a value
-that names no limit and is written in other situations too; the reference
-lists them). So the
-verdict of an outdoor state does not depend on the step, but where another
-limit acts only between the three sampled tank temperatures, which steps are
-withheld does: the charge then depends on the step size (the
-<a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">reference</span></a> has a constructed case: 4.8 % of
-the heat between 60 s and 600 s steps). None of the default machines’
-charges measured does this.</p>
+that names no limit and is written in other situations too; Operating limits
+lists them). So the verdict of an outdoor state does not depend on the step.
+Where another limit acts only between the three sampled tank temperatures,
+however, which steps are withheld does depend on the step size, and so does
+the charge: in the constructed case of <a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">reduced-duty charging in
+Operating limits</span></a> the heat differs by 4.8 % between
+60 s and 600 s steps. None of the default machines’ charges measured does
+this.</p>
 <p>Reduced-duty charging is withheld where another limit leaves less than the
 nameplate duty at the envelope stop. The table gives the verdict of each whole
 degree from −30 to 45 °C outdoor for two 15 kW units with the dry coil
@@ -542,8 +542,8 @@ with <code class="docutils literal notranslate"><span class="pre">rps_max=100</s
 R32, 15 kW, −15 °C outdoor, set points 60–62 °C, one hour from 57.5 °C:
 57.99 °C, 0.1296 kWh of heat and 0.081 kWh of electricity with 60 s, 600 s
 and 3600 s steps alike, the rows of <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> with
-<code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span> <span class="pre">==</span> <span class="pre">&quot;outdoor_coil&quot;</span></code> (the
-<a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">reference</span></a> has the rule, the table of source
+<code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span> <span class="pre">==</span> <span class="pre">&quot;outdoor_coil&quot;</span></code>
+(<a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">Operating limits</span></a> has the rule, the table of source
 states and the other cases).</p>
 <p><code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> is not changed by the option. The dynamic run’s floor is
 the least duty the speed floor delivers, the <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>
@@ -661,10 +661,11 @@ point arises there. This control is not part of the rule above.</p>
 </section>
 <section id="frost-and-defrost">
 <h2>Frost and defrost<a class="headerlink" href="#frost-and-defrost" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> charges the tank under the frost adjustment both
-air-source models share: each steady row and the running cycle of each dynamic step are the mean over
-frosting and defrost of the outdoor coil, evaluated at the evaporating
-temperature of the operating point (<a class="reference internal" href="../shared/frost.html"><span class="doc">Frost and defrost</span></a>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> charges the tank under the frost adjustment that
+both air-source models share (<a class="reference internal" href="../shared/frost.html"><span class="doc">Frost and defrost</span></a>). Each steady row,
+and the running cycle of each dynamic step, is the mean over frosting and
+defrost of the outdoor coil, with the adjustment evaluated by default at the
+evaporating temperature of the operating point.</p>
 </section>
 <section id="default-compressor-efficiencies">
 <h2>Default compressor efficiencies<a class="headerlink" href="#default-compressor-efficiencies" title="Link to this heading">¶</a></h2>
@@ -735,8 +736,10 @@ the model for a scale, and the catalogue as a table:</p>
 the water enters the standard’s rise below the leaving temperature, at the
 flow that carries the published duty – as the validation harness and the
 EnergyPlus plugin do. <code class="docutils literal notranslate"><span class="pre">table=&quot;duty&quot;</span></code> (the default) reads rows at a published
-duty; <code class="docutils literal notranslate"><span class="pre">table=&quot;max_capacity&quot;</span></code> reads a maximum-capacity table, whose rows the
-model must reach at its ceiling. A published discharge temperature
+duty; <code class="docutils literal notranslate"><span class="pre">table=&quot;max_capacity&quot;</span></code> reads a maximum-capacity table. For each row
+the model is asked for 1.5 times the row’s duty and must stop at its capacity
+ceiling below that request; the row’s duty and COP are then compared with the
+ceiling’s. A published discharge temperature
 (<code class="docutils literal notranslate"><span class="pre">T_dis</span></code>) and compressor speed (<code class="docutils literal notranslate"><span class="pre">rps</span></code>) are used when the table has them.</p>
 <p>The factors are fitted in nested stages, each refitting all its free factors
 and judged against the last adopted one:</p>
@@ -808,8 +811,8 @@ back; a record fitted on other default maps (another
 <code class="docutils literal notranslate"><span class="pre">COEFFICIENT_VERSION</span></code>) is refused, since the same factors on other maps
 describe another machine. Limitation: <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> and <code class="docutils literal notranslate"><span class="pre">k_f</span></code> move
 independently, so the shell heat loss is not tied to the overall efficiency.
-The validation harness has no catalogue adapter for the air-to-air models
-(<a class="reference internal" href="ashp.html"><span class="doc">ASHP theory</span></a>). The calibrated parity of the air-to-water catalogues is in
+The validation harness has no catalogue adapter for ASHP (air-to-air;
+<a class="reference internal" href="ashp.html"><span class="doc">ASHP theory</span></a>). The calibrated parity of the air-to-water catalogues is in
 <a class="reference internal" href="../../validation/calibrated.html#validation-calibrated-parity"><span class="std std-ref">Calibrated parity</span></a>.</p>
 </section>
 </section>
@@ -1148,9 +1151,11 @@ loops circulate the ISO test flow, 0.02 kg/(s·m²) of collector, unless
 <code class="docutils literal notranslate"><span class="pre">alpha_stc</span></code>, <code class="docutils literal notranslate"><span class="pre">h_o_stc</span></code> …) are accepted with a <code class="docutils literal notranslate"><span class="pre">DeprecationWarning</span></code>.</p>
 <p><strong>Loop control.</strong> A pumped loop is run by a differential controller. A
 stopped pump starts when the idle collector is <code class="docutils literal notranslate"><span class="pre">dT_stc_on</span></code> (6 K) above the
-sink, provided the run would hold; a running pump runs on while its outlet
-stays <code class="docutils literal notranslate"><span class="pre">dT_stc_off</span></code> (2 K) above the sink. The gain must exceed the pump
-power and the outlet stay below <code class="docutils literal notranslate"><span class="pre">T_stc_boil</span></code> (100 °C). Charging the tank
+sink and its running outlet would also be <code class="docutils literal notranslate"><span class="pre">dT_stc_off</span></code> (2 K) above it, so
+that the run would not stop at once; a running pump runs on while its outlet
+stays <code class="docutils literal notranslate"><span class="pre">dT_stc_off</span></code> above the sink. Either way the pump runs only while the
+heat it collects exceeds the pump power and the outlet stays below
+<code class="docutils literal notranslate"><span class="pre">T_stc_boil</span></code> (100 °C). Charging the tank
 stops at <code class="docutils literal notranslate"><span class="pre">T_stc_tank_max</span></code> (85 °C) within the step, and so does circulation
 once the outlet reaches <code class="docutils literal notranslate"><span class="pre">T_stc_boil</span></code> as the tank warms:
 <code class="docutils literal notranslate"><span class="pre">stc_runtime_fraction</span> <span class="pre">[-]</span></code> is the share of the step the loop ran, and the
@@ -1183,8 +1188,8 @@ equilibrium one of the step.</p>
 travel in <code class="docutils literal notranslate"><span class="pre">DynamicState.subsystem_state</span></code> between <code class="docutils literal notranslate"><span class="pre">step()</span></code> calls, and a
 run starts with all of them cleared.</p>
 </section>
-<section id="stc-preheat">
-<span id="ashpb-stc-preheat"></span><h3>STC preheat<a class="headerlink" href="#stc-preheat" title="Link to this heading">¶</a></h3>
+<section id="the-solar-preheat-circuit">
+<span id="stc-preheat"></span><span id="ashpb-stc-preheat"></span><h3>The solar preheat circuit<a class="headerlink" href="#the-solar-preheat-circuit" title="Link to this heading">¶</a></h3>
 <p>A <a class="reference internal" href="../../api/support/subsystems.html#tmhp.subsystems.SolarThermalCollector" title="tmhp.subsystems.SolarThermalCollector"><code class="xref py py-class docutils literal notranslate"><span class="pre">SolarThermalCollector</span></code></a> sits in the mains line
 that feeds the tank: mains → collector → tank make-up inlet, while the
 mixing valve’s cold side takes mains water directly. Only the water that
@@ -1204,8 +1209,8 @@ before relying on this placement where draws are rare.</p>
 and compares its compressor electricity with the base boiler’s. See
 <a class="reference internal" href="../../api/models/ashpb.html#tmhp.ashpb_stc_preheat.ASHPB_STC_preheat" title="tmhp.ASHPB_STC_preheat"><code class="xref py py-class docutils literal notranslate"><span class="pre">ASHPB_STC_preheat</span></code></a> for the constructor parameters.</p>
 </section>
-<section id="stc-tank-loop">
-<h3>STC tank loop<a class="headerlink" href="#stc-tank-loop" title="Link to this heading">¶</a></h3>
+<section id="the-solar-tank-loop">
+<span id="stc-tank-loop"></span><h3>The solar tank loop<a class="headerlink" href="#the-solar-tank-loop" title="Link to this heading">¶</a></h3>
 <p><a class="reference internal" href="../../api/models/ashpb.html#tmhp.ashpb_stc_tank.ASHPB_STC_tank" title="tmhp.ASHPB_STC_tank"><code class="xref py py-class docutils literal notranslate"><span class="pre">ASHPB_STC_tank</span></code></a> circulates water through a solar collector to heat the tank.</p>
 </section>
 <section id="uv-lamp">
@@ -1226,8 +1231,8 @@ boilers). The PV + ESS variants route that <code class="docutils literal notrans
 once. COP columns (<code class="docutils literal notranslate"><span class="pre">cop_ref</span></code>, <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code>) describe the heat-pump cycle and
 do not include the lamp.</p>
 </section>
-<section id="pv-ess">
-<h3>PV + ESS<a class="headerlink" href="#pv-ess" title="Link to this heading">¶</a></h3>
+<section id="solar-power-and-a-battery">
+<span id="pv-ess"></span><h3>Solar power and a battery<a class="headerlink" href="#solar-power-and-a-battery" title="Link to this heading">¶</a></h3>
 <p><a class="reference internal" href="../../api/support/subsystems.html#tmhp.subsystems.PhotovoltaicSystem" title="tmhp.subsystems.PhotovoltaicSystem"><code class="xref py py-class docutils literal notranslate"><span class="pre">PhotovoltaicSystem</span></code></a> generation feeds the
 compressor and auxiliaries; an <a class="reference internal" href="../../api/support/subsystems.html#tmhp.subsystems.EnergyStorageSystem" title="tmhp.subsystems.EnergyStorageSystem"><code class="xref py py-class docutils literal notranslate"><span class="pre">EnergyStorageSystem</span></code></a>
 buffers midday surplus for evening load; grid import covers
@@ -1276,8 +1281,8 @@ from <code class="docutils literal notranslate"><span class="pre">ess.SOC_init</
 and default <code class="docutils literal notranslate"><span class="pre">PhotovoltaicSystem</span></code> / <code class="docutils literal notranslate"><span class="pre">EnergyStorageSystem</span></code> sizes.
 Panel (b) makes the sizing tradeoff readable: shrinking the ESS
 column on the left would push more of the right-hand bar from
-“PV” to “Grid”. Generated by
-<code class="docutils literal notranslate"><span class="pre">scripts/visualization/pv_ess_energy_balance.py</span></code>.</span><a class="headerlink" href="#ashpb-pv-ess-balance" title="Link to this image">¶</a></p>
+“PV” to “Grid”. Reproduce:
+<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">python</span> <span class="pre">scripts/visualization/pv_ess_energy_balance.py</span></code>.</span><a class="headerlink" href="#ashpb-pv-ess-balance" title="Link to this image">¶</a></p>
 </figcaption>
 </figure>
 <p>See <a class="reference internal" href="../../api/models/ashpb.html#tmhp.ashpb_pv_ess.ASHPB_PV_ESS" title="tmhp.ASHPB_PV_ESS"><code class="xref py py-class docutils literal notranslate"><span class="pre">ASHPB_PV_ESS</span></code></a> for the constructor parameters.</p>
@@ -1285,11 +1290,10 @@ column on the left would push more of the right-hand bar from
 </section>
 <section id="validation">
 <h2>Validation<a class="headerlink" href="#validation" title="Link to this heading">¶</a></h2>
-<p>ASHPB runs in the shared catalogue parity harness together with the
-air-to-air ASHP: 17 manufacturer units are registered and 15 are adopted
-into the headline figures (the Samsung EHS Mono HT Quiet R32 14 kW unit is
-one of them). See <a class="reference internal" href="../../validation/index.html"><span class="doc">Validation</span></a> for the
-parity plot, per-unit results and the held catalogues.</p>
+<p>ASHPB and ASHP are compared with manufacturer catalogues in one parity
+harness: of the 17 units, 15 are scored (the Samsung EHS Mono HT Quiet R32
+14 kW unit is one of them). See <a class="reference internal" href="../../validation/index.html"><span class="doc">Validation</span></a> for the parity
+plot, the per-unit results and the catalogues shown but not scored.</p>
 </section>
 </section>
 <div class="moved-sections" hidden><a href="../../tutorials/solar-preheat.html" tabindex="-1"><span class="moved-anchor" id="solar-preheat-example" data-hash=""></span></a><a href="../shared/frost.html" tabindex="-1"><span class="moved-anchor" id="ashpb-frost" data-hash="ashpb-frost"></span><span class="moved-anchor" id="ashpb-frost-example" data-hash="ashpb-frost-example"></span></a></div>

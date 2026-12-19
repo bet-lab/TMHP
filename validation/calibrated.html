@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/validation/calibrated.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="ASHPB parity and ASHP parity run the default maps unchanged. A particular machine is followed by calibrating the maps to its catalogue ( Calibrating the compressor to a catalogue). validation/calib..." />
+<meta property="og:description" content="ASHPB parity and ASHP parity run the default maps unchanged. To model a particular machine, calibrate the maps to its catalogue ( Calibrating the compressor to a catalogue). validation/calibration/..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="ASHPB parity and ASHP parity run the default maps unchanged. A particular machine is followed by calibrating the maps to its catalogue ( Calibrating the compressor to a catalogue). validation/calib..." />
+<meta name="description" content="ASHPB parity and ASHP parity run the default maps unchanged. To model a particular machine, calibrate the maps to its catalogue ( Calibrating the compressor to a catalogue). validation/calibration/..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:09:51+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -234,12 +234,11 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="calibrated-parity">
 <span id="validation-calibrated-parity"></span><h1>Calibrated parity<a class="headerlink" href="#calibrated-parity" title="Link to this heading">¶</a></h1>
-<p><a class="reference internal" href="ashpb-parity.html"><span class="doc">ASHPB parity</span></a> and <a class="reference internal" href="ashp-parity.html"><span class="doc">ASHP parity</span></a> run the default maps unchanged. A
-particular machine is
-followed by calibrating the maps to its catalogue
+<p><a class="reference internal" href="ashpb-parity.html"><span class="doc">ASHPB parity</span></a> and <a class="reference internal" href="ashp-parity.html"><span class="doc">ASHP parity</span></a> run the default maps unchanged. To
+model a particular machine, calibrate the maps to its catalogue
 (<a class="reference internal" href="../concepts/models/ashpb.html#ashpb-compressor-calibration"><span class="std std-ref">Calibrating the compressor to a catalogue</span></a>). <code class="docutils literal notranslate"><span class="pre">validation/calibration/run.py</span></code>
 fits <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>, with its defaults and its default
-adoption rule, to each adopted air-to-water catalogue on the model the
+adoption rule, to each scored ASHPB (air-to-water) catalogue on the model the
 parity harness builds, and writes the records, a summary and the fixed figures
 of <a class="reference internal" href="../api/support/visualization.html#module-tmhp.compressor_plots" title="tmhp.compressor_plots"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_plots</span></code></a> to <code class="docutils literal notranslate"><span class="pre">validation/results/calibration/</span></code>. The
 tables print no discharge temperature and no speed, so only <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> and the
@@ -272,7 +271,7 @@ shape factors are free; <code class="docutils literal notranslate"><span class="
 <td><p>L0</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">k_ov</span></code> 0.817</p></td>
 <td><p>6.52 → 5.56</p></td>
-<td><p>-4.84 → +0.00</p></td>
+<td><p>−4.84 → +0.00</p></td>
 <td><p>0.080 → 0.070</p></td>
 </tr>
 <tr class="row-odd"><td><p>WH-MXC12J9E8</p></td>
@@ -296,7 +295,7 @@ shape factors are free; <code class="docutils literal notranslate"><span class="
 <td><p>default</p></td>
 <td><p>–</p></td>
 <td><p>3.59 → 3.59</p></td>
-<td><p>-2.32 → -2.32</p></td>
+<td><p>−2.32 → −2.32</p></td>
 <td><p>0.047 → 0.047</p></td>
 </tr>
 <tr class="row-even"><td><p>WH-UQ12HE8</p></td>
@@ -312,7 +311,7 @@ shape factors are free; <code class="docutils literal notranslate"><span class="
 <td><p>L0</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">k_ov</span></code> 1.269</p></td>
 <td><p>8.85 → 7.60</p></td>
-<td><p>+6.03 → -0.57</p></td>
+<td><p>+6.03 → −0.57</p></td>
 <td><p>0.106 → 0.087</p></td>
 </tr>
 <tr class="row-even"><td><p>WH-WXG09ME8</p></td>
@@ -320,7 +319,7 @@ shape factors are free; <code class="docutils literal notranslate"><span class="
 <td><p>default</p></td>
 <td><p>–</p></td>
 <td><p>8.89 → 8.89</p></td>
-<td><p>-4.84 → -4.84</p></td>
+<td><p>−4.84 → −4.84</p></td>
 <td><p>0.102 → 0.102</p></td>
 </tr>
 <tr class="row-odd"><td><p>WH-WXG12ME8</p></td>
@@ -328,7 +327,7 @@ shape factors are free; <code class="docutils literal notranslate"><span class="
 <td><p>default</p></td>
 <td><p>–</p></td>
 <td><p>3.99 → 3.99</p></td>
-<td><p>-1.71 → -1.71</p></td>
+<td><p>−1.71 → −1.71</p></td>
 <td><p>0.052 → 0.052</p></td>
 </tr>
 <tr class="row-even"><td><p>WH-WXG16ME8</p></td>
@@ -344,7 +343,7 @@ shape factors are free; <code class="docutils literal notranslate"><span class="
 <td><p>default</p></td>
 <td><p>–</p></td>
 <td><p>3.04 → 3.04</p></td>
-<td><p>-1.77 → -1.77</p></td>
+<td><p>−1.77 → −1.77</p></td>
 <td><p>0.045 → 0.045</p></td>
 </tr>
 </tbody>
@@ -357,14 +356,17 @@ value is the one that judges a stage. Two units adopt the level <code class="doc
 alone (WH-MXC09J3E8, WH-UQ16HE8); WH-WXG16ME8 adopts a shift of the peak
 speed as well; the other seven keep the default maps (cross-validated gain
 below 10 %, or no factor identified). WH-MXC16J9E8, the outlier at +12.1 %,
-is among them: a level <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> of 1.36 fits its rows to 5.2 % MAPE, but in
-one of the five folds the factor fitted without its A−15/W60 row (1.45)
-leaves that row short of its published duty, and the fixed residual of the
-failed row puts the cross-validated ln-RMSE above the default maps’ (0.138
-against 0.126). Shift stages are mostly refused because <code class="docutils literal notranslate"><span class="pre">delta_N</span></code> runs to
-its bound or gains little: a heating table of 15 rows at a few duties locates the level of
-<code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> well and its shape hardly. The air-to-air catalogues are not
-calibrated here: the harness has no calibration adapter for them. The rows a unit’s default model does
+is among them. A level <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> of 1.36 fits its rows to 5.2 % MAPE, but its
+cross-validated ln-RMSE is above the default maps’ (0.138 against 0.126).
+One of the five folds holds out the A−15/W60 row
+with two others; the factor fitted on the remaining twelve rows is 1.45, and
+with it the model falls short of the published duty on that row
+(<code class="docutils literal notranslate"><span class="pre">capacity_short</span></code>). The failed row takes the fixed residual of 0.5, which
+alone puts the cross-validated ln-RMSE above the default maps’. Shift stages
+are mostly refused because <code class="docutils literal notranslate"><span class="pre">delta_N</span></code> runs to its bound or gains little: a
+heating table of 15 rows at a few duties locates the level of <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code>
+well but says little about its shape. The ASHP (air-to-air) catalogues are
+not calibrated here: the harness has no calibration adapter for them. The rows a unit’s default model does
 not solve (a published duty above its ceiling) are left out, as in the parity
 tables.</p>
 <section id="citations">

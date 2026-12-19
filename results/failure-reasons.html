@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/results/failure-reasons.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Read failure_reason together with hp_is_on, converged and capacity_clamped. A unit can run below the requested duty or remain off without reporting a failure. The values How to branch on it Operati..." />
+<meta property="og:description" content="Read failure_reason together with hp_is_on, converged and capacity_clamped. A unit can run below the requested duty or remain off without reporting a failure. The values How to branch on it Standar..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Read failure_reason together with hp_is_on, converged and capacity_clamped. A unit can run below the requested duty or remain off without reporting a failure. The values How to branch on it Operati..." />
+<meta name="description" content="Read failure_reason together with hp_is_on, converged and capacity_clamped. A unit can run below the requested duty or remain off without reporting a failure. The values How to branch on it Standar..." />
 
-    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -206,7 +206,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#ground-coupled-solve-path-gshp-and-gshpb-with-an-active-ground-loop">Ground-coupled solve path (GSHP and GSHPB with an active ground loop)</a></li>
 <li><a class="reference internal" href="#curve-fit-gshp-groundsourceheatpumpempirical">Curve-fit GSHP (<code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpEmpirical</span></code>)</a></li>
 <li><a class="reference internal" href="#a-request-above-a-limit">A request above a limit</a></li>
-<li><a class="reference internal" href="#failure-detail"><code class="docutils literal notranslate"><span class="pre">failure_detail</span></code></a></li>
+<li><a class="reference internal" href="#failure-details">Failure details</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#how-to-branch-on-it">How to branch on it</a></li>
@@ -265,7 +265,7 @@ off without reporting a failure.</p>
 </div><div class="reference-links docutils container">
 <p><a class="reference internal" href="#the-values">The values</a>
 <a class="reference internal" href="#how-to-branch-on-it">How to branch on it</a>
-<a class="reference internal" href="#operating-range"><span class="std std-ref">Operating limits</span></a>
+<a class="reference internal" href="#operating-range"><span class="std std-ref">Standard conditions</span></a>
 <a class="reference internal" href="result-keys.html"><span class="doc">Result keys</span></a></p>
 </div>
 <section id="invalid-input-versus-an-unsolvable-point">
@@ -284,9 +284,9 @@ load (<code class="docutils literal notranslate"><span class="pre">Q_ref_tank</s
 <section id="the-values">
 <h2>The values<a class="headerlink" href="#the-values" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> reports why a requested point could not be solved.
-The first two tables cover the five released families (ASHPB, GSHPB,
-WSHPB, ASHP, GSHP). The others cover specific models and the ground-coupled
-solve path.</p>
+The first two tables cover the five model families: ASHPB (air-to-water),
+GSHPB, WSHPB, ASHP (air-to-air) and GSHP. The others cover specific models and
+the ground-coupled solve path.</p>
 <section id="common-to-all-families">
 <h3>Common to all families<a class="headerlink" href="#common-to-all-families" title="Link to this heading">¶</a></h3>
 <div class="table-wrapper colwidths-given reason-index docutils container">
@@ -674,8 +674,8 @@ limit, and otherwise left as it is. With <code class="docutils literal notransla
 failure: the largest smaller duty would sit on the critical point itself, a
 state no machine runs at.</p>
 </section>
-<section id="failure-detail">
-<h3><code class="docutils literal notranslate"><span class="pre">failure_detail</span></code><a class="headerlink" href="#failure-detail" title="Link to this heading">¶</a></h3>
+<section id="failure-details">
+<span id="failure-detail"></span><h3>Failure details<a class="headerlink" href="#failure-details" title="Link to this heading">¶</a></h3>
 <p>When available, <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code> names the check that rejected the point.</p>
 <p>A boiler (ASHPB, GSHPB, WSHPB) <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> result whose cycle the
 solver accepted but which is not an operating point is reported as
@@ -1124,9 +1124,8 @@ carry) and they do not use up the once-per-model notice of a later
 model, so what a solve writes on the model stays on the copy.</p>
 <p><strong>Why it is a method and not part of construction.</strong> It solves the cycle at
 every condition, which costs far more than building an air-source model.
-Measured on an Apple-silicon Mac, each in a fresh process, median of three
-(2026-11-15; other jobs shared the machine, so read them as orders of
-magnitude):</p>
+The times below are medians of three runs, each in a fresh process, on an
+Apple-silicon Mac that other jobs shared; read them as orders of magnitude.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -1234,8 +1233,8 @@ that fails repeatedly.</p>
 numerically – or returned a non-dict, at the
 requested <code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code> / <code class="docutils literal notranslate"><span class="pre">T0</span></code> / <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code> — or, for the
 boilers, returned a state that is not an operating point (see
-<code class="docutils literal notranslate"><span class="pre">failure_detail</span></code> above). The model falls back to off-mode
-placeholders (<code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">=</span> <span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">=</span> <span class="pre">0</span></code>).</p>
+<code class="docutils literal notranslate"><span class="pre">failure_detail</span></code> above). The model falls back to the off-mode
+row, with zero heat and power (<code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">=</span> <span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">=</span> <span class="pre">0</span></code>).</p>
 <p class="sd-card-text">In the GSHPB and WSHPB cycle search a numerical failure is
 <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> (CoolProp, SciPy), <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> (a SciPy root
 finder out of iterations) or <code class="docutils literal notranslate"><span class="pre">ArithmeticError</span></code>
@@ -1259,7 +1258,7 @@ off-mode row stand.</p>
 <p class="sd-card-text">The final operating point needs a compressor pressure ratio
 above <code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code> (checked by
 <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_envelope.check_pr_envelope" title="tmhp.compressor_envelope.check_pr_envelope"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.compressor_envelope.check_pr_envelope()</span></code></a>). The model
-falls back to off-mode placeholders and says so in its
+falls back to the off-mode row, with zero heat and power, and says so in its
 <code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code> (the ratio it reached, where the solve left
 one, next to <code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code>). Nothing is printed to standard output.</p>
 <p class="sd-card-text"><strong>What to do.</strong> Reduce the lift (lower <code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code> or raise the
@@ -1330,8 +1329,8 @@ is 61.2 °C.</p>
 <span class="sd-summary-icon"><svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-x-circle" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.344 2.343h-.001a8 8 0 0 1 11.314 11.314A8.002 8.002 0 0 1 .234 10.089a8 8 0 0 1 2.11-7.746Zm1.06 10.253a6.5 6.5 0 1 0 9.108-9.275 6.5 6.5 0 0 0-9.108 9.275ZM6.03 4.97 8 6.94l1.97-1.97a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l1.97 1.97a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-1.97 1.97a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L6.94 8 4.97 6.03a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018Z"></path></svg></span><span class="sd-summary-text"><code class="docutils literal notranslate"><span class="pre">t_cond_below_t_in</span></code> — condensing below the water inlet (ASHPB)</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <p class="sd-card-text">Inside <code class="docutils literal notranslate"><span class="pre">_calc_state</span></code> the condensing temperature
 <code class="docutils literal notranslate"><span class="pre">T_cond_K</span> <span class="pre">&lt;=</span> <span class="pre">T_tank_w_K</span></code>, so the condenser cannot heat the water.
-The cycle returns no state and the model falls back to off-mode
-placeholders.</p>
+The cycle returns no state and the model falls back to the off-mode
+row, with zero heat and power.</p>
 <p class="sd-card-text"><strong>What to do.</strong> Usually the optimiser probed an evaporating
 temperature that is too low for the tank temperature. Move the
 operating point away from the tank temperature or check the

@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Follow the refrigerant through a compressor, condenser, expansion valve and evaporator. A pressure–enthalpy (P–h) diagram shows where work enters the cycle. Switching to temperature–enthalpy (T–h) ..." />
 
-    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -359,10 +359,10 @@ cycle. The two panels below share the same seven states.</p>
 limits. This steady call sets the tank temperature directly. It does
 not ask the thermostat to heat the tank to 60 °C.</p>
 <figure class="align-center" id="id1">
-<a class="reference internal image-reference" href="../_images/mollier_cycle_R32.svg"><img alt="Two-panel refrigerant-cycle diagram for R32 through the ASHPB reference boundary at T_tank = 60 °C, T_0 = 12 °C, Q_cond = 8 kW. Panel (a) shows the cycle on a P–h chart, panel (b) on a T–h chart with horizontal reference lines marking the tank-water and outdoor-air temperatures." src="../_images/mollier_cycle_R32.svg" style="width: 100%;" />
+<a class="reference internal image-reference" href="../_images/mollier_cycle_R32.svg"><img alt="Two-panel refrigerant-cycle diagram for R32 in the ASHPB (air-to-water) at T_tank = 60 °C, T_0 = 12 °C, Q_cond = 8 kW. Panel (a) shows the cycle on a P–h chart, panel (b) on a T–h chart with horizontal lines marking the tank-water and outdoor-air temperatures." src="../_images/mollier_cycle_R32.svg" style="width: 100%;" />
 </a>
 <figcaption>
-<p><span class="caption-text">R32 refrigerant cycle through the ASHPB reference boundary at a
+<p><span class="caption-text">R32 refrigerant cycle of the ASHPB (air-to-water) at a
 realistic DHW operating point —
 <span class="math notranslate nohighlight">\(T_{\mathrm{tank}}=60\,^{\circ}\mathrm{C}\)</span>,
 <span class="math notranslate nohighlight">\(T_{0}=12\,^{\circ}\mathrm{C}\)</span>,
@@ -370,7 +370,7 @@ realistic DHW operating point —
 Filled circles are the four cycle states (cmp,in / cmp,out /
 exp,in / exp,out). Open circles mark the saturation-envelope
 crossings. Panel (b) overlays the tank-water and outdoor-air
-temperatures as the heat-sink and heat-source references.</span><a class="headerlink" href="#id1" title="Link to this image">¶</a></p>
+temperatures, the heat sink and the heat source.</span><a class="headerlink" href="#id1" title="Link to this image">¶</a></p>
 </figcaption>
 </figure>
 </section>
@@ -441,7 +441,7 @@ plus a dashed connector through the seven cycle points returned by
 </span></pre></div>
 </div>
 <p>The full script in the repo extends this minimal core with the T–h
-panel, the operating-condition reference lines, and the open / filled
+panel, the lines of the operating conditions, and the open / filled
 marker convention used in the figure above.</p>
 <p>Run both scripts from the repository root to regenerate the figures.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>sync<span class="w"> </span>--locked
@@ -459,7 +459,7 @@ figures in <code class="docutils literal notranslate"><span class="pre">scripts/
 <li><p><strong>Other refrigerants</strong> — change <code class="docutils literal notranslate"><span class="pre">REF</span></code> (and re-run
 <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> with the same operating point) to compare
 cycle shapes across R290, R410A, R134a, etc.</p></li>
-<li><p><strong>Other diagrams</strong> — the library also ships a <code class="docutils literal notranslate"><span class="pre">mollier_diagram</span></code>
+<li><p><strong>Other diagrams</strong> — the library also includes a <code class="docutils literal notranslate"><span class="pre">mollier_diagram</span></code>
 module with T–h, P–h, and T–s plotters in
 <a class="reference internal" href="../api/support/visualization.html"><span class="doc">Visualization</span></a>. These are styled with
 <a class="reference external" href="https://github.com/dartworklabs/dartwork-mpl">dartwork-mpl</a>,

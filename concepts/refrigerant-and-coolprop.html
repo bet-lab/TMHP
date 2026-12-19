@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/refrigerant-and-coolprop.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Choose a working fluid with the ref constructor argument. TMHP uses CoolProp to calculate the refrigerant properties at each state point. To compare fluids, start with the cycle explorer. Choose P–..." />
+<meta property="og:description" content="Choose a working fluid with the ref constructor argument. TMHP uses CoolProp to calculate the refrigerant properties at each state point. To compare fluids, start with Explore the cycle. Choose P–h..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Choose a working fluid with the ref constructor argument. TMHP uses CoolProp to calculate the refrigerant properties at each state point. To compare fluids, start with the cycle explorer. Choose P–..." />
+<meta name="description" content="Choose a working fluid with the ref constructor argument. TMHP uses CoolProp to calculate the refrigerant properties at each state point. To compare fluids, start with Explore the cycle. Choose P–h..." />
 
-    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -244,7 +244,7 @@ data-aria-dark="Switch to auto color mode">
 <p>Choose a working fluid with the <code class="docutils literal notranslate"><span class="pre">ref</span></code> constructor argument. TMHP
 uses <a class="reference external" href="https://www.coolprop.org">CoolProp</a> to calculate the
 refrigerant properties at each state point.</p>
-<p>To compare fluids, start with the <a class="reference internal" href="../tutorials/visualize-the-cycle.html#cycle-explorer"><span class="std std-ref">cycle explorer</span></a>.
+<p>To compare fluids, start with <a class="reference internal" href="../tutorials/visualize-the-cycle.html#cycle-explorer"><span class="std std-ref">Explore the cycle</span></a>.
 Choose <strong>P–h</strong> and compare R32 with R290 at the same source and sink
 temperatures. Read the discharge pressure at point 2, then switch to
 <strong>T–s</strong> to compare discharge temperatures. For a complete boiler
@@ -355,7 +355,7 @@ naming the condensing and the critical temperature
 <p>A faithful transcritical model would need a gas-cooler block in place of the
 condenser. The cycle-closure interface (<code class="docutils literal notranslate"><span class="pre">_optimize_operation</span></code>) is
 designed so that swapping the high-side block in is a localised
-change, but no such block exists today.</p>
+change, but TMHP has no such block.</p>
 </section>
 <section id="mapping-coolprop-errors-to-failure-reason">
 <h2>Mapping CoolProp errors to <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code><a class="headerlink" href="#mapping-coolprop-errors-to-failure-reason" title="Link to this heading">¶</a></h2>
@@ -384,7 +384,7 @@ the branching pattern.</p>
 <li><p><strong>Coverage</strong> — every common refrigerant plus most blends, with
 the same call shape.</p></li>
 <li><p><strong>Quality</strong> — REFPROP-grade EOS for the major fluids, validated
-against the same reference data that commercial property
+against the same measured property data that commercial property
 packages use.</p></li>
 <li><p><strong>License</strong> — MIT, redistributable.</p></li>
 <li><p><strong>Cost</strong> — pure-Python wrapper over a C++ core, fast enough

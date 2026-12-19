@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/contributing/dev-checks.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Run the checks CI runs before you open a pull request. Run every command from the repository root. Run them all at once: scripts/ci-local.sh runs the lint, format, type and test steps of the tests ..." />
+<meta property="og:description" content="Run the checks CI runs before you open a pull request. Run every command from the repository root. Run the local CI script: scripts/ci-local.sh installs the environment and runs Ruff, the format ch..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Run the checks CI runs before you open a pull request. Run every command from the repository root. Run them all at once: scripts/ci-local.sh runs the lint, format, type and test steps of the tests ..." />
+<meta name="description" content="Run the checks CI runs before you open a pull request. Run every command from the repository root. Run the local CI script: scripts/ci-local.sh installs the environment and runs Ruff, the format ch..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:09:51+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -197,8 +197,8 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#run-them-all-at-once">Run them all at once</a></li>
-<li><a class="reference internal" href="#lint-types-and-tests">Lint, types and tests</a></li>
+<li><a class="reference internal" href="#run-the-local-ci-script">Run the local CI script</a></li>
+<li><a class="reference internal" href="#run-lint-type-checks-and-tests">Run lint, type checks and tests</a></li>
 <li><a class="reference internal" href="#build-the-docs">Build the docs</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -238,33 +238,44 @@ data-aria-dark="Switch to auto color mode">
 <span id="dev-checks"></span><h1>Development checks<a class="headerlink" href="#development-checks" title="Link to this heading">¶</a></h1>
 <p>Run the checks CI runs before you open a pull request. Run every command
 from the repository root.</p>
-<section id="run-them-all-at-once">
-<h2>Run them all at once<a class="headerlink" href="#run-them-all-at-once" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">scripts/ci-local.sh</span></code> runs the lint, format, type and test steps of the
-<code class="docutils literal notranslate"><span class="pre">tests</span></code> workflow in order, the 3.12 coverage floor included, and ends with
-a receipt: the commit, the Python version and each step’s exit code. It
-exits non-zero if any step failed. Add <code class="docutils literal notranslate"><span class="pre">--docs</span></code> to build the
-documentation and check it in Chromium as well, and <code class="docutils literal notranslate"><span class="pre">--no-sync</span></code> to skip
-installing the environment again.</p>
+<section id="run-the-local-ci-script">
+<span id="run-them-all-at-once"></span><h2>Run the local CI script<a class="headerlink" href="#run-the-local-ci-script" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">scripts/ci-local.sh</span></code> installs the environment and runs Ruff, the format
+check, mypy and pytest, in that order; pytest runs with the coverage floor
+of the Python 3.12 step of the <code class="docutils literal notranslate"><span class="pre">tests</span></code> workflow. It then prints the
+commit, the Python version and each step’s exit code, and exits non-zero
+if any step failed. Add <code class="docutils literal notranslate"><span class="pre">--docs</span></code> to build the documentation and
+check it in Chromium as well, and <code class="docutils literal notranslate"><span class="pre">--no-sync</span></code> to skip installing the
+environment again.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">scripts/ci-local.sh
 </span><span data-line="2">scripts/ci-local.sh<span class="w"> </span>--docs
 </span></pre></div>
 </div>
 </section>
-<section id="lint-types-and-tests">
-<h2>Lint, types and tests<a class="headerlink" href="#lint-types-and-tests" title="Link to this heading">¶</a></h2>
-<p>CI runs Ruff and mypy on Python 3.12. The test matrix runs on Python
-3.11 through 3.14 for main pushes and pull requests with changes beyond
-the root license file. The tests include the FMU adapters and executable
-documentation examples.</p>
+<section id="run-lint-type-checks-and-tests">
+<span id="lint-types-and-tests"></span><h2>Run lint, type checks and tests<a class="headerlink" href="#run-lint-type-checks-and-tests" title="Link to this heading">¶</a></h2>
+<p>CI runs Ruff and mypy on Python 3.12.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>sync<span class="w"> </span>--group<span class="w"> </span>dev<span class="w"> </span>--extra<span class="w"> </span>integrations<span class="w"> </span>--locked
 </span><span data-line="2">uv<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>check<span class="w"> </span>src/tmhp<span class="w"> </span>tests<span class="w"> </span>scripts<span class="w"> </span>validation
 </span><span data-line="3">uv<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>format<span class="w"> </span>--check<span class="w"> </span>src/tmhp<span class="w"> </span>tests<span class="w"> </span>scripts<span class="w"> </span>validation
 </span><span data-line="4">uv<span class="w"> </span>run<span class="w"> </span>mypy<span class="w"> </span>src/tmhp
+</span></pre></div>
+</div>
+<p>The test matrix runs on Python 3.11 through 3.14 for main pushes and pull
+requests with changes beyond the root license file. It first checks that
+the package imports with its runtime dependencies alone. It then installs
+the development group and the integrations extra again and checks that the
+FMU tools import: the tests include the FMU adapters and executable
+documentation examples, and some of them are skipped without those tools.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-dev
+</span><span data-line="2">uv<span class="w"> </span>run<span class="w"> </span>--no-dev<span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;from tmhp import AirSourceHeatPumpBoiler&quot;</span>
+</span><span data-line="3">uv<span class="w"> </span>sync<span class="w"> </span>--group<span class="w"> </span>dev<span class="w"> </span>--extra<span class="w"> </span>integrations<span class="w"> </span>--locked
+</span><span data-line="4">uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;import fmpy, pythonfmu, pythonfmu3&quot;</span>
 </span><span data-line="5">uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>-n<span class="w"> </span>auto<span class="w"> </span>--dist<span class="w"> </span>loadgroup
 </span></pre></div>
 </div>
-<p>On Python 3.12, CI runs pytest with coverage and requires 88 percent.</p>
+<p>On Python 3.12, CI runs pytest with coverage and requires at least 88 %
+coverage.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nv">COVERAGE_CORE</span><span class="o">=</span>sysmon<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>-n<span class="w"> </span>auto<span class="w"> </span>--dist<span class="w"> </span>loadgroup<span class="w"> </span><span class="se">\</span>
 </span><span data-line="2"><span class="w">    </span>--cov<span class="o">=</span>tmhp<span class="w"> </span>--cov-report<span class="o">=</span>term<span class="w"> </span>--cov-report<span class="o">=</span>xml<span class="w"> </span>--cov-fail-under<span class="o">=</span><span class="m">88</span>
 </span></pre></div>

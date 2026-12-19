@@ -6,8 +6,26 @@
   const url = new URL("../../data/validation-points.json", document.currentScript.src);
   const get = id => root.querySelector("#vt-" + id);
   const pageSize = 6;
-  const family = { ASHPB: "Air-to-water", ASHP: "Air-to-air" };
-  const status = { adopted: "Adopted", hold: "Held", capacity_short: "Capacity short" };
+  const family = { ASHPB: "ASHPB", ASHP: "ASHP" };
+  // The source and sink of each family, so that a search for them still finds its points.
+  const kind = { ASHPB: "air-to-water", ASHP: "air-to-air" };
+  const status = {
+    adopted: "Scored", hold: "Shown but not scored", capacity_short: "Not evaluated (capacity short)",
+  };
+  // A search word that names a family or a status matches that key exactly, not part of a longer word:
+  // "ASHP" leaves the ASHPB out, "scored" the points shown but not scored and "evaluated" the points not
+  // evaluated. Other words match anywhere, the status each point is shown with included ("shown").
+  const keyWords = {
+    ashp: r => r.model_class === "ASHP", ashpb: r => r.model_class === "ASHPB",
+    scored: r => r.cohort === "adopted", adopted: r => r.cohort === "adopted",
+    unscored: r => r.cohort === "hold", held: r => r.cohort === "hold", hold: r => r.cohort === "hold",
+    evaluated: r => r.usable, unevaluated: r => !r.usable,
+  };
+  // Status phrases, as the explorer prints them, are read as words before the search is split into words.
+  const phrases = [
+    [/shown but not scored|not scored/g, "unscored"], [/not evaluated \(([^)]*)\)/g, "unevaluated $1"],
+    [/not evaluated/g, "unevaluated"], [/capacity short/g, "capacity_short"],
+  ];
   const unitFilters = { manufacturer: "manufacturer", refrigerant: "refrigerant", capacity: "nominal_kw" };
   const pointFilters = { status: "cohort", mode: "mode", source: "t_source_c" };
   const sortFields = {
@@ -17,6 +35,8 @@
   const fmt = x => x == null ? "—" : x.toFixed(2);
   const signed = x => x == null ? "—" : (x > 0 ? "+" : "") + x.toFixed(1);
   const label = x => x.replaceAll("_", " ").replace(/^./, c => c.toUpperCase());
+  // A point the harness could not evaluate is named for its reason, under the same heading as capacity short.
+  const cohortName = c => status[c] || "Not evaluated (" + label(c).toLowerCase() + ")";
   const count = (rows, key) => rows.filter(r => r.cohort === key).length;
   const group = r => r.status === "hold" ? "vt-held" : r.model_class === "ASHPB" ? "vt-water" : "vt-air";
 
@@ -30,9 +50,9 @@
       throw new Error("Incomplete catalogue point");
     }
     const cohort = row.usable ? row.status : row.failure_reason;
-    const name = status[cohort] || label(cohort);
+    const name = cohortName(cohort);
     const search = [row.unit, row.manufacturer, row.refrigerant, row.mode, row.nominal_kw, row.rating_standard,
-      family[row.model_class], row.t_source_c, row.t_sink_c, row.q_cat_kw, row.failure_reason,
+      kind[row.model_class], row.t_source_c, row.t_sink_c, row.q_cat_kw, row.failure_reason,
       row.capacity_binding, name].join(" ").toLowerCase();
     return { ...row, cohort, name, search };
   }
@@ -45,7 +65,7 @@
     const suffix = id === "capacity" ? " kW" : id === "source" ? " °C" : "";
     select.replaceChildren(new Option("All", "all"));
     for (const value of values) {
-      select.add(new Option(status[value] || label(String(value)) + suffix, value));
+      select.add(new Option(id === "status" ? cohortName(value) : label(String(value)) + suffix, value));
     }
     if (values.some(value => String(value) === selected)) select.value = selected;
     if (id in pointFilters) select.closest("label").hidden = values.length < 2;
@@ -130,7 +150,7 @@
     const score = document.createElement("div");
     if (row.usable) {
       score.textContent = "COP " + fmt(row.cop_cat) + " catalogue · " + fmt(row.cop_mod) + " model · " +
-        signed(row.delta_pct) + "% error" + (row.status === "hold" ? " · Excluded from scores" : "");
+        signed(row.delta_pct) + "% error" + (row.status === "hold" ? " · Not scored" : "");
     } else {
       score.textContent = [row.failure_reason, row.capacity_binding, "No comparable COP"].filter(Boolean).join(" · ");
     }
@@ -211,22 +231,24 @@
 
     /** Update cohort counts, parity and results as one filtered data set. */
     function refresh() {
-      const terms = get("search").value.toLowerCase().replaceAll("−", "-").match(/\S+/g) || [];
+      let text = get("search").value.toLowerCase().replaceAll("−", "-").replace(/\s+/g, " ");
+      for (const [pattern, word] of phrases) text = text.replace(pattern, word);
+      const terms = text.match(/\S+/g) || [];
       const current = Object.entries(pointFilters).map(([id, field]) => [field, get(id).value])
         .filter(([, value]) => value !== "all");
       const active = current.length + Number(terms.length > 0);
       get("summary").textContent = "Point filters and search" + (active ? " (" + active + " active)" : "");
       visible = scoped.filter(row => current.every(([field, value]) => String(row[field]) === value) &&
-        terms.every(term => row.search.includes(term)));
+        terms.every(term => Object.hasOwn(keyWords, term) ? keyWords[term](row) : row.search.includes(term)));
       const plotted = visible.filter(r => r.usable);
       const summary = [visible.length + (visible.length === 1 ? " point" : " points")];
       const adopted = count(visible, "adopted"), held = count(visible, "hold");
-      if (adopted) summary.push(adopted + " adopted");
-      if (held) summary.push(held + " held");
+      if (adopted) summary.push(adopted + " scored");
+      if (held) summary.push(held + " shown but not scored");
       const short = count(visible, "capacity_short");
-      if (short) summary.push(short + " short");
+      if (short) summary.push(short + " not evaluated (capacity short)");
       const other = visible.length - plotted.length - short;
-      if (other) summary.push(other + " other unevaluated");
+      if (other) summary.push(other + " not evaluated (other reasons)");
       get("count").textContent = visible.length
         ? summary.join(" · ")
         : "No operating points match. Open Point filters and search to change or reset the filters.";

@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a working example and the main inputs, see the WSHPB guide. Overview: WaterSourceHeatPumpBoiler() uses a prescribed water-loop inlet temperature in °C. Set Q_ref_tank to the heat rate requested..." />
 
-    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -279,7 +279,7 @@ run charge on past that cut-out at the duty the limit leaves, as an inverter
 unit does, down to the smallest continuous duty; the set points are then
 capped where that duty meets the limit, evaluated with the loop liquid
 entering the heat pump at <code class="docutils literal notranslate"><span class="pre">Ts</span></code>, as <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> evaluates it with
-<code class="docutils literal notranslate"><span class="pre">T_source=Ts</span></code> (<a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">operating-limits reference</span></a>). That
+<code class="docutils literal notranslate"><span class="pre">T_source=Ts</span></code> (<a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">reduced-duty charging in Operating limits</span></a>). That
 applies where the condensing limit governs the stretch from the cut-out to
 that stop, which is checked once per source-water temperature with three
 cycles (the default unit qualifies from 6 to 30 °C, the warmest tried). The
@@ -291,7 +291,7 @@ cycle lands, and the charge depends on the step size: a unit built for the
 purpose (<code class="docutils literal notranslate"><span class="pre">T_dis_max</span> <span class="pre">=</span> <span class="pre">92.408</span> <span class="pre">°C</span></code> and an efficiency that dips around
 35 rev/s, source water 16 °C, one hour from 68.95 °C) delivers 0.4835 kWh
 with 60 s steps, 34 of them withheld, and 0.4605 kWh with 600 s and 3600 s
-steps (<a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">reference</span></a>). With colder source water
+steps (<a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">Operating limits</span></a>). With colder source water
 the freezing limit leaves less than the condensing limit at the cut-out (3.1
 against 8 kW at 4 °C), and reduced-duty charging is withheld: the step is
 solved exactly as <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> solves it – the compressor stops at the cut-out
@@ -380,8 +380,8 @@ such steps by limit and says what they did to the tank, and the same totals
 are in <code class="docutils literal notranslate"><span class="pre">df.attrs[&quot;operating_limits&quot;]</span></code>; <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> warns once about a
 point that does not run or runs reduced (<a class="reference internal" href="../../results/failure-reasons.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>).</p>
 <p>A tank whose level varies (<code class="docutils literal notranslate"><span class="pre">tank_always_full=False</span></code> or
-<code class="docutils literal notranslate"><span class="pre">prevent_simultaneous_flow</span></code>) follows the rules of the air-source boiler
-(<a class="reference internal" href="ashpb.html"><span class="doc">ASHPB theory</span></a>, Sink-side mechanics): the draw stops at <code class="docutils literal notranslate"><span class="pre">TANK_LEVEL_MIN</span></code>,
+<code class="docutils literal notranslate"><span class="pre">prevent_simultaneous_flow</span></code>) follows the rules of ASHPB (air-to-water;
+<a class="reference internal" href="ashpb.html"><span class="doc">ASHPB theory</span></a>, Sink-side mechanics): the draw stops at <code class="docutils literal notranslate"><span class="pre">TANK_LEVEL_MIN</span></code>,
 the make-up at full, the reported level and tank flows are the ones the
 step’s energy balance was solved with, and the demand the tank could not
 supply is <code class="docutils literal notranslate"><span class="pre">dV_mix_w_out_unmet</span> <span class="pre">[m3/s]</span></code>. Such a run starts with

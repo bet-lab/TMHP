@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP aims at a useful accuracy from a nameplate ( Size your machine), not at reproducing one machine from its drawings. That bargain has a price: some things are outside the models and are refused,..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:09:51+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -354,7 +354,7 @@ length)</p></td>
 <td><p><a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a></p></td>
 </tr>
 <tr class="row-odd"><td><p>Water-source space conditioning</p></td>
-<td><p>Not a released model: there is no class for it</p></td>
+<td><p>Not available: there is no class for it</p></td>
 <td><p><a class="reference internal" href="../models/index.html"><span class="doc">Choose a model</span></a></p></td>
 </tr>
 </tbody>
@@ -393,7 +393,8 @@ air-to-air catalogues (COP bias −9.3 %) and come close to the
 air-to-water ones on average (+1.2 %: low where the coil frosts, high
 in warm, humid air).
 A model can only scale these maps (<code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>), not replace
-them. Outside the data the maps are followed as they are, not held</p></td>
+them. Outside the data the maps are extrapolated, not clamped at its
+edge</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span> <span class="pre">==</span> <span class="pre">True</span></code> outside the data (30–110 rev/s
 and the measured hull in pressure ratio and evaporating
 temperature), often at ordinary points: every speed below 30 rev/s
@@ -470,10 +471,11 @@ annual balance</p></td>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Dry air at one standard atmosphere</p></td>
-<td><p>Every air coil (ASHP both coils, ASHPB, the GSHP indoor coil, also in
-the empirical GSHP) takes the density of the air it draws in —
-outdoor air at <code class="docutils literal notranslate"><span class="pre">T0</span></code>, room air at <code class="docutils literal notranslate"><span class="pre">T_a_room</span></code> — as dry ideal-gas air
-at 101 325 Pa (<a class="reference internal" href="../api/support/heat-transfer.html#tmhp.air_properties.air_density" title="tmhp.air_properties.air_density"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.air_properties.air_density()</span></code></a>). The specific
+<td><p>Every air coil takes the density of the air it draws in — outdoor air
+at <code class="docutils literal notranslate"><span class="pre">T0</span></code>, room air at <code class="docutils literal notranslate"><span class="pre">T_a_room</span></code> — as dry ideal-gas air at
+101 325 Pa (<a class="reference internal" href="../api/support/heat-transfer.html#tmhp.air_properties.air_density" title="tmhp.air_properties.air_density"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.air_properties.air_density()</span></code></a>): both coils of
+ASHP (air-to-air), the outdoor coil of ASHPB (air-to-water) and the
+GSHP indoor coil, also in the empirical GSHP. The specific
 heat is constant (1005 J/(kg K)); humidity and altitude are left out,
 and fan power does not follow the density</p></td>
 <td><p>Not flagged. <code class="docutils literal notranslate"><span class="pre">dV_ou_a</span> <span class="pre">[m3/s]</span></code> and <code class="docutils literal notranslate"><span class="pre">dV_iu_a</span> <span class="pre">[m3/s]</span></code> are volumes at
@@ -666,7 +668,7 @@ step</p></td>
 <p>The air-source families are compared with manufacturer catalogues, with no
 parameter fitted to them; the ground- and water-source families share the
 same cycle core but have not been compared with unit data. The numbers, the
-units held back and the reasons are in <a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a>.</p>
+units shown but not scored and the reasons are in <a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a>.</p>
 <section id="high-lift-hot-water-in-cold-weather">
 <span id="high-lift-deficit"></span><h3>High lift: hot water in cold weather<a class="headerlink" href="#high-lift-hot-water-in-cold-weather" title="Link to this heading">¶</a></h3>
 <p>The acceptance gate for high lift

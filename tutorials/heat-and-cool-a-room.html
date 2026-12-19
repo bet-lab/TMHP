@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/heat-and-cool-a-room.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Run an air-source or a ground-source unit through a day of heating and cooling with a signed load schedule, and read the electricity of each mode. A negative Q_r_iu_schedule requests heating, a pos..." />
+<meta property="og:description" content="Run an ASHP (air-to-air) or a GSHP through a day of heating and cooling with a signed load schedule, and read the electricity of each mode. A negative Q_r_iu_schedule requests heating, a positive v..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Run an air-source or a ground-source unit through a day of heating and cooling with a signed load schedule, and read the electricity of each mode. A negative Q_r_iu_schedule requests heating, a pos..." />
+<meta name="description" content="Run an ASHP (air-to-air) or a GSHP through a day of heating and cooling with a signed load schedule, and read the electricity of each mode. A negative Q_r_iu_schedule requests heating, a positive v..." />
 
-    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -234,11 +234,11 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="heat-and-cool-a-room-over-a-day">
 <h1>Heat and cool a room over a day<a class="headerlink" href="#heat-and-cool-a-room-over-a-day" title="Link to this heading">¶</a></h1>
-<p>Run an air-source or a ground-source unit through a day of heating and
+<p>Run an ASHP (air-to-air) or a GSHP through a day of heating and
 cooling with a signed load schedule, and read the electricity of each mode.</p>
 <p>A negative <code class="docutils literal notranslate"><span class="pre">Q_r_iu_schedule</span></code> requests heating, a positive value requests
 cooling and zero turns the unit off. These loads are indoor coil duties
-in watts. For an air-source unit driven by a building’s net sensible
+in watts. For an ASHP driven by a building’s net sensible
 loads, use <code class="docutils literal notranslate"><span class="pre">request_basis=&quot;sensible&quot;</span></code> and supply room humidity for
 wet-coil cooling.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -280,7 +280,7 @@ electricity use. If the unit falls short, inspect
 <a class="reference internal" href="../results/failure-reasons.html"><span class="doc">failure reasons and capacity limits</span></a>.</p>
 <section id="ground-source-space-conditioning">
 <h2>Ground-source space conditioning<a class="headerlink" href="#ground-source-space-conditioning" title="Link to this heading">¶</a></h2>
-<p>Pass the same day to a ground-source unit. <code class="docutils literal notranslate"><span class="pre">Ts</span></code> sets the undisturbed
+<p>Pass the same day to a GSHP. <code class="docutils literal notranslate"><span class="pre">Ts</span></code> sets the undisturbed
 ground temperature. Outdoor air supplies the exergy reference. The
 borehole exchanges heat with the ground according to the load history.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">ground</span> <span class="o">=</span> <span class="n">run_hours</span><span class="p">(</span><span class="n">GroundSourceHeatPump</span><span class="p">(</span><span class="n">Ts</span><span class="o">=</span><span class="mf">16.0</span><span class="p">),</span> <span class="n">day</span><span class="p">)</span>

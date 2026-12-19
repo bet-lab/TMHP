@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a working example and the main inputs, see the GSHP guide. Overview: GroundSourceHeatPump solves the refrigerant cycle and the response of the ground loop. Use Q_r_iu for the requested heat rat..." />
 
-    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -312,7 +312,8 @@ follow the capacity unless you give them too.</p>
 <p>Two sizing slips are reported with a <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code> at construction instead
 of being solved silently:</p>
 <ul class="simple">
-<li><p>a U-tube that is <strong>laminar</strong> at the reference flow (<code class="docutils literal notranslate"><span class="pre">Re</span> <span class="pre">&lt;</span> <span class="pre">2300</span></code>, for
+<li><p>a U-tube that is <strong>laminar</strong> at the rated loop flow (<code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code>;
+<code class="docutils literal notranslate"><span class="pre">Re</span> <span class="pre">&lt;</span> <span class="pre">2300</span></code>, for
 example a flow that was not scaled with the number of parallel boreholes).
 The borehole resistance is evaluated for laminar flow (film coefficient
 <code class="docutils literal notranslate"><span class="pre">Nu</span> <span class="pre">=</span> <span class="pre">3.66</span></code>, interpolated to the turbulent correlation between
@@ -328,8 +329,8 @@ their rating point (<a class="reference internal" href="../../validation/default
 conductance</em>). The same value serves cooling (the coil is dry).
 <code class="docutils literal notranslate"><span class="pre">indoor_approach_max_K</span></code> defaults to 25 K.</p>
 <p>The indoor coil takes the density of the room air it draws in, as the coils of
-<a class="reference internal" href="ashp.html"><span class="doc">ASHP theory</span></a> do (<a class="reference internal" href="ashp.html#ashp-air-density"><span class="std std-ref">Air density</span></a>): <code class="docutils literal notranslate"><span class="pre">dV_iu_a</span> <span class="pre">[m3/s]</span></code> and the fan
-references and limits are volumes at the coil inlet, and the coil NTU, the fan
+<a class="reference internal" href="ashp.html"><span class="doc">ASHP theory</span></a> do (<a class="reference internal" href="ashp.html#ashp-air-density"><span class="std std-ref">Air density</span></a>): <code class="docutils literal notranslate"><span class="pre">dV_iu_a</span> <span class="pre">[m3/s]</span></code> and the fan’s
+rated flow and limits are volumes at the coil inlet, and the coil NTU, the fan
 heat, the reported air energy flows and the air exergy all use the mass flow
 <code class="docutils literal notranslate"><span class="pre">air_density(T_a_room)</span> <span class="pre">*</span> <span class="pre">dV_iu_a</span></code>. Room air at 20 to 27 °C is 1.7 to 4.0 %
 lighter than the 15 °C standard air (1.225 kg/m³). The default 4 kW unit at
@@ -337,7 +338,7 @@ a 0 °C borehole wall and a 20 °C room has a system COP of 3.633 at nameplate.<
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>Fan limits given as absolute flows (<code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_min/max</span></code>) are read
-against the default reference airflow unless <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code> is
+against the default rated airflow unless <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code> is
 given as well. The arguments that restore the fixed inputs these defaults
 replaced are in the <a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">changelog</a>.</p>
 </div>
@@ -526,7 +527,7 @@ models keep their own COP definitions.</p>
 <section id="empirical-alternative">
 <h2>Empirical alternative<a class="headerlink" href="#empirical-alternative" title="Link to this heading">¶</a></h2>
 <p><a class="reference internal" href="../../api/models/gshp.html#tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical" title="tmhp.GroundSourceHeatPumpEmpirical"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GroundSourceHeatPumpEmpirical</span></code></a> uses the ClimateMaster TCH072
-ground-loop curves shipped with EnergyPlus (<code class="docutils literal notranslate"><span class="pre">WaterToAirHeatPumps.idf</span></code>). The
+ground-loop curves of the EnergyPlus dataset <code class="docutils literal notranslate"><span class="pre">WaterToAirHeatPumps.idf</span></code>. The
 curves give full-load capacity and power at the rated air flow and have no
 part-load term, so the COP does not change with part load (the model has no
 compressor speed, and no request is off below a minimum speed) and a

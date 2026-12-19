@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/swap-refrigerant.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Compare four refrigerants in an air-source heat pump boiler (ASHPB) delivering 8 kW to water at 55 °C with outdoor air at 5 °C. The pressure levels, electrical input and system COP all come from th..." />
+<meta property="og:description" content="Compare four refrigerants in an ASHPB (air-to-water) delivering 8 kW to water at 55 °C with outdoor air at 5 °C. The pressure levels, electrical input and system COP all come from the same steady o..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Compare four refrigerants in an air-source heat pump boiler (ASHPB) delivering 8 kW to water at 55 °C with outdoor air at 5 °C. The pressure levels, electrical input and system COP all come from th..." />
+<meta name="description" content="Compare four refrigerants in an ASHPB (air-to-water) delivering 8 kW to water at 55 °C with outdoor air at 5 °C. The pressure levels, electrical input and system COP all come from the same steady o..." />
 
-    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -201,7 +201,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#the-cycles-side-by-side">The cycles, side by side</a></li>
 <li><a class="reference internal" href="#compare-two-cycle-diagrams">Compare two cycle diagrams</a></li>
 <li><a class="reference internal" href="#reading-the-result">Reading the result</a></li>
-<li><a class="reference internal" href="#reference-table">Reference table</a></li>
+<li><a class="reference internal" href="#refrigerant-properties">Refrigerant properties</a></li>
 <li><a class="reference internal" href="#refrigerant-catalogue">Refrigerant catalogue</a></li>
 <li><a class="reference internal" href="#picking-by-application">Picking by application</a></li>
 <li><a class="reference internal" href="#screening-criteria-summary">Screening criteria summary</a></li>
@@ -241,7 +241,7 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="compare-refrigerants">
 <h1>Compare refrigerants<a class="headerlink" href="#compare-refrigerants" title="Link to this heading">¶</a></h1>
-<p>Compare four refrigerants in an air-source heat pump boiler (ASHPB)
+<p>Compare four refrigerants in an ASHPB (air-to-water)
 delivering 8 kW to water at 55 °C with outdoor air at 5 °C. The pressure
 levels, electrical input and system COP all come from the same steady
 operating point.</p>
@@ -252,7 +252,7 @@ See <a class="reference internal" href="../concepts/refrigerant-and-coolprop.htm
 and its limits.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Property values quoted below are nominal engineering references
+<p>Property values quoted below are nominal engineering values
 from <a class="reference external" href="https://www.ashrae.org/technical-resources/standards-and-guidelines">ASHRAE Standard 34</a>
 and CoolProp’s REFPROP-grade equations of state. Always
 reconfirm against the EOS at your specific operating point
@@ -398,8 +398,8 @@ saturation curves end up at different <code class="docutils literal notranslate"
 the heat exchangers are identical.</p></li>
 </ul>
 </section>
-<section id="reference-table">
-<h2>Reference table<a class="headerlink" href="#reference-table" title="Link to this heading">¶</a></h2>
+<section id="refrigerant-properties">
+<span id="reference-table"></span><h2>Refrigerant properties<a class="headerlink" href="#refrigerant-properties" title="Link to this heading">¶</a></h2>
 <div class="table-wrapper colwidths-given refrigerant-table docutils container">
 <table class="refrigerant-table docutils align-default">
 <colgroup>
@@ -540,7 +540,7 @@ R32</label><div class="sd-tab-content docutils">
 <p><strong>Difluoromethane</strong> · single-component HFC</p>
 <p><span class="sd-sphinx-override sd-badge sd-bg-warning sd-bg-text-warning">A2L low-flam</span> <span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">GWP 675</span>
 <span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 78 °C</span></p>
-<p>Selected explicitly with <code class="docutils literal notranslate"><span class="pre">ref=&quot;R32&quot;</span></code> in this tutorial.
+<p>Selected explicitly with <code class="docutils literal notranslate"><span class="pre">ref=&quot;R32&quot;</span></code> in this guide.
 The ASHPB constructor defaults to R290.</p>
 <p><em>Strengths</em>: high volumetric capacity (smaller
 displacement compressor for the same duty), single-
@@ -605,11 +605,10 @@ operating pressures.</p>
 keeping similar capacity and pressure levels; compatible
 with R410A-class compressors and brazed-plate heat
 exchangers; lower discharge temperature than pure R32.</p>
-<p><em>Watch outs</em>: A2L flammability constraints. ~1.5 K glide
-means the evaporator must be designed for a temperature
-spread, and fractionation on a partial leak shifts the
-composition — top off only with new refrigerant from
-liquid phase.</p>
+<p><em>Watch outs</em>: A2L flammability constraints. With ~1.5 K
+glide, design the evaporator for a temperature spread.
+Fractionation during a partial leak shifts the composition;
+top off only with new refrigerant from the liquid phase.</p>
 <p><em>Typical use</em>: new residential and light-commercial AC
 and heat pumps in markets where R410A is being retired
 (US, EU).</p>
@@ -807,9 +806,8 @@ R1234ze(E) are GWP-future-proof.</p></li>
 ceiling for a subcritical cycle. Check the
 <code class="docutils literal notranslate"><span class="pre">T_ref_cond_sat_v</span></code> column from the sweep against the
 refrigerant’s T<sub>crit</sub> in the table.</p></li>
-<li><p><strong>Glide</strong> — &gt; 1 K (R454B) means the evaporator should be
-counter-flow and the refrigerant must be charged from the
-liquid phase.</p></li>
+<li><p><strong>Glide</strong> — above 1 K (R454B), use a counter-flow
+evaporator and charge the refrigerant from the liquid phase.</p></li>
 </ul>
 <p>Refer to <a class="reference internal" href="../concepts/refrigerant-and-coolprop.html"><span class="doc">Refrigerants and CoolProp</span></a> for how
 CoolProp handles each refrigerant and the cycle-architecture

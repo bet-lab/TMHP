@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/borehole-field.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Match the borehole field of a ground-source model to a real one: read the field the model sized from its capacity, describe your own, and see what the field changes over a run. This page assumes yo..." />
+<meta property="og:description" content="Match the borehole field of a ground-source model to a real one. Read the field the model sizes from the heat pump’s capacity, describe your own field, and compare what the field changes over a run..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Match the borehole field of a ground-source model to a real one: read the field the model sized from its capacity, describe your own, and see what the field changes over a run. This page assumes yo..." />
+<meta name="description" content="Match the borehole field of a ground-source model to a real one. Read the field the model sizes from the heat pump’s capacity, describe your own field, and compare what the field changes over a run..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:09:51+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -237,12 +237,12 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="configure-a-borehole-field">
 <h1>Configure a borehole field<a class="headerlink" href="#configure-a-borehole-field" title="Link to this heading">¶</a></h1>
-<p>Match the borehole field of a ground-source model to a real one: read the
-field the model sized from its capacity, describe your own, and see what
-the field changes over a run. This page assumes you have run a ground-source
-model with its defaults (<a class="reference internal" href="../getting-started/minimal-input.html"><span class="doc">Size your machine</span></a>). The examples
-use the ground-source boiler, <a class="reference internal" href="../api/models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a>
-(GSHPB). <a class="reference internal" href="../api/models/gshp.html#tmhp.ground_source_heat_pump.GroundSourceHeatPump" title="tmhp.GroundSourceHeatPump"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code></a> (GSHP) takes the same field
+<p>Match the borehole field of a ground-source model to a real one. Read the
+field the model sizes from the heat pump’s capacity, describe your own
+field, and compare what the field changes over a run. This page assumes you
+have run a ground-source model with its defaults (<a class="reference internal" href="../getting-started/minimal-input.html"><span class="doc">Size your machine</span></a>). The examples
+use the GSHPB (<a class="reference internal" href="../api/models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a>). The GSHP
+(<a class="reference internal" href="../api/models/gshp.html#tmhp.ground_source_heat_pump.GroundSourceHeatPump" title="tmhp.GroundSourceHeatPump"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code></a>) takes the same field
 arguments with the same names and units, and makes the same 80 W/m check;
 its default boreholes are 100 m deep instead of 200 m.</p>
 <section id="read-the-default-field">
@@ -256,16 +256,22 @@ its default boreholes are 100 m deep instead of 200 m.</p>
 </span></pre></div>
 </div>
 <p>With none of <code class="docutils literal notranslate"><span class="pre">N_1</span></code>, <code class="docutils literal notranslate"><span class="pre">N_2</span></code> and <code class="docutils literal notranslate"><span class="pre">H_b</span></code> given, the model sizes the field
-from <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>. It counts the 200 m boreholes needed to keep the rated
-source-side heat at or below 50 W per metre of borehole, and lays them out
-on a near-square grid: <code class="docutils literal notranslate"><span class="pre">N_1</span></code> columns, the square root of the count rounded
-up, and as many rows <code class="docutils literal notranslate"><span class="pre">N_2</span></code> as hold the count. The rated source-side heat
-is <code class="docutils literal notranslate"><span class="pre">0.75</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code>, the heat a machine with a COP of 4 takes from the
-ground.</p>
+from <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> in three steps:</p>
+<ol class="arabic simple">
+<li><p>The rated source-side heat is <code class="docutils literal notranslate"><span class="pre">0.75</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code>, the heat a machine
+with a COP of 4 takes from the ground.</p></li>
+<li><p>The count of boreholes is the smallest number of 200 m boreholes that
+keeps that heat at or below 50 W per metre of borehole.</p></li>
+<li><p>The boreholes are laid out on a near-square grid: <code class="docutils literal notranslate"><span class="pre">N_1</span></code> columns, the
+square root of the count rounded up, and <code class="docutils literal notranslate"><span class="pre">N_2</span></code> rows, the fewest that
+hold the count.</p></li>
+</ol>
 <p>The 8 kW default takes 6,000 W from one 200 m borehole, 30 W/m. One borehole
-serves up to 13.3 kW; 14 kW gets 2 × 1 and 30 kW 2 × 2. 100 kW needs 8
-boreholes and gets 3 × 3. <a class="reference internal" href="../concepts/models/gshpb.html#gshpb-defaults"><span class="std std-ref">GSHPB default sizing</span></a> lists
-the other sizes that follow the capacity.</p>
+serves up to 13.3 kW. At 14 kW the model needs 2 boreholes and builds a
+2 × 1 field, at 30 kW it needs 3 and builds 2 × 2, and at 100 kW it needs 8
+and builds 3 × 3: the field is a full grid, so it can have more boreholes
+than the count. <a class="reference internal" href="../concepts/models/gshpb.html#gshpb-defaults"><span class="std std-ref">Default sizing</span></a> in the GSHPB theory lists the other
+sizes that follow the capacity.</p>
 </section>
 <section id="describe-your-field">
 <h2>Describe your field<a class="headerlink" href="#describe-your-field" title="Link to this heading">¶</a></h2>
@@ -400,8 +406,8 @@ share it equally. Many boreholes on a small machine leave each U-tube with a
 laminar flow and a higher resistance. The constructor warns when the default
 flow is laminar; give the flow of your loop as <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code>
 [L/min] (<a class="reference internal" href="../concepts/shared/ground-flow.html"><span class="doc">Ground-loop flow</span></a>).</p>
-<p>A field that is not a rectangle of equal single U-tube boreholes (other
-positions, mixed depths, double U-tubes, boreholes in series) is built with
+<p>Build a field that is not a rectangle of equal single U-tube boreholes
+(other positions, mixed depths, double U-tubes, boreholes in series) with
 <a class="reference internal" href="../api/support/heat-transfer.html#module-tmhp.borefield" title="tmhp.borefield"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.borefield</span></code></a>; see <em>Bore fields and pipe configurations</em> in
 <a class="reference internal" href="../concepts/shared/ground-response.html"><span class="doc">Ground response</span></a>. Every constructor argument, with the
 checks the constructor makes, is in the <a class="reference internal" href="../api/models/gshpb.html"><span class="doc">GSHPB API reference</span></a>.</p>
@@ -424,10 +430,10 @@ rated source-side heat is more than 80 W per metre of borehole, it issues a
 </span><span data-line="10"><span class="nb">print</span><span class="p">(</span><span class="mf">0.75</span> <span class="o">*</span> <span class="n">small</span><span class="o">.</span><span class="n">hp_capacity</span> <span class="o">/</span> <span class="n">small</span><span class="o">.</span><span class="n">total_borehole_length</span><span class="p">)</span>  <span class="c1"># 100.0 [W/m]</span>
 </span></pre></div>
 </div>
-<p>The message gives the load, 100 W per metre of the 1 × 60 m field, against
-the 80 W/m above which it warns and the 50 W/m the default field is sized
-for. A warning goes to the error stream, where it is easy to miss among the
-output of a script, and Python shows the same warning from the same line only
+<p>The message gives the load, 100 W per metre of the 1 × 60 m field, and two
+references: the warning limit of 80 W/m and the 50 W/m the default field is
+sized for. A warning goes to the error stream, where it is easy to miss among
+the output of a script, and Python shows the same warning from the same line only
 once. Record the warnings as above, or turn them into errors with
 <code class="docutils literal notranslate"><span class="pre">warnings.simplefilter(&quot;error&quot;,</span> <span class="pre">UserWarning)</span></code>. The model still runs the
 field as given; the warning tells you what temperatures to expect, which the
@@ -533,23 +539,23 @@ fields for four weeks: the default 200 m borehole, one of 100 m and the
 <li><p><strong>Heat to the tank is the same on every field.</strong> The thermostat charges the
 tank at <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> whatever the ground gives, so the field changes the
 electricity: 9.5 % more on 100 m and 21.7 % more on 60 m than on 200 m.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">T_bhe</span> <span class="pre">[°C]</span></code> <strong>is the borehole wall.</strong> It starts at <code class="docutils literal notranslate"><span class="pre">Ts</span></code> (16 °C) and
-falls as the ground around the borehole gives up heat, fast at first and
-then more slowly. On a field half as long, each metre carries nearly twice
-the heat and the wall falls nearly twice as far below <code class="docutils literal notranslate"><span class="pre">Ts</span></code>. In a field that
-only gives heat the decline goes on for years, so judge a field on a run
-of a year or more with your own load.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">T_bhe_f_out_running</span> <span class="pre">[°C]</span></code> <strong>is the fluid the cycle evaporates against</strong>:
-the fluid entering the heat pump while the compressor runs. Once the
-borehole has settled, the mean loop fluid sits below the wall by the
-effective borehole resistance times the heat per metre,
+<li><p><code class="docutils literal notranslate"><span class="pre">T_bhe</span> <span class="pre">[°C]</span></code> <strong>is the borehole wall temperature.</strong> It starts at <code class="docutils literal notranslate"><span class="pre">Ts</span></code>
+(16 °C) and falls as the ground around the borehole gives up heat, fast at
+first and then more slowly. On a field half as long, each metre carries
+nearly twice the heat and the wall falls nearly twice as far below <code class="docutils literal notranslate"><span class="pre">Ts</span></code>.
+In a field that only gives heat the decline goes on for years, so judge a
+field on a run of a year or more with your own load.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">T_bhe_f_out_running</span> <span class="pre">[°C]</span></code> <strong>is the temperature of the fluid entering the
+heat pump</strong> while the compressor runs, the fluid the cycle evaporates
+against. Once the borehole has settled, the mean loop fluid sits below the
+wall by the effective borehole resistance times the heat per metre,
 <span class="math notranslate nohighlight">\(\bar T_f = T_b - q' R_b^*\)</span>; after each start and stop the difference
 between the fluid and the wall takes a while to reach that value, because
-the borehole holds heat (<a class="reference internal" href="../concepts/shared/ground-response.html"><span class="doc">Ground response</span></a>). So a short field loses twice,
-with a colder wall and a larger drop from the wall to the fluid. The colder
-source lowers the COP.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">T_bhe_f_in_running</span> <span class="pre">[°C]</span></code> <strong>is the coldest fluid</strong>, leaving the heat
-pump. Keep it above the operating limit of the loop liquid,
+the borehole holds heat (<a class="reference internal" href="../concepts/shared/ground-response.html"><span class="doc">Ground response</span></a>). So a
+short field loses twice, with a colder wall and a larger drop from the wall
+to the fluid. The colder source lowers the COP.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">T_bhe_f_in_running</span> <span class="pre">[°C]</span></code> <strong>is the temperature of the coldest fluid</strong>,
+leaving the heat pump. Keep it above the operating limit of the loop liquid,
 <code class="docutils literal notranslate"><span class="pre">model.source_fluid.limit_C</span></code> (−8.0 °C for the default 25 % ethylene
 glycol; see <a class="reference internal" href="../concepts/models/gshpb.html#source-fluid"><span class="std std-ref">Ground-loop liquid and its freezing limit</span></a>). On a field small enough to reach it, the
 model reduces the duty (<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code>)
@@ -557,8 +563,8 @@ and the tank can fall short (<code class="docutils literal notranslate"><span cl
 </ul>
 <p><code class="docutils literal notranslate"><span class="pre">T_bhe_f_in</span> <span class="pre">[°C]</span></code>, <code class="docutils literal notranslate"><span class="pre">T_bhe_f_out</span> <span class="pre">[°C]</span></code> and their mean <code class="docutils literal notranslate"><span class="pre">T_bhe_f</span> <span class="pre">[°C]</span></code> are
 step means, which mix the running and the idle part of each step. The
-<code class="docutils literal notranslate"><span class="pre">_running</span></code> keys hold the fluid while the compressor runs and are NaN on a
-step without a run (<a class="reference internal" href="../results/result-keys.html"><span class="doc">Result keys</span></a>).</p>
+<code class="docutils literal notranslate"><span class="pre">_running</span></code> keys hold the fluid temperatures while the compressor runs and
+are NaN on a step in which it does not run (<a class="reference internal" href="../results/result-keys.html"><span class="doc">Result keys</span></a>).</p>
 <p>The runs include the heat capacity of the fluid, pipe and grout and the
 transit of the fluid through the U-tube, which <code class="docutils literal notranslate"><span class="pre">borehole_dynamics=None</span></code>
 (the default) adds wherever the model can; <code class="docutils literal notranslate"><span class="pre">borehole_dynamics=False</span></code> gives

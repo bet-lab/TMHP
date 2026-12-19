@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a working example and the main inputs, see the GSHPB guide. Overview: solves the closed refrigerant cycle against a borehole heat exchanger characterised by a precomputed g-function. The class ..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:09:51+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -277,7 +277,7 @@ A model run twice with the same inputs gives the same result.</p>
 diffuse-horizontal <code class="docutils literal notranslate"><span class="pre">I_dH</span></code>, transposed to the collector plane with the sun
 position from <code class="docutils literal notranslate"><span class="pre">latitude</span></code>/<code class="docutils literal notranslate"><span class="pre">longitude</span></code>/<code class="docutils literal notranslate"><span class="pre">utc_offset_h</span></code>/<code class="docutils literal notranslate"><span class="pre">start_time</span></code>), the
 loop controller with its storage high limit and the preheat circuit are the
-same as for the air-source variants — see <a class="reference internal" href="ashpb.html"><span class="doc">ASHPB theory</span></a>, “Solar inputs and the
+same as for the ASHPB variants — see <a class="reference internal" href="ashpb.html"><span class="doc">ASHPB theory</span></a>, “Solar inputs and the
 collector model”. The STC scenario logic is shared by both families
 (<code class="docutils literal notranslate"><span class="pre">tmhp._stc_scenarios</span></code>).</p>
 </section>
@@ -317,7 +317,7 @@ rating). <code class="docutils literal notranslate"><span class="pre">0</span></
 <td><p>Leaving-end approach 2.01 K [W/K]</p></td>
 <td><p>Plate condenser at the rated circulation flow, the tank water entering
 it: the effective conductance that reproduces the approach of the
-plate condensers of air-to-water units (as ASHPB).</p></td>
+plate condensers of ASHPB (air-to-water) units.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">UA_ground</span></code></p></td>
 <td><p>Leaving-end approach 3.47 K [W/K]</p></td>
@@ -382,7 +382,7 @@ each step applies the stop of the ground as it finds it. The tank’s approach
 to the limit is solved inside the step: one hour from 50 °C with set points
 70–72 °C ends within 0.03 K, 0.05 % of heat and 0.6 % of electricity with
 60 s, 600 s and 3600 s steps (see
-<a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">the operating-limits reference</span></a> for where that
+<a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">reduced-duty charging in Operating limits</span></a> for where that
 stops holding, a tank that loses much heat; rows carry
 <code class="docutils literal notranslate"><span class="pre">reduced_duty_fraction</span> <span class="pre">[-]</span></code>). It applies where the condensing limit governs
 the stretch from the cut-out to that stop, which every step that gets there
@@ -391,7 +391,7 @@ qualifies with undisturbed ground from 3 to 20 °C, the range tried). The
 three cycles sample the stretch; a step also checks its own cycle at the mean
 of its own stretch, so a limit that acts only between the three sampled tank
 temperatures withholds some steps and not others, and the charge then depends
-on the step size (the reference has a measured case). Where
+on the step size (<a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">Operating limits</span></a> has a measured case). Where
 another limit does – the ground loop’s freezing limit with a cold field – reduced-duty
 charging is withheld: the step is solved exactly as <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> solves it, and
 <code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span></code> names the limit (<code class="docutils literal notranslate"><span class="pre">&quot;source_fluid_freezing&quot;</span></code>). The
@@ -438,11 +438,11 @@ an evaporator sized for the full capacity), down to 0.05 K.</p>
 <p><code class="docutils literal notranslate"><span class="pre">source_fluid</span></code> says what circulates between the borefield and the
 evaporator (<a class="reference internal" href="../../api/support/heat-transfer.html#module-tmhp.source_fluid" title="tmhp.source_fluid"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.source_fluid</span></code></a>). The same argument and the same rule
 apply to <a class="reference internal" href="../../api/models/gshp.html#tmhp.ground_source_heat_pump.GroundSourceHeatPump" title="tmhp.GroundSourceHeatPump"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GroundSourceHeatPump</span></code></a> and
-<a class="reference internal" href="../../api/models/wshpb.html#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler" title="tmhp.WaterSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.WaterSourceHeatPumpBoiler</span></code></a>. Left out, the two ground-source
-models run on <strong>25 % ethylene glycol</strong> (<code class="docutils literal notranslate"><span class="pre">&quot;MEG-25%&quot;</span></code>) and the water-source
-boiler on <strong>water</strong>: a ground loop is rated and operated with brine (EN 14511
-B0, ISO 13256-1 liquid entering at 0 °C), and of the common fills this one
-stays turbulent in the default U-tube at the default flow.</p>
+<a class="reference internal" href="../../api/models/wshpb.html#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler" title="tmhp.WaterSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.WaterSourceHeatPumpBoiler</span></code></a>. Without <code class="docutils literal notranslate"><span class="pre">source_fluid</span></code>, the GSHPB
+and the GSHP run on <strong>25 % ethylene glycol</strong> (<code class="docutils literal notranslate"><span class="pre">&quot;MEG-25%&quot;</span></code>) and the WSHPB on
+<strong>water</strong>. A ground loop is rated and operated with brine (EN 14511 B0,
+ISO 13256-1 with the liquid entering at 0 °C), and of the common fills this
+one stays turbulent in the default U-tube at the default flow.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -526,7 +526,7 @@ the constants the models have always used (1000 kg/m³, 4186 J/(kg K),
 laminar-flow warning and the film inside the U-tube in <code class="docutils literal notranslate"><span class="pre">R_b</span></code>) takes the
 viscosity at the heating rating inlet instead, 0 °C for GSHP and GSHPB and
 10 °C for WSHPB: the table’s value for a mixture, and for water 1.79 mPa s
-(ground loop) or 1.31 mPa s (water-source boiler) rather than 1.0
+(ground loop) or 1.31 mPa s (WSHPB) rather than 1.0
 (<a class="reference internal" href="../../api/support/heat-transfer.html#tmhp.source_fluid.SourceFluid.viscosity" title="tmhp.source_fluid.SourceFluid.viscosity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">tmhp.source_fluid.SourceFluid.viscosity()</span></code></a>, attribute
 <code class="docutils literal notranslate"><span class="pre">mu_bhe_f_design</span></code>).
 A <a class="reference internal" href="../../api/support/heat-transfer.html#tmhp.source_fluid.SourceFluid" title="tmhp.source_fluid.SourceFluid"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.source_fluid.SourceFluid</span></code></a> built by hand stands for any other
@@ -627,7 +627,7 @@ laminar, the borehole resistance rises by half and the constructor warns:
 give a larger <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code> or a smaller pipe.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>The ground-source models default to 25 % ethylene glycol, which runs down
+<p>The GSHPB and the GSHP default to 25 % ethylene glycol, which runs down
 to -8.0 °C, and a loop declared as water stops at 3 °C. The glycol’s
 properties enter the results: the system COP of the default 4 kW
 <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> against a 0 °C borehole wall is 3.633, and that of
@@ -703,7 +703,7 @@ within its bounds, but they average hot-water draws over the hour; use
 </section>
 <section id="source-side-mechanics">
 <h2>Source-side mechanics<a class="headerlink" href="#source-side-mechanics" title="Link to this heading">¶</a></h2>
-<p>For ground-source models, the source-side dynamics are encoded in a
+<p>For the GSHPB and the GSHP, the source-side dynamics are encoded in a
 <strong>g-function</strong> — the dimensionless thermal response of a borehole
 field to a unit heat-extraction step. TMHP precomputes the
 g-function once via
@@ -743,7 +743,7 @@ by <code class="docutils literal notranslate"><span class="pre">scripts/visualiz
 <section id="sink-side-mechanics">
 <h2>Sink-side mechanics<a class="headerlink" href="#sink-side-mechanics" title="Link to this heading">¶</a></h2>
 <p>Single-node DHW tank, implicit per-step solve — the same demand-side
-sink used by the air-source and water-source boiler families. A step whose
+sink used by the ASHPB and the WSHPB. A step whose
 implicit solve returns no root is solved again with the same energy balance
 by bracketing over 0-200 °C; if the balance has no solution there the step is
 taken explicitly with the whole heat rate (heat pump, draw-off, loss,
@@ -765,7 +765,7 @@ such steps by limit and says what they did to the tank, and the same totals
 are in <code class="docutils literal notranslate"><span class="pre">df.attrs[&quot;operating_limits&quot;]</span></code>; <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> warns once about a
 point that does not run or runs reduced (<a class="reference internal" href="../../results/failure-reasons.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>).</p>
 <p>A tank whose level varies (<code class="docutils literal notranslate"><span class="pre">tank_always_full=False</span></code> or
-<code class="docutils literal notranslate"><span class="pre">prevent_simultaneous_flow</span></code>) follows the rules of the air-source boiler
+<code class="docutils literal notranslate"><span class="pre">prevent_simultaneous_flow</span></code>) follows the rules of the ASHPB
 (<a class="reference internal" href="ashpb.html"><span class="doc">ASHPB theory</span></a>, Sink-side mechanics): the draw stops at <code class="docutils literal notranslate"><span class="pre">TANK_LEVEL_MIN</span></code>
 (0.1 % of the volume), the make-up at full, and the reported
 <code class="docutils literal notranslate"><span class="pre">tank_level</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_tank_w_out</span> <span class="pre">[m3/s]</span></code> and <code class="docutils literal notranslate"><span class="pre">dV_tank_w_in</span> <span class="pre">[m3/s]</span></code>
@@ -910,8 +910,8 @@ evaluated at the mean temperature.</p>
 </section>
 <section id="composed-variants">
 <h2>Composed variants<a class="headerlink" href="#composed-variants" title="Link to this heading">¶</a></h2>
-<p>The tank-side variants are composed the same way as the air-source boiler
-family’s (<a class="reference internal" href="ashpb.html"><span class="doc">ASHPB theory</span></a>). The ground-side STC variants route collected solar
+<p>The tank-side variants are composed the same way as the ASHPB’s
+(<a class="reference internal" href="ashpb.html"><span class="doc">ASHPB theory</span></a>). The ground-side STC variants route collected solar
 heat into the borehole field instead of, or in exclusive alternation with,
 the tank. For a day run through a GSHPB with a routed collector, and the keys
 the variants add to the results, see <a class="reference internal" href="../../models/solar-and-battery.html"><span class="doc">Solar and battery variants</span></a>.</p>

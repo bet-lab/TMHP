@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/hot-water-from-a-loop.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Run the ground-source and the water-source boiler on the same hot water draws. For a tank heated by outdoor air, start with the 24-hour hot-water run or compare it with solar preheating. The exampl..." />
+<meta property="og:description" content="Run the GSHPB and the WSHPB on the same hot water draws. For a tank heated by outdoor air (the ASHPB, air-to-water), see Simulate a day of hot water use or Preheat mains water with a solar collecto..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Run the ground-source and the water-source boiler on the same hot water draws. For a tank heated by outdoor air, start with the 24-hour hot-water run or compare it with solar preheating. The exampl..." />
+<meta name="description" content="Run the GSHPB and the WSHPB on the same hot water draws. For a tank heated by outdoor air (the ASHPB, air-to-water), see Simulate a day of hot water use or Preheat mains water with a solar collecto..." />
 
-    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -231,13 +231,13 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="heat-water-from-a-ground-or-water-loop">
 <h1>Heat water from a ground or water loop<a class="headerlink" href="#heat-water-from-a-ground-or-water-loop" title="Link to this heading">¶</a></h1>
-<p>Run the ground-source and the water-source boiler on the same hot water
-draws. For a tank heated by outdoor air, start with the
-<a class="reference internal" href="realistic-dynamic-simulation.html"><span class="doc">24-hour hot-water run</span></a> or
-<a class="reference internal" href="solar-preheat.html#solar-preheat-example"><span class="std std-ref">compare it with solar preheating</span></a>.</p>
+<p>Run the GSHPB and the WSHPB on the same hot water draws. For a tank
+heated by outdoor air (the ASHPB, air-to-water), see
+<a class="reference internal" href="realistic-dynamic-simulation.html"><span class="doc">Simulate a day of hot water use</span></a> or
+<a class="reference internal" href="solar-preheat.html#solar-preheat-example"><span class="std std-ref">Preheat mains water with a solar collector</span></a>.</p>
 <p>The example requests 30 L over ten minutes. Both tanks
-start at 50 °C. For the water-source boiler, supply the water temperature
-around the submerged coil at each step. For the ground-source boiler,
+start at 50 °C. For the WSHPB, supply the water temperature
+around the submerged coil at each step. For the GSHPB,
 the model calculates the borehole temperature.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 </span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoiler</span><span class="p">,</span> <span class="n">WaterSourceHeatPumpBoiler</span>

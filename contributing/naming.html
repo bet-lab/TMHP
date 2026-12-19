@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Follow these rules when you add or rename a constructor argument. rated means a manufacturer/design reference operating point, not a maximum operating limit. ref denotes a fixed normalization point..." />
 
-    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -239,10 +239,10 @@ fixed operating commands use <code class="docutils literal notranslate"><span cl
 denominator, for example <code class="docutils literal notranslate"><span class="pre">ground_flow_ratio</span></code> or <code class="docutils literal notranslate"><span class="pre">fan_flow_ratio_to_ref</span></code>.
 Never change a normalization denominator when expanding an operating range.</p>
 <p>Thermodynamic identifiers containing <code class="docutils literal notranslate"><span class="pre">ref</span></code> (refrigerant), such as
-<code class="docutils literal notranslate"><span class="pre">T_ref_sat_K</span></code> and actual <code class="docutils literal notranslate"><span class="pre">m_dot_ref</span></code>, are thermodynamic states, not scaling
-references. <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> is the fixed refrigerant mass-flow reference
-for ground-HX scaling; when omitted it is solved at the compressor reference
-state, so no external reference run is needed. <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code> is swept displacement per revolution;
+<code class="docutils literal notranslate"><span class="pre">T_ref_sat_K</span></code> and actual <code class="docutils literal notranslate"><span class="pre">m_dot_ref</span></code>, are thermodynamic states, not
+normalization points. <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> is the fixed refrigerant mass flow
+that ground-HX scaling is normalized to; when omitted it is solved at the
+compressor reference state, so no separate run is needed. <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code> is swept displacement per revolution;
 it does not define speed limits. Compressor limits remain <code class="docutils literal notranslate"><span class="pre">rps_min/rps_max</span></code>.</p>
 </section>
 

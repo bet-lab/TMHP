@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Choose the source and the demand to find a Python class and a steady-state example. Temperatures in these examples are in °C and loads are in watts. For constructor options and method signatures, s..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:09:51+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -197,7 +197,7 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#released-model-families">Released model families</a></li>
+<li><a class="reference internal" href="#model-families">Model families</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -357,8 +357,8 @@ A positive <code class="docutils literal notranslate"><span class="pre">Q_ref_ta
 <p>Choose air or ground for a building load. A prescribed water loop
 can supply a <a class="reference internal" href="wshpb.html"><span class="doc">domestic hot-water tank</span></a>.</p>
 </div>
-<section id="released-model-families">
-<h2>Released model families<a class="headerlink" href="#released-model-families" title="Link to this heading">¶</a></h2>
+<section id="model-families">
+<span id="released-model-families"></span><h2>Model families<a class="headerlink" href="#model-families" title="Link to this heading">¶</a></h2>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -394,10 +394,10 @@ ASHPB or a GSHPB, use one of the <a class="reference internal" href="solar-and-b
 <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span> <span class="pre">&gt;</span> <span class="pre">0</span></code> cooling, <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span> <span class="pre">&lt;</span> <span class="pre">0</span></code> heating. See
 <a class="reference internal" href="../getting-started/minimal-input.html"><span class="doc">Size your machine</span></a> for the default capacities,
 refrigerants and rating conditions.</p>
-<p>The air-source boiler supports <code class="docutils literal notranslate"><span class="pre">analyze_steady()</span></code>, <code class="docutils literal notranslate"><span class="pre">analyze_dynamic()</span></code>, <code class="docutils literal notranslate"><span class="pre">step()</span></code>.
-All other families support steady and dynamic runs. For the ground-source
-boiler, point-state <code class="docutils literal notranslate"><span class="pre">step()</span></code> is intentionally unavailable because the
-<a class="reference internal" href="../concepts/shared/ground-response.html"><span class="doc">borehole response</span></a> depends on its history.</p>
+<p>The ASHPB supports <code class="docutils literal notranslate"><span class="pre">analyze_steady()</span></code>, <code class="docutils literal notranslate"><span class="pre">analyze_dynamic()</span></code> and <code class="docutils literal notranslate"><span class="pre">step()</span></code>.
+All other families support steady and dynamic runs. The GSHPB has no
+point-state <code class="docutils literal notranslate"><span class="pre">step()</span></code>: the borehole temperature depends on its history
+(<a class="reference internal" href="../concepts/shared/ground-response.html"><span class="doc">Ground response</span></a>), so run a schedule with <code class="docutils literal notranslate"><span class="pre">analyze_dynamic()</span></code>.</p>
 <figure class="align-center" id="id1">
 <a class="reference internal image-reference" href="../_images/source_sink_matrix.svg"><img alt="Air and ground sources serve both tank charging and space conditioning. The water loop serves tank charging only." src="../_images/source_sink_matrix.svg" style="width: 100%;" />
 </a>
@@ -405,13 +405,13 @@ boiler, point-state <code class="docutils literal notranslate"><span class="pre"
 <p><span class="caption-text">The five families share the same refrigerant cycle and diagnostics.</span><a class="headerlink" href="#id1" title="Link to this image">¶</a></p>
 </figcaption>
 </figure>
-<p>Only <a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler" title="tmhp.AirSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.AirSourceHeatPumpBoiler</span></code></a> and
-<a class="reference internal" href="../api/models/ashp.html#tmhp.air_source_heat_pump.AirSourceHeatPump" title="tmhp.AirSourceHeatPump"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.AirSourceHeatPump</span></code></a> (air-to-water and air-to-air) have
-quantitative catalogue validation today (see <a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a>). The
-ground-source and water-source families share the same refrigerant-cycle core
-and have smoke coverage on representative operating points. <a class="reference internal" href="../api/models/gshp.html#tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical" title="tmhp.GroundSourceHeatPumpEmpirical"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GroundSourceHeatPumpEmpirical</span></code></a> is
-documented on the GSHP page as a faster EquationFit alternative; it is
-not one of the refrigerant-cycle-core families in the matrix above.</p>
+<p>The ASHPB (air-to-water) and the ASHP (air-to-air) are compared with
+manufacturer catalogues (see <a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a>). The GSHPB, GSHP and
+WSHPB solve the same refrigerant cycle; the test suite runs them at
+representative operating points, without a catalogue comparison.
+<a class="reference internal" href="../api/models/gshp.html#tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical" title="tmhp.GroundSourceHeatPumpEmpirical"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GroundSourceHeatPumpEmpirical</span></code></a> is documented on the GSHP page as
+a faster EquationFit alternative; it does not solve the refrigerant cycle and
+is not one of the families in the table above.</p>
 <div class="toctree-wrapper compound">
 </div>
 </section>

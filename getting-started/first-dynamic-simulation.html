@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=7f2dfe2c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/getting-started/first-dynamic-simulation.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="For ASHPB, analyze_dynamic solves the same refrigerant cycle as analyze_steady at every time step, coupled to a tank-energy balance and any active subsystems. This page walks through the simplest p..." />
+<meta property="og:description" content="For the ASHPB (air-to-water), analyze_dynamic solves the same refrigerant cycle as analyze_steady at every time step, coupled to a tank-energy balance and any active subsystems. This page walks thr..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="For ASHPB, analyze_dynamic solves the same refrigerant cycle as analyze_steady at every time step, coupled to a tank-energy balance and any active subsystems. This page walks through the simplest p..." />
+<meta name="description" content="For the ASHPB (air-to-water), analyze_dynamic solves the same refrigerant cycle as analyze_steady at every time step, coupled to a tank-energy balance and any active subsystems. This page walks thr..." />
 
-    <meta property="article:modified_time" content="2026-12-19T06:13:28+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -242,18 +242,18 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="run-a-day">
 <h1>Run a day<a class="headerlink" href="#run-a-day" title="Link to this heading">¶</a></h1>
-<p>For ASHPB, <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> solves the same refrigerant cycle as
+<p>For the ASHPB (air-to-water), <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> solves the same refrigerant cycle as
 <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> at every time step, coupled to a tank-energy balance
 and any active subsystems. This page walks through the simplest possible
 call — 24 hours of operation against a constant outdoor temperature and
 zero DHW draw — so you can see the shape of the per-step result before
 adding realistic schedules in the
-<a class="reference internal" href="../tutorials/index.html"><span class="doc">tutorials</span></a>.</p>
+<a class="reference internal" href="../tutorials/index.html"><span class="doc">How-to guides</span></a>.</p>
 <section id="minimum-viable-example">
 <h2>Minimum viable example<a class="headerlink" href="#minimum-viable-example" title="Link to this heading">¶</a></h2>
-<p>As in <a class="reference internal" href="quickstart.html"><span class="doc">Quick start</span></a>, this first dynamic example uses the ASHPB
-reference class. Treat it as the smallest complete dynamic state
-boundary — not as a limit on TMHP’s source mediums or demand sides.</p>
+<p>As in <a class="reference internal" href="quickstart.html"><span class="doc">Quick start</span></a>, this first dynamic example uses the ASHPB.
+For a ground or water source, or for heating and cooling a room,
+<a class="reference internal" href="../models/index.html"><span class="doc">choose a model</span></a>.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
@@ -279,7 +279,7 @@ boundary — not as a limit on TMHP’s source mediums or demand sides.</p>
 </section>
 <section id="adding-two-hot-water-draws">
 <h2>Adding two hot-water draws<a class="headerlink" href="#adding-two-hot-water-draws" title="Link to this heading">¶</a></h2>
-<p>The <a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html"><span class="doc">24-hour tutorial</span></a>
+<p>The guide <a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html"><span class="doc">Simulate a day of hot water use</span></a>
 starts the tank at 55 °C, varies the outdoor temperature from −3 to
 13 °C and requests 100 L of hot water. Follow the four compressor
 starts in the plot. Heat enters the tank in short bursts even though
@@ -357,8 +357,8 @@ not linear in temperature). <code class="docutils literal notranslate"><span cla
 </span><span data-line="6"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Daily COP_sys: </span><span class="si">{</span><span class="n">cop_day</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p>For the full column list, <code class="docutils literal notranslate"><span class="pre">df.columns.tolist()</span></code> after a short run is
-the fastest reference.</p>
+<p>For the full column list, run a short simulation and read
+<code class="docutils literal notranslate"><span class="pre">df.columns.tolist()</span></code>.</p>
 <section id="was-the-hot-water-delivered">
 <span id="hot-water-service"></span><h3>Was the hot water delivered?<a class="headerlink" href="#was-the-hot-water-delivered" title="Link to this heading">¶</a></h3>
 <p>A draw schedule is a request, not a guarantee. The mixing valve blends tank
@@ -401,9 +401,9 @@ happened, and the totals are attached to the result:</p>
 </span></pre></div>
 </div>
 <p>The warning names each limit and what removes it
-(<a class="reference internal" href="../results/failure-reasons.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>). <code class="docutils literal notranslate"><span class="pre">warnings.simplefilter(&quot;error&quot;,</span>
-<span class="pre">tmhp.OperatingLimitWarning)</span></code> turns it into an exception for a batch that
-must not continue past such a run.</p>
+(<a class="reference internal" href="../results/failure-reasons.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>). To stop a batch at such a run, turn the
+warning into an exception with <code class="docutils literal notranslate"><span class="pre">warnings.simplefilter(&quot;error&quot;,</span>
+<span class="pre">tmhp.OperatingLimitWarning)</span></code>.</p>
 </section>
 </section>
 <section id="common-next-moves">
@@ -501,16 +501,16 @@ run then goes on past the envelope stop, the tank approaching the limit as a
 first-order lag that is solved inside the step, and ends where the limit
 leaves less than the compressor’s smallest continuous duty (or at 100 °C,
 <code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span> <span class="pre">==</span> <span class="pre">&quot;boiling_limit&quot;</span></code>, if that comes first). This applies in
-the source states in which the condensing limit governs that whole stretch;
-in the others (a cold source that brings in the pressure-ratio ceiling, the
-freezing limit, a discharge-temperature limit or a low speed ceiling) the
-step is the one <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> solves
-and <code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span></code> says why (<code class="docutils literal notranslate"><span class="pre">&quot;cycle&quot;</span></code> where a cycle did not
-run as required and gave no name: the reference lists what that can be, one
-of them a limit the check of the source state did not see, with which the
-charge depends on the step size). See
-<a class="reference internal" href="../concepts/models/ashpb.html#ashpb-reduced-duty-charging"><span class="std std-ref">Charging past the cut-out at reduced duty</span></a> and the
-<a class="reference internal" href="../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">operating-limits reference</span></a>.</p>
+the source states in which the condensing limit governs that whole stretch.
+In the others (a cold source that brings in the pressure-ratio ceiling, the
+freezing limit, a discharge-temperature limit or a low speed ceiling), the
+step is the one <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> solves, and <code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span></code> says why.
+Its value is <code class="docutils literal notranslate"><span class="pre">&quot;cycle&quot;</span></code> where a cycle did not run as required and gave no
+name; <a class="reference internal" href="../results/operating-limits.html"><span class="doc">Operating limits</span></a> lists what that can be. One of those
+causes is a limit that the check of the source state did not see, and with
+such a limit the charge depends on the step size. See
+<a class="reference internal" href="../concepts/models/ashpb.html#ashpb-reduced-duty-charging"><span class="std std-ref">Charging past the cut-out at reduced duty</span></a> and
+<a class="reference internal" href="../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">reduced-duty charging in Operating limits</span></a>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">hp_on_schedule</span></code> limits when the heat pump may run, as windows
 <code class="docutils literal notranslate"><span class="pre">[(start_h,</span> <span class="pre">end_h),</span> <span class="pre">...]</span></code> of the hour of day (<code class="docutils literal notranslate"><span class="pre">start_h</span> <span class="pre">&lt;=</span> <span class="pre">hour</span> <span class="pre">&lt;</span>
 <span class="pre">end_h</span></code>). <code class="docutils literal notranslate"><span class="pre">None</span></code> (the default) is always; an empty list has no window,

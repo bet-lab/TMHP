@@ -351,8 +351,10 @@ limit, 75 °C, lies above the upper set point plus the tank heat exchanger's
 approach at the nominal capacity, so the set points above hold with or
 without the ``validated_rule_set`` preset and building the model issues no
 warning. A refrigerant whose compressor envelope ends lower caps the upper
-set point at its condensing limit less that approach, and building the
-model issues a warning. The R32 condensing limit is 65 °C: with
+set point at the bubble point at its condensing limit's pressure less that
+approach, and building the model issues a warning. For a pure refrigerant
+that bubble point is the condensing limit itself; for a blend it lies lower
+by the glide. The R32 condensing limit is 65 °C: with
 ``ref = "R32"`` the tank is charged from 53.0 °C to 58.0 °C without a
 preset, with a 7.0 K approach, and from 55.0 °C to 60.0 °C with the
 ``validated_rule_set`` preset, whose tank heat exchanger works against the

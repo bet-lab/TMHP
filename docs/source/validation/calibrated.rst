@@ -9,7 +9,7 @@ particular machine is
 followed by calibrating the maps to its catalogue
 (:ref:`ashpb-compressor-calibration`). ``validation/calibration/run.py``
 fits :func:`tmhp.calibrate_compressor`, with its defaults and its default
-adoption rule, to each adopted air-to-water catalogue on the model the
+adoption rule, to each scored ASHPB (air-to-water) catalogue on the model the
 parity harness builds, and writes the records, a summary and the fixed figures
 of :mod:`tmhp.compressor_plots` to ``validation/results/calibration/``. The
 tables print no discharge temperature and no speed, so only ``k_ov`` and the
@@ -110,8 +110,8 @@ leaves that row short of its published duty, and the fixed residual of the
 failed row puts the cross-validated ln-RMSE above the default maps' (0.138
 against 0.126). Shift stages are mostly refused because ``delta_N`` runs to
 its bound or gains little: a heating table of 15 rows at a few duties locates the level of
-``eta_ov`` well and its shape hardly. The air-to-air catalogues are not
-calibrated here: the harness has no calibration adapter for them. The rows a unit's default model does
+``eta_ov`` well and its shape hardly. The ASHP (air-to-air) catalogues are
+not calibrated here: the harness has no calibration adapter for them. The rows a unit's default model does
 not solve (a published duty above its ceiling) are left out, as in the parity
 tables.
 

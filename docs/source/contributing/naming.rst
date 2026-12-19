@@ -12,8 +12,8 @@ denominator, for example ``ground_flow_ratio`` or ``fan_flow_ratio_to_ref``.
 Never change a normalization denominator when expanding an operating range.
 
 Thermodynamic identifiers containing ``ref`` (refrigerant), such as
-``T_ref_sat_K`` and actual ``m_dot_ref``, are thermodynamic states, not scaling
-references. ``m_dot_ref_rated`` is the fixed refrigerant mass-flow reference
-for ground-HX scaling; when omitted it is solved at the compressor reference
-state, so no external reference run is needed. ``V_cmp_ref`` is swept displacement per revolution;
+``T_ref_sat_K`` and actual ``m_dot_ref``, are thermodynamic states, not
+normalization points. ``m_dot_ref_rated`` is the fixed refrigerant mass flow
+that ground-HX scaling is normalized to; when omitted it is solved at the
+compressor reference state, so no separate run is needed. ``V_cmp_ref`` is swept displacement per revolution;
 it does not define speed limits. Compressor limits remain ``rps_min/rps_max``.

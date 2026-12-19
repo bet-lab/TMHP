@@ -66,14 +66,14 @@ def _injected(df: pd.DataFrame) -> pd.Series:
 
 #: Row label in the residuals table of validation/index.rst -> its points.
 INDEX_ROWS: dict[str, Selector] = {
-    "Air-to-water, 10 units": _ashpb,
-    "Air-to-water, no injection, 6 units": lambda df: _ashpb(df) & ~_injected(df),
-    "Air-to-water, injection, 4 units": lambda df: _ashpb(df) & _injected(df),
-    "Air-to-air, Daikin, 5 units": _daikin,
+    "ASHPB, 10 units": _ashpb,
+    "ASHPB, no injection, 6 units": lambda df: _ashpb(df) & ~_injected(df),
+    "ASHPB, injection, 4 units": lambda df: _ashpb(df) & _injected(df),
+    "ASHP, Daikin, 5 units": _daikin,
     "Daikin cooling": lambda df: _daikin(df) & (df["mode"] == "cooling"),
     "Daikin heating": lambda df: _daikin(df) & (df["mode"] == "heating"),
     "Daikin heating at or below −7 °C": lambda df: _daikin(df) & (df["mode"] == "heating") & (df.t_source_C <= -7.0),
-    "Air-to-air, Fujitsu, 2 units": _fujitsu,
+    "ASHP, Fujitsu, 2 units": _fujitsu,
 }
 
 #: Lead-in of each family sentence in README.md -> its points.
@@ -156,14 +156,14 @@ def test_coverage_temperature_spans_match_the_points(points: pd.DataFrame) -> No
     """The coverage table's source and sink spans are the extremes of the attempted points.
 
     The table counts all attempted points, held catalogues included, so the span
-    is over the same set; the adopted units' own span is stated beside it.
+    is over the same set; the scored units' own span is stated beside it.
     """
     raw = _read("docs/source/validation/index.rst")
     source = re.sub(r"\s+", " ", _list_table_row(raw, "Source temperature")).replace("−", "-")
     adopted = points[points.status == "adopted"]
     expected = (
         f"{_celsius(points.t_source_C.min(), True)} to {_celsius(points.t_source_C.max(), True)} °C "
-        f"(adopted units {_celsius(adopted.t_source_C.min(), True)} to "
+        f"(scored units {_celsius(adopted.t_source_C.min(), True)} to "
         f"{_celsius(adopted.t_source_C.max(), True)} °C)"
     )
     assert expected in source, f"coverage table says {source.strip()!r}, the points span {expected!r}"
@@ -275,7 +275,7 @@ def test_index_prose_figures_match_the_harness(points: pd.DataFrame) -> None:
     # The refrigerant pattern is read on the air-to-air page, against the air-to-water units.
     ashp = _flat(ASHP_PAGE)
     r410a = [per_unit[s][0] for s in per_unit if ashpb[ashpb.slug == s].refrigerant.iat[0] == "R410A"]
-    assert f"R-410A air-to-water units sit at {min(r410a):.1f} to {max(r410a):.1f} % MAPE" in ashp
+    assert f"R-410A ASHPB units sit at {min(r410a):.1f} to {max(r410a):.1f} % MAPE" in ashp
     spread = [m for m, *_ in per_unit.values()]
     assert f"within the {min(spread):.1f} to {max(spread):.1f} % spread" in ashp
     # "within": the R-410A units are not above the set's spread, so the offset is not a refrigerant effect.
@@ -321,7 +321,7 @@ def test_index_product_line_cop_gap_matches_the_catalogues(points: pd.DataFrame)
 def test_index_air_to_water_unit_table_matches_the_harness(points: pd.DataFrame) -> None:
     """One row per adopted air-to-water unit: its published compressor and injection, its figures."""
     raw = _read(ASHPB_PAGE)
-    start = raw.index("The air-to-water headline by unit")
+    start = raw.index("The ASHPB headline by unit")
     table = raw[start : raw.index("No validation machine has a scroll without injection", start)]
     ashpb = points[_ashpb(points)]
     assert len(re.findall(r"^\s*\* - (?!Unit$)\S", table, flags=re.MULTILINE)) == ashpb.slug.nunique()
@@ -366,7 +366,7 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
     ashpb = points[_ashpb(points)]
     bad = ashpb[~ashpb.usable]
     assert set(bad.failure_reason) == {"capacity_short"}
-    assert f"**{len(bad)} air-to-water points are not evaluated, all of them because the model delivers" in text
+    assert f"**{len(bad)} ASHPB points are not evaluated, all of them because the model delivers" in text
     at_ceiling = bad[bad.rps >= 120.0 - 1e-6]
     samsung = bad[bad.slug == "samsung_ehs_mono_ht_r32_14kw"]
     assert len(at_ceiling) + len(samsung) == len(bad)
@@ -377,7 +377,7 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
     sinks = sorted(int(t) for t in at_ceiling.t_sink_C)
     assert f"WH-WXG16 at -15 °C outdoor, at {sinks[0]}, {sinks[1]} and {sinks[2]} °C leaving water" in text
     assert f"The other {words[len(samsung)]} are the Samsung unit at 65 °C leaving water" in text
-    assert "**Every air-to-air point is evaluated**" in ashp
+    assert "**Every ASHP point is evaluated**" in ashp
     assert points[points.model_class == "ASHP"].usable.all()
 
     injected, single = ashpb[_injected(ashpb)], ashpb[~_injected(ashpb)]
@@ -396,7 +396,7 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
     assert f"their bias is {_signed(fujitsu[1])} % (all {fujitsu[3]})" in ashp and fujitsu[2] == fujitsu[3]
     cool, heat = (_stats(fujitsu_rows[fujitsu_rows["mode"] == m])[1] for m in ("cooling", "heating"))
     raw = _read("docs/source/validation/index.rst")
-    row = re.sub(r"\s+", " ", _list_table_row(raw, "Air-to-air, Fujitsu, 2 units"))
+    row = re.sub(r"\s+", " ", _list_table_row(raw, "ASHP, Fujitsu, 2 units"))
     assert f"{_signed(cool)} % in cooling, {_signed(heat)} % in heating" in row
 
     daikin = points[_daikin(points)]
@@ -562,15 +562,15 @@ def _assert_conductance_rows_state_the_shipped_defaults(table: str, a2a, a2w) ->
     (n_c, g_c, m_c), (n_e, g_e, m_e) = _size(cond), _size(evap)
     assert f"{n_c} / {n_e} operating points ({g_c} / {g_e} product lines, {m_c} / {m_e} manufacturers)" in outdoor
 
-    indoor = row("Indoor coil conductance (air-to-air)")
+    indoor = row("Indoor coil conductance, ASHP (air-to-air)")
     assert a2a.default_input_estimates["UA_iu_rated"].status == "provisional"
-    assert f"``UA_iu_rated = {a2a.UA_iu_rated / a2a.hp_capacity:.2f} × hp_capacity``, provisional" in indoor
+    assert f"``UA_iu_rated = {a2a.UA_iu_rated / a2a.hp_capacity:.2f} × hp_capacity``, not derived from data" in indoor
 
     water_to_air = "indoor_coil|water_to_air|fin_tube|condensing"
     gshp = GroundSourceHeatPump()
     uses(gshp, "UA_iu_rated", water_to_air)
     n, g, m = _size(water_to_air)
-    water_air_row = row("Indoor coil conductance (water-to-air)")
+    water_air_row = row("Indoor coil conductance, GSHP (water-to-air)")
     assert f"Leaving-end approach {_approach(water_to_air)} at the rated indoor airflow" in water_air_row
     assert f"{n} operating points of water-to-air units ({g} product lines, {m} manufacturers)" in water_air_row
 
@@ -757,11 +757,11 @@ def test_defaults_summary_states_the_shipped_rules() -> None:
     assert a2w.rps_min < low and default_rps_max(a2w.rps_rated) > high
 
     limit = re.sub(r"\s+", " ", _list_table_row(table, "Pressure-ratio limit"))
-    assert f"``PR_cycle_max`` {a2a.PR_cycle_max:g} (air-to-air), {a2w.PR_cycle_max:g} (air-to-water)" in limit
+    assert f"``PR_cycle_max`` {a2a.PR_cycle_max:g} for ASHP, {a2w.PR_cycle_max:g} for ASHPB (air-to-water)" in limit
 
-    # The page names the shipped version where it says how to regenerate it, and links nothing private.
+    # The page names the default version where it says how to regenerate it, and links nothing private.
     page = _flat("docs/source/validation/defaults.rst")
-    assert f"The shipped compressor maps are version ``{COEFFICIENT_VERSION}``" in page
+    assert f"The default compressor maps are version ``{COEFFICIENT_VERSION}``" in page
     assert "notion" not in page.lower()
     for removed in (
         "compressor_efficiency_legacy",
@@ -926,7 +926,7 @@ def test_defaults_air_to_water_airflow_law_matches_the_packaged_stratum() -> Non
         f"{entry['nested_family_cv']['MAPE_pct']:.1f} %",
     ], cells
     summary = re.sub(r"\s+", " ", _list_table_row(_summary_table(text), "Rated outdoor air flow"))
-    assert f"Air-to-water: {formula} m³/s (heating-rated)" in summary
+    assert f"ASHPB: {formula} m³/s (heating-rated)" in summary
     assert f"{entry['n']} air-to-water outdoor units" in summary
     assert f"({entry['n_families']} families, {len(entry['manufacturers'])} manufacturers" in summary
     assert entry.get("status", "shipped") == "shipped"
@@ -955,7 +955,7 @@ def test_defaults_ablation_table_matches_the_study(points: pd.DataFrame) -> None
     assert list(ablation.index) == ["defaults"]
     section = _defaults_section("Does the map survive both tests?")
     flat = re.sub(r"\s+", " ", section)
-    assert "The shipped compressor was run through both with the current model code" in flat
+    assert "The default compressor maps were run through both, with the model code these pages document" in flat
     assert "Neither half was used to fit the maps or to choose their axes." in flat
     for variant in ablation.index:
         # Plain cells: reStructuredText does not nest a literal inside bold, so the shipped row is not set in bold.
@@ -967,7 +967,7 @@ def test_defaults_ablation_table_matches_the_study(points: pd.DataFrame) -> None
         expected = [f"{mape:.1f} %", f"{_signed(bias)} %".replace("-", "−"), str(int(ablation.at[variant, "points"]))]
         assert cells[1:] == expected, f"{variant}: row {cells!r}, study says {expected!r}"
         if variant == "defaults":
-            assert cells[0].startswith("what TMHP ships") and f"``{COEFFICIENT_VERSION}``" in cells[0]
+            assert cells[0].startswith("what TMHP uses by default") and f"``{COEFFICIENT_VERSION}``" in cells[0]
 
     # The ``defaults`` row is the harness output the index page quotes, and the prose gives it to two decimals.
     mape, bias, evaluated, attempted = _stats(points[_ashpb(points)])
@@ -975,7 +975,7 @@ def test_defaults_ablation_table_matches_the_study(points: pd.DataFrame) -> None
     assert ablation.at["defaults", "bias_air_to_water_pct"] == pytest.approx(bias)
     assert int(ablation.at["defaults", "points"]) == int(points.usable.sum())
     ascii_flat = flat.replace("−", "-")
-    assert f"The shipped maps come to {mape:.2f} % with a {bias:+.2f} % bias" in ascii_flat
+    assert f"The default maps come to {mape:.2f} % with a {bias:+.2f} % bias" in ascii_flat
     assert f"of the {attempted} points of the ten units, {evaluated} are evaluated with the defaults" in flat
     # One description on all ten units: the harness passes no compressor kind.
     assert set(points[_ashpb(points)].coefficient_version) == {COEFFICIENT_VERSION}
@@ -1224,7 +1224,7 @@ def test_defaults_te_term_and_axis_comparison_quote_the_archive() -> None:
     rows = {
         "PR–N quadratic of the 2024 correlations": "current_quadratic",
         "(a) PR–N": "a_pr_n",
-        "(b) PR–N + :math:`T_e`, adopted": "b_pr_n_te",
+        "(b) PR–N + :math:`T_e`, chosen": "b_pr_n_te",
         "(c) terminal + inverter": "c_terminal_inverter",
     }
     finals = []
@@ -1258,7 +1258,7 @@ def test_defaults_limits_quote_the_archive_and_the_library(summary: pd.DataFrame
     flat = re.sub(r"\s+", " ", _defaults_section("Limits"))
     for heading in (
         "**One R290 scroll for every machine.**",
-        "**Uncalibrated, the defaults run low against the air-to-air catalogues.**",
+        "**Uncalibrated, the defaults run low against the ASHP catalogues.**",
         "**Over-compression at a low pressure ratio.**",
         f"**Outside {DOMAIN.rps_range[0]:g}–{DOMAIN.rps_range[1]:g} rev/s the maps are extrapolated.**",
         "**The volumetric map passes one**",
@@ -1275,11 +1275,11 @@ def test_defaults_limits_quote_the_archive_and_the_library(summary: pd.DataFrame
     # The uncalibrated biases, per family.
     a2w, a2a = _stats(points[_ashpb(points)])[1], _stats(points[_daikin(points)])[1]
     w, a = (_signed(v).replace("-", "−") for v in (a2w, a2a))
-    assert f"a COP bias of {w} % for the ten air-to-water units and {a} % for the five air-to-air units" in flat
+    assert f"a COP bias of {w} % for the ten ASHPB units and {a} % for the five ASHP units" in flat
     daikin = points[_daikin(points)]
     assert all(_stats(daikin[daikin["mode"] == m])[1] < 0 for m in ("cooling", "heating"))  # "cooling and heating"
     intro = re.sub(r"\s+", " ", _defaults_section("Compressor efficiency", "="))
-    assert f"bias of {w} % for the air-to-water units and {a} % for the" in intro
+    assert f"bias of {w} % for the ASHPB units and {a} % for the" in intro
 
     # Over-compression: the map at a low and at a middle pressure ratio.
     low, mid = map_eta_ov(1.5, 70.0, 10.0), map_eta_ov(4.0, 70.0, 10.0)

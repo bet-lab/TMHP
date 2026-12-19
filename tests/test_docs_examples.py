@@ -92,11 +92,16 @@ def test_quickstart_refrigerant_swap_example_is_copy_runnable() -> None:
     path = REPO_ROOT / "docs/source/getting-started/quickstart.rst"
     code = _find_block(
         _rst_python_blocks(path),
-        'AirSourceHeatPumpBoiler(ref="R290")',
+        'AirSourceHeatPumpBoiler(ref="R32")',
     )
     assert "R744" not in code
 
-    exec(code, {})
+    # R32 and R410A shift the thermostat and say so; test_docs_first_run checks the warnings and the page.
+    from tmhp import OperatingLimitWarning
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", OperatingLimitWarning)
+        exec(code, {})
 
 
 def test_coolprop_refrigerant_list_example_is_copy_runnable() -> None:
@@ -328,7 +333,12 @@ def test_model_guide_delivers_the_quoted_duty_and_system_cop(family):
     """Each guide's first example should deliver its stated heat and COP without clipping."""
     path = REPO_ROOT / f"docs/source/models/{family}.rst"
     scope = {}
-    exec(_rst_python_blocks(path)[0], scope)
+    code = _rst_python_blocks(path)[0]
+    # Each guide builds the family's default machine, refrigerant included, and warns of nothing.
+    assert "ref=" not in code
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        exec(code, scope)
     result = scope["result"]
     assert result["hp_is_on"] and result["failure_reason"] == "none"
     assert result["capacity_clamped"] is None

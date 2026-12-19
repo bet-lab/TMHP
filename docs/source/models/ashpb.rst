@@ -25,7 +25,7 @@ Base usage
 
    from tmhp import AirSourceHeatPumpBoiler
 
-   ashpb = AirSourceHeatPumpBoiler(ref="R32")
+   ashpb = AirSourceHeatPumpBoiler()
 
    # Steady-state snapshot
    result = ashpb.analyze_steady(
@@ -52,7 +52,7 @@ Key results
 ===========
 
 This point delivers 8,000 W (``Q_ref_tank [W]``) with a system COP of
-2.87. The model reports ``failure_reason == "none"`` and
+2.95. The model reports ``failure_reason == "none"`` and
 ``capacity_clamped is None``. Read ``E_tot [W]`` for electrical power.
 The electrical input includes the outdoor fan. In dynamic results,
 read ``runtime_fraction [-]`` for the share of each step the compressor
@@ -64,10 +64,11 @@ See :doc:`/results/result-keys` for units and
 Common failures
 ===============
 
-The :ref:`R32 thermostat warning <first-cycle-warning>` is expected.
-The controller lowers the requested tank limits from 60–65 °C to
-about 53–58 °C. If ``failure_reason`` is ``condensing_temp_above_max``,
-check the tank temperature and the compressor's condensing limit.
+With R32 or R410A the controller lowers the tank limits from 60–65 °C
+to about 53–58 °C and says so in an
+:ref:`OperatingLimitWarning <first-cycle-warning>`. If ``failure_reason``
+is ``condensing_temp_above_max``, check the tank temperature and the
+compressor's condensing limit.
 
 See :doc:`/results/failure-reasons` for other limits.
 

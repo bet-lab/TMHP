@@ -18,25 +18,24 @@ Heating water with outdoor air
 ==============================
 
 With 5 °C outdoor air and a 55 °C tank, an air-source heat pump boiler
-delivers 8 kW of heat. R32 enters the compressor at **4.50 °C** and
-leaves at **125.24 °C**.
+delivers 8 kW of heat. R290 enters the compressor at **4.50 °C** and
+leaves at **78.96 °C**.
 
 .. raw:: html
 
    <div class="power-comparison" role="figure" aria-label="Steady-state result. Both bars use the same scale in kilowatts.">
      <div class="power-bars">
        <div><span>Heat to tank 8.00 kW</span><div class="power-bar"></div></div>
-       <div><span>Electricity in 3.32 kW</span><div class="power-bar power-input" style="width:41.5%"></div></div>
+       <div><span>Electricity in 3.23 kW</span><div class="power-bar power-input" style="width:40.3%"></div></div>
      </div>
-     <div class="power-cop">System COP <strong>2.41</strong></div>
+     <div class="power-cop">System COP <strong>2.48</strong></div>
    </div>
 
 .. include:: getting-started/first-point.inc
 
 .. rst-class:: point-note
 
-   **Why the warning?** R32 shifts the default thermostat range to about 53–58 °C.
-   The 55 °C point runs as requested. :ref:`See all seven states <first-cycle-states>`.
+   :ref:`See all seven states <first-cycle-states>` of the refrigerant.
 
 Explore the library
 ===================

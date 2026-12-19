@@ -25,7 +25,7 @@ Base usage
 
    from tmhp import WaterSourceHeatPumpBoiler
 
-   wshpb = WaterSourceHeatPumpBoiler(ref="R134a")
+   wshpb = WaterSourceHeatPumpBoiler()
 
    result = wshpb.analyze_steady(
        T_tank_w=55.0,
@@ -50,7 +50,7 @@ Key results
 ===========
 
 This point delivers 8,000 W (``Q_ref_tank [W]``) with a system COP of
-3.24. The model reports ``failure_reason == "none"`` and
+3.21. The model reports ``failure_reason == "none"`` and
 ``capacity_clamped is None``. Read ``E_tot [W]`` for electrical power.
 The electrical input includes the loop pump. In a dynamic run, check
 ``Ts [°C]`` for the source water temperature and ``Q_dhw_unmet [W]``

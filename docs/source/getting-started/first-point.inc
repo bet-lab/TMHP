@@ -2,9 +2,7 @@
 
    from tmhp import AirSourceHeatPumpBoiler
 
-   model = AirSourceHeatPumpBoiler(
-       ref="R32"
-   )
+   model = AirSourceHeatPumpBoiler()
    result = model.analyze_steady(
        T0=5, T_tank_w=55, Q_ref_tank=8_000
    )

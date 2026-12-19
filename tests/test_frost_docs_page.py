@@ -632,15 +632,18 @@ SOURCE_TEXTS = {
 
 #: A sentence about the frost adjustment's constants, multipliers or frosting.
 FROST_TERMS = re.compile(r"0\.01446|0\.875|0\.954|8\.589|\bconstants\b|\bmultipliers?\b|\bfrost|\bdefrost")
-#: The correlation by name is the frost correlation unless the sentence is on the compressor's: ``defaults.rst`` also
-#: discusses the compressor maps and the correlations of 2024 they were compared with.
+#: The correlation by name is the frost correlation unless the sentence is on the compressor's and does not name the
+#: coil: ``defaults.rst`` also discusses the compressor maps and the correlations of 2024 they were compared with.
 COMPRESSOR_CORRELATION = re.compile(r"\b(?:19|20)\d\d correlations?\b|\bcompressor|\bmaps?\b|\\eta|pressure ratio")
 
 
 def _frost_subject(sentence: str) -> bool:
     if FROST_TERMS.search(sentence):
         return True
-    return bool(re.search(r"\bcorrelation\b", sentence)) and not COMPRESSOR_CORRELATION.search(sentence)
+    if not re.search(r"\bcorrelation\b", sentence):
+        return False
+    # The coil's correlation is the frost correlation whatever else the sentence names.
+    return bool(re.search(r"\bcoil", sentence)) or not COMPRESSOR_CORRELATION.search(sentence)
 
 
 #: A sentence about the correlation's coil (with or without a word on frost).
@@ -665,32 +668,83 @@ def _sentences(text: str) -> list[str]:
     return re.split(r"(?<=[.;])\s+", " ".join(text.split()))
 
 
-@pytest.mark.parametrize("name", sorted(SOURCE_TEXTS))
-def test_no_unsupported_reading_of_the_frost_sources(name: str) -> None:
-    """No fitting basis, units or operating condition for the constants or the correlation that no source gives (#263).
+def _unsupported(sentence: str) -> str | None:
+    """What in ``sentence`` no source supports (#263), or None.
 
     A sentence on the constants, multipliers or correlation says they were fitted only to say that to what is not
     known, does not say they were fitted to or come from air-to-air units, and does not make them describe rating
     conditions; a sentence on the correlation's coil gives it no machine state (flat out, its or at rated load, full
     load). The band study's tables keep their name "at the rated load", which the frost page explains.
     """
+    if CORRELATION_COIL.search(sentence) and MACHINE_STATE.search(sentence):
+        return "the correlation's coil as a machine state"
+    if not _frost_subject(sentence):
+        return None
+    for fitted in FITTED.finditer(sentence):
+        # Fitting only as an indirect question ("what they were fitted to", "under what conditions it was fitted")
+        # in a sentence that says the answer is not known: not "were fitted with the correlation's coil", whatever
+        # else the sentence leaves unknown.
+        if not (re.search(r"\bwhat\b", sentence[: fitted.start()]) and UNKNOWN.search(sentence)):
+            return "fitted, and not that it is unknown to what"
+    if FITTED_TO_UNITS.search(sentence):
+        return "fitted to or taken from air-to-air units"
+    if RATING_CONDITIONS.search(sentence):
+        return "the multipliers as rating conditions"
+    return None
+
+
+@pytest.mark.parametrize("name", sorted(SOURCE_TEXTS))
+def test_no_unsupported_reading_of_the_frost_sources(name: str) -> None:
+    """No fitting basis, units or operating condition for the constants or the correlation that no source gives."""
     for sentence in _sentences(SOURCE_TEXTS[name].read_text()):
-        if CORRELATION_COIL.search(sentence):
-            assert not MACHINE_STATE.search(sentence), (
-                f"{name}: the correlation's coil as a machine state: {sentence!r}"
-            )
-        if not _frost_subject(sentence):
-            continue
-        for fitted in FITTED.finditer(sentence):
-            # Fitting only as an indirect question ("what they were fitted to", "under what conditions it was
-            # fitted") in a sentence that says the answer is not known: not "were fitted with the correlation's
-            # coil", whatever else the sentence leaves unknown.
-            asked = re.search(r"\bwhat\b", sentence[: fitted.start()])
-            assert asked and UNKNOWN.search(sentence), (
-                f"{name}: fitted, and not that it is unknown to what: {sentence!r}"
-            )
-        assert not FITTED_TO_UNITS.search(sentence), f"{name}: {sentence!r}"
-        assert not RATING_CONDITIONS.search(sentence), f"{name}: the multipliers as rating conditions: {sentence!r}"
+        reason = _unsupported(sentence)
+        assert reason is None, f"{name}: {reason}: {sentence!r}"
+
+
+@pytest.mark.parametrize(
+    "sentence, refused",
+    [
+        # what the pages carried before #263, and readings the reviews of the correction put forward
+        ("The constants 0.01446, 0.875 and 0.954 were fitted with the correlation's coil temperature.", True),
+        ("The multipliers were fitted to air-to-air units; the boiler takes them unchanged.", True),
+        ("The multipliers come from air-to-air DX coils.", True),
+        ("EnergyPlus estimates it, T_coil = 0.82 T_out - 8.589: the coil of a unit running flat out.", True),
+        ('With coil_temperature="correlation" (the coil of a unit running flat out) point B is below.', True),
+        ('With coil_temperature="correlation" (the coil of a unit at rated load) point B is below.', True),
+        ('With coil_temperature="correlation" (the full-load coil temperature) point B is below.', True),
+        ("At the coil of the correlation (a unit at its rated load) with the 3 K onset.", True),
+        ("The constants were fitted with the correlation's coil temperature, but the range is not known.", True),
+        (
+            "They are what a coil loses, on average, to the frost it carries between two defrosts, and the rating "
+            "conditions they describe are humid.",
+            True,
+        ),
+        ("The correlation was fitted to air-to-air units.", True),
+        ("The coil temperature correlation was fitted to air-to-air units at a fixed compressor speed.", True),
+        # what the pages say now, and sentences on other subjects
+        (
+            "EnergyPlus uses the constants with its coil-temperature correlation, and what they were fitted to is not "
+            "known.",
+            False,
+        ),
+        (
+            "T_coil = 0.82 T_out - 8.589, whatever the load or the airflow (no source found says under what operating "
+            "conditions it was fitted).",
+            False,
+        ),
+        ("The constants are not refitted.", False),
+        (
+            "At the coil of the correlation, which follows the outdoor air alone (the tables below call it the rated "
+            "load), with the 3 K onset.",
+            False,
+        ),
+        ("The 2024 correlation, fitted to the same tests, says the same.", False),
+        ("The compressor correlation was fitted to the same tests.", False),
+        ("The ceiling is the unit running flat out, both fans at their largest airflow.", False),
+    ],
+)
+def test_the_source_check_refuses_what_no_source_supports(sentence: str, refused: bool) -> None:
+    assert (_unsupported(" ".join(sentence.split())) is not None) == refused, _unsupported(sentence)
 
 
 def test_the_sources_of_the_frost_adjustment_as_far_as_they_were_found(frost_page: str) -> None:

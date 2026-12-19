@@ -97,7 +97,7 @@ Build a variant
    second 0: set it to the first timestamp of your weather data, at local
    midnight.
 3. Pass the component and any argument of the base boiler as keywords,
-   for example ``ASHPB_PV_ESS(pv=pv, ref="R32")``.
+   for example ``ASHPB_PV_ESS(pv=pv, hp_capacity=12_000)``.
 4. Run ``analyze_dynamic`` with ``I_DN_schedule`` and ``I_dH_schedule``,
    the direct-normal and diffuse-horizontal irradiance in W/m² for each
    step. Without them the irradiance is zero. The other arguments are

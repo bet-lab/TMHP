@@ -230,18 +230,28 @@ def navigation(page: Page, mobile: bool) -> None:
     expect(page).to_have_url(BASE + "api/index.html")
 
 
+#: What a bookmark lands on: its target, or the section that holds it when the target is a label's
+#: empty span written before the section's heading.
+LANDED = ":target:not(:empty), section:has(> :target:empty)"
+
+
 def model_bookmarks(page: Page) -> None:
     """Check where permalinks from the original single-page guides actually land."""
     from playwright.sync_api import expect
 
-    for section, bookmark in (
-        ("api", "models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.analyze_steady"),
-        ("concepts", "models/ashpb.html#source-side-mechanics"),
-        ("concepts", "models/ashp.html#ashp-frost-coil"),
+    for bookmark, landing in (
+        (
+            "models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.analyze_steady",
+            "api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.analyze_steady",
+        ),
+        ("models/ashpb.html#source-side-mechanics", "concepts/models/ashpb.html#source-side-mechanics"),
+        # Frost left the theory pages for a shared page: the guide's bookmark follows both moves.
+        ("models/ashp.html#ashp-frost-coil", "concepts/shared/frost.html#ashp-frost-coil"),
+        ("models/ashpb.html#ashpb-frost", "concepts/shared/frost.html#ashpb-frost"),
     ):
         page.goto(BASE + bookmark)
-        expect(page).to_have_url(BASE + section + "/" + bookmark)
-        expect(page.locator(":target")).to_be_visible()
+        expect(page).to_have_url(BASE + landing)
+        expect(page.locator(LANDED)).to_be_visible()
     for family in ("ashpb", "gshpb"):
         for anchor, variant in (("usage", "preheat"), ("id1", "tank")):
             bookmark = f"models/{family}.html#{anchor}"
@@ -249,23 +259,24 @@ def model_bookmarks(page: Page) -> None:
             expect(page).to_have_url(BASE + "api/" + bookmark)
             expect(page.locator(":target")).to_contain_text(f"{family.upper()}_STC_{variant}")
 
-    for family, number, content in (
-        ("ashp", 1, "System COP by fan flow"),
-        ("ashp", 2, "Default 4 kW unit, 35 °C outdoor"),
-        ("ashp", 3, "Frost adjustment at 2 °C"),
-        ("ashp", 4, "System COP under frost"),
-        ("ashp", 5, "COP multiplier at the rated load"),
-        ("ashp", 6, "Capacity multiplier at the rated load"),
-        ("ashp", 7, "frost_band_sensitivity.svg"),
-        ("ashp", 8, "Electricity of a heating season"),
-        ("ashpb", 2, "system_schematic.png"),
-        ("ashpb", 3, "The default 15 kW unit delivering 8 kW"),
-        ("ashpb", 4, "pv_ess_energy_balance.svg"),
-        ("gshp", 1, "4 kW R32 unit, heating at 20 °C"),
-        ("gshpb", 2, "g_function_curve.svg"),
+    frost = "shared/frost"  # the frost tables and figure moved on from the theory pages
+    for family, number, content, theory in (
+        ("ashp", 1, "System COP by fan flow", "models/ashp"),
+        ("ashp", 2, "Default 4 kW unit, 35 °C outdoor", "models/ashp"),
+        ("ashp", 3, "Frost adjustment at 2 °C", frost),
+        ("ashp", 4, "System COP under frost", frost),
+        ("ashp", 5, "COP multiplier at the rated load", frost),
+        ("ashp", 6, "Capacity multiplier at the rated load", frost),
+        ("ashp", 7, "frost_band_sensitivity.svg", frost),
+        ("ashp", 8, "Electricity of a heating season", frost),
+        ("ashpb", 2, "system_schematic.png", "models/ashpb"),
+        ("ashpb", 3, "The default 15 kW unit delivering 8 kW", frost),
+        ("ashpb", 4, "pv_ess_energy_balance.svg", "models/ashpb"),
+        ("gshp", 1, "4 kW R32 unit, heating at 20 °C", "models/gshp"),
+        ("gshpb", 2, "g_function_curve.svg", "models/gshpb"),
     ):
         page.goto(BASE + f"models/{family}.html#id{number}")
-        expect(page).to_have_url(re.compile(rf"/concepts/models/{family}\.html#"))
+        expect(page).to_have_url(re.compile(rf"/concepts/{theory}\.html#"))
         target = page.locator(":target")
         if content.endswith((".svg", ".png")):
             expect(target.locator("img")).to_have_attribute("src", re.compile(re.escape(content) + "$"))
@@ -302,6 +313,19 @@ MOVED_PAGES = (
         "tutorials/hot-water-from-a-loop.html",
     ),
     # Sections that left a page which is still there (conf.py moved_sections).
+    ("concepts/models/ashp.html#ashp-frost", "concepts/shared/frost.html#ashp-frost"),
+    ("concepts/models/ashp.html#ashp-frost-coil", "concepts/shared/frost.html#ashp-frost-coil"),
+    ("concepts/models/ashp.html#ashp-frost-adjustment", "concepts/shared/frost.html#ashp-frost-adjustment"),
+    ("concepts/models/ashp.html#ashp-frost-load", "concepts/shared/frost.html#ashp-frost-load"),
+    ("concepts/models/ashp.html#ashp-frost-load-cop", "concepts/shared/frost.html#ashp-frost-load-cop"),
+    ("concepts/models/ashp.html#ashp-frost-dry", "concepts/shared/frost.html#ashp-frost-dry"),
+    ("concepts/models/ashp.html#ashp-frost-band", "concepts/shared/frost.html#ashp-frost-band"),
+    ("concepts/models/ashp.html#ashp-frost-band-cop", "concepts/shared/frost.html#ashp-frost-band-cop"),
+    ("concepts/models/ashp.html#ashp-frost-band-capacity", "concepts/shared/frost.html#ashp-frost-band-capacity"),
+    ("concepts/models/ashp.html#ashp-frost-band-figure", "concepts/shared/frost.html#ashp-frost-band-figure"),
+    ("concepts/models/ashp.html#ashp-frost-season-energy", "concepts/shared/frost.html#ashp-frost-season-energy"),
+    ("concepts/models/ashpb.html#ashpb-frost", "concepts/shared/frost.html#ashpb-frost"),
+    ("concepts/models/ashpb.html#ashpb-frost-example", "concepts/shared/frost.html#ashpb-frost-example"),
     ("concepts/models/ashpb.html#solar-preheat-example", "tutorials/solar-preheat.html"),
     ("getting-started/installation.html#running-the-dev-checks", "contributing/dev-checks.html#lint-types-and-tests"),
     ("getting-started/installation.html#building-the-docs-locally", "contributing/dev-checks.html#build-the-docs"),
@@ -332,7 +356,7 @@ def moved_pages(page: Page) -> None:
         page.goto(BASE + old)
         expect(page).to_have_url(BASE + new)
         if "#" in new:
-            expect(page.locator(":target")).to_be_visible()
+            expect(page.locator(LANDED)).to_be_visible()
     expect(page.locator(".reason-lookup select")).to_have_value("compressor_min_speed")
 
 

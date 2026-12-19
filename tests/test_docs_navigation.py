@@ -67,7 +67,20 @@ MAPPED = {
 #: Sections that left a page which is still there: (old page, old anchor) and the page it went to, with the anchor
 #: it opens there (none: the top of the page).
 MOVED_SECTIONS = {
+    ("concepts/models/ashp", "ashp-frost"): "concepts/shared/frost#ashp-frost",
+    ("concepts/models/ashp", "ashp-frost-coil"): "concepts/shared/frost#ashp-frost-coil",
+    ("concepts/models/ashp", "ashp-frost-adjustment"): "concepts/shared/frost#ashp-frost-adjustment",
+    ("concepts/models/ashp", "ashp-frost-load"): "concepts/shared/frost#ashp-frost-load",
+    ("concepts/models/ashp", "ashp-frost-load-cop"): "concepts/shared/frost#ashp-frost-load-cop",
+    ("concepts/models/ashp", "ashp-frost-dry"): "concepts/shared/frost#ashp-frost-dry",
+    ("concepts/models/ashp", "ashp-frost-band"): "concepts/shared/frost#ashp-frost-band",
+    ("concepts/models/ashp", "ashp-frost-band-cop"): "concepts/shared/frost#ashp-frost-band-cop",
+    ("concepts/models/ashp", "ashp-frost-band-capacity"): "concepts/shared/frost#ashp-frost-band-capacity",
+    ("concepts/models/ashp", "ashp-frost-band-figure"): "concepts/shared/frost#ashp-frost-band-figure",
+    ("concepts/models/ashp", "ashp-frost-season-energy"): "concepts/shared/frost#ashp-frost-season-energy",
     ("concepts/models/ashpb", "solar-preheat-example"): "tutorials/solar-preheat",
+    ("concepts/models/ashpb", "ashpb-frost"): "concepts/shared/frost#ashpb-frost",
+    ("concepts/models/ashpb", "ashpb-frost-example"): "concepts/shared/frost#ashpb-frost-example",
     ("getting-started/installation", "running-the-dev-checks"): "contributing/dev-checks#lint-types-and-tests",
     ("getting-started/installation", "building-the-docs-locally"): "contributing/dev-checks#build-the-docs",
     ("validation/index", "capacity"): "validation/ashpb-parity#capacity",
@@ -92,9 +105,10 @@ def _make_id(text: str) -> str:
 
 
 def _anchors(doc: str) -> set[str]:
-    """The ids a page's headings and explicit labels give it."""
+    """The ids a page's headings, explicit labels and named tables or figures give it."""
     lines = (DOCS / f"{doc}.rst").read_text(encoding="utf-8").split("\n")
     ids = {m.group(1) for line in lines if (m := re.fullmatch(r"\.\. _([\w-]+):", line))}
+    ids |= {m.group(1) for line in lines if (m := re.fullmatch(r"\s+:name: ([\w-]+)", line))}
     for text, underline in zip(lines, lines[1:], strict=False):
         if text.strip() and not text.startswith((" ", "..")) and re.fullmatch(r"([=\-~^\"'`#*+])\1{2,}", underline):
             ids.add(_make_id(text.replace("``", "")))

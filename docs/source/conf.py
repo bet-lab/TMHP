@@ -226,8 +226,23 @@ redirect_html_template_file = "_templates/moved-page.html"
 # a bookmark of the section lands on its new page. Without JavaScript the old page opens at the
 # top, where a link names the new page.
 moved_sections = {
+    "concepts/models/ashp": {
+        "ashp-frost": "concepts/shared/frost#ashp-frost",
+        "ashp-frost-coil": "concepts/shared/frost#ashp-frost-coil",
+        "ashp-frost-adjustment": "concepts/shared/frost#ashp-frost-adjustment",
+        "ashp-frost-load": "concepts/shared/frost#ashp-frost-load",
+        "ashp-frost-load-cop": "concepts/shared/frost#ashp-frost-load-cop",
+        "ashp-frost-dry": "concepts/shared/frost#ashp-frost-dry",
+        "ashp-frost-band": "concepts/shared/frost#ashp-frost-band",
+        "ashp-frost-band-cop": "concepts/shared/frost#ashp-frost-band-cop",
+        "ashp-frost-band-capacity": "concepts/shared/frost#ashp-frost-band-capacity",
+        "ashp-frost-band-figure": "concepts/shared/frost#ashp-frost-band-figure",
+        "ashp-frost-season-energy": "concepts/shared/frost#ashp-frost-season-energy",
+    },
     "concepts/models/ashpb": {
         "solar-preheat-example": "tutorials/solar-preheat",
+        "ashpb-frost": "concepts/shared/frost#ashpb-frost",
+        "ashpb-frost-example": "concepts/shared/frost#ashpb-frost-example",
     },
     "validation/index": {
         "capacity": "validation/ashpb-parity#capacity",

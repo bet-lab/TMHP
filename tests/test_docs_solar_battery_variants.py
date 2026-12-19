@@ -284,9 +284,9 @@ def test_the_example_site_is_the_components_default_site(examples):
 
 
 def test_a_variant_takes_the_base_boilers_arguments():
-    model = tmhp.ASHPB_PV_ESS(pv=PhotovoltaicSystem(), ref="R32")
-    assert model.ref == "R32"
-    assert '``ASHPB_PV_ESS(pv=pv, ref="R32")``' in _page()
+    model = tmhp.ASHPB_PV_ESS(pv=PhotovoltaicSystem(), hp_capacity=12_000)
+    assert model.hp_capacity == 12_000
+    assert "``ASHPB_PV_ESS(pv=pv, hp_capacity=12_000)``" in _page()
 
 
 def test_without_the_schedules_the_irradiance_is_zero(examples):

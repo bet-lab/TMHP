@@ -630,10 +630,11 @@ SOURCE_TEXTS = {
     "frost_band_sensitivity/study.py": DOCS.parents[1] / "validation" / "frost_band_sensitivity" / "study.py",
 }
 
-#: A sentence about the frost adjustment's constants, multipliers or coil correlation ("correlations", plural, are
-#: the compressor maps' sources in ``defaults.rst``).
+#: A sentence about the frost adjustment's constants, multipliers or coil correlation. The correlation by name counts
+#: with the coil: ``defaults.rst`` also discusses the compressor maps' correlations.
 FROST_SUBJECT = re.compile(
-    r"0\.01446|0\.875|0\.954|8\.589|\bconstants\b|\bmultipliers?\b|\bfrost|\bdefrost|\bcorrelation\b"
+    r"0\.01446|0\.875|0\.954|8\.589|\bconstants\b|\bmultipliers?\b|\bfrost|\bdefrost|\bcorrelation\b.*\bcoil"
+    r"|\bcoil.*\bcorrelation\b"
 )
 #: A sentence about the correlation's coil (with or without a word on frost).
 CORRELATION_COIL = re.compile(r"correlation|8\.589")
@@ -642,7 +643,7 @@ CORRELATION_COIL = re.compile(r"correlation|8\.589")
 #: under what operating conditions.
 UNKNOWN = re.compile(r"not known|do(?:es)? not say|no source found|not obtained")
 #: The operating condition the correlation's coil was read as (a machine state no source gives).
-MACHINE_STATE = re.compile(r"flat[ -]out|\bits rated load|\bfull load")
+MACHINE_STATE = re.compile(r"flat[ -]out|\b(?:its|at) rated load|\bfull[ -]load")
 #: The units the multipliers were read as fitted to or taken from.
 FITTED_TO_UNITS = re.compile(r"(?:fitted to|come from|taken from|derived from) air-to-air")
 #: The multipliers read as standing for rating conditions (no source gives the humidity they were fitted at).
@@ -663,7 +664,8 @@ def test_no_unsupported_reading_of_the_frost_sources(name: str) -> None:
 
     A sentence on the constants, multipliers or correlation says they were fitted only to say that to what is not
     known, does not say they were fitted to or come from air-to-air units, and does not make them describe rating
-    conditions; a sentence on the correlation's coil gives it no machine state (flat out, its rated load, full load).
+    conditions; a sentence on the correlation's coil gives it no machine state (flat out, its or at rated load, full
+    load). The band study's tables keep their name "at the rated load", which the frost page explains.
     """
     for sentence in _sentences(SOURCE_TEXTS[name].read_text()):
         if CORRELATION_COIL.search(sentence):
@@ -709,9 +711,8 @@ def test_the_sources_of_the_frost_adjustment_as_far_as_they_were_found(frost_pag
         # the coil temperature: the constants
         "EnergyPlus uses the constants 0.01446, 0.875 and 0.954 with the correlation's coil temperature; what they "
         "were fitted to is not known, and they are not refitted here",
-        # dry air: what the multipliers are, and the catalogue's conditions apart from them
-        "They are what a coil loses, on average, to the frost it carries between two defrosts. The conditions of a "
-        "catalogue rating are humid (EN 14511 puts the wet bulb 1 K below the dry bulb",
+        # dry air: the catalogue's conditions, apart from the multipliers
+        "The conditions of a catalogue rating are humid (EN 14511 puts the wet bulb 1 K below the dry bulb",
         # the ASHPB note: the multipliers
         "The multipliers are those EnergyPlus applies to air-to-air DX coils with its coil-temperature correlation, "
         "and what they were fitted to is not known;",

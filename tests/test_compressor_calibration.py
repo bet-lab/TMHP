@@ -268,10 +268,77 @@ def test_the_committed_calibration_study_reads_back_on_the_present_maps() -> Non
         assert (np.isfinite(ours) == np.isfinite(theirs)).all(), slug
         np.testing.assert_allclose(ours[np.isfinite(ours)], theirs[np.isfinite(theirs)], rtol=1e-12, err_msg=slug)
         assert cal.adopted_stage == summary.set_index("slug").loc[slug, "adopted_stage"]
+
+
+def _signed2(value: float) -> str:
+    """A bias as the calibrated page prints it: two decimals with its sign, +0.00 for a vanishing one."""
+    text = f"{value:+.2f}"
+    return "+0.00" if text == "-0.00" else text
+
+
+def test_the_calibrated_page_prints_the_calibration_study() -> None:
+    """validation/calibrated.rst: every cell of the table is its unit's row of the summary, and the pooled
+    figures and the outlier's refused stage after it are recomputed from the study's records."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "validation" / "results"
+    summary = pd.read_csv(root / "calibration" / "summary.csv").set_index("unit")
     page = (root.parents[1] / "docs" / "source" / "validation" / "calibrated.rst").read_text(encoding="utf-8")
-    for _, r in summary.iterrows():  # the docs table prints the summary
-        assert f"{r.default_mape_pct:.2f} → {r.cal_mape_pct:.2f}" in page, r.slug
-        assert f"{r.default_cv_ln_rmse:.3f} → {r.cal_cv_ln_rmse:.3f}" in page, r.slug
+    table = page.split(":name: validation-calibrated-cop", 1)[1].split("\n\nPooled over", 1)[0]
+    rows = [row.split("\n      - ") for row in table.split("\n    * - ")[1:]]
+    cells = {row[0]: [cell.strip() for cell in row[1:]] for row in rows}
+    assert list(cells)[0] == "Unit" and set(cells) - {"Unit"} == set(summary.index)
+    factors = ("k_v", "k_ov", "k_f", "delta_N", "w_N", "delta_r", "w_r")
+    printed = {"k_ov": "{:.3f}", "delta_N": "{:+.1f} rev/s"}  # the factors any unit adopts, as the page prints them
+    for unit, r in summary.iterrows():
+        names = [name for name in factors if r[f"{name}_status"] == "adopted"]
+        assert set(names) <= set(printed), (unit, names)
+        adopted = [f"``{name}`` " + printed[name].format(r[name]) for name in names]
+        assert cells[unit] == [
+            f"{r.fitted}/{r.rows}",
+            r.adopted_stage,
+            ", ".join(adopted) or "--",
+            f"{r.default_mape_pct:.2f} → {r.cal_mape_pct:.2f}",
+            f"{_signed2(r.default_bias_pct)} → {_signed2(r.cal_bias_pct)}",
+            f"{r.default_cv_ln_rmse:.3f} → {r.cal_cv_ln_rmse:.3f}",
+        ], unit
+
+    # "Pooled over the 145 fitted rows, MAPE falls from 6.36 to 5.92 % and the bias goes from +1.16 to +0.45 %;
+    # the cross-validated ln-RMSE from 0.081 to 0.075." The cross-validated figure pools each unit's by its rows.
+    points = []
+    for slug in summary["slug"]:
+        cal = CompressorCalibration.from_dict(json.loads((root / "calibration" / f"{slug}.json").read_text()))
+        points.append(cal.points[cal.points["fitted"].astype(bool) & np.isfinite(cal.points["cop_default"])])
+    pooled = pd.concat(points)
+    default_err = (pooled["cop_default"] - pooled["cop"]) / pooled["cop"] * 100.0
+    cal_err = (pooled["cop_cal"] - pooled["cop"]) / pooled["cop"] * 100.0
+    weights = summary["fitted"].astype(float)
+
+    def cv(column: str) -> float:
+        return float(np.sqrt((weights * summary[column] ** 2).sum() / weights.sum()))
+
+    flat = " ".join(page.split())
+    assert (
+        f"Pooled over the {len(pooled)} fitted rows, MAPE falls from {default_err.abs().mean():.2f} to "
+        f"{cal_err.abs().mean():.2f} % and the bias goes from {default_err.mean():+.2f} to {cal_err.mean():+.2f} %; "
+        f"the cross-validated ln-RMSE from {cv('default_cv_ln_rmse'):.3f} to {cv('cal_cv_ln_rmse'):.3f}."
+    ) in flat
+    assert len(pooled) == summary["fitted"].sum()
+    # "Two units adopt the level k_ov alone (WH-MXC09J3E8, WH-UQ16HE8); WH-WXG16ME8 adopts a shift of the peak
+    # speed as well; the other seven keep the default maps."
+    level_only = sorted(u for u, r in summary.iterrows() if r.adopted_stage == "L0")
+    assert level_only == ["WH-MXC09J3E8", "WH-UQ16HE8"] and "(WH-MXC09J3E8, WH-UQ16HE8)" in flat
+    shifted = summary.loc["WH-WXG16ME8"]
+    assert shifted.k_ov_status == "adopted" and shifted.delta_N_status == "adopted"
+    assert (summary["adopted_stage"] == "default").sum() == 7 and "the other seven keep the default maps" in flat
+    # The outlier's refused level stage: "a level k_ov of 1.36 fits its rows to 5.2 % MAPE, ... the cross-validated
+    # ln-RMSE above the default maps' (0.138 against 0.126)".
+    outlier = summary.loc["WH-MXC16J9E8"]
+    cal = CompressorCalibration.from_dict(json.loads((root / "calibration" / f"{outlier.slug}.json").read_text()))
+    default, level = cal.stages[0], next(stage for stage in cal.stages if stage.label == "L0")
+    assert not level.adopted and level.rmse_cv > default.rmse_cv
+    assert f"a level ``k_ov`` of {level.scale['k_ov']:.2f} fits its rows to {100.0 * level.mape_fit:.1f} % MAPE" in flat
+    assert f"({level.rmse_cv:.3f} against {default.rmse_cv:.3f})" in flat
 
 
 @pytest.mark.parametrize("jac_entry", [1.0e-5, math.nan])

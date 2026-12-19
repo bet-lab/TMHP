@@ -229,8 +229,9 @@ def test_ashp_dry_air_paragraph(frost_page: str, ashp: AirSourceHeatPump) -> Non
     T_out, RH, load, point, coil, multiplier, share, cop, frost_free = _sentence(
         frost_page,
         "At {} °C and {} % relative humidity the air cannot deposit on the coil of the default unit delivering {} kW "
-        "— its frost point, {} °C, is below the coil at {} °C — and the correction still multiplies the COP by {}, "
-        "with a defrost time of {} % of the runtime: {} against {} frost-free.",
+        "— its frost point, {} °C, is below the coil at {} °C — and the correction still applies its COP multiplier "
+        "of {}, with a defrost time of {} % of the runtime. The cycle then runs at the larger frost-free duty that "
+        "mean needs, so the system COP falls further: {} against {} frost-free.",
     )
     T_out, RH, load = _value(T_out), _value(RH) / 100.0, 1000.0 * _value(load)
     row = _ashp_row(ashp, load, T_out, RH_out=RH)
@@ -243,6 +244,8 @@ def test_ashp_dry_air_paragraph(frost_page: str, ashp: AirSourceHeatPump) -> Non
     _quotes(cop, row["cop_sys [-]"], "frost.rst, ASHP COP in dry air")
     reference = _ashp_row(_build(AirSourceHeatPump, defrost=False), load, T_out, RH_out=RH)
     _quotes(frost_free, reference["cop_sys [-]"], "frost.rst, ASHP frost-free COP in dry air")
+    # "falls further": the system COPs differ by more than the adjustment's multiplier.
+    assert row["cop_sys [-]"] / reference["cop_sys [-]"] < _cop_multiplier(frost) - 0.01
     # "With the band that unit draws the frost-free figure."
     banded = _ashp_row(_build(AirSourceHeatPump, defrost=BAND), load, T_out, RH_out=RH)
     assert banded["defrost_fraction [-]"] == 0.0

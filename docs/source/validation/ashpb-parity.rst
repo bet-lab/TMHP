@@ -224,7 +224,7 @@ and ``hold`` for the groups present in the results.
       - Adopted
       - 8 / 153
       - 99.37 %
-      - 76.89 %
+      - 76.88 %
       - 60 (125.39 %)
       - 92 (150 %)
       - 1

@@ -285,7 +285,11 @@ def test_three_fields_over_four_weeks(monkeypatch: pytest.MonkeyPatch) -> None:
         week_1 = Ts - values["Wall after 1 week [°C]"]
         weeks_2_to_4 = values["Wall after 1 week [°C]"] - values["Wall after 4 weeks [°C]"]
         assert week_1 > weeks_2_to_4 > 0, depth  # "fast at first and then more slowly"
-    # "On a field half as long, each metre carries twice the heat and the wall falls nearly twice as far below Ts."
+    # "On a field half as long, each metre carries nearly twice the heat and the wall falls nearly twice as far
+    # below Ts." The heat is the ground's over the four weeks; the electricity differs, so it is not exactly twice.
+    per_metre = (runs[100.0]["Q_bhe [W]"].sum() / 100.0) / (runs[200.0]["Q_bhe [W]"].sum() / 200.0)
+    assert 1.75 <= per_metre < 2.0, per_metre
+    assert "each metre carries nearly twice\n  the heat" in TEXT
     ratio = (Ts - half["Wall after 4 weeks [°C]"]) / (Ts - longest["Wall after 4 weeks [°C]"])
     assert 1.75 <= ratio < 2.0, ratio
     # "a short field loses twice, with a colder wall and a larger drop from the wall to the fluid. The colder source

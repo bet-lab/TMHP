@@ -275,15 +275,19 @@ What to read in it:
   electricity: 9.5 % more on 100 m and 21.7 % more on 60 m than on 200 m.
 - ``T_bhe [°C]`` **is the borehole wall.** It starts at ``Ts`` (16 °C) and
   falls as the ground around the borehole gives up heat, fast at first and
-  then more slowly. On a field half as long, each metre carries twice the
-  heat and the wall falls nearly twice as far below ``Ts``. In a field that
+  then more slowly. On a field half as long, each metre carries nearly twice
+  the heat and the wall falls nearly twice as far below ``Ts``. In a field that
   only gives heat the decline goes on for years, so judge a field on a run
   of a year or more with your own load.
 - ``T_bhe_f_out_running [°C]`` **is the fluid the cycle evaporates against**:
-  the fluid entering the heat pump while the compressor runs. The loop fluid
-  sits below the wall by the borehole resistance times the heat per metre, so
-  a short field loses twice, with a colder wall and a larger drop from the
-  wall to the fluid. The colder source lowers the COP.
+  the fluid entering the heat pump while the compressor runs. Once the
+  borehole has settled, the mean loop fluid sits below the wall by the
+  effective borehole resistance times the heat per metre,
+  :math:`\bar T_f = T_b - q' R_b^*`; at each start and stop the heat capacity
+  of the borehole makes the fluid lag the wall for a while
+  (:doc:`/concepts/shared/ground-response`). So a short field loses twice,
+  with a colder wall and a larger drop from the wall to the fluid. The colder
+  source lowers the COP.
 - ``T_bhe_f_in_running [°C]`` **is the coldest fluid**, leaving the heat
   pump. Keep it above the operating limit of the loop liquid,
   ``model.source_fluid.limit_C`` (−8.0 °C for the default 25 % ethylene

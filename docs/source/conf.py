@@ -250,6 +250,12 @@ moved_sections = {
         "indoor-coil-conductance": "validation/ashp-parity#indoor-coil-conductance",
         "calibrated-parity": "validation/calibrated",
         "validation-calibrated-parity": "validation/calibrated",
+        # The figure and tables that left have their own names now; these were their numbered ids.
+        "id3": "validation/ashp-parity#validation-residual-figure",
+        "id4": "validation/ashp-parity#validation-daikin-wet-coil",
+        "id5": "validation/ashp-parity#validation-fujitsu-wet-coil",
+        "id6": "validation/ashp-parity#validation-implied-indoor-conductance",
+        "id7": "validation/calibrated#validation-calibrated-cop",
     },
     "getting-started/installation": {
         "running-the-dev-checks": "contributing/dev-checks#lint-types-and-tests",
@@ -370,6 +376,8 @@ def _keep_moved_sections(app: Sphinx, doctree: nodes.document, docname: str) -> 
     pages: dict[str, list[tuple[str, str]]] = {}
     for anchor, target in moved.items():
         if anchor in doctree.ids:
+            if re.fullmatch(r"id\d+", anchor):
+                continue  # a numbered id the page gave something else since: that element keeps it
             raise ValueError(f"{docname}#{anchor} is still on the page; drop it from moved_sections")
         page, _, fragment = target.partition("#")
         pages.setdefault(page, []).append((anchor, fragment))

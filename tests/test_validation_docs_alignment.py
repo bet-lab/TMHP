@@ -399,7 +399,11 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
     row = re.sub(r"\s+", " ", _list_table_row(raw, "Air-to-air, Fujitsu, 2 units"))
     assert f"{_signed(cool)} % in cooling, {_signed(heat)} % in heating" in row
 
+    # The paragraph's figures are the Daikin units' and says so; the Fujitsu units run high in both modes.
+    assert "The figures in the rest of this paragraph are those of the five Daikin units" in " ".join(ashp.split())
+    assert cool > 0.0 and heat > 0.0
     daikin = points[_daikin(points)]
+    assert daikin.unit.nunique() == 5
     cooling = daikin[daikin["mode"] == "cooling"]
     lo, hi = cooling.t_source_C.min(), cooling.t_source_C.max()
     assert (
@@ -421,6 +425,94 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
         f"the bias is {temps[0.0]} % at 0 °C, {temps[-5.0]} % at -5 °C, {temps[-10.0]} % at -10 °C and "
         f"{temps[-15.0]} % at -15 °C outdoor, against {temps[6.0]} % and {temps[10.0]} % at 6 and 10 °C"
     ).replace("+", "") in ashp.replace("+", "")
+
+
+#: The row label of each model class in the capacity tables of the parity pages.
+CAPACITY_ROW_LABEL = {"ASHP": "Air-to-air", "ASHPB": "Air-to-water"}
+_SCOPE = {"adopted": "Adopted", "hold": "Held"}
+_COUNT_WORDS = dict(enumerate(("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")))
+
+
+def _capacity_rows(page: str) -> list[list[str]]:
+    """The body rows of the capacity list-table of a parity page, each as its cells."""
+    section = _read(page).split("\nCapacity\n========\n", 1)[1]
+    table = section.split(".. list-table::", 1)[1].split("\n\n", 2)[1]  # past the options, up to the blank line
+    rows = [[cell.strip() for cell in row.split("\n      - ")] for row in ("\n" + table).split("\n    * - ")[1:]]
+    return rows[1:]  # the header row is the first
+
+
+@pytest.mark.parametrize(("page", "model_class"), [(ASHP_PAGE, "ASHP"), (ASHPB_PAGE, "ASHPB")])
+def test_parity_capacity_tables_print_the_manifest(page: str, model_class: str) -> None:
+    """Each row of a parity page's capacity table is its status's capacity score in ``manifest.json``."""
+    import json
+
+    manifest = json.loads((RESULTS / "manifest.json").read_text(encoding="utf-8"))
+    multiplier = manifest["capacity_probe_lower_bound_multiplier"]
+    scores = {
+        status: by_class[model_class]
+        for status, by_class in manifest["capacity_by_status_and_model_class"].items()
+        if model_class in by_class
+    }
+    expected = []
+    for status, score in scores.items():
+        points = score["points_capacity_ceiling"] + score["points_capacity_lower_bound"]
+        points += score["points_capacity_no_estimate"]  # every point has a probe estimate or none
+        lower = score["points_capacity_lower_bound"]
+        expected.append(
+            [
+                CAPACITY_ROW_LABEL[model_class],
+                _SCOPE[status],
+                f"{score['points_capacity_short']} / {points}",
+                f"{100.0 * score['capacity_ratio_mean']:.2f} %",
+                f"{100.0 * score['capacity_ratio_min']:.2f} %",
+                f"{score['points_capacity_ceiling']} ({100.0 * score['capacity_ceiling_headroom_mean']:.2f} %)",
+                f"{lower} ({100.0 * multiplier:.0f} %)" if lower else "0",
+                f"{score['points_capacity_no_estimate']}",
+            ]
+        )
+    assert _capacity_rows(page) == expected
+    if model_class == "ASHPB":
+        # "Compressor speed binds three of the air-to-water points, and the condensing temperature limit binds five."
+        counts = scores["adopted"]["capacity_binding_counts"]
+        assert set(counts) == {"compressor", "condensing_temperature"}
+        flat = _flat(page)
+        assert f"Compressor speed binds {_COUNT_WORDS[counts['compressor']]} of the " in flat
+        assert f"the condensing temperature limit binds {_COUNT_WORDS[counts['condensing_temperature']]}." in flat
+        # The probe asks for the multiplier of the published duty, the lower bound's headroom.
+        assert f"the probe requests {multiplier:g} times the published duty" in flat
+    else:
+        assert all(not score["capacity_binding_counts"] for score in scores.values())
+
+
+def test_parity_pages_quote_the_discharge_control_strata() -> None:
+    """The discharge-control sentences of the parity pages are ``discharge_control_strata`` in ``manifest.json``."""
+    import json
+
+    strata = json.loads((RESULTS / "manifest.json").read_text(encoding="utf-8"))["discharge_control_strata"]
+    by_class: dict[str, dict[str, dict]] = {}
+    for row in strata:
+        by_class.setdefault(row["model_class"], {})[row["stratum"]] = row
+    # ASHP: every scored point ran without the control.
+    (only,) = by_class["ASHP"].values()
+    assert only["stratum"] == "no_control"
+    assert (
+        f"All {only['points_usable']} scored air-to-air points ran without discharge control "
+        f"({only['cop_MAPE_pct']:.1f} % MAPE and {_signed(only['cop_bias_pct'])} % bias)."
+    ) in _flat(ASHP_PAGE)
+    # ASHPB: one figure pair per stratum, in the order the page names them.
+    ashpb = by_class["ASHPB"]
+    assert set(ashpb) == {"no_control", "reduced_superheat", "wet_suction"}
+
+    def pair(stratum: str) -> str:
+        row = ashpb[stratum]
+        return f"{row['cop_MAPE_pct']:.1f} % and {_signed(row['cop_bias_pct'])} %"
+
+    assert (
+        f"COP MAPE and bias were {pair('no_control')} without discharge control "
+        f"({ashpb['no_control']['points_usable']} points), {pair('reduced_superheat')} with reduced superheat "
+        f"({ashpb['reduced_superheat']['points_usable']} points), and {pair('wet_suction')} with wet suction "
+        f"({ashpb['wet_suction']['points_usable']} points)."
+    ) in _flat(ASHPB_PAGE)
 
 
 def test_index_ceiling_points_meet_the_duty_without_the_frost_adjustment(points: pd.DataFrame) -> None:

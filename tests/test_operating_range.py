@@ -372,7 +372,7 @@ def test_default_tables_name_their_basis():
 def test_the_documentation_examples_run():
     from tests.test_docs_examples import REPO_ROOT, _rst_python_blocks
 
-    page = REPO_ROOT / "docs/source/concepts/failure-reason-semantics.rst"
+    page = REPO_ROOT / "docs/source/results/failure-reasons.rst"
     blocks = [block for block in _rst_python_blocks(page) if "operating_range(" in block]
     assert len(blocks) == 3
     for block in blocks:

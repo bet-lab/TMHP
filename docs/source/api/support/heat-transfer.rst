@@ -71,7 +71,7 @@ Borehole resistance and pipe configurations
 Bore fields
 ===========
 
-See :doc:`/models/ground-response` for usage and checks.
+See :doc:`/concepts/shared/ground-response` for usage and checks.
 
 .. automodule:: tmhp.borefield
     :members:
@@ -80,7 +80,7 @@ See :doc:`/models/ground-response` for usage and checks.
 Borehole heat capacity and short-time response
 ==============================================
 
-See :doc:`/models/ground-response` for the model and its checks.
+See :doc:`/concepts/shared/ground-response` for the model and its checks.
 
 .. automodule:: tmhp.borehole_capacity
     :members:

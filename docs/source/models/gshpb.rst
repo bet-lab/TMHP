@@ -62,7 +62,7 @@ The electrical input includes the ground-loop pump. In a dynamic run,
 use ``T_bhe [°C]`` to follow the borehole wall and ``Q_dhw_unmet [W]``
 to check the hot water delivered.
 
-See :doc:`/concepts/result-keys` for units and
+See :doc:`/results/result-keys` for units and
 :ref:`the seven refrigerant states <first-cycle-states>` for cycle details.
 
 Common failures
@@ -70,10 +70,10 @@ Common failures
 
 ``source_fluid_freezing`` means the loop liquid would fall below its
 operating limit. Check the :ref:`loop fluid <source-fluid>` and
-:doc:`ground-flow` settings. A ``"max"`` clamp can indicate that a
+:doc:`/concepts/shared/ground-flow` settings. A ``"max"`` clamp can indicate that a
 smaller duty met the temperature limit.
 
-See :doc:`/concepts/failure-reason-semantics` for other limits.
+See :doc:`/results/failure-reasons` for other limits.
 
 .. _gshpb-api:
 
@@ -83,8 +83,8 @@ API reference
 See :doc:`ground-source boiler classes and methods </api/models/gshpb>`
 for parameters, defaults and return types.
 
-See :doc:`ground-flow` for opt-in flow-dependent component physics, optimal pump
+See :doc:`/concepts/shared/ground-flow` for opt-in flow-dependent component physics, optimal pump
 control, source boundaries, and feasibility diagnostics.
 
-For a complete schedule, see :doc:`space conditioning and water heating </tutorials/source-workflows>`.
+For a complete schedule, see :doc:`/tutorials/hot-water-from-a-loop`.
 For the equations and assumptions, see :doc:`/concepts/models/gshpb`.

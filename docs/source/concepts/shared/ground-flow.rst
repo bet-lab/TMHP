@@ -1,5 +1,5 @@
-Coupled ground-loop flow
-========================
+Ground-loop flow
+================
 
 GSHP and GSHPB offer an opt-in ground-loop model. The default is constant
 flow, prescribed pump power, fixed UA and fixed effective borehole resistance.
@@ -222,7 +222,7 @@ Four flow inputs have separate roles: ``ground_flow_ref_lpm`` (fixed normalizati
 ``ground_flow_constant_lpm`` (constant command) and ``ground_flow_min_lpm`` /
 ``ground_flow_max_lpm`` (search limits). Increasing the maximum never changes
 the water denominator, reference UA or reference/setpoint Rb* anchors. UA and
-fan power may exceed reference values. See :doc:`../developer/reference-operating-limits`
+fan power may exceed reference values. See :doc:`/results/operating-limits`
 for the ground-loop and fan inputs, their limits and their defaults.
 
 
@@ -255,7 +255,7 @@ permit independently declared ranges. The unchanged empirical power curve
 has no added electrical floor. Below-minimum duty clamps the airflow but
 remains thermally infeasible until the indoor approach closes the heat duty.
 A failed point is excluded from plots and savings, rather than interpreted
-as zero-power operation. See :doc:`../developer/reference-operating-limits`.
+as zero-power operation. See :doc:`/results/operating-limits`.
 
 ASHRAE 2024 Systems and Equipment Chapter 44, Hydronic System Curves, supports
 approximately quadratic system resistance. ASHRAE 2023 Applications SI

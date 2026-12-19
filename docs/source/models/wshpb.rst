@@ -56,7 +56,7 @@ The electrical input includes the loop pump. In a dynamic run, check
 ``Ts [°C]`` for the source water temperature and ``Q_dhw_unmet [W]``
 for the heat the draw schedule requested but did not receive.
 
-See :doc:`/concepts/result-keys` for units and
+See :doc:`/results/result-keys` for units and
 :ref:`the seven refrigerant states <first-cycle-states>` for cycle details.
 
 Common failures
@@ -67,7 +67,7 @@ limit, ``capacity_binding`` can report ``source_fluid_freezing``.
 If no duty is feasible, ``failure_reason`` reports it and the unit
 stays off. Check the source temperature and ``source_fluid``.
 
-See :doc:`/concepts/failure-reason-semantics` for other limits.
+See :doc:`/results/failure-reasons` for other limits.
 
 .. _wshpb-api:
 
@@ -77,5 +77,5 @@ API reference
 See :doc:`water-source boiler classes and methods </api/models/wshpb>`
 for parameters, defaults and return types.
 
-For a complete schedule, see :doc:`space conditioning and water heating </tutorials/source-workflows>`.
+For a complete schedule, see :doc:`/tutorials/hot-water-from-a-loop`.
 For the equations and assumptions, see :doc:`/concepts/models/wshpb`.

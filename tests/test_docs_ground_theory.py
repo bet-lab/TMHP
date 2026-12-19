@@ -1,7 +1,7 @@
 """The ground-source theory pages quote figures of the default machines: these tests keep them the model's.
 
 Pages: ``docs/source/concepts/models/gshpb.rst``, ``gshp.rst`` and
-``docs/source/models/ground-flow.rst``, ``ground-response.rst``, ``index.rst``.
+``docs/source/concepts/shared/ground-flow.rst``, ``ground-response.rst``, ``index.rst``.
 Every figure is read off the page (``tests/_docs_figures.py``) and compared
 with what the model returns at the stated point. A quoted figure passes if it
 is a rounding of the model's value.
@@ -398,12 +398,12 @@ def test_gshp_t0_is_the_reference_temperature(gshp_page: str, gshp: GroundSource
 
 
 # ---------------------------------------------------------------------------
-# models/ground-flow.rst and models/ground-response.rst
+# concepts/shared/ground-flow.rst and concepts/shared/ground-response.rst
 # ---------------------------------------------------------------------------
 
 
 def test_ground_exchanger_default_is_the_approach_temperature_method() -> None:
-    page = _flat(_read(DOCS / "models" / "ground-flow.rst"))
+    page = _flat(_read(DOCS / "concepts" / "shared" / "ground-flow.rst"))
     default = inspect.signature(GroundSourceHeatPump).parameters["ground_hx_ua_per_capacity"].default
     assert default is None
     assert "``ground_hx_ua_per_capacity`` is ``None`` by default" in page
@@ -454,7 +454,7 @@ def _off(row: dict, delivered: str) -> None:
 )
 def test_coupled_and_prescribed_flow_stop_on_an_undersized_ground_exchanger(build, delivered) -> None:
     """ground-flow.rst, *Feasibility and reporting*, first item: no reduced duty, the attempt kept."""
-    page = _flat(_read(DOCS / "models" / "ground-flow.rst"))
+    page = _flat(_read(DOCS / "concepts" / "shared" / "ground-flow.rst"))
     assert "In the coupled mode, and with a prescribed ``ground_flow_lpm``, neither model reduces the duty." in page
     assert "The row is off with ``ground_hx_capacity_insufficient``" in page
     _, coupled = build(ground_flow_control="optimal_power")
@@ -469,7 +469,7 @@ def test_coupled_and_prescribed_flow_stop_on_an_undersized_ground_exchanger(buil
 def test_default_mode_reduces_the_duty_on_an_undersized_ground_exchanger() -> None:
     """ground-flow.rst, *Feasibility and reporting*, second item: the duty the search finds, each model's binding,
     and the off row of each model where the search finds none."""
-    page = _flat(_read(DOCS / "models" / "ground-flow.rst"))
+    page = _flat(_read(DOCS / "concepts" / "shared" / "ground-flow.rst"))
     assert "In the default mode both models search for a smaller duty the exchanger carries." in page
     assert "Where the search finds one, the row runs at it" in page
     assert "the duty need not be the largest one that runs." in page
@@ -514,7 +514,7 @@ def test_default_mode_reduces_the_duty_on_an_undersized_ground_exchanger() -> No
 
 
 def test_ground_response_example_runs() -> None:
-    page = _read(DOCS / "models" / "ground-response.rst")
+    page = _read(DOCS / "concepts" / "shared" / "ground-response.rst")
     start = page.index("   import numpy as np\n\n   from tmhp import GroundSourceHeatPumpBoiler")
     end = page.index("The heat capacities of fluid", start)
     scope: dict = {}
@@ -539,7 +539,7 @@ FLUIDS = ("water", "MEG-25%")
 @pytest.mark.parametrize("model", [GroundSourceHeatPump, GroundSourceHeatPumpBoiler])
 def test_the_loop_liquid_enters_the_balance_and_water_the_flow_side_closures(model) -> None:
     """ground-flow.rst, *Module boundaries and assumptions*: which parts use ``source_fluid`` and which use water."""
-    page = _flat(_read(DOCS / "models" / "ground-flow.rst"))
+    page = _flat(_read(DOCS / "concepts" / "shared" / "ground-flow.rst"))
     assert (
         "The loop liquid is the model's ``source_fluid``: its properties enter the source-side heat balance and the "
         "computed borehole resistance, while the pump pressure loss and the loop-temperature closure of the coupled "

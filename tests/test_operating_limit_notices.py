@@ -548,7 +548,7 @@ def _plain(text: str) -> str:
 
 
 def test_documentation_prints_the_meaning_and_remedy_of_every_limit():
-    page = _plain((REPO_ROOT / "docs/source/concepts/failure-reason-semantics.rst").read_text(encoding="utf-8"))
+    page = _plain((REPO_ROOT / "docs/source/results/failure-reasons.rst").read_text(encoding="utf-8"))
     for limit in LIMITS:
         for name in (limit.reason, limit.binding):
             assert name is None or name in page, name

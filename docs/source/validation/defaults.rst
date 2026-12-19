@@ -1180,7 +1180,7 @@ checksum is running on identical bytes, and everything under
     :doc:`part-load`
         The part-load trend, and the certified data it is judged against.
 
-    :doc:`adding-a-catalogue`
+    :doc:`/contributing/adding-a-catalogue`
         How to add a unit and have all of it update.
 
 

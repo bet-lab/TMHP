@@ -8,7 +8,7 @@ For a worked example, see the :doc:`WSHPB guide </models/wshpb>`.
 
    :meth:`~tmhp.WaterSourceHeatPumpBoiler.analyze_steady`
    :meth:`~tmhp.WaterSourceHeatPumpBoiler.analyze_dynamic`
-   :doc:`Result keys </concepts/result-keys>`
+   :doc:`Result keys </results/result-keys>`
 
 WaterSourceHeatPumpBoiler
 =========================

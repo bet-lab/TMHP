@@ -1,7 +1,7 @@
 """The general concept pages and the README say what the models do: these tests hold them to the code.
 
 ``README.md``, ``concepts/why-physics-based.rst``, ``concepts/scope-and-limits.rst``,
-``concepts/failure-reason-semantics.rst`` and ``tutorials/swap-refrigerant.rst``
+``results/failure-reasons.rst`` and ``tutorials/swap-refrigerant.rst``
 describe the compressor model, which refrigerants construct, what a few result
 keys mean and which families reduce a refused duty. Each claim is checked here
 against the module or a model run, and the glossary data against its generator.
@@ -394,7 +394,7 @@ def test_only_the_air_source_unit_takes_a_sensible_room_load() -> None:
 
 
 def test_gshp_reduces_a_refused_duty_and_the_page_says_so() -> None:
-    """failure-reason-semantics, *A request above a limit*: GroundSourceHeatPump answers with a ceiling."""
+    """failure-reasons, *A request above a limit*: GroundSourceHeatPump answers with a ceiling."""
     gshp = GroundSourceHeatPump()
     for Q_r_iu, T0 in ((12000.0, 30.0), (-12000.0, 0.0)):
         row = gshp.analyze_steady(Q_r_iu=Q_r_iu, T0=T0)
@@ -402,7 +402,7 @@ def test_gshp_reduces_a_refused_duty_and_the_page_says_so() -> None:
         assert row["capacity_clamped"] == "max" and row["capacity_binding"] == "cycle", Q_r_iu
     cold = gshp.analyze_steady(Q_r_iu=-8000.0, T0=0.0, T_bhe_wall=-2.0)
     assert cold["capacity_clamped"] == "max" and cold["capacity_binding"] == "source_fluid_freezing"
-    page = _page("concepts/failure-reason-semantics.rst")
+    page = _page("results/failure-reasons.rst")
     section = page.split("A request above a limit ---")[1].split("The request fails with")[0]
     assert "``GroundSourceHeatPump``" in section
     for binding in ("compressor", "discharge_temperature", "condensing_temperature", "source_fluid_freezing", "cycle"):
@@ -411,7 +411,7 @@ def test_gshp_reduces_a_refused_duty_and_the_page_says_so() -> None:
 
 def test_each_family_closes_its_duty_search_to_its_own_tolerance() -> None:
     """*A request above a limit*: the relative width each family's search stops at, as the page gives it."""
-    page = _page("concepts/failure-reason-semantics.rst")
+    page = _page("results/failure-reasons.rst")
     boiler, air, ground = _sentence(
         page,
         "(to {} % of the request by a boiler, to {} % by ``AirSourceHeatPump`` and {} % by ``GroundSourceHeatPump``)",
@@ -438,7 +438,7 @@ def test_a_boiler_request_with_no_cycle_is_refused_by_the_limit_only_where_a_ten
     the request is refused by the limit. 16 kW into a 70 degC tank has none, and neither has a tenth of it: the
     request stays ``cycle_invalid``.
     """
-    page = _page("concepts/failure-reason-semantics.rst")
+    page = _page("results/failure-reasons.rst")
     assert (
         "and for a boiler request with no cycle, its condensing temperature at or above the critical point, when a "
         "tenth of the request is refused by the condensing limit. Where a tenth of it is also at or above the "
@@ -475,7 +475,7 @@ def _reason_rows(section: str) -> dict[str, list[str]]:
 
 def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: pytest.MonkeyPatch) -> None:
     """Each row of the curve-fit GSHP's reasons, checked against a run that produces it."""
-    raw = (DOCS / "concepts/failure-reason-semantics.rst").read_text(encoding="utf-8")
+    raw = (DOCS / "results/failure-reasons.rst").read_text(encoding="utf-8")
     section = raw.split("Curve-fit GSHP (``GroundSourceHeatPumpEmpirical``)")[1].split("A request above a limit")[0]
     rows = _reason_rows(section)
     assert set(rows) == {"Value", "``outside_curve_domain``", "``not_converged``"}
@@ -557,7 +557,7 @@ def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: p
 def test_the_operating_limit_totals_example_imports_tmhp() -> None:
     from tests.test_docs_examples import _rst_python_blocks
 
-    blocks = _rst_python_blocks(DOCS / "concepts/failure-reason-semantics.rst")
+    blocks = _rst_python_blocks(DOCS / "results/failure-reasons.rst")
     (block,) = [b for b in blocks if "summarize_operating_limits" in b]
     assert block.splitlines()[0] == "import tmhp"
 

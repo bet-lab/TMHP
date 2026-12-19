@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>This page has moved</title>
+<link rel="canonical" href="${to_uri}">
+<noscript><meta http-equiv="refresh" content="0; url=${to_uri}"></noscript>
+<script>
+(function () {
+  // A section anchor follows the page when its heading kept its text. Two kinds did not:
+  // the sections of the former "Space conditioning and water heating" page, which became
+  // three pages (its address opens the How-to list), and the naming rules, which went to
+  // Contributing. The query string goes along: the result-key search and the failure
+  // reason keep their selection in it.
+  var moved = [
+    ["/source-workflows", "#heating-and-cooling-over-a-day", "heat-and-cool-a-room.html"],
+    ["/source-workflows", "#ground-source-space-conditioning", "heat-and-cool-a-room.html#ground-source-space-conditioning"],
+    ["/source-workflows", "#annual-electricity", "annual-electricity.html"],
+    ["/source-workflows", "#annual-heating-and-cooling-electricity", "annual-electricity.html"],
+    ["/source-workflows", "#hot-water-from-the-ground-or-a-water-loop", "hot-water-from-a-loop.html"],
+    ["/reference-operating-limits", "#developer-reference-naming-rules", "../contributing/naming.html"]
+  ];
+  var target = "${to_uri}";
+  var hash = window.location.hash;
+  for (var i = 0; i < moved.length; i++) {
+    if (window.location.pathname.indexOf(moved[i][0]) !== -1 && hash === moved[i][1]) {
+      target = moved[i][2].split("#")[0];
+      hash = moved[i][2].indexOf("#") === -1 ? "" : "#" + moved[i][2].split("#")[1];
+    }
+  }
+  window.location.replace(target + window.location.search + hash);
+})();
+</script>
+</head>
+<body>
+<p>This page has moved to <a href="${to_uri}">a new address</a>.</p>
+</body>
+</html>

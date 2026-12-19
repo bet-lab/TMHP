@@ -1,6 +1,6 @@
-=============================
-Your first dynamic simulation
-=============================
+=========
+Run a day
+=========
 
 For ASHPB, ``analyze_dynamic`` solves the same refrigerant cycle as
 ``analyze_steady`` at every time step, coupled to a tank-energy balance
@@ -67,7 +67,7 @@ What the result contains
 time step. The available columns depend on the model and its options.
 Some quantities appear in both methods. Others are specific to a run,
 such as the step time and compressor runtime. See the
-:doc:`result key tables </concepts/result-keys>` for availability.
+:doc:`result key tables </results/result-keys>` for availability.
 
 - **Cycle state points** — ``P_ref_*`` pressures, ``T_ref_*``, ``h_ref_*``,
   ``s_ref_*`` at compressor / expander / evaporator / condenser nodes,

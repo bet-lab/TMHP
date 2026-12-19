@@ -99,7 +99,7 @@ adjust, so the result is either right or the table was misread —
 
 ## Adding a catalogue
 
-The process is fixed; `docs/source/validation/adding-a-catalogue.rst` gives
+The process is fixed; `docs/source/contributing/adding-a-catalogue.rst` gives
 it in full, with the catalogue schema. In short:
 
 1. **Put the document in `evidence/`** under `catalogs/`, `pdfs/`, `data/` or
@@ -115,7 +115,7 @@ it in full, with the catalogue schema. In short:
    archive, add the `DESCRIBED` entry only and say in the pull request that the
    registry has to be rebuilt.
 3. **Transcribe the operating grid** into `catalogs/<slug>.yaml` (schema:
-   `docs/source/validation/adding-a-catalogue.rst`). One file per outdoor unit:
+   `docs/source/contributing/adding-a-catalogue.rst`). One file per outdoor unit:
    nameplate, refrigerant, rating standard and status, the declared
    displacement if the manufacturer publishes one, and the temperature grid
    with its target capacity and power. To look at the new unit alone, run
@@ -131,7 +131,7 @@ it in full, with the catalogue schema. In short:
    code or in another environment is refused. Regenerate on Linux x86-64 with
    Python 3.11 and CoolProp 7.2.0, the environment `results/manifest.json`
    records; a regeneration elsewhere rewrites the provenance of every unit
-   (step 4 of `docs/source/validation/adding-a-catalogue.rst`).
+   (step 4 of `docs/source/contributing/adding-a-catalogue.rst`).
    `scripts/regen-validation.sh` without `--parity-only` also reruns the
    studies and figures, and needs the gitignored
    `data/keymark_en14825_declared.csv`, built from the hplib records under
@@ -143,7 +143,7 @@ it in full, with the catalogue schema. In short:
 6. **Update the figures quoted in the text** of
    `docs/source/validation/index.rst`, the repository `README.md` and the
    discharge-control counts on
-   `docs/source/developer/reference-operating-limits.rst`, until
+   `docs/source/results/operating-limits.rst`, until
    `tests/test_validation_docs_alignment.py`,
    `tests/test_discharge_control_page.py`,
    `tests/test_validation_results_current.py` and

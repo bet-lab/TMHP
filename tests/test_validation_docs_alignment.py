@@ -469,7 +469,7 @@ def test_result_keys_state_the_data_domain_of_the_maps() -> None:
     """``efficiency_extrapolated`` is described against the data domain the library carries."""
     from tmhp.compressor_efficiency import DOMAIN, MAP_DOMAIN
 
-    text = _flat("docs/source/concepts/result-keys.rst")
+    text = _flat("docs/source/results/result-keys.rst")
     start = text.index("* - ``efficiency_extrapolated``")
     row = text[start : text.index("* - ``discharge_control``", start)]
     low, high = DOMAIN.rps_range

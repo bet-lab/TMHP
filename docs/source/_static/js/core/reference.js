@@ -207,7 +207,7 @@
   /** Keep column labels with stacked cells on narrow displays. */
   function labelTables() {
     for (const table of document.querySelectorAll(
-      "#result-keys table, #failure-reason-semantics table, .model-theory table, .yue:has(.model-navigation) table, " +
+      "#result-keys table, #failure-reasons table, .model-theory table, .yue:has(.model-navigation) table, " +
         "table.constructor-parameters"
     )) {
       const headers = table.tHead?.rows;

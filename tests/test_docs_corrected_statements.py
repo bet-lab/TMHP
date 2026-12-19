@@ -6,12 +6,12 @@ Each test reads its sentence off the page (:mod:`tests._docs_figures`) and check
 * the fans' power at their rated flow and the fans' largest airflow (``ashp.rst``, ``gshp.rst``,
   ``getting-started/minimal-input.rst``; the ASHPB fan is in ``tests/test_docs_air_ashpb_page.py``);
 * the outdoor humidity a call without one uses (``ashp.rst``);
-* the constant ground-loop flow and where the loop pump's heat goes (``models/ground-flow.rst``);
+* the constant ground-loop flow and where the loop pump's heat goes (``concepts/shared/ground-flow.rst``);
 * the rise of the boilers' tank circulation at the rating point (``validation/defaults.rst``);
 * where the water-source boiler's reduced-duty cap is evaluated (``wshpb.rst``);
 * the reduced-duty line and stop on a frosting outdoor coil (``ashpb.rst``);
-* the duty searches, which need not reach the largest duty that runs (``concepts/failure-reason-semantics.rst``,
-  ``developer/reference-operating-limits.rst``, ``ashp.rst``).
+* the duty searches, which need not reach the largest duty that runs (``results/failure-reasons.rst``,
+  ``results/operating-limits.rst``, ``ashp.rst``).
 """
 
 from __future__ import annotations
@@ -282,7 +282,7 @@ _GROUND_RUNS = (
 
 
 def test_the_constant_flow_is_the_constant_flow_of_the_loop_liquid() -> None:
-    (percent,) = sentence(_page("models", "ground-flow.rst"), CONSTANT_FLOW)
+    (percent,) = sentence(_page("concepts", "shared", "ground-flow.rst"), CONSTANT_FLOW)
     assert f"MEG-{percent}%" == GROUND_LOOP_FLUID_DEFAULT  # MEG: ethylene glycol
     for cls in (tmhp.GroundSourceHeatPump, tmhp.GroundSourceHeatPumpBoiler):
         model = _quiet(cls)
@@ -299,7 +299,7 @@ def test_the_constant_flow_is_the_constant_flow_of_the_loop_liquid() -> None:
 
 
 def test_the_pump_heat_goes_into_the_loop_liquid() -> None:
-    _once(_page("models", "ground-flow.rst"), PUMP_HEAT)
+    _once(_page("concepts", "shared", "ground-flow.rst"), PUMP_HEAT)
     for cls, run in _GROUND_RUNS:
         for model in (_quiet(cls), _quiet(cls, hydraulic_pump=True)):
             row = run(model)
@@ -464,7 +464,7 @@ def test_the_reduced_duty_line_and_stop_with_and_without_frost() -> None:
 
 def test_the_set_points_are_capped_without_frost_at_the_rating_point() -> None:
     _once(_page("concepts", "models", "ashpb.rst"), REDUCE_DUTY_ROW)
-    _once(_page("developer", "reference-operating-limits.rst"), LIMITS_CAP)
+    _once(_page("results", "operating-limits.rst"), LIMITS_CAP)
     # A machine rated at −7 °C outdoor air, where the coil frosts: the cap is the frost-free stop there.
     model = _quiet(
         tmhp.AirSourceHeatPumpBoiler,
@@ -579,8 +579,8 @@ PROMISES = (
 
 
 def test_the_duty_searches_need_not_reach_the_largest_duty() -> None:
-    failure = _page("concepts", "failure-reason-semantics.rst")
-    limits = _page("developer", "reference-operating-limits.rst")
+    failure = _page("results", "failure-reasons.rst")
+    limits = _page("results", "operating-limits.rst")
     ashp_page = _page("concepts", "models", "ashp.rst")
     boiler, air, ground = sentence(failure, SEARCH)
     _once(failure, SEARCH_METHOD)
@@ -631,7 +631,7 @@ def test_a_boiler_search_between_rungs_refused_by_different_limits() -> None:
     def own(*args) -> dict:  # a duty's own solve, without the search
         return _quiet(_own_solve(model), model, *args)
 
-    _once(_page("concepts", "failure-reason-semantics.rst"), SEARCH_METHOD)
+    _once(_page("results", "failure-reasons.rst"), SEARCH_METHOD)
     # 55 °C tank, −24 °C outdoor, 15 kW asked: no rung runs; the rungs of 25 % and 10 % are refused, the upper by the
     # pressure ratio (a smaller duty cures it) and the lower by the discharge (a larger duty cures it).
     request = 15000.0
@@ -681,7 +681,7 @@ def _searched(model, *args) -> tuple[dict, list[float]]:
 
 
 def test_the_off_state_reason_when_the_smallest_duty_condenses_above_the_limit() -> None:
-    _once(_page("concepts", "failure-reason-semantics.rst"), OFF_STATE)
+    _once(_page("results", "failure-reasons.rst"), OFF_STATE)
     model = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32")
     # 65 °C tank, −15 °C outdoor, 15 kW asked: the request's own solve meets the pressure-ratio ceiling, and the
     # smallest duty tried condenses above the limit; the off state names the condensing limit.
@@ -694,7 +694,7 @@ def test_the_off_state_reason_when_the_smallest_duty_condenses_above_the_limit()
 
 
 def test_an_outdoor_coil_too_large_at_its_smallest_airflow_is_refused_at_once() -> None:
-    _once(_page("concepts", "failure-reason-semantics.rst"), COIL_EXCESS)
+    _once(_page("results", "failure-reasons.rst"), COIL_EXCESS)
     model = _quiet(
         tmhp.AirSourceHeatPumpBoiler,
         ref="R32",
@@ -721,7 +721,7 @@ def test_an_outdoor_coil_too_large_at_its_smallest_airflow_is_refused_at_once() 
 
 
 def test_a_constant_indoor_fan_runs_at_the_duty_its_coil_carries() -> None:
-    _once(_page("developer", "reference-operating-limits.rst"), CONSTANT_FAN)
+    _once(_page("results", "operating-limits.rst"), CONSTANT_FAN)
     for cls, row_of in (
         (
             tmhp.AirSourceHeatPump,

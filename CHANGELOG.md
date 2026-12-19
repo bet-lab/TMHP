@@ -21,8 +21,8 @@ behind a change are in its issue or pull request, not here.
   ceiling at the knee by more than 0.1 % is withheld (`"compressor"`). A tank
   that cools to its stop can be held there at the duty the limit leaves. When
   it is held, when the compressor runs on, rests or starts in the next step
-  instead, and how a withheld step behaves, are stated on the page *Reference
-  points and operating limits* of the developer documentation.
+  instead, and how a withheld step behaves, are stated on the page *Operating
+  limits* under *Results & troubleshooting* in the documentation.
 
 ### Changed
 

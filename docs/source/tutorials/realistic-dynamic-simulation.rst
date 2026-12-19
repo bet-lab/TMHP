@@ -1,6 +1,6 @@
-=============================
-Realistic dynamic simulation
-=============================
+===============================
+Simulate a day of hot water use
+===============================
 
 Run an air-source heat pump boiler (ASHPB) for one day. The tank
 starts at 55 °C and supplies 100 L of domestic hot water (DHW) in
@@ -129,7 +129,7 @@ All 1,440 rows report ``failure_reason="none"``. During four minutes the
 compressor runs at reduced duty because it reaches its condensing
 temperature limit. The tank still meets the entire hot-water request,
 so unmet DHW heat is 0 kWh. Compare :ref:`hot-water-service` and
-:doc:`../concepts/failure-reason-semantics` for these two diagnostics.
+:doc:`/results/failure-reasons` for these two diagnostics.
 
 Where to go next
 ================

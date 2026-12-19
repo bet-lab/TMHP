@@ -73,7 +73,7 @@ pressure falls from **3.884 to 0.838 MPa** while enthalpy stays at
 
 .. dropdown:: Print all seven states from the same result
 
-   Append this to ``first.py``. The :doc:`result keys </concepts/result-keys>`
+   Append this to ``first.py``. The :doc:`result keys </results/result-keys>`
    include units. Convert Pa to MPa and joules to kilojoules for display.
 
    .. code-block:: python
@@ -159,7 +159,7 @@ to about **53–58 °C**. With the smaller exchanger it shifts to **52.1–57.1 
 the compressor runs and meets the full request. When you try other
 conditions, check ``result["failure_reason"]`` and
 ``result["capacity_clamped"]`` before comparing efficiencies.
-See :doc:`/concepts/result-keys` for the units and meaning of each output.
+See :doc:`/results/result-keys` for the units and meaning of each output.
 
 By default the result is a dictionary. Pass ``return_dict=False`` to
 ``analyze_steady`` for a single-row ``pandas.DataFrame`` with the same keys
@@ -170,7 +170,7 @@ Swapping the refrigerant
 
 Change the refrigerant in the constructor. TMHP recalculates the rated
 compressor speed for the new fluid. Any CoolProp pure or pseudo-pure refrigerant whose cycle stays
-subcritical works at a suitable :doc:`rating condition </models/reference-state>`. R744 and
+subcritical works at a suitable :doc:`rating condition </concepts/shared/compressor>`. R744 and
 user-defined ``HEOS::`` mixtures are not supported
 (:doc:`/concepts/refrigerant-and-coolprop`).
 

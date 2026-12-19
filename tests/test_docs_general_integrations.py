@@ -182,7 +182,7 @@ def test_the_guide_links_the_speed_floor_without_the_gshpb_page() -> None:
     page = _raw("integrations/energyplus-python.rst")
     assert "boiler-steady-min-capacity" not in page
     assert ":ref:`compressor-min-speed`" in page
-    assert ".. _compressor-min-speed:" in _raw("concepts/failure-reason-semantics.rst")
+    assert ".. _compressor-min-speed:" in _raw("results/failure-reasons.rst")
     assert "#269" not in page and "used to meter" not in page
 
 

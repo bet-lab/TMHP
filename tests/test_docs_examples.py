@@ -171,7 +171,7 @@ def test_minimal_input_examples_run_and_match_the_page() -> None:
 
 
 def test_result_keys_example_is_copy_runnable() -> None:
-    path = REPO_ROOT / "docs/source/concepts/result-keys.rst"
+    path = REPO_ROOT / "docs/source/results/result-keys.rst"
     code = _find_block(_rst_python_blocks(path), "row = AirSourceHeatPump().analyze_steady(Q_r_iu=-9_000")
 
     namespace: dict[str, object] = {}
@@ -234,7 +234,8 @@ def test_first_dynamic_walkthrough_computes_service_limits_and_cop():
 
 def test_space_and_hot_water_examples_deliver_the_scheduled_loads():
     """Exercise the daily ASHP/GSHP comparison and the two liquid-source boiler runs."""
-    air, _, ground, water = _rst_python_blocks(REPO_ROOT / "docs/source/tutorials/source-workflows.rst")
+    air, ground = _rst_python_blocks(REPO_ROOT / "docs/source/tutorials/heat-and-cool-a-room.rst")
+    (water,) = _rst_python_blocks(REPO_ROOT / "docs/source/tutorials/hot-water-from-a-loop.rst")
     scope = {}
     exec(air, scope)
     exec(ground, scope)
@@ -256,27 +257,55 @@ def test_space_and_hot_water_examples_deliver_the_scheduled_loads():
 
 @pytest.mark.parametrize(("year", "count"), [(2026, 8760), (2028, 8784)])
 def test_annual_example_counts_each_hour_and_rejects_duplicate_times(year, count, tmp_path, monkeypatch, capsys):
-    """Two active hours at opposite ends of a real calendar keep both the integration and sign checks cheap."""
+    """Two active hours per mode at the ends of a real calendar keep the integration, sign and COP checks cheap."""
     import pandas as pd
 
+    from tmhp import OperatingLimitWarning
+
     monkeypatch.chdir(tmp_path)
-    day, annual, *_ = _rst_python_blocks(REPO_ROOT / "docs/source/tutorials/source-workflows.rst")
+    day, _ = _rst_python_blocks(REPO_ROOT / "docs/source/tutorials/heat-and-cool-a-room.rst")
+    annual, cop = _rst_python_blocks(REPO_ROOT / "docs/source/tutorials/annual-electricity.rst")
     scope = {}
     exec(day, scope)
     capsys.readouterr()
     times = pd.date_range(f"{year}-01-01", periods=count, freq="h", name="time")
     hours = pd.DataFrame({"load_W": 0, "outdoor_C": 7.0, "room_C": 20.0}, index=times)
-    hours.iloc[0] = [-2000, 7, 20]
-    hours.iloc[-1] = [2000, 32, 26]
+    heating, cooling = [0, 1], [-2, -1]
+    hours.iloc[heating] = [[-2000, 7, 20], [-1200, 2, 20]]
+    hours.iloc[cooling] = [[1200, 27, 26], [2000, 32, 26]]
     hours.to_csv("hourly.csv")
     exec(annual, scope)
     rows = scope["annual"]
     assert len(rows) == count
     assert rows["time [h]"].iloc[-1] == count - 1
-    assert rows["mode"].iloc[[0, -1]].tolist() == ["heating", "cooling"]
+    assert rows["mode"].iloc[heating + cooling].tolist() == ["heating"] * 2 + ["cooling"] * 2
     printed = capsys.readouterr().out.splitlines()
-    for line, step in zip(printed[:2], (0, -1), strict=True):
-        assert float(line.split()[-1]) == pytest.approx(rows["E_tot [W]"].iloc[step] / 1000)
+    for line, steps in zip(printed[:2], (heating, cooling), strict=True):
+        assert float(line.split()[-1]) == pytest.approx(rows["E_tot [W]"].iloc[steps].sum() / 1000)
+    # The COP over the year is the heat the room air received or gave up (dry coil: the indoor coil's sensible
+    # heat with the indoor fan's heat) over the electricity, a ratio of sums.
+    exec(cop, scope)
+    printed = capsys.readouterr().out.splitlines()
+    assert [line.split()[0] for line in printed] == ["Heating", "Cooling"]
+    for line, steps in zip(printed, (heating, cooling), strict=True):
+        hourly = rows.iloc[steps]
+        assert hourly["Q_unmet [W]"].sum() == pytest.approx(0)
+        ratio = hourly["Q_room_sensible [W]"].abs().sum() / hourly["E_tot [W]"].sum()
+        assert float(line.split()[-1]) == pytest.approx(ratio)
+        assert ratio != pytest.approx(hourly["cop_sys [-]"].mean(), rel=1e-3)
+    # A year with no cooling has no cooling COP, and says so instead of dividing by zero.
+    heated_only = rows.assign(**{"Q_request [W]": rows["Q_request [W]"].clip(upper=0)})
+    exec(cop, {**scope, "annual": heated_only})
+    assert capsys.readouterr().out.splitlines()[1] == "Cooling COP undefined: no cooling electricity"
+    # So does a cooling request below the speed floor: it stands, and the unit does not run.
+    short = pd.DataFrame({"load_W": [-2000, 100], "outdoor_C": [7.0, 27.0], "room_C": [20.0, 26.0]})
+    with pytest.warns(OperatingLimitWarning, match="compressor_min_speed"):
+        refused = scope["run_hours"](scope["AirSourceHeatPump"](), short)
+    assert refused["Q_request [W]"].iloc[1] > 0
+    assert refused["E_tot [W]"].iloc[1] == 0
+    capsys.readouterr()
+    exec(cop, {**scope, "annual": refused})
+    assert capsys.readouterr().out.splitlines()[1] == "Cooling COP undefined: no cooling electricity"
     hours.index = times.where(times != times[1], times[0])
     hours.to_csv("hourly.csv")
     with pytest.raises(ValueError, match="consecutive"):

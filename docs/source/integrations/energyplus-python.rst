@@ -1,6 +1,6 @@
-========================
-EnergyPlus Python Plugin
-========================
+=================
+EnergyPlus plugin
+=================
 
 TMHP's EnergyPlus plugin runs
 :class:`~tmhp.AirSourceHeatPumpBoiler` (ASHPB) as a

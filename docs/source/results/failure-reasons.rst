@@ -1,6 +1,6 @@
-============================
-``failure_reason`` semantics
-============================
+===============
+Failure reasons
+===============
 
 Read ``failure_reason`` together with ``hp_is_on``, ``converged`` and
 ``capacity_clamped``. A unit can run below the requested duty or remain
@@ -20,7 +20,7 @@ off without reporting a failure.
    `The values`_
    `How to branch on it`_
    :ref:`Operating limits <operating-range>`
-   :doc:`Result keys <result-keys>`
+   :doc:`Result keys </results/result-keys>`
 
 Invalid input versus an unsolvable point
 ========================================
@@ -735,7 +735,7 @@ plate condensers, ``operating_range()`` sets the inlet as follows.
   divided by ``m_dot_w_rated × c_w`` from the target. At full duty
   the default rise is 5 K, so W55 uses a 50 °C inlet.
 
-The :doc:`constructor reference point </models/reference-state>` uses
+The :doc:`constructor reference point </concepts/shared/compressor>` uses
 rated flow for all three families. With no circulation
 (``m_dot_w_rated=0``) the tank is at the named temperature.
 Set ``sink_offset_K`` to specify how far below the target to set the tank
@@ -1021,8 +1021,8 @@ Where this is defined in the code
 All five models report ``failure_reason`` in ``analyze_steady`` and in
 each step of ``analyze_dynamic``. See the model docstrings.
 
-- :doc:`../models/ashpb`
-- :doc:`../models/gshpb`
-- :doc:`../models/wshpb`
-- :doc:`../models/ashp`
-- :doc:`../models/gshp`
+- :doc:`/models/ashpb`
+- :doc:`/models/gshpb`
+- :doc:`/models/wshpb`
+- :doc:`/models/ashp`
+- :doc:`/models/gshp`

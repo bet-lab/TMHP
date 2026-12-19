@@ -775,7 +775,7 @@ searched the same way, and ``Q_min [W]`` of a frosted off row is the mean the
 least floor delivery makes over frosting and defrost.
 
 At a large lift the compressor efficiency falls towards low speed, and the
-compressor envelope (:doc:`/developer/reference-operating-limits`) can
+compressor envelope (:doc:`/results/operating-limits`) can
 refuse a point before ``rps_min`` is reached, for the discharge
 temperature, which the falling efficiency drives above ``T_dis_max`` even
 with the discharge-temperature control used up. The default 4 kW unit does
@@ -818,7 +818,7 @@ runs. The search does not try every duty between its rungs, and the envelope
 need not be monotone in the duty (below).
 
 What stops the unit is in ``capacity_binding``, with the names the
-water-heating models use (:doc:`/concepts/failure-reason-semantics`):
+water-heating models use (:doc:`/results/failure-reasons`):
 
 .. list-table::
    :header-rows: 1
@@ -833,7 +833,7 @@ water-heating models use (:doc:`/concepts/failure-reason-semantics`):
        discharge-temperature control allows.
    * - ``"condensing_temperature"``
      - ``T_cond_max``, the highest condensing pressure of the compressor
-       envelope (:doc:`/developer/reference-operating-limits`).
+       envelope (:doc:`/results/operating-limits`).
    * - ``"pressure_ratio"``
      - ``PR_cycle_max``.
    * - ``"cycle"``

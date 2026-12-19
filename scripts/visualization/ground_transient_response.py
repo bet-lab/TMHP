@@ -1,6 +1,6 @@
 """Short-time ground response: steady borehole model against the dynamic one.
 
-Two figures for ``docs/source/models/ground-response.rst``:
+Two figures for ``docs/source/concepts/shared/ground-response.rst``:
 
 ``ground_step_response.svg``
     Temperature drop of the borehole wall and of the fluid leaving the

@@ -5,7 +5,7 @@
 what withholds it, the least floor delivery and the turned-down coil just
 above it, the discharge limit at a large lift, the discharge control at the
 A-7/W55 and A-15/W55 rating rows, and the tank heat exchanger.
-``docs/source/concepts/failure-reason-semantics.rst`` quotes the same
+``docs/source/results/failure-reasons.rst`` quotes the same
 discharge cases and the speed-ceiling point of an 8 kW boiler. Each figure is
 read off the page and compared with what the model returns
 (:mod:`tests._docs_figures`), and so is the machine and the condition a
@@ -121,7 +121,7 @@ def page() -> str:
 
 @pytest.fixture(scope="module")
 def reasons_page() -> str:
-    return (DOCS / "concepts" / "failure-reason-semantics.rst").read_text()
+    return (DOCS / "results" / "failure-reasons.rst").read_text()
 
 
 def _whole_steps(dt: float) -> int:
@@ -658,7 +658,7 @@ def test_the_discharge_limit_refuses_from_below_at_a_large_lift(page: str, reaso
     assert dict(T_tank_w=_value(tank_frs), T0=_value(T0_frs)) == low_end["conditions"]
     for where, (q_cell, rps_cell, x_cell, top_cell) in {
         "ashpb.rst": (q_least, q_rps, x, q_top),
-        "failure-reason-semantics.rst": (q_least_frs, q_rps_frs, x_frs, q_top_frs),
+        "failure-reasons.rst": (q_least_frs, q_rps_frs, x_frs, q_top_frs),
     }.items():
         _quotes(q_cell, least["Q_ref_tank [W]"] / 1000.0, f"{where}, least duty at the large lift")
         _quotes(rps_cell, rps, f"{where}, speed of the least duty at the large lift")
@@ -714,10 +714,10 @@ def test_the_discharge_control_at_the_w55_rating_rows(page: str, reasons_page: s
         for r in controlled
     )
     # ashpb.rst: ratios, water, uncontrolled discharge, T_dis_max, x_suction_min, qualities.
-    # failure-reason-semantics.rst: ratios, water, uncontrolled discharge, the temperature held, qualities.
+    # failure-reasons.rst: ratios, water, uncontrolled discharge, the temperature held, qualities.
     for where, figures, held, x in (
         ("ashpb.rst", ashpb[:6], ashpb[6], ashpb[8:]),
-        ("failure-reason-semantics.rst", reasons[:6], reasons[6], reasons[7:]),
+        ("failure-reasons.rst", reasons[:6], reasons[6], reasons[7:]),
     ):
         for i, (_, row) in enumerate(table.iterrows()):
             condition = row["condition"]
@@ -855,7 +855,7 @@ def test_the_tank_approach_is_the_frost_free_heat_over_the_conductance_of_the_ca
 
 
 # ---------------------------------------------------------------------------
-# failure-reason-semantics.rst: the point at the speed ceiling
+# failure-reasons.rst: the point at the speed ceiling
 # ---------------------------------------------------------------------------
 
 SPEED_CEILING = (
@@ -888,7 +888,7 @@ def test_every_request_above_the_speed_ceiling_point_reports_the_compressor(
     for request in requests:
         row = model.analyze_steady(T_tank_w=_value(tank), T0=_value(T0), Q_ref_tank=request)
         assert row["capacity_clamped"] == "max" and row["capacity_binding"] == binding, request
-        _quotes(delivered, row["Q_ref_tank [W]"], f"failure-reason-semantics.rst, delivered at {request} W")
+        _quotes(delivered, row["Q_ref_tank [W]"], f"failure-reasons.rst, delivered at {request} W")
         assert row["cmp_rpm [rpm]"] / 60.0 == pytest.approx(model.rps_max)
     # The one request the page names was first refused by the pressure-ratio ceiling; the others were not refused.
     refused = 1000.0 * _value(refused_first)

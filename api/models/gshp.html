@@ -12,7 +12,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=e1f52cfa" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=3cc7073b" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=8df3c1c4" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a worked example, see the GSHP guide. The empirical model uses system_update() in place of the cycle model’s simulation methods. analyze_steady() analyze_dynamic() Result keys GroundSourceHeatP..." />
 
-    <meta property="article:modified_time" content="2026-12-19T01:30:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T01:58:55+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -438,171 +438,719 @@ cannot be mapped it keeps the steady borehole.
 instead of falling back; <code class="docutils literal notranslate"><span class="pre">False</span></code> is the steady borehole (a resistance
 without heat capacity). <code class="docutils literal notranslate"><span class="pre">T_bhe</span> <span class="pre">[°C]</span></code> is the physical borehole wall in
 both.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
-<li><p><strong>V_cmp_ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>dT_superheat</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>dT_subcool</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>dV_iu_fan_a_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>dP_iu_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>A_cross_iu</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>eta_iu_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>vsd_coeffs_iu</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>N_1</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>N_2</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>B</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>D_b</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>H_b</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>r_b</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>R_b</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>k_g</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>k_p</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>r_out</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>r_in</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>D_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>boundary_condition</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
-<li><p><strong>k_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>c_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>rho_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>Ts</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>E_pmp</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>hp_capacity</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>T_a_room</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>dT_hx_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>PR_cycle_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>PR_cycle_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>t_max_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>dt_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>compressor_scale</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>UA_ground_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>UA_ground_evap_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>ground_hx_ua_per_capacity</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>UA_iu_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>indoor_approach_min_K</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>indoor_approach_max_K</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>rps_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>ground_flow_ref_lpm</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>ground_flow_constant_lpm</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>ground_flow_min_lpm</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>ground_flow_max_lpm</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>ground_flow_control</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
-<li><p><strong>variable_ground_flow</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
-<li><p><strong>variable_ground_hx_UA</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
-<li><p><strong>variable_Rb</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
-<li><p><strong>hydraulic_pump</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
-<li><p><strong>pump_efficiency</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>pump_map</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>] | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>pipe_inner_diameter</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>pipe_roughness</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>dp_aux_ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>dp_aux_exponent</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>m_dot_ref_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>rated_condition</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>] | <a class="reference internal" href="../support/refrigerant-thermo.html#tmhp.reference_state.RatingCondition" title="tmhp.reference_state.RatingCondition"><code class="xref py py-class docutils literal notranslate"><span class="pre">RatingCondition</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>ground_hx_fluid_fraction</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>ground_hx_refrigerant_fraction</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>ground_hx_constant_fraction</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>ground_hx_fluid_exponent</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>ground_hx_refrigerant_exponent</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>rps_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>rps_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>dV_iu_fan_a_ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>dV_iu_fan_a_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>dV_iu_fan_a_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>T_dis_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'auto'</span></code>], <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>]</span>)</p></li>
-<li><p><strong>x_suction_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'auto'</span></code>], <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>]</span>)</p></li>
-<li><p><strong>borehole_dynamics</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>T_cond_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'auto'</span></code>], <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>]</span>)</p></li>
-<li><p><strong>source_fluid</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <a class="reference internal" href="../support/heat-transfer.html#tmhp.source_fluid.SourceFluid" title="tmhp.source_fluid.SourceFluid"><code class="xref py py-class docutils literal notranslate"><span class="pre">SourceFluid</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>E_iu_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-</ul>
-</dd>
-</dl>
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.__init__">
 <span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'R32'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_cmp_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_superheat</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_subcool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A_cross_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vsd_coeffs_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N_1</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N_2</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">B</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">6.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">D_b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">H_b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.08</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">R_b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_g</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_p</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.016</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_in</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.013</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">D_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.025</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundary_condition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'uniform_temperature'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">800</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Ts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">16.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_pmp</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_a_room</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">27.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_hx_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">11.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_max_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">31536000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3600</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">compressor_scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_ground_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_ground_evap_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ground_hx_ua_per_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_iu_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">indoor_approach_min_K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">indoor_approach_max_K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">25.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ground_flow_ref_lpm</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ground_flow_constant_lpm</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ground_flow_min_lpm</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ground_flow_max_lpm</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ground_flow_control</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'constant'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variable_ground_flow</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variable_ground_hx_UA</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variable_Rb</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hydraulic_pump</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pump_efficiency</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.6</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pump_map</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pipe_inner_diameter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pipe_roughness</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-06</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dp_aux_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dp_aux_exponent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_ref_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rated_condition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ground_hx_fluid_fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ground_hx_refrigerant_fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ground_hx_constant_fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ground_hx_fluid_exponent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ground_hx_refrigerant_exponent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_dis_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_suction_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">borehole_dynamics</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_cond_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_fluid</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/ground_source_heat_pump.html#GroundSourceHeatPump.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.ground_source_heat_pump.GroundSourceHeatPump.__init__" title="Link to this definition">¶</a></dt>
-<dd><dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
-<li><p><strong>V_cmp_ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>dT_superheat</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>dT_subcool</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>dV_iu_fan_a_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>dP_iu_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>A_cross_iu</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>eta_iu_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>vsd_coeffs_iu</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>N_1</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>N_2</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>B</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>D_b</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>H_b</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>r_b</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>R_b</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>k_g</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>k_p</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>r_out</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>r_in</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>D_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>boundary_condition</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
-<li><p><strong>k_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>c_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>rho_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>Ts</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>E_pmp</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>hp_capacity</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>T_a_room</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>dT_hx_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>PR_cycle_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>PR_cycle_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>t_max_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>dt_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>compressor_scale</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="../support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>UA_ground_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>UA_ground_evap_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>ground_hx_ua_per_capacity</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>UA_iu_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>indoor_approach_min_K</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>indoor_approach_max_K</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>rps_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>ground_flow_ref_lpm</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>ground_flow_constant_lpm</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>ground_flow_min_lpm</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>ground_flow_max_lpm</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>ground_flow_control</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
-<li><p><strong>variable_ground_flow</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
-<li><p><strong>variable_ground_hx_UA</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
-<li><p><strong>variable_Rb</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
-<li><p><strong>hydraulic_pump</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
-<li><p><strong>pump_efficiency</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>pump_map</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>] | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>pipe_inner_diameter</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>pipe_roughness</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>dp_aux_ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>dp_aux_exponent</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>m_dot_ref_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>rated_condition</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>] | <a class="reference internal" href="../support/refrigerant-thermo.html#tmhp.reference_state.RatingCondition" title="tmhp.reference_state.RatingCondition"><code class="xref py py-class docutils literal notranslate"><span class="pre">RatingCondition</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>ground_hx_fluid_fraction</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>ground_hx_refrigerant_fraction</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>ground_hx_constant_fraction</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>ground_hx_fluid_exponent</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>ground_hx_refrigerant_exponent</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>rps_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>rps_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>dV_iu_fan_a_ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>dV_iu_fan_a_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>dV_iu_fan_a_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>T_dis_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'auto'</span></code>], <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>]</span>)</p></li>
-<li><p><strong>x_suction_min</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'auto'</span></code>], <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>]</span>)</p></li>
-<li><p><strong>borehole_dynamics</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>T_cond_max</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<code class="docutils literal notranslate"><span class="pre">'auto'</span></code>], <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>]</span>)</p></li>
-<li><p><strong>source_fluid</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <a class="reference internal" href="../support/heat-transfer.html#tmhp.source_fluid.SourceFluid" title="tmhp.source_fluid.SourceFluid"><code class="xref py py-class docutils literal notranslate"><span class="pre">SourceFluid</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-<li><p><strong>E_iu_fan_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p></li>
-</ul>
-</dd>
-</dl>
+<dd><p>Set up the refrigerant cycle, the indoor unit, the ground loop and the borefield of the heat pump.</p>
+<p>An argument whose entry gives a capacity-based default is sized from <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> when left at None, so a
+model can be built from <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> and <code class="docutils literal notranslate"><span class="pre">ref</span></code> alone. A value given always replaces its default. A request
+that an operating limit refuses is delivered short at a smaller duty that runs (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>),
+or leaves the unit off when the model finds none (<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> names why); a request below what the
+compressor delivers at <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> is off, as that entry says. The smaller duty is found by a search, which need
+not reach the largest duty that runs, so a smaller request can run where a larger one is delivered short or off;
+<code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> names what the model found to bind it. A request is compared with what the unit delivers
+within the tolerance of the solve, so one within that tolerance of a limit can be met in full, even on a row
+marked <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>.</p>
+<p class="rubric">Compressor</p>
+<div class="table-wrapper constructor-parameters docutils container">
+<table class="constructor-parameters docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Argument</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Unit</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even" id="argument-GroundSourceHeatPump-ref"><td><p><code class="docutils literal notranslate"><span class="pre">ref</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">'R32'</span></code></p></td>
+<td></td>
+<td><p>Refrigerant, as a CoolProp fluid name. Through <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> it also selects the values of <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>,
+<code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> and <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-V_cmp_ref"><td><p><code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>m³/rev</p></td>
+<td><p>Compressor displacement per revolution. None: the displacement compressor catalogues give for
+<code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> and <code class="docutils literal notranslate"><span class="pre">ref</span></code>, <code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(rho_1</span> <span class="pre">*</span> <span class="pre">dh</span> <span class="pre">*</span> <span class="pre">eta_v</span> <span class="pre">*</span> <span class="pre">N)</span></code> at the catalogue rating point of
+inverter twin-rotary compressors, recorded in <code class="docutils literal notranslate"><span class="pre">default_input_estimates[&quot;V_cmp_ref&quot;]</span></code>.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-dT_superheat"><td><p><code class="docutils literal notranslate"><span class="pre">dT_superheat</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">5.0</span></code></p></td>
+<td><p>K</p></td>
+<td><p>Suction superheat at the evaporator outlet. The cycle uses
+<code class="docutils literal notranslate"><span class="pre">min(dT_superheat,</span> <span class="pre">max(0,</span> <span class="pre">evaporator</span> <span class="pre">approach</span> <span class="pre">-</span> <span class="pre">dT_hx_min))</span></code>, and the discharge-temperature control
+lowers it towards 0 K while the discharge is above <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-dT_subcool"><td><p><code class="docutils literal notranslate"><span class="pre">dT_subcool</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">5.0</span></code></p></td>
+<td><p>K</p></td>
+<td><p>Liquid subcooling at the condenser outlet. The cycle uses
+<code class="docutils literal notranslate"><span class="pre">min(dT_subcool,</span> <span class="pre">max(0,</span> <span class="pre">condenser</span> <span class="pre">approach</span> <span class="pre">-</span> <span class="pre">dT_hx_min))</span></code>.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-dT_hx_min"><td><p><code class="docutils literal notranslate"><span class="pre">dT_hx_min</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.5</span></code></p></td>
+<td><p>K</p></td>
+<td><p>Temperature difference that caps the superheat and the subcooling, in operation and at the rating
+condition: each is cut to its heat exchanger’s approach less <code class="docutils literal notranslate"><span class="pre">dT_hx_min</span></code>, and to 0 where that is
+negative. It does not bound the approach itself: a smaller approach runs with no superheat or
+subcooling.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-hp_capacity"><td><p><code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">4000.0</span></code></p></td>
+<td><p>W</p></td>
+<td><p>Rated capacity: the indoor-coil duty the unit delivers at the rating condition (<code class="docutils literal notranslate"><span class="pre">rated_condition</span></code>)
+at the rated speed. It fixes <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> when that is None and sizes every capacity-based default
+(displacement, ground-loop flow, pump power, borefield, indoor airflow, conductances). It is not a
+ceiling on the delivered duty, which <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> and the operating limits set.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-compressor_scale"><td><p><code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td></td>
+<td><p>Scale factors on the default compressor maps of <code class="docutils literal notranslate"><span class="pre">eta_v</span></code>, <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> and <code class="docutils literal notranslate"><span class="pre">f_loss</span></code>, a
+<a class="reference internal" href="../support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a>, the only way to change the model’s compressor maps. None: the maps as
+they are. Anything else, a subclass included, raises TypeError. The rated speed and <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> are
+solved with the scaled maps.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-rps_min"><td><p><code class="docutils literal notranslate"><span class="pre">rps_min</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">15.0</span></code></p></td>
+<td><p>rev/s</p></td>
+<td><p>Lowest compressor speed. A request that the compressor at this speed exceeds at every point the search
+tries leaves the unit off (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code>). Require finite
+<code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;</span> <span class="pre">rps_min</span> <span class="pre">&lt;</span> <span class="pre">rps_max</span></code>.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-rps_max"><td><p><code class="docutils literal notranslate"><span class="pre">rps_max</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>rev/s</p></td>
+<td><p>Highest compressor speed. None: the rated speed is searched up to 150, after which <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> becomes
+<code class="docutils literal notranslate"><span class="pre">max(120,</span> <span class="pre">1.5</span> <span class="pre">*</span> <span class="pre">rps_rated)</span></code>. A request above the most heat the compressor gives up to this speed is
+delivered short or leaves the unit off, as the introduction says. With the coupled ground-flow solver
+(see <code class="docutils literal notranslate"><span class="pre">ground_flow_control</span></code>), or a <code class="docutils literal notranslate"><span class="pre">ground_flow_lpm</span></code> given to <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>, it leaves the unit off
+instead; <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> names what refused it, for example <code class="docutils literal notranslate"><span class="pre">&quot;compressor_max_speed&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">&quot;discharge_temp_above_max&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;ground_hx_capacity_insufficient&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;cycle_invalid&quot;</span></code>.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-rps_rated"><td><p><code class="docutils literal notranslate"><span class="pre">rps_rated</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>rev/s</p></td>
+<td><p>Compressor speed at the rating condition. None: the speed at which the cycle delivers <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>
+at <code class="docutils literal notranslate"><span class="pre">rated_condition</span></code>, searched within <code class="docutils literal notranslate"><span class="pre">[rps_min,</span> <span class="pre">rps_max]</span></code> (<code class="docutils literal notranslate"><span class="pre">[rps_min,</span> <span class="pre">150]</span></code> when <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> is
+None); no such speed, or a rating point above <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, raises <code class="docutils literal notranslate"><span class="pre">ReferenceStateError</span></code> (a
+ValueError). A value given is used as given and only <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> is derived; when that rating
+point cannot be solved a RuntimeWarning is issued and <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> stays None. It normalises the
+reported speed ratio <code class="docutils literal notranslate"><span class="pre">n_star</span> <span class="pre">[-]</span></code> and sets the derived <code class="docutils literal notranslate"><span class="pre">rps_max</span></code>.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-m_dot_ref_rated"><td><p><code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>kg/s</p></td>
+<td><p>Refrigerant mass flow at the rating condition, the refrigerant flow at which <code class="docutils literal notranslate"><span class="pre">variable_ground_hx_UA</span></code>
+states the ground heat-exchanger conductance. None: the mass flow of the solved compressor reference
+state. When <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> and <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> are both given nothing is solved and
+<code class="docutils literal notranslate"><span class="pre">reference_state</span></code> is None.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-rated_condition"><td><p><code class="docutils literal notranslate"><span class="pre">rated_condition</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td></td>
+<td><p>Rating condition at which <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> is stated. None: the ISO 13256-1 ground-loop cooling point
+(liquid entering at 25 °C, indoor air at 27 °C dry bulb). A mapping may give <code class="docutils literal notranslate"><span class="pre">mode</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;cooling&quot;</span></code> or
+<code class="docutils literal notranslate"><span class="pre">&quot;heating&quot;</span></code>, whose point is liquid entering at 0 °C and indoor air at 20 °C), <code class="docutils literal notranslate"><span class="pre">source_T_C</span></code>,
+<code class="docutils literal notranslate"><span class="pre">load_T_C</span></code> and <code class="docutils literal notranslate"><span class="pre">standard</span></code>; a changed mode switches to that mode’s standard point, and any other key
+raises ValueError. A <code class="docutils literal notranslate"><span class="pre">RatingCondition</span></code> is used as given. Its mode also selects the duty behind the
+defaults of <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code> and <code class="docutils literal notranslate"><span class="pre">UA_ground_evap_rated</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Operating limits</p>
+<div class="table-wrapper constructor-parameters docutils container">
+<table class="constructor-parameters docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Argument</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Unit</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even" id="argument-GroundSourceHeatPump-PR_cycle_min"><td><p><code class="docutils literal notranslate"><span class="pre">PR_cycle_min</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1.5</span></code></p></td>
+<td></td>
+<td><p>Lowest compressor pressure ratio <code class="docutils literal notranslate"><span class="pre">P_cond</span> <span class="pre">/</span> <span class="pre">P_evap</span></code>. A cycle below it is clamped: the evaporating
+pressure is kept, the condensing pressure becomes <code class="docutils literal notranslate"><span class="pre">PR_cycle_min</span> <span class="pre">*</span> <span class="pre">P_evap</span></code> and the subcooling is limited
+again. Require <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">&lt;=</span> <span class="pre">PR_cycle_min</span> <span class="pre">&lt;</span> <span class="pre">PR_cycle_max</span></code>.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-PR_cycle_max"><td><p><code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">11.0</span></code></p></td>
+<td></td>
+<td><p>Highest compressor pressure ratio, the single-stage scroll limit unless given. A candidate operating
+point above it is rejected.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-T_cond_max"><td><p><code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">'auto'</span></code></p></td>
+<td><p>°C</p></td>
+<td><p>Highest condensing temperature (saturation temperature, dew point for a blend), compared as a pressure.
+<code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>: by refrigerant, 65 for R410A, R32 and R407C, 70 for R717, 75 for R290 and R1234yf, 80 for R134a,
+90 for R1234ze(E) and 100 for R600a, never above the dew point at 0.9 times the critical pressure, which
+alone is the value for any other refrigerant. None switches the check off. A number must lie below the
+critical temperature of <code class="docutils literal notranslate"><span class="pre">ref</span></code>. A candidate operating point above it is rejected; a request that needs one
+is delivered short or leaves the unit off, as the introduction says (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span>
+<span class="pre">&quot;condensing_temp_above_max&quot;</span></code> when this limit leaves it off); with the coupled ground-flow solver such a
+request leaves the unit off.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-T_dis_max"><td><p><code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">'auto'</span></code></p></td>
+<td><p>°C</p></td>
+<td><p>Highest compressor discharge temperature. <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>: 150 for R32 and 135 for every other refrigerant.
+None switches the limit and its control off. A number must lie within [0, 300]. A candidate above it is
+first controlled (superheat lowered towards 0 K, then a wet suction down to <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>); one
+still above it is rejected.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-x_suction_min"><td><p><code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">'auto'</span></code></p></td>
+<td></td>
+<td><p>Lowest suction vapour quality the discharge-temperature control may use, in (0, 1]. <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>: 0.9 for
+every refrigerant. 1 allows the superheat stage only. None switches the control off, so a candidate
+above <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> is rejected at once.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Heat exchangers</p>
+<div class="table-wrapper constructor-parameters docutils container">
+<table class="constructor-parameters docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Argument</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Unit</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even" id="argument-GroundSourceHeatPump-UA_ground_rated"><td><p><code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>W/K</p></td>
+<td><p>Effective conductance of the ground heat exchanger (coaxial, loop liquid to refrigerant) as a condenser,
+in cooling, at <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code>. None: <code class="docutils literal notranslate"><span class="pre">ground_hx_ua_per_capacity</span> <span class="pre">*</span> <span class="pre">hp_capacity</span></code> when that
+coefficient is given, otherwise the conductance that reproduces the leaving-end approach water-to-air
+units print at their rating point, <code class="docutils literal notranslate"><span class="pre">C</span> <span class="pre">*</span> <span class="pre">ln(1</span> <span class="pre">+</span> <span class="pre">Q</span> <span class="pre">/</span> <span class="pre">(C</span> <span class="pre">*</span> <span class="pre">dT_out))</span></code> with <code class="docutils literal notranslate"><span class="pre">C</span></code> the heat-capacity rate
+of <code class="docutils literal notranslate"><span class="pre">source_fluid</span></code> at <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code> and <code class="docutils literal notranslate"><span class="pre">Q</span></code> the catalogue condenser duty per watt of
+nameplate (for the mode of <code class="docutils literal notranslate"><span class="pre">rated_condition</span></code>) times <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>, recorded in
+<code class="docutils literal notranslate"><span class="pre">default_input_estimates[&quot;UA_ground_rated&quot;]</span></code>. A value given also serves as the evaporator conductance
+when <code class="docutils literal notranslate"><span class="pre">UA_ground_evap_rated</span></code> is None. Must be positive and finite.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-UA_ground_evap_rated"><td><p><code class="docutils literal notranslate"><span class="pre">UA_ground_evap_rated</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>W/K</p></td>
+<td><p>Effective conductance of the ground heat exchanger as an evaporator, in heating, at
+<code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code>. None: the value of <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code> when <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code> or
+<code class="docutils literal notranslate"><span class="pre">ground_hx_ua_per_capacity</span></code> is given, otherwise the approach rule of <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code> with the
+evaporating catalogue data, recorded in <code class="docutils literal notranslate"><span class="pre">default_input_estimates[&quot;UA_ground_evap_rated&quot;]</span></code>. Must be
+positive and finite.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-ground_hx_ua_per_capacity"><td><p><code class="docutils literal notranslate"><span class="pre">ground_hx_ua_per_capacity</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>1/K</p></td>
+<td><p>Ground heat-exchanger conductance per watt of <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>. When given and <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code> is
+None, <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span> <span class="pre">=</span> <span class="pre">ground_hx_ua_per_capacity</span> <span class="pre">*</span> <span class="pre">hp_capacity</span></code>, and both roles use it unless
+<code class="docutils literal notranslate"><span class="pre">UA_ground_evap_rated</span></code> is given. A given <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code> takes precedence over it.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-UA_iu_rated"><td><p><code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>W/K</p></td>
+<td><p>Conductance of the indoor coil at <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code>, one value in both modes. In operation it
+scales with the fan airflow as <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span> <span class="pre">*</span> <span class="pre">(dV</span> <span class="pre">/</span> <span class="pre">dV_iu_fan_a_rated)**0.71</span></code>. Must be positive and
+finite.
+None is the conductance that reproduces the leaving-end approach water-to-air units print at
+their rating point, <code class="docutils literal notranslate"><span class="pre">C</span> <span class="pre">*</span> <span class="pre">ln(1</span> <span class="pre">+</span> <span class="pre">Q</span> <span class="pre">/</span> <span class="pre">(C</span> <span class="pre">*</span> <span class="pre">dT_out))</span></code> with <code class="docutils literal notranslate"><span class="pre">Q</span> <span class="pre">=</span> <span class="pre">hp_capacity</span></code> and <code class="docutils literal notranslate"><span class="pre">C</span></code> the
+heat-capacity rate of air at 20 °C at <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code>, recorded in
+<code class="docutils literal notranslate"><span class="pre">default_input_estimates[&quot;UA_iu_rated&quot;]</span></code>.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-indoor_approach_min_K"><td><p><code class="docutils literal notranslate"><span class="pre">indoor_approach_min_K</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1.0</span></code></p></td>
+<td><p>K</p></td>
+<td><p>Smallest indoor-coil approach the operating-point search tries: the condensing temperature above the
+room air in heating, the room air above the evaporating temperature in cooling. Require finite
+<code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;</span> <span class="pre">indoor_approach_min_K</span> <span class="pre">&lt;</span> <span class="pre">indoor_approach_max_K</span></code> (ValueError otherwise).</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-indoor_approach_max_K"><td><p><code class="docutils literal notranslate"><span class="pre">indoor_approach_max_K</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">25.0</span></code></p></td>
+<td><p>K</p></td>
+<td><p>Largest indoor-coil approach the operating-point search tries.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-variable_ground_hx_UA"><td><p><code class="docutils literal notranslate"><span class="pre">variable_ground_hx_UA</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">False</span></code></p></td>
+<td></td>
+<td><p>True scales the ground heat-exchanger conductance with both flows through it,
+<code class="docutils literal notranslate"><span class="pre">UA</span> <span class="pre">=</span> <span class="pre">UA_rated</span> <span class="pre">/</span> <span class="pre">(f_fluid</span> <span class="pre">*</span> <span class="pre">(V</span> <span class="pre">/</span> <span class="pre">V_rated)**-n_fluid</span> <span class="pre">+</span> <span class="pre">f_ref</span> <span class="pre">*</span> <span class="pre">(m_ref</span> <span class="pre">/</span> <span class="pre">m_ref_rated)**-n_ref</span> <span class="pre">+</span> <span class="pre">f_const)</span></code>,
+with <code class="docutils literal notranslate"><span class="pre">V</span></code> the ground-loop flow, <code class="docutils literal notranslate"><span class="pre">V_rated</span></code> the flow <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code>, <code class="docutils literal notranslate"><span class="pre">m_ref</span></code> the refrigerant
+mass flow, <code class="docutils literal notranslate"><span class="pre">m_ref_rated</span></code> the flow <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> and the fractions and exponents the
+<code class="docutils literal notranslate"><span class="pre">ground_hx_*</span></code> arguments. It needs
+<code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code>, given or derived (ValueError otherwise), and makes the model use the coupled
+ground-flow solver (<code class="docutils literal notranslate"><span class="pre">ground_flow_control</span></code>). False keeps the rated conductance at every flow.
+<code class="docutils literal notranslate"><span class="pre">UA_rated</span></code> is <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code> in cooling and <code class="docutils literal notranslate"><span class="pre">UA_ground_evap_rated</span></code> in heating.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-ground_hx_fluid_fraction"><td><p><code class="docutils literal notranslate"><span class="pre">ground_hx_fluid_fraction</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.5</span></code></p></td>
+<td></td>
+<td><p>Share of the rated ground heat-exchanger resistance on the loop-liquid side (<code class="docutils literal notranslate"><span class="pre">f_fluid</span></code> of
+<code class="docutils literal notranslate"><span class="pre">variable_ground_hx_UA</span></code>), in [0, 1]. The three fractions must sum to 1 (ValueError otherwise), which
+is checked even when <code class="docutils literal notranslate"><span class="pre">variable_ground_hx_UA</span></code> is False.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-ground_hx_refrigerant_fraction"><td><p><code class="docutils literal notranslate"><span class="pre">ground_hx_refrigerant_fraction</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.3</span></code></p></td>
+<td></td>
+<td><p>Share of the rated ground heat-exchanger resistance on the refrigerant side (<code class="docutils literal notranslate"><span class="pre">f_ref</span></code>), in [0, 1].</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-ground_hx_constant_fraction"><td><p><code class="docutils literal notranslate"><span class="pre">ground_hx_constant_fraction</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.2</span></code></p></td>
+<td></td>
+<td><p>Share of the rated ground heat-exchanger resistance that changes with neither flow (<code class="docutils literal notranslate"><span class="pre">f_const</span></code>), in
+[0, 1].</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-ground_hx_fluid_exponent"><td><p><code class="docutils literal notranslate"><span class="pre">ground_hx_fluid_exponent</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.8</span></code></p></td>
+<td></td>
+<td><p>Exponent of the loop-liquid flow ratio (<code class="docutils literal notranslate"><span class="pre">n_fluid</span></code> of <code class="docutils literal notranslate"><span class="pre">variable_ground_hx_UA</span></code>). Must be positive.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-ground_hx_refrigerant_exponent"><td><p><code class="docutils literal notranslate"><span class="pre">ground_hx_refrigerant_exponent</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.8</span></code></p></td>
+<td></td>
+<td><p>Exponent of the refrigerant mass-flow ratio (<code class="docutils literal notranslate"><span class="pre">n_ref</span></code> of <code class="docutils literal notranslate"><span class="pre">variable_ground_hx_UA</span></code>). Must be positive.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Indoor-unit fan</p>
+<div class="table-wrapper constructor-parameters docutils container">
+<table class="constructor-parameters docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Argument</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Unit</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even" id="argument-GroundSourceHeatPump-dV_iu_fan_a_rated"><td><p><code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>m³/s</p></td>
+<td><p>Rated indoor airflow: the airflow at which <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code> and <code class="docutils literal notranslate"><span class="pre">E_iu_fan_rated</span></code> are stated and to
+which the fan-power curve is normalised, and the default of <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_max</span></code>. <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_ref</span></code>,
+when given, replaces it.
+None is the largest blower airflow water-to-air catalogues publish for <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> (a fit
+against the cooling or the heating capacity, by the mode of <code class="docutils literal notranslate"><span class="pre">rated_condition</span></code>), recorded in
+<code class="docutils literal notranslate"><span class="pre">default_input_estimates[&quot;dV_iu_fan_a_rated&quot;]</span></code>.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-dV_iu_fan_a_ref"><td><p><code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_ref</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>m³/s</p></td>
+<td><p>Rated indoor airflow given under this name instead of <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code>. When given it replaces
+<code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code>.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-dV_iu_fan_a_min"><td><p><code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_min</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>m³/s</p></td>
+<td><p>Lowest airflow the indoor fan runs at. None: <code class="docutils literal notranslate"><span class="pre">0.15</span> <span class="pre">*</span> <span class="pre">dV_iu_fan_a_rated</span></code>. Require
+<code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;=</span> <span class="pre">dV_iu_fan_a_min</span> <span class="pre">&lt;=</span> <span class="pre">dV_iu_fan_a_max</span></code>; equal limits describe a constant-speed fan, whose coil duty
+then changes only through the approach. With the generic ASHRAE curve (<code class="docutils literal notranslate"><span class="pre">vsd_coeffs_iu</span></code>) both limits
+are clipped to <code class="docutils literal notranslate"><span class="pre">[0.15,</span> <span class="pre">1]</span> <span class="pre">*</span> <span class="pre">dV_iu_fan_a_rated</span></code>, and limits that do not overlap that band raise
+ValueError; with any custom curve, the default included, they are used as given.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-dV_iu_fan_a_max"><td><p><code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_max</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>m³/s</p></td>
+<td><p>Highest airflow the indoor fan runs at. None: <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code>. Must be positive; the rules of
+<code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_min</span></code> apply.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-dP_iu_fan_rated"><td><p><code class="docutils literal notranslate"><span class="pre">dP_iu_fan_rated</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>Pa</p></td>
+<td><p>Fan pressure rise at the rated airflow, used only to compute
+<code class="docutils literal notranslate"><span class="pre">E_iu_fan_rated</span> <span class="pre">=</span> <span class="pre">dV_iu_fan_a_rated</span> <span class="pre">*</span> <span class="pre">dP_iu_fan_rated</span> <span class="pre">/</span> <span class="pre">eta_iu_fan_rated</span></code> when <code class="docutils literal notranslate"><span class="pre">E_iu_fan_rated</span></code> is
+None; None then takes 60 Pa. Do not give it together with <code class="docutils literal notranslate"><span class="pre">E_iu_fan_rated</span></code> (ValueError).</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-eta_iu_fan_rated"><td><p><code class="docutils literal notranslate"><span class="pre">eta_iu_fan_rated</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td></td>
+<td><p>Fan and motor efficiency at the rated airflow, in (0, 1], used only to compute <code class="docutils literal notranslate"><span class="pre">E_iu_fan_rated</span></code> as
+above; None then takes 0.6. Do not give it together with <code class="docutils literal notranslate"><span class="pre">E_iu_fan_rated</span></code> (ValueError).</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-E_iu_fan_rated"><td><p><code class="docutils literal notranslate"><span class="pre">E_iu_fan_rated</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>W</p></td>
+<td><p>Electric power of the indoor fan at the rated airflow, for example a catalogue fan power. None:
+<code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span> <span class="pre">*</span> <span class="pre">dP_iu_fan_rated</span> <span class="pre">/</span> <span class="pre">eta_iu_fan_rated</span></code>. The power at other airflows follows
+<code class="docutils literal notranslate"><span class="pre">vsd_coeffs_iu</span></code>; the default curve gives 0.998 of <code class="docutils literal notranslate"><span class="pre">E_iu_fan_rated</span></code> at the rated airflow.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-A_cross_iu"><td><p><code class="docutils literal notranslate"><span class="pre">A_cross_iu</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>m²</p></td>
+<td><p>Face area of the indoor coil, used only to report the face velocity <code class="docutils literal notranslate"><span class="pre">v_iu_a</span> <span class="pre">[m/s]</span></code> (airflow over
+area). None: <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span> <span class="pre">/</span> <span class="pre">2</span></code>.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-vsd_coeffs_iu"><td><p><code class="docutils literal notranslate"><span class="pre">vsd_coeffs_iu</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td></td>
+<td><p>Fan-power curve of the indoor fan: a dict of <code class="docutils literal notranslate"><span class="pre">c1</span></code> to <code class="docutils literal notranslate"><span class="pre">c5</span></code>, optionally <code class="docutils literal notranslate"><span class="pre">curve_type</span></code> and
+<code class="docutils literal notranslate"><span class="pre">power_min_ratio</span></code>. The fan draws
+<code class="docutils literal notranslate"><span class="pre">E_iu_fan_rated</span> <span class="pre">*</span> <span class="pre">max(0,</span> <span class="pre">c1</span> <span class="pre">+</span> <span class="pre">c2</span> <span class="pre">x</span> <span class="pre">+</span> <span class="pre">c3</span> <span class="pre">x**2</span> <span class="pre">+</span> <span class="pre">c4</span> <span class="pre">x**3</span> <span class="pre">+</span> <span class="pre">c5</span> <span class="pre">x**4,</span> <span class="pre">power_min_ratio)</span></code> at
+<code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">=</span> <span class="pre">dV</span> <span class="pre">/</span> <span class="pre">dV_iu_fan_a_rated</span></code>; a missing coefficient takes its ASHRAE 90.1 Appendix G value, a missing
+<code class="docutils literal notranslate"><span class="pre">power_min_ratio</span></code> 0 (it must lie in [0, 1]). None or an empty dict: the single-zone VAV curve of
+PNNL-26917 (<code class="docutils literal notranslate"><span class="pre">c1</span> <span class="pre">=</span> <span class="pre">0.027828</span></code>, <code class="docutils literal notranslate"><span class="pre">c2</span> <span class="pre">=</span> <span class="pre">0.026583</span></code>, <code class="docutils literal notranslate"><span class="pre">c3</span> <span class="pre">=</span> <span class="pre">-0.087069</span></code>, <code class="docutils literal notranslate"><span class="pre">c4</span> <span class="pre">=</span> <span class="pre">1.030920</span></code>, <code class="docutils literal notranslate"><span class="pre">c5</span> <span class="pre">=</span> <span class="pre">0</span></code>,
+<code class="docutils literal notranslate"><span class="pre">power_min_ratio</span> <span class="pre">=</span> <span class="pre">0.10</span></code>, <code class="docutils literal notranslate"><span class="pre">curve_type</span> <span class="pre">=</span> <span class="pre">&quot;custom&quot;</span></code>). A dict whose coefficients are the ASHRAE values
+and whose <code class="docutils literal notranslate"><span class="pre">curve_type</span></code> is not <code class="docutils literal notranslate"><span class="pre">&quot;custom&quot;</span></code> is the generic ASHRAE curve, which confines the airflow
+limits (<code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_min</span></code>).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Room air</p>
+<div class="table-wrapper constructor-parameters docutils container">
+<table class="constructor-parameters docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Argument</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Unit</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even" id="argument-GroundSourceHeatPump-T_a_room"><td><p><code class="docutils literal notranslate"><span class="pre">T_a_room</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">27.0</span></code></p></td>
+<td><p>°C</p></td>
+<td><p>Room air temperature at the indoor-coil inlet, used when a call gives none: by <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> when
+its <code class="docutils literal notranslate"><span class="pre">T_a_room</span></code> is None and by <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> when <code class="docutils literal notranslate"><span class="pre">T_a_room_schedule</span></code> is None.
+It does not enter the rating condition, which has its own indoor temperature.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Ground loop</p>
+<div class="table-wrapper constructor-parameters docutils container">
+<table class="constructor-parameters docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Argument</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Unit</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even" id="argument-GroundSourceHeatPump-source_fluid"><td><p><code class="docutils literal notranslate"><span class="pre">source_fluid</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td></td>
+<td><p>Liquid of the ground loop: <code class="docutils literal notranslate"><span class="pre">&quot;water&quot;</span></code>; an antifreeze mixture by mass <code class="docutils literal notranslate"><span class="pre">&quot;&lt;base&gt;-&lt;percent&gt;%&quot;</span></code> with base
+<code class="docutils literal notranslate"><span class="pre">MEG</span></code> (ethylene glycol), <code class="docutils literal notranslate"><span class="pre">MPG</span></code> (propylene glycol) or <code class="docutils literal notranslate"><span class="pre">ethanol</span></code> and 5 to 60 %, whose freezing point
+and properties CoolProp gives at 0 °C; or a <a class="reference internal" href="../support/heat-transfer.html#tmhp.source_fluid.SourceFluid" title="tmhp.source_fluid.SourceFluid"><code class="xref py py-class docutils literal notranslate"><span class="pre">SourceFluid</span></code></a>. None:
+<code class="docutils literal notranslate"><span class="pre">&quot;MEG-25%&quot;</span></code>, which freezes at -11.0 °C. Anything else raises ValueError. Its density, heat capacity,
+viscosity and conductivity enter the source-side heat balance, the default ground-loop flow and the
+computed <code class="docutils literal notranslate"><span class="pre">R_b</span></code>. The loop liquid is kept at or above its operating limit (the freezing point plus 3 K
+unless a <code class="docutils literal notranslate"><span class="pre">SourceFluid</span></code> sets its own): a heating duty that would cool it further is reduced
+(<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code>), and with no such duty the unit is off
+(<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code>). The pump pressure loss, <code class="docutils literal notranslate"><span class="pre">variable_Rb</span></code>, the
+loop-temperature closure of the coupled ground-flow solver and the dynamic borehole use the properties
+of water; a fluid other than water chosen explicitly with one of the first three issues a UserWarning.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-ground_flow_ref_lpm"><td><p><code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>L/min</p></td>
+<td><p>Ground-loop flow of the whole field at the rated point, shared equally by the parallel boreholes. The
+ground heat-exchanger conductance, the computed <code class="docutils literal notranslate"><span class="pre">R_b</span></code> and <code class="docutils literal notranslate"><span class="pre">dp_aux_ref</span></code> are stated at this flow, the
+variable conductance and the auxiliary pressure loss scale with the flow divided by it, and the other
+<code class="docutils literal notranslate"><span class="pre">ground_flow_*_lpm</span></code> default from it.
+None is <code class="docutils literal notranslate"><span class="pre">0.75</span> <span class="pre">*</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(rho</span> <span class="pre">*</span> <span class="pre">c_p</span> <span class="pre">*</span> <span class="pre">3</span> <span class="pre">K)</span></code> with the density and heat capacity of
+<code class="docutils literal notranslate"><span class="pre">source_fluid</span></code>, the flow at which the rated source-side heat changes the loop temperature by 3 K. A
+U-tube flow that is laminar at it (Reynolds number below 2300, with the viscosity of <code class="docutils literal notranslate"><span class="pre">source_fluid</span></code>
+at 0 °C) issues a UserWarning, as does a laminar <code class="docutils literal notranslate"><span class="pre">ground_flow_constant_lpm</span></code>.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-ground_flow_constant_lpm"><td><p><code class="docutils literal notranslate"><span class="pre">ground_flow_constant_lpm</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>L/min</p></td>
+<td><p>Ground-loop flow of the whole field under <code class="docutils literal notranslate"><span class="pre">ground_flow_control=&quot;constant&quot;</span></code>. None:
+<code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code>. It must lie within <code class="docutils literal notranslate"><span class="pre">[ground_flow_min_lpm,</span> <span class="pre">ground_flow_max_lpm]</span></code> (ValueError
+otherwise). A value other than <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code> makes the model use the coupled ground-flow
+solver.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-ground_flow_min_lpm"><td><p><code class="docutils literal notranslate"><span class="pre">ground_flow_min_lpm</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>L/min</p></td>
+<td><p>Lowest ground-loop flow of the whole field the flow control may choose, and the lowest flow
+<code class="docutils literal notranslate"><span class="pre">analyze_steady(ground_flow_lpm=...)</span></code> accepts. None: <code class="docutils literal notranslate"><span class="pre">0.2</span> <span class="pre">*</span> <span class="pre">ground_flow_ref_lpm</span></code>. Require it
+positive and below <code class="docutils literal notranslate"><span class="pre">ground_flow_max_lpm</span></code>.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-ground_flow_max_lpm"><td><p><code class="docutils literal notranslate"><span class="pre">ground_flow_max_lpm</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>L/min</p></td>
+<td><p>Highest ground-loop flow of the whole field the flow control may choose, and the highest flow
+<code class="docutils literal notranslate"><span class="pre">analyze_steady(ground_flow_lpm=...)</span></code> accepts. None: <code class="docutils literal notranslate"><span class="pre">1.2</span> <span class="pre">*</span> <span class="pre">ground_flow_ref_lpm</span></code>.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-ground_flow_control"><td><p><code class="docutils literal notranslate"><span class="pre">ground_flow_control</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">'constant'</span></code></p></td>
+<td></td>
+<td><p>How the ground-loop flow is chosen at each operating point. <code class="docutils literal notranslate"><span class="pre">&quot;constant&quot;</span></code>: <code class="docutils literal notranslate"><span class="pre">ground_flow_constant_lpm</span></code>.
+<code class="docutils literal notranslate"><span class="pre">&quot;optimal_power&quot;</span></code>: the flow within <code class="docutils literal notranslate"><span class="pre">[ground_flow_min_lpm,</span> <span class="pre">ground_flow_max_lpm]</span></code> that minimises the
+total electric input <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>; nine evenly spaced flows are tried, with <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code> and
+<code class="docutils literal notranslate"><span class="pre">ground_flow_constant_lpm</span></code> where they lie in that range, then a bounded minimisation refines the best,
+and the hydraulic pump model is on. Under either value, a flow given to <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>
+(<code class="docutils literal notranslate"><span class="pre">ground_flow_lpm</span></code> or <code class="docutils literal notranslate"><span class="pre">ground_flow_ratio</span></code>) is used as given. Any other string raises ValueError,
+whatever <code class="docutils literal notranslate"><span class="pre">variable_ground_flow</span></code> says. <code class="docutils literal notranslate"><span class="pre">&quot;optimal_power&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">variable_ground_hx_UA</span></code>,
+<code class="docutils literal notranslate"><span class="pre">variable_Rb</span></code>, the hydraulic pump model and a <code class="docutils literal notranslate"><span class="pre">ground_flow_constant_lpm</span></code> other than
+<code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code> each make every operating point solve the loop flow, the pump power and the loop
+temperatures together (the coupled ground-flow solver).
+<code class="docutils literal notranslate"><span class="pre">operating_range</span></code> raises ValueError for a model that uses the coupled ground-flow solver.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-variable_ground_flow"><td><p><code class="docutils literal notranslate"><span class="pre">variable_ground_flow</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">False</span></code></p></td>
+<td></td>
+<td><p>True selects <code class="docutils literal notranslate"><span class="pre">ground_flow_control=&quot;optimal_power&quot;</span></code> whatever valid value <code class="docutils literal notranslate"><span class="pre">ground_flow_control</span></code> has;
+an invalid one still raises ValueError. False leaves the choice to <code class="docutils literal notranslate"><span class="pre">ground_flow_control</span></code>.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-E_pmp"><td><p><code class="docutils literal notranslate"><span class="pre">E_pmp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>W</p></td>
+<td><p>Electric power of the ground-loop pump while the compressor runs; the pump is off with the unit. It is
+counted in <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>, and its heat warms the loop liquid by <code class="docutils literal notranslate"><span class="pre">E_pmp</span> <span class="pre">/</span> <span class="pre">(m_dot</span> <span class="pre">*</span> <span class="pre">c_p)</span></code> before it reaches
+the heat pump. With the hydraulic pump model on (<code class="docutils literal notranslate"><span class="pre">hydraulic_pump</span></code>) the power comes from the pressure
+loss instead and this value is not used. Must not be negative.
+None is 75 W per ton of <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> (21.3 W per kW, ASHRAE pumping grade B).</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-hydraulic_pump"><td><p><code class="docutils literal notranslate"><span class="pre">hydraulic_pump</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">False</span></code></p></td>
+<td></td>
+<td><p>True computes the pump power from the loop pressure loss, <code class="docutils literal notranslate"><span class="pre">E_pmp</span> <span class="pre">=</span> <span class="pre">dp</span> <span class="pre">*</span> <span class="pre">V</span> <span class="pre">/</span> <span class="pre">pump_efficiency</span></code> (or from
+<code class="docutils literal notranslate"><span class="pre">pump_map</span></code>), instead of using the fixed <code class="docutils literal notranslate"><span class="pre">E_pmp</span></code>. <code class="docutils literal notranslate"><span class="pre">dp</span></code> is the Darcy-Weisbach loss of one U-tube
+branch of length <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">H_b</span></code> (water properties, <code class="docutils literal notranslate"><span class="pre">pipe_inner_diameter</span></code>, <code class="docutils literal notranslate"><span class="pre">pipe_roughness</span></code>) plus
+<code class="docutils literal notranslate"><span class="pre">dp_aux_ref</span> <span class="pre">*</span> <span class="pre">(V</span> <span class="pre">/</span> <span class="pre">V_rated)**dp_aux_exponent</span></code>, with <code class="docutils literal notranslate"><span class="pre">V_rated</span></code> the flow <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code>.
+<code class="docutils literal notranslate"><span class="pre">pump_map</span></code>, <code class="docutils literal notranslate"><span class="pre">ground_flow_control=&quot;optimal_power&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">dp_aux_ref</span> <span class="pre">&gt;</span> <span class="pre">0</span></code> switch the model on
+whatever this says. True makes the model use the coupled ground-flow solver.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-pump_efficiency"><td><p><code class="docutils literal notranslate"><span class="pre">pump_efficiency</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.6</span></code></p></td>
+<td></td>
+<td><p>Overall efficiency of the ground-loop pump (electric input to hydraulic power) in the hydraulic pump
+model without <code class="docutils literal notranslate"><span class="pre">pump_map</span></code>, in (0, 1].</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-pump_map"><td><p><code class="docutils literal notranslate"><span class="pre">pump_map</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td></td>
+<td><p>Catalogue fit of the ground-loop pump: a mapping with <code class="docutils literal notranslate"><span class="pre">head_coefficients</span></code> (six, head in m over
+<code class="docutils literal notranslate"><span class="pre">[s**2,</span> <span class="pre">q</span> <span class="pre">s,</span> <span class="pre">q**2,</span> <span class="pre">q**3</span> <span class="pre">/</span> <span class="pre">s,</span> <span class="pre">s,</span> <span class="pre">1]</span></code>), <code class="docutils literal notranslate"><span class="pre">power_coefficients</span></code> (seven, electric input in W over
+<code class="docutils literal notranslate"><span class="pre">[1,</span> <span class="pre">s,</span> <span class="pre">s**2,</span> <span class="pre">s**3,</span> <span class="pre">q</span> <span class="pre">s**2,</span> <span class="pre">q**2</span> <span class="pre">s,</span> <span class="pre">q**3]</span></code>), <code class="docutils literal notranslate"><span class="pre">speed_min</span></code>, <code class="docutils literal notranslate"><span class="pre">speed_max</span></code>,
+<code class="docutils literal notranslate"><span class="pre">flow_per_speed_min_m3_h</span></code> and <code class="docutils literal notranslate"><span class="pre">flow_per_speed_max_m3_h</span></code>, with <code class="docutils literal notranslate"><span class="pre">q</span></code> the flow in m³/h and <code class="docutils literal notranslate"><span class="pre">s</span></code> the
+speed fraction. When given, the hydraulic pump model is on and the pump power is read from the map at
+the speed that delivers the loop pressure loss at the loop flow, without extrapolating past its domain.
+At construction a map without one of these keys raises KeyError, and one with the wrong number of
+coefficients, a value that is not finite or bounds that are not positive and ordered raises ValueError.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-pipe_inner_diameter"><td><p><code class="docutils literal notranslate"><span class="pre">pipe_inner_diameter</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>m</p></td>
+<td><p>Inner diameter of the U-tube pipe in the pump pressure loss. None: <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">r_in</span></code>; a value given must
+equal <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">r_in</span></code> (ValueError otherwise).
+It is also the diameter of the laminar-flow check (<code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code>).</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-pipe_roughness"><td><p><code class="docutils literal notranslate"><span class="pre">pipe_roughness</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1e-06</span></code></p></td>
+<td><p>m</p></td>
+<td><p>Absolute roughness of the U-tube pipe wall in the friction factor of the pump pressure loss. It does not
+enter <code class="docutils literal notranslate"><span class="pre">R_b</span></code>. Must not be negative.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-dp_aux_ref"><td><p><code class="docutils literal notranslate"><span class="pre">dp_aux_ref</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.0</span></code></p></td>
+<td><p>Pa</p></td>
+<td><p>Pressure loss of the loop outside the boreholes (header, heat exchanger, valves, piping) at
+<code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code>, added to the U-tube loss as <code class="docutils literal notranslate"><span class="pre">dp_aux_ref</span> <span class="pre">*</span> <span class="pre">(V</span> <span class="pre">/</span> <span class="pre">V_rated)**dp_aux_exponent</span></code>. A
+positive value switches the hydraulic pump model on. Must not be negative.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-dp_aux_exponent"><td><p><code class="docutils literal notranslate"><span class="pre">dp_aux_exponent</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">2.0</span></code></p></td>
+<td></td>
+<td><p>Exponent of the flow ratio in the auxiliary pressure loss; 2 describes a turbulent system resistance.
+Must be positive.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Boreholes</p>
+<div class="table-wrapper constructor-parameters docutils container">
+<table class="constructor-parameters docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Argument</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Unit</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even" id="argument-GroundSourceHeatPump-N_1"><td><p><code class="docutils literal notranslate"><span class="pre">N_1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td></td>
+<td><p>Number of boreholes along the first side of the rectangular field. None: 1 when <code class="docutils literal notranslate"><span class="pre">N_2</span></code> or <code class="docutils literal notranslate"><span class="pre">H_b</span></code> is
+given.
+When <code class="docutils literal notranslate"><span class="pre">N_1</span></code>, <code class="docutils literal notranslate"><span class="pre">N_2</span></code> and <code class="docutils literal notranslate"><span class="pre">H_b</span></code> are all None the field is the smallest near-square one of
+100 m boreholes that keeps the rated source-side heat <code class="docutils literal notranslate"><span class="pre">0.75</span> <span class="pre">*</span> <span class="pre">hp_capacity</span></code> within 50 W/m; a field
+sized by the caller above 80 W/m at that heat issues a UserWarning (<code class="docutils literal notranslate"><span class="pre">q_bhe_rated</span></code>).</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-N_2"><td><p><code class="docutils literal notranslate"><span class="pre">N_2</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td></td>
+<td><p>Number of boreholes along the second side of the rectangular field. None: 1 when <code class="docutils literal notranslate"><span class="pre">N_1</span></code> or <code class="docutils literal notranslate"><span class="pre">H_b</span></code> is
+given.
+The field default of <code class="docutils literal notranslate"><span class="pre">N_1</span></code> applies.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-B"><td><p><code class="docutils literal notranslate"><span class="pre">B</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">6.0</span></code></p></td>
+<td><p>m</p></td>
+<td><p>Distance between neighbouring boreholes, the same along both sides.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-D_b"><td><p><code class="docutils literal notranslate"><span class="pre">D_b</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>m</p></td>
+<td><p>Buried depth: the distance from the ground surface to the top of each borehole, for the g-function.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-H_b"><td><p><code class="docutils literal notranslate"><span class="pre">H_b</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>m</p></td>
+<td><p>Length of each borehole below <code class="docutils literal notranslate"><span class="pre">D_b</span></code>. It sets the total borehole length, the g-function, the axial
+correction of <code class="docutils literal notranslate"><span class="pre">R_b</span></code> and the U-tube length of the pump pressure loss.
+None is 100 m.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-r_b"><td><p><code class="docutils literal notranslate"><span class="pre">r_b</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.08</span></code></p></td>
+<td><p>m</p></td>
+<td><p>Borehole radius, for the g-function and the computed <code class="docutils literal notranslate"><span class="pre">R_b</span></code>. Require <code class="docutils literal notranslate"><span class="pre">r_out</span> <span class="pre">&lt;</span> <span class="pre">r_b</span></code>.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-r_out"><td><p><code class="docutils literal notranslate"><span class="pre">r_out</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.016</span></code></p></td>
+<td><p>m</p></td>
+<td><p>Outer radius of each U-tube pipe. Require <code class="docutils literal notranslate"><span class="pre">r_in</span> <span class="pre">&lt;</span> <span class="pre">r_out</span> <span class="pre">&lt;</span> <span class="pre">r_b</span></code>.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-r_in"><td><p><code class="docutils literal notranslate"><span class="pre">r_in</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.013</span></code></p></td>
+<td><p>m</p></td>
+<td><p>Inner radius of each U-tube pipe; <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">r_in</span></code> is the pipe diameter of the convection inside it and of
+the pump pressure loss.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-D_s"><td><p><code class="docutils literal notranslate"><span class="pre">D_s</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.025</span></code></p></td>
+<td><p>m</p></td>
+<td><p>Shank spacing: half the distance between the centres of the two U-tube legs, which sit at <code class="docutils literal notranslate"><span class="pre">+D_s</span></code> and
+<code class="docutils literal notranslate"><span class="pre">-D_s</span></code> from the borehole axis.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-k_p"><td><p><code class="docutils literal notranslate"><span class="pre">k_p</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.4</span></code></p></td>
+<td><p>W/(m·K)</p></td>
+<td><p>Thermal conductivity of the pipe wall, for the computed <code class="docutils literal notranslate"><span class="pre">R_b</span></code>.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-k_g"><td><p><code class="docutils literal notranslate"><span class="pre">k_g</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1.5</span></code></p></td>
+<td><p>W/(m·K)</p></td>
+<td><p>Thermal conductivity of the grout, for the computed <code class="docutils literal notranslate"><span class="pre">R_b</span></code>.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-R_b"><td><p><code class="docutils literal notranslate"><span class="pre">R_b</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>m·K/W</p></td>
+<td><p>Effective borehole thermal resistance <code class="docutils literal notranslate"><span class="pre">R_b*</span></code> between the mean loop-liquid temperature and the borehole
+wall. None: computed from the cross-section by the multipole method for a single U-tube (pygfunction;
+<code class="docutils literal notranslate"><span class="pre">k_s</span></code>, <code class="docutils literal notranslate"><span class="pre">k_g</span></code>, <code class="docutils literal notranslate"><span class="pre">k_p</span></code>, <code class="docutils literal notranslate"><span class="pre">r_b</span></code>, <code class="docutils literal notranslate"><span class="pre">r_out</span></code>, <code class="docutils literal notranslate"><span class="pre">r_in</span></code>, <code class="docutils literal notranslate"><span class="pre">D_s</span></code> and the properties of <code class="docutils literal notranslate"><span class="pre">source_fluid</span></code>,
+its viscosity at 0 °C, at the flow per borehole at <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code>), then corrected for the
+thermal short-circuit along the borehole as <code class="docutils literal notranslate"><span class="pre">boundary_condition</span></code> says. A value given is used at every
+flow; do not combine it with <code class="docutils literal notranslate"><span class="pre">variable_Rb</span></code> (ValueError).</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-boundary_condition"><td><p><code class="docutils literal notranslate"><span class="pre">boundary_condition</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">'uniform_temperature'</span></code></p></td>
+<td></td>
+<td><p>Axial condition of the short-circuit correction that turns the local resistance into <code class="docutils literal notranslate"><span class="pre">R_b*</span></code> when
+<code class="docutils literal notranslate"><span class="pre">R_b</span></code> is computed: <code class="docutils literal notranslate"><span class="pre">&quot;uniform_temperature&quot;</span></code> gives <code class="docutils literal notranslate"><span class="pre">R_b</span> <span class="pre">*</span> <span class="pre">eta</span> <span class="pre">*</span> <span class="pre">coth(eta)</span></code> and
+<code class="docutils literal notranslate"><span class="pre">&quot;uniform_heat_flux&quot;</span></code> gives <code class="docutils literal notranslate"><span class="pre">R_b</span> <span class="pre">*</span> <span class="pre">(1</span> <span class="pre">+</span> <span class="pre">eta**2</span> <span class="pre">/</span> <span class="pre">3)</span></code>, with <code class="docutils literal notranslate"><span class="pre">eta</span> <span class="pre">=</span> <span class="pre">H_b</span> <span class="pre">/</span> <span class="pre">(m_dot</span> <span class="pre">c_p</span> <span class="pre">sqrt(R_b</span> <span class="pre">R_a))</span></code>
+per borehole. Any other string raises ValueError. It does not change the g-function, which is always
+computed for a uniform borehole-wall temperature, and has no effect when <code class="docutils literal notranslate"><span class="pre">R_b</span></code> is given.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-variable_Rb"><td><p><code class="docutils literal notranslate"><span class="pre">variable_Rb</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">False</span></code></p></td>
+<td></td>
+<td><p>True evaluates <code class="docutils literal notranslate"><span class="pre">R_b*</span></code> at each ground-loop flow from the borehole cross-section, interpolated over the
+configured flow range and computed with the heat capacity of water. It needs <code class="docutils literal notranslate"><span class="pre">R_b</span></code> left
+None (ValueError otherwise), makes the model use the coupled ground-flow solver and keeps the borehole
+steady (<code class="docutils literal notranslate"><span class="pre">borehole_dynamics</span></code>). False uses one <code class="docutils literal notranslate"><span class="pre">R_b*</span></code> at every flow.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-borehole_dynamics"><td><p><code class="docutils literal notranslate"><span class="pre">borehole_dynamics</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td></td>
+<td><p>Whether the ground response includes the heat capacity of fluid, pipe and grout and the fluid transit
+through the U-tube (<a class="reference internal" href="../support/heat-transfer.html#module-tmhp.borehole_capacity" title="tmhp.borehole_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.borehole_capacity</span></code></a>). None: included wherever the model can use it, the
+steady borehole otherwise, as with <code class="docutils literal notranslate"><span class="pre">variable_Rb</span></code>, a <code class="docutils literal notranslate"><span class="pre">ground_flow_control</span></code> other than <code class="docutils literal notranslate"><span class="pre">&quot;constant&quot;</span></code>,
+a loop flow too low to calibrate against <code class="docutils literal notranslate"><span class="pre">R_b</span></code> or a cross-section that cannot be mapped onto the
+equivalent cylinder. The outcome is <code class="docutils literal notranslate"><span class="pre">model.borehole_dynamics</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;transit&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;off&quot;</span></code>) and the
+reason <code class="docutils literal notranslate"><span class="pre">model.borehole_dynamics_note</span></code>. True raises ValueError with that reason instead of falling
+back. False is the steady borehole (a resistance without heat capacity).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Ground</p>
+<div class="table-wrapper constructor-parameters docutils container">
+<table class="constructor-parameters docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Argument</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Unit</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even" id="argument-GroundSourceHeatPump-k_s"><td><p><code class="docutils literal notranslate"><span class="pre">k_s</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">2.0</span></code></p></td>
+<td><p>W/(m·K)</p></td>
+<td><p>Thermal conductivity of the ground. With <code class="docutils literal notranslate"><span class="pre">c_s</span></code> and <code class="docutils literal notranslate"><span class="pre">rho_s</span></code> it sets the diffusivity
+<code class="docutils literal notranslate"><span class="pre">k_s</span> <span class="pre">/</span> <span class="pre">(c_s</span> <span class="pre">*</span> <span class="pre">rho_s)</span></code> of the g-function; it also enters the computed <code class="docutils literal notranslate"><span class="pre">R_b</span></code> and the dynamic borehole.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-c_s"><td><p><code class="docutils literal notranslate"><span class="pre">c_s</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">800</span></code></p></td>
+<td><p>J/(kg·K)</p></td>
+<td><p>Specific heat capacity of the ground.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-rho_s"><td><p><code class="docutils literal notranslate"><span class="pre">rho_s</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">2000</span></code></p></td>
+<td><p>kg/m³</p></td>
+<td><p>Density of the ground.</p></td>
+</tr>
+<tr class="row-odd" id="argument-GroundSourceHeatPump-Ts"><td><p><code class="docutils literal notranslate"><span class="pre">Ts</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">16.0</span></code></p></td>
+<td><p>°C</p></td>
+<td><p>Undisturbed ground temperature. The borehole wall and the loop liquid start at it, and the wall
+temperature is <code class="docutils literal notranslate"><span class="pre">Ts</span></code> less the g-function response to the borehole load history.</p></td>
+</tr>
+<tr class="row-even" id="argument-GroundSourceHeatPump-t_max_s"><td><p><code class="docutils literal notranslate"><span class="pre">t_max_s</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">31536000</span></code></p></td>
+<td><p>s</p></td>
+<td><p>Run length the g-function grid is prepared for at construction; the grid extends to
+<code class="docutils literal notranslate"><span class="pre">max(1.5</span> <span class="pre">*</span> <span class="pre">t_max_s,</span> <span class="pre">3636)</span></code> s. A run that goes past the grid’s end recomputes it instead of
+extrapolating. Above 2424 s the grid’s nodes depend on it, so the borehole wall temperature of a run
+changes slightly with it through the interpolation between them.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Arguments without effect</p>
+<div class="table-wrapper constructor-parameters docutils container">
+<table class="constructor-parameters docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Argument</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Unit</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even" id="argument-GroundSourceHeatPump-dt_s"><td><p><code class="docutils literal notranslate"><span class="pre">dt_s</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">3600</span></code></p></td>
+<td><p>s</p></td>
+<td><p>Time step kept with the g-function at construction, stored as <code class="docutils literal notranslate"><span class="pre">dt_s</span></code>. No result depends on it:
+<code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> steps with the <code class="docutils literal notranslate"><span class="pre">dt_s</span></code> passed to it. Must be positive and finite.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
 </dd></dl>
 
 <dl class="py attribute">
@@ -1384,6 +1932,6 @@ with a <code class="docutils literal notranslate"><span class="pre">DeprecationW
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../../_static/js/core/reference.js?v=869007f0"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=254c9d8f"></script>
       <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

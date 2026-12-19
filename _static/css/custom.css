@@ -1352,6 +1352,12 @@ nav.toc a.is-active,
 }
 
 /* Respond to the article column, which can narrow when a sidebar appears. */
+/* Constructor tables: an argument's name, default and unit are never broken inside, so
+ * the automatic layout gives the meaning the rest of the width. */
+.yue table.constructor-parameters td:not(:last-child) :is(code, code .pre) {
+    overflow-wrap: normal;
+    white-space: nowrap;
+}
 .yue:has(.reference-lookup, .stackable-table) { container-type: inline-size; }
 @container (max-width: 36rem) {
     .key-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }

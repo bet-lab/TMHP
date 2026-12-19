@@ -352,7 +352,11 @@ def test_the_calibrated_page_prints_the_calibration_study() -> None:
     default, level = cal.stages[0], next(stage for stage in cal.stages if stage.label == "L0")
     assert not level.adopted and level.rmse_cv > default.rmse_cv
     assert f"A level ``k_ov`` of {level.scale['k_ov']:.2f} fits its rows to {100.0 * level.mape_fit:.1f} % MAPE" in flat
-    assert f"({level.rmse_cv:.3f} against {default.rmse_cv:.3f})" in flat
+    # "Above", the side the records give (the assertion before this one).
+    assert (
+        f"but its cross-validated ln-RMSE is above the default maps' ({level.rmse_cv:.3f} against "
+        f"{default.rmse_cv:.3f})."
+    ) in flat
     # And why: the stage's cross-validation, rerun with the record's seed and fold count on the model the study
     # builds, gives the recorded score; exactly one fold leaves a held-out row unsolved, and that row's fixed
     # residual alone puts the score above the default maps'.
@@ -391,9 +395,16 @@ def test_the_calibrated_page_prints_the_calibration_study() -> None:
     ) in flat
     failed_residual = ev.residuals(scale, [row])
     assert (failed_residual == FAIL_RESIDUAL).all() and FAIL_RESIDUAL == 0.5
-    assert f"The failed row takes the fixed residual of {FAIL_RESIDUAL:g}" in flat
     others = residuals[np.array(order) != row]
-    assert float(np.sqrt(np.mean(others**2))) < default.rmse_cv < level.rmse_cv  # "alone puts ... above"
+    without = float(np.sqrt(np.mean(others**2)))  # the score of the other rows
+    alone = FAIL_RESIDUAL / math.sqrt(len(residuals))  # the score with every other residual zero
+    # "Which alone puts the cross-validated ln-RMSE above the default maps'": the other rows score below the
+    # default maps, the failed row's share of the score is above them on its own, and so is the whole score.
+    assert without < default.rmse_cv < alone <= level.rmse_cv
+    assert (
+        f"(``capacity_short``). The failed row takes the fixed residual of {FAIL_RESIDUAL:g}, which alone puts the "
+        "cross-validated ln-RMSE above the default maps'. Shift stages"
+    ) in flat
 
 
 @pytest.mark.parametrize("jac_entry", [1.0e-5, math.nan])

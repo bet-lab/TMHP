@@ -488,11 +488,13 @@ A 0.5 kW request has no operating point at any of the four temperatures, so
 the unit is off for it (:mod:`tmhp.min_capacity`). The least heat the search
 finds the compressor to deliver at its speed floor, as the mean over its own
 frost (``Q_min [W]``), is 0.83, 0.79, 0.67 and 0.55 kW at 2, 0, −7 and
-−15 °C. A unit running at its capacity ceiling frosts at the evaporating
-temperature of the ceiling machine, whatever was asked.
+−15 °C. A unit running at its capacity ceiling frosts, whatever was asked, at
+the evaporating temperature of the ceiling machine by default, and at the
+correlation's coil with ``DefrostModel(coil_temperature="correlation")``.
 :meth:`~tmhp.AirSourceHeatPump.max_capacity` reports that ceiling (``Q_max [W]``, with the frost-free one as
 ``Q_max_frost_free [W]`` and its coil as ``T_frost_coil [°C]``): at 2 °C a
-mean of 6.05 kW from a frost-free 7.55 kW, the coil at −5.53 °C.
+mean of 6.05 kW from a frost-free 7.55 kW, the coil at −5.53 °C; with the
+correlation's coil, −6.95 °C, a mean of 5.94 kW.
 
 At the 5 °C onset the COP of the default unit steps from 3.56 to 4.56 between
 5.0 and 5.5 °C at nameplate capacity.

@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/integrations/fmu.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="TMHP’s current FMU adapter wraps AirSourceHeatPumpBoiler as an FMI Co-Simulation component. The FMI master owns the communication schedule; the FMU owns the ASHPB reference dynamic state and advanc..." />
+<meta property="og:description" content="TMHP’s FMU wraps AirSourceHeatPumpBoiler(ASHPB) as an FMI Co-Simulation component. The FMI master owns the communication schedule; the FMU owns the ASHPB’s tank state and advances it through step()..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="TMHP’s current FMU adapter wraps AirSourceHeatPumpBoiler as an FMI Co-Simulation component. The FMI master owns the communication schedule; the FMU owns the ASHPB reference dynamic state and advanc..." />
+<meta name="description" content="TMHP’s FMU wraps AirSourceHeatPumpBoiler(ASHPB) as an FMI Co-Simulation component. The FMI master owns the communication schedule; the FMU owns the ASHPB’s tank state and advances it through step()..." />
 
-    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T01:03:53+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -190,7 +190,10 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#how-one-communication-step-works">How one communication step works</a></li>
 <li><a class="reference internal" href="#runtime-contract">Runtime contract</a></li>
 <li><a class="reference internal" href="#compatible-host-examples">Compatible host examples</a></li>
-<li><a class="reference internal" href="#input-output-boundary">Input / output boundary</a></li>
+<li><a class="reference internal" href="#input-output-boundary">Input / output boundary</a><ul>
+<li><a class="reference internal" href="#what-the-fmu-does-not-expose">What the FMU does not expose</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#invalid-importer-inputs">Invalid importer inputs</a></li>
 <li><a class="reference internal" href="#relationship-to-native-python-simulation">Relationship to native Python simulation</a></li>
 <li><a class="reference internal" href="#api-reference">API reference</a></li>
@@ -230,18 +233,14 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="fmi-fmu-export">
 <h1>FMI FMU export<a class="headerlink" href="#fmi-fmu-export" title="Link to this heading">¶</a></h1>
-<p>TMHP’s current FMU adapter wraps
-<a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler" title="tmhp.AirSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code></a> as an FMI Co-Simulation
-component. The FMI master owns the communication schedule; the FMU owns
-the ASHPB reference dynamic state and advances it through
+<p>TMHP’s FMU wraps <a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler" title="tmhp.AirSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code></a> (ASHPB) as an FMI
+Co-Simulation component. The FMI master owns the communication schedule;
+the FMU owns the ASHPB’s tank state and advances it through
 <a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.step" title="tmhp.AirSourceHeatPumpBoiler.step"><code class="xref py py-meth docutils literal notranslate"><span class="pre">step()</span></code></a> at each <code class="docutils literal notranslate"><span class="pre">do_step</span></code> call.</p>
 <p>Use this path when TMHP needs to participate in a tool-level
 co-simulation workflow, or when a non-Python master should drive a
-cycle-resolved ASHPB reference component with explicit FMI variables.
-This page documents the adapter that exists today; the broader TMHP
-model family still shares the same refrigerant-cycle core across the
-released DHW-boiler families and the air/ground space-conditioning
-families.</p>
+cycle-resolved ASHPB with explicit FMI variables. Only the ASHPB is
+exported as an FMU; run the other models in Python.</p>
 <section id="fmi-and-fmu-in-one-minute">
 <h2>FMI and FMU in one minute<a class="headerlink" href="#fmi-and-fmu-in-one-minute" title="Link to this heading">¶</a></h2>
 <p>FMI, the Functional Mock-up Interface, is a Modelica Association standard
@@ -261,7 +260,7 @@ terms of the same major version and any minor version, and adds FMI 3.0
 features such as Scheduled Execution, clocks, early return, event mode,
 intermediate update, array variables, and additional scalar types
 (<a class="reference external" href="https://fmi-standard.org/docs/3.0.2/">FMI 3.0.2 specification</a>). For tool reach, TMHP therefore
-ships two adapters over the same ASHPB reference <code class="docutils literal notranslate"><span class="pre">step()</span></code> seam:</p>
+ships two adapters over the same ASHPB <code class="docutils literal notranslate"><span class="pre">step()</span></code>:</p>
 <ul class="simple">
 <li><p><a class="reference internal" href="../api/support/integrations.html#module-tmhp.integrations.fmu" title="tmhp.integrations.fmu"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.integrations.fmu</span></code></a> builds an FMI 2.0 Co-Simulation FMU with
 <code class="docutils literal notranslate"><span class="pre">pythonfmu</span></code>. This is the conservative compatibility path.</p></li>
@@ -280,8 +279,8 @@ Co-Simulation exporters (<a class="reference external" href="https://fmi-standar
 </section>
 <section id="what-becomes-possible">
 <h2>What becomes possible<a class="headerlink" href="#what-becomes-possible" title="Link to this heading">¶</a></h2>
-<p>The FMU adapter turns the current ASHPB reference boundary from a
-Python-only model into a reusable co-simulation component. That enables:</p>
+<p>The FMU turns the ASHPB from a Python-only model into a reusable
+co-simulation component. That enables:</p>
 <ul class="simple">
 <li><p>putting the same cycle-resolved heat-pump boundary behind a Modelica plant loop, an
 EnergyPlus envelope FMU, a Python regression harness, or a controller
@@ -385,14 +384,36 @@ communication step, which is what keeps the FMU output aligned with a native
 </section>
 <section id="runtime-contract">
 <span id="fmu-runtime-contract"></span><h2>Runtime contract<a class="headerlink" href="#runtime-contract" title="Link to this heading">¶</a></h2>
-<p>The FMU is a tool-coupling artifact, not a hermetic binary. The
-importing environment must provide a compatible Python runtime plus
-TMHP, CoolProp, NumPy, SciPy, and the other native dependencies for the
-target operating system, architecture, and Python ABI.</p>
+<p>The FMU is a tool-coupling artifact, not a hermetic binary. Install Python,
+TMHP and its dependencies (CoolProp, NumPy, SciPy and the others) on every
+machine that runs the FMU, built for its operating system, architecture and
+Python version.</p>
+<ul class="simple">
+<li><p><strong>Python in the host process.</strong> FMPy loads the FMU into its own Python
+process and needs nothing more. A host that does not load Python itself
+(fmusim, OMSimulator, Simulink) needs <code class="docutils literal notranslate"><span class="pre">PYTHONPATH</span></code> to name TMHP and its
+packages for both FMUs. On Linux the FMI 2.0 FMU also needs <code class="docutils literal notranslate"><span class="pre">libpython</span></code>
+preloaded with <code class="docutils literal notranslate"><span class="pre">LD_PRELOAD</span></code>; the FMI 3.0 FMU opens it itself, and a
+preload decides which Python it runs. On Windows the host must find
+<code class="docutils literal notranslate"><span class="pre">python3.dll</span></code> (<a class="reference internal" href="compatibility.html#compat-fmusim"><span class="std std-ref">Running fmusim</span></a>). Simulink on Linux also needs
+<code class="docutils literal notranslate"><span class="pre">PYTHONHOME</span></code> set to the interpreter’s prefix (<a class="reference internal" href="compatibility.html#compat-simulink"><span class="std std-ref">Running Simulink</span></a>).</p></li>
+<li><p><strong>One BLAS thread.</strong> Run as an FMU in a process that has not loaded NumPy,
+the adapters set <code class="docutils literal notranslate"><span class="pre">OPENBLAS_NUM_THREADS=1</span></code> unless the environment already
+sets it. The setting then holds for the whole host process and the
+programs it starts afterwards: OpenBLAS loaded later in that process uses
+one thread. Set the variable before starting the host to choose another
+value.</p></li>
+<li><p><strong>Crash at exit.</strong> OMSimulator 2.1.3 can die with <code class="docutils literal notranslate"><span class="pre">SIGSEGV</span></code> or
+<code class="docutils literal notranslate"><span class="pre">SIGABRT</span></code> when its process exits, after a complete run whose result file
+is already written: 1 of 1500 runs with the adapters’ defaults, 0 of 1500
+with <code class="docutils literal notranslate"><span class="pre">OPENBLAS_NUM_THREADS=1</span></code> set in the environment
+(<a class="reference internal" href="compatibility.html#compat-omsimulator"><span class="std std-ref">Running OMSimulator</span></a>). Judge such a run by its result file, not by
+the exit status alone.</p></li>
+</ul>
 <p>Both adapters intentionally target Co-Simulation only:</p>
 <ul class="simple">
 <li><p>TMHP exposes no continuous state derivatives for FMI model exchange.</p></li>
-<li><p>The ASHPB reference state is advanced in one pass for each communication step.</p></li>
+<li><p>The ASHPB state is advanced in one pass for each communication step.</p></li>
 <li><p>Save-state and rollback support are outside the current adapter scope.</p></li>
 <li><p>A non-finite real output (NaN or infinity) is reported as 0, so none
 crosses the importer boundary. On a step on which the compressor did not
@@ -436,7 +457,7 @@ buildings, district energy systems, storage, HVAC, and controls,
 and documents use cases such as rapid prototyping, integrated
 energy-system testing, controls development, and Spawn/EnergyPlus
 coupling.</p></td>
-<td><p>Place a TMHP ASHPB reference FMU inside a Modelica hydronic plant, compare
+<td><p>Place a TMHP ASHPB FMU inside a Modelica hydronic plant, compare
 it with Modelica-native heat-pump models, or study refrigerant
 choices in a district-energy controls scenario.</p></td>
 <td><p>Weather coupling (L4)</p></td>
@@ -502,6 +523,30 @@ outputs as initial unknowns. Under <code class="docutils literal notranslate"><s
 <p>When <code class="docutils literal notranslate"><span class="pre">preset</span></code> is empty, the FMU uses the model’s equipment defaults
 and ignores <code class="docutils literal notranslate"><span class="pre">V_cmp_disp_cc</span></code> and <code class="docutils literal notranslate"><span class="pre">dV_fan_a_rated</span></code>. To use
 <code class="docutils literal notranslate"><span class="pre">validated_rule_set</span></code>, set both values to finite, positive numbers.</p>
+<section id="what-the-fmu-does-not-expose">
+<span id="fmu-fixed-settings"></span><h3>What the FMU does not expose<a class="headerlink" href="#what-the-fmu-does-not-expose" title="Link to this heading">¶</a></h3>
+<p>The FMU builds the model as
+<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler(ref=ref,</span> <span class="pre">hp_capacity=hp_capacity)</span></code>, plus the
+preset’s arguments when <code class="docutils literal notranslate"><span class="pre">preset</span></code> is set. Every other constructor argument
+keeps its default. Among them:</p>
+<ul class="simple">
+<li><p>the tank: 151 L (radius <code class="docutils literal notranslate"><span class="pre">r0</span></code> 0.2 m, height <code class="docutils literal notranslate"><span class="pre">H</span></code> 1.2 m);</p></li>
+<li><p>the set points: the heat pump charges the tank from 60 °C to 65 °C;</p></li>
+<li><p>the hot water drawn through <code class="docutils literal notranslate"><span class="pre">dhw_draw</span></code>: a mixing valve blends tank and
+mains water to 40 °C. It passes the mains water alone while the mains is
+at least that warm, and otherwise the tank water alone while the tank is
+cooler than that.</p></li>
+</ul>
+<p>The FMU’s default refrigerant is <code class="docutils literal notranslate"><span class="pre">R32</span></code>, not the model’s <code class="docutils literal notranslate"><span class="pre">R290</span></code>. The R32
+compressor envelope caps the upper set point at its condensing limit,
+65 °C, less the tank heat exchanger’s approach at the nominal capacity, and
+building the model issues a warning. With <code class="docutils literal notranslate"><span class="pre">ref</span> <span class="pre">=</span> <span class="pre">&quot;R32&quot;</span></code> the tank is
+charged from 53.0 °C to 58.0 °C without a preset, with a 7.0 K approach,
+and from 55.0 °C to 60.0 °C with the <code class="docutils literal notranslate"><span class="pre">validated_rule_set</span></code> preset, whose
+tank heat exchanger works against the tank temperature without circulating
+water and has a 5.0 K approach. To change any of these settings, edit the
+constructor call in the adapter file before building, or run the model in
+Python.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -606,6 +651,7 @@ compressor did not run (<code class="docutils literal notranslate"><span class="
 </table>
 </div>
 </section>
+</section>
 <section id="invalid-importer-inputs">
 <span id="fmu-invalid-inputs"></span><h2>Invalid importer inputs<a class="headerlink" href="#invalid-importer-inputs" title="Link to this heading">¶</a></h2>
 <p>Before advancing the internal state, the slave checks the step it is asked
@@ -692,7 +738,7 @@ same schedule, especially <code class="docutils literal notranslate"><span class
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 18, 2026
+  Last updated Dec 19, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

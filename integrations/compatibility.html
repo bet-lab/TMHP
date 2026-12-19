@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP’s FMUs and its EnergyPlus plugin run inside other programs: an FMI importer, a Modelica tool, Simulink, EnergyPlus. Whether they work there is a property of the host as much as of TMHP. The FM..." />
 
-    <meta property="article:modified_time" content="2026-12-18T23:18:06+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T01:03:53+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -419,7 +419,7 @@ FMI 2.0 and 3.0 FMUs. Use the Python Plugin instead.</p></td>
 <tr class="row-odd"><td><p>MATLAB <code class="docutils literal notranslate"><span class="pre">pyenv</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">py.tmhp</span></code> called from MATLAB</p></td>
 <td><p>L1, L2</p></td>
-<td><p>Not yet verified (manual procedure below).</p></td>
+<td><p>Not tested; manual procedure below.</p></td>
 </tr>
 <tr class="row-even"><td><p>TRNSYS 18</p></td>
 <td><p>Python-calling Types (Type 169, Type 3157)</p></td>
@@ -429,7 +429,7 @@ FMI 2.0 and 3.0 FMUs. Use the Python Plugin instead.</p></td>
 <tr class="row-odd"><td><p>Dymola</p></td>
 <td><p>FMU import</p></td>
 <td><p>L1, L2</p></td>
-<td><p>Not yet verified (manual procedure below).</p></td>
+<td><p>Not tested; manual procedure below.</p></td>
 </tr>
 </tbody>
 </table>
@@ -619,7 +619,7 @@ refusing the one it does) fails L2 with an <code class="docutils literal notrans
 host table that cannot be read is named first. <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">tests.compat</span>
 <span class="pre">summary</span> <span class="pre">receipt-*.json</span></code> prints the table the CI shows.</p>
 <section id="running-fmusim">
-<h3>Running fmusim<a class="headerlink" href="#running-fmusim" title="Link to this heading">¶</a></h3>
+<span id="compat-fmusim"></span><h3>Running fmusim<a class="headerlink" href="#running-fmusim" title="Link to this heading">¶</a></h3>
 <p>The fmusim job is <code class="docutils literal notranslate"><span class="pre">tests/compat/hosts/fmusim/run.py</span></code>. It builds the FMU,
 runs <code class="docutils literal notranslate"><span class="pre">fmusim</span> <span class="pre">validate</span></code> (L0) and then:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">fmusim<span class="w"> </span>simulate<span class="w"> </span>--interface-type<span class="w"> </span>cs<span class="w"> </span>--start-time<span class="w"> </span><span class="m">0</span><span class="w"> </span>--stop-time<span class="w"> </span><span class="m">172800</span><span class="w"> </span><span class="se">\</span>
@@ -687,7 +687,7 @@ and when every recorded output read after the refusal equals its value at
 job writes the call log next to the outputs.</p>
 </section>
 <section id="running-omsimulator">
-<h3>Running OMSimulator<a class="headerlink" href="#running-omsimulator" title="Link to this heading">¶</a></h3>
+<span id="compat-omsimulator"></span><h3>Running OMSimulator<a class="headerlink" href="#running-omsimulator" title="Link to this heading">¶</a></h3>
 <p>OpenModelica’s <code class="docutils literal notranslate"><span class="pre">importFMU</span></code> imports FMI 2.0 Model Exchange FMUs only, so
 the OpenModelica job runs the Co-Simulation FMU in OMSimulator, the
 co-simulation host that the <code class="docutils literal notranslate"><span class="pre">openmodelica/openmodelica:v1.26.3-minimal</span></code>
@@ -777,7 +777,7 @@ leaves out the last row.</p></li>
 </ul>
 </section>
 <section id="running-simulink">
-<h3>Running Simulink<a class="headerlink" href="#running-simulink" title="Link to this heading">¶</a></h3>
+<span id="compat-simulink"></span><h3>Running Simulink<a class="headerlink" href="#running-simulink" title="Link to this heading">¶</a></h3>
 <p>MATLAB is licensed on a public repository’s CI only inside the
 <code class="docutils literal notranslate"><span class="pre">matlab-actions/run-command</span></code> steps, so the Simulink job
 (<code class="docutils literal notranslate"><span class="pre">tests/compat/hosts/simulink/run.py</span></code>) has three parts. <code class="docutils literal notranslate"><span class="pre">run.py</span> <span class="pre">prepare</span></code>
@@ -848,7 +848,8 @@ zero-order hold, simulate 0 to 172 800 s with a 900 s output interval, and
 export the eight outputs to CSV. The host machine needs the Python runtime of
 <a class="reference internal" href="fmu.html#fmu-runtime-contract"><span class="std std-ref">Runtime contract</span></a>.</p>
 <p><strong>MATLAB pyenv.</strong> Point <code class="docutils literal notranslate"><span class="pre">pyenv</span></code> at an environment where <code class="docutils literal notranslate"><span class="pre">tmhp</span></code> is
-installed, with <code class="docutils literal notranslate"><span class="pre">ExecutionMode=&quot;OutOfProcess&quot;</span></code>, which keeps Python’s
+installed with the <code class="docutils literal notranslate"><span class="pre">integrations</span></code> extra (the slave class below imports
+PythonFMU), with <code class="docutils literal notranslate"><span class="pre">ExecutionMode=&quot;OutOfProcess&quot;</span></code>, which keeps Python’s
 libraries out of MATLAB’s process. <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">tmhp</span></code> does not load h5py, but
 the irradiance functions of <code class="docutils literal notranslate"><span class="pre">tmhp.weather</span></code> do (through pvlib) when a
 calculation needs pvlib, and h5py’s HDF5 library clashes with the one MATLAB
@@ -879,7 +880,7 @@ the FMI++ TRNSYS FMU Export Utility, <a class="reference external" href="https:/
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 18, 2026
+  Last updated Dec 19, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

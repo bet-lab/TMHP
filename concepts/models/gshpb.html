@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a working example and the main inputs, see the GSHPB guide. Overview: solves the closed refrigerant cycle against a borehole heat exchanger characterised by a precomputed g-function. The class ..." />
 
-    <meta property="article:modified_time" content="2026-12-19T01:30:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T04:51:56+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -761,10 +761,11 @@ are the ones the step’s energy balance was solved with.
 run starts with <code class="docutils literal notranslate"><span class="pre">tank_level_init</span></code> of at least <code class="docutils literal notranslate"><span class="pre">TANK_LEVEL_MIN</span></code>.</p>
 <section id="tank-backends">
 <span id="gshpb-tank-backends"></span><h3>Tank backends<a class="headerlink" href="#tank-backends" title="Link to this heading">¶</a></h3>
-<p>The base GSHPB supports three values of <code class="docutils literal notranslate"><span class="pre">tank_model</span></code>. Use <code class="docutils literal notranslate"><span class="pre">&quot;lumped&quot;</span></code>
-with any <code class="docutils literal notranslate"><span class="pre">stc</span></code>, <code class="docutils literal notranslate"><span class="pre">pv</span></code> or <code class="docutils literal notranslate"><span class="pre">uv</span></code> subsystem. In particular,
-<code class="docutils literal notranslate"><span class="pre">GSHPB_STC_tank</span></code> circulates water through a collector and back into
-a single mixed tank. A multi-node tank
+<p>The base GSHPB supports three values of <code class="docutils literal notranslate"><span class="pre">tank_model</span></code>. Only <code class="docutils literal notranslate"><span class="pre">&quot;lumped&quot;</span></code>
+takes a subsystem: a model with an <code class="docutils literal notranslate"><span class="pre">stc</span></code>, <code class="docutils literal notranslate"><span class="pre">pv</span></code> or <code class="docutils literal notranslate"><span class="pre">uv</span></code> argument, and
+the solar and battery variants, refuse the multi-node tanks
+(<code class="docutils literal notranslate"><span class="pre">NotImplementedError</span></code>). <code class="docutils literal notranslate"><span class="pre">GSHPB_STC_tank</span></code>, for example, circulates
+water through a collector and back into a single mixed tank. A multi-node tank
 keeps its volume – every litre drawn is replaced at once – so it cannot
 hold the draw and the make-up apart: <code class="docutils literal notranslate"><span class="pre">prevent_simultaneous_flow=True</span></code> with
 <code class="docutils literal notranslate"><span class="pre">&quot;stratified&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;hybrid&quot;</span></code> raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> (use the lumped tank

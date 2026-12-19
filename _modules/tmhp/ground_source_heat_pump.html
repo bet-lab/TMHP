@@ -244,7 +244,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="36">
 </span><span data-line="37"><span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">calc_util</span> <span class="k">as</span> <span class="n">cu</span>
 </span><span data-line="38"><span class="kn">from</span><span class="w"> </span><span class="nn">._boiler_results</span><span class="w"> </span><span class="kn">import</span> <span class="n">fill_missing</span><span class="p">,</span> <span class="n">report_condenser_dew_point</span>
-</span><span data-line="39"><span class="kn">from</span><span class="w"> </span><span class="nn">._deprecated_arguments</span><span class="w"> </span><span class="kn">import</span> <span class="n">warn_deprecated_arguments</span>
+</span><span data-line="39"><span class="kn">from</span><span class="w"> </span><span class="nn">._deprecated_arguments</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_arguments_without_effect</span><span class="p">,</span> <span class="n">warn_deprecated_arguments</span><span class="p">,</span> <span class="n">with_stored_values</span>
 </span><span data-line="40"><span class="kn">from</span><span class="w"> </span><span class="nn">._opt_utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
 </span><span data-line="41">    <span class="n">OBJ_CAPACITY_LIMITED</span><span class="p">,</span>
 </span><span data-line="42">    <span class="n">OBJ_INFEASIBLE</span><span class="p">,</span>
@@ -563,535 +563,535 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="353"><span class="sd">    :class:`~tmhp.source_fluid.SourceFluid` replace it. The loop liquid is</span>
 </span><span data-line="354"><span class="sd">    never colder than its operating limit, the freezing point plus 3 K</span>
 </span><span data-line="355"><span class="sd">    (-8.0 °C for the default, 3 °C for water): a heating duty that would</span>
-</span><span data-line="356"><span class="sd">    chill it further is reduced to the largest one that does not</span>
-</span><span data-line="357"><span class="sd">    (``capacity_clamped == &quot;max&quot;``, ``capacity_binding ==</span>
-</span><span data-line="358"><span class="sd">    &quot;source_fluid_freezing&quot;``), and when no duty does the unit is off with</span>
-</span><span data-line="359"><span class="sd">    ``failure_reason == &quot;source_fluid_freezing&quot;``. A compressor on its speed</span>
-</span><span data-line="360"><span class="sd">    floor has no smaller running state: against a prescribed wall or fluid</span>
-</span><span data-line="361"><span class="sd">    temperature a minimum-speed machine that leaves the liquid below the</span>
-</span><span data-line="362"><span class="sd">    limit is off at every request. The liquid&#39;s density, heat</span>
-</span><span data-line="363"><span class="sd">    capacity, viscosity and conductivity enter the loop balance, the default</span>
-</span><span data-line="364"><span class="sd">    flow and the borehole resistance.</span>
-</span><span data-line="365">
-</span><span data-line="366"><span class="sd">    **Borehole dynamics.** ``borehole_dynamics=None`` (default) adds the heat</span>
-</span><span data-line="367"><span class="sd">    capacity of fluid, pipe and grout and the fluid transit through the</span>
-</span><span data-line="368"><span class="sd">    U-tube to the ground response, from the geometry and properties already</span>
-</span><span data-line="369"><span class="sd">    given (:mod:`tmhp.borehole_capacity`), wherever the model can use it;</span>
-</span><span data-line="370"><span class="sd">    with ``variable_Rb``, a variable ground flow or a cross-section that</span>
-</span><span data-line="371"><span class="sd">    cannot be mapped it keeps the steady borehole.</span>
-</span><span data-line="372"><span class="sd">    ``model.borehole_dynamics`` (``&quot;transit&quot;`` or ``&quot;off&quot;``) and</span>
-</span><span data-line="373"><span class="sd">    ``model.borehole_dynamics_note`` say which and why. ``True`` raises</span>
-</span><span data-line="374"><span class="sd">    instead of falling back; ``False`` is the steady borehole (a resistance</span>
-</span><span data-line="375"><span class="sd">    without heat capacity). ``T_bhe [°C]`` is the physical borehole wall in</span>
-</span><span data-line="376"><span class="sd">    both.</span>
-</span><span data-line="377"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="378">
-</span><span data-line="379">    <span class="n">_RATING_FAMILY</span> <span class="o">=</span> <span class="s2">&quot;GSHP&quot;</span>
-</span><span data-line="380">    <span class="n">_RATING_DEFAULT_MODE</span> <span class="o">=</span> <span class="s2">&quot;cooling&quot;</span>
-</span><span data-line="381">
+</span><span data-line="356"><span class="sd">    chill it further is reduced to a smaller one that does not, found by a</span>
+</span><span data-line="357"><span class="sd">    search that need not reach the largest (``capacity_clamped == &quot;max&quot;``,</span>
+</span><span data-line="358"><span class="sd">    ``capacity_binding == &quot;source_fluid_freezing&quot;``), and when the search</span>
+</span><span data-line="359"><span class="sd">    finds none the unit is off with ``failure_reason ==</span>
+</span><span data-line="360"><span class="sd">    &quot;source_fluid_freezing&quot;``. A compressor on its speed</span>
+</span><span data-line="361"><span class="sd">    floor has no smaller running state: against a prescribed wall or fluid</span>
+</span><span data-line="362"><span class="sd">    temperature a minimum-speed machine that leaves the liquid below the</span>
+</span><span data-line="363"><span class="sd">    limit is off at every request. The liquid&#39;s density, heat</span>
+</span><span data-line="364"><span class="sd">    capacity, viscosity and conductivity enter the loop balance, the default</span>
+</span><span data-line="365"><span class="sd">    flow and the borehole resistance.</span>
+</span><span data-line="366">
+</span><span data-line="367"><span class="sd">    **Borehole dynamics.** ``borehole_dynamics=None`` (default) adds the heat</span>
+</span><span data-line="368"><span class="sd">    capacity of fluid, pipe and grout and the fluid transit through the</span>
+</span><span data-line="369"><span class="sd">    U-tube to the ground response, from the geometry and properties already</span>
+</span><span data-line="370"><span class="sd">    given (:mod:`tmhp.borehole_capacity`), wherever the model can use it;</span>
+</span><span data-line="371"><span class="sd">    with ``variable_Rb``, a variable ground flow, a flow too low for the loop</span>
+</span><span data-line="372"><span class="sd">    to be calibrated to ``R_b`` or a cross-section that cannot be mapped it</span>
+</span><span data-line="373"><span class="sd">    keeps the steady borehole.</span>
+</span><span data-line="374"><span class="sd">    ``model.borehole_dynamics`` (``&quot;transit&quot;`` or ``&quot;off&quot;``) and</span>
+</span><span data-line="375"><span class="sd">    ``model.borehole_dynamics_note`` say which and why. ``True`` raises</span>
+</span><span data-line="376"><span class="sd">    instead of falling back; ``False`` is the steady borehole (a resistance</span>
+</span><span data-line="377"><span class="sd">    without heat capacity). ``T_bhe [°C]`` is the physical borehole wall in</span>
+</span><span data-line="378"><span class="sd">    both.</span>
+</span><span data-line="379"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="380">
+</span><span data-line="381">    <span class="n">_RATING_FAMILY</span> <span class="o">=</span> <span class="s2">&quot;GSHP&quot;</span>
+</span><span data-line="382">    <span class="n">_RATING_DEFAULT_MODE</span> <span class="o">=</span> <span class="s2">&quot;cooling&quot;</span>
+</span><span data-line="383">
 <div class="viewcode-block" id="GroundSourceHeatPump.__init__">
 <a class="viewcode-back" href="../../api/models/gshp.html#tmhp.ground_source_heat_pump.GroundSourceHeatPump.__init__">[docs]</a>
-</span><span data-line="382">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span data-line="383">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="384">        <span class="c1"># 1. Refrigerant / cycle / compressor -----------</span>
-</span><span data-line="385">        <span class="n">ref</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;R32&quot;</span><span class="p">,</span>
-</span><span data-line="386">        <span class="n">V_cmp_ref</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="387">        <span class="n">dT_superheat</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span>
-</span><span data-line="388">        <span class="n">dT_subcool</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span>
-</span><span data-line="389">        <span class="c1"># 2. Heat exchanger UA ---------------------------</span>
-</span><span data-line="390">        <span class="n">UA_cond</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="391">        <span class="n">UA_evap</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="392">        <span class="c1"># 3. Indoor unit fan -----------------------------</span>
-</span><span data-line="393">        <span class="n">dV_iu_fan_a_rated</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="394">        <span class="n">dP_iu_fan_rated</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="395">        <span class="n">A_cross_iu</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="396">        <span class="n">eta_iu_fan_rated</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="397">        <span class="n">vsd_coeffs_iu</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="398">        <span class="c1"># 4. BHE (Borehole Heat Exchanger) ---------------</span>
-</span><span data-line="399">        <span class="n">N_1</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="400">        <span class="n">N_2</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="401">        <span class="n">B</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">6.0</span><span class="p">,</span>
-</span><span data-line="402">        <span class="n">D_b</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-</span><span data-line="403">        <span class="n">H_b</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="404">        <span class="n">r_b</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.08</span><span class="p">,</span>
-</span><span data-line="405">        <span class="n">R_b</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="406">        <span class="n">k_g</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.5</span><span class="p">,</span>
-</span><span data-line="407">        <span class="n">k_p</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.4</span><span class="p">,</span>
-</span><span data-line="408">        <span class="n">r_out</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.016</span><span class="p">,</span>
-</span><span data-line="409">        <span class="n">r_in</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.013</span><span class="p">,</span>
-</span><span data-line="410">        <span class="n">D_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.025</span><span class="p">,</span>
-</span><span data-line="411">        <span class="n">boundary_condition</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;uniform_temperature&quot;</span><span class="p">,</span>
-</span><span data-line="412">        <span class="n">dV_b_f_lpm</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="413">        <span class="n">k_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.0</span><span class="p">,</span>
-</span><span data-line="414">        <span class="n">c_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">800</span><span class="p">,</span>
-</span><span data-line="415">        <span class="n">rho_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">2000</span><span class="p">,</span>
-</span><span data-line="416">        <span class="n">Ts</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">16.0</span><span class="p">,</span>
-</span><span data-line="417">        <span class="n">E_pmp</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="418">        <span class="c1"># 5. System capacity / room ----------------------</span>
-</span><span data-line="419">        <span class="n">hp_capacity</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">4000.0</span><span class="p">,</span>
-</span><span data-line="420">        <span class="n">T_a_room</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">27.0</span><span class="p">,</span>
-</span><span data-line="421">        <span class="c1"># 6. Cycle guard ---------------------------------</span>
-</span><span data-line="422">        <span class="n">dT_hx_min</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">,</span>
-</span><span data-line="423">        <span class="c1"># Compressor pressure-ratio envelope (PR = P_cond / P_evap); the</span>
-</span><span data-line="424">        <span class="c1"># ceiling is the single-stage scroll limit, as for ASHP (see compressor_envelope).</span>
-</span><span data-line="425">        <span class="n">PR_cycle_min</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.5</span><span class="p">,</span>
-</span><span data-line="426">        <span class="n">PR_cycle_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">PR_CYCLE_MAX_SINGLE_STAGE</span><span class="p">,</span>
-</span><span data-line="427">        <span class="c1"># 7. Simulation scope ----------------------------</span>
-</span><span data-line="428">        <span class="n">t_max_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">8760</span> <span class="o">*</span> <span class="mi">3600</span><span class="p">,</span>
-</span><span data-line="429">        <span class="n">dt_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">3600</span><span class="p">,</span>
-</span><span data-line="430">        <span class="c1"># Deprecated:</span>
-</span><span data-line="431">        <span class="n">V_disp_cmp</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="432">        <span class="n">UA_cond_design</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="433">        <span class="n">UA_evap_design</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="434">        <span class="n">dV_iu_fan_a_design</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="435">        <span class="n">dP_iu_fan_design</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="436">        <span class="n">eta_iu_fan_design</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="437">        <span class="o">*</span><span class="p">,</span>
-</span><span data-line="438">        <span class="n">compressor_scale</span><span class="p">:</span> <span class="n">CompressorMapScale</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="439">        <span class="n">UA_ground_rated</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="440">        <span class="c1"># Effective ground heat-exchanger conductance as an evaporator (heating)</span>
-</span><span data-line="441">        <span class="c1"># [W/K]; None: the approach-temperature default, or UA_ground_rated when given.</span>
-</span><span data-line="442">        <span class="n">UA_ground_evap_rated</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="443">        <span class="c1"># Conductance per watt of capacity [1/K] for both refrigerant roles of the</span>
-</span><span data-line="444">        <span class="c1"># ground heat exchanger (the proportional rule); None: the approach defaults.</span>
-</span><span data-line="445">        <span class="n">ground_hx_ua_per_capacity</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="446">        <span class="n">UA_iu_rated</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="447">        <span class="n">indoor_approach_min_K</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
-</span><span data-line="448">        <span class="n">indoor_approach_max_K</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">25.0</span><span class="p">,</span>
-</span><span data-line="449">        <span class="n">rps_rated</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="450">        <span class="n">ground_flow_ref_lpm</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="451">        <span class="n">ground_flow_constant_lpm</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="452">        <span class="n">ground_flow_min_lpm</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="453">        <span class="n">ground_flow_max_lpm</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="454">        <span class="n">ground_flow_control</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;constant&quot;</span><span class="p">,</span>
-</span><span data-line="455">        <span class="n">variable_ground_flow</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="456">        <span class="n">variable_ground_hx_UA</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="457">        <span class="n">variable_Rb</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="458">        <span class="n">hydraulic_pump</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="459">        <span class="n">pump_efficiency</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.6</span><span class="p">,</span>
-</span><span data-line="460">        <span class="n">pump_map</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="461">        <span class="n">pipe_inner_diameter</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="462">        <span class="n">pipe_roughness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-6</span><span class="p">,</span>
-</span><span data-line="463">        <span class="n">dp_common</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="464">        <span class="n">dp_aux_ref</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
-</span><span data-line="465">        <span class="n">dp_aux_exponent</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.0</span><span class="p">,</span>
-</span><span data-line="466">        <span class="n">ground_flow_min_ratio</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="467">        <span class="n">ground_flow_max_ratio</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="468">        <span class="n">m_dot_ref_rated</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="469">        <span class="n">rated_condition</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="n">RatingCondition</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="470">        <span class="n">ground_hx_fluid_fraction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">,</span>
-</span><span data-line="471">        <span class="n">ground_hx_refrigerant_fraction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.3</span><span class="p">,</span>
-</span><span data-line="472">        <span class="n">ground_hx_constant_fraction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.2</span><span class="p">,</span>
-</span><span data-line="473">        <span class="n">ground_hx_fluid_exponent</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.8</span><span class="p">,</span>
-</span><span data-line="474">        <span class="n">ground_hx_refrigerant_exponent</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.8</span><span class="p">,</span>
-</span><span data-line="475">        <span class="n">rps_min</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">15.0</span><span class="p">,</span>
-</span><span data-line="476">        <span class="n">rps_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="477">        <span class="n">dV_iu_fan_a_ref</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="478">        <span class="n">dV_iu_fan_a_min</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="479">        <span class="n">dV_iu_fan_a_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="480">        <span class="n">T_dis_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;auto&quot;</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="s2">&quot;auto&quot;</span><span class="p">,</span>
-</span><span data-line="481">        <span class="n">x_suction_min</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;auto&quot;</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="s2">&quot;auto&quot;</span><span class="p">,</span>
-</span><span data-line="482">        <span class="n">borehole_dynamics</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="483">        <span class="c1"># Maximum condensing temperature of the compressor envelope [degC]</span>
-</span><span data-line="484">        <span class="c1"># (&quot;auto&quot;: by refrigerant; None: off). Keyword-only, after the</span>
-</span><span data-line="485">        <span class="c1"># arguments above, whose positional order is unchanged.</span>
-</span><span data-line="486">        <span class="n">T_cond_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;auto&quot;</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="s2">&quot;auto&quot;</span><span class="p">,</span>
-</span><span data-line="487">        <span class="c1"># Ground-loop liquid (None: 25 % ethylene glycol). Keyword-only.</span>
-</span><span data-line="488">        <span class="n">source_fluid</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">SourceFluid</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="489">        <span class="c1"># Electric power of the indoor fan at its rated (largest) air flow [W],</span>
-</span><span data-line="490">        <span class="c1"># e.g. a catalogue fan power; None: dV_iu_fan_a_rated x dP_iu_fan_rated / eta_iu_fan_rated.</span>
-</span><span data-line="491">        <span class="n">E_iu_fan_rated</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="492">    <span class="p">):</span>
-</span><span data-line="493"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Set up the refrigerant cycle, the indoor unit, the ground loop and the borefield of the heat pump.</span>
-</span><span data-line="494">
-</span><span data-line="495"><span class="sd">        An argument whose entry gives a capacity-based default is sized from ``hp_capacity`` when left at None, so a</span>
-</span><span data-line="496"><span class="sd">        model can be built from ``hp_capacity`` and ``ref`` alone. A value given always replaces its default. A request</span>
-</span><span data-line="497"><span class="sd">        that an operating limit refuses is delivered short at a smaller duty that runs (``capacity_clamped == &quot;max&quot;``),</span>
-</span><span data-line="498"><span class="sd">        or leaves the unit off when the model finds none (``failure_reason`` names why); a request below what the</span>
-</span><span data-line="499"><span class="sd">        compressor delivers at ``rps_min`` is off, as that entry says. The smaller duty is found by a search, which need</span>
-</span><span data-line="500"><span class="sd">        not reach the largest duty that runs, so a smaller request can run where a larger one is delivered short or off;</span>
-</span><span data-line="501"><span class="sd">        ``capacity_binding`` names what the model found to bind it. A request is compared with what the unit delivers</span>
-</span><span data-line="502"><span class="sd">        within the tolerance of the solve, so one within that tolerance of a limit can be met in full, even on a row</span>
-</span><span data-line="503"><span class="sd">        marked ``capacity_clamped == &quot;max&quot;``.</span>
-</span><span data-line="504">
-</span><span data-line="505"><span class="sd">        Compressor</span>
-</span><span data-line="506"><span class="sd">        ----------</span>
-</span><span data-line="507"><span class="sd">        ref</span>
-</span><span data-line="508"><span class="sd">            Refrigerant, as a CoolProp fluid name. Through ``&quot;auto&quot;`` it also selects the values of ``T_cond_max``,</span>
-</span><span data-line="509"><span class="sd">            ``T_dis_max`` and ``x_suction_min``.</span>
-</span><span data-line="510"><span class="sd">        V_cmp_ref [m³/rev]</span>
-</span><span data-line="511"><span class="sd">            Compressor displacement per revolution. None: the displacement compressor catalogues give for</span>
-</span><span data-line="512"><span class="sd">            ``hp_capacity`` and ``ref``, ``hp_capacity / (rho_1 * dh * eta_v * N)`` at the catalogue rating point of</span>
-</span><span data-line="513"><span class="sd">            inverter twin-rotary compressors, recorded in ``default_input_estimates[&quot;V_cmp_ref&quot;]``.</span>
-</span><span data-line="514"><span class="sd">        dT_superheat [K]</span>
-</span><span data-line="515"><span class="sd">            Suction superheat at the evaporator outlet. The cycle uses</span>
-</span><span data-line="516"><span class="sd">            ``min(dT_superheat, max(0, evaporator approach - dT_hx_min))``, and the discharge-temperature control</span>
-</span><span data-line="517"><span class="sd">            lowers it towards 0 K while the discharge is above ``T_dis_max``.</span>
-</span><span data-line="518"><span class="sd">        dT_subcool [K]</span>
-</span><span data-line="519"><span class="sd">            Liquid subcooling at the condenser outlet. The cycle uses</span>
-</span><span data-line="520"><span class="sd">            ``min(dT_subcool, max(0, condenser approach - dT_hx_min))``.</span>
-</span><span data-line="521"><span class="sd">        dT_hx_min [K]</span>
-</span><span data-line="522"><span class="sd">            Temperature difference that caps the superheat and the subcooling, in operation and at the rating</span>
-</span><span data-line="523"><span class="sd">            condition: each is cut to its heat exchanger&#39;s approach less ``dT_hx_min``, and to 0 where that is</span>
-</span><span data-line="524"><span class="sd">            negative. It does not bound the approach itself: a smaller approach runs with no superheat or</span>
-</span><span data-line="525"><span class="sd">            subcooling.</span>
-</span><span data-line="526"><span class="sd">        hp_capacity [W]</span>
-</span><span data-line="527"><span class="sd">            Rated capacity: the indoor-coil duty the unit delivers at the rating condition (``rated_condition``)</span>
-</span><span data-line="528"><span class="sd">            at the rated speed. It fixes ``rps_rated`` when that is None and sizes every capacity-based default</span>
-</span><span data-line="529"><span class="sd">            (displacement, ground-loop flow, pump power, borefield, indoor airflow, conductances). It is not a</span>
-</span><span data-line="530"><span class="sd">            ceiling on the delivered duty, which ``rps_max`` and the operating limits set.</span>
-</span><span data-line="531"><span class="sd">        compressor_scale</span>
-</span><span data-line="532"><span class="sd">            Scale factors on the default compressor maps of ``eta_v``, ``eta_ov`` and ``f_loss``, a</span>
-</span><span data-line="533"><span class="sd">            :class:`~tmhp.CompressorMapScale`, the only way to change the model&#39;s compressor maps. None: the maps as</span>
-</span><span data-line="534"><span class="sd">            they are. Anything else, a subclass included, raises TypeError. The rated speed and ``m_dot_ref_rated`` are</span>
-</span><span data-line="535"><span class="sd">            solved with the scaled maps.</span>
-</span><span data-line="536"><span class="sd">        rps_min [rev/s]</span>
-</span><span data-line="537"><span class="sd">            Lowest compressor speed. A request that the compressor at this speed exceeds at every point the search</span>
-</span><span data-line="538"><span class="sd">            tries leaves the unit off (``failure_reason == &quot;compressor_min_speed&quot;``). Require finite</span>
-</span><span data-line="539"><span class="sd">            ``0 &lt; rps_min &lt; rps_max``.</span>
-</span><span data-line="540"><span class="sd">        rps_max [rev/s]</span>
-</span><span data-line="541"><span class="sd">            Highest compressor speed. None: the rated speed is searched up to 150, after which ``rps_max`` becomes</span>
-</span><span data-line="542"><span class="sd">            ``max(120, 1.5 * rps_rated)``. A request above the most heat the compressor gives up to this speed is</span>
-</span><span data-line="543"><span class="sd">            delivered short or leaves the unit off, as the introduction says. With the coupled ground-flow solver</span>
-</span><span data-line="544"><span class="sd">            (see ``ground_flow_control``), or a ``ground_flow_lpm`` given to ``analyze_steady``, it leaves the unit off</span>
-</span><span data-line="545"><span class="sd">            instead; ``failure_reason`` names what refused it, for example ``&quot;compressor_max_speed&quot;``,</span>
-</span><span data-line="546"><span class="sd">            ``&quot;discharge_temp_above_max&quot;``, ``&quot;ground_hx_capacity_insufficient&quot;`` or ``&quot;cycle_invalid&quot;``.</span>
-</span><span data-line="547"><span class="sd">        rps_rated [rev/s]</span>
-</span><span data-line="548"><span class="sd">            Compressor speed at the rating condition. None: the speed at which the cycle delivers ``hp_capacity``</span>
-</span><span data-line="549"><span class="sd">            at ``rated_condition``, searched within ``[rps_min, rps_max]`` (``[rps_min, 150]`` when ``rps_max`` is</span>
-</span><span data-line="550"><span class="sd">            None); no such speed, or a rating point above ``T_cond_max``, raises ``ReferenceStateError`` (a</span>
-</span><span data-line="551"><span class="sd">            ValueError). A value given is used as given and only ``m_dot_ref_rated`` is derived; when that rating</span>
-</span><span data-line="552"><span class="sd">            point cannot be solved a RuntimeWarning is issued and ``m_dot_ref_rated`` stays None. It normalises the</span>
-</span><span data-line="553"><span class="sd">            reported speed ratio ``n_star [-]`` and sets the derived ``rps_max``.</span>
-</span><span data-line="554"><span class="sd">        m_dot_ref_rated [kg/s]</span>
-</span><span data-line="555"><span class="sd">            Refrigerant mass flow at the rating condition, the refrigerant flow at which ``variable_ground_hx_UA``</span>
-</span><span data-line="556"><span class="sd">            states the ground heat-exchanger conductance. None: the mass flow of the solved compressor reference</span>
-</span><span data-line="557"><span class="sd">            state. When ``rps_rated`` and ``m_dot_ref_rated`` are both given nothing is solved and</span>
-</span><span data-line="558"><span class="sd">            ``reference_state`` is None.</span>
-</span><span data-line="559"><span class="sd">        rated_condition</span>
-</span><span data-line="560"><span class="sd">            Rating condition at which ``hp_capacity`` is stated. None: the ISO 13256-1 ground-loop cooling point</span>
-</span><span data-line="561"><span class="sd">            (liquid entering at 25 °C, indoor air at 27 °C dry bulb). A mapping may give ``mode`` (``&quot;cooling&quot;`` or</span>
-</span><span data-line="562"><span class="sd">            ``&quot;heating&quot;``, whose point is liquid entering at 0 °C and indoor air at 20 °C), ``source_T_C``,</span>
-</span><span data-line="563"><span class="sd">            ``load_T_C`` and ``standard``; a changed mode switches to that mode&#39;s standard point, and any other key</span>
-</span><span data-line="564"><span class="sd">            raises ValueError. A ``RatingCondition`` is used as given. Its mode also selects the duty behind the</span>
-</span><span data-line="565"><span class="sd">            defaults of ``dV_iu_fan_a_rated``, ``UA_ground_rated`` and ``UA_ground_evap_rated``.</span>
-</span><span data-line="566">
-</span><span data-line="567"><span class="sd">        Operating limits</span>
-</span><span data-line="568"><span class="sd">        ----------------</span>
-</span><span data-line="569"><span class="sd">        PR_cycle_min</span>
-</span><span data-line="570"><span class="sd">            Lowest compressor pressure ratio ``P_cond / P_evap``. A cycle below it is clamped: the evaporating</span>
-</span><span data-line="571"><span class="sd">            pressure is kept, the condensing pressure becomes ``PR_cycle_min * P_evap`` and the subcooling is limited</span>
-</span><span data-line="572"><span class="sd">            again. Require ``1 &lt;= PR_cycle_min &lt; PR_cycle_max``.</span>
-</span><span data-line="573"><span class="sd">        PR_cycle_max</span>
-</span><span data-line="574"><span class="sd">            Highest compressor pressure ratio, the single-stage scroll limit unless given. A candidate operating</span>
-</span><span data-line="575"><span class="sd">            point above it is rejected.</span>
-</span><span data-line="576"><span class="sd">        T_cond_max [°C]</span>
-</span><span data-line="577"><span class="sd">            Highest condensing temperature (saturation temperature, dew point for a blend), compared as a pressure.</span>
-</span><span data-line="578"><span class="sd">            ``&quot;auto&quot;``: by refrigerant, 65 for R410A, R32 and R407C, 70 for R717, 75 for R290 and R1234yf, 80 for R134a,</span>
-</span><span data-line="579"><span class="sd">            90 for R1234ze(E) and 100 for R600a, never above the dew point at 0.9 times the critical pressure, which</span>
-</span><span data-line="580"><span class="sd">            alone is the value for any other refrigerant. None switches the check off. A number must lie below the</span>
-</span><span data-line="581"><span class="sd">            critical temperature of ``ref``. A candidate operating point above it is rejected; a request that needs one</span>
-</span><span data-line="582"><span class="sd">            is delivered short or leaves the unit off, as the introduction says (``failure_reason ==</span>
-</span><span data-line="583"><span class="sd">            &quot;condensing_temp_above_max&quot;`` when this limit leaves it off); with the coupled ground-flow solver such a</span>
-</span><span data-line="584"><span class="sd">            request leaves the unit off.</span>
-</span><span data-line="585"><span class="sd">        T_dis_max [°C]</span>
-</span><span data-line="586"><span class="sd">            Highest compressor discharge temperature. ``&quot;auto&quot;``: 150 for R32 and 135 for every other refrigerant.</span>
-</span><span data-line="587"><span class="sd">            None switches the limit and its control off. A number must lie within [0, 300]. A candidate above it is</span>
-</span><span data-line="588"><span class="sd">            first controlled (superheat lowered towards 0 K, then a wet suction down to ``x_suction_min``); one</span>
-</span><span data-line="589"><span class="sd">            still above it is rejected.</span>
-</span><span data-line="590"><span class="sd">        x_suction_min</span>
-</span><span data-line="591"><span class="sd">            Lowest suction vapour quality the discharge-temperature control may use, in (0, 1]. ``&quot;auto&quot;``: 0.9 for</span>
-</span><span data-line="592"><span class="sd">            every refrigerant. 1 allows the superheat stage only. None switches the control off, so a candidate</span>
-</span><span data-line="593"><span class="sd">            above ``T_dis_max`` is rejected at once.</span>
-</span><span data-line="594">
-</span><span data-line="595"><span class="sd">        Heat exchangers</span>
-</span><span data-line="596"><span class="sd">        ---------------</span>
-</span><span data-line="597"><span class="sd">        UA_ground_rated [W/K]</span>
-</span><span data-line="598"><span class="sd">            Effective conductance of the ground heat exchanger (coaxial, loop liquid to refrigerant) as a condenser,</span>
-</span><span data-line="599"><span class="sd">            in cooling, at ``ground_flow_ref_lpm``. None: ``ground_hx_ua_per_capacity * hp_capacity`` when that</span>
-</span><span data-line="600"><span class="sd">            coefficient is given, otherwise the conductance that reproduces the leaving-end approach water-to-air</span>
-</span><span data-line="601"><span class="sd">            units print at their rating point, ``C * ln(1 + Q / (C * dT_out))`` with ``C`` the heat-capacity rate</span>
-</span><span data-line="602"><span class="sd">            of ``source_fluid`` at ``ground_flow_ref_lpm`` and ``Q`` the catalogue condenser duty per watt of</span>
-</span><span data-line="603"><span class="sd">            nameplate (for the mode of ``rated_condition``) times ``hp_capacity``, recorded in</span>
-</span><span data-line="604"><span class="sd">            ``default_input_estimates[&quot;UA_ground_rated&quot;]``. A value given also serves as the evaporator conductance</span>
-</span><span data-line="605"><span class="sd">            when ``UA_ground_evap_rated`` is None. Must be positive and finite.</span>
-</span><span data-line="606"><span class="sd">        UA_ground_evap_rated [W/K]</span>
-</span><span data-line="607"><span class="sd">            Effective conductance of the ground heat exchanger as an evaporator, in heating, at</span>
-</span><span data-line="608"><span class="sd">            ``ground_flow_ref_lpm``. None: the value of ``UA_ground_rated`` when ``UA_ground_rated`` or</span>
-</span><span data-line="609"><span class="sd">            ``ground_hx_ua_per_capacity`` is given, otherwise the approach rule of ``UA_ground_rated`` with the</span>
-</span><span data-line="610"><span class="sd">            evaporating catalogue data, recorded in ``default_input_estimates[&quot;UA_ground_evap_rated&quot;]``. Must be</span>
-</span><span data-line="611"><span class="sd">            positive and finite.</span>
-</span><span data-line="612"><span class="sd">        ground_hx_ua_per_capacity [1/K]</span>
-</span><span data-line="613"><span class="sd">            Ground heat-exchanger conductance per watt of ``hp_capacity``. When given and ``UA_ground_rated`` is</span>
-</span><span data-line="614"><span class="sd">            None, ``UA_ground_rated = ground_hx_ua_per_capacity * hp_capacity``, and both roles use it unless</span>
-</span><span data-line="615"><span class="sd">            ``UA_ground_evap_rated`` is given. A given ``UA_ground_rated`` takes precedence over it.</span>
-</span><span data-line="616"><span class="sd">        UA_iu_rated [W/K]</span>
-</span><span data-line="617"><span class="sd">            Conductance of the indoor coil at ``dV_iu_fan_a_rated``, one value in both modes. In operation it</span>
-</span><span data-line="618"><span class="sd">            scales with the fan airflow as ``UA_iu_rated * (dV / dV_iu_fan_a_rated)**0.71``. Must be positive and</span>
-</span><span data-line="619"><span class="sd">            finite.</span>
-</span><span data-line="620"><span class="sd">            None is the conductance that reproduces the leaving-end approach water-to-air units print at</span>
-</span><span data-line="621"><span class="sd">            their rating point, ``C * ln(1 + Q / (C * dT_out))`` with ``Q = hp_capacity`` and ``C`` the</span>
-</span><span data-line="622"><span class="sd">            heat-capacity rate of air at 20 °C at ``dV_iu_fan_a_rated``, recorded in</span>
-</span><span data-line="623"><span class="sd">            ``default_input_estimates[&quot;UA_iu_rated&quot;]``.</span>
-</span><span data-line="624"><span class="sd">        indoor_approach_min_K [K]</span>
-</span><span data-line="625"><span class="sd">            Smallest indoor-coil approach the operating-point search tries: the condensing temperature above the</span>
-</span><span data-line="626"><span class="sd">            room air in heating, the room air above the evaporating temperature in cooling. Require finite</span>
-</span><span data-line="627"><span class="sd">            ``0 &lt; indoor_approach_min_K &lt; indoor_approach_max_K`` (ValueError otherwise).</span>
-</span><span data-line="628"><span class="sd">        indoor_approach_max_K [K]</span>
-</span><span data-line="629"><span class="sd">            Largest indoor-coil approach the operating-point search tries.</span>
-</span><span data-line="630"><span class="sd">        variable_ground_hx_UA</span>
-</span><span data-line="631"><span class="sd">            True scales the ground heat-exchanger conductance with both flows through it,</span>
-</span><span data-line="632"><span class="sd">            ``UA = UA_rated / (f_fluid * (V / V_rated)**-n_fluid + f_ref * (m_ref / m_ref_rated)**-n_ref + f_const)``,</span>
-</span><span data-line="633"><span class="sd">            with ``V`` the ground-loop flow, ``V_rated`` the flow ``ground_flow_ref_lpm``, ``m_ref`` the refrigerant</span>
-</span><span data-line="634"><span class="sd">            mass flow, ``m_ref_rated`` the flow ``m_dot_ref_rated`` and the fractions and exponents the</span>
-</span><span data-line="635"><span class="sd">            ``ground_hx_*`` arguments. It needs</span>
-</span><span data-line="636"><span class="sd">            ``m_dot_ref_rated``, given or derived (ValueError otherwise), and makes the model use the coupled</span>
-</span><span data-line="637"><span class="sd">            ground-flow solver (``ground_flow_control``). False keeps the rated conductance at every flow.</span>
-</span><span data-line="638"><span class="sd">            ``UA_rated`` is ``UA_ground_rated`` in cooling and ``UA_ground_evap_rated`` in heating.</span>
-</span><span data-line="639"><span class="sd">        ground_hx_fluid_fraction</span>
-</span><span data-line="640"><span class="sd">            Share of the rated ground heat-exchanger resistance on the loop-liquid side (``f_fluid`` of</span>
-</span><span data-line="641"><span class="sd">            ``variable_ground_hx_UA``), in [0, 1]. The three fractions must sum to 1 (ValueError otherwise), which</span>
-</span><span data-line="642"><span class="sd">            is checked even when ``variable_ground_hx_UA`` is False.</span>
-</span><span data-line="643"><span class="sd">        ground_hx_refrigerant_fraction</span>
-</span><span data-line="644"><span class="sd">            Share of the rated ground heat-exchanger resistance on the refrigerant side (``f_ref``), in [0, 1].</span>
-</span><span data-line="645"><span class="sd">        ground_hx_constant_fraction</span>
-</span><span data-line="646"><span class="sd">            Share of the rated ground heat-exchanger resistance that changes with neither flow (``f_const``), in</span>
-</span><span data-line="647"><span class="sd">            [0, 1].</span>
-</span><span data-line="648"><span class="sd">        ground_hx_fluid_exponent</span>
-</span><span data-line="649"><span class="sd">            Exponent of the loop-liquid flow ratio (``n_fluid`` of ``variable_ground_hx_UA``). Must be positive.</span>
-</span><span data-line="650"><span class="sd">        ground_hx_refrigerant_exponent</span>
-</span><span data-line="651"><span class="sd">            Exponent of the refrigerant mass-flow ratio (``n_ref`` of ``variable_ground_hx_UA``). Must be positive.</span>
-</span><span data-line="652">
-</span><span data-line="653"><span class="sd">        Indoor-unit fan</span>
-</span><span data-line="654"><span class="sd">        ---------------</span>
-</span><span data-line="655"><span class="sd">        dV_iu_fan_a_rated [m³/s]</span>
-</span><span data-line="656"><span class="sd">            Rated indoor airflow: the airflow at which ``UA_iu_rated`` and ``E_iu_fan_rated`` are stated and to</span>
-</span><span data-line="657"><span class="sd">            which the fan-power curve is normalised, and the default of ``dV_iu_fan_a_max``. ``dV_iu_fan_a_ref``,</span>
-</span><span data-line="658"><span class="sd">            when given, replaces it.</span>
-</span><span data-line="659"><span class="sd">            None is the largest blower airflow water-to-air catalogues publish for ``hp_capacity`` (a fit</span>
-</span><span data-line="660"><span class="sd">            against the cooling or the heating capacity, by the mode of ``rated_condition``), recorded in</span>
-</span><span data-line="661"><span class="sd">            ``default_input_estimates[&quot;dV_iu_fan_a_rated&quot;]``.</span>
-</span><span data-line="662"><span class="sd">        dV_iu_fan_a_ref [m³/s]</span>
-</span><span data-line="663"><span class="sd">            Rated indoor airflow given under this name instead of ``dV_iu_fan_a_rated``. When given it replaces</span>
-</span><span data-line="664"><span class="sd">            ``dV_iu_fan_a_rated``.</span>
-</span><span data-line="665"><span class="sd">        dV_iu_fan_a_min [m³/s]</span>
-</span><span data-line="666"><span class="sd">            Lowest airflow the indoor fan runs at. None: ``0.15 * dV_iu_fan_a_rated``. Require</span>
-</span><span data-line="667"><span class="sd">            ``0 &lt;= dV_iu_fan_a_min &lt;= dV_iu_fan_a_max``; equal limits describe a constant-speed fan, whose coil duty</span>
-</span><span data-line="668"><span class="sd">            then changes only through the approach. With the generic ASHRAE curve (``vsd_coeffs_iu``) both limits</span>
-</span><span data-line="669"><span class="sd">            are clipped to ``[0.15, 1] * dV_iu_fan_a_rated``, and limits that do not overlap that band raise</span>
-</span><span data-line="670"><span class="sd">            ValueError; with any custom curve, the default included, they are used as given.</span>
-</span><span data-line="671"><span class="sd">        dV_iu_fan_a_max [m³/s]</span>
-</span><span data-line="672"><span class="sd">            Highest airflow the indoor fan runs at. None: ``dV_iu_fan_a_rated``. Must be positive; the rules of</span>
-</span><span data-line="673"><span class="sd">            ``dV_iu_fan_a_min`` apply.</span>
-</span><span data-line="674"><span class="sd">        dP_iu_fan_rated [Pa]</span>
-</span><span data-line="675"><span class="sd">            Fan pressure rise at the rated airflow, used only to compute</span>
-</span><span data-line="676"><span class="sd">            ``E_iu_fan_rated = dV_iu_fan_a_rated * dP_iu_fan_rated / eta_iu_fan_rated`` when ``E_iu_fan_rated`` is</span>
-</span><span data-line="677"><span class="sd">            None; None then takes 60 Pa. Do not give it together with ``E_iu_fan_rated`` (ValueError).</span>
-</span><span data-line="678"><span class="sd">        eta_iu_fan_rated</span>
-</span><span data-line="679"><span class="sd">            Fan and motor efficiency at the rated airflow, in (0, 1], used only to compute ``E_iu_fan_rated`` as</span>
-</span><span data-line="680"><span class="sd">            above; None then takes 0.6. Do not give it together with ``E_iu_fan_rated`` (ValueError).</span>
-</span><span data-line="681"><span class="sd">        E_iu_fan_rated [W]</span>
-</span><span data-line="682"><span class="sd">            Electric power of the indoor fan at the rated airflow, for example a catalogue fan power. None:</span>
-</span><span data-line="683"><span class="sd">            ``dV_iu_fan_a_rated * dP_iu_fan_rated / eta_iu_fan_rated``. The power at other airflows follows</span>
-</span><span data-line="684"><span class="sd">            ``vsd_coeffs_iu``; the default curve gives 0.998 of ``E_iu_fan_rated`` at the rated airflow.</span>
-</span><span data-line="685"><span class="sd">        A_cross_iu [m²]</span>
-</span><span data-line="686"><span class="sd">            Face area of the indoor coil, used only to report the face velocity ``v_iu_a [m/s]`` (airflow over</span>
-</span><span data-line="687"><span class="sd">            area). None: ``dV_iu_fan_a_rated / 2``.</span>
-</span><span data-line="688"><span class="sd">        vsd_coeffs_iu</span>
-</span><span data-line="689"><span class="sd">            Fan-power curve of the indoor fan: a dict of ``c1`` to ``c5``, optionally ``curve_type`` and</span>
-</span><span data-line="690"><span class="sd">            ``power_min_ratio``. The fan draws</span>
-</span><span data-line="691"><span class="sd">            ``E_iu_fan_rated * max(0, c1 + c2 x + c3 x**2 + c4 x**3 + c5 x**4, power_min_ratio)`` at</span>
-</span><span data-line="692"><span class="sd">            ``x = dV / dV_iu_fan_a_rated``; a missing coefficient takes its ASHRAE 90.1 Appendix G value, a missing</span>
-</span><span data-line="693"><span class="sd">            ``power_min_ratio`` 0 (it must lie in [0, 1]). None or an empty dict: the single-zone VAV curve of</span>
-</span><span data-line="694"><span class="sd">            PNNL-26917 (``c1 = 0.027828``, ``c2 = 0.026583``, ``c3 = -0.087069``, ``c4 = 1.030920``, ``c5 = 0``,</span>
-</span><span data-line="695"><span class="sd">            ``power_min_ratio = 0.10``, ``curve_type = &quot;custom&quot;``). A dict whose coefficients are the ASHRAE values</span>
-</span><span data-line="696"><span class="sd">            and whose ``curve_type`` is not ``&quot;custom&quot;`` is the generic ASHRAE curve, which confines the airflow</span>
-</span><span data-line="697"><span class="sd">            limits (``dV_iu_fan_a_min``).</span>
-</span><span data-line="698">
-</span><span data-line="699"><span class="sd">        Room air</span>
-</span><span data-line="700"><span class="sd">        --------</span>
-</span><span data-line="701"><span class="sd">        T_a_room [°C]</span>
-</span><span data-line="702"><span class="sd">            Room air temperature at the indoor-coil inlet, used when a call gives none: by ``analyze_steady`` when</span>
-</span><span data-line="703"><span class="sd">            its ``T_a_room`` is None and by ``analyze_dynamic`` when ``T_a_room_schedule`` is None.</span>
-</span><span data-line="704"><span class="sd">            It does not enter the rating condition, which has its own indoor temperature.</span>
-</span><span data-line="705">
-</span><span data-line="706"><span class="sd">        Ground loop</span>
-</span><span data-line="707"><span class="sd">        -----------</span>
-</span><span data-line="708"><span class="sd">        source_fluid</span>
-</span><span data-line="709"><span class="sd">            Liquid of the ground loop: ``&quot;water&quot;``; an antifreeze mixture by mass ``&quot;&lt;base&gt;-&lt;percent&gt;%&quot;`` with base</span>
-</span><span data-line="710"><span class="sd">            ``MEG`` (ethylene glycol), ``MPG`` (propylene glycol) or ``ethanol`` and 5 to 60 %, whose freezing point</span>
-</span><span data-line="711"><span class="sd">            and properties CoolProp gives at 0 °C; or a :class:`~tmhp.source_fluid.SourceFluid`. None:</span>
-</span><span data-line="712"><span class="sd">            ``&quot;MEG-25%&quot;``, which freezes at -11.0 °C. Anything else raises ValueError. Its density, heat capacity,</span>
-</span><span data-line="713"><span class="sd">            viscosity and conductivity enter the source-side heat balance, the default ground-loop flow and the</span>
-</span><span data-line="714"><span class="sd">            computed ``R_b``. The loop liquid is kept at or above its operating limit (the freezing point plus 3 K</span>
-</span><span data-line="715"><span class="sd">            unless a ``SourceFluid`` sets its own): a heating duty that would cool it further is reduced</span>
-</span><span data-line="716"><span class="sd">            (``capacity_binding == &quot;source_fluid_freezing&quot;``), and with no such duty the unit is off</span>
-</span><span data-line="717"><span class="sd">            (``failure_reason == &quot;source_fluid_freezing&quot;``). The pump pressure loss, ``variable_Rb``, the</span>
-</span><span data-line="718"><span class="sd">            loop-temperature closure of the coupled ground-flow solver and the dynamic borehole use the properties</span>
-</span><span data-line="719"><span class="sd">            of water; a fluid other than water chosen explicitly with one of the first three issues a UserWarning.</span>
-</span><span data-line="720"><span class="sd">        ground_flow_ref_lpm [L/min]</span>
-</span><span data-line="721"><span class="sd">            Ground-loop flow of the whole field at the rated point, shared equally by the parallel boreholes. The</span>
-</span><span data-line="722"><span class="sd">            ground heat-exchanger conductance, the computed ``R_b`` and ``dp_aux_ref`` are stated at this flow, the</span>
-</span><span data-line="723"><span class="sd">            variable conductance and the auxiliary pressure loss scale with the flow divided by it, and the other</span>
-</span><span data-line="724"><span class="sd">            ``ground_flow_*_lpm`` default from it.</span>
-</span><span data-line="725"><span class="sd">            None is ``0.75 * hp_capacity / (rho * c_p * 3 K)`` with the density and heat capacity of</span>
-</span><span data-line="726"><span class="sd">            ``source_fluid``, the flow at which the rated source-side heat changes the loop temperature by 3 K. A</span>
-</span><span data-line="727"><span class="sd">            U-tube flow that is laminar at it (Reynolds number below 2300, with the viscosity of ``source_fluid``</span>
-</span><span data-line="728"><span class="sd">            at 0 °C) issues a UserWarning, as does a laminar ``ground_flow_constant_lpm``.</span>
-</span><span data-line="729"><span class="sd">        ground_flow_constant_lpm [L/min]</span>
-</span><span data-line="730"><span class="sd">            Ground-loop flow of the whole field under ``ground_flow_control=&quot;constant&quot;``. None:</span>
-</span><span data-line="731"><span class="sd">            ``ground_flow_ref_lpm``. It must lie within ``[ground_flow_min_lpm, ground_flow_max_lpm]`` (ValueError</span>
-</span><span data-line="732"><span class="sd">            otherwise). A value other than ``ground_flow_ref_lpm`` makes the model use the coupled ground-flow</span>
-</span><span data-line="733"><span class="sd">            solver.</span>
-</span><span data-line="734"><span class="sd">        ground_flow_min_lpm [L/min]</span>
-</span><span data-line="735"><span class="sd">            Lowest ground-loop flow of the whole field the flow control may choose, and the lowest flow</span>
-</span><span data-line="736"><span class="sd">            ``analyze_steady(ground_flow_lpm=...)`` accepts. None: ``0.2 * ground_flow_ref_lpm``. Require it</span>
-</span><span data-line="737"><span class="sd">            positive and below ``ground_flow_max_lpm``.</span>
-</span><span data-line="738"><span class="sd">        ground_flow_max_lpm [L/min]</span>
-</span><span data-line="739"><span class="sd">            Highest ground-loop flow of the whole field the flow control may choose, and the highest flow</span>
-</span><span data-line="740"><span class="sd">            ``analyze_steady(ground_flow_lpm=...)`` accepts. None: ``1.2 * ground_flow_ref_lpm``.</span>
-</span><span data-line="741"><span class="sd">        ground_flow_control</span>
-</span><span data-line="742"><span class="sd">            How the ground-loop flow is chosen at each operating point. ``&quot;constant&quot;``: ``ground_flow_constant_lpm``.</span>
-</span><span data-line="743"><span class="sd">            ``&quot;optimal_power&quot;``: the flow within ``[ground_flow_min_lpm, ground_flow_max_lpm]`` that minimises the</span>
-</span><span data-line="744"><span class="sd">            total electric input ``E_tot``; nine evenly spaced flows are tried, with ``ground_flow_ref_lpm`` and</span>
-</span><span data-line="745"><span class="sd">            ``ground_flow_constant_lpm`` where they lie in that range, then a bounded minimisation refines the best,</span>
-</span><span data-line="746"><span class="sd">            and the hydraulic pump model is on. Under either value, a flow given to ``analyze_steady``</span>
-</span><span data-line="747"><span class="sd">            (``ground_flow_lpm`` or ``ground_flow_ratio``) is used as given. Any other string raises ValueError,</span>
-</span><span data-line="748"><span class="sd">            whatever ``variable_ground_flow`` says. ``&quot;optimal_power&quot;``, ``variable_ground_hx_UA``,</span>
-</span><span data-line="749"><span class="sd">            ``variable_Rb``, the hydraulic pump model and a ``ground_flow_constant_lpm`` other than</span>
-</span><span data-line="750"><span class="sd">            ``ground_flow_ref_lpm`` each make every operating point solve the loop flow, the pump power and the loop</span>
-</span><span data-line="751"><span class="sd">            temperatures together (the coupled ground-flow solver).</span>
-</span><span data-line="752"><span class="sd">            ``operating_range`` raises ValueError for a model that uses the coupled ground-flow solver.</span>
-</span><span data-line="753"><span class="sd">        variable_ground_flow</span>
-</span><span data-line="754"><span class="sd">            True selects ``ground_flow_control=&quot;optimal_power&quot;`` whatever valid value ``ground_flow_control`` has;</span>
-</span><span data-line="755"><span class="sd">            an invalid one still raises ValueError. False leaves the choice to ``ground_flow_control``.</span>
-</span><span data-line="756"><span class="sd">        E_pmp [W]</span>
-</span><span data-line="757"><span class="sd">            Electric power of the ground-loop pump while the compressor runs; the pump is off with the unit. It is</span>
-</span><span data-line="758"><span class="sd">            counted in ``E_tot``, and its heat warms the loop liquid by ``E_pmp / (m_dot * c_p)`` before it reaches</span>
-</span><span data-line="759"><span class="sd">            the heat pump. With the hydraulic pump model on (``hydraulic_pump``) the power comes from the pressure</span>
-</span><span data-line="760"><span class="sd">            loss instead and this value is not used. Must not be negative.</span>
-</span><span data-line="761"><span class="sd">            None is 75 W per ton of ``hp_capacity`` (21.3 W per kW, ASHRAE pumping grade B).</span>
-</span><span data-line="762"><span class="sd">        hydraulic_pump</span>
-</span><span data-line="763"><span class="sd">            True computes the pump power from the loop pressure loss, ``E_pmp = dp * V / pump_efficiency`` (or from</span>
-</span><span data-line="764"><span class="sd">            ``pump_map``), instead of using the fixed ``E_pmp``. ``dp`` is the Darcy-Weisbach loss of one U-tube</span>
-</span><span data-line="765"><span class="sd">            branch of length ``2 * H_b`` (water properties, ``pipe_inner_diameter``, ``pipe_roughness``) plus</span>
-</span><span data-line="766"><span class="sd">            ``dp_aux_ref * (V / V_rated)**dp_aux_exponent``, with ``V_rated`` the flow ``ground_flow_ref_lpm``.</span>
-</span><span data-line="767"><span class="sd">            ``pump_map``, ``ground_flow_control=&quot;optimal_power&quot;`` and ``dp_aux_ref &gt; 0`` switch the model on</span>
-</span><span data-line="768"><span class="sd">            whatever this says. True makes the model use the coupled ground-flow solver.</span>
-</span><span data-line="769"><span class="sd">        pump_efficiency</span>
-</span><span data-line="770"><span class="sd">            Overall efficiency of the ground-loop pump (electric input to hydraulic power) in the hydraulic pump</span>
-</span><span data-line="771"><span class="sd">            model without ``pump_map``, in (0, 1].</span>
-</span><span data-line="772"><span class="sd">        pump_map</span>
-</span><span data-line="773"><span class="sd">            Catalogue fit of the ground-loop pump: a mapping with ``head_coefficients`` (six, head in m over</span>
-</span><span data-line="774"><span class="sd">            ``[s**2, q s, q**2, q**3 / s, s, 1]``), ``power_coefficients`` (seven, electric input in W over</span>
-</span><span data-line="775"><span class="sd">            ``[1, s, s**2, s**3, q s**2, q**2 s, q**3]``), ``speed_min``, ``speed_max``,</span>
-</span><span data-line="776"><span class="sd">            ``flow_per_speed_min_m3_h`` and ``flow_per_speed_max_m3_h``, with ``q`` the flow in m³/h and ``s`` the</span>
-</span><span data-line="777"><span class="sd">            speed fraction. When given, the hydraulic pump model is on and the pump power is read from the map at</span>
-</span><span data-line="778"><span class="sd">            the speed that delivers the loop pressure loss at the loop flow, without extrapolating past its domain.</span>
-</span><span data-line="779"><span class="sd">            At construction a map without one of these keys raises KeyError, and one with the wrong number of</span>
-</span><span data-line="780"><span class="sd">            coefficients, a value that is not finite or bounds that are not positive and ordered raises ValueError.</span>
-</span><span data-line="781"><span class="sd">        pipe_inner_diameter [m]</span>
-</span><span data-line="782"><span class="sd">            Inner diameter of the U-tube pipe in the pump pressure loss. None: ``2 * r_in``; a value given must</span>
-</span><span data-line="783"><span class="sd">            equal ``2 * r_in`` (ValueError otherwise).</span>
-</span><span data-line="784"><span class="sd">            It is also the diameter of the laminar-flow check (``ground_flow_ref_lpm``).</span>
-</span><span data-line="785"><span class="sd">        pipe_roughness [m]</span>
-</span><span data-line="786"><span class="sd">            Absolute roughness of the U-tube pipe wall in the friction factor of the pump pressure loss. It does not</span>
-</span><span data-line="787"><span class="sd">            enter ``R_b``. Must not be negative.</span>
-</span><span data-line="788"><span class="sd">        dp_aux_ref [Pa]</span>
-</span><span data-line="789"><span class="sd">            Pressure loss of the loop outside the boreholes (header, heat exchanger, valves, piping) at</span>
-</span><span data-line="790"><span class="sd">            ``ground_flow_ref_lpm``, added to the U-tube loss as ``dp_aux_ref * (V / V_rated)**dp_aux_exponent``. A</span>
-</span><span data-line="791"><span class="sd">            positive value switches the hydraulic pump model on. Must not be negative.</span>
-</span><span data-line="792"><span class="sd">        dp_aux_exponent</span>
-</span><span data-line="793"><span class="sd">            Exponent of the flow ratio in the auxiliary pressure loss; 2 describes a turbulent system resistance.</span>
-</span><span data-line="794"><span class="sd">            Must be positive.</span>
-</span><span data-line="795">
-</span><span data-line="796"><span class="sd">        Boreholes</span>
-</span><span data-line="797"><span class="sd">        ---------</span>
-</span><span data-line="798"><span class="sd">        N_1</span>
-</span><span data-line="799"><span class="sd">            Number of boreholes along the first side of the rectangular field. None: 1 when ``N_2`` or ``H_b`` is</span>
-</span><span data-line="800"><span class="sd">            given.</span>
-</span><span data-line="801"><span class="sd">            When ``N_1``, ``N_2`` and ``H_b`` are all None the field is the smallest near-square one of</span>
-</span><span data-line="802"><span class="sd">            100 m boreholes that keeps the rated source-side heat ``0.75 * hp_capacity`` within 50 W/m; a field</span>
-</span><span data-line="803"><span class="sd">            sized by the caller above 80 W/m at that heat issues a UserWarning (``q_bhe_rated``).</span>
-</span><span data-line="804"><span class="sd">        N_2</span>
-</span><span data-line="805"><span class="sd">            Number of boreholes along the second side of the rectangular field. None: 1 when ``N_1`` or ``H_b`` is</span>
-</span><span data-line="806"><span class="sd">            given.</span>
-</span><span data-line="807"><span class="sd">            The field default of ``N_1`` applies.</span>
-</span><span data-line="808"><span class="sd">        B [m]</span>
-</span><span data-line="809"><span class="sd">            Distance between neighbouring boreholes, the same along both sides.</span>
-</span><span data-line="810"><span class="sd">        D_b [m]</span>
-</span><span data-line="811"><span class="sd">            Buried depth: the distance from the ground surface to the top of each borehole, for the g-function.</span>
-</span><span data-line="812"><span class="sd">        H_b [m]</span>
-</span><span data-line="813"><span class="sd">            Length of each borehole below ``D_b``. It sets the total borehole length, the g-function, the axial</span>
-</span><span data-line="814"><span class="sd">            correction of ``R_b`` and the U-tube length of the pump pressure loss.</span>
-</span><span data-line="815"><span class="sd">            None is 100 m.</span>
-</span><span data-line="816"><span class="sd">        r_b [m]</span>
-</span><span data-line="817"><span class="sd">            Borehole radius, for the g-function and the computed ``R_b``. Require ``r_out &lt; r_b``.</span>
-</span><span data-line="818"><span class="sd">        r_out [m]</span>
-</span><span data-line="819"><span class="sd">            Outer radius of each U-tube pipe. Require ``r_in &lt; r_out &lt; r_b``.</span>
-</span><span data-line="820"><span class="sd">        r_in [m]</span>
-</span><span data-line="821"><span class="sd">            Inner radius of each U-tube pipe; ``2 * r_in`` is the pipe diameter of the convection inside it and of</span>
-</span><span data-line="822"><span class="sd">            the pump pressure loss.</span>
-</span><span data-line="823"><span class="sd">        D_s [m]</span>
-</span><span data-line="824"><span class="sd">            Shank spacing: half the distance between the centres of the two U-tube legs, which sit at ``+D_s`` and</span>
-</span><span data-line="825"><span class="sd">            ``-D_s`` from the borehole axis.</span>
-</span><span data-line="826"><span class="sd">        k_p [W/(m·K)]</span>
-</span><span data-line="827"><span class="sd">            Thermal conductivity of the pipe wall, for the computed ``R_b``.</span>
-</span><span data-line="828"><span class="sd">        k_g [W/(m·K)]</span>
-</span><span data-line="829"><span class="sd">            Thermal conductivity of the grout, for the computed ``R_b``.</span>
-</span><span data-line="830"><span class="sd">        R_b [m·K/W]</span>
-</span><span data-line="831"><span class="sd">            Effective borehole thermal resistance ``R_b*`` between the mean loop-liquid temperature and the borehole</span>
-</span><span data-line="832"><span class="sd">            wall. None: computed from the cross-section by the multipole method for a single U-tube (pygfunction;</span>
-</span><span data-line="833"><span class="sd">            ``k_s``, ``k_g``, ``k_p``, ``r_b``, ``r_out``, ``r_in``, ``D_s`` and the properties of ``source_fluid``,</span>
-</span><span data-line="834"><span class="sd">            its viscosity at 0 °C, at the flow per borehole at ``ground_flow_ref_lpm``), then corrected for the</span>
-</span><span data-line="835"><span class="sd">            thermal short-circuit along the borehole as ``boundary_condition`` says. A value given is used at every</span>
-</span><span data-line="836"><span class="sd">            flow; do not combine it with ``variable_Rb`` (ValueError).</span>
-</span><span data-line="837"><span class="sd">        boundary_condition</span>
-</span><span data-line="838"><span class="sd">            Axial condition of the short-circuit correction that turns the local resistance into ``R_b*`` when</span>
-</span><span data-line="839"><span class="sd">            ``R_b`` is computed: ``&quot;uniform_temperature&quot;`` gives ``R_b * eta * coth(eta)`` and</span>
-</span><span data-line="840"><span class="sd">            ``&quot;uniform_heat_flux&quot;`` gives ``R_b * (1 + eta**2 / 3)``, with ``eta = H_b / (m_dot c_p sqrt(R_b R_a))``</span>
-</span><span data-line="841"><span class="sd">            per borehole. Any other string raises ValueError. It does not change the g-function, which is always</span>
-</span><span data-line="842"><span class="sd">            computed for a uniform borehole-wall temperature, and has no effect when ``R_b`` is given.</span>
-</span><span data-line="843"><span class="sd">        variable_Rb</span>
-</span><span data-line="844"><span class="sd">            True evaluates ``R_b*`` at each ground-loop flow from the borehole cross-section, interpolated over the</span>
-</span><span data-line="845"><span class="sd">            configured flow range and computed with the heat capacity of water. It needs ``R_b`` left</span>
-</span><span data-line="846"><span class="sd">            None (ValueError otherwise), makes the model use the coupled ground-flow solver and keeps the borehole</span>
-</span><span data-line="847"><span class="sd">            steady (``borehole_dynamics``). False uses one ``R_b*`` at every flow.</span>
-</span><span data-line="848"><span class="sd">        borehole_dynamics</span>
-</span><span data-line="849"><span class="sd">            Whether the ground response includes the heat capacity of fluid, pipe and grout and the fluid transit</span>
-</span><span data-line="850"><span class="sd">            through the U-tube (:mod:`tmhp.borehole_capacity`). None: included wherever the model can use it, the</span>
-</span><span data-line="851"><span class="sd">            steady borehole otherwise, as with ``variable_Rb``, a ``ground_flow_control`` other than ``&quot;constant&quot;``,</span>
-</span><span data-line="852"><span class="sd">            a loop flow too low to calibrate against ``R_b`` or a cross-section that cannot be mapped onto the</span>
-</span><span data-line="853"><span class="sd">            equivalent cylinder. The outcome is ``model.borehole_dynamics`` (``&quot;transit&quot;`` or ``&quot;off&quot;``) and the</span>
-</span><span data-line="854"><span class="sd">            reason ``model.borehole_dynamics_note``. True raises ValueError with that reason instead of falling</span>
-</span><span data-line="855"><span class="sd">            back. False is the steady borehole (a resistance without heat capacity).</span>
-</span><span data-line="856">
-</span><span data-line="857"><span class="sd">        Ground</span>
-</span><span data-line="858"><span class="sd">        ------</span>
-</span><span data-line="859"><span class="sd">        k_s [W/(m·K)]</span>
-</span><span data-line="860"><span class="sd">            Thermal conductivity of the ground. With ``c_s`` and ``rho_s`` it sets the diffusivity</span>
-</span><span data-line="861"><span class="sd">            ``k_s / (c_s * rho_s)`` of the g-function; it also enters the computed ``R_b`` and the dynamic borehole.</span>
-</span><span data-line="862"><span class="sd">        c_s [J/(kg·K)]</span>
-</span><span data-line="863"><span class="sd">            Specific heat capacity of the ground.</span>
-</span><span data-line="864"><span class="sd">        rho_s [kg/m³]</span>
-</span><span data-line="865"><span class="sd">            Density of the ground.</span>
-</span><span data-line="866"><span class="sd">        Ts [°C]</span>
-</span><span data-line="867"><span class="sd">            Undisturbed ground temperature. The borehole wall and the loop liquid start at it, and the wall</span>
-</span><span data-line="868"><span class="sd">            temperature is ``Ts`` less the g-function response to the borehole load history.</span>
-</span><span data-line="869"><span class="sd">        t_max_s [s]</span>
-</span><span data-line="870"><span class="sd">            Run length the g-function grid is prepared for at construction; the grid extends to</span>
-</span><span data-line="871"><span class="sd">            ``max(1.5 * t_max_s, 3636)`` s. A run that goes past the grid&#39;s end recomputes it instead of</span>
-</span><span data-line="872"><span class="sd">            extrapolating. Above 2424 s the grid&#39;s nodes depend on it, so the borehole wall temperature of a run</span>
-</span><span data-line="873"><span class="sd">            changes slightly with it through the interpolation between them.</span>
-</span><span data-line="874">
-</span><span data-line="875"><span class="sd">        Arguments without effect</span>
-</span><span data-line="876"><span class="sd">        ------------------------</span>
-</span><span data-line="877"><span class="sd">        dt_s [s]</span>
-</span><span data-line="878"><span class="sd">            Time step kept with the g-function at construction, stored as ``dt_s``. No result depends on it:</span>
-</span><span data-line="879"><span class="sd">            ``analyze_dynamic`` steps with the ``dt_s`` passed to it. Must be positive and finite.</span>
-</span><span data-line="880"><span class="sd">        &quot;&quot;&quot;</span>
-</span><span data-line="881">        <span class="n">validate_ctor</span><span class="p">(</span><span class="s2">&quot;GSHP&quot;</span><span class="p">,</span> <span class="nb">locals</span><span class="p">())</span>
-</span><span data-line="882">        <span class="n">warn_deprecated_arguments</span><span class="p">(</span><span class="s2">&quot;GSHP&quot;</span><span class="p">,</span> <span class="nb">locals</span><span class="p">())</span>
+</span><span data-line="384">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span data-line="385">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="386">        <span class="c1"># 1. Refrigerant / cycle / compressor -----------</span>
+</span><span data-line="387">        <span class="n">ref</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;R32&quot;</span><span class="p">,</span>
+</span><span data-line="388">        <span class="n">V_cmp_ref</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="389">        <span class="n">dT_superheat</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span>
+</span><span data-line="390">        <span class="n">dT_subcool</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span>
+</span><span data-line="391">        <span class="c1"># 2. Heat exchanger UA ---------------------------</span>
+</span><span data-line="392">        <span class="n">UA_cond</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="393">        <span class="n">UA_evap</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="394">        <span class="c1"># 3. Indoor unit fan -----------------------------</span>
+</span><span data-line="395">        <span class="n">dV_iu_fan_a_rated</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="396">        <span class="n">dP_iu_fan_rated</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="397">        <span class="n">A_cross_iu</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="398">        <span class="n">eta_iu_fan_rated</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="399">        <span class="n">vsd_coeffs_iu</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="400">        <span class="c1"># 4. BHE (Borehole Heat Exchanger) ---------------</span>
+</span><span data-line="401">        <span class="n">N_1</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="402">        <span class="n">N_2</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="403">        <span class="n">B</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">6.0</span><span class="p">,</span>
+</span><span data-line="404">        <span class="n">D_b</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+</span><span data-line="405">        <span class="n">H_b</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="406">        <span class="n">r_b</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.08</span><span class="p">,</span>
+</span><span data-line="407">        <span class="n">R_b</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="408">        <span class="n">k_g</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.5</span><span class="p">,</span>
+</span><span data-line="409">        <span class="n">k_p</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.4</span><span class="p">,</span>
+</span><span data-line="410">        <span class="n">r_out</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.016</span><span class="p">,</span>
+</span><span data-line="411">        <span class="n">r_in</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.013</span><span class="p">,</span>
+</span><span data-line="412">        <span class="n">D_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.025</span><span class="p">,</span>
+</span><span data-line="413">        <span class="n">boundary_condition</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;uniform_temperature&quot;</span><span class="p">,</span>
+</span><span data-line="414">        <span class="n">dV_b_f_lpm</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="415">        <span class="n">k_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.0</span><span class="p">,</span>
+</span><span data-line="416">        <span class="n">c_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">800</span><span class="p">,</span>
+</span><span data-line="417">        <span class="n">rho_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">2000</span><span class="p">,</span>
+</span><span data-line="418">        <span class="n">Ts</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">16.0</span><span class="p">,</span>
+</span><span data-line="419">        <span class="n">E_pmp</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="420">        <span class="c1"># 5. System capacity / room ----------------------</span>
+</span><span data-line="421">        <span class="n">hp_capacity</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">4000.0</span><span class="p">,</span>
+</span><span data-line="422">        <span class="n">T_a_room</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">27.0</span><span class="p">,</span>
+</span><span data-line="423">        <span class="c1"># 6. Cycle guard ---------------------------------</span>
+</span><span data-line="424">        <span class="n">dT_hx_min</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">,</span>
+</span><span data-line="425">        <span class="c1"># Compressor pressure-ratio envelope (PR = P_cond / P_evap); the</span>
+</span><span data-line="426">        <span class="c1"># ceiling is the single-stage scroll limit, as for ASHP (see compressor_envelope).</span>
+</span><span data-line="427">        <span class="n">PR_cycle_min</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.5</span><span class="p">,</span>
+</span><span data-line="428">        <span class="n">PR_cycle_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">PR_CYCLE_MAX_SINGLE_STAGE</span><span class="p">,</span>
+</span><span data-line="429">        <span class="c1"># 7. Simulation scope ----------------------------</span>
+</span><span data-line="430">        <span class="n">t_max_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">8760</span> <span class="o">*</span> <span class="mi">3600</span><span class="p">,</span>
+</span><span data-line="431">        <span class="n">dt_s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="432">        <span class="c1"># Deprecated:</span>
+</span><span data-line="433">        <span class="n">V_disp_cmp</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="434">        <span class="n">UA_cond_design</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="435">        <span class="n">UA_evap_design</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="436">        <span class="n">dV_iu_fan_a_design</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="437">        <span class="n">dP_iu_fan_design</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="438">        <span class="n">eta_iu_fan_design</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="439">        <span class="o">*</span><span class="p">,</span>
+</span><span data-line="440">        <span class="n">compressor_scale</span><span class="p">:</span> <span class="n">CompressorMapScale</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="441">        <span class="n">UA_ground_rated</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="442">        <span class="c1"># Effective ground heat-exchanger conductance as an evaporator (heating)</span>
+</span><span data-line="443">        <span class="c1"># [W/K]; None: the approach-temperature default, or UA_ground_rated when given.</span>
+</span><span data-line="444">        <span class="n">UA_ground_evap_rated</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="445">        <span class="c1"># Conductance per watt of capacity [1/K] for both refrigerant roles of the</span>
+</span><span data-line="446">        <span class="c1"># ground heat exchanger (the proportional rule); None: the approach defaults.</span>
+</span><span data-line="447">        <span class="n">ground_hx_ua_per_capacity</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="448">        <span class="n">UA_iu_rated</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="449">        <span class="n">indoor_approach_min_K</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
+</span><span data-line="450">        <span class="n">indoor_approach_max_K</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">25.0</span><span class="p">,</span>
+</span><span data-line="451">        <span class="n">rps_rated</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="452">        <span class="n">ground_flow_ref_lpm</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="453">        <span class="n">ground_flow_constant_lpm</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="454">        <span class="n">ground_flow_min_lpm</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="455">        <span class="n">ground_flow_max_lpm</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="456">        <span class="n">ground_flow_control</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;constant&quot;</span><span class="p">,</span>
+</span><span data-line="457">        <span class="n">variable_ground_flow</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="458">        <span class="n">variable_ground_hx_UA</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="459">        <span class="n">variable_Rb</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="460">        <span class="n">hydraulic_pump</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="461">        <span class="n">pump_efficiency</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.6</span><span class="p">,</span>
+</span><span data-line="462">        <span class="n">pump_map</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="463">        <span class="n">pipe_inner_diameter</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="464">        <span class="n">pipe_roughness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-6</span><span class="p">,</span>
+</span><span data-line="465">        <span class="n">dp_common</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="466">        <span class="n">dp_aux_ref</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+</span><span data-line="467">        <span class="n">dp_aux_exponent</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.0</span><span class="p">,</span>
+</span><span data-line="468">        <span class="n">ground_flow_min_ratio</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="469">        <span class="n">ground_flow_max_ratio</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="470">        <span class="n">m_dot_ref_rated</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="471">        <span class="n">rated_condition</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="n">RatingCondition</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="472">        <span class="n">ground_hx_fluid_fraction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">,</span>
+</span><span data-line="473">        <span class="n">ground_hx_refrigerant_fraction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.3</span><span class="p">,</span>
+</span><span data-line="474">        <span class="n">ground_hx_constant_fraction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.2</span><span class="p">,</span>
+</span><span data-line="475">        <span class="n">ground_hx_fluid_exponent</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.8</span><span class="p">,</span>
+</span><span data-line="476">        <span class="n">ground_hx_refrigerant_exponent</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.8</span><span class="p">,</span>
+</span><span data-line="477">        <span class="n">rps_min</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">15.0</span><span class="p">,</span>
+</span><span data-line="478">        <span class="n">rps_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="479">        <span class="n">dV_iu_fan_a_ref</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># deprecated alias for dV_iu_fan_a_rated</span>
+</span><span data-line="480">        <span class="n">dV_iu_fan_a_min</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="481">        <span class="n">dV_iu_fan_a_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="482">        <span class="n">T_dis_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;auto&quot;</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="s2">&quot;auto&quot;</span><span class="p">,</span>
+</span><span data-line="483">        <span class="n">x_suction_min</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;auto&quot;</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="s2">&quot;auto&quot;</span><span class="p">,</span>
+</span><span data-line="484">        <span class="n">borehole_dynamics</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="485">        <span class="c1"># Maximum condensing temperature of the compressor envelope [degC]</span>
+</span><span data-line="486">        <span class="c1"># (&quot;auto&quot;: by refrigerant; None: off). Keyword-only, after the</span>
+</span><span data-line="487">        <span class="c1"># arguments above, whose positional order is unchanged.</span>
+</span><span data-line="488">        <span class="n">T_cond_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;auto&quot;</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="s2">&quot;auto&quot;</span><span class="p">,</span>
+</span><span data-line="489">        <span class="c1"># Ground-loop liquid (None: 25 % ethylene glycol). Keyword-only.</span>
+</span><span data-line="490">        <span class="n">source_fluid</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">SourceFluid</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="491">        <span class="c1"># Electric power of the indoor fan at its rated (largest) air flow [W],</span>
+</span><span data-line="492">        <span class="c1"># e.g. a catalogue fan power; None: dV_iu_fan_a_rated x dP_iu_fan_rated / eta_iu_fan_rated.</span>
+</span><span data-line="493">        <span class="n">E_iu_fan_rated</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="494">    <span class="p">):</span>
+</span><span data-line="495"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Set up the refrigerant cycle, the indoor unit, the ground loop and the borefield of the heat pump.</span>
+</span><span data-line="496">
+</span><span data-line="497"><span class="sd">        An argument whose entry gives a capacity-based default is sized from ``hp_capacity`` when left at None, so a</span>
+</span><span data-line="498"><span class="sd">        model can be built from ``hp_capacity`` and ``ref`` alone. A value given always replaces its default. A request</span>
+</span><span data-line="499"><span class="sd">        that an operating limit refuses is delivered short at a smaller duty that runs (``capacity_clamped == &quot;max&quot;``),</span>
+</span><span data-line="500"><span class="sd">        or leaves the unit off when the model finds none (``failure_reason`` names why); a request below what the</span>
+</span><span data-line="501"><span class="sd">        compressor delivers at ``rps_min`` is off, as that entry says. The smaller duty is found by a search, which need</span>
+</span><span data-line="502"><span class="sd">        not reach the largest duty that runs, so a smaller request can run where a larger one is delivered short or off;</span>
+</span><span data-line="503"><span class="sd">        ``capacity_binding`` names what the model found to bind it. A request is compared with what the unit delivers</span>
+</span><span data-line="504"><span class="sd">        within the tolerance of the solve, so one within that tolerance of a limit can be met in full, even on a row</span>
+</span><span data-line="505"><span class="sd">        marked ``capacity_clamped == &quot;max&quot;``.</span>
+</span><span data-line="506">
+</span><span data-line="507"><span class="sd">        Compressor</span>
+</span><span data-line="508"><span class="sd">        ----------</span>
+</span><span data-line="509"><span class="sd">        ref</span>
+</span><span data-line="510"><span class="sd">            Refrigerant, as a CoolProp fluid name. Through ``&quot;auto&quot;`` it also selects the values of ``T_cond_max``,</span>
+</span><span data-line="511"><span class="sd">            ``T_dis_max`` and ``x_suction_min``.</span>
+</span><span data-line="512"><span class="sd">        V_cmp_ref [m³/rev]</span>
+</span><span data-line="513"><span class="sd">            Compressor displacement per revolution. None: the displacement compressor catalogues give for</span>
+</span><span data-line="514"><span class="sd">            ``hp_capacity`` and ``ref``, ``hp_capacity / (rho_1 * dh * eta_v * N)`` at the catalogue rating point of</span>
+</span><span data-line="515"><span class="sd">            inverter twin-rotary compressors, recorded in ``default_input_estimates[&quot;V_cmp_ref&quot;]``.</span>
+</span><span data-line="516"><span class="sd">        dT_superheat [K]</span>
+</span><span data-line="517"><span class="sd">            Suction superheat at the evaporator outlet. The cycle uses</span>
+</span><span data-line="518"><span class="sd">            ``min(dT_superheat, max(0, evaporator approach - dT_hx_min))``, and the discharge-temperature control</span>
+</span><span data-line="519"><span class="sd">            lowers it towards 0 K while the discharge is above ``T_dis_max``.</span>
+</span><span data-line="520"><span class="sd">        dT_subcool [K]</span>
+</span><span data-line="521"><span class="sd">            Liquid subcooling at the condenser outlet. The cycle uses</span>
+</span><span data-line="522"><span class="sd">            ``min(dT_subcool, max(0, condenser approach - dT_hx_min))``.</span>
+</span><span data-line="523"><span class="sd">        dT_hx_min [K]</span>
+</span><span data-line="524"><span class="sd">            Temperature difference that caps the superheat and the subcooling, in operation and at the rating</span>
+</span><span data-line="525"><span class="sd">            condition: each is cut to its heat exchanger&#39;s approach less ``dT_hx_min``, and to 0 where that is</span>
+</span><span data-line="526"><span class="sd">            negative. It does not bound the approach itself: a smaller approach runs with no superheat or</span>
+</span><span data-line="527"><span class="sd">            subcooling.</span>
+</span><span data-line="528"><span class="sd">        hp_capacity [W]</span>
+</span><span data-line="529"><span class="sd">            Rated capacity: the indoor-coil duty the unit delivers at the rating condition (``rated_condition``)</span>
+</span><span data-line="530"><span class="sd">            at the rated speed. It fixes ``rps_rated`` when that is None and sizes every capacity-based default</span>
+</span><span data-line="531"><span class="sd">            (displacement, ground-loop flow, pump power, borefield, indoor airflow, conductances). It is not a</span>
+</span><span data-line="532"><span class="sd">            ceiling on the delivered duty, which ``rps_max`` and the operating limits set.</span>
+</span><span data-line="533"><span class="sd">        compressor_scale</span>
+</span><span data-line="534"><span class="sd">            Scale factors on the default compressor maps of ``eta_v``, ``eta_ov`` and ``f_loss``, a</span>
+</span><span data-line="535"><span class="sd">            :class:`~tmhp.CompressorMapScale`, the only way to change the model&#39;s compressor maps. None: the maps as</span>
+</span><span data-line="536"><span class="sd">            they are. Anything else, a subclass included, raises TypeError. The rated speed and ``m_dot_ref_rated`` are</span>
+</span><span data-line="537"><span class="sd">            solved with the scaled maps.</span>
+</span><span data-line="538"><span class="sd">        rps_min [rev/s]</span>
+</span><span data-line="539"><span class="sd">            Lowest compressor speed. A request that the compressor at this speed exceeds at every point the search</span>
+</span><span data-line="540"><span class="sd">            tries leaves the unit off (``failure_reason == &quot;compressor_min_speed&quot;``). Require finite</span>
+</span><span data-line="541"><span class="sd">            ``0 &lt; rps_min &lt; rps_max``.</span>
+</span><span data-line="542"><span class="sd">        rps_max [rev/s]</span>
+</span><span data-line="543"><span class="sd">            Highest compressor speed. None: the rated speed is searched up to 150, after which ``rps_max`` becomes</span>
+</span><span data-line="544"><span class="sd">            ``max(120, 1.5 * rps_rated)``. A request above the most heat the compressor gives up to this speed is</span>
+</span><span data-line="545"><span class="sd">            delivered short or leaves the unit off, as the introduction says. With the coupled ground-flow solver</span>
+</span><span data-line="546"><span class="sd">            (see ``ground_flow_control``), or a ``ground_flow_lpm`` given to ``analyze_steady``, it leaves the unit off</span>
+</span><span data-line="547"><span class="sd">            instead; ``failure_reason`` names what refused it, for example ``&quot;compressor_max_speed&quot;``,</span>
+</span><span data-line="548"><span class="sd">            ``&quot;discharge_temp_above_max&quot;``, ``&quot;ground_hx_capacity_insufficient&quot;`` or ``&quot;cycle_invalid&quot;``.</span>
+</span><span data-line="549"><span class="sd">        rps_rated [rev/s]</span>
+</span><span data-line="550"><span class="sd">            Compressor speed at the rating condition. None: the speed at which the cycle delivers ``hp_capacity``</span>
+</span><span data-line="551"><span class="sd">            at ``rated_condition``, searched within ``[rps_min, rps_max]`` (``[rps_min, 150]`` when ``rps_max`` is</span>
+</span><span data-line="552"><span class="sd">            None); no such speed, or a rating point above ``T_cond_max``, raises ``ReferenceStateError`` (a</span>
+</span><span data-line="553"><span class="sd">            ValueError). A value given is used as given and only ``m_dot_ref_rated`` is derived; when that rating</span>
+</span><span data-line="554"><span class="sd">            point cannot be solved a RuntimeWarning is issued and ``m_dot_ref_rated`` stays None. It normalises the</span>
+</span><span data-line="555"><span class="sd">            reported speed ratio ``n_star [-]`` and sets the derived ``rps_max``.</span>
+</span><span data-line="556"><span class="sd">        m_dot_ref_rated [kg/s]</span>
+</span><span data-line="557"><span class="sd">            Refrigerant mass flow at the rating condition, the refrigerant flow at which ``variable_ground_hx_UA``</span>
+</span><span data-line="558"><span class="sd">            states the ground heat-exchanger conductance. None: the mass flow of the solved compressor reference</span>
+</span><span data-line="559"><span class="sd">            state. When ``rps_rated`` and ``m_dot_ref_rated`` are both given nothing is solved and</span>
+</span><span data-line="560"><span class="sd">            ``reference_state`` is None.</span>
+</span><span data-line="561"><span class="sd">        rated_condition</span>
+</span><span data-line="562"><span class="sd">            Rating condition at which ``hp_capacity`` is stated. None: the ISO 13256-1 ground-loop cooling point</span>
+</span><span data-line="563"><span class="sd">            (liquid entering at 25 °C, indoor air at 27 °C dry bulb). A mapping may give ``mode`` (``&quot;cooling&quot;`` or</span>
+</span><span data-line="564"><span class="sd">            ``&quot;heating&quot;``, whose point is liquid entering at 0 °C and indoor air at 20 °C), ``source_T_C``,</span>
+</span><span data-line="565"><span class="sd">            ``load_T_C`` and ``standard``; a changed mode switches to that mode&#39;s standard point, and any other key</span>
+</span><span data-line="566"><span class="sd">            raises ValueError. A ``RatingCondition`` is used as given. Its mode also selects the duty behind the</span>
+</span><span data-line="567"><span class="sd">            defaults of ``dV_iu_fan_a_rated``, ``UA_ground_rated`` and ``UA_ground_evap_rated``.</span>
+</span><span data-line="568">
+</span><span data-line="569"><span class="sd">        Operating limits</span>
+</span><span data-line="570"><span class="sd">        ----------------</span>
+</span><span data-line="571"><span class="sd">        PR_cycle_min</span>
+</span><span data-line="572"><span class="sd">            Lowest compressor pressure ratio ``P_cond / P_evap``. A cycle below it is clamped: the evaporating</span>
+</span><span data-line="573"><span class="sd">            pressure is kept, the condensing pressure becomes ``PR_cycle_min * P_evap`` and the subcooling is limited</span>
+</span><span data-line="574"><span class="sd">            again. Require ``1 &lt;= PR_cycle_min &lt; PR_cycle_max``.</span>
+</span><span data-line="575"><span class="sd">        PR_cycle_max</span>
+</span><span data-line="576"><span class="sd">            Highest compressor pressure ratio, the single-stage scroll limit unless given. A candidate operating</span>
+</span><span data-line="577"><span class="sd">            point above it is rejected.</span>
+</span><span data-line="578"><span class="sd">        T_cond_max [°C]</span>
+</span><span data-line="579"><span class="sd">            Highest condensing temperature (saturation temperature, dew point for a blend), compared as a pressure.</span>
+</span><span data-line="580"><span class="sd">            ``&quot;auto&quot;``: by refrigerant, 65 for R410A, R32 and R407C, 70 for R717, 75 for R290 and R1234yf, 80 for R134a,</span>
+</span><span data-line="581"><span class="sd">            90 for R1234ze(E) and 100 for R600a, never above the dew point at 0.9 times the critical pressure, which</span>
+</span><span data-line="582"><span class="sd">            alone is the value for any other refrigerant. None switches the check off. A number must lie below the</span>
+</span><span data-line="583"><span class="sd">            critical temperature of ``ref``. A candidate operating point above it is rejected; a request that needs one</span>
+</span><span data-line="584"><span class="sd">            is delivered short or leaves the unit off, as the introduction says (``failure_reason ==</span>
+</span><span data-line="585"><span class="sd">            &quot;condensing_temp_above_max&quot;`` when this limit leaves it off); with the coupled ground-flow solver such a</span>
+</span><span data-line="586"><span class="sd">            request leaves the unit off.</span>
+</span><span data-line="587"><span class="sd">        T_dis_max [°C]</span>
+</span><span data-line="588"><span class="sd">            Highest compressor discharge temperature. ``&quot;auto&quot;``: 150 for R32 and 135 for every other refrigerant.</span>
+</span><span data-line="589"><span class="sd">            None switches the limit and its control off. A number must lie within [0, 300]. A candidate above it is</span>
+</span><span data-line="590"><span class="sd">            first controlled (superheat lowered towards 0 K, then a wet suction down to ``x_suction_min``); one</span>
+</span><span data-line="591"><span class="sd">            still above it is rejected.</span>
+</span><span data-line="592"><span class="sd">        x_suction_min</span>
+</span><span data-line="593"><span class="sd">            Lowest suction vapour quality the discharge-temperature control may use, in (0, 1]. ``&quot;auto&quot;``: 0.9 for</span>
+</span><span data-line="594"><span class="sd">            every refrigerant. 1 allows the superheat stage only. None switches the control off, so a candidate</span>
+</span><span data-line="595"><span class="sd">            above ``T_dis_max`` is rejected at once.</span>
+</span><span data-line="596">
+</span><span data-line="597"><span class="sd">        Heat exchangers</span>
+</span><span data-line="598"><span class="sd">        ---------------</span>
+</span><span data-line="599"><span class="sd">        UA_ground_rated [W/K]</span>
+</span><span data-line="600"><span class="sd">            Effective conductance of the ground heat exchanger (coaxial, loop liquid to refrigerant) as a condenser,</span>
+</span><span data-line="601"><span class="sd">            in cooling, at ``ground_flow_ref_lpm``. None: ``ground_hx_ua_per_capacity * hp_capacity`` when that</span>
+</span><span data-line="602"><span class="sd">            coefficient is given, otherwise the conductance that reproduces the leaving-end approach water-to-air</span>
+</span><span data-line="603"><span class="sd">            units print at their rating point, ``C * ln(1 + Q / (C * dT_out))`` with ``C`` the heat-capacity rate</span>
+</span><span data-line="604"><span class="sd">            of ``source_fluid`` at ``ground_flow_ref_lpm`` and ``Q`` the catalogue condenser duty per watt of</span>
+</span><span data-line="605"><span class="sd">            nameplate (for the mode of ``rated_condition``) times ``hp_capacity``, recorded in</span>
+</span><span data-line="606"><span class="sd">            ``default_input_estimates[&quot;UA_ground_rated&quot;]``. A value given also serves as the evaporator conductance</span>
+</span><span data-line="607"><span class="sd">            when ``UA_ground_evap_rated`` is None. Must be positive and finite.</span>
+</span><span data-line="608"><span class="sd">        UA_ground_evap_rated [W/K]</span>
+</span><span data-line="609"><span class="sd">            Effective conductance of the ground heat exchanger as an evaporator, in heating, at</span>
+</span><span data-line="610"><span class="sd">            ``ground_flow_ref_lpm``. None: the value of ``UA_ground_rated`` when ``UA_ground_rated`` or</span>
+</span><span data-line="611"><span class="sd">            ``ground_hx_ua_per_capacity`` is given, otherwise the approach rule of ``UA_ground_rated`` with the</span>
+</span><span data-line="612"><span class="sd">            evaporating catalogue data, recorded in ``default_input_estimates[&quot;UA_ground_evap_rated&quot;]``. Must be</span>
+</span><span data-line="613"><span class="sd">            positive and finite.</span>
+</span><span data-line="614"><span class="sd">        ground_hx_ua_per_capacity [1/K]</span>
+</span><span data-line="615"><span class="sd">            Ground heat-exchanger conductance per watt of ``hp_capacity``. When given and ``UA_ground_rated`` is</span>
+</span><span data-line="616"><span class="sd">            None, ``UA_ground_rated = ground_hx_ua_per_capacity * hp_capacity``, and both roles use it unless</span>
+</span><span data-line="617"><span class="sd">            ``UA_ground_evap_rated`` is given. A given ``UA_ground_rated`` takes precedence over it.</span>
+</span><span data-line="618"><span class="sd">        UA_iu_rated [W/K]</span>
+</span><span data-line="619"><span class="sd">            Conductance of the indoor coil at ``dV_iu_fan_a_rated``, one value in both modes. In operation it</span>
+</span><span data-line="620"><span class="sd">            scales with the fan airflow as ``UA_iu_rated * (dV / dV_iu_fan_a_rated)**0.71``. Must be positive and</span>
+</span><span data-line="621"><span class="sd">            finite.</span>
+</span><span data-line="622"><span class="sd">            None is the conductance that reproduces the leaving-end approach water-to-air units print at</span>
+</span><span data-line="623"><span class="sd">            their rating point, ``C * ln(1 + Q / (C * dT_out))`` with ``Q = hp_capacity`` and ``C`` the</span>
+</span><span data-line="624"><span class="sd">            heat-capacity rate of air at 20 °C at ``dV_iu_fan_a_rated``, recorded in</span>
+</span><span data-line="625"><span class="sd">            ``default_input_estimates[&quot;UA_iu_rated&quot;]``.</span>
+</span><span data-line="626"><span class="sd">        indoor_approach_min_K [K]</span>
+</span><span data-line="627"><span class="sd">            Smallest indoor-coil approach the operating-point search tries: the condensing temperature above the</span>
+</span><span data-line="628"><span class="sd">            room air in heating, the room air above the evaporating temperature in cooling. Require finite</span>
+</span><span data-line="629"><span class="sd">            ``0 &lt; indoor_approach_min_K &lt; indoor_approach_max_K`` (ValueError otherwise).</span>
+</span><span data-line="630"><span class="sd">        indoor_approach_max_K [K]</span>
+</span><span data-line="631"><span class="sd">            Largest indoor-coil approach the operating-point search tries.</span>
+</span><span data-line="632"><span class="sd">        variable_ground_hx_UA</span>
+</span><span data-line="633"><span class="sd">            True scales the ground heat-exchanger conductance with both flows through it,</span>
+</span><span data-line="634"><span class="sd">            ``UA = UA_rated / (f_fluid * (V / V_rated)**-n_fluid + f_ref * (m_ref / m_ref_rated)**-n_ref + f_const)``,</span>
+</span><span data-line="635"><span class="sd">            with ``V`` the ground-loop flow, ``V_rated`` the flow ``ground_flow_ref_lpm``, ``m_ref`` the refrigerant</span>
+</span><span data-line="636"><span class="sd">            mass flow, ``m_ref_rated`` the flow ``m_dot_ref_rated`` and the fractions and exponents the</span>
+</span><span data-line="637"><span class="sd">            ``ground_hx_*`` arguments. It needs</span>
+</span><span data-line="638"><span class="sd">            ``m_dot_ref_rated``, given or derived (ValueError otherwise), and makes the model use the coupled</span>
+</span><span data-line="639"><span class="sd">            ground-flow solver (``ground_flow_control``). False keeps the rated conductance at every flow.</span>
+</span><span data-line="640"><span class="sd">            ``UA_rated`` is ``UA_ground_rated`` in cooling and ``UA_ground_evap_rated`` in heating.</span>
+</span><span data-line="641"><span class="sd">        ground_hx_fluid_fraction</span>
+</span><span data-line="642"><span class="sd">            Share of the rated ground heat-exchanger resistance on the loop-liquid side (``f_fluid`` of</span>
+</span><span data-line="643"><span class="sd">            ``variable_ground_hx_UA``), in [0, 1]. The three fractions must sum to 1 (ValueError otherwise), which</span>
+</span><span data-line="644"><span class="sd">            is checked even when ``variable_ground_hx_UA`` is False.</span>
+</span><span data-line="645"><span class="sd">        ground_hx_refrigerant_fraction</span>
+</span><span data-line="646"><span class="sd">            Share of the rated ground heat-exchanger resistance on the refrigerant side (``f_ref``), in [0, 1].</span>
+</span><span data-line="647"><span class="sd">        ground_hx_constant_fraction</span>
+</span><span data-line="648"><span class="sd">            Share of the rated ground heat-exchanger resistance that changes with neither flow (``f_const``), in</span>
+</span><span data-line="649"><span class="sd">            [0, 1].</span>
+</span><span data-line="650"><span class="sd">        ground_hx_fluid_exponent</span>
+</span><span data-line="651"><span class="sd">            Exponent of the loop-liquid flow ratio (``n_fluid`` of ``variable_ground_hx_UA``). Must be positive.</span>
+</span><span data-line="652"><span class="sd">        ground_hx_refrigerant_exponent</span>
+</span><span data-line="653"><span class="sd">            Exponent of the refrigerant mass-flow ratio (``n_ref`` of ``variable_ground_hx_UA``). Must be positive.</span>
+</span><span data-line="654">
+</span><span data-line="655"><span class="sd">        Indoor-unit fan</span>
+</span><span data-line="656"><span class="sd">        ---------------</span>
+</span><span data-line="657"><span class="sd">        dV_iu_fan_a_rated [m³/s]</span>
+</span><span data-line="658"><span class="sd">            Rated indoor airflow: the airflow at which ``UA_iu_rated`` and ``E_iu_fan_rated`` are stated and to</span>
+</span><span data-line="659"><span class="sd">            which the fan-power curve is normalised, and the default of ``dV_iu_fan_a_max``.</span>
+</span><span data-line="660"><span class="sd">            None is the largest blower airflow water-to-air catalogues publish for ``hp_capacity`` (a fit</span>
+</span><span data-line="661"><span class="sd">            against the cooling or the heating capacity, by the mode of ``rated_condition``), recorded in</span>
+</span><span data-line="662"><span class="sd">            ``default_input_estimates[&quot;dV_iu_fan_a_rated&quot;]``.</span>
+</span><span data-line="663"><span class="sd">        dV_iu_fan_a_min [m³/s]</span>
+</span><span data-line="664"><span class="sd">            Lowest airflow the indoor fan runs at. None: ``0.15 * dV_iu_fan_a_rated``. Require</span>
+</span><span data-line="665"><span class="sd">            ``0 &lt;= dV_iu_fan_a_min &lt;= dV_iu_fan_a_max``; equal limits describe a constant-speed fan, whose coil duty</span>
+</span><span data-line="666"><span class="sd">            then changes only through the approach. With the generic ASHRAE curve (``vsd_coeffs_iu``) both limits</span>
+</span><span data-line="667"><span class="sd">            are clipped to ``[0.15, 1] * dV_iu_fan_a_rated``, and limits that do not overlap that band raise</span>
+</span><span data-line="668"><span class="sd">            ValueError; with any custom curve, the default included, they are used as given.</span>
+</span><span data-line="669"><span class="sd">        dV_iu_fan_a_max [m³/s]</span>
+</span><span data-line="670"><span class="sd">            Highest airflow the indoor fan runs at. None: ``dV_iu_fan_a_rated``. Must be positive; the rules of</span>
+</span><span data-line="671"><span class="sd">            ``dV_iu_fan_a_min`` apply.</span>
+</span><span data-line="672"><span class="sd">        dP_iu_fan_rated [Pa]</span>
+</span><span data-line="673"><span class="sd">            Fan pressure rise at the rated airflow, used only to compute</span>
+</span><span data-line="674"><span class="sd">            ``E_iu_fan_rated = dV_iu_fan_a_rated * dP_iu_fan_rated / eta_iu_fan_rated`` when ``E_iu_fan_rated`` is</span>
+</span><span data-line="675"><span class="sd">            None; None then takes 60 Pa. Do not give it together with ``E_iu_fan_rated`` (ValueError).</span>
+</span><span data-line="676"><span class="sd">        eta_iu_fan_rated</span>
+</span><span data-line="677"><span class="sd">            Fan and motor efficiency at the rated airflow, in (0, 1], used only to compute ``E_iu_fan_rated`` as</span>
+</span><span data-line="678"><span class="sd">            above; None then takes 0.6. Do not give it together with ``E_iu_fan_rated`` (ValueError).</span>
+</span><span data-line="679"><span class="sd">        E_iu_fan_rated [W]</span>
+</span><span data-line="680"><span class="sd">            Electric power of the indoor fan at the rated airflow, for example a catalogue fan power. None:</span>
+</span><span data-line="681"><span class="sd">            ``dV_iu_fan_a_rated * dP_iu_fan_rated / eta_iu_fan_rated``. The power at other airflows follows</span>
+</span><span data-line="682"><span class="sd">            ``vsd_coeffs_iu``; the default curve gives 0.998 of ``E_iu_fan_rated`` at the rated airflow.</span>
+</span><span data-line="683"><span class="sd">        A_cross_iu [m²]</span>
+</span><span data-line="684"><span class="sd">            Face area of the indoor coil, used only to report the face velocity ``v_iu_a [m/s]`` (airflow over</span>
+</span><span data-line="685"><span class="sd">            area). None: ``dV_iu_fan_a_rated / 2``.</span>
+</span><span data-line="686"><span class="sd">        vsd_coeffs_iu</span>
+</span><span data-line="687"><span class="sd">            Fan-power curve of the indoor fan: a dict of ``c1`` to ``c5``, optionally ``curve_type`` and</span>
+</span><span data-line="688"><span class="sd">            ``power_min_ratio``. The fan draws</span>
+</span><span data-line="689"><span class="sd">            ``E_iu_fan_rated * max(0, c1 + c2 x + c3 x**2 + c4 x**3 + c5 x**4, power_min_ratio)`` at</span>
+</span><span data-line="690"><span class="sd">            ``x = dV / dV_iu_fan_a_rated``; a missing coefficient takes its ASHRAE 90.1 Appendix G value, a missing</span>
+</span><span data-line="691"><span class="sd">            ``power_min_ratio`` 0 (it must lie in [0, 1]). None or an empty dict: the single-zone VAV curve of</span>
+</span><span data-line="692"><span class="sd">            PNNL-26917 (``c1 = 0.027828``, ``c2 = 0.026583``, ``c3 = -0.087069``, ``c4 = 1.030920``, ``c5 = 0``,</span>
+</span><span data-line="693"><span class="sd">            ``power_min_ratio = 0.10``, ``curve_type = &quot;custom&quot;``). A dict whose coefficients are the ASHRAE values</span>
+</span><span data-line="694"><span class="sd">            and whose ``curve_type`` is not ``&quot;custom&quot;`` is the generic ASHRAE curve, which confines the airflow</span>
+</span><span data-line="695"><span class="sd">            limits (``dV_iu_fan_a_min``).</span>
+</span><span data-line="696">
+</span><span data-line="697"><span class="sd">        Room air</span>
+</span><span data-line="698"><span class="sd">        --------</span>
+</span><span data-line="699"><span class="sd">        T_a_room [°C]</span>
+</span><span data-line="700"><span class="sd">            Room air temperature at the indoor-coil inlet, used when a call gives none: by ``analyze_steady`` when</span>
+</span><span data-line="701"><span class="sd">            its ``T_a_room`` is None and by ``analyze_dynamic`` when ``T_a_room_schedule`` is None.</span>
+</span><span data-line="702"><span class="sd">            It does not enter the rating condition, which has its own indoor temperature.</span>
+</span><span data-line="703">
+</span><span data-line="704"><span class="sd">        Ground loop</span>
+</span><span data-line="705"><span class="sd">        -----------</span>
+</span><span data-line="706"><span class="sd">        source_fluid</span>
+</span><span data-line="707"><span class="sd">            Liquid of the ground loop: ``&quot;water&quot;``; an antifreeze mixture by mass ``&quot;&lt;base&gt;-&lt;percent&gt;%&quot;`` with base</span>
+</span><span data-line="708"><span class="sd">            ``MEG`` (ethylene glycol), ``MPG`` (propylene glycol) or ``ethanol`` and 5 to 60 %, whose freezing point</span>
+</span><span data-line="709"><span class="sd">            and properties CoolProp gives at 0 °C; or a :class:`~tmhp.source_fluid.SourceFluid`. None:</span>
+</span><span data-line="710"><span class="sd">            ``&quot;MEG-25%&quot;``, which freezes at -11.0 °C. Anything else raises ValueError. Its density, heat capacity,</span>
+</span><span data-line="711"><span class="sd">            viscosity and conductivity enter the source-side heat balance, the default ground-loop flow and the</span>
+</span><span data-line="712"><span class="sd">            computed ``R_b``. The loop liquid is kept at or above its operating limit (the freezing point plus 3 K</span>
+</span><span data-line="713"><span class="sd">            unless a ``SourceFluid`` sets its own): a heating duty that would cool it further is reduced</span>
+</span><span data-line="714"><span class="sd">            (``capacity_binding == &quot;source_fluid_freezing&quot;``), and with no such duty the unit is off</span>
+</span><span data-line="715"><span class="sd">            (``failure_reason == &quot;source_fluid_freezing&quot;``). The pump pressure loss, ``variable_Rb``, the</span>
+</span><span data-line="716"><span class="sd">            loop-temperature closure of the coupled ground-flow solver and the dynamic borehole use the properties</span>
+</span><span data-line="717"><span class="sd">            of water; a fluid other than water chosen explicitly with one of the first three issues a UserWarning.</span>
+</span><span data-line="718"><span class="sd">        ground_flow_ref_lpm [L/min]</span>
+</span><span data-line="719"><span class="sd">            Ground-loop flow of the whole field at the rated point, shared equally by the parallel boreholes. The</span>
+</span><span data-line="720"><span class="sd">            ground heat-exchanger conductance, the computed ``R_b`` and ``dp_aux_ref`` are stated at this flow, the</span>
+</span><span data-line="721"><span class="sd">            variable conductance and the auxiliary pressure loss scale with the flow divided by it, and the other</span>
+</span><span data-line="722"><span class="sd">            ``ground_flow_*_lpm`` default from it.</span>
+</span><span data-line="723"><span class="sd">            None is ``0.75 * hp_capacity / (rho * c_p * 3 K)`` with the density and heat capacity of</span>
+</span><span data-line="724"><span class="sd">            ``source_fluid``, the flow at which the rated source-side heat changes the loop temperature by 3 K. A</span>
+</span><span data-line="725"><span class="sd">            U-tube flow that is laminar at it (Reynolds number below 2300, with the viscosity of ``source_fluid``</span>
+</span><span data-line="726"><span class="sd">            at 0 °C) issues a UserWarning, as does a laminar ``ground_flow_constant_lpm``.</span>
+</span><span data-line="727"><span class="sd">        ground_flow_constant_lpm [L/min]</span>
+</span><span data-line="728"><span class="sd">            Ground-loop flow of the whole field under ``ground_flow_control=&quot;constant&quot;``. None:</span>
+</span><span data-line="729"><span class="sd">            ``ground_flow_ref_lpm``. It must lie within ``[ground_flow_min_lpm, ground_flow_max_lpm]`` (ValueError</span>
+</span><span data-line="730"><span class="sd">            otherwise). A value other than ``ground_flow_ref_lpm`` makes the model use the coupled ground-flow</span>
+</span><span data-line="731"><span class="sd">            solver.</span>
+</span><span data-line="732"><span class="sd">        ground_flow_min_lpm [L/min]</span>
+</span><span data-line="733"><span class="sd">            Lowest ground-loop flow of the whole field the flow control may choose, and the lowest flow</span>
+</span><span data-line="734"><span class="sd">            ``analyze_steady(ground_flow_lpm=...)`` accepts. None: ``0.2 * ground_flow_ref_lpm``. Require it</span>
+</span><span data-line="735"><span class="sd">            positive and below ``ground_flow_max_lpm``.</span>
+</span><span data-line="736"><span class="sd">        ground_flow_max_lpm [L/min]</span>
+</span><span data-line="737"><span class="sd">            Highest ground-loop flow of the whole field the flow control may choose, and the highest flow</span>
+</span><span data-line="738"><span class="sd">            ``analyze_steady(ground_flow_lpm=...)`` accepts. None: ``1.2 * ground_flow_ref_lpm``.</span>
+</span><span data-line="739"><span class="sd">        ground_flow_control</span>
+</span><span data-line="740"><span class="sd">            How the ground-loop flow is chosen at each operating point. ``&quot;constant&quot;``: ``ground_flow_constant_lpm``.</span>
+</span><span data-line="741"><span class="sd">            ``&quot;optimal_power&quot;``: the flow within ``[ground_flow_min_lpm, ground_flow_max_lpm]`` that minimises the</span>
+</span><span data-line="742"><span class="sd">            total electric input ``E_tot``; nine evenly spaced flows are tried, with ``ground_flow_ref_lpm`` and</span>
+</span><span data-line="743"><span class="sd">            ``ground_flow_constant_lpm`` where they lie in that range, then a bounded minimisation refines the best,</span>
+</span><span data-line="744"><span class="sd">            and the hydraulic pump model is on. Under either value, a flow given to ``analyze_steady``</span>
+</span><span data-line="745"><span class="sd">            (``ground_flow_lpm`` or ``ground_flow_ratio``) is used as given. Any other string raises ValueError,</span>
+</span><span data-line="746"><span class="sd">            whatever ``variable_ground_flow`` says. ``&quot;optimal_power&quot;``, ``variable_ground_hx_UA``,</span>
+</span><span data-line="747"><span class="sd">            ``variable_Rb``, the hydraulic pump model and a ``ground_flow_constant_lpm`` other than</span>
+</span><span data-line="748"><span class="sd">            ``ground_flow_ref_lpm`` each make every operating point solve the loop flow, the pump power and the loop</span>
+</span><span data-line="749"><span class="sd">            temperatures together (the coupled ground-flow solver).</span>
+</span><span data-line="750"><span class="sd">            ``operating_range`` raises ValueError for a model that uses the coupled ground-flow solver.</span>
+</span><span data-line="751"><span class="sd">        variable_ground_flow</span>
+</span><span data-line="752"><span class="sd">            True selects ``ground_flow_control=&quot;optimal_power&quot;`` whatever valid value ``ground_flow_control`` has;</span>
+</span><span data-line="753"><span class="sd">            an invalid one still raises ValueError. False leaves the choice to ``ground_flow_control``.</span>
+</span><span data-line="754"><span class="sd">        E_pmp [W]</span>
+</span><span data-line="755"><span class="sd">            Electric power of the ground-loop pump while the compressor runs; the pump is off with the unit. It is</span>
+</span><span data-line="756"><span class="sd">            counted in ``E_tot``, and its heat warms the loop liquid by ``E_pmp / (m_dot * c_p)`` before it reaches</span>
+</span><span data-line="757"><span class="sd">            the heat pump. With the hydraulic pump model on (``hydraulic_pump``) the power comes from the pressure</span>
+</span><span data-line="758"><span class="sd">            loss instead and this value is not used. Must not be negative.</span>
+</span><span data-line="759"><span class="sd">            None is 75 W per ton of ``hp_capacity`` (21.3 W per kW, ASHRAE pumping grade B).</span>
+</span><span data-line="760"><span class="sd">        hydraulic_pump</span>
+</span><span data-line="761"><span class="sd">            True computes the pump power from the loop pressure loss, ``E_pmp = dp * V / pump_efficiency`` (or from</span>
+</span><span data-line="762"><span class="sd">            ``pump_map``), instead of using the fixed ``E_pmp``. ``dp`` is the Darcy-Weisbach loss of one U-tube</span>
+</span><span data-line="763"><span class="sd">            branch of length ``2 * H_b`` (water properties, ``pipe_inner_diameter``, ``pipe_roughness``) plus</span>
+</span><span data-line="764"><span class="sd">            ``dp_aux_ref * (V / V_rated)**dp_aux_exponent``, with ``V_rated`` the flow ``ground_flow_ref_lpm``.</span>
+</span><span data-line="765"><span class="sd">            ``pump_map``, ``ground_flow_control=&quot;optimal_power&quot;`` and ``dp_aux_ref &gt; 0`` switch the model on</span>
+</span><span data-line="766"><span class="sd">            whatever this says. True makes the model use the coupled ground-flow solver.</span>
+</span><span data-line="767"><span class="sd">        pump_efficiency</span>
+</span><span data-line="768"><span class="sd">            Overall efficiency of the ground-loop pump (electric input to hydraulic power) in the hydraulic pump</span>
+</span><span data-line="769"><span class="sd">            model without ``pump_map``, in (0, 1].</span>
+</span><span data-line="770"><span class="sd">        pump_map</span>
+</span><span data-line="771"><span class="sd">            Catalogue fit of the ground-loop pump: a mapping with ``head_coefficients`` (six, head in m over</span>
+</span><span data-line="772"><span class="sd">            ``[s**2, q s, q**2, q**3 / s, s, 1]``), ``power_coefficients`` (seven, electric input in W over</span>
+</span><span data-line="773"><span class="sd">            ``[1, s, s**2, s**3, q s**2, q**2 s, q**3]``), ``speed_min``, ``speed_max``,</span>
+</span><span data-line="774"><span class="sd">            ``flow_per_speed_min_m3_h`` and ``flow_per_speed_max_m3_h``, with ``q`` the flow in m³/h and ``s`` the</span>
+</span><span data-line="775"><span class="sd">            speed fraction. When given, the hydraulic pump model is on and the pump power is read from the map at</span>
+</span><span data-line="776"><span class="sd">            the speed that delivers the loop pressure loss at the loop flow, without extrapolating past its domain.</span>
+</span><span data-line="777"><span class="sd">            At construction a map without one of these keys raises KeyError, and one with the wrong number of</span>
+</span><span data-line="778"><span class="sd">            coefficients, a value that is not finite or bounds that are not positive and ordered raises ValueError.</span>
+</span><span data-line="779"><span class="sd">        pipe_inner_diameter [m]</span>
+</span><span data-line="780"><span class="sd">            Inner diameter of the U-tube pipe in the pump pressure loss. None: ``2 * r_in``; a value given must</span>
+</span><span data-line="781"><span class="sd">            equal ``2 * r_in`` (ValueError otherwise).</span>
+</span><span data-line="782"><span class="sd">            It is also the diameter of the laminar-flow check (``ground_flow_ref_lpm``).</span>
+</span><span data-line="783"><span class="sd">        pipe_roughness [m]</span>
+</span><span data-line="784"><span class="sd">            Absolute roughness of the U-tube pipe wall in the friction factor of the pump pressure loss. It does not</span>
+</span><span data-line="785"><span class="sd">            enter ``R_b``. Must not be negative.</span>
+</span><span data-line="786"><span class="sd">        dp_aux_ref [Pa]</span>
+</span><span data-line="787"><span class="sd">            Pressure loss of the loop outside the boreholes (header, heat exchanger, valves, piping) at</span>
+</span><span data-line="788"><span class="sd">            ``ground_flow_ref_lpm``, added to the U-tube loss as ``dp_aux_ref * (V / V_rated)**dp_aux_exponent``. A</span>
+</span><span data-line="789"><span class="sd">            positive value switches the hydraulic pump model on. Must not be negative.</span>
+</span><span data-line="790"><span class="sd">        dp_aux_exponent</span>
+</span><span data-line="791"><span class="sd">            Exponent of the flow ratio in the auxiliary pressure loss; 2 describes a turbulent system resistance.</span>
+</span><span data-line="792"><span class="sd">            Must be positive.</span>
+</span><span data-line="793">
+</span><span data-line="794"><span class="sd">        Boreholes</span>
+</span><span data-line="795"><span class="sd">        ---------</span>
+</span><span data-line="796"><span class="sd">        N_1</span>
+</span><span data-line="797"><span class="sd">            Number of boreholes along the first side of the rectangular field. None: 1 when ``N_2`` or ``H_b`` is</span>
+</span><span data-line="798"><span class="sd">            given.</span>
+</span><span data-line="799"><span class="sd">            When ``N_1``, ``N_2`` and ``H_b`` are all None the field is the smallest near-square one of</span>
+</span><span data-line="800"><span class="sd">            100 m boreholes that keeps the rated source-side heat ``0.75 * hp_capacity`` within 50 W/m; a field</span>
+</span><span data-line="801"><span class="sd">            sized by the caller above 80 W/m at that heat issues a UserWarning (``q_bhe_rated``).</span>
+</span><span data-line="802"><span class="sd">        N_2</span>
+</span><span data-line="803"><span class="sd">            Number of boreholes along the second side of the rectangular field. None: 1 when ``N_1`` or ``H_b`` is</span>
+</span><span data-line="804"><span class="sd">            given.</span>
+</span><span data-line="805"><span class="sd">            The field default of ``N_1`` applies.</span>
+</span><span data-line="806"><span class="sd">        B [m]</span>
+</span><span data-line="807"><span class="sd">            Distance between neighbouring boreholes, the same along both sides.</span>
+</span><span data-line="808"><span class="sd">        D_b [m]</span>
+</span><span data-line="809"><span class="sd">            Buried depth: the distance from the ground surface to the top of each borehole, for the g-function.</span>
+</span><span data-line="810"><span class="sd">        H_b [m]</span>
+</span><span data-line="811"><span class="sd">            Length of each borehole below ``D_b``. It sets the total borehole length, the g-function, the axial</span>
+</span><span data-line="812"><span class="sd">            correction of ``R_b`` and the U-tube length of the pump pressure loss.</span>
+</span><span data-line="813"><span class="sd">            None is 100 m.</span>
+</span><span data-line="814"><span class="sd">        r_b [m]</span>
+</span><span data-line="815"><span class="sd">            Borehole radius, for the g-function and the computed ``R_b``. Require ``r_out &lt; r_b``.</span>
+</span><span data-line="816"><span class="sd">        r_out [m]</span>
+</span><span data-line="817"><span class="sd">            Outer radius of each U-tube pipe. Require ``r_in &lt; r_out &lt; r_b``.</span>
+</span><span data-line="818"><span class="sd">        r_in [m]</span>
+</span><span data-line="819"><span class="sd">            Inner radius of each U-tube pipe; ``2 * r_in`` is the pipe diameter of the convection inside it and of</span>
+</span><span data-line="820"><span class="sd">            the pump pressure loss.</span>
+</span><span data-line="821"><span class="sd">        D_s [m]</span>
+</span><span data-line="822"><span class="sd">            Shank spacing: half the distance between the centres of the two U-tube legs, which sit at ``+D_s`` and</span>
+</span><span data-line="823"><span class="sd">            ``-D_s`` from the borehole axis.</span>
+</span><span data-line="824"><span class="sd">        k_p [W/(m·K)]</span>
+</span><span data-line="825"><span class="sd">            Thermal conductivity of the pipe wall, for the computed ``R_b``.</span>
+</span><span data-line="826"><span class="sd">        k_g [W/(m·K)]</span>
+</span><span data-line="827"><span class="sd">            Thermal conductivity of the grout, for the computed ``R_b``.</span>
+</span><span data-line="828"><span class="sd">        R_b [m·K/W]</span>
+</span><span data-line="829"><span class="sd">            Effective borehole thermal resistance ``R_b*`` between the mean loop-liquid temperature and the borehole</span>
+</span><span data-line="830"><span class="sd">            wall. None: computed from the cross-section by the multipole method for a single U-tube (pygfunction;</span>
+</span><span data-line="831"><span class="sd">            ``k_s``, ``k_g``, ``k_p``, ``r_b``, ``r_out``, ``r_in``, ``D_s`` and the properties of ``source_fluid``,</span>
+</span><span data-line="832"><span class="sd">            its viscosity at 0 °C, at the flow per borehole at ``ground_flow_ref_lpm``), then corrected for the</span>
+</span><span data-line="833"><span class="sd">            thermal short-circuit along the borehole as ``boundary_condition`` says. A value given is used at every</span>
+</span><span data-line="834"><span class="sd">            flow; do not combine it with ``variable_Rb`` (ValueError).</span>
+</span><span data-line="835"><span class="sd">        boundary_condition</span>
+</span><span data-line="836"><span class="sd">            Axial condition of the short-circuit correction that turns the local resistance into ``R_b*`` when</span>
+</span><span data-line="837"><span class="sd">            ``R_b`` is computed: ``&quot;uniform_temperature&quot;`` gives ``R_b * eta * coth(eta)`` and</span>
+</span><span data-line="838"><span class="sd">            ``&quot;uniform_heat_flux&quot;`` gives ``R_b * (1 + eta**2 / 3)``, with ``eta = H_b / (m_dot c_p sqrt(R_b R_a))``</span>
+</span><span data-line="839"><span class="sd">            per borehole. Any other string raises ValueError. It does not change the g-function, which is always</span>
+</span><span data-line="840"><span class="sd">            computed for a uniform borehole-wall temperature, and has no effect when ``R_b`` is given.</span>
+</span><span data-line="841"><span class="sd">        variable_Rb</span>
+</span><span data-line="842"><span class="sd">            True evaluates ``R_b*`` at each ground-loop flow from the borehole cross-section, interpolated over the</span>
+</span><span data-line="843"><span class="sd">            configured flow range and computed with the heat capacity of water. It needs ``R_b`` left</span>
+</span><span data-line="844"><span class="sd">            None (ValueError otherwise), makes the model use the coupled ground-flow solver and keeps the borehole</span>
+</span><span data-line="845"><span class="sd">            steady (``borehole_dynamics``). False uses one ``R_b*`` at every flow.</span>
+</span><span data-line="846"><span class="sd">        borehole_dynamics</span>
+</span><span data-line="847"><span class="sd">            Whether the ground response includes the heat capacity of fluid, pipe and grout and the fluid transit</span>
+</span><span data-line="848"><span class="sd">            through the U-tube (:mod:`tmhp.borehole_capacity`). None: included wherever the model can use it, the</span>
+</span><span data-line="849"><span class="sd">            steady borehole otherwise, as with ``variable_Rb``, a ``ground_flow_control`` other than ``&quot;constant&quot;``,</span>
+</span><span data-line="850"><span class="sd">            a loop flow too low to calibrate against ``R_b`` or a cross-section that cannot be mapped onto the</span>
+</span><span data-line="851"><span class="sd">            equivalent cylinder. The outcome is ``model.borehole_dynamics`` (``&quot;transit&quot;`` or ``&quot;off&quot;``) and the</span>
+</span><span data-line="852"><span class="sd">            reason ``model.borehole_dynamics_note``. True raises ValueError with that reason instead of falling</span>
+</span><span data-line="853"><span class="sd">            back. False is the steady borehole (a resistance without heat capacity).</span>
+</span><span data-line="854">
+</span><span data-line="855"><span class="sd">        Ground</span>
+</span><span data-line="856"><span class="sd">        ------</span>
+</span><span data-line="857"><span class="sd">        k_s [W/(m·K)]</span>
+</span><span data-line="858"><span class="sd">            Thermal conductivity of the ground. With ``c_s`` and ``rho_s`` it sets the diffusivity</span>
+</span><span data-line="859"><span class="sd">            ``k_s / (c_s * rho_s)`` of the g-function; it also enters the computed ``R_b`` and the dynamic borehole.</span>
+</span><span data-line="860"><span class="sd">        c_s [J/(kg·K)]</span>
+</span><span data-line="861"><span class="sd">            Specific heat capacity of the ground.</span>
+</span><span data-line="862"><span class="sd">        rho_s [kg/m³]</span>
+</span><span data-line="863"><span class="sd">            Density of the ground.</span>
+</span><span data-line="864"><span class="sd">        Ts [°C]</span>
+</span><span data-line="865"><span class="sd">            Undisturbed ground temperature. The borehole wall and the loop liquid start at it, and the wall</span>
+</span><span data-line="866"><span class="sd">            temperature is ``Ts`` less the g-function response to the borehole load history.</span>
+</span><span data-line="867"><span class="sd">        t_max_s [s]</span>
+</span><span data-line="868"><span class="sd">            Run length the g-function grid is prepared for at construction; the grid extends to</span>
+</span><span data-line="869"><span class="sd">            ``max(1.5 * t_max_s, 3636)`` s. A run that goes past the grid&#39;s end recomputes it instead of</span>
+</span><span data-line="870"><span class="sd">            extrapolating. Above 2424 s the grid&#39;s nodes depend on it, so the borehole wall temperature of a run</span>
+</span><span data-line="871"><span class="sd">            changes slightly with it through the interpolation between them.</span>
+</span><span data-line="872">
+</span><span data-line="873"><span class="sd">        Arguments without effect</span>
+</span><span data-line="874"><span class="sd">        ------------------------</span>
+</span><span data-line="875"><span class="sd">        dt_s [s]</span>
+</span><span data-line="876"><span class="sd">            Time step kept with the g-function at construction, stored as ``dt_s``. No result depends on it:</span>
+</span><span data-line="877"><span class="sd">            ``analyze_dynamic`` steps with the ``dt_s`` passed to it. None: the model stores 3600 s. Giving it raises DeprecationWarning. Must</span>
+</span><span data-line="878"><span class="sd">            be positive and finite.</span>
+</span><span data-line="879"><span class="sd">        &quot;&quot;&quot;</span>
+</span><span data-line="880">        <span class="n">validate_ctor</span><span class="p">(</span><span class="s2">&quot;GSHP&quot;</span><span class="p">,</span> <span class="n">with_stored_values</span><span class="p">(</span><span class="s2">&quot;GSHP&quot;</span><span class="p">,</span> <span class="nb">locals</span><span class="p">()))</span>
+</span><span data-line="881">        <span class="n">warn_deprecated_arguments</span><span class="p">(</span><span class="s2">&quot;GSHP&quot;</span><span class="p">,</span> <span class="nb">locals</span><span class="p">())</span>
+</span><span data-line="882">        <span class="n">dt_s</span> <span class="o">=</span> <span class="n">resolve_arguments_without_effect</span><span class="p">(</span><span class="s2">&quot;GSHP&quot;</span><span class="p">,</span> <span class="nb">locals</span><span class="p">())[</span><span class="s2">&quot;dt_s&quot;</span><span class="p">]</span>
 </span><span data-line="883">        <span class="c1"># Liquid of the ground loop: its properties enter the source-side</span>
 </span><span data-line="884">        <span class="c1"># balances, its freezing point the operating limit (tmhp.source_fluid).</span>
 </span><span data-line="885">        <span class="n">fluid</span> <span class="o">=</span> <span class="n">resolve_source_fluid</span><span class="p">(</span><span class="n">source_fluid</span><span class="p">,</span> <span class="n">GROUND_LOOP_FLUID_DEFAULT</span><span class="p">)</span>

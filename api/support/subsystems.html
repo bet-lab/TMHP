@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/api/support/subsystems.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Composable subsystems that the*_stc_* and*_pv_ess model variants plug onto the core cycle, tank backends, plus the UV-treatment subsystem. Solar thermal collector: Photovoltaic system: Energy stora..." />
+<meta property="og:description" content="Composable subsystems that the*_stc_* and*_pv_ess model variants plug onto the core cycle, tank backends, plus the UV-treatment subsystem. The stc, pv and uv arguments of the three heat-pump boiler..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Composable subsystems that the*_stc_* and*_pv_ess model variants plug onto the core cycle, tank backends, plus the UV-treatment subsystem. Solar thermal collector: Photovoltaic system: Energy stora..." />
+<meta name="description" content="Composable subsystems that the*_stc_* and*_pv_ess model variants plug onto the core cycle, tank backends, plus the UV-treatment subsystem. The stc, pv and uv arguments of the three heat-pump boiler..." />
 
-    <meta property="article:modified_time" content="2026-12-19T01:10:57+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T04:51:56+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -380,6 +380,16 @@ data-aria-dark="Switch to auto color mode">
 <p>Composable subsystems that the <code class="docutils literal notranslate"><span class="pre">*_stc_*</span></code> and <code class="docutils literal notranslate"><span class="pre">*_pv_ess</span></code> model
 variants plug onto the core cycle, tank backends, plus the
 UV-treatment subsystem.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">stc</span></code>, <code class="docutils literal notranslate"><span class="pre">pv</span></code> and <code class="docutils literal notranslate"><span class="pre">uv</span></code> arguments of the three heat-pump boilers
+take an object with the <code class="docutils literal notranslate"><span class="pre">step</span></code> and <code class="docutils literal notranslate"><span class="pre">assemble_results</span></code> methods of
+<a class="reference internal" href="simulation.html#tmhp.dynamic_context.Subsystem" title="tmhp.dynamic_context.Subsystem"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.dynamic_context.Subsystem</span></code></a>, which says what a step gives the
+subsystem and what it returns: its electric power, added to the tank
+water as heat, any other heat into the tank water, and the mains
+temperature where it preheats the water. <a class="reference internal" href="#tmhp.subsystems.UVLamp" title="tmhp.subsystems.UVLamp"><code class="xref py py-class docutils literal notranslate"><span class="pre">UVLamp</span></code></a>
+follows it. <a class="reference internal" href="#tmhp.subsystems.SolarThermalCollector" title="tmhp.subsystems.SolarThermalCollector"><code class="xref py py-class docutils literal notranslate"><span class="pre">SolarThermalCollector</span></code></a> and
+<a class="reference internal" href="#tmhp.subsystems.PhotovoltaicSystem" title="tmhp.subsystems.PhotovoltaicSystem"><code class="xref py py-class docutils literal notranslate"><span class="pre">PhotovoltaicSystem</span></code></a> do not: a boiler given one
+raises <code class="docutils literal notranslate"><span class="pre">TypeError</span></code>, and the <code class="docutils literal notranslate"><span class="pre">*_stc_*</span></code> and <code class="docutils literal notranslate"><span class="pre">*_pv_ess</span></code> variants
+couple them instead.</p>
 <section id="solar-thermal-collector">
 <h2>Solar thermal collector<a class="headerlink" href="#solar-thermal-collector" title="Link to this heading">¶</a></h2>
 <dl class="py class">

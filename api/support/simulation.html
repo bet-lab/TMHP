@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Per-step state, energy / exergy helpers, and summary tables of a dynamic run. The print_* functions of tmhp.simulation_summary print their tables to stdout when you call them with a result frame; n..." />
 
-    <meta property="article:modified_time" content="2026-12-19T01:10:57+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T04:51:56+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -258,8 +258,6 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.dynamic_context.Subsystem"><code class="docutils literal notranslate"><span class="pre">Subsystem</span></code></a><ul>
 <li><a class="reference internal" href="#tmhp.dynamic_context.Subsystem.step"><code class="docutils literal notranslate">step()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.dynamic_context.Subsystem.assemble_results"><code class="docutils literal notranslate">assemble_results()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.dynamic_context.Subsystem.calc_exergy"><code class="docutils literal notranslate">calc_exergy()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.dynamic_context.Subsystem.calc_performance"><code class="docutils literal notranslate">calc_performance()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.dynamic_context.Subsystem.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
 </ul>
 </li>
@@ -271,6 +269,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.dynamic_context.SubsystemExergy.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#tmhp.dynamic_context.SUBSYSTEM_METHODS"><code class="docutils literal notranslate"><span class="pre">SUBSYSTEM_METHODS</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.dynamic_context.SUBSYSTEM_STATE_KEY"><code class="docutils literal notranslate"><span class="pre">SUBSYSTEM_STATE_KEY</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.dynamic_context.check_hp_schedule_active"><code class="docutils literal notranslate"><span class="pre">check_hp_schedule_active()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.dynamic_context.collect_subsystem_state"><code class="docutils literal notranslate"><span class="pre">collect_subsystem_state()</span></code></a></li>
@@ -1378,15 +1377,51 @@ upper bound and the compressor would run past it. A degenerate band
 <dt class="sig sig-object py" id="tmhp.dynamic_context.Subsystem">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.dynamic_context.</span></span><span class="sig-name descname"><span class="pre">Subsystem</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dynamic_context.html#Subsystem"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dynamic_context.Subsystem" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code></p>
-<p>Pluggable subsystem interface.</p>
-<p>Each subsystem computes its contribution for a single
-timestep and assembles result columns for the output
-DataFrame.  New subsystems (PV, battery, …) implement
-this protocol and register with the boiler model.</p>
+<p>What a subsystem given to a heat-pump boiler’s <code class="docutils literal notranslate"><span class="pre">stc</span></code>, <code class="docutils literal notranslate"><span class="pre">pv</span></code> or <code class="docutils literal notranslate"><span class="pre">uv</span></code> argument must provide.</p>
+<p><a class="reference internal" href="../models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler" title="tmhp.AirSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code></a>, <a class="reference internal" href="../models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a> and
+<a class="reference internal" href="../models/wshpb.html#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler" title="tmhp.WaterSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code></a> couple a subsystem to the tank the same way: they accept any object
+with the two methods below and step it in every step of a dynamic run, and they refuse at construction
+(<code class="docutils literal notranslate"><span class="pre">TypeError</span></code>), naming the method, an object that lacks either (one inherited unimplemented from this class
+counts as lacking), whose method is asynchronous or a generator, or whose method’s signature does not take
+the four positional arguments a step passes. A method whose signature cannot be read (a builtin) is not checked. A
+<a class="reference internal" href="subsystems.html#tmhp.subsystems.SolarThermalCollector" title="tmhp.subsystems.SolarThermalCollector"><code class="xref py py-class docutils literal notranslate"><span class="pre">SolarThermalCollector</span></code></a> and a <a class="reference internal" href="subsystems.html#tmhp.subsystems.PhotovoltaicSystem" title="tmhp.subsystems.PhotovoltaicSystem"><code class="xref py py-class docutils literal notranslate"><span class="pre">PhotovoltaicSystem</span></code></a> are physics
+engines without these methods: the solar and battery variants (<code class="docutils literal notranslate"><span class="pre">ASHPB_STC_*</span></code>, <code class="docutils literal notranslate"><span class="pre">GSHPB_STC_*</span></code>,
+<code class="docutils literal notranslate"><span class="pre">*_PV_ESS</span></code>) couple them in their own way. A <a class="reference internal" href="subsystems.html#tmhp.subsystems.UVLamp" title="tmhp.subsystems.UVLamp"><code class="xref py py-class docutils literal notranslate"><span class="pre">UVLamp</span></code></a> follows this protocol.</p>
+<p>In each step the model calls <code class="docutils literal notranslate"><span class="pre">step()</span></code> once, before it solves the tank temperature, then solves the tank
+with the heat that <code class="docutils literal notranslate"><span class="pre">step()</span></code> returned held over the step, and then calls <code class="docutils literal notranslate"><span class="pre">assemble_results()</span></code> with the
+solved temperature. The subsystems are taken in the order <code class="docutils literal notranslate"><span class="pre">stc</span></code>, <code class="docutils literal notranslate"><span class="pre">pv</span></code>, <code class="docutils literal notranslate"><span class="pre">uv</span></code>.</p>
+<section id="heat-and-electricity">
+<h3>Heat and electricity<a class="headerlink" href="#heat-and-electricity" title="Link to this heading">¶</a></h3>
+<p>The dict <code class="docutils literal notranslate"><span class="pre">step()</span></code> returns gives, in watts averaged over the step:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;E_subsystem&quot;</span></code>: the electric power the subsystem draws, at least 0. The tank balance counts it as heat
+into the tank water.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;Q_contribution&quot;</span></code>: any other heat into the tank water, positive when it heats the tank. A subsystem
+whose electricity does not all end up in the tank gives the part that leaves as a negative
+<code class="docutils literal notranslate"><span class="pre">Q_contribution</span></code>, as <a class="reference internal" href="subsystems.html#tmhp.subsystems.UVLamp" title="tmhp.subsystems.UVLamp"><code class="xref py py-class docutils literal notranslate"><span class="pre">UVLamp</span></code></a> does.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;T_tank_w_in_override_K&quot;</span></code>: the temperature [K] of the mains water entering the tank where the
+subsystem changes it (a preheater), else <code class="docutils literal notranslate"><span class="pre">None</span></code>. The first subsystem that gives one sets it.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">E_subsystem</span></code> is not added to <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code>. When the model has a <code class="docutils literal notranslate"><span class="pre">uv</span></code> subsystem, <code class="docutils literal notranslate"><span class="pre">E_tot</span></code> adds the
+row’s <code class="docutils literal notranslate"><span class="pre">E_uv</span> <span class="pre">[W]</span></code>, the column a <a class="reference internal" href="subsystems.html#tmhp.subsystems.UVLamp" title="tmhp.subsystems.UVLamp"><code class="xref py py-class docutils literal notranslate"><span class="pre">UVLamp</span></code></a> reports from its <code class="docutils literal notranslate"><span class="pre">assemble_results()</span></code>;
+without a <code class="docutils literal notranslate"><span class="pre">uv</span></code> subsystem no subsystem power joins <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>. A base
+boiler routes no generated electricity: a photovoltaic system that supplies the heat pump is the PV + ESS
+variants’ (<a class="reference internal" href="../models/ashpb.html#tmhp.ashpb_pv_ess.ASHPB_PV_ESS" title="tmhp.ashpb_pv_ess.ASHPB_PV_ESS"><code class="xref py py-class docutils literal notranslate"><span class="pre">ASHPB_PV_ESS</span></code></a>, <a class="reference internal" href="../models/gshpb.html#tmhp.gshpb_pv_ess.GSHPB_PV_ESS" title="tmhp.gshpb_pv_ess.GSHPB_PV_ESS"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_PV_ESS</span></code></a>).</p>
+</section>
+<section id="what-a-step-gives-the-subsystem">
+<h3>What a step gives the subsystem<a class="headerlink" href="#what-a-step-gives-the-subsystem" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">ctx</span></code> is the step’s <a class="reference internal" href="#tmhp.dynamic_context.StepContext" title="tmhp.dynamic_context.StepContext"><code class="xref py py-class docutils literal notranslate"><span class="pre">StepContext</span></code></a>. In <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> its irradiance <code class="docutils literal notranslate"><span class="pre">I_DN</span></code> and <code class="docutils literal notranslate"><span class="pre">I_dH</span></code> are
+the schedules when the model has an <code class="docutils literal notranslate"><span class="pre">stc</span></code> or a <code class="docutils literal notranslate"><span class="pre">pv</span></code>, and 0 otherwise; ASHPB’s <code class="docutils literal notranslate"><span class="pre">step()</span></code> passes the
+irradiance of its inputs as given (0 where they have none). <code class="docutils literal notranslate"><span class="pre">ctx.activation_flags[&quot;stc&quot;]</span></code> is
+<code class="docutils literal notranslate"><span class="pre">stc.is_preheat_on(ctx.hour_of_day)</span></code> when the <code class="docutils literal notranslate"><span class="pre">stc</span></code> subsystem has that method; <code class="docutils literal notranslate"><span class="pre">activation_flags</span></code> is
+empty otherwise.</p>
+</section>
 <section id="carried-state">
 <h3>Carried state<a class="headerlink" href="#carried-state" title="Link to this heading">¶</a></h3>
-<p>A subsystem with memory between steps (a controller latch, a lock-out)
-does not keep it on its own instance: it is part of the run and travels
+<p>A base boiler hands a subsystem no state from the previous step. Memory
+between steps (a controller latch, a lock-out) is kept by the hooks of a
+host class, as the solar variants keep their collector loop’s; it does
+not live on the subsystem’s instance: it is part of the run and travels
 in <code class="docutils literal notranslate"><span class="pre">DynamicState.subsystem_state[name]</span></code>.</p>
 <ul class="simple">
 <li><p><em>Read</em>: during a step the host model holds the previous step’s states
@@ -1402,34 +1437,33 @@ calls it hands the entry over.</p></li>
 state may depend on the solved tank temperature). The host gathers
 these with <a class="reference internal" href="#tmhp.dynamic_context.collect_subsystem_state" title="tmhp.dynamic_context.collect_subsystem_state"><code class="xref py py-func docutils literal notranslate"><span class="pre">collect_subsystem_state()</span></code></a>.</p></li>
 </ul>
-<p>A <code class="docutils literal notranslate"><span class="pre">step()</span></code>-driven host (ASHPB) threads the states through the
-<code class="docutils literal notranslate"><span class="pre">DynamicState</span></code> it returns; a host that only offers <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>
-(GSHPB) keeps them for the run and clears them when a run starts. Either
-way a second run with the same inputs starts from empty state.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">step()</span></code>-driven host (ASHPB and its variants) threads the states
+through the <code class="docutils literal notranslate"><span class="pre">DynamicState</span></code> it returns; the GSHPB solar variants, which
+only offer <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>, keep them for the run and clear them when
+a run starts. Either way a second run with the same inputs starts from
+empty state. The base GSHPB and WSHPB gather no state.</p>
+</section>
+<section id="exergy">
+<h3>Exergy<a class="headerlink" href="#exergy" title="Link to this heading">¶</a></h3>
+<p>A subsystem may also have <code class="docutils literal notranslate"><span class="pre">calc_exergy(df,</span> <span class="pre">T0_K)</span></code>, returning a <a class="reference internal" href="#tmhp.dynamic_context.SubsystemExergy" title="tmhp.dynamic_context.SubsystemExergy"><code class="xref py py-class docutils literal notranslate"><span class="pre">SubsystemExergy</span></code></a> or <code class="docutils literal notranslate"><span class="pre">None</span></code>; the
+model calls it after the run when the subsystem has it, and adds its columns and terms to the exergy
+balance.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.dynamic_context.Subsystem.step">
 <span class="sig-name descname"><span class="pre">step</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ctx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ctrl</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_tank_w_in_K</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dynamic_context.html#Subsystem.step"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dynamic_context.Subsystem.step" title="Link to this definition">¶</a></dt>
-<dd><p>Compute subsystem state for this timestep.</p>
+<dd><p>The subsystem’s heat and electricity for this step.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>ctx</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.dynamic_context.StepContext" title="tmhp.dynamic_context.StepContext"><code class="xref py py-class docutils literal notranslate"><span class="pre">StepContext</span></code></a></span>) – Current-step immutable context.</p></li>
 <li><p><strong>ctrl</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.dynamic_context.ControlState" title="tmhp.dynamic_context.ControlState"><code class="xref py py-class docutils literal notranslate"><span class="pre">ControlState</span></code></a></span>) – Heat-source control decisions.</p></li>
 <li><p><strong>dt</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Time-step size [s].</p></li>
-<li><p><strong>T_tank_w_in_K</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Mains water inlet temperature [K].</p></li>
+<li><p><strong>T_tank_w_in_K</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Mains water temperature [K].</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><p>Must include at least the following keys:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">'Q_contribution'</span></code> (float) — net energy contribution to the
-tank [W].</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">'E_subsystem'</span></code> (float) — electrical power consumed [W].</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">'T_tank_w_in_override_K'</span></code> (float | None) — heated tank-inlet
-temperature [K] if the subsystem modifies the inlet (e.g. mains
-preheat); <code class="docutils literal notranslate"><span class="pre">None</span></code> if there is no modification.</p></li>
-</ul>
-</p>
+<dd class="field-even"><p>At least <code class="docutils literal notranslate"><span class="pre">&quot;E_subsystem&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;Q_contribution&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;T_tank_w_in_override_K&quot;</span></code>, as the class
+docstring says, and any other entries <code class="docutils literal notranslate"><span class="pre">assemble_results()</span></code> needs.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></span></p>
@@ -1440,7 +1474,7 @@ preheat); <code class="docutils literal notranslate"><span class="pre">None</spa
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.dynamic_context.Subsystem.assemble_results">
 <span class="sig-name descname"><span class="pre">assemble_results</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ctx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ctrl</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step_state</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_solved_K</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dynamic_context.html#Subsystem.assemble_results"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dynamic_context.Subsystem.assemble_results" title="Link to this definition">¶</a></dt>
-<dd><p>Build result columns for DataFrame output.</p>
+<dd><p>The subsystem’s columns of the step’s result row.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1451,36 +1485,8 @@ preheat); <code class="docutils literal notranslate"><span class="pre">None</spa
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Keyed result entries for the output DataFrame.</p>
+<dd class="field-even"><p>Result entries (<code class="docutils literal notranslate"><span class="pre">&quot;name</span> <span class="pre">[unit]&quot;:</span> <span class="pre">value</span></code>) added to the row.</p>
 </dd>
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="tmhp.dynamic_context.Subsystem.calc_exergy">
-<span class="sig-name descname"><span class="pre">calc_exergy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T0_K</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dynamic_context.html#Subsystem.calc_exergy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dynamic_context.Subsystem.calc_exergy" title="Link to this definition">¶</a></dt>
-<dd><p>Compute subsystem-level exergy items.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>df</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></span>)</p></li>
-<li><p><strong>T0_K</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Series</span></code></span>)</p></li>
-</ul>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.dynamic_context.SubsystemExergy" title="tmhp.dynamic_context.SubsystemExergy"><code class="xref py py-class docutils literal notranslate"><span class="pre">SubsystemExergy</span></code></a> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="tmhp.dynamic_context.Subsystem.calc_performance">
-<span class="sig-name descname"><span class="pre">calc_performance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dynamic_context.html#Subsystem.calc_performance"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dynamic_context.Subsystem.calc_performance" title="Link to this definition">¶</a></dt>
-<dd><p>Calculate performance at a specific condition.</p>
-<dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></span></p>
 </dd>
@@ -1575,6 +1581,12 @@ the result DataFrame and adjust system-level totals.</p>
 </dl>
 </dd></dl>
 
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.dynamic_context.SUBSYSTEM_METHODS">
+<span class="sig-prename descclassname"><span class="pre">tmhp.dynamic_context.</span></span><span class="sig-name descname"><span class="pre">SUBSYSTEM_METHODS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('step',</span> <span class="pre">'assemble_results')</span></span><a class="headerlink" href="#tmhp.dynamic_context.SUBSYSTEM_METHODS" title="Link to this definition">¶</a></dt>
+<dd><p>The methods a subsystem given to a boiler’s <code class="docutils literal notranslate"><span class="pre">stc</span></code>, <code class="docutils literal notranslate"><span class="pre">pv</span></code> or <code class="docutils literal notranslate"><span class="pre">uv</span></code> argument must have (<a class="reference internal" href="#tmhp.dynamic_context.Subsystem" title="tmhp.dynamic_context.Subsystem"><code class="xref py py-class docutils literal notranslate"><span class="pre">Subsystem</span></code></a>).</p>
 </dd></dl>
 
 <dl class="py data">

@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="CoolProp-backed state-point helpers, cycle-level analysis (compression ratio, COP), compressor operating-envelope guards, COP correlations, and the compressor maps with their scale factors and cata..." />
 
-    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T04:51:56+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -3969,7 +3969,8 @@ same inputs every model already requires:</p>
 </div>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code></dt><dd><p>Swept displacement. When the caller gives none, the air-source and
-ground-source space-conditioning models and the air-source boiler use
+ground-source space-conditioning models and the air-source,
+ground-source and water-source boilers use
 <code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.default_inputs.estimate_displacement()</span></code> – the displacement an
 inverter twin-rotary compressor catalogue gives for that capacity and
 refrigerant – and record it in <code class="docutils literal notranslate"><span class="pre">default_input_estimates</span></code>. It is a
@@ -4465,7 +4466,7 @@ process-wide cache, so identical constructions solve once.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 18, 2026
+  Last updated Dec 19, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

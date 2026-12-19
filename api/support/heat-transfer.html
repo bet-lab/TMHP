@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="ε-NTU heat exchanger calculations, the air-side fan + heat-exchanger model used by ASHP/ASHPB, and the borehole g-function and coupling abstractions used by GSHP/GSHPB. ε-NTU heat exchanger: Heat t..." />
 
-    <meta property="article:modified_time" content="2026-12-19T01:30:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T04:51:56+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -5037,7 +5037,10 @@ borehole resistance and the fluid-temperature closure of the coupled
 ground-flow solver live in <code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.ground_loop</span></code> and
 <code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.ground_flow_control</span></code>, which use the properties of water. With
 an antifreeze mixture the freezing limit and the heat pump’s own
-source-side balance use the mixture; those three do not.</p>
+source-side balance use the mixture; those three do not. The dynamic
+borehole model (<code class="docutils literal notranslate"><span class="pre">borehole_dynamics</span></code>, <a class="reference internal" href="#module-tmhp.borehole_capacity" title="tmhp.borehole_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.borehole_capacity</span></code></a>)
+also takes the fluid’s density and heat capacity from water; this
+function does not warn about it.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

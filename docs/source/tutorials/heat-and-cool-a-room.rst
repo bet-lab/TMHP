@@ -2,12 +2,12 @@
 Heat and cool a room over a day
 ===============================
 
-Run an air-source or a ground-source unit through a day of heating and
+Run an ASHP (air-to-air) or a GSHP through a day of heating and
 cooling with a signed load schedule, and read the electricity of each mode.
 
 A negative ``Q_r_iu_schedule`` requests heating, a positive value requests
 cooling and zero turns the unit off. These loads are indoor coil duties
-in watts. For an air-source unit driven by a building's net sensible
+in watts. For an ASHP driven by a building's net sensible
 loads, use ``request_basis="sensible"`` and supply room humidity for
 wet-coil cooling.
 
@@ -53,7 +53,7 @@ electricity use. If the unit falls short, inspect
 Ground-source space conditioning
 --------------------------------
 
-Pass the same day to a ground-source unit. ``Ts`` sets the undisturbed
+Pass the same day to a GSHP. ``Ts`` sets the undisturbed
 ground temperature. Outdoor air supplies the exergy reference. The
 borehole exchanges heat with the ground according to the load history.
 

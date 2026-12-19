@@ -6,7 +6,7 @@ Air-source heat pump (ASHP — space conditioning)
 
    <span class="glossary" data-term="ashp">ASHP</span>
 
-|ashp| heats or cools a room using outdoor air. Specify a negative load
+|ashp| (air-to-air) heats or cools a room using outdoor air. Specify a negative load
 for heating and a positive load for cooling.
 
 .. container:: model-navigation
@@ -71,7 +71,7 @@ See :doc:`/results/failure-reasons` for other limits.
 API reference
 =============
 
-See :doc:`air-source space conditioning classes and methods </api/models/ashp>`
+See :doc:`ASHP classes and methods </api/models/ashp>`
 for parameters, defaults and return types.
 
 For a complete schedule, see :doc:`/tutorials/heat-and-cool-a-room`.

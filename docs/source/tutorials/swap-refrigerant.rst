@@ -2,7 +2,7 @@
 Compare refrigerants
 ====================
 
-Compare four refrigerants in an air-source heat pump boiler (ASHPB)
+Compare four refrigerants in an ASHPB (air-to-water)
 delivering 8 kW to water at 55 °C with outdoor air at 5 °C. The pressure
 levels, electrical input and system COP all come from the same steady
 operating point.
@@ -15,7 +15,7 @@ and its limits.
 
 .. note::
 
-   Property values quoted below are nominal engineering references
+   Property values quoted below are nominal engineering values
    from `ASHRAE Standard 34
    <https://www.ashrae.org/technical-resources/standards-and-guidelines>`_
    and CoolProp's REFPROP-grade equations of state. Always
@@ -117,8 +117,10 @@ A few things to look for:
   saturation curves end up at different ``T_evap_sat`` even when
   the heat exchangers are identical.
 
-Reference table
-===============
+.. _reference-table:
+
+Refrigerant properties
+======================
 
 .. list-table::
     :header-rows: 1
@@ -250,7 +252,7 @@ Refrigerant catalogue
         :bdg-warning:`A2L low-flam` :bdg-success:`GWP 675`
         :bdg-info:`T_crit 78 °C`
 
-        Selected explicitly with ``ref="R32"`` in this tutorial.
+        Selected explicitly with ``ref="R32"`` in this guide.
         The ASHPB constructor defaults to R290.
 
         *Strengths*: high volumetric capacity (smaller
@@ -329,11 +331,10 @@ Refrigerant catalogue
         with R410A-class compressors and brazed-plate heat
         exchangers; lower discharge temperature than pure R32.
 
-        *Watch outs*: A2L flammability constraints. ~1.5 K glide
-        means the evaporator must be designed for a temperature
-        spread, and fractionation on a partial leak shifts the
-        composition — top off only with new refrigerant from
-        liquid phase.
+        *Watch outs*: A2L flammability constraints. With ~1.5 K
+        glide, design the evaporator for a temperature spread.
+        Fractionation on a partial leak shifts the composition —
+        top off only with new refrigerant from liquid phase.
 
         *Typical use*: new residential and light-commercial AC
         and heat pumps in markets where R410A is being retired
@@ -561,9 +562,8 @@ To recap the levers when picking from the table:
   ceiling for a subcritical cycle. Check the
   ``T_ref_cond_sat_v`` column from the sweep against the
   refrigerant's T\ :sub:`crit` in the table.
-- **Glide** — > 1 K (R454B) means the evaporator should be
-  counter-flow and the refrigerant must be charged from the
-  liquid phase.
+- **Glide** — above 1 K (R454B), use a counter-flow
+  evaporator and charge the refrigerant from the liquid phase.
 
 Refer to :doc:`../concepts/refrigerant-and-coolprop` for how
 CoolProp handles each refrigerant and the cycle-architecture

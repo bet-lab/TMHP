@@ -92,7 +92,7 @@ Status and flags
 ================
 
 Keys without a unit bracket are flags or names. Read these first: they say whether the numbers of the row
-are an operating point, a reduced one, a time average, or placeholders.
+are an operating point, a reduced one, a time average, or the zero values of an off row.
 
 .. list-table::
     :class: key-index
@@ -200,7 +200,7 @@ What was asked for, what was delivered, and how a request outside the modulation
       - Only on the rows of a boiler built with ``condensing_limit_control="reduce_duty"``: the part of the step the compressor ran at reduced duty on the condensing limit, past the tank temperature at which the nameplate duty condenses on ``T_cond_max`` (part of ``runtime_fraction [-]``; 0 on a step that did not). Such a step has ``capacity_clamped == "max"`` and ``capacity_binding == "condensing_temperature"``; its rates are the means of the full-duty and the reduced stretch, its temperatures, pressures and speed those of the stretch that ran longer.
     * - ``reduced_duty_withheld``
       - ASHPB (d), GSHPB (d), WSHPB (d) with ``condensing_limit_control="reduce_duty"``
-      - Only on the rows of a boiler built with ``condensing_limit_control="reduce_duty"``. Reduced-duty charging applies where the condensing limit governs the whole stretch from the nameplate cut-out to the charging limit, which is checked once per source state with three cycles (:ref:`operating-limits reference <reduced-duty-charging>`). Where it does not, the step is solved exactly as ``"stop"`` solves it, and on the rows in which the nameplate cut-out then acted (``hp_stop_reason == "condensing_limit"``) this key names what withheld the charging: the ``capacity_binding`` of the cycle that was held below the limit's duty (``"source_fluid_freezing"``, ``"pressure_ratio"``, ``"outdoor_coil"``, ``"discharge_temperature"``, ``"compressor"`` for the speed ceiling), the ``failure_reason`` of the cycle that did not run (``"source_fluid_freezing"``, ``"discharge_temp_above_max"``), ``"no_smaller_duty"`` where no continuous duty below the nameplate runs, or ``"cycle"`` where there is no name to give: the stretch had qualified but a cycle of the step itself had no operating point, missed the duty its stretch was integrated with by more than 0.1 % (less or more), or named another limit as holding it; or a cycle of the check did not run without a ``failure_reason``, or has ``"cycle"`` as its ``capacity_binding``. The value does not say which of these it was, nor which limit. Where it comes from the step's own cycle, which steps carry it depends on where their cycles land, so the charge can then depend on the step size. ``None`` on every other row, a stop at the boiling point (``hp_stop_reason == "boiling_limit"``) included.
+      - Only on the rows of a boiler built with ``condensing_limit_control="reduce_duty"``. Reduced-duty charging applies where the condensing limit governs the whole stretch from the nameplate cut-out to the charging limit, which is checked once per source state with three cycles (:ref:`reduced-duty charging <reduced-duty-charging>`). Where it does not, the step is solved exactly as ``"stop"`` solves it, and on the rows in which the nameplate cut-out then acted (``hp_stop_reason == "condensing_limit"``) this key names what withheld the charging: the ``capacity_binding`` of the cycle that was held below the limit's duty (``"source_fluid_freezing"``, ``"pressure_ratio"``, ``"outdoor_coil"``, ``"discharge_temperature"``, ``"compressor"`` for the speed ceiling), the ``failure_reason`` of the cycle that did not run (``"source_fluid_freezing"``, ``"discharge_temp_above_max"``), ``"no_smaller_duty"`` where no continuous duty below the nameplate runs, or ``"cycle"`` where there is no name to give: the stretch had qualified but a cycle of the step itself had no operating point, missed the duty its stretch was integrated with by more than 0.1 % (less or more), or named another limit as holding it; or a cycle of the check did not run without a ``failure_reason``, or has ``"cycle"`` as its ``capacity_binding``. The value does not say which of these it was, nor which limit. Where it comes from the step's own cycle, which steps carry it depends on where their cycles land, so the charge can then depend on the step size. ``None`` on every other row, a stop at the boiling point (``hp_stop_reason == "boiling_limit"``) included.
 
 Heat rates
 ==========
@@ -1212,7 +1212,3 @@ reports ``"max"``. When the compressor at its minimum speed would deliver
 more than requested, the unit stays off and reports ``"min"`` with
 ``failure_reason == "compressor_min_speed"``. Other failures can also
 leave demand unmet. See :doc:`/results/failure-reasons` for the reasons.
-
-A new key added to a model has to be added here as well:
-``tests/test_docs_alignment.py`` runs each family and fails when a result
-carries a key this page does not name.

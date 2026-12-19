@@ -6,8 +6,8 @@ Ground-source heat pump boiler (GSHPB)
 
    <span class="glossary" data-term="gshpb">GSHPB</span>
 
-Use a ground-source boiler to heat a domestic hot-water tank. A dynamic
-run tracks how earlier loads change the borehole temperature.
+Use the |gshpb| to heat a domestic hot-water tank from a borehole field.
+A dynamic run tracks how earlier loads change the borehole temperature.
 
 .. container:: model-navigation
 
@@ -79,7 +79,7 @@ See :doc:`/results/failure-reasons` for other limits.
 API reference
 =============
 
-See :doc:`ground-source boiler classes and methods </api/models/gshpb>`
+See :doc:`GSHPB classes and methods </api/models/gshpb>`
 for parameters, defaults and return types.
 
 See :doc:`/concepts/shared/ground-flow` for opt-in flow-dependent component physics, optimal pump

@@ -132,7 +132,7 @@ def test_the_models_index_lists_and_links_the_page():
     index = (DOCS / "models" / "index.rst").read_text(encoding="utf-8")
     toctree = index.split(".. toctree::")[1].split()
     assert toctree[-1] == "solar-and-battery" and toctree[-2] == "gshp"
-    families = index.split("Released model families")[1]
+    families = index.split("Model families\n==============")[1]
     assert ":doc:`solar and battery variants <solar-and-battery>`" in families.split(".. figure::")[0]
 
 

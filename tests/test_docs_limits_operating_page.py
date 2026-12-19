@@ -415,8 +415,10 @@ def test_the_fan_inputs_are_the_rated_names_and_the_older_ref_names_are_deprecat
         "GSHP": tmhp.GroundSourceHeatPump,
         "ASHPB": tmhp.AirSourceHeatPumpBoiler,
     }
-    assert "``dV_ou_fan_a_rated/min/max`` and ``dV_iu_fan_a_rated/min/max``" in section
-    assert "ASHPB accepts ``dV_fan_a_rated/min/max`` [m3/s]" in section
+    assert section.removeprefix(" --------------------- ").startswith(
+        "ASHP accepts ``dV_ou_fan_a_rated/min/max`` and ``dV_iu_fan_a_rated/min/max``; GSHP accepts the indoor "
+        "trio; ASHPB accepts ``dV_fan_a_rated/min/max`` [m3/s]."
+    )
     assert (
         "The older ``*_ref`` names are deprecated aliases of ``*_rated`` and issue a ``DeprecationWarning``; when "
         "both are given, the older name wins."
@@ -424,6 +426,8 @@ def test_the_fan_inputs_are_the_rated_names_and_the_older_ref_names_are_deprecat
     for scope, prefixes in stated.items():
         parameters = inspect.signature(classes[scope]).parameters
         aliases = {a.name: a for a in DEPRECATED_ARGUMENTS[scope]}
+        fans = {name.removesuffix("_rated") for name in parameters if re.fullmatch(r"dV_\w*fan_a_rated", name)}
+        assert fans == set(prefixes), (scope, fans)  # GSHP: the indoor fan only
         for prefix in prefixes:
             assert {f"{prefix}_rated", f"{prefix}_min", f"{prefix}_max"} <= set(parameters), (scope, prefix)
             older = aliases[f"{prefix}_ref"]

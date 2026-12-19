@@ -578,11 +578,9 @@ reuses these names for its source-water coil.
       - Loop volume flow as the ground-flow controller set it.
     * - ``ground_flow_ratio``
       - GSHP, GSHPB
-      - Loop flow over the normalization flow ``ground_flow_ref_lpm``. 0 on an off
-        row; NaN on a failed requested point of the coupled ground-flow solve (the
-        hydraulic pump model, ``ground_flow_control="optimal_power"`` or a prescribed
-        ``ground_flow_lpm``), where ``candidate_ground_flow_ratio`` keeps the ratio
-        tried at a single flow (NaN after the ``optimal_power`` search).
+      - Loop flow over the normalization flow ``ground_flow_ref_lpm``. When the unit
+        is off: NaN on a failed requested point of the coupled ground-flow solve
+        (:doc:`/concepts/shared/ground-flow`), 0 otherwise.
     * - ``ground_flow_control``
       - GSHP, GSHPB
       - ``"constant"`` or ``"optimal_power"``: how the loop flow was chosen.
@@ -631,8 +629,10 @@ reuses these names for its source-water coil.
     * - ``pump_speed_ratio``
       - GSHP, GSHPB
       - The pump map's speed fraction at the operating point (``pump_map``, with the
-        hydraulic pump model). NaN for a running unit without a pump map and on a
-        failed requested point of the coupled ground-flow solve; 0 on an off row.
+        hydraulic pump model); NaN for a running unit without a pump map. When the
+        unit is off: 0, except on a failed requested point of the coupled ground-flow
+        solve, which keeps the value of the diagnostic row it reports (NaN, 0 or a
+        speed fraction).
     * - ``pump_efficiency``
       - GSHP, GSHPB
       - Pump efficiency used; NaN when off.

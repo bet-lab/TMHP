@@ -249,7 +249,7 @@ uses two values of its own besides ``none``:
 .. list-table::
     :class: reason-index
     :header-rows: 1
-    :widths: 20 28 27 25
+    :widths: 25 25 25 25
 
     * - Value
       - Means
@@ -258,16 +258,17 @@ uses two values of its own besides ``none``:
     * - ``outside_curve_domain``
       - The entering air, or the entering water once it has converged,
         is outside the fitted range of the EquationFit curves
-        (``tmhp.cop.GSHP_EQFIT_DOMAIN``). ``failure_detail`` names the
+        (``GSHP_EQFIT_DOMAIN`` in ``tmhp.cop``). ``failure_detail`` names the
         variable and its value.
       - The unit is off for the step: no heat, compressor or pump power,
         no load on the borehole, ``COP`` and ``COP_sys`` NaN and
         ``converged == False``.
       - Read ``failure_detail``: it names the mode, the variable (``w``
         the entering air, ``x`` the entering water), its value and the
-        fitted range. A longer borehole or a smaller load moves the
-        entering water toward the ground temperature ``T_g``, so it helps
-        only when ``T_g`` lies inside the range. The entering air is
+        fitted range. The entering water follows the borehole length, the
+        ground temperature ``T_g`` and the load history; a change that
+        brings a value above the range back inside can take one below it
+        further out, so run again after each change. The entering air is
         ``T_a_room``, checked as dry-bulb in heating and as the wet-bulb
         at 50 % relative humidity in cooling. Otherwise use
         ``GroundSourceHeatPump``, which solves the refrigerant cycle

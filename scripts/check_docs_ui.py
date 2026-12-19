@@ -971,7 +971,7 @@ def failure_reasons(page: Page) -> None:
     expect(selector.locator("option")).to_have_text(names)
     # No operating limit stands behind these: the curve-fit GSHP's two give their own next step.
     own_advice = {
-        "outside_curve_domain": "moves the entering water toward the ground temperature",
+        "outside_curve_domain": "run again after each change",
         "not_converged": "Treat the step of the curve-fit",
     }
     for name in reversed(names):

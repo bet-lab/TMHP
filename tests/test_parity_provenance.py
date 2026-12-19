@@ -262,17 +262,19 @@ def test_committed_parity_figure_states_the_adopted_statistics() -> None:
 
     for model_class, title in (("ASHPB", "ASHPB (heating)"), ("ASHP", "ASHP (heating and cooling)")):
         (group,) = [g for g in axes if f">{title}<" in g]
+        texts = {" ".join(t.split()) for t in re.findall(r"<text\b[^>]*>([^<]*)</text>", group)}
         panel = points[points.model_class == model_class]
         scored = panel[panel.status == "adopted"]
-        assert f"{scored.slug.nunique()} units, {len(scored)} points" in group, model_class
-        assert f"MAPE {scored.abs_pct_error.mean():.1f} %" in group, model_class
-        assert f"{(scored.abs_pct_error <= 10.0).mean() * 100.0:.0f} % within" in group, model_class
+        assert f"{scored.slug.nunique()} units, {len(scored)} points" in texts, (model_class, texts)
+        mae, mape = scored.abs_error.mean(), scored.abs_pct_error.mean()
+        assert f"MAE {mae:.2f} MAPE {mape:.1f} %" in texts, (model_class, texts)
+        assert f"{(scored.abs_pct_error <= 10.0).mean() * 100.0:.0f} % within ±10 %" in texts, (model_class, texts)
         pooled = f"{panel.slug.nunique()} units, {len(panel)} points"
         held = panel[panel.status == "hold"]
         if not held.empty:
-            assert pooled not in group, f"{model_class}: catalogues on hold are pooled into the statistics"
+            assert pooled not in texts, f"{model_class}: catalogues on hold are pooled into the statistics"
             refrigerants = "/".join(sorted(held.refrigerant.unique()))
-            assert f"shown but not scored ({refrigerants}, {held.slug.nunique()} units)" in group
+            assert f"shown but not scored ({refrigerants}, {held.slug.nunique()} units)" in texts
 
 
 @pytest.mark.parametrize(

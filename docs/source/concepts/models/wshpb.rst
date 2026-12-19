@@ -125,9 +125,8 @@ the compressor to a minimum run and rest time. See
 the constructor's ``Ts`` at every step); the row reports it as ``Ts [°C]`` and
 ``T_bhe [°C]``. The cycle of a step is solved against the fluid the coil
 returns while it carries that step's own extraction from that step's water, so
-in every running row ``T_ref_evap_sat < T_bhe_f_out_running < Ts``. (Earlier
-releases fed the evaporator the previous step's fluid, and the first step the
-constructor's ``Ts``.) An off row has no refrigerant state: the cycle
+in every running row ``T_ref_evap_sat < T_bhe_f_out_running < Ts``. An off
+row has no refrigerant state: the cycle
 state-point columns are NaN.
 
 

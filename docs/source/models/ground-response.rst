@@ -898,9 +898,15 @@ optional ``geolink`` package through
 :func:`tmhp.integrations.geolink.geolink_gfunction`, which returns a
 g-function for the same chain. tmhp does not depend on it. geolink's own
 backend, ``geolink.coupling.NetworkGroundCoupler``, can be given to the
-boiler as ``ground_coupler`` instead (geolink main ``5cff1aa1`` or later);
-:mod:`tmhp.integrations.geolink` says when to use which, and that the total
-borehole length must be the same on both sides.
+boiler as ``ground_coupler`` instead, when it follows the contract of
+:mod:`tmhp.ground_coupling`: it takes the load per metre of total borehole
+length (``q_unit = Q / (N H)``) and returns the mean rise over the step, and
+it has the ``preview_wall_temperature_rise`` method the coupled ground-flow
+mode needs (:doc:`ground-flow`). A geolink version that divides the load by
+the number of boreholes again and evaluates the response at the start of the
+step returns ``1/N`` of the rise of an ``N``-borehole field and no rise for
+the first loaded step. :mod:`tmhp.integrations.geolink` says when to use which
+route, and that the total borehole length must be the same on both sides.
 
 
 References

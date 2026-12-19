@@ -164,7 +164,7 @@ Host and path matrix
    * - MATLAB ``pyenv``
      - ``py.tmhp`` called from MATLAB
      - L1, L2
-     - Not yet verified (manual procedure below).
+     - Not tested; manual procedure below.
    * - TRNSYS 18
      - Python-calling Types (Type 169, Type 3157)
      - L0
@@ -172,7 +172,7 @@ Host and path matrix
    * - Dymola
      - FMU import
      - L1, L2
-     - Not yet verified (manual procedure below).
+     - Not tested; manual procedure below.
 
 Each verified status ends with the date of the CI run it was checked
 against and a link to that run, whose job summaries and artifacts hold the
@@ -360,6 +360,8 @@ refusing the one it does) fails L2 with an ``invalid_replay`` failure; a
 host table that cannot be read is named first. ``python -m tests.compat
 summary receipt-*.json`` prints the table the CI shows.
 
+.. _compat-fmusim:
+
 Running fmusim
 --------------
 
@@ -433,6 +435,8 @@ and when every recorded output read after the refusal equals its value at
 10800 s. The
 job writes the call log next to the outputs.
 
+.. _compat-omsimulator:
+
 Running OMSimulator
 -------------------
 
@@ -468,17 +472,17 @@ process exit, after every call returned OK and the result file was closed
 finalizes Python from an exit handler. In that teardown scipy's ``_uarray``
 extension frees its exception type while a dictionary still refers to it, and
 the write into the freed block caused a SIGSEGV in 16 of 360 runs of S2-3600;
-the FMU adapters now hold one reference to that type that is never released,
+the FMU adapters hold one reference to that type that is never released,
 and about 5000 runs with it had no SIGSEGV. The SIGABRT comes later in the
 exit, when glibc finds the heap corrupted as a library's destructor frees
 memory: with that reference 9 of 1980 runs aborted, and all 7 whose stack was
 recorded did so while numpy's OpenBLAS joined its worker threads. Run as an
-FMU, the adapters now set ``OPENBLAS_NUM_THREADS=1`` before numpy loads unless
+FMU, the adapters set ``OPENBLAS_NUM_THREADS=1`` before numpy loads unless
 the environment already sets it, since the FMU's scalar solves do not use BLAS
 threads. With that default 1 of 1500 runs aborted, in libgfortran's
 destructor; with the variable set in the environment instead, 0 of 1500. What
 corrupts the heap is not known.
-L1 still counts such an exit as clean only when the signal is SIGSEGV or
+L1 counts such an exit as clean only when the signal is SIGSEGV or
 SIGABRT and every call of the script, ``oms_delete`` included, printed OK; the
 receipt then carries a note naming the crash. Another signal, a crash before
 that, a non-zero exit code or a missing result file still fails L1, and L2
@@ -527,6 +531,8 @@ and the mains temperature still come from the S1 table.
   replayed reference within 1e-6 relative. During each step the integrator
   sees the ``E_tot`` the FMU reported at the start of the step, so the sum
   leaves out the last row.
+
+.. _compat-simulink:
 
 Running Simulink
 ----------------
@@ -608,7 +614,8 @@ export the eight outputs to CSV. The host machine needs the Python runtime of
 :ref:`fmu-runtime-contract`.
 
 **MATLAB pyenv.** Point ``pyenv`` at an environment where ``tmhp`` is
-installed, with ``ExecutionMode="OutOfProcess"``, which keeps Python's
+installed with the ``integrations`` extra (the slave class below imports
+PythonFMU), with ``ExecutionMode="OutOfProcess"``, which keeps Python's
 libraries out of MATLAB's process. ``import tmhp`` does not load h5py, but
 the irradiance functions of ``tmhp.weather`` do (through pvlib) when a
 calculation needs pvlib, and h5py's HDF5 library clashes with the one MATLAB

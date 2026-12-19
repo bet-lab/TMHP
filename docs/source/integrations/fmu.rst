@@ -2,19 +2,15 @@
 FMI FMU export
 ==============
 
-TMHP's current FMU adapter wraps
-:class:`~tmhp.AirSourceHeatPumpBoiler` as an FMI Co-Simulation
-component. The FMI master owns the communication schedule; the FMU owns
-the ASHPB reference dynamic state and advances it through
+TMHP's FMU wraps :class:`~tmhp.AirSourceHeatPumpBoiler` (ASHPB) as an FMI
+Co-Simulation component. The FMI master owns the communication schedule;
+the FMU owns the ASHPB's tank state and advances it through
 :meth:`~tmhp.AirSourceHeatPumpBoiler.step` at each ``do_step`` call.
 
 Use this path when TMHP needs to participate in a tool-level
 co-simulation workflow, or when a non-Python master should drive a
-cycle-resolved ASHPB reference component with explicit FMI variables.
-This page documents the adapter that exists today; the broader TMHP
-model family still shares the same refrigerant-cycle core across the
-released DHW-boiler families and the air/ground space-conditioning
-families.
+cycle-resolved ASHPB with explicit FMI variables. Only the ASHPB is
+exported as an FMU; run the other models in Python.
 
 FMI and FMU in one minute
 =========================
@@ -40,7 +36,7 @@ features such as Scheduled Execution, clocks, early return, event mode,
 intermediate update, array variables, and additional scalar types
 (`FMI 3.0.2 specification
 <https://fmi-standard.org/docs/3.0.2/>`_). For tool reach, TMHP therefore
-ships two adapters over the same ASHPB reference ``step()`` seam:
+ships two adapters over the same ASHPB ``step()``:
 
 - :mod:`tmhp.integrations.fmu` builds an FMI 2.0 Co-Simulation FMU with
   ``pythonfmu``. This is the conservative compatibility path.
@@ -66,8 +62,8 @@ Co-Simulation exporters (`FMI tools milestone
 What becomes possible
 =====================
 
-The FMU adapter turns the current ASHPB reference boundary from a
-Python-only model into a reusable co-simulation component. That enables:
+The FMU turns the ASHPB from a Python-only model into a reusable
+co-simulation component. That enables:
 
 - putting the same cycle-resolved heat-pump boundary behind a Modelica plant loop, an
   EnergyPlus envelope FMU, a Python regression harness, or a controller
@@ -196,15 +192,36 @@ communication step, which is what keeps the FMU output aligned with a native
 Runtime contract
 ================
 
-The FMU is a tool-coupling artifact, not a hermetic binary. The
-importing environment must provide a compatible Python runtime plus
-TMHP, CoolProp, NumPy, SciPy, and the other native dependencies for the
-target operating system, architecture, and Python ABI.
+The FMU is a tool-coupling artifact, not a hermetic binary. Install Python,
+TMHP and its dependencies (CoolProp, NumPy, SciPy and the others) on every
+machine that runs the FMU, built for its operating system, architecture and
+Python version.
+
+- **Python in the host process.** FMPy loads the FMU into its own Python
+  process and needs nothing more. A host that does not load Python itself
+  (fmusim, OMSimulator, Simulink) needs ``PYTHONPATH`` to name TMHP and its
+  packages for both FMUs. On Linux the FMI 2.0 FMU also needs ``libpython``
+  preloaded with ``LD_PRELOAD``; the FMI 3.0 FMU opens it itself, and a
+  preload decides which Python it runs. On Windows the host must find
+  ``python3.dll`` (:ref:`compat-fmusim`). Simulink on Linux also needs
+  ``PYTHONHOME`` set to the interpreter's prefix (:ref:`compat-simulink`).
+- **One BLAS thread.** Run as an FMU in a process that has not loaded NumPy,
+  the adapters set ``OPENBLAS_NUM_THREADS=1`` unless the environment already
+  sets it. The setting then holds for the whole host process and the
+  programs it starts afterwards: OpenBLAS loaded later in that process uses
+  one thread. Set the variable before starting the host to choose another
+  value.
+- **Crash at exit.** OMSimulator 2.1.3 can die with ``SIGSEGV`` or
+  ``SIGABRT`` when its process exits, after a complete run whose result file
+  is already written: 1 of 1500 runs with the adapters' defaults, 0 of 1500
+  with ``OPENBLAS_NUM_THREADS=1`` set in the environment
+  (:ref:`compat-omsimulator`). Judge such a run by its result file, not by
+  the exit status alone.
 
 Both adapters intentionally target Co-Simulation only:
 
 - TMHP exposes no continuous state derivatives for FMI model exchange.
-- The ASHPB reference state is advanced in one pass for each communication step.
+- The ASHPB state is advanced in one pass for each communication step.
 - Save-state and rollback support are outside the current adapter scope.
 - A non-finite real output (NaN or infinity) is reported as 0, so none
   crosses the importer boundary. On a step on which the compressor did not
@@ -243,7 +260,7 @@ well-established ecosystems:
        and documents use cases such as rapid prototyping, integrated
        energy-system testing, controls development, and Spawn/EnergyPlus
        coupling.
-     - Place a TMHP ASHPB reference FMU inside a Modelica hydronic plant, compare
+     - Place a TMHP ASHPB FMU inside a Modelica hydronic plant, compare
        it with Modelica-native heat-pump models, or study refrigerant
        choices in a district-energy controls scenario.
      - Weather coupling (L4)
@@ -311,6 +328,34 @@ outputs as initial unknowns. Under ``ModelStructure``, FMI 2.0 groups
 When ``preset`` is empty, the FMU uses the model’s equipment defaults
 and ignores ``V_cmp_disp_cc`` and ``dV_fan_a_rated``. To use
 ``validated_rule_set``, set both values to finite, positive numbers.
+
+.. _fmu-fixed-settings:
+
+What the FMU does not expose
+----------------------------
+
+The FMU builds the model as
+``AirSourceHeatPumpBoiler(ref=ref, hp_capacity=hp_capacity)``, plus the
+preset's arguments when ``preset`` is set. Every other constructor argument
+keeps its default. Among them:
+
+- the tank: 151 L (radius ``r0`` 0.2 m, height ``H`` 1.2 m);
+- the set points: the heat pump charges the tank from 60 °C to 65 °C;
+- the hot water drawn through ``dhw_draw``: a mixing valve blends tank and
+  mains water to 40 °C. It passes the mains water alone while the mains is
+  at least that warm, and otherwise the tank water alone while the tank is
+  cooler than that.
+
+The FMU's default refrigerant is ``R32``, not the model's ``R290``. The R32
+compressor envelope caps the upper set point at its condensing limit,
+65 °C, less the tank heat exchanger's approach at the nominal capacity, and
+building the model issues a warning. With ``ref = "R32"`` the tank is
+charged from 53.0 °C to 58.0 °C without a preset, with a 7.0 K approach,
+and from 55.0 °C to 60.0 °C with the ``validated_rule_set`` preset, whose
+tank heat exchanger works against the tank temperature without circulating
+water and has a 5.0 K approach. To change any of these settings, edit the
+constructor call in the adapter file before building, or run the model in
+Python.
 
 .. list-table::
    :header-rows: 1

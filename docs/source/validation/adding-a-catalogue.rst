@@ -230,8 +230,8 @@ The catalogue file
     ``source``. ``compressor_type`` is ``rotary``, ``scroll`` or ``swing`` and
     ``injection`` is ``none``, ``vapor`` or ``flash``. Both are reporting
     facts and carry no coefficient. Neither is passed to the model: the
-    library has one set of default efficiency maps for every compressor
-    (#217), and the cycle is single-stage. They are written to the results
+    library has one set of default efficiency maps for every compressor,
+    and the cycle is single-stage. They are written to the results
     beside each point, and ``injection`` splits the air-to-water headline into
     the machines the cycle represents and those it does not; injection
     machines stay in the parity set and in the pooled figure.
@@ -240,11 +240,8 @@ Air-to-water points need no sink field. The harness runs each one as EN 14511
 states the rating: the water enters at ``t_sink_C`` less the standard's rise
 (5 K up to 45 °C leaving, 8 K at 55 °C, 10 K at 65 °C) and leaves at
 ``t_sink_C``, at the flow that carries ``q_kW`` at that rise
-(:func:`tmhp.standard_conditions.en14511_condenser_water`). Until November
-2026 a catalogue could carry a ``sink_offset_K`` field and the harness held
-the tank water that far below the leaving water (2.5 K by default); the field
-and the convention are gone, and a file that still has the field does not
-load.
+(:func:`tmhp.standard_conditions.en14511_condenser_water`). A catalogue
+file with a ``sink_offset_K`` field does not load.
 
 ``points``
     ``cop`` or ``power_kW``; give either and the other is derived.

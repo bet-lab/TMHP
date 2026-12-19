@@ -60,7 +60,7 @@ def calc_fan_operating_point(
     Source: ANSI/ASHRAE/IES Standard 90.1-2016, Appendix G,
     Table G3.1.3.15, Method 2:
     P* = 0.0013 + 0.1470*x + 0.9506*x**2 - 0.0998*x**3.
-    x = actual airflow / fixed reference airflow. The generic correlation is
+    x = actual airflow / the fan's rated airflow. The generic correlation is
     restricted to 0.15 <= x <= 1.0. ASHRAE 2025 Fundamentals Chapter 19
     cautions against extrapolation below a minimum ratio (example 0.15).
     90.1-2022 Addendum u is supporting multizone-VAV turndown evidence;
@@ -68,10 +68,10 @@ def calc_fan_operating_point(
     normative 16% requirement or a universal electrical floor. The amended
     body 6.5.3.2.1(b) removes the old 30% power sentence without adding 16%.
     Its airflow turndown provision includes the design minimum outdoor air.
-    Evidence: references/fan_model/01_ashrae_90_1_fan_curve.png through
-    04_ashrae_addendum_u_normative.png, captured in Windows Chrome via CDP.
     Generic 0.15--1.0 is a TMHP assumption, not a heat-pump requirement.
-    Nondefault user coefficients define a custom curve with explicit limits.
+    Coefficients that differ from these, or that carry ``curve_type="custom"``,
+    define a custom curve with explicit limits; the default single-zone VAV
+    curve is one.
     A raw demand is clamped here; HX solvers must separately close heat duty.
     An optional ``power_min_ratio`` implements a part-flow electrical power
     floor independently of those airflow bounds: P/P_ref=max(polynomial, floor).
@@ -86,7 +86,9 @@ def calc_fan_operating_point(
     dV_fan : float
         Current flow rate [m³/s].
     fan_params : dict
-        Must contain ``fan_design_flow_rate`` and ``fan_design_power``.
+        The fan's rated airflow [m³/s] and power [W], each read from the first
+        of ``fan_ref_*``, ``fan_rated_*`` and ``fan_design_*`` that is present
+        (``fan_ref_flow_rate`` and ``fan_ref_power`` and so on).
     vsd_coeffs : dict
         VSD Curve coefficients (``c1`` through ``c5``).
     is_active : bool

@@ -399,9 +399,9 @@ def test_entering_water_paragraph_quotes_its_sweep(page: str, sweep: pd.DataFram
 
 
 def test_panel_a_decomposition_quotes_the_study(page: str) -> None:
-    """'with the default maps the same model gains 7.4 % ...; ASHP, at pressure ratios of 2.4 to
-    2.6 at full load, keeps +22 to +35 %'. (Until #274 the study also froze the three efficiencies at their
-    full-load values; a model takes no efficiencies of its own since then.)"""
+    """The full-load to speed-floor gain of ASHPB with the default maps, and the range of ASHP gains over its
+    pressure ratios at full load, from the committed decomposition. (Until #274 the study also froze the three
+    efficiencies at their full-load values; a model takes no efficiencies of its own since then.)"""
     decomposition = pd.read_csv(REPO_ROOT / "validation" / "data" / "fixed_boundary_plr" / "decomposition.csv")
 
     def gain(variant: str, model_class: str, ref: str | None = None, t: float | None = None) -> list[tuple]:
@@ -430,8 +430,8 @@ def test_panel_a_decomposition_quotes_the_study(page: str) -> None:
 
 
 def test_floor_note_quotes_the_fan_and_air_side_of_the_sweeps(page: str) -> None:
-    """'the outdoor fan now stays above 50 % of rated flow ... within 3.92 K; the ASHP sweep stays above 41 %
-    and 6.6 K', from the committed fixed-boundary sweeps (9 kW R32 at 7 degC air, water entering at 42.5 degC)."""
+    """The least outdoor-fan flow and the largest approach of the ASHPB sweep, and those of the ASHP sweep, from
+    the committed fixed-boundary sweeps (9 kW R32 at 7 degC air, water entering at 42.5 degC)."""
     data = REPO_ROOT / "validation" / "data" / "fixed_boundary_plr"
     water = pd.read_csv(data / "ashpb_sweep.csv")
     water = water[

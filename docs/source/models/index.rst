@@ -191,9 +191,8 @@ refrigerants and rating conditions.
 
 The ASHPB supports ``analyze_steady()``, ``analyze_dynamic()``, ``step()``.
 All other families support steady and dynamic runs. The GSHPB has no
-point-state ``step()``: its
-:doc:`borehole response </concepts/shared/ground-response>` depends on its history,
-so run a schedule with ``analyze_dynamic()``.
+point-state ``step()``: the borehole temperature depends on its history
+(:doc:`/concepts/shared/ground-response`), so run a schedule with ``analyze_dynamic()``.
 
 .. figure:: ../_static/source_sink_matrix.svg
    :alt: Air and ground sources serve both tank charging and space conditioning. The water loop serves tank charging only.

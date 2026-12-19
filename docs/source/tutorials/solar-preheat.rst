@@ -9,7 +9,7 @@ ASHPB (air-to-water), then compare the compressor electricity with a boiler
 without one on the same day and the same draws. The collector heats only the
 water that enters the tank, so it saves energy only while the sun is up and
 water is drawn. How the collector sits in the line, and when it is bypassed,
-is described in :ref:`the ASHPB theory <ashpb-stc-preheat>`.
+is described in the ASHPB theory under :ref:`ashpb-stc-preheat`.
 
 Set up the collector
 ====================

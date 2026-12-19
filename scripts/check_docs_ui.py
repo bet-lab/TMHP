@@ -1019,6 +1019,20 @@ def validation(page: Page, root: Path) -> None:
     expect(plots.locator("circle:not(.vt-cursor)")).to_have_count(sum(row["usable"] for row in rows))
     square_parity(page)
     filters.click()
+    # Over every unit, a family or status word finds exactly the points with that key.
+    search = page.locator("#vt-search")
+    for words, wanted in (
+        ("ASHP", lambda r: r["model_class"] == "ASHP"),
+        ("ASHPB", lambda r: r["model_class"] == "ASHPB"),
+        ("scored", lambda r: r["usable"] and r["status"] == "adopted"),
+        ("held", lambda r: r["usable"] and r["status"] == "hold"),
+        ("Not scored", lambda r: r["usable"] and r["status"] == "hold"),
+        ("not evaluated", lambda r: not r["usable"]),
+        ("ASHP scored", lambda r: r["model_class"] == "ASHP" and r["usable"] and r["status"] == "adopted"),
+    ):
+        search.fill(words)
+        expect(page.locator("#vt-page")).to_have_text(f"1–6 of {sum(map(wanted, rows))}")
+    search.fill("")
     status = page.locator("#vt-status")
     status.select_option("hold")
     expect(detail).to_contain_text("Not scored")
@@ -1040,6 +1054,23 @@ def validation(page: Page, root: Path) -> None:
     expect(plots).to_be_hidden()
     expect(detail).to_be_hidden()
     expect(page.locator("#vt-results tr")).to_have_count(0)
+    # A family or status word matches its key, not part of a longer word: this held ASHP unit is all
+    # "ASHP", "held" and "not scored", and none of it "ASHPB" or "scored".
+    for words, found in (
+        ("ASHP", True),
+        ("ashpb", False),
+        ("air-to-air", True),
+        ("held", True),
+        ("not scored", True),
+        ("shown but not scored", True),
+        ("scored", False),
+        ("adopted", False),
+    ):
+        page.locator("#vt-search").fill(words)
+        if found:
+            expect(page.locator("#vt-page")).to_have_text("1–6 of 122")
+        else:
+            expect(page.locator("#vt-results tr")).to_have_count(0)
     page.locator("#vt-reset").click()
     expect(filters).not_to_contain_text("active")
     expect(unit).to_have_value("fujitsu_asuh09lpas")

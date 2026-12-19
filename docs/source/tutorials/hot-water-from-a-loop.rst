@@ -3,7 +3,7 @@ Heat water from a ground or water loop
 ======================================
 
 Run the GSHPB and the WSHPB on the same hot water draws. For a tank
-heated by outdoor air (the ASHPB), see
+heated by outdoor air (the ASHPB, air-to-water), see
 :doc:`Simulate a day of hot water use <realistic-dynamic-simulation>` or
 :ref:`Preheat mains water with a solar collector <solar-preheat-example>`.
 

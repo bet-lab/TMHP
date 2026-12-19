@@ -55,7 +55,7 @@ that did not run at all reports a ``failure_reason`` instead; look it up in
       - Use an antifreeze mixture, or a stronger one
         (``source_fluid="MEG-30%"``), or take less heat from the source.
     * - ``"outdoor_coil"``
-      - The outdoor coil of the ASHPB cannot absorb the
+      - The outdoor coil of the ASHPB (air-to-water) cannot absorb the
         evaporator duty at the fan's largest airflow.
       - Reduce the request, or give the outdoor coil and fan of the actual
         unit (``UA_ou_rated``, ``dV_fan_a_max``).
@@ -89,17 +89,17 @@ Ground-loop API and migration
 
 GSHP and GSHPB accept independent field-total values in L/min:
 
-* ``ground_flow_ref_lpm``: fixed water normalization reference.
+* ``ground_flow_ref_lpm``: fixed normalization flow of the loop water.
 * ``ground_flow_constant_lpm``: actual constant-flow setpoint (defaults to ref).
 * ``ground_flow_min_lpm`` and ``ground_flow_max_lpm``: variable-flow limits.
 
-For example, a study that keeps the reference and the constant setpoint at
+For example, a study that keeps the normalization flow and the constant setpoint at
 24 L/min and lets the flow vary over 9.6–36 L/min passes 24, 24, 9.6 and
 36 L/min. A 36 L/min candidate then has ratio 1.5 to the unchanged 24 L/min
-reference, and the constant strategy always uses 24 L/min. Keep constant
-setpoints within the declared control interval; the reference remains a
+normalization flow, and the constant strategy always uses 24 L/min. Keep constant
+setpoints within the declared control interval; the normalization flow remains a
 normalization and interpolation anchor. Do not infer an additional hardware
-cap from the reference. Keep prescribed variable candidates inside the
+cap from it. Keep prescribed variable candidates inside the
 explicit interval; only floating-point endpoint rounding is tolerated.
 
 The ``dV_b_f_lpm`` and ratio-limit constructor inputs are deprecated adapters
@@ -145,7 +145,7 @@ from airflow limits. Defaults are 1–25 K. An expanded water-flow interval can
 require an indoor approach above 20 K to close the HX while respecting the
 compressor pressure-ratio floor. For example, cooling a room at 26 °C
 uses 1–25 K (minimum evaporating temperature 1 °C). These are numerical cycle
-search limits, not fan or reference limits; declare them alongside
+search limits, not airflow or water-flow limits; declare them alongside
 the control envelope. With a custom fan curve, that case has a feasible point at
 PLR 0.3 and 36 L/min above 20 K. With the generic fan minimum of 15%, it
 has no steady solution at PLR 0.3: its pressure-ratio floor

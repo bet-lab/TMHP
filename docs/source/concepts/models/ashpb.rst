@@ -471,8 +471,9 @@ Each row is solved with ``analyze_steady`` at the EN 14511 water boundary --
 the water enters the standard's rise below the leaving temperature, at the
 flow that carries the published duty -- as the validation harness and the
 EnergyPlus plugin do. ``table="duty"`` (the default) reads rows at a published
-duty; ``table="max_capacity"`` reads a maximum-capacity table and compares
-each row with the model's ceiling. A published discharge temperature
+duty; ``table="max_capacity"`` reads a maximum-capacity table: asked for 1.5
+times each row's duty, the model must reach its ceiling, and the row is then
+compared with that ceiling. A published discharge temperature
 (``T_dis``) and compressor speed (``rps``) are used when the table has them.
 
 The factors are fitted in nested stages, each refitting all its free factors

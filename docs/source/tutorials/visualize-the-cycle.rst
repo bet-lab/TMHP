@@ -81,14 +81,14 @@ not ask the thermostat to heat the tank to 60 °C.
 
 .. figure:: ../_static/mollier_cycle_R32.svg
     :alt: Two-panel refrigerant-cycle diagram for R32 in the
-        ASHPB at T_tank = 60 °C, T_0 = 12 °C,
+        ASHPB (air-to-water) at T_tank = 60 °C, T_0 = 12 °C,
         Q_cond = 8 kW. Panel (a) shows the cycle on a P–h chart,
         panel (b) on a T–h chart with horizontal lines
         marking the tank-water and outdoor-air temperatures.
     :align: center
     :width: 100%
 
-    R32 refrigerant cycle of the ASHPB at a
+    R32 refrigerant cycle of the ASHPB (air-to-water) at a
     realistic DHW operating point —
     :math:`T_{\mathrm{tank}}=60\,^{\circ}\mathrm{C}`,
     :math:`T_{0}=12\,^{\circ}\mathrm{C}`,

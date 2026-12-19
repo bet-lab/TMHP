@@ -92,7 +92,7 @@ Status and flags
 ================
 
 Keys without a unit bracket are flags or names. Read these first: they say whether the numbers of the row
-are an operating point, a reduced one, a time average, or the zero values of an off row.
+are an operating point, a reduced one, a time average, or an off row, with zero delivered heat and operating power.
 
 .. list-table::
     :class: key-index

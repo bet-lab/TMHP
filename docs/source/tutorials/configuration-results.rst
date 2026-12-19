@@ -50,7 +50,7 @@ three boilers. Choose fields that your model accepts. For example,
 borehole depth in metres on a ground-source model. On the WSHPB,
 ``H_b`` is the length of a submerged coil and ``v_river`` is the
 water velocity in m/s. See :doc:`/api/configuration`
-for the groups and the :doc:`model guides </models/index>` for defaults.
+for the groups and :doc:`/models/index` for defaults.
 
 Read a steady operating point
 =============================

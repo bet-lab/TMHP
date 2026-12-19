@@ -214,8 +214,8 @@ The catalogue file
     in ``validation-points.json`` with their status, and
     ``validation-summary.json`` counts it in its unit and point totals and in
     ``cop_mape_pct``, the COP MAPE of all units weighted by their evaluated
-    points. A ``hold`` file must say why in ``hold_reason``,
-    and the loader refuses one that does not. Omit ``hold_reason`` for an
+    points. Give the reason for ``hold`` in ``hold_reason``;
+    the loader refuses a ``hold`` file without one. Omit ``hold_reason`` for an
     ``adopted`` unit.
 
 ``published_inputs``

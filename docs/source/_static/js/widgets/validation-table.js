@@ -12,6 +12,19 @@
   const status = {
     adopted: "Scored", hold: "Shown but not scored", capacity_short: "Not evaluated (capacity short)",
   };
+  // A search word that names a family or a status matches that key exactly, not part of a longer word:
+  // "ASHP" leaves the ASHPB out and "scored" the points shown but not scored. Other words match anywhere.
+  const keyWords = {
+    ashp: r => r.model_class === "ASHP", ashpb: r => r.model_class === "ASHPB",
+    scored: r => r.cohort === "adopted", adopted: r => r.cohort === "adopted",
+    unscored: r => r.cohort === "hold", held: r => r.cohort === "hold", hold: r => r.cohort === "hold",
+    unevaluated: r => !r.usable,
+  };
+  // Status phrases are read as one word before the search is split into words.
+  const phrases = [
+    [/shown but not scored|not scored/g, "unscored"], [/not evaluated/g, "unevaluated"],
+    [/capacity short/g, "capacity_short"],
+  ];
   const unitFilters = { manufacturer: "manufacturer", refrigerant: "refrigerant", capacity: "nominal_kw" };
   const pointFilters = { status: "cohort", mode: "mode", source: "t_source_c" };
   const sortFields = {
@@ -21,6 +34,8 @@
   const fmt = x => x == null ? "—" : x.toFixed(2);
   const signed = x => x == null ? "—" : (x > 0 ? "+" : "") + x.toFixed(1);
   const label = x => x.replaceAll("_", " ").replace(/^./, c => c.toUpperCase());
+  // A point the harness could not evaluate is named for its reason, under the same heading as capacity short.
+  const cohortName = c => status[c] || "Not evaluated (" + label(c).toLowerCase() + ")";
   const count = (rows, key) => rows.filter(r => r.cohort === key).length;
   const group = r => r.status === "hold" ? "vt-held" : r.model_class === "ASHPB" ? "vt-water" : "vt-air";
 
@@ -34,10 +49,10 @@
       throw new Error("Incomplete catalogue point");
     }
     const cohort = row.usable ? row.status : row.failure_reason;
-    const name = status[cohort] || label(cohort);
+    const name = cohortName(cohort);
     const search = [row.unit, row.manufacturer, row.refrigerant, row.mode, row.nominal_kw, row.rating_standard,
-      family[row.model_class], kind[row.model_class], row.t_source_c, row.t_sink_c, row.q_cat_kw, row.failure_reason,
-      row.capacity_binding, name].join(" ").toLowerCase();
+      kind[row.model_class], row.t_source_c, row.t_sink_c, row.q_cat_kw, row.failure_reason,
+      row.capacity_binding].join(" ").toLowerCase();
     return { ...row, cohort, name, search };
   }
 
@@ -49,7 +64,7 @@
     const suffix = id === "capacity" ? " kW" : id === "source" ? " °C" : "";
     select.replaceChildren(new Option("All", "all"));
     for (const value of values) {
-      select.add(new Option(status[value] || label(String(value)) + suffix, value));
+      select.add(new Option(id === "status" ? cohortName(value) : label(String(value)) + suffix, value));
     }
     if (values.some(value => String(value) === selected)) select.value = selected;
     if (id in pointFilters) select.closest("label").hidden = values.length < 2;
@@ -215,13 +230,15 @@
 
     /** Update cohort counts, parity and results as one filtered data set. */
     function refresh() {
-      const terms = get("search").value.toLowerCase().replaceAll("−", "-").match(/\S+/g) || [];
+      let text = get("search").value.toLowerCase().replaceAll("−", "-");
+      for (const [pattern, word] of phrases) text = text.replace(pattern, word);
+      const terms = text.match(/\S+/g) || [];
       const current = Object.entries(pointFilters).map(([id, field]) => [field, get(id).value])
         .filter(([, value]) => value !== "all");
       const active = current.length + Number(terms.length > 0);
       get("summary").textContent = "Point filters and search" + (active ? " (" + active + " active)" : "");
       visible = scoped.filter(row => current.every(([field, value]) => String(row[field]) === value) &&
-        terms.every(term => row.search.includes(term)));
+        terms.every(term => keyWords[term] ? keyWords[term](row) : row.search.includes(term)));
       const plotted = visible.filter(r => r.usable);
       const summary = [visible.length + (visible.length === 1 ? " point" : " points")];
       const adopted = count(visible, "adopted"), held = count(visible, "hold");

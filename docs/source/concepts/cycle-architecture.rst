@@ -19,8 +19,8 @@ The shared core
 ===============
 
 Select a component to see its equations, source code and API. The state
-numbers follow the refrigerant in heating mode and match the
-:ref:`cycle explorer <cycle-explorer>`. The examples use ASHPB
+numbers follow the refrigerant in heating mode and match those of
+:ref:`cycle-explorer`. The examples use ASHPB
 (air-to-water). Refrigerant heat rates and power refer to the
 running cycle before averaging over frost and defrost.
 

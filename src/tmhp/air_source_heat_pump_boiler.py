@@ -35,12 +35,12 @@ the evaporator approach temperature difference.
    See the project paper (KJACR 2025) for the underlying refrigerant-cycle
    theory and component-level modelling assumptions of this system.
 
-Optional sub-components (injected via constructor):
-- ``SolarThermalCollector`` — tank-circuit or mains-preheat placement
-- (future) ``PVPanel`` — photovoltaic integration
-
-Tank-level management and UV disinfection are built-in features
-configured through constructor parameters.
+The ``stc``, ``pv`` and ``uv`` arguments take subsystems that follow
+:class:`~tmhp.dynamic_context.Subsystem`, such as a UV lamp
+(:class:`~tmhp.subsystems.UVLamp`). A solar thermal collector is modelled by
+``ASHPB_STC_preheat`` and ``ASHPB_STC_tank``, a photovoltaic system with a
+battery by ``ASHPB_PV_ESS``. Tank-level management is configured through
+constructor parameters.
 """
 
 import contextlib
@@ -63,8 +63,16 @@ from ._boiler_results import (
     report_condenser_dew_point,
     step_request,
 )
-from ._deprecated_arguments import warn_deprecated_arguments
+from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
 from ._opt_utils import PENALTY, margin_feasible_interval, over_delivers, safe_float_attr, specific_energy_objective
+from ._subsystem_coupling import (
+    SUBSYSTEM_ALTERNATIVES,
+    activation_flags,
+    assemble_subsystem_results,
+    coupled_subsystems,
+    step_subsystems,
+    subsystem_exergy,
+)
 from ._tank_solve import recover_tank_temperature
 from ._validation import validate_ctor, validate_dynamic, validate_initial_state, validate_steady, validate_step
 from .air_properties import air_heat_capacity_rate
@@ -127,6 +135,7 @@ from .dynamic_context import (
     ControlState,
     DynamicState,
     StepContext,
+    Subsystem,
     TankStepFlows,
     check_hp_schedule_active,
     collect_subsystem_state,
@@ -168,7 +177,6 @@ from .refrigerant import (
 )
 from .standard_conditions import StandardCondition
 from .standard_conditions import operating_range as _operating_range
-from .subsystems import PhotovoltaicSystem, SolarThermalCollector, add_uv_power_to_e_tot
 from .thermodynamics import calc_energy_flow
 
 #: Objective tiers above the specific-energy scale of
@@ -535,7 +543,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         T_mix_w_out: float = 40.0,
         T_sup_w: float = 15.0,
         hp_capacity: float = 15000.0,
-        dV_mix_w_out_max: float = 0.0045,
+        dV_mix_w_out_max: float | None = None,
         # Tank insulation
         r0: float = 0.2,
         H: float = 1.2,
@@ -555,14 +563,14 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         min_on_time_s: float = 0.0,
         min_off_time_s: float = 0.0,
         # 8. Subsystems (class-based injection) ---------
-        stc: SolarThermalCollector | None = None,
-        pv: PhotovoltaicSystem | None = None,
-        uv=None,
-        # ASHRAE 90.1-2022 VSD coefficients
+        stc: Subsystem | None = None,
+        pv: Subsystem | None = None,
+        uv: Subsystem | None = None,
+        # Part-airflow power curve of the outdoor fan (None: the single-zone VAV curve)
         vsd_coeffs: dict | None = None,
         # Surrounding temperature parameter
         T_sur: float = 20.0,
-        # Cycle guard: minimum condenser-to-evaporator saturation lift [K].
+        # Approach left over the superheat and the subcooling caps [K].
         dT_hx_min: float = 0.5,
         # Compressor pressure-ratio envelope (PR = P_cond / P_evap); the
         # ceiling is the single-stage scroll limit (see compressor_envelope).
@@ -594,7 +602,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # temperature, whose UA_tank_hx must then be given).
         dT_w_rated: float = 5.0,
         m_dot_w_rated: float | None = None,
-        dV_fan_a_ref: float | None = None,
+        dV_fan_a_ref: float | None = None,  # deprecated alias for dV_fan_a_rated
         dV_fan_a_min: float | None = None,
         dV_fan_a_max: float | None = None,
         # Electric power of the outdoor fan at its rated (largest) air flow [W],
@@ -779,11 +787,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Rated airflow of the outdoor fan, by default its largest (see ``dV_fan_a_max``): ``UA_ou_rated``,
             ``E_fan_rated`` and the default airflow limits are stated at it. None: the largest fan airflow that
             air-to-water outdoor units of this heating capacity publish
-            (:func:`tmhp.default_inputs.estimate_max_airflow`), recorded in ``default_input_estimates``. A given
-            ``dV_fan_a_ref`` replaces it.
-        dV_fan_a_ref [m³/s]
-            Outdoor airflow at which ``UA_ou_rated`` and ``E_fan_rated`` are stated, the same quantity as
-            ``dV_fan_a_rated``. When given it replaces ``dV_fan_a_rated``. None: ``dV_fan_a_rated``.
+            (:func:`tmhp.default_inputs.estimate_max_airflow`), recorded in ``default_input_estimates``.
         dV_fan_a_min [m³/s]
             Smallest airflow of the outdoor fan. None: ``0.15 dV_fan_a_rated``. With the generic ASHRAE curve in
             ``vsd_coeffs`` a smaller value is raised to ``0.15 dV_fan_a_rated``, and limits that do not overlap 0.15
@@ -900,11 +904,6 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             is the value a dynamic run uses when ``analyze_dynamic`` gets no ``T_sup_w_schedule``. A ``step`` takes
             it from its inputs and keeps it on the model, so a later run without a schedule uses the last step's
             value. ``analyze_steady`` draws no water and only reports it.
-        dV_mix_w_out_max [m³/s]
-            Largest hot-water flow at the mixing-valve outlet. It is stored as ``dV_mix_w_out_max`` and no
-            calculation uses it: the draw of a dynamic run is the ``dhw_usage_schedule`` of ``analyze_dynamic``
-            or the inputs of a ``step``. Must be positive.
-
         Heat-pump schedule
         ------------------
         hp_on_schedule
@@ -934,25 +933,32 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         Solar and battery subsystems
         ----------------------------
         stc
-            Solar thermal collector, a :class:`~tmhp.subsystems.SolarThermalCollector`. None: no collector. The
-            model stores it, has ``analyze_dynamic`` pass the irradiance schedules, and steps every attached
-            subsystem through a ``step`` method, which a SolarThermalCollector does not have, so a dynamic run
-            raises AttributeError. Give the collector to a solar variant instead; for ASHPB these are
-            :class:`~tmhp.ashpb_stc_preheat.ASHPB_STC_preheat` (the collector preheats the mains water) and
-            :class:`~tmhp.ashpb_stc_tank.ASHPB_STC_tank` (a collector loop on the tank).
+            Subsystem on the tank in the place of a solar thermal collector: an object with the ``step`` and
+            ``assemble_results`` methods of :class:`~tmhp.dynamic_context.Subsystem`. None: none. Each step of a dynamic
+            run passes it the irradiance schedules and adds the heat and electric power it reports to the tank water. A
+            :class:`~tmhp.subsystems.SolarThermalCollector` has neither method and raises TypeError. A collector is
+            modelled by the solar variants, :class:`~tmhp.ashpb_stc_preheat.ASHPB_STC_preheat` (the collector preheats
+            the mains water) and :class:`~tmhp.ashpb_stc_tank.ASHPB_STC_tank` (a collector loop on the tank).
         pv
-            Photovoltaic system, a :class:`~tmhp.subsystems.PhotovoltaicSystem`. None: no photovoltaic system. The
-            model stores it, has ``analyze_dynamic`` pass the irradiance schedules, and steps it through a ``step``
-            method, which a PhotovoltaicSystem does not have, so a dynamic run raises AttributeError. Give it to
-            the battery variant instead; for ASHPB that is :class:`~tmhp.ashpb_pv_ess.ASHPB_PV_ESS`, which supplies
-            the heat pump from the photovoltaic system, a battery and the grid.
+            Subsystem on the tank in the place of a photovoltaic system, with the same methods and the same coupling as
+            ``stc``. None: none. A :class:`~tmhp.subsystems.PhotovoltaicSystem` has neither method and raises TypeError.
+            The battery variant :class:`~tmhp.ashpb_pv_ess.ASHPB_PV_ESS` supplies the heat pump from a photovoltaic
+            system, a battery and the grid.
         uv
-            UV disinfection lamp in the tank, a :class:`~tmhp.subsystems.UVLamp` or an object with its ``step``
-            and ``assemble_results`` methods. None: no lamp. Each step adds the lamp's step-average electric power
-            to ``E_tot`` and ``heat_to_water_fraction`` of it to the tank water as heat.
+            UV disinfection lamp in the tank, a :class:`~tmhp.subsystems.UVLamp` or another subsystem with the same
+            methods. None: no lamp. Each step adds the lamp's step-average electric power to ``E_tot`` and
+            ``heat_to_water_fraction`` of it to the tank water as heat.
+
+        Arguments without effect
+        ------------------------
+        dV_mix_w_out_max [m³/s]
+            Largest hot-water flow at the mixing-valve outlet, stored as ``dV_mix_w_out_max``. No calculation uses
+            it: the draw of a dynamic run is the ``dhw_usage_schedule`` of ``analyze_dynamic`` or the inputs of a
+            ``step``. None: the model stores 0.0045. Giving it raises DeprecationWarning. Must be positive.
         """
-        validate_ctor("ASHPB", locals())
+        validate_ctor("ASHPB", with_stored_values("ASHPB", locals()))
         warn_deprecated_arguments("ASHPB", locals())
+        without_effect = resolve_arguments_without_effect("ASHPB", locals())
         self.condensing_limit_control: str = resolve_condensing_limit_control(condensing_limit_control)
         #: The stretch on the condensing limit of the step's outdoor state (:meth:`_charge_stretch`).
         self._charge_stretch_cache: tuple[tuple[float, float | None], float | None, str | None] | None = None
@@ -1064,10 +1070,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             names=("E_fan_rated", "dP_fan_rated", "eta_fan_rated"),
         )
 
-        # Default coil face area assumes a nominal frontal air velocity of 2.0 m/s.
-        # This velocity is selected specifically to maintain pressure drop profiles
-        # within optimal ranges for typical plain fin-and-tube configurations.
-        # Ref: Heat transfer and friction characteristics of plain fin-and-tube heat exchangers, part II (Wang et al., 2000, DOI: 10.1016/S0017-9310(99)00333-6)
+        # Default coil face area: a frontal air velocity of 2.0 m/s, typical of plain fin-and-tube coils
+        # (Wang et al., 2000, DOI: 10.1016/S0017-9310(99)00333-6). It gives only the reported face velocity
+        # v_ou_a; the coil's conductance and the fan power do not depend on it.
         if A_cross is None:
             self.A_cross = self.dV_fan_a_rated / 2.0  # Reference face velocity 2.0 m/s; not a maximum
         else:
@@ -1158,7 +1163,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self.V_tank_full: float = math.pi * r0**2 * H
         self.C_tank: float = c_w * rho_w * self.V_tank_full
 
-        self.dV_mix_w_out_max: float = dV_mix_w_out_max
+        self.dV_mix_w_out_max: float = without_effect["dV_mix_w_out_max"]
         self.T_tank_w_upper_bound: float = T_tank_w_upper_bound
         self.T_tank_w_lower_bound: float = T_tank_w_lower_bound
         limit_tank_setpoints_to_envelope(self, "AirSourceHeatPumpBoiler")
@@ -1182,16 +1187,13 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self.min_on_time_s: float = float(min_on_time_s)
         self.min_off_time_s: float = float(min_off_time_s)
 
-        # --- 7. Subsystems ---
-        self.stc: SolarThermalCollector | None = stc
-        self.pv: PhotovoltaicSystem | None = pv
-        self._subsystems: dict[str, Any] = {}
-        if stc is not None:
-            self._subsystems["stc"] = stc
-        if pv is not None:
-            self._subsystems["pv"] = pv
-        if uv is not None:
-            self._subsystems["uv"] = uv
+        # --- 7. Subsystems (tmhp.dynamic_context.Subsystem) ---
+        self._subsystems: dict[str, Any] = coupled_subsystems(
+            type(self).__name__, SUBSYSTEM_ALTERNATIVES["ASHPB"], stc=stc, pv=pv, uv=uv
+        )
+        # Read by _needs_solar_input: a run passes the irradiance when either is given.
+        self.stc: Any = stc
+        self.pv: Any = pv
 
         # Flow-rate sync variables
         self.dV_tank_w_in: float = 0.0
@@ -3145,18 +3147,16 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         Returns a dict mapping subsystem name → ``True`` if the
         subsystem should be active at this hour.
 
-        Default: delegates to ``self.stc.is_preheat_on()`` when an
-        STC is attached (backward-compat); returns ``{}`` otherwise.
+        Default: ``{"stc": self.stc.is_preheat_on(hour_of_day)}`` when the
+        ``stc`` subsystem has that method, ``{}`` otherwise.
         Scenario subclasses override to implement custom schedules.
         """
-        if self.stc is not None:
-            return {"stc": self.stc.is_preheat_on(hour_of_day)}
-        return {}
+        return activation_flags(self.stc, hour_of_day)
 
     def _needs_solar_input(self) -> bool:
         """Return True if any subsystem requires solar irradiance (I_DN, I_dH).
 
-        Default: checks if self.stc or self.pv exists (backward-compat).
+        Default: True when the model has an ``stc`` or a ``pv``.
         Scenario subclasses should override this if they don't attach
         components directly to self.stc/self.pv.
         """
@@ -3233,14 +3233,11 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     ) -> dict[str, dict]:
         """Step all attached subsystems and return their state dicts.
 
-        Default: iterates ``self._subsystems`` (backward-compat).
+        Default: steps ``self._subsystems`` in the order ``stc``, ``pv``, ``uv``.
         Scenario subclasses override this to call specific subsystems
         without touching ``self._subsystems``.
         """
-        sub_states: dict[str, dict] = {}
-        for name, sub in self._subsystems.items():
-            sub_states[name] = sub.step(ctx, ctrl, dt, T_tank_w_in_K)
-        return sub_states
+        return step_subsystems(self._subsystems, ctx, ctrl, dt, T_tank_w_in_K)
 
     def _augment_results(
         self,
@@ -3252,17 +3249,11 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     ) -> dict:
         """Append subsystem result columns to the step result dict.
 
-        Default: iterates ``self._subsystems.assemble_results()`` (backward-compat).
+        Default: adds the ``assemble_results()`` columns of ``self._subsystems``
+        and the UV lamp's power to ``E_tot``.
         Scenario subclasses override to call specific subsystem assemblers.
         """
-        for name, sub in self._subsystems.items():
-            r.update(sub.assemble_results(ctx, ctrl, sub_states[name], T_solved_K))
-        # E_tot is the whole electric draw: the lamp's step-average power joins
-        # the compressor and the outdoor fan (the cycle assembled E_tot before
-        # the subsystems reported).
-        if "uv" in self._subsystems:
-            add_uv_power_to_e_tot(r)
-        return r
+        return assemble_subsystem_results(self._subsystems, r, ctx, ctrl, sub_states, T_solved_K)
 
     def _postprocess(self, df: "pd.DataFrame") -> "pd.DataFrame":
         """Post-process the result DataFrame (exergy calculations).
@@ -3623,8 +3614,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Diffuse-horizontal irradiance [W/m²].
         T_sup_w_schedule : array-like | None
             Mains water supply temperature per step [°C].
-            If ``None``, the constructor value ``T_sup_w``
-            is used for every step (backward-compatible).
+            If ``None``, every step uses the model's ``T_sup_w``: the
+            constructor value, or the value of the last ``step`` the model
+            ran, which keeps it.
         tank_level_init : float
             Initial fractional tank level (0–1).
         result_save_csv_path : str | None
@@ -3682,7 +3674,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 f"I_dH_schedule length ({len(I_dH_schedule)}) != tN ({tN})",
             )
 
-        # T_sup_w schedule: fallback to constructor constant
+        # T_sup_w schedule: fallback to the model's T_sup_w (a step() overwrites it)
         if T_sup_w_schedule is not None:
             T_sup_w_arr: np.ndarray = np.array(
                 T_sup_w_schedule,
@@ -3790,6 +3782,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             dt=self.dt,
             air_heat_capacity_rate=air_heat_capacity_rate,
             mixed_water_exergy=mixed_water_exergy,
+            subsystem_exergy=lambda frame, T0_K: subsystem_exergy(self._subsystems, frame, T0_K),
         )
 
     # =============================================================

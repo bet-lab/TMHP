@@ -32,7 +32,7 @@ from ._boiler_results import (
     report_condenser_dew_point,
     step_request,
 )
-from ._deprecated_arguments import warn_deprecated_arguments
+from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
 from ._opt_utils import safe_float_attr
 from ._source_boiler import (
     BOREHOLE_DEPTH_DEFAULT_M,
@@ -50,6 +50,14 @@ from ._source_boiler import (
     warn_if_field_overloaded,
     warn_if_laminar,
     warn_if_setpoint_unreachable,
+)
+from ._subsystem_coupling import (
+    SUBSYSTEM_ALTERNATIVES,
+    activation_flags,
+    assemble_subsystem_results,
+    coupled_subsystems,
+    step_subsystems,
+    subsystem_exergy,
 )
 from ._tank_solve import solve_lumped_tank
 from ._validation import validate_ctor, validate_dynamic, validate_steady
@@ -136,11 +144,10 @@ from .source_fluid import (
 )
 from .standard_conditions import StandardCondition
 from .standard_conditions import operating_range as _operating_range
-from .subsystems import add_uv_power_to_e_tot
 from .thermodynamics import calc_exergy_flow
 
 if TYPE_CHECKING:
-    from .subsystems import SolarThermalCollector
+    from .dynamic_context import Subsystem
 
 
 #: Saturation states an off-mode row reports as NaN next to the cycle state points.
@@ -192,9 +199,10 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     (:mod:`tmhp.source_fluid`): ``"water"`` (default) or an antifreeze mixture
     such as ``"MPG-25%"``. The loop liquid is never colder than its operating
     limit, the freezing point plus 3 K (3 °C for water): a duty that would
-    chill it further is reduced to the largest one that does not
-    (``capacity_binding == "source_fluid_freezing"``), and when no duty does
-    the compressor stays off with ``failure_reason == "source_fluid_freezing"``.
+    chill it further is reduced to a smaller one that does not, found by a
+    search that need not reach the largest (``capacity_binding ==
+    "source_fluid_freezing"``), and when the search finds none the compressor
+    stays off with ``failure_reason == "source_fluid_freezing"``.
     Source water colder than about 6 °C at full duty therefore needs an
     antifreeze mixture in the coil.
 
@@ -229,8 +237,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     governs on it (the source water's freezing limit), reduced-duty charging
     is withheld: the step is solved exactly as ``"stop"`` solves it, and
     ``reduced_duty_withheld`` names what withheld it. The set points are then capped where the
-    smallest continuous duty meets the limit, evaluated with the source water at ``Ts``
-    (``charge_limit_reference_C``); each step applies the limit of its own
+    smallest continuous duty meets the limit, evaluated with the loop liquid entering the heat pump
+    at ``Ts`` (``charge_limit_reference_C``); each step applies the limit of its own
     source. ``analyze_steady`` is the same with either value.
     """
 
@@ -259,14 +267,14 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         UA_tank_hx: float | None = None,
         UA_water: float | None = None,
         # 3. Tank / control / load
-        T0: float = 0.0,
+        T0: float | None = None,
         Ts: float = 16.0,
         T_tank_w_upper_bound: float = 65.0,
         T_tank_w_lower_bound: float = 55.0,
         T_mix_w_out: float = 40.0,
         T_tank_w_in: float = 15.0,
         hp_capacity: float = 8000.0,
-        dV_mix_w_out_max: float = 0.0001,
+        dV_mix_w_out_max: float | None = None,
         # Tank / insulation
         r0: float = 0.2,
         H: float = 0.8,
@@ -275,23 +283,23 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         k_shell: float = 25,
         k_ins: float = 0.03,
         h_o: float = 15,
-        # 4. Submerged source-water coil (N_1 x N_2 parallel pipes, H_b = coil length [m])
+        # 4. Submerged source-water coil: one coil of length H_b [m]; its N_1 x N_2 pipes share the loop flow
         N_1: int | None = None,
         N_2: int | None = None,
-        B: float = 6.0,
-        D_b: float = 0,
+        B: float | None = None,
+        D_b: float | None = None,
         H_b: float | None = None,
-        r_b: float = 0.08,
+        r_b: float | None = None,
         R_b: float | None = None,
-        k_g: float = 1.5,
+        k_g: float | None = None,
         k_p: float = 0.4,
         r_out: float = 0.016,
         r_in: float = 0.013,
         D_s: float = 0.025,
         dV_b_f_lpm: float | None = None,
-        k_s: float = 2.0,
-        c_s: float = 800,
-        rho_s: float = 2000,
+        k_s: float | None = None,
+        c_s: float | None = None,
+        rho_s: float | None = None,
         E_pmp: float | None = None,
         v_river: float = 0.5,
         # 6. Superheat / subcool
@@ -308,11 +316,11 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         min_on_time_s: float = 0.0,
         min_off_time_s: float = 0.0,
         # 9. Subsystems
-        stc: SolarThermalCollector | None = None,
-        pv=None,
-        uv=None,
-        # 10. Simulation scope (for precomputing g-functions)
-        t_max_s: float = 8760 * 3600,
+        stc: Subsystem | None = None,
+        pv: Subsystem | None = None,
+        uv: Subsystem | None = None,
+        # 10. t_max_s has no effect; dt_s is the exergy time step until the first run
+        t_max_s: float | None = None,
         dt_s: float = 3600,
         T_sur: float = 20.0,
         dT_hx_min: float = 0.5,
@@ -339,12 +347,13 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # UA_tank_hx must then be given).
         dT_w_rated: float = 5.0,
         m_dot_w_rated: float | None = None,
-        # Deprecated:
+        # Older names (deprecated):
         refrigerant: str | None = None,
         V_disp_cmp: float | None = None,
         UA_tank: float | None = None,  # deprecated alias for UA_tank_hx
         UA_cond_design: float | None = None,
         UA_evap_design: float | None = None,
+        # Liquid of the source loop (None: water)
         source_fluid: str | SourceFluid | None = None,
         # What a dynamic run does where the nameplate duty meets the condensing
         # limit: "stop" (the charge ends there) or "reduce_duty" (an inverter:
@@ -356,13 +365,14 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         Every argument has a default, so ``WaterSourceHeatPumpBoiler()`` is an 8 kW R290 machine. An argument left as
         None is derived as its entry says; the values estimated from equipment catalogues (``V_cmp_ref``, ``UA_tank_hx``
         and ``UA_water``) are recorded in ``default_input_estimates``. The arguments under *Arguments without effect*
-        are checked and stored, and no run depends on them. A request that an operating limit refuses is delivered short
-        at a smaller duty that runs (``capacity_clamped == "max"``), or leaves the unit off when the model finds none
-        (``failure_reason`` names why); a request below what the compressor delivers at ``rps_min`` is off, as that
-        entry says. The smaller duty is found by a search, which need not reach the largest duty that runs, so a smaller
-        request can run where a larger one is delivered short or off; ``capacity_binding`` names what the model found to
-        bind it. A request is compared with what the unit delivers within the tolerance of the solve, so one within that
-        tolerance of a limit can be met in full, even on a row marked ``capacity_clamped == "max"``.
+        are checked, no run depends on them, and giving one raises DeprecationWarning. A request that an operating
+        limit refuses is delivered short at a smaller duty that runs (``capacity_clamped == "max"``), or leaves the unit
+        off when the model finds none (``failure_reason`` names why); a request below what the compressor delivers at
+        ``rps_min`` is off, as that entry says. The smaller duty is found by a search, which need not reach the largest
+        duty that runs, so a smaller request can run where a larger one is delivered short or off; ``capacity_binding``
+        names what the model found to bind it. A request is compared with what the unit delivers within the tolerance
+        of the solve, so one within that tolerance of a limit can be met in full, even on a row marked
+        ``capacity_clamped == "max"``.
 
         Compressor
         ----------
@@ -649,11 +659,6 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             the tank balance uses the schedule, while ``T_tank_w_in [°C]``, the exergy of the mains water and the
             cold side of the reported ``T_mix_w_out [°C]`` keep this value. ``analyze_steady`` draws no water and
             only reports it.
-        dV_mix_w_out_max [m³/s]
-            Largest hot-water flow at the mixing-valve outlet. It is stored as ``dV_mix_w_out_max`` and no
-            calculation uses it: the draw of a dynamic run is the ``dhw_usage_schedule`` of ``analyze_dynamic``.
-            Must be positive.
-
         Heat-pump schedule
         ------------------
         hp_on_schedule
@@ -684,57 +689,68 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         Solar and battery subsystems
         ----------------------------
         stc
-            Solar thermal collector, a :class:`~tmhp.subsystems.SolarThermalCollector`. None: no collector. The
-            model stores it, but a subsystem acts on the tank only through a ``step`` method, which a
-            SolarThermalCollector does not have, so a dynamic run gives the same results as without it. The solar
-            variants of the air-source and ground-source boilers model a collector, for example
+            Subsystem on the tank in the place of a solar thermal collector: an object with the ``step`` and
+            ``assemble_results`` methods of :class:`~tmhp.dynamic_context.Subsystem`. None: none. Each step of a dynamic
+            run passes it the irradiance schedules and adds the heat and electric power it reports to the tank water. A
+            :class:`~tmhp.subsystems.SolarThermalCollector` has neither method and raises TypeError. The water-source
+            boiler has no solar thermal variant; the air-source and ground-source boilers have them, for example
             :class:`~tmhp.ashpb_stc_preheat.ASHPB_STC_preheat` and :class:`~tmhp.gshpb_stc_tank.GSHPB_STC_tank`.
         pv
-            Photovoltaic system, a :class:`~tmhp.subsystems.PhotovoltaicSystem`. None: no photovoltaic system.
-            The model stores it, but a subsystem acts only through a ``step`` method, which a PhotovoltaicSystem
-            does not have, so a dynamic run gives the same results as without it.
-            :class:`~tmhp.ashpb_pv_ess.ASHPB_PV_ESS` and :class:`~tmhp.gshpb_pv_ess.GSHPB_PV_ESS` supply the heat
-            pump from a photovoltaic system, a battery and the grid.
+            Subsystem on the tank in the place of a photovoltaic system, with the same methods and the same coupling as
+            ``stc``. None: none. A :class:`~tmhp.subsystems.PhotovoltaicSystem` has neither method and raises TypeError.
+            The water-source boiler has no battery variant; :class:`~tmhp.ashpb_pv_ess.ASHPB_PV_ESS` and
+            :class:`~tmhp.gshpb_pv_ess.GSHPB_PV_ESS` supply the heat pump from a photovoltaic system, a battery and the
+            grid.
         uv
-            UV disinfection lamp in the tank, a :class:`~tmhp.subsystems.UVLamp` or an object with its ``step``
-            and ``assemble_results`` methods. None: no lamp. Each step of ``analyze_dynamic`` adds the lamp's
-            step-average electric power to ``E_tot`` and ``heat_to_water_fraction`` of it to the tank water as
-            heat.
+            UV disinfection lamp in the tank, a :class:`~tmhp.subsystems.UVLamp` or another subsystem with the same
+            methods. None: no lamp. Each step adds the lamp's step-average electric power to ``E_tot`` and
+            ``heat_to_water_fraction`` of it to the tank water as heat.
+
+        Exergy
+        ------
+        dt_s [s]
+            Time step kept on the model as ``dt`` until the first ``analyze_dynamic``, which steps with the
+            ``dt_s`` passed to it and keeps that instead; only ``postprocess_exergy`` reads ``dt``, for the tank's
+            stored exergy ``Xst_tank [W]``. Must be positive.
 
         Arguments without effect
         ------------------------
         T0 [°C]
             Dead-state temperature for the exergy, stored as ``T0_K``. No calculation uses it: ``analyze_steady``
-            takes the dead state from its own ``T0`` and ``analyze_dynamic`` from ``T0_schedule``. Must lie within
-            [-90, 100].
+            takes the dead state from its own ``T0`` and ``analyze_dynamic`` from ``T0_schedule``. None: the model
+            stores 0 °C. Giving it raises DeprecationWarning. Must lie within [-90, 100].
+        dV_mix_w_out_max [m³/s]
+            Largest hot-water flow at the mixing-valve outlet, stored as ``dV_mix_w_out_max``. No calculation uses
+            it: the draw of a dynamic run is the ``dhw_usage_schedule`` of ``analyze_dynamic``. None: the model
+            stores 0.0001. Giving it raises DeprecationWarning. Must be positive.
         B [m]
             Distance between neighbouring boreholes of a borefield. The model has no borefield, and no calculation
-            uses it. Must be positive.
+            uses it. None: the model stores 6.0. Giving it raises DeprecationWarning. Must be positive.
         D_b [m]
-            Buried depth of a borehole. No calculation uses it. Must not be negative.
+            Buried depth of a borehole. No calculation uses it. None: the model stores 0. Giving it raises DeprecationWarning. Must not be
+            negative.
         r_b [m]
             Borehole radius. No calculation uses it: the computed ``R_b`` places the coil's legs in the source
-            water itself. Must be above ``r_out``.
+            water itself. None: the model stores 0.08. Giving it raises DeprecationWarning. Must be above ``r_out``.
         k_g [W/(m·K)]
-            Thermal conductivity of borehole grout. The coil has no grout, and no calculation uses it. Must be
-            positive.
+            Thermal conductivity of borehole grout. The coil has no grout: no calculation uses it, and the model
+            does not store it. Giving it raises DeprecationWarning. Must be positive.
         k_s [W/(m·K)]
             Thermal conductivity of the ground. The model has no ground: the source water is a boundary of
-            unlimited heat capacity at its own temperature, so no calculation uses it. Must be positive.
+            unlimited heat capacity at its own temperature, so no calculation uses it. None: the model stores 2.0.
+            Giving it raises DeprecationWarning. Must be positive.
         c_s [J/(kg·K)]
-            Specific heat capacity of the ground. No calculation uses it. Must be positive.
+            Specific heat capacity of the ground. No calculation uses it. None: the model stores 800. Giving it raises DeprecationWarning. Must
+            be positive.
         rho_s [kg/m³]
-            Density of the ground. No calculation uses it. Must be positive.
+            Density of the ground. No calculation uses it. None: the model stores 2000. Giving it raises DeprecationWarning. Must be positive.
         t_max_s [s]
             Longest run a g-function grid is prepared for. The model has no g-function and discards the value.
-            Must be positive.
-        dt_s [s]
-            Time step kept on the model as ``dt`` until the first ``analyze_dynamic``, which steps with the
-            ``dt_s`` passed to it and keeps that instead; only ``postprocess_exergy`` reads ``dt``, for the tank's
-            stored exergy ``Xst_tank [W]``. Must be positive.
+            Giving it raises DeprecationWarning. Must be positive.
         """
-        validate_ctor("WSHPB", locals())
+        validate_ctor("WSHPB", with_stored_values("WSHPB", locals()))
         warn_deprecated_arguments("WSHPB", locals())
+        without_effect = resolve_arguments_without_effect("WSHPB", locals())
         self.condensing_limit_control: str = resolve_condensing_limit_control(condensing_limit_control)
         #: The stretch on the condensing limit at the step's source water (:meth:`_charge_stretch`).
         self._charge_stretch_cache: tuple[float, float | None, str | None] | None = None
@@ -810,7 +826,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self.UA_tank_hx = UA_tank_hx
         self.UA_water = UA_water
 
-        self.T0_K = cu.C2K(T0)
+        self.T0_K = cu.C2K(without_effect["T0"])
         self.Ts = Ts
         self.Ts_K = cu.C2K(self.Ts)
         self.T_bhe_f_in = Ts
@@ -823,7 +839,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # Validated by validate_ctor (finite, >= 0).
         self.min_on_time_s: float = float(min_on_time_s)
         self.min_off_time_s: float = float(min_off_time_s)
-        self.dV_mix_w_out_max = dV_mix_w_out_max
+        self.dV_mix_w_out_max = without_effect["dV_mix_w_out_max"]
         self.T_tank_w_upper_bound = T_tank_w_upper_bound
         self.T_tank_w_lower_bound = T_tank_w_lower_bound
         self.T_mix_w_out = T_mix_w_out
@@ -865,14 +881,14 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # BHE properties
         self.N_1 = N_1
         self.N_2 = N_2
-        self.B = B
-        self.D_b = D_b
+        self.B = without_effect["B"]
+        self.D_b = without_effect["D_b"]
         self.H_b = H_b
-        self.r_b = r_b
-        self.k_s = k_s
-        self.c_s = c_s
-        self.rho_s = rho_s
-        self.alp_s = k_s / (c_s * rho_s)
+        self.r_b = without_effect["r_b"]
+        self.k_s = without_effect["k_s"]
+        self.c_s = without_effect["c_s"]
+        self.rho_s = without_effect["rho_s"]
+        self.alp_s = self.k_s / (self.c_s * self.rho_s)
         self.E_pmp = E_pmp
         self.dV_b_f_m3s = dV_b_f_lpm * cu.L2m3 / cu.m2s
         self.v_river = v_river
@@ -914,16 +930,13 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             rated_condition=rated_condition,
         )
 
-        # Subsystems
-        self.stc = stc
-        self.pv = pv
-        self._subsystems: dict[str, Any] = {}
-        if stc is not None:
-            self._subsystems["stc"] = stc
-        if pv is not None:
-            self._subsystems["pv"] = pv
-        if uv is not None:
-            self._subsystems["uv"] = uv
+        # Subsystems (tmhp.dynamic_context.Subsystem)
+        self._subsystems: dict[str, Any] = coupled_subsystems(
+            type(self).__name__, SUBSYSTEM_ALTERNATIVES["WSHPB"], stc=stc, pv=pv, uv=uv
+        )
+        # Read by _needs_solar_input: a run passes the irradiance when either is given.
+        self.stc: Any = stc
+        self.pv: Any = pv
 
         self.Q_tank_LOAD_OFF_TOL: float = 50.0  # W
 
@@ -942,7 +955,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self._T_source_w_step_K: float = self.Ts_K
 
         # Reduced-duty charging: the thermostat's cap is the charging limit
-        # with the source water at ``Ts`` (it solves cycles, so it comes last).
+        # with the loop liquid entering the heat pump at ``Ts`` (it solves
+        # cycles, so it comes last).
         #: Source temperature the thermostat's cap was evaluated at [degC].
         self.charge_limit_reference_C: float = float(self.Ts)
         if self.condensing_limit_control == CONTROL_REDUCE_DUTY:
@@ -950,7 +964,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 self,
                 "WaterSourceHeatPumpBoiler",
                 steady_smallest_duty(self, T_source=self.charge_limit_reference_C),
-                f"with the source water at Ts={self.charge_limit_reference_C:g} °C",
+                f"with the loop liquid entering the heat pump at Ts={self.charge_limit_reference_C:g} °C",
             )
 
         # NOTE: Removed self.dV_mix_w_out, self.dV_tank_w_in, self.dV_mix_sup_w_in
@@ -1613,13 +1627,10 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     # =============================================================
 
     def _get_activation_flags(self, hour_of_day: float) -> dict[str, bool]:
-        flags = {}
-        if self.stc is not None:
-            flags["stc"] = self.stc.is_preheat_on(hour_of_day)
-        return flags
+        return activation_flags(self.stc, hour_of_day)
 
     def _needs_solar_input(self) -> bool:
-        return self.stc is not None
+        return self.stc is not None or self.pv is not None
 
     def _build_residual_fn(
         self,
@@ -1657,11 +1668,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         dt: float,
         T_tank_w_in_K: float,
     ) -> dict[str, dict]:
-        states = {}
-        for name, sub in self._subsystems.items():
-            if hasattr(sub, "step"):
-                states[name] = sub.step(ctx, ctrl, dt, T_tank_w_in_K)
-        return states
+        return step_subsystems(self._subsystems, ctx, ctrl, dt, T_tank_w_in_K)
 
     def _augment_results(
         self,
@@ -1671,21 +1678,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         sub_states: dict[str, dict],
         T_solved_K: float,
     ) -> dict:
-        for name, sub in self._subsystems.items():
-            if hasattr(sub, "assemble_results"):
-                sub_record = sub.assemble_results(
-                    ctx,
-                    ctrl,
-                    sub_states.get(name, {}),
-                    T_solved_K,
-                )
-                r.update(sub_record)
-        # E_tot is the whole electric draw: the lamp's step-average power joins
-        # the compressor and the source-loop pump (the cycle assembled E_tot
-        # before the subsystems reported).
-        if "uv" in self._subsystems:
-            add_uv_power_to_e_tot(r)
-        return r
+        return assemble_subsystem_results(self._subsystems, r, ctx, ctrl, sub_states, T_solved_K)
 
     def _postprocess(self, df: pd.DataFrame) -> pd.DataFrame:
         return self.postprocess_exergy(df)
@@ -2374,7 +2367,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         return pd.DataFrame([result])
 
     def postprocess_exergy(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Compute GSHPB-specific exergy variables."""
+        """Add the WSHPB exergy columns to a copy of a result frame of ``analyze_dynamic`` and return it."""
         from .thermodynamics import (
             calc_energy_flow,
             calc_refrigerant_exergy,
@@ -2435,19 +2428,10 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         import typing
 
         # Subsystems exergy
-        X_sub_tot_add = typing.cast(typing.Any, 0.0)
-        X_sub_in_tank_add = typing.cast(typing.Any, 0.0)
-        X_sub_out_tank_add = typing.cast(typing.Any, 0.0)
-
-        for _name, sub in self._subsystems.items():
-            if hasattr(sub, "calc_exergy"):
-                ex_res = sub.calc_exergy(df, T0_K)
-                if ex_res is not None:
-                    for col_name, s in ex_res.columns.items():
-                        df[col_name] = s
-                    X_sub_tot_add = X_sub_tot_add + ex_res.X_tot_add
-                    X_sub_in_tank_add = X_sub_in_tank_add + ex_res.X_in_tank_add
-                    X_sub_out_tank_add = X_sub_out_tank_add + ex_res.X_out_tank_add
+        sub_exergy = subsystem_exergy(self._subsystems, df, T0_K)
+        X_sub_tot_add: typing.Any = 0.0 if sub_exergy is None else sub_exergy.X_tot_add
+        X_sub_in_tank_add: typing.Any = 0.0 if sub_exergy is None else sub_exergy.X_in_tank_add
+        X_sub_out_tank_add: typing.Any = 0.0 if sub_exergy is None else sub_exergy.X_out_tank_add
 
         # Components Destruction
         df["X_tot [W]"] = df["E_cmp [W]"] + df["E_pmp [W]"] + df.get("X_uv [W]", 0.0) + X_sub_tot_add

@@ -66,6 +66,9 @@ VALUES = {
     "ground_flow_min_ratio": 0.3,
     "ground_flow_max_ratio": 1.1,
     "dp_common": 0.0,
+    "dV_fan_a_ref": 1.6,
+    "dV_ou_fan_a_ref": 0.65,
+    "dV_iu_fan_a_ref": 0.25,
 }
 
 CASES = [(scope, argument) for scope, arguments in DEPRECATED_ARGUMENTS.items() for argument in arguments]
@@ -99,6 +102,37 @@ def test_an_older_argument_warns_once_and_reaches_its_current_one(scope, argumen
     assert deprecations[0].filename == __file__
     if len(argument.use) == 1 and not argument.note:
         assert getattr(model, argument.use[0]) == value
+
+
+#: The older names of a fan's rated airflow and the argument each one stands for.
+RATED_AIRFLOWS = [
+    (scope, argument.name, argument.use[0])
+    for scope, arguments in DEPRECATED_ARGUMENTS.items()
+    for argument in arguments
+    if argument.name.endswith("_fan_a_ref")
+]
+
+
+def test_the_rated_airflow_aliases_are_the_four_the_models_take() -> None:
+    assert sorted((scope, name) for scope, name, _ in RATED_AIRFLOWS) == [
+        ("ASHP", "dV_iu_fan_a_ref"),
+        ("ASHP", "dV_ou_fan_a_ref"),
+        ("ASHPB", "dV_fan_a_ref"),
+        ("GSHP", "dV_iu_fan_a_ref"),
+    ]
+
+
+@pytest.mark.parametrize(("scope", "name", "use"), RATED_AIRFLOWS, ids=[f"{s}-{n}" for s, n, _ in RATED_AIRFLOWS])
+def test_an_older_rated_airflow_is_the_rated_airflow_and_wins_over_it(scope, name, use) -> None:
+    """The older name sets the rated airflow; given with the current name, the older one is used, as its note says."""
+    cls = MODELS[scope]
+    alone, _ = _build(cls, **{name: VALUES[name]})
+    assert getattr(alone, use) == getattr(alone, name) == VALUES[name]
+    both, deprecations = _build(cls, **{name: VALUES[name], use: 2.0 * VALUES[name]})
+    assert getattr(both, use) == VALUES[name]
+    assert [str(w.message) for w in deprecations] == [
+        f"{cls.__name__}({name}=...) is deprecated; use {use} instead. When both are given, the older name wins."
+    ]
 
 
 @pytest.mark.parametrize("cls", [GroundSourceHeatPump, GroundSourceHeatPumpBoiler], ids=["GSHP", "GSHPB"])

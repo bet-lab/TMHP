@@ -21,7 +21,7 @@ from .scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, PARAMETERS, SCENARIO
 _DESCRIPTION = """<?xml version="1.0" encoding="UTF-8"?>
 <fmiModelDescription fmiVersion="2.0" modelName="TmhpAshpbSlave">
   <ModelVariables>
-    <ScalarVariable name="ref" causality="parameter"><String start="R32"/></ScalarVariable>
+    <ScalarVariable name="ref" causality="parameter"><String start="R290"/></ScalarVariable>
     <ScalarVariable name="T0" causality="input"><Real start="0"/></ScalarVariable>
     <ScalarVariable name="E_tot" causality="output"><Real/></ScalarVariable>
     <ScalarVariable name="dhw_draw" causality="input"><Real start="0"/></ScalarVariable>
@@ -52,7 +52,7 @@ def test_matlab_statement_passes_grid_and_paths():
     assert statement == (
         "run_scenario('/w/out/in-S1.bin', '/w/out/fmu/TmhpAshpbSlave.fmu', '/w/out/simulink-fmi2-S1.csv', "
         "'/w/out/simulink-fmi2-S1.status.json', 900, 172800, "
-        "{'ref', 'R290'; 'hp_capacity', 12000; 'T_tank_w_init', 50; 'T_sur', 15}, "
+        "{'ref', 'R1234yf'; 'hp_capacity', 12000; 'T_tank_w_init', 50; 'T_sur', 15}, "
         "{'T0', 'RH_out'}, {'E_tot', 'converged'});"
     )
 
@@ -384,10 +384,10 @@ def _s3_table(fmi: str, *, runs_on: bool = False, changed: bool = False):
     [
         {**_readback(), "hp_capacity": "not set: Invalid setting in 'tmhpCompat/FMU' for parameter 'hp_capacity'"},
         {name: text for name, text in _readback().items() if name != "T_sur"},
-        {**_readback(), "ref": "'R32'"},
+        {**_readback(), "ref": "'R290'"},
         {**_readback(), "T_tank_w_init": "55"},
         {**_readback(), "hp_capacity": "capacity"},
-        {**_readback(), "ref": "R290"},
+        {**_readback(), "ref": "R1234yf"},
         None,
     ],
     ids=["not-set", "missing", "another-string", "another-number", "not-a-number", "unquoted-string", "no-readback"],

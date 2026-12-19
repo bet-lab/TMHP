@@ -471,8 +471,9 @@ process exit, after every call returned OK and the result file was closed
 (`issue #315 <https://github.com/bet-lab/TMHP/issues/315>`_). The counts
 below come from S2-3600 run with ``ref`` set to ``R290``, the value the
 scenarios set at the time. PythonFMU finalizes Python from an exit handler.
-In that teardown scipy's ``_uarray`` extension frees its exception type while a dictionary still refers to it, and
-the write into the freed block caused a SIGSEGV in 16 of 360 runs of S2-3600;
+In that teardown scipy's ``_uarray`` extension frees its exception type
+while a dictionary still refers to it, and the write into the freed block
+caused a SIGSEGV in 16 of 360 runs of S2-3600;
 the FMU adapters hold one reference to that type that is never released,
 and about 5000 runs with it had no SIGSEGV. The SIGABRT comes later in the
 exit, when glibc finds the heap corrupted as a library's destructor frees

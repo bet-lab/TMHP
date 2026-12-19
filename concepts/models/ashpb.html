@@ -34,7 +34,7 @@
 refrigerant loop, hot-water tank, and mixing valve." />
 <meta name="description" content="For a working example and the main inputs, see the ASHPB guide. Overview: solves the closed refrigerant cycle every step against an outdoor coil (ε-NTU air-side) and an external plate condenser thr..." />
 
-    <meta property="article:modified_time" content="2026-12-18T23:17:40+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T00:29:33+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -1419,7 +1419,8 @@ Moving the draw outside the preheat window removes that saving.</p>
 <section id="uv-lamp">
 <h3>UV lamp<a class="headerlink" href="#uv-lamp" title="Link to this heading">¶</a></h3>
 <p>A <a class="reference internal" href="../../api/support/subsystems.html#tmhp.subsystems.UVLamp" title="tmhp.subsystems.UVLamp"><code class="xref py py-class docutils literal notranslate"><span class="pre">UVLamp</span></code></a> (<code class="docutils literal notranslate"><span class="pre">uv=</span></code> on the base boilers and the PV +
-ESS variants) switches on <code class="docutils literal notranslate"><span class="pre">num_switching</span></code> times per <code class="docutils literal notranslate"><span class="pre">period_sec</span></code> for
+ESS variants; the STC variants do not simulate a lamp and refuse <code class="docutils literal notranslate"><span class="pre">uv=</span></code>)
+switches on <code class="docutils literal notranslate"><span class="pre">num_switching</span></code> times per <code class="docutils literal notranslate"><span class="pre">period_sec</span></code> for
 <code class="docutils literal notranslate"><span class="pre">exposure_sec</span></code> each. Each step reports the lamp’s step-average power
 <code class="docutils literal notranslate"><span class="pre">E_uv</span> <span class="pre">[W]</span></code> (the schedule integrated over the step, so a 12 s exposure is
 12 s of lamp energy at any <code class="docutils literal notranslate"><span class="pre">dt_s</span></code>) and the heat it gives the tank water,
@@ -1501,7 +1502,7 @@ parity plot, per-unit results and the held catalogues.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 18, 2026
+  Last updated Dec 19, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

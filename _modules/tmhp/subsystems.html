@@ -1323,240 +1323,222 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="1076">    <span class="p">}</span>
 </span><span data-line="1077">
 </span><span data-line="1078">
-</span><span data-line="1079"><span class="k">def</span><span class="w"> </span><span class="nf">warn_if_uv_ignored</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="1080"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Warn when a scenario that never steps its subsystems was given a UV lamp.</span>
-</span><span data-line="1081">
-</span><span data-line="1082"><span class="sd">    The STC scenario classes drive their own collector and do not step the</span>
-</span><span data-line="1083"><span class="sd">    subsystems registered through the ``uv=`` argument of the base model, so the</span>
-</span><span data-line="1084"><span class="sd">    lamp neither draws power nor heats the tank there.  Say so instead of</span>
-</span><span data-line="1085"><span class="sd">    silently dropping it.</span>
-</span><span data-line="1086"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="1087">    <span class="k">if</span> <span class="s2">&quot;uv&quot;</span> <span class="ow">in</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="s2">&quot;_subsystems&quot;</span><span class="p">,</span> <span class="p">{}):</span>
-</span><span data-line="1088">        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
-</span><span data-line="1089">            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">model</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> does not simulate the &#39;uv&#39; lamp: its power and heat are &quot;</span>
-</span><span data-line="1090">            <span class="s2">&quot;not part of the results (E_tot excludes it). Use ASHPB_PV_ESS / GSHPB_PV_ESS or the &quot;</span>
-</span><span data-line="1091">            <span class="s2">&quot;base boiler classes for a UV lamp.&quot;</span><span class="p">,</span>
-</span><span data-line="1092">            <span class="ne">UserWarning</span><span class="p">,</span>
-</span><span data-line="1093">            <span class="n">stacklevel</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
-</span><span data-line="1094">        <span class="p">)</span>
-</span><span data-line="1095">
-</span><span data-line="1096">
-</span><span data-line="1097"><span class="k">def</span><span class="w"> </span><span class="nf">pv_ess_result_columns</span><span class="p">(</span>
-</span><span data-line="1098">    <span class="n">pv_result</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
-</span><span data-line="1099">    <span class="n">route</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
-</span><span data-line="1100">    <span class="n">eta_inv</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="1101">    <span class="n">T_inv_K</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="1102">    <span class="n">T0_K</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="1103"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="1104"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Result-row columns of one PV/ESS/inverter routing step.</span>
-</span><span data-line="1105">
-</span><span data-line="1106"><span class="sd">    Column meaning (all [W] unless noted):</span>
-</span><span data-line="1107">
-</span><span data-line="1108"><span class="sd">    - ``E_pv_out`` PV array DC output; ``E_ctrl_out`` after the charge</span>
-</span><span data-line="1109"><span class="sd">      controller (``Q_l_ctrl`` is the difference).</span>
-</span><span data-line="1110"><span class="sd">    - ``E_pv_to_inv`` DC PV power sent to the inverter (self-consumption path).</span>
-</span><span data-line="1111"><span class="sd">    - ``E_ess_chg`` / ``E_ess_dis`` DC power into / out of the battery terminals;</span>
-</span><span data-line="1112"><span class="sd">      ``Q_l_ess`` battery charge + discharge loss; ``SOC_ess`` [-].</span>
-</span><span data-line="1113"><span class="sd">    - ``E_inv_out`` AC power out of the inverter (``eta_inv`` × DC in);</span>
-</span><span data-line="1114"><span class="sd">      ``Q_l_inv`` inverter loss; ``E_grid_import`` AC power from the grid.</span>
-</span><span data-line="1115"><span class="sd">      ``E_inv_out + E_grid_import`` is the AC load, i.e. ``E_tot``.</span>
-</span><span data-line="1116"><span class="sd">    - ``E_dump`` DC power neither the load nor the battery could take.  The model</span>
-</span><span data-line="1117"><span class="sd">      has no grid export: surplus PV is discarded, never sold.</span>
-</span><span data-line="1118"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="1119">    <span class="n">ess_r</span> <span class="o">=</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;ess_result&quot;</span><span class="p">]</span>
-</span><span data-line="1120">    <span class="n">S_l_inv</span> <span class="o">=</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;Q_l_inv&quot;</span><span class="p">]</span> <span class="o">/</span> <span class="n">T_inv_K</span>
-</span><span data-line="1121">    <span class="k">return</span> <span class="p">{</span>
-</span><span data-line="1122">        <span class="s2">&quot;I_sol_pv [W/m2]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;I_sol_pv&quot;</span><span class="p">],</span>
-</span><span data-line="1123">        <span class="s2">&quot;T_pv [°C]&quot;</span><span class="p">:</span> <span class="n">cu</span><span class="o">.</span><span class="n">K2C</span><span class="p">(</span><span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;T_pv_K&quot;</span><span class="p">]),</span>
-</span><span data-line="1124">        <span class="s2">&quot;eta_pv [-]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;eta_pv&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">),</span>
-</span><span data-line="1125">        <span class="s2">&quot;E_pv_out [W]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;E_pv_out&quot;</span><span class="p">],</span>
-</span><span data-line="1126">        <span class="s2">&quot;E_ctrl_out [W]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;E_ctrl_out&quot;</span><span class="p">],</span>
-</span><span data-line="1127">        <span class="s2">&quot;E_pv_to_inv [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;E_pv_to_inv&quot;</span><span class="p">],</span>
-</span><span data-line="1128">        <span class="s2">&quot;X_sol [W]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;X_sol&quot;</span><span class="p">],</span>
-</span><span data-line="1129">        <span class="s2">&quot;X_pv_out [W]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;X_pv_out&quot;</span><span class="p">],</span>
-</span><span data-line="1130">        <span class="s2">&quot;X_ctrl_out [W]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;X_ctrl_out&quot;</span><span class="p">],</span>
-</span><span data-line="1131">        <span class="s2">&quot;X_c_pv [W]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;X_c_pv&quot;</span><span class="p">],</span>
-</span><span data-line="1132">        <span class="s2">&quot;X_c_ctrl [W]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;X_c_ctrl&quot;</span><span class="p">],</span>
-</span><span data-line="1133">        <span class="s2">&quot;X_l_pv [W]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;X_l_pv&quot;</span><span class="p">],</span>
-</span><span data-line="1134">        <span class="s2">&quot;X_l_ctrl [W]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;X_l_ctrl&quot;</span><span class="p">],</span>
-</span><span data-line="1135">        <span class="s2">&quot;Q_l_ctrl [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;Q_l_ctrl&quot;</span><span class="p">],</span>
-</span><span data-line="1136">        <span class="s2">&quot;E_ess_chg [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;E_ess_chg&quot;</span><span class="p">],</span>
-</span><span data-line="1137">        <span class="s2">&quot;E_ess_dis [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;E_ess_dis&quot;</span><span class="p">],</span>
-</span><span data-line="1138">        <span class="s2">&quot;SOC_ess [-]&quot;</span><span class="p">:</span> <span class="n">ess_r</span><span class="p">[</span><span class="s2">&quot;SOC_ess&quot;</span><span class="p">],</span>
-</span><span data-line="1139">        <span class="s2">&quot;Q_l_ess [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;Q_l_ess&quot;</span><span class="p">],</span>
-</span><span data-line="1140">        <span class="s2">&quot;X_c_ess [W]&quot;</span><span class="p">:</span> <span class="n">ess_r</span><span class="p">[</span><span class="s2">&quot;X_c_ess&quot;</span><span class="p">],</span>
-</span><span data-line="1141">        <span class="s2">&quot;X_l_ess [W]&quot;</span><span class="p">:</span> <span class="n">ess_r</span><span class="p">[</span><span class="s2">&quot;X_l_ess&quot;</span><span class="p">],</span>
-</span><span data-line="1142">        <span class="s2">&quot;E_inv_out [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;E_inv_out&quot;</span><span class="p">],</span>
-</span><span data-line="1143">        <span class="s2">&quot;E_grid_import [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;E_grid_import&quot;</span><span class="p">],</span>
-</span><span data-line="1144">        <span class="s2">&quot;E_dump [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;E_dump&quot;</span><span class="p">],</span>
-</span><span data-line="1145">        <span class="s2">&quot;Q_l_inv [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;Q_l_inv&quot;</span><span class="p">],</span>
-</span><span data-line="1146">        <span class="s2">&quot;X_c_inv [W]&quot;</span><span class="p">:</span> <span class="n">S_l_inv</span> <span class="o">*</span> <span class="n">T0_K</span><span class="p">,</span>
-</span><span data-line="1147">        <span class="s2">&quot;X_l_inv [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;Q_l_inv&quot;</span><span class="p">]</span> <span class="o">-</span> <span class="n">S_l_inv</span> <span class="o">*</span> <span class="n">T0_K</span><span class="p">,</span>
-</span><span data-line="1148">    <span class="p">}</span>
+</span><span data-line="1079"><span class="k">def</span><span class="w"> </span><span class="nf">pv_ess_result_columns</span><span class="p">(</span>
+</span><span data-line="1080">    <span class="n">pv_result</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+</span><span data-line="1081">    <span class="n">route</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+</span><span data-line="1082">    <span class="n">eta_inv</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="1083">    <span class="n">T_inv_K</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="1084">    <span class="n">T0_K</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="1085"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="1086"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Result-row columns of one PV/ESS/inverter routing step.</span>
+</span><span data-line="1087">
+</span><span data-line="1088"><span class="sd">    Column meaning (all [W] unless noted):</span>
+</span><span data-line="1089">
+</span><span data-line="1090"><span class="sd">    - ``E_pv_out`` PV array DC output; ``E_ctrl_out`` after the charge</span>
+</span><span data-line="1091"><span class="sd">      controller (``Q_l_ctrl`` is the difference).</span>
+</span><span data-line="1092"><span class="sd">    - ``E_pv_to_inv`` DC PV power sent to the inverter (self-consumption path).</span>
+</span><span data-line="1093"><span class="sd">    - ``E_ess_chg`` / ``E_ess_dis`` DC power into / out of the battery terminals;</span>
+</span><span data-line="1094"><span class="sd">      ``Q_l_ess`` battery charge + discharge loss; ``SOC_ess`` [-].</span>
+</span><span data-line="1095"><span class="sd">    - ``E_inv_out`` AC power out of the inverter (``eta_inv`` × DC in);</span>
+</span><span data-line="1096"><span class="sd">      ``Q_l_inv`` inverter loss; ``E_grid_import`` AC power from the grid.</span>
+</span><span data-line="1097"><span class="sd">      ``E_inv_out + E_grid_import`` is the AC load, i.e. ``E_tot``.</span>
+</span><span data-line="1098"><span class="sd">    - ``E_dump`` DC power neither the load nor the battery could take.  The model</span>
+</span><span data-line="1099"><span class="sd">      has no grid export: surplus PV is discarded, never sold.</span>
+</span><span data-line="1100"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="1101">    <span class="n">ess_r</span> <span class="o">=</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;ess_result&quot;</span><span class="p">]</span>
+</span><span data-line="1102">    <span class="n">S_l_inv</span> <span class="o">=</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;Q_l_inv&quot;</span><span class="p">]</span> <span class="o">/</span> <span class="n">T_inv_K</span>
+</span><span data-line="1103">    <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="1104">        <span class="s2">&quot;I_sol_pv [W/m2]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;I_sol_pv&quot;</span><span class="p">],</span>
+</span><span data-line="1105">        <span class="s2">&quot;T_pv [°C]&quot;</span><span class="p">:</span> <span class="n">cu</span><span class="o">.</span><span class="n">K2C</span><span class="p">(</span><span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;T_pv_K&quot;</span><span class="p">]),</span>
+</span><span data-line="1106">        <span class="s2">&quot;eta_pv [-]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;eta_pv&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">),</span>
+</span><span data-line="1107">        <span class="s2">&quot;E_pv_out [W]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;E_pv_out&quot;</span><span class="p">],</span>
+</span><span data-line="1108">        <span class="s2">&quot;E_ctrl_out [W]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;E_ctrl_out&quot;</span><span class="p">],</span>
+</span><span data-line="1109">        <span class="s2">&quot;E_pv_to_inv [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;E_pv_to_inv&quot;</span><span class="p">],</span>
+</span><span data-line="1110">        <span class="s2">&quot;X_sol [W]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;X_sol&quot;</span><span class="p">],</span>
+</span><span data-line="1111">        <span class="s2">&quot;X_pv_out [W]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;X_pv_out&quot;</span><span class="p">],</span>
+</span><span data-line="1112">        <span class="s2">&quot;X_ctrl_out [W]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;X_ctrl_out&quot;</span><span class="p">],</span>
+</span><span data-line="1113">        <span class="s2">&quot;X_c_pv [W]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;X_c_pv&quot;</span><span class="p">],</span>
+</span><span data-line="1114">        <span class="s2">&quot;X_c_ctrl [W]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;X_c_ctrl&quot;</span><span class="p">],</span>
+</span><span data-line="1115">        <span class="s2">&quot;X_l_pv [W]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;X_l_pv&quot;</span><span class="p">],</span>
+</span><span data-line="1116">        <span class="s2">&quot;X_l_ctrl [W]&quot;</span><span class="p">:</span> <span class="n">pv_result</span><span class="p">[</span><span class="s2">&quot;X_l_ctrl&quot;</span><span class="p">],</span>
+</span><span data-line="1117">        <span class="s2">&quot;Q_l_ctrl [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;Q_l_ctrl&quot;</span><span class="p">],</span>
+</span><span data-line="1118">        <span class="s2">&quot;E_ess_chg [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;E_ess_chg&quot;</span><span class="p">],</span>
+</span><span data-line="1119">        <span class="s2">&quot;E_ess_dis [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;E_ess_dis&quot;</span><span class="p">],</span>
+</span><span data-line="1120">        <span class="s2">&quot;SOC_ess [-]&quot;</span><span class="p">:</span> <span class="n">ess_r</span><span class="p">[</span><span class="s2">&quot;SOC_ess&quot;</span><span class="p">],</span>
+</span><span data-line="1121">        <span class="s2">&quot;Q_l_ess [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;Q_l_ess&quot;</span><span class="p">],</span>
+</span><span data-line="1122">        <span class="s2">&quot;X_c_ess [W]&quot;</span><span class="p">:</span> <span class="n">ess_r</span><span class="p">[</span><span class="s2">&quot;X_c_ess&quot;</span><span class="p">],</span>
+</span><span data-line="1123">        <span class="s2">&quot;X_l_ess [W]&quot;</span><span class="p">:</span> <span class="n">ess_r</span><span class="p">[</span><span class="s2">&quot;X_l_ess&quot;</span><span class="p">],</span>
+</span><span data-line="1124">        <span class="s2">&quot;E_inv_out [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;E_inv_out&quot;</span><span class="p">],</span>
+</span><span data-line="1125">        <span class="s2">&quot;E_grid_import [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;E_grid_import&quot;</span><span class="p">],</span>
+</span><span data-line="1126">        <span class="s2">&quot;E_dump [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;E_dump&quot;</span><span class="p">],</span>
+</span><span data-line="1127">        <span class="s2">&quot;Q_l_inv [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;Q_l_inv&quot;</span><span class="p">],</span>
+</span><span data-line="1128">        <span class="s2">&quot;X_c_inv [W]&quot;</span><span class="p">:</span> <span class="n">S_l_inv</span> <span class="o">*</span> <span class="n">T0_K</span><span class="p">,</span>
+</span><span data-line="1129">        <span class="s2">&quot;X_l_inv [W]&quot;</span><span class="p">:</span> <span class="n">route</span><span class="p">[</span><span class="s2">&quot;Q_l_inv&quot;</span><span class="p">]</span> <span class="o">-</span> <span class="n">S_l_inv</span> <span class="o">*</span> <span class="n">T0_K</span><span class="p">,</span>
+</span><span data-line="1130">    <span class="p">}</span>
+</span><span data-line="1131">
+</span><span data-line="1132">
+</span><span data-line="1133"><span class="k">def</span><span class="w"> </span><span class="nf">add_uv_power_to_e_tot</span><span class="p">(</span><span class="n">row</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="1134"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Add the UV lamp power of a result row to its ``E_tot [W]``; return ``E_tot``.</span>
+</span><span data-line="1135">
+</span><span data-line="1136"><span class="sd">    The UV subsystem reports ``E_uv [W]`` through ``assemble_results`` but the</span>
+</span><span data-line="1137"><span class="sd">    cycle assembly that sets ``E_tot [W]`` runs before it, so the lamp is added</span>
+</span><span data-line="1138"><span class="sd">    here.  ``E_tot`` is the electricity the system draws:</span>
+</span><span data-line="1139"><span class="sd">    compressor + fans/pumps + solar-loop pump + UV lamp.</span>
+</span><span data-line="1140"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="1141">    <span class="n">e_tot</span> <span class="o">=</span> <span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;E_tot [W]&quot;</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+</span><span data-line="1142">    <span class="n">e_tot</span> <span class="o">=</span> <span class="mf">0.0</span> <span class="k">if</span> <span class="n">e_tot</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">e_tot</span><span class="p">)</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">e_tot</span><span class="p">)</span>
+</span><span data-line="1143">    <span class="n">e_uv</span> <span class="o">=</span> <span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;E_uv [W]&quot;</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+</span><span data-line="1144">    <span class="k">if</span> <span class="n">e_uv</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">e_uv</span><span class="p">):</span>
+</span><span data-line="1145">        <span class="n">e_tot</span> <span class="o">+=</span> <span class="nb">float</span><span class="p">(</span><span class="n">e_uv</span><span class="p">)</span>
+</span><span data-line="1146">    <span class="n">row</span><span class="p">[</span><span class="s2">&quot;E_tot [W]&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">e_tot</span>
+</span><span data-line="1147">    <span class="k">return</span> <span class="n">e_tot</span>
+</span><span data-line="1148">
 </span><span data-line="1149">
-</span><span data-line="1150">
-</span><span data-line="1151"><span class="k">def</span><span class="w"> </span><span class="nf">add_uv_power_to_e_tot</span><span class="p">(</span><span class="n">row</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span data-line="1152"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Add the UV lamp power of a result row to its ``E_tot [W]``; return ``E_tot``.</span>
-</span><span data-line="1153">
-</span><span data-line="1154"><span class="sd">    The UV subsystem reports ``E_uv [W]`` through ``assemble_results`` but the</span>
-</span><span data-line="1155"><span class="sd">    cycle assembly that sets ``E_tot [W]`` runs before it, so the lamp is added</span>
-</span><span data-line="1156"><span class="sd">    here.  ``E_tot`` is the electricity the system draws:</span>
-</span><span data-line="1157"><span class="sd">    compressor + fans/pumps + solar-loop pump + UV lamp.</span>
+</span><span data-line="1150"><span class="k">def</span><span class="w"> </span><span class="nf">pv_ess_postprocess</span><span class="p">(</span><span class="n">df</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+</span><span data-line="1151"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Add the system-level exergy and grid-COP columns of the PV + ESS scenarios.</span>
+</span><span data-line="1152">
+</span><span data-line="1153"><span class="sd">    ``cop_grid [-]`` is useful heat per grid electricity.  It is NaN while the</span>
+</span><span data-line="1154"><span class="sd">    grid import is at or below :data:`GRID_IMPORT_FLOOR_W`: with (almost) no import</span>
+</span><span data-line="1155"><span class="sd">    the ratio is arbitrarily large and carries no information (an infinite COP is</span>
+</span><span data-line="1156"><span class="sd">    not a physical quantity), so it is reported as undefined rather than as a</span>
+</span><span data-line="1157"><span class="sd">    number like 4e11.</span>
 </span><span data-line="1158"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="1159">    <span class="n">e_tot</span> <span class="o">=</span> <span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;E_tot [W]&quot;</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
-</span><span data-line="1160">    <span class="n">e_tot</span> <span class="o">=</span> <span class="mf">0.0</span> <span class="k">if</span> <span class="n">e_tot</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">e_tot</span><span class="p">)</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">e_tot</span><span class="p">)</span>
-</span><span data-line="1161">    <span class="n">e_uv</span> <span class="o">=</span> <span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;E_uv [W]&quot;</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
-</span><span data-line="1162">    <span class="k">if</span> <span class="n">e_uv</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">e_uv</span><span class="p">):</span>
-</span><span data-line="1163">        <span class="n">e_tot</span> <span class="o">+=</span> <span class="nb">float</span><span class="p">(</span><span class="n">e_uv</span><span class="p">)</span>
-</span><span data-line="1164">    <span class="n">row</span><span class="p">[</span><span class="s2">&quot;E_tot [W]&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">e_tot</span>
-</span><span data-line="1165">    <span class="k">return</span> <span class="n">e_tot</span>
+</span><span data-line="1159">    <span class="c1"># System exergy input: Solar exergy + Grid (= pure electricity = exergy)</span>
+</span><span data-line="1160">    <span class="n">df</span><span class="p">[</span><span class="s2">&quot;X_tot_sys [W]&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;X_sol [W]&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;E_grid_import [W]&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span data-line="1161">    <span class="k">if</span> <span class="s2">&quot;X_uv [W]&quot;</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
+</span><span data-line="1162">        <span class="n">df</span><span class="p">[</span><span class="s2">&quot;X_tot_sys [W]&quot;</span><span class="p">]</span> <span class="o">+=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;X_uv [W]&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span data-line="1163">
+</span><span data-line="1164">    <span class="c1"># Total exergy destruction across system (all Xc_ components)</span>
+</span><span data-line="1165">    <span class="n">df</span><span class="p">[</span><span class="s2">&quot;Xc_sys_tot [W]&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">regex</span><span class="o">=</span><span class="sa">r</span><span class="s2">&quot;^Xc_&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
 </span><span data-line="1166">
-</span><span data-line="1167">
-</span><span data-line="1168"><span class="k">def</span><span class="w"> </span><span class="nf">pv_ess_postprocess</span><span class="p">(</span><span class="n">df</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
-</span><span data-line="1169"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Add the system-level exergy and grid-COP columns of the PV + ESS scenarios.</span>
-</span><span data-line="1170">
-</span><span data-line="1171"><span class="sd">    ``cop_grid [-]`` is useful heat per grid electricity.  It is NaN while the</span>
-</span><span data-line="1172"><span class="sd">    grid import is at or below :data:`GRID_IMPORT_FLOOR_W`: with (almost) no import</span>
-</span><span data-line="1173"><span class="sd">    the ratio is arbitrarily large and carries no information (an infinite COP is</span>
-</span><span data-line="1174"><span class="sd">    not a physical quantity), so it is reported as undefined rather than as a</span>
-</span><span data-line="1175"><span class="sd">    number like 4e11.</span>
-</span><span data-line="1176"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="1177">    <span class="c1"># System exergy input: Solar exergy + Grid (= pure electricity = exergy)</span>
-</span><span data-line="1178">    <span class="n">df</span><span class="p">[</span><span class="s2">&quot;X_tot_sys [W]&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;X_sol [W]&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;E_grid_import [W]&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-</span><span data-line="1179">    <span class="k">if</span> <span class="s2">&quot;X_uv [W]&quot;</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
-</span><span data-line="1180">        <span class="n">df</span><span class="p">[</span><span class="s2">&quot;X_tot_sys [W]&quot;</span><span class="p">]</span> <span class="o">+=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;X_uv [W]&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-</span><span data-line="1181">
-</span><span data-line="1182">    <span class="c1"># Total exergy destruction across system (all Xc_ components)</span>
-</span><span data-line="1183">    <span class="n">df</span><span class="p">[</span><span class="s2">&quot;Xc_sys_tot [W]&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">regex</span><span class="o">=</span><span class="sa">r</span><span class="s2">&quot;^Xc_&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-</span><span data-line="1184">
-</span><span data-line="1185">    <span class="n">grid</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;E_grid_import [W]&quot;</span><span class="p">]</span>
-</span><span data-line="1186">    <span class="n">df</span><span class="p">[</span><span class="s2">&quot;cop_grid [-]&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;Q_tank_w_out [W]&quot;</span><span class="p">]</span> <span class="o">/</span> <span class="n">grid</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">grid</span> <span class="o">&gt;</span> <span class="n">GRID_IMPORT_FLOOR_W</span><span class="p">)</span>
-</span><span data-line="1187">
-</span><span data-line="1188">    <span class="c1"># System exergy efficiency</span>
-</span><span data-line="1189">    <span class="n">df</span><span class="p">[</span><span class="s2">&quot;ex_eff_sys [-]&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">&quot;Xst_tank [W]&quot;</span><span class="p">]</span> <span class="o">+</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;X_tank_w_out [W]&quot;</span><span class="p">])</span> <span class="o">/</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;X_tot_sys [W]&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
-</span><span data-line="1190">    <span class="k">return</span> <span class="n">df</span>
-</span><span data-line="1191">
-</span><span data-line="1192">
-</span><span data-line="1193"><span class="c1"># ------------------------------------------------------------------</span>
-</span><span data-line="1194"><span class="c1"># UV Disinfection Lamp</span>
-</span><span data-line="1195"><span class="c1"># ------------------------------------------------------------------</span>
-</span><span data-line="1196">
-</span><span data-line="1197">
+</span><span data-line="1167">    <span class="n">grid</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;E_grid_import [W]&quot;</span><span class="p">]</span>
+</span><span data-line="1168">    <span class="n">df</span><span class="p">[</span><span class="s2">&quot;cop_grid [-]&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;Q_tank_w_out [W]&quot;</span><span class="p">]</span> <span class="o">/</span> <span class="n">grid</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">grid</span> <span class="o">&gt;</span> <span class="n">GRID_IMPORT_FLOOR_W</span><span class="p">)</span>
+</span><span data-line="1169">
+</span><span data-line="1170">    <span class="c1"># System exergy efficiency</span>
+</span><span data-line="1171">    <span class="n">df</span><span class="p">[</span><span class="s2">&quot;ex_eff_sys [-]&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">&quot;Xst_tank [W]&quot;</span><span class="p">]</span> <span class="o">+</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;X_tank_w_out [W]&quot;</span><span class="p">])</span> <span class="o">/</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;X_tot_sys [W]&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+</span><span data-line="1172">    <span class="k">return</span> <span class="n">df</span>
+</span><span data-line="1173">
+</span><span data-line="1174">
+</span><span data-line="1175"><span class="c1"># ------------------------------------------------------------------</span>
+</span><span data-line="1176"><span class="c1"># UV Disinfection Lamp</span>
+</span><span data-line="1177"><span class="c1"># ------------------------------------------------------------------</span>
+</span><span data-line="1178">
+</span><span data-line="1179">
 <div class="viewcode-block" id="UVLamp">
 <a class="viewcode-back" href="../../api/support/subsystems.html#tmhp.subsystems.UVLamp">[docs]</a>
-</span><span data-line="1198"><span class="nd">@dataclass</span>
-</span><span data-line="1199"><span class="k">class</span><span class="w"> </span><span class="nc">UVLamp</span><span class="p">:</span>
-</span><span data-line="1200"><span class="w">    </span><span class="sd">&quot;&quot;&quot;UV disinfection lamp subsystem.</span>
-</span><span data-line="1201">
-</span><span data-line="1202"><span class="sd">    The lamp switches on periodically (``num_switching`` times per</span>
-</span><span data-line="1203"><span class="sd">    ``period_sec``, each for ``exposure_sec``, evenly spaced). Each step</span>
-</span><span data-line="1204"><span class="sd">    reports the lamp&#39;s **step-average** power, the switching schedule</span>
-</span><span data-line="1205"><span class="sd">    integrated over the step (:func:`tmhp.uv_treatment.calc_uv_lamp_energy`),</span>
-</span><span data-line="1206"><span class="sd">    so the energy does not depend on the time step.</span>
-</span><span data-line="1207">
-</span><span data-line="1208"><span class="sd">    Heat: ``heat_to_water_fraction`` of the lamp power ends up in the tank</span>
-</span><span data-line="1209"><span class="sd">    water. A low-pressure mercury lamp in a quartz sleeve inside the tank</span>
-</span><span data-line="1210"><span class="sd">    turns about a third of its input into 254 nm UV-C and the rest into heat</span>
-</span><span data-line="1211"><span class="sd">    and visible light; the water and the tank wall absorb all of it. Its</span>
-</span><span data-line="1212"><span class="sd">    ballast (electronic, about 90 % efficient) sits in the control box</span>
-</span><span data-line="1213"><span class="sd">    outside the tank, so the default is 0.9. Set 1.0 for a lamp and ballast</span>
-</span><span data-line="1214"><span class="sd">    both inside the tank boundary.</span>
-</span><span data-line="1215">
-</span><span data-line="1216"><span class="sd">    Step protocol: ``E_subsystem`` is the lamp&#39;s electric power; the tank</span>
-</span><span data-line="1217"><span class="sd">    balance adds it as heat, and ``Q_contribution = -(1 - fraction)·E_uv`` takes</span>
-</span><span data-line="1218"><span class="sd">    off the part that leaves the tank boundary, so the tank gains</span>
-</span><span data-line="1219"><span class="sd">    ``fraction·E_uv`` once.</span>
-</span><span data-line="1220">
-</span><span data-line="1221"><span class="sd">    Parameters</span>
-</span><span data-line="1222"><span class="sd">    ----------</span>
-</span><span data-line="1223"><span class="sd">    lamp_watts : float</span>
-</span><span data-line="1224"><span class="sd">        Rated lamp power [W].</span>
-</span><span data-line="1225"><span class="sd">    exposure_sec : float</span>
-</span><span data-line="1226"><span class="sd">        Duration of each on-cycle [s].</span>
-</span><span data-line="1227"><span class="sd">    num_switching : int</span>
-</span><span data-line="1228"><span class="sd">        Number of on-cycles per period.</span>
-</span><span data-line="1229"><span class="sd">    period_sec : float</span>
-</span><span data-line="1230"><span class="sd">        Switching period [s] (default 3 h = 10 800 s).</span>
-</span><span data-line="1231"><span class="sd">    heat_to_water_fraction : float</span>
-</span><span data-line="1232"><span class="sd">        Share of the lamp&#39;s electric power that heats the tank water [-].</span>
-</span><span data-line="1233"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="1234">
-</span><span data-line="1235">    <span class="n">lamp_watts</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
-</span><span data-line="1236">    <span class="n">exposure_sec</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
-</span><span data-line="1237">    <span class="n">num_switching</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
-</span><span data-line="1238">    <span class="n">period_sec</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">3</span> <span class="o">*</span> <span class="n">cu</span><span class="o">.</span><span class="n">h2s</span>
-</span><span data-line="1239">    <span class="n">heat_to_water_fraction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.9</span>
-</span><span data-line="1240">
-</span><span data-line="1241">    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="1242">        <span class="n">validate_ctor</span><span class="p">(</span><span class="s2">&quot;UV&quot;</span><span class="p">,</span> <span class="nb">vars</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
-</span><span data-line="1243">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_switching</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">exposure_sec</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">period_sec</span><span class="p">:</span>
-</span><span data-line="1244">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="1245">                <span class="sa">f</span><span class="s2">&quot;num_switching * exposure_sec must not exceed period_sec, got &quot;</span>
-</span><span data-line="1246">                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">num_switching</span><span class="si">}</span><span class="s2"> x </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">exposure_sec</span><span class="si">}</span><span class="s2"> s &gt; </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">period_sec</span><span class="si">}</span><span class="s2"> s&quot;</span>
-</span><span data-line="1247">            <span class="p">)</span>
-</span><span data-line="1248">
+</span><span data-line="1180"><span class="nd">@dataclass</span>
+</span><span data-line="1181"><span class="k">class</span><span class="w"> </span><span class="nc">UVLamp</span><span class="p">:</span>
+</span><span data-line="1182"><span class="w">    </span><span class="sd">&quot;&quot;&quot;UV disinfection lamp subsystem.</span>
+</span><span data-line="1183">
+</span><span data-line="1184"><span class="sd">    The lamp switches on periodically (``num_switching`` times per</span>
+</span><span data-line="1185"><span class="sd">    ``period_sec``, each for ``exposure_sec``, evenly spaced). Each step</span>
+</span><span data-line="1186"><span class="sd">    reports the lamp&#39;s **step-average** power, the switching schedule</span>
+</span><span data-line="1187"><span class="sd">    integrated over the step (:func:`tmhp.uv_treatment.calc_uv_lamp_energy`),</span>
+</span><span data-line="1188"><span class="sd">    so the energy does not depend on the time step.</span>
+</span><span data-line="1189">
+</span><span data-line="1190"><span class="sd">    Heat: ``heat_to_water_fraction`` of the lamp power ends up in the tank</span>
+</span><span data-line="1191"><span class="sd">    water. A low-pressure mercury lamp in a quartz sleeve inside the tank</span>
+</span><span data-line="1192"><span class="sd">    turns about a third of its input into 254 nm UV-C and the rest into heat</span>
+</span><span data-line="1193"><span class="sd">    and visible light; the water and the tank wall absorb all of it. Its</span>
+</span><span data-line="1194"><span class="sd">    ballast (electronic, about 90 % efficient) sits in the control box</span>
+</span><span data-line="1195"><span class="sd">    outside the tank, so the default is 0.9. Set 1.0 for a lamp and ballast</span>
+</span><span data-line="1196"><span class="sd">    both inside the tank boundary.</span>
+</span><span data-line="1197">
+</span><span data-line="1198"><span class="sd">    Step protocol: ``E_subsystem`` is the lamp&#39;s electric power; the tank</span>
+</span><span data-line="1199"><span class="sd">    balance adds it as heat, and ``Q_contribution = -(1 - fraction)·E_uv`` takes</span>
+</span><span data-line="1200"><span class="sd">    off the part that leaves the tank boundary, so the tank gains</span>
+</span><span data-line="1201"><span class="sd">    ``fraction·E_uv`` once.</span>
+</span><span data-line="1202">
+</span><span data-line="1203"><span class="sd">    Parameters</span>
+</span><span data-line="1204"><span class="sd">    ----------</span>
+</span><span data-line="1205"><span class="sd">    lamp_watts : float</span>
+</span><span data-line="1206"><span class="sd">        Rated lamp power [W].</span>
+</span><span data-line="1207"><span class="sd">    exposure_sec : float</span>
+</span><span data-line="1208"><span class="sd">        Duration of each on-cycle [s].</span>
+</span><span data-line="1209"><span class="sd">    num_switching : int</span>
+</span><span data-line="1210"><span class="sd">        Number of on-cycles per period.</span>
+</span><span data-line="1211"><span class="sd">    period_sec : float</span>
+</span><span data-line="1212"><span class="sd">        Switching period [s] (default 3 h = 10 800 s).</span>
+</span><span data-line="1213"><span class="sd">    heat_to_water_fraction : float</span>
+</span><span data-line="1214"><span class="sd">        Share of the lamp&#39;s electric power that heats the tank water [-].</span>
+</span><span data-line="1215"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="1216">
+</span><span data-line="1217">    <span class="n">lamp_watts</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span data-line="1218">    <span class="n">exposure_sec</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span data-line="1219">    <span class="n">num_switching</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
+</span><span data-line="1220">    <span class="n">period_sec</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">3</span> <span class="o">*</span> <span class="n">cu</span><span class="o">.</span><span class="n">h2s</span>
+</span><span data-line="1221">    <span class="n">heat_to_water_fraction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.9</span>
+</span><span data-line="1222">
+</span><span data-line="1223">    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="1224">        <span class="n">validate_ctor</span><span class="p">(</span><span class="s2">&quot;UV&quot;</span><span class="p">,</span> <span class="nb">vars</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
+</span><span data-line="1225">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_switching</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">exposure_sec</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">period_sec</span><span class="p">:</span>
+</span><span data-line="1226">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="1227">                <span class="sa">f</span><span class="s2">&quot;num_switching * exposure_sec must not exceed period_sec, got &quot;</span>
+</span><span data-line="1228">                <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">num_switching</span><span class="si">}</span><span class="s2"> x </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">exposure_sec</span><span class="si">}</span><span class="s2"> s &gt; </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">period_sec</span><span class="si">}</span><span class="s2"> s&quot;</span>
+</span><span data-line="1229">            <span class="p">)</span>
+</span><span data-line="1230">
 <div class="viewcode-block" id="UVLamp.step">
 <a class="viewcode-back" href="../../api/support/subsystems.html#tmhp.subsystems.UVLamp.step">[docs]</a>
-</span><span data-line="1249">    <span class="k">def</span><span class="w"> </span><span class="nf">step</span><span class="p">(</span>
-</span><span data-line="1250">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="1251">        <span class="n">ctx</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">,</span>
-</span><span data-line="1252">        <span class="n">ctrl</span><span class="p">:</span> <span class="n">ControlState</span><span class="p">,</span>
-</span><span data-line="1253">        <span class="n">dt</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="1254">        <span class="n">T_tank_w_in_K</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="1255">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="1256"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Step-average lamp power and the heat it gives the tank.&quot;&quot;&quot;</span>
-</span><span data-line="1257">        <span class="kn">from</span><span class="w"> </span><span class="nn">.uv_treatment</span><span class="w"> </span><span class="kn">import</span> <span class="n">calc_uv_lamp_energy</span>
-</span><span data-line="1258">
-</span><span data-line="1259">        <span class="n">E_uv</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="1260">            <span class="n">calc_uv_lamp_energy</span><span class="p">(</span>
-</span><span data-line="1261">                <span class="n">ctx</span><span class="o">.</span><span class="n">current_time_s</span><span class="p">,</span>
-</span><span data-line="1262">                <span class="n">dt</span><span class="p">,</span>
-</span><span data-line="1263">                <span class="bp">self</span><span class="o">.</span><span class="n">period_sec</span><span class="p">,</span>
-</span><span data-line="1264">                <span class="bp">self</span><span class="o">.</span><span class="n">num_switching</span><span class="p">,</span>
-</span><span data-line="1265">                <span class="bp">self</span><span class="o">.</span><span class="n">exposure_sec</span><span class="p">,</span>
-</span><span data-line="1266">                <span class="bp">self</span><span class="o">.</span><span class="n">lamp_watts</span><span class="p">,</span>
-</span><span data-line="1267">            <span class="p">)</span>
-</span><span data-line="1268">            <span class="o">/</span> <span class="n">dt</span>
-</span><span data-line="1269">            <span class="k">if</span> <span class="n">dt</span> <span class="o">&gt;</span> <span class="mi">0</span>
-</span><span data-line="1270">            <span class="k">else</span> <span class="mf">0.0</span>
-</span><span data-line="1271">        <span class="p">)</span>
-</span><span data-line="1272">        <span class="k">return</span> <span class="p">{</span>
-</span><span data-line="1273">            <span class="s2">&quot;Q_contribution&quot;</span><span class="p">:</span> <span class="o">-</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">heat_to_water_fraction</span><span class="p">)</span> <span class="o">*</span> <span class="n">E_uv</span><span class="p">,</span>
-</span><span data-line="1274">            <span class="s2">&quot;E_subsystem&quot;</span><span class="p">:</span> <span class="n">E_uv</span><span class="p">,</span>
-</span><span data-line="1275">            <span class="s2">&quot;T_tank_w_in_override_K&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1276">            <span class="s2">&quot;E_uv&quot;</span><span class="p">:</span> <span class="n">E_uv</span><span class="p">,</span>
-</span><span data-line="1277">        <span class="p">}</span></div>
+</span><span data-line="1231">    <span class="k">def</span><span class="w"> </span><span class="nf">step</span><span class="p">(</span>
+</span><span data-line="1232">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="1233">        <span class="n">ctx</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">,</span>
+</span><span data-line="1234">        <span class="n">ctrl</span><span class="p">:</span> <span class="n">ControlState</span><span class="p">,</span>
+</span><span data-line="1235">        <span class="n">dt</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="1236">        <span class="n">T_tank_w_in_K</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="1237">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="1238"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Step-average lamp power and the heat it gives the tank.&quot;&quot;&quot;</span>
+</span><span data-line="1239">        <span class="kn">from</span><span class="w"> </span><span class="nn">.uv_treatment</span><span class="w"> </span><span class="kn">import</span> <span class="n">calc_uv_lamp_energy</span>
+</span><span data-line="1240">
+</span><span data-line="1241">        <span class="n">E_uv</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="1242">            <span class="n">calc_uv_lamp_energy</span><span class="p">(</span>
+</span><span data-line="1243">                <span class="n">ctx</span><span class="o">.</span><span class="n">current_time_s</span><span class="p">,</span>
+</span><span data-line="1244">                <span class="n">dt</span><span class="p">,</span>
+</span><span data-line="1245">                <span class="bp">self</span><span class="o">.</span><span class="n">period_sec</span><span class="p">,</span>
+</span><span data-line="1246">                <span class="bp">self</span><span class="o">.</span><span class="n">num_switching</span><span class="p">,</span>
+</span><span data-line="1247">                <span class="bp">self</span><span class="o">.</span><span class="n">exposure_sec</span><span class="p">,</span>
+</span><span data-line="1248">                <span class="bp">self</span><span class="o">.</span><span class="n">lamp_watts</span><span class="p">,</span>
+</span><span data-line="1249">            <span class="p">)</span>
+</span><span data-line="1250">            <span class="o">/</span> <span class="n">dt</span>
+</span><span data-line="1251">            <span class="k">if</span> <span class="n">dt</span> <span class="o">&gt;</span> <span class="mi">0</span>
+</span><span data-line="1252">            <span class="k">else</span> <span class="mf">0.0</span>
+</span><span data-line="1253">        <span class="p">)</span>
+</span><span data-line="1254">        <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="1255">            <span class="s2">&quot;Q_contribution&quot;</span><span class="p">:</span> <span class="o">-</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">heat_to_water_fraction</span><span class="p">)</span> <span class="o">*</span> <span class="n">E_uv</span><span class="p">,</span>
+</span><span data-line="1256">            <span class="s2">&quot;E_subsystem&quot;</span><span class="p">:</span> <span class="n">E_uv</span><span class="p">,</span>
+</span><span data-line="1257">            <span class="s2">&quot;T_tank_w_in_override_K&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1258">            <span class="s2">&quot;E_uv&quot;</span><span class="p">:</span> <span class="n">E_uv</span><span class="p">,</span>
+</span><span data-line="1259">        <span class="p">}</span></div>
 
-</span><span data-line="1278">
+</span><span data-line="1260">
 <div class="viewcode-block" id="UVLamp.assemble_results">
 <a class="viewcode-back" href="../../api/support/subsystems.html#tmhp.subsystems.UVLamp.assemble_results">[docs]</a>
-</span><span data-line="1279">    <span class="k">def</span><span class="w"> </span><span class="nf">assemble_results</span><span class="p">(</span>
-</span><span data-line="1280">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="1281">        <span class="n">ctx</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">,</span>
-</span><span data-line="1282">        <span class="n">ctrl</span><span class="p">:</span> <span class="n">ControlState</span><span class="p">,</span>
-</span><span data-line="1283">        <span class="n">step_state</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
-</span><span data-line="1284">        <span class="n">T_solved_K</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="1285">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="1286"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Report the step-average UV power and its heat to the tank.&quot;&quot;&quot;</span>
-</span><span data-line="1287">        <span class="n">E_uv</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">step_state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;E_uv&quot;</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
-</span><span data-line="1288">        <span class="k">if</span> <span class="n">E_uv</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">lamp_watts</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-</span><span data-line="1289">            <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;E_uv [W]&quot;</span><span class="p">:</span> <span class="n">E_uv</span><span class="p">,</span> <span class="s2">&quot;Q_uv_tank [W]&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">heat_to_water_fraction</span> <span class="o">*</span> <span class="n">E_uv</span><span class="p">}</span>
-</span><span data-line="1290">        <span class="k">return</span> <span class="p">{}</span></div>
+</span><span data-line="1261">    <span class="k">def</span><span class="w"> </span><span class="nf">assemble_results</span><span class="p">(</span>
+</span><span data-line="1262">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="1263">        <span class="n">ctx</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">,</span>
+</span><span data-line="1264">        <span class="n">ctrl</span><span class="p">:</span> <span class="n">ControlState</span><span class="p">,</span>
+</span><span data-line="1265">        <span class="n">step_state</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+</span><span data-line="1266">        <span class="n">T_solved_K</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="1267">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="1268"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Report the step-average UV power and its heat to the tank.&quot;&quot;&quot;</span>
+</span><span data-line="1269">        <span class="n">E_uv</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">step_state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;E_uv&quot;</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+</span><span data-line="1270">        <span class="k">if</span> <span class="n">E_uv</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">lamp_watts</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="1271">            <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;E_uv [W]&quot;</span><span class="p">:</span> <span class="n">E_uv</span><span class="p">,</span> <span class="s2">&quot;Q_uv_tank [W]&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">heat_to_water_fraction</span> <span class="o">*</span> <span class="n">E_uv</span><span class="p">}</span>
+</span><span data-line="1272">        <span class="k">return</span> <span class="p">{}</span></div>
 
-</span><span data-line="1291">
+</span><span data-line="1273">
 <div class="viewcode-block" id="UVLamp.calc_exergy">
 <a class="viewcode-back" href="../../api/support/subsystems.html#tmhp.subsystems.UVLamp.calc_exergy">[docs]</a>
-</span><span data-line="1292">    <span class="k">def</span><span class="w"> </span><span class="nf">calc_exergy</span><span class="p">(</span>
-</span><span data-line="1293">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="1294">        <span class="n">df</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span>
-</span><span data-line="1295">        <span class="n">T0_K</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">,</span>
-</span><span data-line="1296">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SubsystemExergy</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="1297"><span class="w">        </span><span class="sd">&quot;&quot;&quot;UV exergy = electricity (handled by E→X conversion).</span>
-</span><span data-line="1298">
-</span><span data-line="1299"><span class="sd">        No additional post-processing needed.</span>
-</span><span data-line="1300"><span class="sd">        Returns ``None``.</span>
-</span><span data-line="1301"><span class="sd">        &quot;&quot;&quot;</span>
-</span><span data-line="1302">        <span class="k">return</span> <span class="kc">None</span></div>
+</span><span data-line="1274">    <span class="k">def</span><span class="w"> </span><span class="nf">calc_exergy</span><span class="p">(</span>
+</span><span data-line="1275">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="1276">        <span class="n">df</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span>
+</span><span data-line="1277">        <span class="n">T0_K</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">,</span>
+</span><span data-line="1278">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SubsystemExergy</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="1279"><span class="w">        </span><span class="sd">&quot;&quot;&quot;UV exergy = electricity (handled by E→X conversion).</span>
+</span><span data-line="1280">
+</span><span data-line="1281"><span class="sd">        No additional post-processing needed.</span>
+</span><span data-line="1282"><span class="sd">        Returns ``None``.</span>
+</span><span data-line="1283"><span class="sd">        &quot;&quot;&quot;</span>
+</span><span data-line="1284">        <span class="k">return</span> <span class="kc">None</span></div>
 </div>
 
 </span></pre></div>

@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Reading capacity_binding: A running result with capacity_clamped == &quot;max&quot; delivered less than it was asked for: Q_max [W] is the duty delivered and Q_request [W] the duty requested. Q_max..." />
 
-    <meta property="article:modified_time" content="2026-12-18T23:17:40+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T00:29:33+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -191,7 +191,6 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#constant-speed-fans">Constant-speed fans</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#audit-and-validation">Audit and validation</a></li>
 <li><a class="reference internal" href="#compressor-efficiency-baseline-and-speed">Compressor efficiency baseline and speed</a></li>
 <li><a class="reference internal" href="#compressor-operating-envelope">Compressor operating envelope</a><ul>
 <li><a class="reference internal" href="#condensing-limit-t-cond-max">Condensing limit (<code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>)</a></li>
@@ -386,6 +385,13 @@ reference/setpoint resistances; no normalization denominator enters the Rb*
 physics. Grid bounds cover the control interval and compatibility anchors.
 Ground UA uses fixed water/refrigerant reference flows and permits UA above its
 reference value. No ratio-to-reference clamp at one is applied.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ground_flow_control=&quot;optimal_power&quot;</span></code> always computes the pump power with
+the hydraulic pump model. With that model on for the constant control as well
+(<code class="docutils literal notranslate"><span class="pre">hydraulic_pump=True</span></code>), forcing <code class="docutils literal notranslate"><span class="pre">&quot;optimal_power&quot;</span></code> with <code class="docutils literal notranslate"><span class="pre">ground_flow_lpm</span></code>
+to the constant setpoint gives the operating point of
+<code class="docutils literal notranslate"><span class="pre">ground_flow_control=&quot;constant&quot;</span></code>: the same ground UA, effective borehole
+resistance, refrigerant flow, compressor pressures, and pump, compressor and
+total power.</p>
 </section>
 <section id="indoor-approach-search-domain">
 <h2>Indoor approach search domain<a class="headerlink" href="#indoor-approach-search-domain" title="Link to this heading">¶</a></h2>
@@ -494,17 +500,10 @@ and permits ratios above one for custom curves. Fan-power dictionaries accept
 and optional <code class="docutils literal notranslate"><span class="pre">fan_min_flow_rate</span></code> / <code class="docutils literal notranslate"><span class="pre">fan_max_flow_rate</span></code>. HX solvers report
 bounded actual airflow and signed duty residuals. A clamp with unmatched heat
 remains infeasible and cannot enter a finite optimization objective.</p>
+<p>WSHPB has no fan, so none of these airflow limits apply to it: the
+conductances of its source-water and tank heat exchangers are set at
+construction, from <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> and the rated flows when they are not given.</p>
 </section>
-</section>
-<section id="audit-and-validation">
-<h2>Audit and validation<a class="headerlink" href="#audit-and-validation" title="Link to this heading">¶</a></h2>
-<p>The repository audit is in <code class="docutils literal notranslate"><span class="pre">docs/audits/reference-rated-max.md</span></code>. It inventories
-reference/rated/design/ratio/max identifiers in all five released heat-pump
-families, common HX/fan and ground helpers, and compressor speed handling.
-WSHPB has fixed (capacity-scaled by default) surface-water/tank UAs and explicit speed limits; it contains
-no fan solver or rated-flow ceiling to expand. Numerical regression tests retain
-old constructor behavior, and new tests verify identical component physics at
-an identical actual operating point across control strategies.</p>
 </section>
 <section id="compressor-efficiency-baseline-and-speed">
 <h2>Compressor efficiency baseline and speed<a class="headerlink" href="#compressor-efficiency-baseline-and-speed" title="Link to this heading">¶</a></h2>
@@ -553,10 +552,8 @@ clamped points that cannot meet the requested duty. Its failed points retain
 unavailable COP/power semantics.</p>
 <p>An omitted GSHP displacement takes the same capacity-based default as the
 other models; a displacement you give is used as given.</p>
-<p>The audit of the efficiency baseline of 2026-10 (source module SHA, original
-checkout commit and coefficient snapshot) is recorded under
-<code class="docutils literal notranslate"><span class="pre">docs/audits/compressor-efficiency-*</span></code>. The efficiency models describe
-compressor modulation, not cycling losses or on-off duty averaging.</p>
+<p>The efficiency models describe compressor modulation, not cycling losses or
+on-off duty averaging.</p>
 <p>At the pressure-ratio floor, GSHP recomputes permitted subcooling from the
 projected condenser temperature and its physical sink approach. Rejected trial
 approaches therefore cannot change the refrigerant liquid state at identical
@@ -1559,7 +1556,7 @@ discharge limit.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 18, 2026
+  Last updated Dec 19, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

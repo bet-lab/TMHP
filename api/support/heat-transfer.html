@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="ε-NTU heat exchanger calculations, the air-side fan + heat-exchanger model used by ASHP/ASHPB, and the borehole g-function and coupling abstractions used by GSHP/GSHPB. ε-NTU heat exchanger: Heat t..." />
 
-    <meta property="article:modified_time" content="2026-12-18T03:44:02+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T00:29:33+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -1371,7 +1371,7 @@ The following fixed-SP curve remains an explicit alternative.</p>
 <p>Source: ANSI/ASHRAE/IES Standard 90.1-2016, Appendix G,
 Table G3.1.3.15, Method 2:
 P* = 0.0013 + 0.1470*x + 0.9506*x**2 - 0.0998*x**3.
-x = actual airflow / fixed reference airflow. The generic correlation is
+x = actual airflow / the fan’s rated airflow. The generic correlation is
 restricted to 0.15 &lt;= x &lt;= 1.0. ASHRAE 2025 Fundamentals Chapter 19
 cautions against extrapolation below a minimum ratio (example 0.15).
 90.1-2022 Addendum u is supporting multizone-VAV turndown evidence;
@@ -1379,10 +1379,10 @@ its informative foreword discusses 16% power at 15% airflow, not a
 normative 16% requirement or a universal electrical floor. The amended
 body 6.5.3.2.1(b) removes the old 30% power sentence without adding 16%.
 Its airflow turndown provision includes the design minimum outdoor air.
-Evidence: references/fan_model/01_ashrae_90_1_fan_curve.png through
-04_ashrae_addendum_u_normative.png, captured in Windows Chrome via CDP.
 Generic 0.15–1.0 is a TMHP assumption, not a heat-pump requirement.
-Nondefault user coefficients define a custom curve with explicit limits.
+Coefficients that differ from these, or that carry <code class="docutils literal notranslate"><span class="pre">curve_type=&quot;custom&quot;</span></code>,
+define a custom curve with explicit limits; the default single-zone VAV
+curve is one.
 A raw demand is clamped here; HX solvers must separately close heat duty.
 An optional <code class="docutils literal notranslate"><span class="pre">power_min_ratio</span></code> implements a part-flow electrical power
 floor independently of those airflow bounds: P/P_ref=max(polynomial, floor).
@@ -1395,7 +1395,9 @@ not a measured fan curve or a requirement for every heat pump.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>dV_fan</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Current flow rate [m³/s].</p></li>
-<li><p><strong>fan_params</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></span>) – Must contain <code class="docutils literal notranslate"><span class="pre">fan_design_flow_rate</span></code> and <code class="docutils literal notranslate"><span class="pre">fan_design_power</span></code>.</p></li>
+<li><p><strong>fan_params</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></span>) – The fan’s rated airflow [m³/s] and power [W], each read from the first
+of <code class="docutils literal notranslate"><span class="pre">fan_ref_*</span></code>, <code class="docutils literal notranslate"><span class="pre">fan_rated_*</span></code> and <code class="docutils literal notranslate"><span class="pre">fan_design_*</span></code> that is present
+(<code class="docutils literal notranslate"><span class="pre">fan_ref_flow_rate</span></code> and <code class="docutils literal notranslate"><span class="pre">fan_ref_power</span></code> and so on).</p></li>
 <li><p><strong>vsd_coeffs</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>) – VSD Curve coefficients (<code class="docutils literal notranslate"><span class="pre">c1</span></code> through <code class="docutils literal notranslate"><span class="pre">c5</span></code>).</p></li>
 <li><p><strong>is_active</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>) – If False, reports zero actual flow and <code class="docutils literal notranslate"><span class="pre">np.nan</span></code> power.</p></li>
 </ul>
@@ -5263,7 +5265,7 @@ parallel boreholes.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 18, 2026
+  Last updated Dec 19, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

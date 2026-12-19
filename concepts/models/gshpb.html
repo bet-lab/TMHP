@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a working example and the main inputs, see the GSHPB guide. Overview: solves the closed refrigerant cycle against a borehole heat exchanger characterised by a precomputed g-function. The class ..." />
 
-    <meta property="article:modified_time" content="2026-12-18T23:17:40+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T00:29:33+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -256,7 +256,7 @@ extend it the same way ASHPB’s do:</p>
 draw: compressor <code class="docutils literal notranslate"><span class="pre">E_cmp</span></code> + source-loop pump <code class="docutils literal notranslate"><span class="pre">E_pmp</span></code> + the collector-loop
 pump <code class="docutils literal notranslate"><span class="pre">E_stc_pump</span></code> (tank, ground, routed; the mains-driven preheat has none)
 + the UV lamp <code class="docutils literal notranslate"><span class="pre">E_uv</span></code> (the base class and <code class="docutils literal notranslate"><span class="pre">GSHPB_PV_ESS</span></code> with <code class="docutils literal notranslate"><span class="pre">uv=</span></code>; the
-STC variants do not simulate a <code class="docutils literal notranslate"><span class="pre">uv=</span></code> lamp and warn if one is passed). The
+STC variants do not simulate a <code class="docutils literal notranslate"><span class="pre">uv=</span></code> lamp and refuse one). The
 lamp is counted once: <code class="docutils literal notranslate"><span class="pre">GSHPB_PV_ESS</span></code> routes the base class’s <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>.
 A model run twice with the same inputs gives the same result.</p>
 <p>The collector, its irradiance inputs (direct-normal <code class="docutils literal notranslate"><span class="pre">I_DN</span></code> and
@@ -1047,7 +1047,7 @@ has cooled.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 18, 2026
+  Last updated Dec 19, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

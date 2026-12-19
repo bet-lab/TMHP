@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a worked example, see the ASHPB guide. The solar and battery variants inherit the simulation methods of AirSourceHeatPumpBoiler. analyze_steady() analyze_dynamic() step() Result keys AirSourceH..." />
 
-    <meta property="article:modified_time" content="2026-12-18T07:45:00+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T00:29:33+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -1267,7 +1267,8 @@ mains pressure drives the flow).</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>TypeError</strong> – If <em>stc</em> is not a <code class="xref py py-class docutils literal notranslate"><span class="pre">SolarThermalCollector</span></code> instance.</p>
+<dd class="field-even"><p><strong>TypeError</strong> – If <em>stc</em> is not a <code class="xref py py-class docutils literal notranslate"><span class="pre">SolarThermalCollector</span></code> instance, or if a UV lamp is
+    given (<code class="docutils literal notranslate"><span class="pre">uv=</span></code>): this variant does not simulate one.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1307,7 +1308,8 @@ loop is run by a differential controller with a storage high limit
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>TypeError</strong> – If <em>stc</em> is not a <code class="xref py py-class docutils literal notranslate"><span class="pre">SolarThermalCollector</span></code> instance.</p>
+<dd class="field-even"><p><strong>TypeError</strong> – If <em>stc</em> is not a <code class="xref py py-class docutils literal notranslate"><span class="pre">SolarThermalCollector</span></code> instance, or if a UV lamp is
+    given (<code class="docutils literal notranslate"><span class="pre">uv=</span></code>): this variant does not simulate one.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1404,7 +1406,7 @@ run on the same model reproduces it.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 18, 2026
+  Last updated Dec 19, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

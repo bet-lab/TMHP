@@ -302,7 +302,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="87">        <span class="n">solar_router</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span data-line="88">        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
 </span><span data-line="89">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="90">        <span class="bp">self</span><span class="o">.</span><span class="n">_check_stc</span><span class="p">(</span><span class="n">stc</span><span class="p">)</span>
+</span><span data-line="90">        <span class="bp">self</span><span class="o">.</span><span class="n">_check_stc</span><span class="p">(</span><span class="n">stc</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">)</span>
 </span><span data-line="91">        <span class="c1"># Do NOT pass stc to super().__init__ — keeps self._subsystems empty; the</span>
 </span><span data-line="92">        <span class="c1"># solar coupling is applied explicitly by the per-route hooks below.</span>
 </span><span data-line="93">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>

@@ -274,7 +274,7 @@ data-aria-dark="Switch to auto color mode">
 <div class="viewcode-block" id="GSHPB_STC_ground.__init__">
 <a class="viewcode-back" href="../../api/models/gshpb.html#tmhp.gshpb_stc_ground.GSHPB_STC_ground.__init__">[docs]</a>
 </span><span data-line="64">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">stc</span><span class="p">:</span> <span class="n">SolarThermalCollector</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="65">        <span class="bp">self</span><span class="o">.</span><span class="n">_check_stc</span><span class="p">(</span><span class="n">stc</span><span class="p">)</span>
+</span><span data-line="65">        <span class="bp">self</span><span class="o">.</span><span class="n">_check_stc</span><span class="p">(</span><span class="n">stc</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">)</span>
 </span><span data-line="66">        <span class="c1"># Do NOT pass stc to super().__init__ — keeps self._subsystems empty so</span>
 </span><span data-line="67">        <span class="c1"># the tank energy balance is unaffected (solar heat goes to the ground).</span>
 </span><span data-line="68">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>

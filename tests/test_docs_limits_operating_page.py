@@ -434,7 +434,7 @@ def test_speed_ceiling_rule_quotes_the_catalogues_and_the_default_machines(page:
     ceiling, ratio, source, sink, rps = _in_sentence(
         page,
         rf"{_N} rev/s is the top of variable-speed scroll and rotary ranges and a property of the compressor, not of "
-        r"the nameplate \(:func:`tmhp\.compressor_envelope\.default_rps_max`\); the adopted catalogues run at up to "
+        r"the nameplate \(:func:`tmhp\.compressor_envelope\.default_rps_max`\); the scored catalogues run at up to "
         rf"{_N} × their rated speed \({re.escape(str(top.unit))} at {_N} °C outdoor and {_N} °C leaving water, {_N} "
         r"rev/s\)\.",
     )
@@ -472,7 +472,7 @@ def test_speed_ceiling_rule_quotes_the_catalogues_and_the_default_machines(page:
     assert default_rps_max(value(threshold) + 1e-6) > value(floor)
     r290_rps, r134a_rps, every = _in_sentence(
         page,
-        r"No default machine is rated that high: the fastest is the ground-source boiler, rated at B0/W55 at "
+        r"No default machine is rated that high: the fastest is the GSHPB, rated at B0/W55 at "
         rf"{_N} rev/s with its default R290 and {_N} rev/s with R134a, so every default machine has ``rps_max`` = "
         rf"{_N} rev/s\.",
     )
@@ -549,7 +549,7 @@ def test_one_hour_charge_to_the_cut_out(page: str) -> None:
     capacity, volume, start, outdoor, heat, stop, short, long = _in_sentence(
         page,
         r"Up to the cut-out the machine runs at its nameplate duty and the thermostat ends the run inside the step, "
-        rf"as at any set point: the {_N} kW R410A air-source boiler with its default {_N} L tank, one hour from {_N} "
+        rf"as at any set point: the {_N} kW R410A ASHPB with its default {_N} L tank, one hour from {_N} "
         rf"°C at {_N} °C outdoor without a draw, delivers {_N} kWh of heat and stops at {_N} °C with {_N} s and with "
         rf"{_N} s steps alike\.",
     )
@@ -591,7 +591,7 @@ def test_which_end_of_the_run_the_stop_reason_names(page: str) -> None:
     capacity, _, start, outdoor, *_ = _in_sentence(
         page,
         r"Up to the cut-out the machine runs at its nameplate duty and the thermostat ends the run inside the step, "
-        rf"as at any set point: the {_N} kW R410A air-source boiler with its default {_N} L tank, one hour from {_N} "
+        rf"as at any set point: the {_N} kW R410A ASHPB with its default {_N} L tank, one hour from {_N} "
         rf"°C at {_N} °C outdoor without a draw, delivers {_N} kWh of heat and stops at {_N} °C with {_N} s and with "
         rf"{_N} s steps alike\.",
     )
@@ -963,7 +963,7 @@ _CHARGING_LIMIT = (
 )
 _BOILING = (
     "The search stays where a tank can be: for a refrigerant whose limit lies high enough (R600a in the {} kW "
-    "air-source unit at the rating point's {} °C outdoor air, with ``T_cond_max`` above about {} °C) the smallest "
+    "ASHPB at the rating point's {} °C outdoor air, with ``T_cond_max`` above about {} °C) the smallest "
     "duty would meet the limit above {} °C, and the stop is then the boiling point, as it is without a condensing "
     "limit."
 )
@@ -1379,8 +1379,8 @@ def _assert_rows_of_stop(cls, kwargs, model, df, T_init, T0, horizon, dt, T_sour
 
 
 _LIST_LEAD = (
-    r"Measured without a draw of hot water \(``(\w+)`` zero throughout\)\. The air-source cases are the "
-    rf"{_N} kW R32 boiler with the default wet outdoor coil, one hour from {_N} °C; the water-source case is the "
+    r"Measured without a draw of hot water \(``(\w+)`` zero throughout\)\. The ASHPB cases are the "
+    rf"{_N} kW R32 boiler with the default wet outdoor coil, one hour from {_N} °C; the WSHPB case is the "
     rf"default {_N} kW R290 boiler\. Each of these source states gives the rows of a ``\"stop\"`` model with the "
     r"same band, in every column of those rows and with no tolerance; the band is set on that model after it is "
     r"built, because ``\"stop\"`` caps set points above the cut-out at construction "
@@ -1415,7 +1415,7 @@ _LIST_ITEMS = (
     ),
     (
         "water source",
-        rf"the {_N} kW R290 water-source boiler with source water at {_N} °C and ``T_dis_max = None``, set points "
+        rf"the {_N} kW R290 WSHPB with source water at {_N} °C and ``T_dis_max = None``, set points "
         rf"{_N}–{_N} °C \(kept as {_N}–{_N} °C, the charging limit at the reference source\), ten minutes from {_N} "
         rf"°C: the source water's freezing limit leaves {_N} of {_N} kW at the knee \(``\"(\w+)\"``\), and the "
         rf"compressor stays off above the cut-out of {_N} °C in {_N} s steps and in one step alike\. With source "
@@ -1656,13 +1656,13 @@ _TABLE_INTRO = (
     r"Which source states those are depends on the machine\. The verdict is the stretch check's, so it depends on "
     r"the machine and the source state alone, not on the step, the tank temperature or the set points\. The tables "
     r"below give it for the default machines on the default compressor map at every whole degree of the source in "
-    r"the range named; the air-source units have the default wet outdoor coil and frost correction at the default "
+    r"the range named; the ASHPB has the default wet outdoor coil and frost correction at the default "
     rf"outdoor humidity of {_N} % \(``tests/test_docs_limits_operating_page\.py`` solves the degrees on both sides "
     r"of each edge\)\. They say nothing about temperatures outside those ranges or about other humidities\. With the "
     r"dry outdoor coil \(``outdoor_wet_coil=False``\) the edges are others; :doc:`/concepts/models/ashpb` gives "
     r"them\."
 )
-_AIR_TABLE = "air-source units, outdoor air from"
+_AIR_TABLE = "ASHPB, outdoor air from"
 #: A row of the air-source table: the verdict, and whether no cycle runs at the knee.
 _VERDICT_ROW = r'qualifies|withheld, ``"(\w+)"``( \(no cycle at the knee\))?'
 
@@ -1671,7 +1671,7 @@ _VERDICT_ROW = r'qualifies|withheld, ``"(\w+)"``( \(no cycle at the knee\))?'
 def _air_table(page: str) -> tuple[float, float, float, dict[str, dict[str | None, list]], frozenset[str]]:
     """The air-source table: capacity, outdoor range, per refrigerant the ranges of each verdict, and no-cycle rows."""
     caption, (header, *rows) = _cells(page, _AIR_TABLE)
-    capacity, low, high = _whole(caption, rf"The {_N} kW air-source units, outdoor air from {_N} to {_N} °C")
+    capacity, low, high = _whole(caption, rf"The {_N} kW ASHPB, outdoor air from {_N} to {_N} °C")
     assert header == ["verdict", "R290", "R32"]
     verdicts: dict[str, dict[str | None, list]] = {ref: {} for ref in header[1:]}
     no_cycle = set()
@@ -1855,13 +1855,13 @@ def test_the_rows_where_no_cycle_runs_at_the_knee(page: str) -> None:
 def test_the_source_boiler_table(page: str) -> None:
     """The 8 kW water- and ground-source boilers: verdicts on both sides of each edge, and the knee duties."""
     caption, (header, water, ground) = _cells(page, ".. list-table:: The 8 kW")
-    capacity, ref = _whole(caption, rf"The {_N} kW (\w+) source boilers")
+    capacity, ref = _whole(caption, rf"The {_N} kW (\w+) WSHPB and GSHPB")
     assert header == ["machine (source, range)", "qualifies", "withheld"]
     for cls in (tmhp.WaterSourceHeatPumpBoiler, tmhp.GroundSourceHeatPumpBoiler):
         model = _build(cls)
         assert model.ref == ref and model.hp_capacity == value(capacity) * 1000.0, cls.__name__
     # Water source.
-    low, high = _whole(water[0], rf"water-source \(source water, {_N} to {_N} °C\)")
+    low, high = _whole(water[0], rf"WSHPB \(source water, {_N} to {_N} °C\)")
     ((qualifies_low, qualifies_high),) = _degrees(water[1])
     withheld_low, withheld_high, label, knee_kW, of_kW, at, colder_kW, colder_at, no_cycle_at = _whole(
         water[2],
@@ -1882,7 +1882,7 @@ def test_the_source_boiler_table(page: str) -> None:
     cycle = _water_verdict(value(no_cycle_at))[1]
     assert not _runs(cycle) and cycle["failure_reason"] == label
     # Ground source.
-    low, high = _whole(ground[0], rf"ground-source \(undisturbed ground, {_N} to {_N} °C\)")
+    low, high = _whole(ground[0], rf"GSHPB \(undisturbed ground, {_N} to {_N} °C\)")
     assert _degrees(ground[1]) == [(value(low), value(high))] and ground[2] == "none"
     for Ts in (value(low), value(high)):
         assert _ground_verdict(Ts) is None, Ts
@@ -2127,7 +2127,7 @@ def r32_boiler():
 def test_pressure_ratio_ceiling_and_the_running_range_at_a_minus_20(page: str, r32_boiler) -> None:
     capacity, asked, outdoor, tank, held = _in_sentence(
         page,
-        rf"It binds at high lift inside the discharge limit: the default {_N} kW air-source boiler with R32, asked "
+        rf"It binds at high lift inside the discharge limit: the default {_N} kW ASHPB with R32, asked "
         rf"for {_N} kW at {_N} °C outdoor against a {_N} °C tank, is held at {_N} kW by it\.",
     )
     assert r32_boiler.hp_capacity == value(capacity) * 1000.0 == value(asked) * 1000.0
@@ -2201,8 +2201,8 @@ def test_no_clipping_of_the_compressor_quantities(page: str) -> None:
     """Every quantity outside its range is infeasible, not set to the bound; the page says only that."""
     _in_sentence(
         page,
-        r"Every evaluated quantity must lie in its range -- ``eta_v > 0``, ``0 < eta_ov <= 1``, ``0 <= f_loss < 1`` "
-        r"-- or the operating point is infeasible; nothing is clipped\.",
+        r"An evaluated quantity outside its range -- ``eta_v > 0``, ``0 < eta_ov <= 1``, ``0 <= f_loss < 1`` "
+        r"-- makes the operating point infeasible; nothing is clipped\.",
     )
     for outside in ((0.0, 0.5, 0.1), (1.0, 0.0, 0.1), (1.0, 1.01, 0.1), (1.0, 0.5, -0.01), (1.0, 0.5, 1.0)):
         with pytest.raises(InvalidCompressorEfficiency):

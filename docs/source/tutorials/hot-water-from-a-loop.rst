@@ -2,14 +2,14 @@
 Heat water from a ground or water loop
 ======================================
 
-Run the ground-source and the water-source boiler on the same hot water
-draws. For a tank heated by outdoor air, start with the
-:doc:`24-hour hot-water run <realistic-dynamic-simulation>` or
-:ref:`compare it with solar preheating <solar-preheat-example>`.
+Run the GSHPB and the WSHPB on the same hot water draws. For a tank
+heated by outdoor air (the ASHPB, air-to-water), see
+:doc:`Simulate a day of hot water use <realistic-dynamic-simulation>` or
+:ref:`Preheat mains water with a solar collector <solar-preheat-example>`.
 
 The example requests 30 L over ten minutes. Both tanks
-start at 50 °C. For the water-source boiler, supply the water temperature
-around the submerged coil at each step. For the ground-source boiler,
+start at 50 °C. For the WSHPB, supply the water temperature
+around the submerged coil at each step. For the GSHPB,
 the model calculates the borehole temperature.
 
 .. code-block:: python

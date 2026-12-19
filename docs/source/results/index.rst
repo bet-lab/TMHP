@@ -13,8 +13,8 @@ comparing heat rates or COP.
    power of each step in watts by its duration in seconds, sum the
    products and divide by 3,600,000.
 
-   **The compressor stayed off.** Use the
-   :doc:`failure reason lookup </results/failure-reasons>`.
+   **The compressor stayed off.** Look up the reason in
+   :doc:`/results/failure-reasons`.
    A zero request can produce an off row with ``failure_reason == "none"``.
    A request below minimum speed can also leave the unit off.
 
@@ -23,9 +23,9 @@ comparing heat rates or COP.
    :doc:`operating limits </results/operating-limits>`.
    A limit can reduce delivery even when ``failure_reason == "none"``.
 
-   **The simulation raised an exception.** Check the
-   :doc:`model inputs </getting-started/minimal-input>` and the units in the
-   :doc:`API reference </api/index>`. A schedule needs one entry per step.
+   **The simulation raised an exception.** Check the inputs:
+   :doc:`/getting-started/minimal-input` lists what each model needs and the
+   :doc:`/api/index` gives the units. A schedule needs one entry per step.
    Read :doc:`/concepts/scope-and-limits` for assumptions and supported conditions.
 
 For a complete example, see :doc:`/tutorials/configuration-results`.

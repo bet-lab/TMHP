@@ -563,6 +563,19 @@ pre.literal-block {
     font-weight: 600;
 }
 
+/* A toggle's summary: sphinx-togglebutton draws it with rounded corners and a
+   left accent line; here it takes the admonition's even border instead. */
+details.toggle-details summary {
+    border: 1px solid var(--color-2);
+    border-radius: var(--rx-radius-3);
+}
+
+/* The "Edit this page" link: Shibuya puts an arrow after it. The link reads as
+   a link without one. */
+.edit-this-page a::after {
+    content: none;
+}
+
 /* ---------------------------------------------------------------------------
  * Tables
  * ------------------------------------------------------------------------- */

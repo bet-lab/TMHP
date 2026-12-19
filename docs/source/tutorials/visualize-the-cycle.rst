@@ -80,15 +80,15 @@ limits. This steady call sets the tank temperature directly. It does
 not ask the thermostat to heat the tank to 60 °C.
 
 .. figure:: ../_static/mollier_cycle_R32.svg
-    :alt: Two-panel refrigerant-cycle diagram for R32 through the
-        ASHPB reference boundary at T_tank = 60 °C, T_0 = 12 °C,
+    :alt: Two-panel refrigerant-cycle diagram for R32 in the
+        ASHPB (air-to-water) at T_tank = 60 °C, T_0 = 12 °C,
         Q_cond = 8 kW. Panel (a) shows the cycle on a P–h chart,
-        panel (b) on a T–h chart with horizontal reference lines
+        panel (b) on a T–h chart with horizontal lines
         marking the tank-water and outdoor-air temperatures.
     :align: center
     :width: 100%
 
-    R32 refrigerant cycle through the ASHPB reference boundary at a
+    R32 refrigerant cycle of the ASHPB (air-to-water) at a
     realistic DHW operating point —
     :math:`T_{\mathrm{tank}}=60\,^{\circ}\mathrm{C}`,
     :math:`T_{0}=12\,^{\circ}\mathrm{C}`,
@@ -96,7 +96,7 @@ not ask the thermostat to heat the tank to 60 °C.
     Filled circles are the four cycle states (cmp,in / cmp,out /
     exp,in / exp,out). Open circles mark the saturation-envelope
     crossings. Panel (b) overlays the tank-water and outdoor-air
-    temperatures as the heat-sink and heat-source references.
+    temperatures, the heat sink and the heat source.
 
 The T-s companion view
 ======================
@@ -170,7 +170,7 @@ plus a dashed connector through the seven cycle points returned by
    plt.show()
 
 The full script in the repo extends this minimal core with the T–h
-panel, the operating-condition reference lines, and the open / filled
+panel, the lines of the operating conditions, and the open / filled
 marker convention used in the figure above.
 
 Run both scripts from the repository root to regenerate the figures.
@@ -191,7 +191,7 @@ Going further
 - **Other refrigerants** — change ``REF`` (and re-run
   ``analyze_steady`` with the same operating point) to compare
   cycle shapes across R290, R410A, R134a, etc.
-- **Other diagrams** — the library also ships a ``mollier_diagram``
+- **Other diagrams** — the library also includes a ``mollier_diagram``
   module with T–h, P–h, and T–s plotters in
   :doc:`../api/support/visualization`. These are styled with
   `dartwork-mpl <https://github.com/dartworklabs/dartwork-mpl>`_,

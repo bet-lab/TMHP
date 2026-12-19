@@ -3,7 +3,7 @@ Solar and battery variants
 ==========================
 
 Add a solar thermal collector, or a photovoltaic (PV) array with a
-battery, to an air-source or a ground-source boiler. Each variant is a
+battery, to an ASHPB (air-to-water) or a GSHPB. Each variant is a
 subclass of its base boiler: it takes the base boiler's arguments and a
 component object, and its dynamic results carry the component's keys.
 
@@ -91,11 +91,13 @@ Build a variant
    :class:`~tmhp.subsystems.PhotovoltaicSystem` a 5 m² array, both tilted
    35° and facing south. :class:`~tmhp.subsystems.EnergyStorageSystem`
    is a 1 kWh battery that starts empty.
-2. Set the site and the clock on the collector or the array. They place
-   the sun in Seoul unless you set ``latitude``, ``longitude`` and
-   ``utc_offset_h``. ``start_time`` is the local time of simulation
-   second 0: set it to the first timestamp of your weather data, at local
-   midnight.
+2. Set the site and the clock on the collector or the array. Without
+   ``latitude``, ``longitude`` and ``utc_offset_h`` the sun is placed for
+   Seoul. ``start_time`` is the local time of simulation second 0: set it
+   to the first timestamp of your weather data, at local midnight. The
+   clock window of the preheat, ground and routed collectors
+   (``preheat_start_hour`` to ``preheat_end_hour``) counts hours from
+   second 0, not from ``start_time``.
 3. Pass the component and any argument of the base boiler as keywords,
    for example ``ASHPB_PV_ESS(pv=pv, hp_capacity=12_000)``. The GSHPB
    variants keep the single mixed tank: they refuse
@@ -168,10 +170,10 @@ Run the day through an ASHPB with the default array and battery.
    for key in keys:
        print(f"{key:<18} {kwh(df, key):.2f} kWh")
 
-The boiler draws 5.23 kWh (``E_tot [W]``) and the array produces
-5.59 kWh (``E_pv_out [W]``), but mostly at other times: the heat pump
-runs at midnight to charge the cold tank, and during and just after the
-draws at noon and at 19:00. Only 0.30 kWh of the array output goes
+The boiler uses 5.23 kWh (``E_tot [W]``). The array produces 5.59 kWh
+(``E_pv_out [W]``), mostly while the heat pump is off: the heat pump runs
+at midnight to charge the cold tank, and during and just after the draws
+at noon and at 19:00. Only 0.30 kWh of the array output goes
 straight to the inverter (``E_pv_to_inv [W]``). The battery is full
 before noon and charges again in the afternoon; it covers the start of
 each draw and is empty before the draw ends. The grid supplies the remaining 3.41 kWh
@@ -232,8 +234,9 @@ Collector keys
    * - Key
      - Meaning
    * - ``Q_solar_tank [W]``
-     - Solar heat the tank receives: from the preheated make-up water, or
-       from the collector loop besides the heat of its pump.
+     - Solar heat the tank receives from the preheated make-up water or
+       from the collector loop. The heat of the loop's pump, which also
+       reaches the tank, is not included.
    * - ``Q_solar_ground [W]``
      - Solar heat the collector loop puts into the borehole field.
    * - ``solar_route [-]``

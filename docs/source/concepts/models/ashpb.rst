@@ -13,7 +13,7 @@ For a working example and the main inputs, see the :doc:`ASHPB guide </models/as
 Overview
 ========
 
-|ashpb| solves the closed refrigerant cycle every step against an
+|ashpb| (air-to-water) solves the closed refrigerant cycle every step against an
 outdoor coil (ε-NTU air-side) and an external plate condenser through which
 tank water is circulated (:ref:`ashpb-tank-hx`). The
 class is :class:`tmhp.AirSourceHeatPumpBoiler`. Three composed
@@ -28,15 +28,15 @@ variants extend it with subsystems:
 
 .. figure:: ../../_static/system_schematic.png
     :name: ashpb-system-diagram
-    :alt: Reference ASHPB instantiation with outdoor unit,
-        refrigerant loop, hot-water tank, and mixing valve.
+    :alt: ASHPB system with outdoor unit, refrigerant loop, hot-water
+        tank, and mixing valve.
     :align: center
     :width: 100%
 
-    Reference ASHPB instantiation. This physical wiring view is useful
-    for the validated air-source DHW case, while the shared compressor /
-    expander / heat-exchanger cycle core is reused by the other TMHP
-    source and demand-side families.
+    The ASHPB system: outdoor unit, refrigerant loop, hot-water tank and
+    mixing valve. ASHPB is the family compared with air-to-water
+    catalogues; the other TMHP source and demand-side families reuse the
+    same compressor / expander / heat-exchanger cycle core.
 
 Tank thermostat
 ===============
@@ -91,7 +91,7 @@ its high-pressure protection. An inverter unit slows its compressor there and
 keeps charging. ``analyze_steady`` reports that reduced duty against a hotter
 tank; on a frosting outdoor coil a dynamic run holds one frost correction over
 the whole stretch, so with the default frost correction its duty can lie below
-the steady one (:ref:`operating-limits reference <reduced-duty-charging>`).
+the steady one (:ref:`reduced-duty charging in Operating limits <reduced-duty-charging>`).
 ``condensing_limit_control`` chooses between the two:
 
 (The figures of this section are those of the dry outdoor coil,
@@ -128,7 +128,7 @@ Past the envelope stop the tank approaches ``T_reach`` as a first-order lag
 with the time constant ``C_tank / K_tank_hx`` (295 s for the default tank and
 a 15 kW unit), far shorter than an hourly step. The in-step thermostat follows
 it in closed form, so the charge below comes out the same at any step; see
-:ref:`the operating-limits reference <reduced-duty-charging>` for the method,
+:ref:`reduced-duty charging in Operating limits <reduced-duty-charging>` for the method,
 its error, and where that stops holding (a tank that loses much of the
 compressor's heat) or does not apply (another limit than the condensing one
 on the way, below). A row of such a run
@@ -167,8 +167,8 @@ within 0.006 K, 0.005 % of heat and 0.11 % of electricity of one another. That i
 this tank (loss coefficient 1.15 W/K) and this limit. A tank that loses heat
 fast depends on the step with either option, because a step's tank
 temperature is one implicit solve with the loss at its end: 0.02 K and 0.02 %
-of heat at 4.6 W/K, 0.2 K and 1.8 % at 76.65 W/K, against a fine-step
-reference (0.1 K and 0.3 % with ``"stop"``).
+of heat at 4.6 W/K, 0.2 K and 1.8 % at 76.65 W/K, against a run with fine
+steps (0.1 K and 0.3 % with ``"stop"``).
 
 The smallest continuous duty depends on the outdoor air: warmer air gives the
 compressor denser suction gas, so more duty at its lowest speed, and the limit
@@ -209,14 +209,14 @@ is not capped again, so the call above the envelope stop stands. The three
 cycles are a sample of the stretch. Each step that charges on the limit also
 checks its own cycles the same way, at the mean of its own stretch, and is
 withheld alone if one fails (``reduced_duty_withheld == "cycle"``, a value
-that names no limit and is written in other situations too; the reference
-lists them). So the
-verdict of an outdoor state does not depend on the step, but where another
-limit acts only between the three sampled tank temperatures, which steps are
-withheld does: the charge then depends on the step size (the
-:ref:`reference <reduced-duty-charging>` has a constructed case: 4.8 % of
-the heat between 60 s and 600 s steps). None of the default machines'
-charges measured does this.
+that names no limit and is written in other situations too; Operating limits
+lists them). So the verdict of an outdoor state does not depend on the step.
+Where another limit acts only between the three sampled tank temperatures,
+however, which steps are withheld does depend on the step size, and so does
+the charge: in the constructed case of :ref:`reduced-duty charging in
+Operating limits <reduced-duty-charging>` the heat differs by 4.8 % between
+60 s and 600 s steps. None of the default machines' charges measured does
+this.
 
 Reduced-duty charging is withheld where another limit leaves less than the
 nameplate duty at the envelope stop. The table gives the verdict of each whole
@@ -266,8 +266,8 @@ with ``rps_max=100``: ``"compressor"`` from −13 to −5 °C).
 R32, 15 kW, −15 °C outdoor, set points 60–62 °C, one hour from 57.5 °C:
 57.99 °C, 0.1296 kWh of heat and 0.081 kWh of electricity with 60 s, 600 s
 and 3600 s steps alike, the rows of ``"stop"`` with
-``reduced_duty_withheld == "outdoor_coil"`` (the
-:ref:`reference <reduced-duty-charging>` has the rule, the table of source
+``reduced_duty_withheld == "outdoor_coil"``
+(:ref:`Operating limits <reduced-duty-charging>` has the rule, the table of source
 states and the other cases).
 
 ``analyze_steady`` is not changed by the option. The dynamic run's floor is
@@ -391,10 +391,11 @@ point arises there. This control is not part of the rule above.
 Frost and defrost
 =================
 
-``AirSourceHeatPumpBoiler`` charges the tank under the frost adjustment both
-air-source models share: each steady row and the running cycle of each dynamic step are the mean over
-frosting and defrost of the outdoor coil, evaluated at the evaporating
-temperature of the operating point (:doc:`/concepts/shared/frost`).
+``AirSourceHeatPumpBoiler`` charges the tank under the frost adjustment that
+both air-source models share (:doc:`/concepts/shared/frost`). Each steady row,
+and the running cycle of each dynamic step, is the mean over frosting and
+defrost of the outdoor coil, with the adjustment evaluated by default at the
+evaporating temperature of the operating point.
 
 Default compressor efficiencies
 ===============================
@@ -471,8 +472,10 @@ Each row is solved with ``analyze_steady`` at the EN 14511 water boundary --
 the water enters the standard's rise below the leaving temperature, at the
 flow that carries the published duty -- as the validation harness and the
 EnergyPlus plugin do. ``table="duty"`` (the default) reads rows at a published
-duty; ``table="max_capacity"`` reads a maximum-capacity table, whose rows the
-model must reach at its ceiling. A published discharge temperature
+duty; ``table="max_capacity"`` reads a maximum-capacity table. For each row
+the model is asked for 1.5 times the row's duty and must stop at its capacity
+ceiling below that request; the row's duty and COP are then compared with the
+ceiling's. A published discharge temperature
 (``T_dis``) and compressor speed (``rps``) are used when the table has them.
 
 The factors are fitted in nested stages, each refitting all its free factors
@@ -525,8 +528,8 @@ back; a record fitted on other default maps (another
 ``COEFFICIENT_VERSION``) is refused, since the same factors on other maps
 describe another machine. Limitation: ``k_ov`` and ``k_f`` move
 independently, so the shell heat loss is not tied to the overall efficiency.
-The validation harness has no catalogue adapter for the air-to-air models
-(:doc:`ashp`). The calibrated parity of the air-to-water catalogues is in
+The validation harness has no catalogue adapter for ASHP (air-to-air;
+:doc:`ashp`). The calibrated parity of the air-to-water catalogues is in
 :ref:`validation-calibrated-parity`.
 
 Source-side mechanics
@@ -862,9 +865,11 @@ loops circulate the ISO test flow, 0.02 kg/(s·m²) of collector, unless
 
 **Loop control.** A pumped loop is run by a differential controller. A
 stopped pump starts when the idle collector is ``dT_stc_on`` (6 K) above the
-sink, provided the run would hold; a running pump runs on while its outlet
-stays ``dT_stc_off`` (2 K) above the sink. The gain must exceed the pump
-power and the outlet stay below ``T_stc_boil`` (100 °C). Charging the tank
+sink and its running outlet would also be ``dT_stc_off`` (2 K) above it, so
+that the run would not stop at once; a running pump runs on while its outlet
+stays ``dT_stc_off`` above the sink. Either way the pump runs only while the
+heat it collects exceeds the pump power and the outlet stays below
+``T_stc_boil`` (100 °C). Charging the tank
 stops at ``T_stc_tank_max`` (85 °C) within the step, and so does circulation
 once the outlet reaches ``T_stc_boil`` as the tank warms:
 ``stc_runtime_fraction [-]`` is the share of the step the loop ran, and the
@@ -903,8 +908,10 @@ run starts with all of them cleared.
 
 .. _ashpb-stc-preheat:
 
-STC preheat
------------
+.. _stc-preheat:
+
+The solar preheat circuit
+-------------------------
 
 A :class:`~tmhp.subsystems.SolarThermalCollector` sits in the mains line
 that feeds the tank: mains → collector → tank make-up inlet, while the
@@ -926,8 +933,10 @@ before relying on this placement where draws are rare.
 and compares its compressor electricity with the base boiler's. See
 :class:`~tmhp.ASHPB_STC_preheat` for the constructor parameters.
 
-STC tank loop
--------------
+.. _stc-tank-loop:
+
+The solar tank loop
+-------------------
 
 :class:`~tmhp.ASHPB_STC_tank` circulates water through a solar collector to heat the tank.
 
@@ -951,8 +960,10 @@ boilers). The PV + ESS variants route that ``E_tot``, so the lamp is counted
 once. COP columns (``cop_ref``, ``cop_sys``) describe the heat-pump cycle and
 do not include the lamp.
 
-PV + ESS
---------
+.. _pv-ess:
+
+Solar power and a battery
+-------------------------
 
 :class:`~tmhp.subsystems.PhotovoltaicSystem` generation feeds the
 compressor and auxiliaries; an :class:`~tmhp.subsystems.EnergyStorageSystem`
@@ -1012,16 +1023,15 @@ from ``ess.SOC_init`` again, so the same model run twice gives the same result.
     and default ``PhotovoltaicSystem`` / ``EnergyStorageSystem`` sizes.
     Panel (b) makes the sizing tradeoff readable: shrinking the ESS
     column on the left would push more of the right-hand bar from
-    "PV" to "Grid". Generated by
-    ``scripts/visualization/pv_ess_energy_balance.py``.
+    "PV" to "Grid". Reproduce:
+    ``uv run python scripts/visualization/pv_ess_energy_balance.py``.
 
 See :class:`~tmhp.ASHPB_PV_ESS` for the constructor parameters.
 
 Validation
 ==========
 
-ASHPB runs in the shared catalogue parity harness together with the
-air-to-air ASHP: 17 manufacturer units are registered and 15 are adopted
-into the headline figures (the Samsung EHS Mono HT Quiet R32 14 kW unit is
-one of them). See :doc:`/validation/index` for the
-parity plot, per-unit results and the held catalogues.
+ASHPB and ASHP are compared with manufacturer catalogues in one parity
+harness: of the 17 units, 15 are scored (the Samsung EHS Mono HT Quiet R32
+14 kW unit is one of them). See :doc:`/validation/index` for the parity
+plot, the per-unit results and the catalogues shown but not scored.

@@ -159,8 +159,10 @@ For constructor options and method signatures, see the :doc:`/api/index`.
    Choose air or ground for a building load. A prescribed water loop
    can supply a :doc:`domestic hot-water tank <wshpb>`.
 
-Released model families
-=======================
+.. _released-model-families:
+
+Model families
+==============
 
 .. list-table::
    :header-rows: 1
@@ -187,10 +189,10 @@ For space conditioning the load sign sets the mode,
 :doc:`/getting-started/minimal-input` for the default capacities,
 refrigerants and rating conditions.
 
-The air-source boiler supports ``analyze_steady()``, ``analyze_dynamic()``, ``step()``.
-All other families support steady and dynamic runs. For the ground-source
-boiler, point-state ``step()`` is intentionally unavailable because the
-:doc:`borehole response </concepts/shared/ground-response>` depends on its history.
+The ASHPB supports ``analyze_steady()``, ``analyze_dynamic()`` and ``step()``.
+All other families support steady and dynamic runs. The GSHPB has no
+point-state ``step()``: the borehole temperature depends on its history
+(:doc:`/concepts/shared/ground-response`), so run a schedule with ``analyze_dynamic()``.
 
 .. figure:: ../_static/source_sink_matrix.svg
    :alt: Air and ground sources serve both tank charging and space conditioning. The water loop serves tank charging only.
@@ -199,13 +201,13 @@ boiler, point-state ``step()`` is intentionally unavailable because the
 
    The five families share the same refrigerant cycle and diagnostics.
 
-Only :class:`tmhp.AirSourceHeatPumpBoiler` and
-:class:`tmhp.AirSourceHeatPump` (air-to-water and air-to-air) have
-quantitative catalogue validation today (see :doc:`/validation/index`). The
-ground-source and water-source families share the same refrigerant-cycle core
-and have smoke coverage on representative operating points. :class:`tmhp.GroundSourceHeatPumpEmpirical` is
-documented on the GSHP page as a faster EquationFit alternative; it is
-not one of the refrigerant-cycle-core families in the matrix above.
+The ASHPB (air-to-water) and the ASHP (air-to-air) are compared with
+manufacturer catalogues (see :doc:`/validation/index`). The GSHPB, GSHP and
+WSHPB solve the same refrigerant cycle; the test suite runs them at
+representative operating points, without a catalogue comparison.
+:class:`tmhp.GroundSourceHeatPumpEmpirical` is documented on the GSHP page as
+a faster EquationFit alternative; it does not solve the refrigerant cycle and
+is not one of the families in the table above.
 
 .. toctree::
     :maxdepth: 1

@@ -118,7 +118,7 @@ def test_a_file_without_a_standard_is_unknown_and_a_held_file_needs_a_reason() -
             points=(),
             status="hold",
         )
-    # "The adopted air-to-water catalogues state no standard and form the unknown group."
+    # "The scored ASHPB catalogues state no standard and form the unknown group."
     a2w = [c for c in load_all() if c.model_class == "ASHPB" and c.status == "adopted"]
     assert a2w and {c.rating_standard for c in a2w} == {"unknown"}
 
@@ -202,7 +202,7 @@ def test_what_each_output_of_step_5_is_computed_from(tmp_path, monkeypatch) -> N
         "**5. Refresh what is read from the results.** Three outputs are computed from the results and are "
         "committed: - the site's data (``scripts.data.gen_validation_data``): "
         "``docs/source/_static/data/validation-points.json`` from the unit CSVs, and ``validation-summary.json`` from "
-        "``validation/results/summary.csv`` and, for its air-to-water injection strata, the catalogue files; "
+        "``validation/results/summary.csv`` and, for its ASHPB injection strata, the catalogue files; "
         "- Gate A (``validation.parity.rated_point``, into ``validation/results/gate_a/``), from the unit CSVs alone; "
         "- the parity figure (``scripts.validation.parity_figure``, ``docs/source/_static/validation_parity.svg`` and "
         "``.png``), from the unit CSVs alone."
@@ -239,7 +239,7 @@ def test_what_each_output_of_step_5_is_computed_from(tmp_path, monkeypatch) -> N
 
 
 def test_what_the_standards_and_the_held_units_are_kept_apart_in() -> None:
-    """Standards and held units are kept apart in the adopted COP statistics only."""
+    """Standards and ``hold`` units are kept apart in the COP statistics of the scored units only."""
     import contextlib
     import io
 
@@ -247,17 +247,17 @@ def test_what_the_standards_and_the_held_units_are_kept_apart_in() -> None:
 
     page = _flat(_read(ADDING))
     for sentence in (
-        "so the COP statistics of the adopted units are kept apart by standard: the harness prints one per model "
-        "class and standard, and Gate A's headline and the air-to-water injection and discharge-control strata are "
+        "so the COP statistics of the scored units are kept apart by standard: the harness prints one per model "
+        "class and standard, and Gate A's headline and the ASHPB injection and discharge-control strata are "
         "split the same way.",
         "The other figures do not separate standards: the harness's capacity statistics are per status and model "
         "class, the parity figure's panel statistics and Gate A's residual bins per model class, and the site "
         "summary's ``cop_mape_pct`` pools every unit.",
-        "``hold`` keeps it out of the COP statistics of the adopted units: the harness's per-standard figures, Gate "
-        "A's headline, rated-point count and residual bins, the strata, and the parity figure's panel statistics, "
-        "which draw a held unit as a grey ring without counting it.",
-        "The harness still runs a held unit and writes its results, and prints its capacity statistics apart from "
-        "the adopted units'.",
+        "``hold`` shows the unit without scoring it and keeps it out of the COP statistics of the scored units: the "
+        "harness's per-standard figures, Gate A's headline, rated-point count and residual bins, the strata, and the "
+        "parity figure's panel statistics. The parity figure draws a ``hold`` unit as a grey ring without counting it.",
+        "The harness still runs a ``hold`` unit and writes its results, and prints its capacity statistics apart from "
+        "the scored units'.",
         "The site's data include it: its points are in ``validation-points.json`` with their status, and "
         "``validation-summary.json`` counts it in its unit and point totals and in ``cop_mape_pct``, the COP MAPE of "
         "all units weighted by their evaluated points.",

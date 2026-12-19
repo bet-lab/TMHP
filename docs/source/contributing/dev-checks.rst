@@ -7,28 +7,30 @@ Development checks
 Run the checks CI runs before you open a pull request. Run every command
 from the repository root.
 
-Run them all at once
-====================
+.. _run-them-all-at-once:
 
-``scripts/ci-local.sh`` runs the lint, format, type and test steps of the
-``tests`` workflow in order, the 3.12 coverage floor included, and ends with
-a receipt: the commit, the Python version and each step's exit code. It
-exits non-zero if any step failed. Add ``--docs`` to build the
-documentation and check it in Chromium as well, and ``--no-sync`` to skip
-installing the environment again.
+Run the local CI script
+=======================
+
+``scripts/ci-local.sh`` installs the environment and runs Ruff, the format
+check, mypy and pytest, in that order; pytest runs with the coverage floor
+of the Python 3.12 step of the ``tests`` workflow. It then prints the
+commit, the Python version and each step's exit code, and exits non-zero
+if any step failed. Add ``--docs`` to build the documentation and
+check it in Chromium as well, and ``--no-sync`` to skip installing the
+environment again.
 
 .. code-block:: bash
 
    scripts/ci-local.sh
    scripts/ci-local.sh --docs
 
-Lint, types and tests
-=====================
+.. _lint-types-and-tests:
 
-CI runs Ruff and mypy on Python 3.12. The test matrix runs on Python
-3.11 through 3.14 for main pushes and pull requests with changes beyond
-the root license file. The tests include the FMU adapters and executable
-documentation examples.
+Run lint, type checks and tests
+===============================
+
+CI runs Ruff and mypy on Python 3.12.
 
 .. code-block:: bash
 
@@ -36,9 +38,24 @@ documentation examples.
    uv run ruff check src/tmhp tests scripts validation
    uv run ruff format --check src/tmhp tests scripts validation
    uv run mypy src/tmhp
+
+The test matrix runs on Python 3.11 through 3.14 for main pushes and pull
+requests with changes beyond the root license file. It first checks that
+the package imports with its runtime dependencies alone. It then installs
+the development group and the integrations extra again and checks that the
+FMU tools import: the tests include the FMU adapters and executable
+documentation examples, and some of them are skipped without those tools.
+
+.. code-block:: bash
+
+   uv sync --locked --no-dev
+   uv run --no-dev python -c "from tmhp import AirSourceHeatPumpBoiler"
+   uv sync --group dev --extra integrations --locked
+   uv run --no-sync python -c "import fmpy, pythonfmu, pythonfmu3"
    uv run pytest -q -n auto --dist loadgroup
 
-On Python 3.12, CI runs pytest with coverage and requires 88 percent.
+On Python 3.12, CI runs pytest with coverage and requires at least 88 %
+coverage.
 
 .. code-block:: bash
 

@@ -794,7 +794,7 @@ def test_docs_prose_quotes_the_study(committed):
         f"{units.rounding_half_width_pct.min():.1f} to {units.rounding_half_width_pct.max():.1f} % that half of the "
         f"ratio's last printed digit leaves",
         f"within {units.UA_slope_pct_per_K_outdoor.abs().max():.2f} % per kelvin",
-        f"{units.UA_W_K.min():.0f} to {units.UA_W_K.max():.0f} W/K over 2.0 to 5.0 kW, where the shipped rule gives "
+        f"{units.UA_W_K.min():.0f} to {units.UA_W_K.max():.0f} W/K over 2.0 to 5.0 kW, where the default rule gives "
         f"{units.UA_shipped_W_K.min():.0f} to {units.UA_shipped_W_K.max():.0f} W/K",
         f"{units.UA_shipped_over_solved[SMALL]:.2f} of the solved value for the smallest unit and "
         f"{units.UA_shipped_over_solved[LARGE]:.2f} times it for the largest",
@@ -804,13 +804,14 @@ def test_docs_prose_quotes_the_study(committed):
         f"{_signed(numbers['cop_bias_pct_wet_ua_shr'])} % and the mean absolute error from "
         f"{numbers['cop_MAPE_pct_wet']:.1f} % to {numbers['cop_MAPE_pct_wet_ua_shr']:.1f} %",
         f"from {_signed(small.cop_bias_pct_wet)} % (2.0 kW) to {_signed(large.cop_bias_pct_wet)} % (5.0 kW) with the "
-        f"shipped conductance and from {_signed(small.cop_bias_pct_wet_ua_shr)} % to "
+        f"default conductance and from {_signed(small.cop_bias_pct_wet_ua_shr)} % to "
         f"{_signed(large.cop_bias_pct_wet_ua_shr)} % with the solved one",
-        f"{numbers['cop_bias_pct_spread_of_units_wet']:.1f} to {numbers['cop_bias_pct_spread_of_units_wet_ua_shr']:.1f} "
-        f"points, {numbers['cop_bias_spread_of_units_closed_by_UA_of_shr_pct']:.0f} % of it",
+        f"the spread of the unit biases narrows from {numbers['cop_bias_pct_spread_of_units_wet']:.1f} to "
+        f"{numbers['cop_bias_pct_spread_of_units_wet_ua_shr']:.1f} points, by "
+        f"{numbers['cop_bias_spread_of_units_closed_by_UA_of_shr_pct']:.0f} %",
         f"with every row at the conductance that gives it its highest COP, their bias is "
         f"{_signed(best.cop_bias_pct['wet', SMALL])} % and {_signed(best.cop_bias_pct['wet', 'daikin_rxm25a'])} %",
-        f"{len(study.SCAN_SCALES)} conductances from half to a hundred times the shipped one",
+        f"{len(study.SCAN_SCALES)} conductances from half to a hundred times the default one",
         f"from {by_unit.rps_rated[LARGE]:.1f} to {by_unit.rps_rated_wet_ua_shr_rerated[LARGE]:.1f} rev/s",
         # Where the rest lies.
         f"{numbers['rows_outside_map']} of the {numbers['scored_wet_ua_shr']} rows lie outside the data of the "
@@ -834,14 +835,14 @@ def test_docs_prose_quotes_the_study(committed):
         f"{numbers['heating_rows'] - numbers['scored_heat_ua_shr']} rows of the two largest units fall short of the "
         f"published capacity",
         f"from {_signed(heat.cop_bias_pct_heat[SMALL])} % (2.0 kW) to {_signed(heat.cop_bias_pct_heat[LARGE])} % "
-        f"(5.0 kW) with the shipped conductance, and from {_signed(heat.cop_bias_pct_heat_ua_shr[SMALL])} % to "
+        f"(5.0 kW) with the default conductance, and from {_signed(heat.cop_bias_pct_heat_ua_shr[SMALL])} % to "
         f"{_signed(heat.cop_bias_pct_heat_ua_shr[LARGE])} % with the solved one",
         f"the heating bias is {_signed(best.cop_bias_pct['heat', 'all'])} %, between "
         f"{_signed(best.cop_bias_pct['heat'][list(study.UNITS)].min())} % and "
         f"{_signed(best.cop_bias_pct['heat'][list(study.UNITS)].max())} % by unit",
         # Rules.
         f"within {loo['constant']['shr_abs_error_mean']:.3f} and {loo['conductance']['shr_abs_error_mean']:.3f} on "
-        f"average, where the shipped rule has {loo['shipped']['shr_abs_error_mean']:.3f} and a refitted nameplate rule "
+        f"average, where the default rule has {loo['shipped']['shr_abs_error_mean']:.3f} and a refitted nameplate rule "
         f"{loo['nameplate']['shr_abs_error_mean']:.3f}; one conductance for every size is "
         f"{fitted['constant']['k']:.0f} W/K when fitted on all five",
         f"{held_units.UA_W_K.iloc[0]:.0f} and {held_units.UA_W_K.iloc[1]:.0f} W/K, the rules give "

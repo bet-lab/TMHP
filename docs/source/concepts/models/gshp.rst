@@ -76,7 +76,8 @@ follow the capacity unless you give them too.
 Two sizing slips are reported with a ``UserWarning`` at construction instead
 of being solved silently:
 
-* a U-tube that is **laminar** at the reference flow (``Re < 2300``, for
+* a U-tube that is **laminar** at the rated loop flow (``ground_flow_ref_lpm``;
+  ``Re < 2300``, for
   example a flow that was not scaled with the number of parallel boreholes).
   The borehole resistance is evaluated for laminar flow (film coefficient
   ``Nu = 3.66``, interpolated to the turbulent correlation between
@@ -93,8 +94,8 @@ conductance*). The same value serves cooling (the coil is dry).
 ``indoor_approach_max_K`` defaults to 25 K.
 
 The indoor coil takes the density of the room air it draws in, as the coils of
-:doc:`ashp` do (:ref:`ashp-air-density`): ``dV_iu_a [m3/s]`` and the fan
-references and limits are volumes at the coil inlet, and the coil NTU, the fan
+:doc:`ashp` do (:ref:`ashp-air-density`): ``dV_iu_a [m3/s]`` and the fan's
+rated flow and limits are volumes at the coil inlet, and the coil NTU, the fan
 heat, the reported air energy flows and the air exergy all use the mass flow
 ``air_density(T_a_room) * dV_iu_a``. Room air at 20 to 27 °C is 1.7 to 4.0 %
 lighter than the 15 °C standard air (1.225 kg/m³). The default 4 kW unit at
@@ -103,7 +104,7 @@ a 0 °C borehole wall and a 20 °C room has a system COP of 3.633 at nameplate.
 .. note::
 
    Fan limits given as absolute flows (``dV_iu_fan_a_min/max``) are read
-   against the default reference airflow unless ``dV_iu_fan_a_rated`` is
+   against the default rated airflow unless ``dV_iu_fan_a_rated`` is
    given as well. The arguments that restore the fixed inputs these defaults
    replaced are in the `changelog
    <https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md>`__.
@@ -294,7 +295,7 @@ Empirical alternative
 =====================
 
 :class:`tmhp.GroundSourceHeatPumpEmpirical` uses the ClimateMaster TCH072
-ground-loop curves shipped with EnergyPlus (``WaterToAirHeatPumps.idf``). The
+ground-loop curves of the EnergyPlus dataset ``WaterToAirHeatPumps.idf``. The
 curves give full-load capacity and power at the rated air flow and have no
 part-load term, so the COP does not change with part load (the model has no
 compressor speed, and no request is off below a minimum speed) and a

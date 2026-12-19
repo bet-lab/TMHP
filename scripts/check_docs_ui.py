@@ -964,6 +964,33 @@ def square_parity(page: Page) -> None:
     assert abs(diagonal["width"] - horizontal["width"]) < 1
 
 
+#: The case of every row the explorer lists, read page by page from the first page to the last.
+CASES_ON_EVERY_PAGE = """root => {
+  const next = root.querySelector("#vt-next");
+  const cases = [];
+  for (let turn = 0; turn <= 1000; turn++) {
+    cases.push(...Array.from(root.querySelectorAll("#vt-results tr"), tr => tr.dataset.case));
+    if (next.disabled) return cases;
+    next.click();
+  }
+  throw new Error("The explorer did not reach its last page");
+}"""
+
+
+def case(row: dict) -> str:
+    """The ``data-case`` the explorer gives a point's row."""
+    return f"{row['slug']}-{row['case_id']}"
+
+
+def listed(page: Page, expected: list[str], words: str) -> None:
+    """From its first page to its last, the explorer lists exactly the expected points, each once."""
+    cases = page.locator("#validation-table-mount").evaluate(CASES_ON_EVERY_PAGE)
+    twice = sorted({c for c in cases if cases.count(c) > 1})
+    assert not twice, f"{words!r} lists {twice[:5]} more than once"
+    extra, missing = sorted(set(cases) - set(expected)), sorted(set(expected) - set(cases))
+    assert not extra and not missing, f"{words!r} lists {extra[:5]} and leaves out {missing[:5]}"
+
+
 def validation(page: Page, root: Path) -> None:
     """Keep the square parity plot, table and selected point inside the chosen catalogue."""
     from playwright.sync_api import expect
@@ -996,10 +1023,10 @@ def validation(page: Page, root: Path) -> None:
     unit.select_option("panasonic_wh_mxc09j3e8")
     # Point 4 is well separated from its neighbours, including at phone width.
     plots.locator("circle.vt-water").nth(3).click()
-    expect(detail).to_contain_text("Point 4 · Adopted")
+    expect(detail).to_contain_text("Point 4 · Scored")
     expect(page.locator("#vt-results button").nth(3)).to_have_attribute("aria-pressed", "true")
     page.locator("#vt-results button").first.press("Enter")
-    expect(detail).to_contain_text("Point 1 · Adopted")
+    expect(detail).to_contain_text("Point 1 · Scored")
     expect(detail).to_contain_text("% error")
     page.locator("#vt-next").click()
     expect(page.locator("#vt-page")).to_have_text("7–12 of 15")
@@ -1019,16 +1046,45 @@ def validation(page: Page, root: Path) -> None:
     expect(plots.locator("circle:not(.vt-cursor)")).to_have_count(sum(row["usable"] for row in rows))
     square_parity(page)
     filters.click()
+    # Over every unit, a family or status word finds exactly the points with that key, and any other word
+    # matches anywhere, in the status each point is shown with too ("shown"). Each search lists those points
+    # themselves across its pages, not just as many.
+    search = page.locator("#vt-search")
+    for words, wanted in (
+        ("ASHP", lambda r: r["model_class"] == "ASHP"),
+        ("ASHPB", lambda r: r["model_class"] == "ASHPB"),
+        ("scored", lambda r: r["usable"] and r["status"] == "adopted"),
+        ("evaluated", lambda r: r["usable"]),
+        ("shown", lambda r: r["usable"] and r["status"] == "hold"),
+        ("Shown but", lambda r: r["usable"] and r["status"] == "hold"),
+        ("held", lambda r: r["usable"] and r["status"] == "hold"),
+        ("Not scored", lambda r: r["usable"] and r["status"] == "hold"),
+        ("not evaluated", lambda r: not r["usable"]),
+        ("Not evaluated (capacity short)", lambda r: r["failure_reason"] == "capacity_short"),
+        ("not  scored", lambda r: r["usable"] and r["status"] == "hold"),
+        ("constructor", lambda r: False),
+        ("ASHP scored", lambda r: r["model_class"] == "ASHP" and r["usable"] and r["status"] == "adopted"),
+    ):
+        search.fill(words)
+        expected = [case(row) for row in rows if wanted(row)]
+        found = len(expected)
+        expect(page.locator("#vt-results tr")).to_have_count(min(6, found))
+        if found:
+            expect(page.locator("#vt-page")).to_have_text(f"1–{min(6, found)} of {found}")
+            listed(page, expected, words)
+    search.fill("")
     status = page.locator("#vt-status")
     status.select_option("hold")
-    expect(detail).to_contain_text("Excluded from scores")
-    expect(page.locator("#vt-count")).to_contain_text(f"{held} held")
+    expect(detail).to_contain_text("Not scored")
+    expect(page.locator("#vt-count")).to_contain_text(f"{held} shown but not scored")
     expect(plots.locator("circle.vt-held")).to_have_count(held)
     square_parity(page)
+    listed(page, [case(row) for row in rows if row["status"] == "hold" and row["usable"]], "status hold")
     status.select_option("capacity_short")
     expect(detail).to_contain_text("No comparable COP")
-    expect(page.locator("#vt-count")).to_contain_text(f"{short} short")
+    expect(page.locator("#vt-count")).to_contain_text(f"{short} not evaluated (capacity short)")
     expect(plots).to_be_hidden()
+    listed(page, [case(row) for row in rows if row["failure_reason"] == "capacity_short"], "status capacity short")
 
     unit.select_option("fujitsu_asuh09lpas")
     expect(page).to_have_url(url + "&unit=fujitsu_asuh09lpas#parity")
@@ -1040,15 +1096,94 @@ def validation(page: Page, root: Path) -> None:
     expect(plots).to_be_hidden()
     expect(detail).to_be_hidden()
     expect(page.locator("#vt-results tr")).to_have_count(0)
+    # A family or status word matches its key, not part of a longer word: this held ASHP unit is all
+    # "ASHP", "held" and "not scored", and none of it "ASHPB" or "scored".
+    fujitsu = [case(row) for row in rows if row["slug"] == "fujitsu_asuh09lpas"]
+    for words, found in (
+        ("ASHP", True),
+        ("ashpb", False),
+        ("air-to-air", True),
+        ("held", True),
+        ("not scored", True),
+        ("shown but not scored", True),
+        ("scored", False),
+        ("adopted", False),
+    ):
+        page.locator("#vt-search").fill(words)
+        expect(page.locator("#vt-results tr")).to_have_count(6 if found else 0)
+        if found:
+            expect(page.locator("#vt-page")).to_have_text("1–6 of 122")
+            listed(page, fujitsu, words)
     page.locator("#vt-reset").click()
     expect(filters).not_to_contain_text("active")
     expect(unit).to_have_value("fujitsu_asuh09lpas")
     expect(page.locator("#vt-page")).to_have_text("1–6 of 122")
     page.reload()
     expect(unit).to_have_value("fujitsu_asuh09lpas")
-    expect(detail).to_contain_text("Excluded from scores")
+    expect(detail).to_contain_text("Not scored")
     page.goto(url + "&unit=unknown#parity")
     expect(unit).to_have_value(default)
+
+
+THEME_PAGES = (
+    "index.html",
+    "getting-started/quickstart.html",
+    "concepts/models/ashpb.html",
+    "results/failure-reasons.html",
+    "validation/index.html",
+    "integrations/index.html",
+)
+# A theme or extension rule that no page uses today: rendered once, injected into a page.
+LATENT_PARTS = (
+    '<details class="toggle-details"><summary class="toggle-details__summary">Show</summary><p>Text</p></details>'
+    '<div class="edit-this-page"><a href="#">Edit this page</a></div>'
+)
+
+
+def theme_defaults(page: Page) -> None:
+    """No box pairs rounded corners with a line on one side, and no link carries an arrow after its text."""
+    scan = r"""() => {
+        const found = [];
+        for (const el of document.querySelectorAll("body *")) {
+            const s = getComputedStyle(el);
+            const sides = ["Top", "Right", "Bottom", "Left"].map((k) => [
+                parseFloat(s[`border${k}Width`]) * (s[`border${k}Style`] === "none" ? 0 : 1), s[`border${k}Color`]]);
+            const round = ["TopLeft", "TopRight", "BottomRight", "BottomLeft"]
+                .some((k) => parseFloat(s[`border${k}Radius`]) > 0);
+            // A line down one side: a left or right border unlike the other three, or an inset
+            // shadow offset sideways only, with no blur. (A key cap's bottom edge or a tab row's
+            // underline runs along, not down, and is not one.)
+            const shadow = s.boxShadow.split(/,(?![^(]*\))/).some((part) => {
+                if (!part.includes("inset")) return false;
+                const [x, y, blur] = (part.match(/-?[\d.]+px/g) || []).map(parseFloat);
+                return blur === 0 && x !== 0 && y === 0;
+            });
+            const side = [1, 3].some((i) => sides[i][0] > 0 && sides.some(([w, c], j) => j !== i && (w !== sides[i][0] || c !== sides[i][1])));
+            if (round && (side || shadow) && el.getClientRects().length) found.push(el.outerHTML.slice(0, 120));
+            if (el.matches("a")) {
+                for (const part of ["::before", "::after"]) {
+                    const text = getComputedStyle(el, part).content;
+                    if (/[\u2192\u203a\u00bb\u27f6]/.test(text)) found.push(`${part} ${text} ${el.outerHTML.slice(0, 80)}`);
+                }
+            }
+        }
+        return found;
+    }"""
+    for name in THEME_PAGES:
+        page.goto(BASE + name)
+        if name == "index.html":
+            page.locator("article").evaluate(
+                "(article, html) => article.insertAdjacentHTML('beforeend', html)", LATENT_PARTS
+            )
+            summary = page.locator("details.toggle-details summary")
+            widths = summary.evaluate(
+                "el => ['Top', 'Right', 'Bottom', 'Left'].map((k) => getComputedStyle(el)[`border${k}Width`])"
+            )
+            assert len(set(widths)) == 1, widths
+            after = page.locator(".edit-this-page a").evaluate("el => getComputedStyle(el, '::after').content")
+            assert after in ("none", "normal"), after
+        found = page.evaluate(scan)
+        assert not found, (name, found)
 
 
 def catalogue_filters(page: Page) -> None:
@@ -1058,8 +1193,8 @@ def catalogue_filters(page: Page) -> None:
     url = BASE + "validation/?via=docs"
     page.goto(url + "#per-unit-results")
     unit = page.get_by_role("combobox", name="Catalogue / unit")
-    air = page.get_by_role("radio", name="Air-to-air", exact=True)
-    water = page.get_by_role("radio", name="Air-to-water", exact=True)
+    air = page.get_by_role("radio", name="ASHP", exact=True)
+    water = page.get_by_role("radio", name="ASHPB", exact=True)
     all_types = page.get_by_role("radio", name="All", exact=True)
     matches = page.locator("#vt-matches")
     points = page.locator("#vt-parity circle:not(.vt-cursor)")
@@ -1089,7 +1224,7 @@ def catalogue_filters(page: Page) -> None:
     expect(manufacturer).to_have_value("Daikin")
     expect(air).to_be_checked()
 
-    # The old manufacturer is incompatible. Changing type must still give an adopted unit.
+    # The old manufacturer is incompatible. Changing type must still give a scored unit.
     water.check()
     expect(manufacturer).to_have_value("all")
     expect(matches).to_have_text("10 units")
@@ -1101,7 +1236,7 @@ def catalogue_filters(page: Page) -> None:
     expect(matches).to_have_text("1 unit")
     expect(unit).to_have_value("panasonic_wh_wxg16me8")
     expect(points).to_have_count(12)
-    expect(page.locator("#vt-count")).to_contain_text("3 short")
+    expect(page.locator("#vt-count")).to_contain_text("3 not evaluated (capacity short)")
     expect(page.locator("#vt-unit-summary")).to_contain_text("R290")
     expect(page.locator("#vt-unit-summary")).to_contain_text("16 kW")
     square_parity(page)
@@ -1189,6 +1324,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         models(page)
         figure_zoom(page)
         integrations(page)
+        theme_defaults(page)
         energyplus(page, mobile)
         fmu(page, mobile)
         architecture(page, root)

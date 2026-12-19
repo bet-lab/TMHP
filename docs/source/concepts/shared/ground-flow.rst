@@ -30,7 +30,7 @@ Example
     if row["converged"]:
         print(row["ground_flow_ratio"], row["cop_sys [-]"])
 
-These are illustrative model inputs, not a calibrated manufacturer's product.
+These inputs describe an example 8 kW unit, not a calibrated manufacturer's product.
 The default search bounds (0.2–1.2), UA resistance fractions (0.5/0.3/0.2) and
 flow exponents (0.8/0.8) are explicit modelling assumptions, not equipment limits
 or validated refrigerant correlations. Supply values appropriate to the case.
@@ -83,15 +83,15 @@ compares total electrical power at the same requested load: compressor + pump
 + indoor fan for GSHP, and compressor + pump for GSHPB. It always uses
 hydraulic pump power, even if ``hydraulic_pump`` is not set. The convenience
 flag ``variable_ground_flow=True`` selects ``optimal_power``. Variable UA and
-variable resistance are separate opt-ins. A fair control comparison enables
-the same component physics in both constant and optimal cases.
+variable resistance are separate opt-ins. For a fair control comparison,
+enable the same component physics in both the constant and the optimal case.
 
 ``analyze_steady(..., ground_flow_lpm=actual_lpm)`` evaluates a prescribed candidate
 within the explicit actual-flow bounds and skips the flow optimizer. This supports
 objective curves and independent optimum checks. GSHP's inner solver minimizes
 compressor + pump + indoor-fan power over the indoor approach, subject to ground
 HX duty equality. Its outer solver also compares ``E_tot [W]``, including the
-indoor fan. ``E_cmp_plus_pmp [W]`` is retained only as a component diagnostic.
+indoor fan. ``E_cmp_plus_pmp [W]`` is a component diagnostic only.
 System COP is delivered indoor heat/cooling duty divided by ``E_tot [W]``.
 The room temperature supplied to ``analyze_steady`` is used by both the cycle
 and the indoor HX and appears unchanged in the output. Omitting it uses the
@@ -104,17 +104,17 @@ When it is omitted, the coupled solver uses the model's current wall
 temperature (initially ``Ts``), while the standard solver keeps the model's
 current fluid outlet temperature ``T_bhe_f_out`` (initially ``Ts``) as a fixed
 source-fluid boundary.
-For GSHPB, ``T_source`` retains its existing meaning as prescribed BHE outlet
-fluid temperature. Supply ``T_bhe_wall`` to close the borehole wall/fluid balance
+For GSHPB, ``T_source`` is the prescribed BHE outlet fluid temperature. Supply ``T_bhe_wall`` to close the borehole wall/fluid balance
 and make flow-dependent Rb* affect the cycle. Without it, the fixed source-fluid
 boundary is retained, and Rb* affects the inferred wall temperature only.
 
 In dynamic simulations, each candidate uses the ground response averaged over
 the current step, including the candidate's own load, without committing a
 load pulse. Only the selected operating point updates
-history. An external GSHPB ground coupler must provide the optional
-``preview_wall_temperature_rise(n, time_arr, q_unit)`` method to use the
-coupled flow mode; a coupler without it works with the default model.
+history. To use the coupled flow mode with an external GSHPB ground coupler,
+give the coupler the optional
+``preview_wall_temperature_rise(n, time_arr, q_unit)`` method; a coupler
+without it works with the default model.
 
 Module boundaries and assumptions
 ---------------------------------
@@ -140,17 +140,20 @@ Module boundaries and assumptions
   2H. Branch pressure losses are not added in series. Auxiliary HX, header,
   valve, strainer and common-pipe loss is specified by ``dp_aux_ref`` [Pa] at
   ``ground_flow_ref_lpm`` and scales with flow ratio to ``dp_aux_exponent``
-  (default 2.0). Zero reference loss preserves BHE-only behavior.
-  ``dp_common`` is a deprecated reference-loss alias, with a migration warning;
-  it is never an absolute operating-point constant. Low-level pump calls with
-  nonzero auxiliary loss require ``volume_flow_ref`` [m³/s]. Constant pump efficiency
-  is assumed; pump electrical input heats the loop liquid, as in the default
-  model.
-  ``pipe_inner_diameter`` defaults to 2*r_in and must match it if supplied.
+  (default 2.0). With ``dp_aux_ref`` zero, only the BHE loss counts.
+  ``dp_common`` is a deprecated alias of ``dp_aux_ref``, with a migration warning;
+  it is never an absolute operating-point constant. When you call the
+  low-level pump functions with a nonzero auxiliary loss, give them
+  ``volume_flow_ref`` [m³/s]. Constant pump efficiency is assumed; pump
+  electrical input heats the loop liquid, as in the default model.
+  ``pipe_inner_diameter`` defaults to ``2*r_in``, and a value you supply must
+  equal that default.
 * ``heat_exchanger`` uses a constant-temperature refrigerant-side approximation:
   effectiveness = 1 - exp(-UA/(m cp)). UA is the inverse sum of water-side,
-  refrigerant-side and constant rated resistances. ``m_dot_ref_rated`` is required
-  for variable UA; it must come from a documented reference cycle or rating.
+  refrigerant-side and constant rated resistances. Variable UA needs
+  ``m_dot_ref_rated``: give it from a documented rating, or leave it to the
+  constructor, which solves it at the compressor reference state
+  (:doc:`compressor`).
   More flow can increase conductance while reducing effectiveness.
 * ``ground_loop`` owns field units and component settings. ``ground_flow_control``
   provides the ground-specific closure, root and flow search. System classes
@@ -215,14 +218,16 @@ means optimization was not run in constant/prescribed-flow mode.
 For resistance units and flow conventions, see the
 `pygfunction pipe documentation <https://pygfunction.readthedocs.io/en/stable/modules/pipes.html>`_.
 
-Reference flow is independent of limits
----------------------------------------
+.. _reference-flow-is-independent-of-limits:
 
-Four flow inputs have separate roles: ``ground_flow_ref_lpm`` (fixed normalization),
-``ground_flow_constant_lpm`` (constant command) and ``ground_flow_min_lpm`` /
-``ground_flow_max_lpm`` (search limits). Increasing the maximum never changes
-the water denominator, reference UA or reference/setpoint Rb* anchors. UA and
-fan power may exceed reference values. See :doc:`/results/operating-limits`
+Rated flow is independent of limits
+-----------------------------------
+
+Four flow inputs have separate roles: ``ground_flow_ref_lpm`` (the rated loop
+flow, a fixed normalization), ``ground_flow_constant_lpm`` (constant command)
+and ``ground_flow_min_lpm`` / ``ground_flow_max_lpm`` (search limits).
+Increasing the maximum never changes the water denominator, the rated UA or
+the rated/setpoint Rb* anchors. UA and fan power may exceed their rated values. See :doc:`/results/operating-limits`
 for the ground-loop and fan inputs, their limits and their defaults.
 
 
@@ -237,20 +242,20 @@ Auxiliary pressure drop and operating limits
    E_{pmp} = \Delta p_{total}\dot V / \eta_{pmp}
 
 ``dp_aux_ref=0.0`` and ``dp_aux_exponent=2.0`` are shared GSHP/GSHPB defaults.
-A nonzero auxiliary loss activates hydraulic pump evaluation. Reference flow
+A nonzero auxiliary loss activates hydraulic pump evaluation. The rated flow
 is independent of the maximum; ratios above one are supported. BHE pressure
 uses branch flow and auxiliary pressure uses field-total flow. Diagnostics
 ``ground_pressure_drop_bhe [Pa]``, ``ground_pressure_drop_aux [Pa]`` and
-``ground_pressure_drop_total [Pa]`` expose each contribution; the existing
-``ground_pressure_drop [Pa]`` remains an alias for the total.
+``ground_pressure_drop_total [Pa]`` expose each contribution;
+``ground_pressure_drop [Pa]`` is an alias for the total.
 
-The constant-flow setpoint must lie within the stated minimum/maximum,
-including direct controller calls. An invalid setpoint raises ``ValueError``;
+Keep the constant-flow setpoint within the stated minimum and maximum, also in
+direct controller calls. An invalid setpoint raises ``ValueError``;
 it is not silently clamped. Valid constant control uses the same setpoint at
 every active load, and zero flow/power is reserved for off or failed points.
 
-Generic ASHRAE fan control enforces 15--100% of the fixed reference
-flow. Hardware limits may narrow this interval; explicit custom fan curves
+Generic ASHRAE fan control holds the airflow within 15–100 % of the fixed
+rated flow. Hardware limits may narrow this interval; explicit custom fan curves
 permit independently declared ranges. The unchanged empirical power curve
 has no added electrical floor. Below-minimum duty clamps the airflow but
 remains thermally infeasible until the indoor approach closes the heat duty.
@@ -267,7 +272,7 @@ ASHRAE pressure-budget calibration
 ----------------------------------
 
 ``tmhp.pump.calc_aux_loss_from_ashrae_grade`` derives equivalent auxiliary
-resistance from grade A-D and an explicit total reference flow, borehole
+resistance from grade A-D and an explicit total rated flow (``volume_flow_ref``), borehole
 geometry and fluid properties. Its single source is Kavanaugh & Rafferty
 (2014), ASHRAE, *Geothermal Heating and Cooling: Design of Ground-Source
 Heat Pump Systems*, Table 6.2, p. 185. The finite upper boundaries are
@@ -282,4 +287,4 @@ These are equivalent loop resistances, not measured fitting coefficients.
 The source table assumes 3 L/min/kW and 70% hydraulic efficiency. Applying
 its pressure boundary at a caller-selected flow is an explicit modeling
 assumption, not a pumping-grade certification. The helper does not change
-reference flow, heat-exchanger UA or the electrical pump performance map.
+the rated flow, heat-exchanger UA or the electrical pump performance map.

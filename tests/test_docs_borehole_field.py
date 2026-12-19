@@ -113,7 +113,8 @@ def test_the_default_field_and_its_sizing_rule() -> None:
 
     depth, design = sentence(
         TEXT,
-        "It counts the {} m boreholes needed to keep the rated source-side heat at or below {} W per metre of borehole",
+        "The count of boreholes is the smallest number of {} m boreholes that keeps that heat at or below {} W per "
+        "metre of borehole.",
     )
     states(depth, BOREHOLE_DEPTH_DEFAULT_M, "default depth")
     states(design, BOREHOLE_DESIGN_LINEAR_LOAD, "design load")
@@ -131,21 +132,32 @@ def test_the_default_field_and_its_sizing_rule() -> None:
     states(length, model.H_b, "default depth")
     states(load, _rated_load(model), "rated load")
 
-    # "One borehole serves up to 13.3 kW; 14 kW gets 2 × 1 and 30 kW 2 × 2. 100 kW needs 8 boreholes and gets 3 × 3."
-    one, *grids = sentence(TEXT, "One borehole serves up to {} kW; {} kW gets {} × {} and {} kW {} × {}.")
+    # "One borehole serves up to 13.3 kW. At 14 kW the model needs 2 boreholes and builds a 2 × 1 field, at 30 kW it
+    # needs 3 and builds 2 × 2, and at 100 kW it needs 8 and builds 3 × 3: the field is a full grid, so it can have
+    # more boreholes than the count."
+    (one,) = sentence(TEXT, "One borehole serves up to {} kW.")
     largest = BOREHOLE_DESIGN_LINEAR_LOAD * BOREHOLE_DEPTH_DEFAULT_M / RATED_SOURCE_HEAT_FRACTION
     states(one, largest / 1000.0, "largest capacity on one borehole")
     assert GroundSourceHeatPumpBoiler(hp_capacity=math.floor(largest)).n_boreholes == 1
     assert GroundSourceHeatPumpBoiler(hp_capacity=math.ceil(largest)).n_boreholes == 2
-    big, needed, *big_grid = sentence(TEXT, "{} kW needs {} boreholes and gets {} × {}.")
-    for kw, n_1, n_2 in (grids[0:3], grids[3:6], [big, *big_grid]):
+    figures = sentence(
+        TEXT,
+        "At {} kW the model needs {} boreholes and builds a {} × {} field, at {} kW it needs {} and builds {} × {}, "
+        "and at {} kW it needs {} and builds {} × {}: the field is a full grid, so it can have more boreholes than "
+        "the count.",
+    )
+    spare = False
+    for kw, needed, n_1, n_2 in (figures[0:4], figures[4:8], figures[8:12]):
         sized = GroundSourceHeatPumpBoiler(hp_capacity=value(kw) * 1000.0)
         assert (sized.N_1, sized.N_2, sized.H_b) == (value(n_1), value(n_2), BOREHOLE_DEPTH_DEFAULT_M), kw
         assert _rated_load(sized) <= BOREHOLE_DESIGN_LINEAR_LOAD
-    count = math.ceil(RATED_SOURCE_HEAT_FRACTION * value(big) * 1000.0 / BOREHOLE_DESIGN_LINEAR_LOAD / 200.0)
-    states(needed, count, "boreholes 100 kW needs")
-    assert value(big_grid[0]) == math.ceil(math.sqrt(count))  # N_1: the square root of the count rounded up
-    assert value(big_grid[1]) == math.ceil(count / value(big_grid[0]))  # N_2: rows that hold the count
+        count = math.ceil(RATED_SOURCE_HEAT_FRACTION * value(kw) * 1000.0 / BOREHOLE_DESIGN_LINEAR_LOAD / 200.0)
+        states(needed, count, f"boreholes {kw} kW needs")
+        assert value(n_1) == math.ceil(math.sqrt(count))  # N_1: the square root of the count rounded up
+        assert value(n_2) == math.ceil(count / value(n_1))  # N_2: the fewest rows that hold the count
+        assert sized.n_boreholes == value(n_1) * value(n_2) >= count  # a full grid
+        spare = spare or sized.n_boreholes > count
+    assert spare  # "it can have more boreholes than the count"
 
 
 def test_a_described_field_and_the_argument_table() -> None:
@@ -221,8 +233,8 @@ def test_a_field_too_small_for_the_machine_warns() -> None:
     assert found, caught[0].message
     quoted = sentence(
         TEXT,
-        "The message gives the load, {} W per metre of the {} × {} m field, against the {} W/m above which it warns "
-        "and the {} W/m the default field is sized for.",
+        "The message gives the load, {} W per metre of the {} × {} m field, and two references: the warning limit of "
+        "{} W/m and the {} W/m the default field is sized for.",
     )
     assert quoted == list(found.groups())
 
@@ -289,7 +301,7 @@ def test_three_fields_over_four_weeks(monkeypatch: pytest.MonkeyPatch) -> None:
     # below Ts." The heat is the ground's over the four weeks; the electricity differs, so it is not exactly twice.
     per_metre = (runs[100.0]["Q_bhe [W]"].sum() / 100.0) / (runs[200.0]["Q_bhe [W]"].sum() / 200.0)
     assert 1.75 <= per_metre < 2.0, per_metre
-    assert "each metre carries nearly twice\n  the heat" in TEXT
+    assert "each metre carries nearly twice the heat" in re.sub(r"\s+", " ", TEXT)
     ratio = (Ts - half["Wall after 4 weeks [°C]"]) / (Ts - longest["Wall after 4 weeks [°C]"])
     assert 1.75 <= ratio < 2.0, ratio
     # "a short field loses twice, with a colder wall and a larger drop from the wall to the fluid. The colder source

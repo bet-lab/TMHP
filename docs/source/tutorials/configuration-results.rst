@@ -2,7 +2,7 @@
 Set up a model and read results
 ===============================
 
-Use the same air-source boiler to check a steady heating point and follow
+Use one ASHPB (air-to-water) to check a steady heating point and follow
 the tank temperature over an hour. The optional :mod:`tmhp.configuration`
 module groups constructor inputs by component and gives common results
 short names with units. You can use either feature on its own.
@@ -47,10 +47,10 @@ temperature ``T_sup_w`` above. Specify each name once. Passing
 The same groups work with the two space-conditioning models and the
 three boilers. Choose fields that your model accepts. For example,
 ``Source(Ts=16.0, H_b=100.0)`` sets the ground temperature in °C and
-borehole depth in metres on a ground-source model. On the water-source
-boiler, ``H_b`` is the length of a submerged coil and ``v_river`` is the
-water velocity in m/s. See the :doc:`API reference </api/configuration>`
-for the groups and :doc:`model reference </models/index>` for defaults.
+borehole depth in metres on a ground-source model. On the WSHPB,
+``H_b`` is the length of a submerged coil and ``v_river`` is the
+water velocity in m/s. See :doc:`/api/configuration`
+for the groups and :doc:`/models/index` for defaults.
 
 Read a steady operating point
 =============================

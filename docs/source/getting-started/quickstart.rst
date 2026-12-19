@@ -2,7 +2,7 @@
 Quick start
 ===========
 
-Trace R290 through an air-source heat pump boiler, then change the tank
+Trace R290 through an ASHPB (air-to-water), then change the tank
 heat exchanger. Keep the outdoor air at 5 °C, the tank at 55 °C and
 the heating request at 8 kW.
 
@@ -187,9 +187,9 @@ Next steps
 
 .. container:: next-steps
 
-   :doc:`Run a 24-hour simulation <first-dynamic-simulation>` to follow the tank temperature through a day of hot-water use.
+   :doc:`Run a day <first-dynamic-simulation>` and follow the tank temperature through hot-water use.
 
-   Reuse the air-source boiler in the :doc:`EnergyPlus plant plugin </integrations/energyplus-python>`
+   Reuse the ASHPB in the :doc:`EnergyPlus plant plugin </integrations/energyplus-python>`
    for steady calls with an EnergyPlus tank. For FMI co-simulation,
    :doc:`export an FMU </integrations/fmu>` that advances its own tank temperature.
 

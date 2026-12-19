@@ -17,6 +17,7 @@ import pytest
 
 from tmhp import AirSourceHeatPumpBoiler, CompressorCalibration, CompressorMapScale, calibrate_compressor
 from tmhp.compressor_calibration import (
+    DEFAULT_BOUNDS,
     DEFAULT_STAGES,
     FAIL_RESIDUAL,
     AdoptionRule,
@@ -25,7 +26,10 @@ from tmhp.compressor_calibration import (
     CataloguePoint,
     _Evaluator,
     _Fit,
+    _fit,
+    _folds,
     _identification,
+    _read_points,
 )
 
 #: Outdoor air [°C], leaving water [°C], duty [W]: a spread of lift and speed for a 9 kW R32 boiler.
@@ -271,9 +275,9 @@ def test_the_committed_calibration_study_reads_back_on_the_present_maps() -> Non
 
 
 def _signed2(value: float) -> str:
-    """A bias as the calibrated page prints it: two decimals with its sign, +0.00 for a vanishing one."""
+    """A bias as the calibrated page prints it: two decimals with its sign (U+2212 minus), +0.00 for a vanishing one."""
     text = f"{value:+.2f}"
-    return "+0.00" if text == "-0.00" else text
+    return "+0.00" if text == "-0.00" else text.replace("-", "−")
 
 
 def test_the_calibrated_page_prints_the_calibration_study() -> None:
@@ -294,7 +298,7 @@ def test_the_calibrated_page_prints_the_calibration_study() -> None:
     for unit, r in summary.iterrows():
         names = [name for name in factors if r[f"{name}_status"] == "adopted"]
         assert set(names) <= set(printed), (unit, names)
-        adopted = [f"``{name}`` " + printed[name].format(r[name]) for name in names]
+        adopted = [f"``{name}`` " + printed[name].format(r[name]).replace("-", "−") for name in names]
         assert cells[unit] == [
             f"{r.fitted}/{r.rows}",
             r.adopted_stage,
@@ -342,13 +346,65 @@ def test_the_calibrated_page_prints_the_calibration_study() -> None:
     outlier = summary.loc[outlier_unit]
     assert outlier.adopted_stage == "default"
     assert f"{outlier_unit}, the outlier at {outlier.default_bias_pct:+.1f} %, is among them" in flat
-    # Its refused level stage: "a level k_ov of 1.36 fits its rows to 5.2 % MAPE, ... the cross-validated
-    # ln-RMSE above the default maps' (0.138 against 0.126)".
+    # Its refused level stage: "A level k_ov of 1.36 fits its rows to 5.2 % MAPE, but its cross-validated
+    # ln-RMSE is above the default maps' (0.138 against 0.126)".
     cal = CompressorCalibration.from_dict(json.loads((root / "calibration" / f"{outlier.slug}.json").read_text()))
     default, level = cal.stages[0], next(stage for stage in cal.stages if stage.label == "L0")
     assert not level.adopted and level.rmse_cv > default.rmse_cv
-    assert f"a level ``k_ov`` of {level.scale['k_ov']:.2f} fits its rows to {100.0 * level.mape_fit:.1f} % MAPE" in flat
-    assert f"({level.rmse_cv:.3f} against {default.rmse_cv:.3f})" in flat
+    assert f"A level ``k_ov`` of {level.scale['k_ov']:.2f} fits its rows to {100.0 * level.mape_fit:.1f} % MAPE" in flat
+    # "Above", the side the records give (the assertion before this one).
+    assert (
+        f"but its cross-validated ln-RMSE is above the default maps' ({level.rmse_cv:.3f} against "
+        f"{default.rmse_cv:.3f})."
+    ) in flat
+    # And why: the stage's cross-validation, rerun with the record's seed and fold count on the model the study
+    # builds, gives the recorded score; exactly one fold leaves a held-out row unsolved, and that row's fixed
+    # residual alone puts the score above the default maps'.
+    from validation.calibration.run import catalogues
+    from validation.calibration.run import table as catalogue_table
+    from validation.parity.run import _build_model
+
+    catalog = catalogues([outlier.slug])[0]
+    rows = _read_points(catalogue_table(catalog), None)
+    ev = _Evaluator(
+        lambda scale: _build_model(catalog, {"compressor_scale": scale}), BoilerCatalogue(), rows, cal.table, 50.0
+    )
+    fitted = np.flatnonzero(cal.points["fitted"].astype(bool).to_numpy())
+    held, order, failed = [], [], []
+    for test in _folds(len(fitted), cal.rule.n_folds, cal.rule.seed):
+        train = np.delete(fitted, test)
+        scale = _fit(ev, level.free, CompressorMapScale(**level.scale), train, DEFAULT_BOUNDS).scale
+        held.append(ev.residuals(scale, fitted[test]))
+        order += [int(i) for i in fitted[test]]
+        failed += [
+            (int(i), len(test), len(train), scale) for i in fitted[test] if not ev.outcome(scale, int(i)).feasible
+        ]
+    residuals = np.concatenate(held)
+    assert len(residuals) == len(order) == len(fitted)  # one residual per row: COP only, the table prints no more
+    assert float(np.sqrt(np.mean(residuals**2))) == pytest.approx(level.rmse_cv, rel=1e-4)
+    ((row, n_test, n_train, scale),) = failed
+    point = rows[row]
+    assert ev.outcome(scale, row).reason == "capacity_short"
+    condition = f"A{point.T0:.0f}/W{point.T_w_out:.0f}".replace("-", "−")
+    numbers = dict(enumerate(("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")))
+    numbers |= {11: "eleven", 12: "twelve", 13: "thirteen", 14: "fourteen"}
+    assert (
+        f"One of the {numbers[cal.rule.n_folds]} folds holds out the {condition} row with {numbers[n_test - 1]} "
+        f"others; the factor fitted on the remaining {numbers[n_train]} rows is {scale.k_ov:.2f}, and with it the "
+        "model falls short of the published duty on that row (``capacity_short``)."
+    ) in flat
+    failed_residual = ev.residuals(scale, [row])
+    assert (failed_residual == FAIL_RESIDUAL).all() and FAIL_RESIDUAL == 0.5
+    others = residuals[np.array(order) != row]
+    without = float(np.sqrt(np.mean(others**2)))  # the score of the other rows
+    alone = FAIL_RESIDUAL / math.sqrt(len(residuals))  # the score with every other residual zero
+    # "Which alone puts the cross-validated ln-RMSE above the default maps'": the other rows score below the
+    # default maps, the failed row's share of the score is above them on its own, and so is the whole score.
+    assert without < default.rmse_cv < alone <= level.rmse_cv
+    assert (
+        f"(``capacity_short``). The failed row takes the fixed residual of {FAIL_RESIDUAL:g}, which alone puts the "
+        "cross-validated ln-RMSE above the default maps'. Shift stages"
+    ) in flat
 
 
 @pytest.mark.parametrize("jac_entry", [1.0e-5, math.nan])

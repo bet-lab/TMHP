@@ -2,23 +2,24 @@
 Validation
 ==========
 
-Compare the shipped models with 757 catalogue operating points.
-The adopted units contribute 505 usable points. Another 244 come
-from two held catalogues with a different rating standard. Eight
-points fall short of the published capacity and have no comparable COP.
+Compare ASHPB (air-to-water) and ASHP (air-to-air) with 757 catalogue
+operating points. 505 points are scored. 244 more, from two catalogues
+rated to another standard, are shown but not scored. Eight points are not
+evaluated: the model falls short of the published capacity there, so they
+have no comparable COP.
 
 .. container:: next-steps
 
-   :doc:`ashpb-parity`. How close each air-to-water unit comes to its
-   catalogue, which points are not evaluated, and how the bias changes with
-   the outdoor temperature.
+   :doc:`ashpb-parity`. How close each ASHPB unit comes to its catalogue,
+   which points are not evaluated, and how the bias changes with the outdoor
+   temperature.
 
-   :doc:`ashp-parity`. How close the air-to-air units come in cooling and
-   heating, what the offset is made of, and what the wet indoor coil and its
+   :doc:`ashp-parity`. How close the ASHP units come in cooling and heating,
+   what the offset is made of, and what the wet indoor coil and its
    conductance change.
 
-   :doc:`calibrated`. What calibrating the compressor maps to each
-   air-to-water catalogue changes in the error.
+   :doc:`calibrated`. How the error changes when the compressor maps are
+   calibrated to each ASHPB catalogue.
 
    :doc:`part-load`. Whether the COP of an inverter heat pump falls away at
    low load, in certified data and in the model.
@@ -44,8 +45,8 @@ Parity
      <div id="validation-table-mount" class="tmhp-validation" role="region" aria-label="Validation explorer" hidden>
        <div id="vt-family" role="radiogroup" aria-label="Heat pump type">
          <label><input type="radio" name="vt-family" value="all" checked>All</label>
-         <label><input type="radio" name="vt-family" value="ASHP">Air-to-air</label>
-         <label><input type="radio" name="vt-family" value="ASHPB">Air-to-water</label>
+         <label><input type="radio" name="vt-family" value="ASHP">ASHP</label>
+         <label><input type="radio" name="vt-family" value="ASHPB">ASHPB</label>
        </div>
        <details class="vt-options">
          <summary id="vt-unit-summary">Unit filters</summary>
@@ -79,9 +80,9 @@ Parity
          <div class="vt-inspection">
            <div id="vt-guide">
              <div class="vt-key">
-               <span class="vt-water">Air-to-water</span>
-               <span class="vt-air">Air-to-air</span>
-               <span class="vt-held">Held (unscored)</span>
+               <span class="vt-water">ASHPB</span>
+               <span class="vt-air">ASHP</span>
+               <span class="vt-held">Shown but not scored</span>
              </div>
              <div class="vt-caption">The dashed line marks equal COP. Shading shows ±10% of catalogue COP. Select a point or table row to inspect it.</div>
            </div>
@@ -117,17 +118,17 @@ Parity
 .. figure:: ../_static/validation_parity.svg
     :figclass: validation-static
     :alt: Predicted against published COP for every catalogue point, split into
-        air-to-water and air-to-air panels, coloured by refrigerant and sized
-        by nominal capacity, with ±10 % and ±20 % bands. Units on hold are
-        hollow grey rings.
+        ASHPB (air-to-water) and ASHP (air-to-air) panels, coloured by
+        refrigerant and sized by nominal capacity, with ±10 % and ±20 % bands.
+        Units shown but not scored are hollow grey rings.
     :align: center
     :width: 100%
 
     Predicted against published COP. Colour is refrigerant, marker size is
     nominal capacity. A model quietly tuned to one unit would show one tight
     cluster on the diagonal and the rest scattered. The statistics on each
-    panel are those of the adopted units; the two units on hold are drawn as
-    hollow grey rings and not scored.
+    panel are those of the scored units; the two units shown but not scored
+    are drawn as hollow grey rings.
 
 .. list-table:: Coverage
     :header-rows: 1
@@ -136,8 +137,7 @@ Parity
     * - Dimension
       - Span
     * - Families
-      - Air-to-water (``AirSourceHeatPumpBoiler``), air-to-air
-        (``AirSourceHeatPump``)
+      - ASHPB (``AirSourceHeatPumpBoiler``), ASHP (``AirSourceHeatPump``)
     * - Refrigerants
       - R32, R410A, R290
     * - Nominal capacity
@@ -149,7 +149,7 @@ Parity
     * - Modes
       - Heating and cooling
     * - Source temperature
-      - −15 to +46.1 °C (adopted units −15 to +40 °C)
+      - −15 to +46.1 °C (scored units −15 to +40 °C)
     * - Sink temperature
       - 15 to 65 °C leaving water / indoor dry bulb
 
@@ -158,7 +158,7 @@ Parity
     :class: important
 
     **Nothing here is fitted to anything here.** Every unit is run with the
-    library defaults exactly as shipped. The only per-unit inputs are values the
+    library's default values, unchanged. The only per-unit inputs are values the
     manufacturer publishes about the machine itself — nameplate capacity,
     refrigerant, and, where the manufacturer publishes them at all, compressor
     displacement and rated air flow. Those have the same status as the
@@ -167,11 +167,11 @@ Parity
 
     **The explorer lists every attempted point.** If the model delivers more
     than 1 % less than the published duty, its COP describes a different
-    operating point. The comparison excludes that point and records
+    operating point. That point is not evaluated, and the comparison records
     ``capacity_short``. Below the minimum continuous duty, the model switches
     the unit off and reports ``failure_reason == "compressor_min_speed"``.
-    These points are also excluded from scoring. None of the current
-    catalogue points falls below that minimum.
+    These points are not evaluated either. No catalogue point falls below
+    that minimum.
 
 
 .. _validation-reading-the-residuals:
@@ -182,20 +182,21 @@ Reading the residuals
 There is no single headline number: the two families answer different
 questions, and the set mixes rating standards (EN 14511 and AHRI 210/240) that
 define COP differently, so each family is reported on its own and nothing is
-pooled across standards. The two held catalogues are run and written but never
-enter a headline. The compressor efficiencies are the shipped
-``ossorio-r290-2026-11-30`` maps (:doc:`defaults`), the same for every
-unit, applied unchanged, inside the compressor operating envelope
-(:doc:`/results/operating-limits`). Three properties of those
-maps are read with every figure below and on the parity pages:
+pooled across standards. The harness runs the two catalogues shown but not
+scored and writes their results, but no statistic of the scored units
+includes them. For every unit, the compressor efficiencies come from the same
+default compressor maps, ``ossorio-r290-2026-11-30`` (:doc:`defaults`),
+applied unchanged inside the compressor operating envelope
+(:doc:`/results/operating-limits`). Read every figure below and on the
+parity pages with three properties of those maps:
 
 - **They are one compressor's.** The maps are fitted to 134 measured points
   of one 46 cm³/rev R290 scroll. Every unit runs on them, whatever its
   refrigerant and its compressor: the rotary and swing compressors of the set
-  as much as its scrolls. A particular machine is followed by calibrating the
-  maps (:func:`tmhp.calibrate_compressor`), which no figure on this page,
-  :doc:`ashpb-parity` or :doc:`ashp-parity` does;
-  :ref:`validation-calibrated-parity` does it for the air-to-water units.
+  as much as its scrolls. To model a particular machine, calibrate the maps
+  to its data (:func:`tmhp.calibrate_compressor`). No figure on this page,
+  on :doc:`ashpb-parity` or on :doc:`ashp-parity` is calibrated;
+  :ref:`validation-calibrated-parity` calibrates the maps for the ASHPB units.
 - **Outside their data they are followed as they are.** The data cover 30 to
   110 rev/s and a hull in pressure ratio and evaporating temperature; outside
   it the result carries ``efficiency_extrapolated``.
@@ -214,25 +215,25 @@ maps are read with every figure below and on the parity pages:
       - Bias
       - Evaluated
       - What it is
-    * - Air-to-water, 10 units
+    * - ASHPB, 10 units
       - 6.4 %
       - +1.2 %
       - 145 / 153
       - Low at and below +2 °C, most below −7 °C, where frost and defrost are
         adjusted; high at +7 °C and above, most at +16 and +25 °C
-    * - Air-to-water, no injection, 6 units
+    * - ASHPB, no injection, 6 units
       - 6.9 %
       - +2.4 %
       - 93 / 93
       - Rotary compressors without injection: the machines the single-stage
         cycle represents
-    * - Air-to-water, injection, 4 units
+    * - ASHPB, injection, 4 units
       - 5.4 %
       - −1.1 %
       - 52 / 60
       - Scroll compressors with vapour or flash injection, which the
         single-stage cycle does not represent; reported, not corrected
-    * - Air-to-air, Daikin, 5 units
+    * - ASHP, Daikin, 5 units
       - 10.1 %
       - −9.3 %
       - 360 / 360
@@ -252,12 +253,12 @@ maps are read with every figure below and on the parity pages:
       - −2.2 %
       - 60 / 60
       - Low at −10 °C, optimistic at −15 °C
-    * - Air-to-air, Fujitsu, 2 units
+    * - ASHP, Fujitsu, 2 units
       - 23.7 %
       - **+16.7 %**
       - 244 / 244
-      - Held: AHRI 210/240, COP boundary not stated; +4.4 % in cooling,
-        +34.4 % in heating
+      - Shown but not scored: AHRI 210/240, COP boundary not stated;
+        +4.4 % in cooling, +34.4 % in heating
 
 
 Scope
@@ -266,12 +267,13 @@ Scope
 .. admonition:: What has and has not been benchmarked
     :class: note
 
-    ``AirSourceHeatPumpBoiler`` and ``AirSourceHeatPump`` are benchmarked
-    against manufacturer catalogues here. The ground-source and water-source
-    families (:class:`~tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler`,
-    :class:`~tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler`,
-    :class:`~tmhp.ground_source_heat_pump.GroundSourceHeatPump`, and the
-    subsystem-augmented variants) share the same refrigerant-cycle core. The
+    ASHPB (``AirSourceHeatPumpBoiler``) and ASHP (``AirSourceHeatPump``) are
+    benchmarked against manufacturer catalogues here. The ground-source and
+    water-source families, GSHPB
+    (:class:`~tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler`),
+    WSHPB (:class:`~tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler`),
+    GSHP (:class:`~tmhp.ground_source_heat_pump.GroundSourceHeatPump`) and the
+    subsystem-augmented variants, share the same refrigerant-cycle core. The
     test suite only checks that the three base models solve a representative
     operating point (``tests/test_models_smoke.py``: one tank-heating point for
     each boiler, a heating and a cooling point for the ground-source unit; each
@@ -281,8 +283,8 @@ Scope
     coaxial and plate exchangers of real machines (:doc:`defaults`), not the
     air-coil values.
 
-    The default compressor displacement of every family, the ground- and
-    water-source boilers included, is the one a compressor catalogue gives for
+    The default compressor displacement of every family, the GSHPB and the
+    WSHPB included, is the one a compressor catalogue gives for
     the capacity and the refrigerant
     (:func:`tmhp.default_inputs.estimate_displacement`, :doc:`defaults`). For
     the liquid-source families no unit data exist to judge it.
@@ -312,10 +314,9 @@ disagree, and ``validation/results/manifest.json`` carries what they share.
 ``tests/test_validation_results_current.py`` reruns every committed point and
 fails when the model no longer reproduces it.
 
-On the model side, adding a machine is a transcription and nothing else; the
-results are then regenerated and the figures quoted on this page and the
-parity pages updated — see
-:doc:`/contributing/adding-a-catalogue`.
+To add a catalogue, follow :doc:`/contributing/adding-a-catalogue`. On the
+model side it is a transcription and nothing else; the results are then
+regenerated and the figures quoted on this page and the parity pages updated.
 
 
 Citations

@@ -399,9 +399,9 @@ def test_entering_water_paragraph_quotes_its_sweep(page: str, sweep: pd.DataFram
 
 
 def test_panel_a_decomposition_quotes_the_study(page: str) -> None:
-    """'with the shipped maps the same model gains 7.4 % ...; the air-to-air model, at pressure ratios of 2.4 to
-    2.6 at full load, keeps +22 to +35 %'. (Until #274 the study also froze the three efficiencies at their
-    full-load values; a model takes no efficiencies of its own since then.)"""
+    """The full-load to speed-floor gain of ASHPB with the default maps, and the range of ASHP gains over its
+    pressure ratios at full load, from the committed decomposition. (Until #274 the study also froze the three
+    efficiencies at their full-load values; a model takes no efficiencies of its own since then.)"""
     decomposition = pd.read_csv(REPO_ROOT / "validation" / "data" / "fixed_boundary_plr" / "decomposition.csv")
 
     def gain(variant: str, model_class: str, ref: str | None = None, t: float | None = None) -> list[tuple]:
@@ -419,7 +419,7 @@ def test_panel_a_decomposition_quotes_the_study(page: str) -> None:
     assert set(decomposition.variant) == {"current"}
     ((shipped, _),) = gain("current", "ASHPB", "R32", 7.0)
     assert shipped > 0
-    assert f"with the shipped maps the same model gains {shipped:.1f} % between full load and the speed floor" in text
+    assert f"with the default maps the same model gains {shipped:.1f} % between full load and the speed floor" in text
     assert "take back part of what the heat exchangers give, not all of it" in text
     a2a = gain("current", "ASHP")
     gains, prs = [g for g, _ in a2a], [p for _, p in a2a]
@@ -430,8 +430,9 @@ def test_panel_a_decomposition_quotes_the_study(page: str) -> None:
 
 
 def test_floor_note_quotes_the_fan_and_air_side_of_the_sweeps(page: str) -> None:
-    """'the outdoor fan now stays above 50 % of rated flow ... within 3.92 K; the air-to-air sweep stays above 41 %
-    and 6.6 K', from the committed fixed-boundary sweeps (9 kW R32 at 7 degC air, water entering at 42.5 degC)."""
+    """The least outdoor-fan flow and the largest air-side temperature drop of the running rows, from the committed
+    fixed-boundary sweeps: the ASHPB sweep at 9 kW R32, 7 degC air and water entering at 42.5 degC, and the whole
+    ASHP sweep."""
     data = REPO_ROOT / "validation" / "data" / "fixed_boundary_plr"
     water = pd.read_csv(data / "ashpb_sweep.csv")
     water = water[
@@ -452,8 +453,7 @@ def test_floor_note_quotes_the_fan_and_air_side_of_the_sweeps(page: str) -> None
         f"whole sweep and the air-side temperature drop stays within {water.air_dT_K.max():.2f} K"
     ) in note
     assert (
-        f"the air-to-air sweep stays above {math.floor(100 * air.fan_fraction.min()):.0f} % and "
-        f"{air.air_dT_K.max():.1f} K"
+        f"the ASHP sweep stays above {math.floor(100 * air.fan_fraction.min()):.0f} % and {air.air_dT_K.max():.1f} K"
     ) in note
 
 
@@ -465,7 +465,7 @@ def test_floor_note_quotes_the_shortfall_penalty(page: str) -> None:
     air-to-air unit's ``OBJ_INFEASIBLE``) times one plus the shortfall, whatever its input. The page states no ranking
     between the two, which the code does not guarantee once a candidate's input exceeds the penalty.
 
-    'the air-to-air unit scores a candidate already at its top compressor speed on its shortfall in watts instead':
+    'the ASHP unit scores a candidate already at its top compressor speed on its shortfall in watts instead':
     its objective (``AirSourceHeatPump._optimize_operation``) returns ``OBJ_CAPACITY_LIMITED`` plus the shortfall [W]
     for a candidate at ``rps_max`` before it calls the objective above; the boiler's (``_OutdoorSearch._rank``) has no
     such branch."""
@@ -476,7 +476,7 @@ def test_floor_note_quotes_the_shortfall_penalty(page: str) -> None:
     note = _flat(_section(page, "Below the speed floor the model does not run", "Panel (b)"))
     match = re.search(
         r"A candidate that falls more than (\d+) % short of the request is given a penalty in place of that figure, "
-        r"scaled by one plus its fractional shortfall; the air-to-air unit scores a candidate already at its top "
+        r"scaled by one plus its fractional shortfall; the ASHP unit scores a candidate already at its top "
         r"compressor speed on its shortfall in watts instead\.",
         note,
     )
@@ -761,7 +761,7 @@ def test_the_cold_rise_is_the_defrost_adjustment(
 def test_max_capacity_paragraph_describes_the_model(page: str, figure, sweep: pd.DataFrame) -> None:
     """'A request above what the machine can deliver is answered at the top speed ... capacity_clamped == "max" ...
     Q_max [W] ... Q_request [W]; a larger request gives the same point. Below the ceiling Q_max [W] is NaN ...
-    three times the nameplate ... AirSourceHeatPump has the same ceiling as a method'."""
+    three times the nameplate ... For ASHP (AirSourceHeatPump), read the same ceiling from a method'."""
     import warnings
 
     from tmhp import AirSourceHeatPump, OperatingLimitWarning
@@ -951,7 +951,7 @@ def test_air_to_air_prose_quotes_the_sweep(page: str, ashp: pd.DataFrame, sweep:
     water = [_curve(sweep, t, lwt)["top_to_floor_pct"] for t, lwt in CONDITIONS]
     expected = (
         f"rises by {min(heating):.0f} to {max(heating):.0f} % in heating and by {min(cooling):.0f} to "
-        f"{max(cooling):.0f} % in cooling, against {min(water):.0f} to {max(water):.0f} % for the air-to-water curves"
+        f"{max(cooling):.0f} % in cooling, against {min(water):.0f} to {max(water):.0f} % for the ASHPB curves"
     )
     assert expected in text, f"{expected!r}. {HINT}."
     h7, c35 = c["heating", 7.0], c["cooling", 35.0]

@@ -36,7 +36,7 @@ The collector, its irradiance inputs (direct-normal ``I_DN`` and
 diffuse-horizontal ``I_dH``, transposed to the collector plane with the sun
 position from ``latitude``/``longitude``/``utc_offset_h``/``start_time``), the
 loop controller with its storage high limit and the preheat circuit are the
-same as for the air-source variants — see :doc:`ashpb`, "Solar inputs and the
+same as for the ASHPB variants — see :doc:`ashpb`, "Solar inputs and the
 collector model". The STC scenario logic is shared by both families
 (``tmhp._stc_scenarios``).
 
@@ -73,7 +73,7 @@ antifreeze such as the default 25 % ethylene glycol (see :ref:`source-fluid`).
       - Leaving-end approach 2.01 K [W/K]
       - Plate condenser at the rated circulation flow, the tank water entering
         it: the effective conductance that reproduces the approach of the
-        plate condensers of air-to-water units (as ASHPB).
+        plate condensers of ASHPB (air-to-water) units.
     * - ``UA_ground``
       - Leaving-end approach 3.47 K [W/K]
       - Fluid-to-refrigerant evaporator at the rated loop flow, sized for the
@@ -131,7 +131,7 @@ each step applies the stop of the ground as it finds it. The tank's approach
 to the limit is solved inside the step: one hour from 50 °C with set points
 70–72 °C ends within 0.03 K, 0.05 % of heat and 0.6 % of electricity with
 60 s, 600 s and 3600 s steps (see
-:ref:`the operating-limits reference <reduced-duty-charging>` for where that
+:ref:`reduced-duty charging in Operating limits <reduced-duty-charging>` for where that
 stops holding, a tank that loses much heat; rows carry
 ``reduced_duty_fraction [-]``). It applies where the condensing limit governs
 the stretch from the cut-out to that stop, which every step that gets there
@@ -140,7 +140,7 @@ qualifies with undisturbed ground from 3 to 20 °C, the range tried). The
 three cycles sample the stretch; a step also checks its own cycle at the mean
 of its own stretch, so a limit that acts only between the three sampled tank
 temperatures withholds some steps and not others, and the charge then depends
-on the step size (the reference has a measured case). Where
+on the step size (:ref:`Operating limits <reduced-duty-charging>` has a measured case). Where
 another limit does -- the ground loop's freezing limit with a cold field -- reduced-duty
 charging is withheld: the step is solved exactly as ``"stop"`` solves it, and
 ``reduced_duty_withheld`` names the limit (``"source_fluid_freezing"``). The
@@ -191,11 +191,11 @@ Ground-loop liquid and its freezing limit
 ``source_fluid`` says what circulates between the borefield and the
 evaporator (:mod:`tmhp.source_fluid`). The same argument and the same rule
 apply to :class:`tmhp.GroundSourceHeatPump` and
-:class:`tmhp.WaterSourceHeatPumpBoiler`. Left out, the two ground-source
-models run on **25 % ethylene glycol** (``"MEG-25%"``) and the water-source
-boiler on **water**: a ground loop is rated and operated with brine (EN 14511
-B0, ISO 13256-1 liquid entering at 0 °C), and of the common fills this one
-stays turbulent in the default U-tube at the default flow.
+:class:`tmhp.WaterSourceHeatPumpBoiler`. Without ``source_fluid``, the GSHPB
+and the GSHP run on **25 % ethylene glycol** (``"MEG-25%"``) and the WSHPB on
+**water**. A ground loop is rated and operated with brine (EN 14511 B0,
+ISO 13256-1 with the liquid entering at 0 °C), and of the common fills this
+one stays turbulent in the default U-tube at the default flow.
 
 .. list-table::
     :header-rows: 1
@@ -261,7 +261,7 @@ the constants the models have always used (1000 kg/m³, 4186 J/(kg K),
 laminar-flow warning and the film inside the U-tube in ``R_b``) takes the
 viscosity at the heating rating inlet instead, 0 °C for GSHP and GSHPB and
 10 °C for WSHPB: the table's value for a mixture, and for water 1.79 mPa s
-(ground loop) or 1.31 mPa s (water-source boiler) rather than 1.0
+(ground loop) or 1.31 mPa s (WSHPB) rather than 1.0
 (:meth:`tmhp.source_fluid.SourceFluid.viscosity`, attribute
 ``mu_bhe_f_design``).
 A :class:`tmhp.source_fluid.SourceFluid` built by hand stands for any other
@@ -369,7 +369,7 @@ give a larger ``ground_flow_ref_lpm`` or a smaller pipe.
 
 .. note::
 
-   The ground-source models default to 25 % ethylene glycol, which runs down
+   The GSHPB and the GSHP default to 25 % ethylene glycol, which runs down
    to -8.0 °C, and a loop declared as water stops at 3 °C. The glycol's
    properties enter the results: the system COP of the default 4 kW
    ``GroundSourceHeatPump`` against a 0 °C borehole wall is 3.633, and that of
@@ -456,7 +456,7 @@ within its bounds, but they average hot-water draws over the hour; use
 Source-side mechanics
 =====================
 
-For ground-source models, the source-side dynamics are encoded in a
+For the GSHPB and the GSHP, the source-side dynamics are encoded in a
 **g-function** — the dimensionless thermal response of a borehole
 field to a unit heat-extraction step. TMHP precomputes the
 g-function once via
@@ -500,7 +500,7 @@ Sink-side mechanics
 ===================
 
 Single-node DHW tank, implicit per-step solve — the same demand-side
-sink used by the air-source and water-source boiler families. A step whose
+sink used by the ASHPB and the WSHPB. A step whose
 implicit solve returns no root is solved again with the same energy balance
 by bracketing over 0-200 °C; if the balance has no solution there the step is
 taken explicitly with the whole heat rate (heat pump, draw-off, loss,
@@ -525,7 +525,7 @@ are in ``df.attrs["operating_limits"]``; ``analyze_steady`` warns once about a
 point that does not run or runs reduced (:ref:`operating-limit-warning`).
 
 A tank whose level varies (``tank_always_full=False`` or
-``prevent_simultaneous_flow``) follows the rules of the air-source boiler
+``prevent_simultaneous_flow``) follows the rules of the ASHPB
 (:doc:`ashpb`, Sink-side mechanics): the draw stops at ``TANK_LEVEL_MIN``
 (0.1 % of the volume), the make-up at full, and the reported
 ``tank_level [-]``, ``dV_tank_w_out [m3/s]`` and ``dV_tank_w_in [m3/s]``
@@ -665,8 +665,8 @@ evaluated at the mean temperature.
 Composed variants
 =================
 
-The tank-side variants are composed the same way as the air-source boiler
-family's (:doc:`ashpb`). The ground-side STC variants route collected solar
+The tank-side variants are composed the same way as the ASHPB's
+(:doc:`ashpb`). The ground-side STC variants route collected solar
 heat into the borehole field instead of, or in exclusive alternation with,
 the tank. For a day run through a GSHPB with a routed collector, and the keys
 the variants add to the results, see :doc:`/models/solar-and-battery`.

@@ -2,17 +2,19 @@
 ASHP parity
 ===========
 
-See how the air-to-air units (ASHP) compare with their catalogues in cooling
+See how the ASHP (air-to-air) units compare with their catalogues in cooling
 and heating: where the bias lies, what the offset is made of, the capacity
 the model reaches, and what the wet indoor coil and its conductance change.
-Every figure runs the default compressor maps unchanged; read it with the
-properties of those maps in :ref:`validation-reading-the-residuals`, where
-the group figures of both families are as well.
+Every result on this page uses the default compressor maps unchanged. Read
+each one with the properties of those maps in
+:ref:`validation-reading-the-residuals`, which also gives the group figures
+of both families.
 
-**Every air-to-air point is evaluated**, the held Fujitsu grids included.
+**Every ASHP point is evaluated**: the 360 Daikin points are scored, and the
+244 Fujitsu points are shown but not scored.
 
-No air-to-air unit has a scroll without injection, the compressor the maps
-describe: the held Fujitsu units publish a rotary compressor; their bias is
+No ASHP unit has a scroll without injection, the compressor the maps
+describe: the Fujitsu units publish a rotary compressor; their bias is
 +16.7 % (all 244). The Daikin units
 publish a swing compressor.
 
@@ -43,8 +45,8 @@ load on the coil; these catalogues are rated at or near full load, so what
 the load changes shows in the part-load trajectory of :doc:`part-load` and
 :doc:`defaults`.
 
-The Fujitsu offset, large and of one sign in heating, was checked before
-being published rather than after.
+The Fujitsu offset is large in heating, where 95 of the 100 Fujitsu heating
+points run high. The box below separates its causes.
 
 .. _validation-ashp-offset:
 
@@ -78,15 +80,17 @@ being published rather than after.
     To move the same total heat it has to run colder than a coil that also
     condenses water, which costs lift and COP; run with the wet coil, the
     Daikin rows are higher in every band, the wettest most, and the
-    correlation is stronger (`Cooling and latent load`_). The held Fujitsu
-    rows, run the same way at the indoor wet bulb their tables print, go the
-    same direction: from +0.4 % to +4.0 % and from +8.5 % to +14.4 %.
+    correlation is stronger (`Cooling and latent load`_). The Fujitsu rows,
+    shown but not scored and run the same way at the indoor wet bulb their
+    tables print, go the same direction: from +0.4 % to +4.0 % and from
+    +8.5 % to +14.4 %.
 
     **③ Maximum-capacity tables, heating half.** Fujitsu's heating grid is
     published at maximum capacity, with the compressor pinned at full speed
     where its efficiency is worst. The harness asks for that same duty and the
     model meets it well below its speed ceiling (median 71 and 74 rev/s of
-    120). Different operating point; the comparison flatters the model.
+    120). Because the two operating points differ, the comparison flatters
+    the model.
 
     Only ① is a property of the defaults. ② is a stated model boundary and ③ is
     a property of the source document.
@@ -145,7 +149,8 @@ being published rather than after.
     in Q/2–Q/16 closes the cooling gap of the three smallest, and the FTXM42A
     needs Q/2.7. Only the FTXM50A is inside (Q/4.5). Of the Fujitsu pair, the
     ASUH09LPAS is inside (Q/6.6) and the ASUH12LPAS behaves like a machine with
-    less coil per kilowatt than 90 % of it (Q/7.6 against Q/7.08). A median
+    less coil conductance per kilowatt than 90 % of the population (Q/7.6
+    against Q/7.08). A median
     default under-predicts the most efficient machines and over-predicts the
     Fujitsu pair, which is the residual pattern above.
 
@@ -177,27 +182,32 @@ being published rather than after.
     and a hold-out rule before the parity results are read (:doc:`defaults`),
     and changing them afterwards to improve a parity plot is calibration
     wearing validation's clothes — the exact thing this harness is built to
-    prevent. The spread is reported instead.
+    prevent. The spread is reported instead. To follow a particular machine,
+    pass its own conductances (:doc:`defaults`).
 
-Two smaller patterns, also named rather than left for a reader to find:
+Two smaller patterns:
 
-**The air-to-water set rests on published displacements; the air-to-air set
-does not.** Those units publish compressor displacement, which no air-to-air
-unit in the set does — neither Daikin nor Fujitsu prints one, and a search of
-five data books, three service manuals and two specification sheets found no
-displacement for any of them. So the air-to-air panel is also a test of the
+**The ASHPB (air-to-water) set rests mostly on published displacements; the
+ASHP set does not.** The nine Panasonic ASHPB units publish compressor
+displacement; the Samsung ASHPB unit and every ASHP unit run on the library's
+default displacement. Neither Daikin nor Fujitsu prints a displacement, and a
+search of five data books, three service manuals and two specification sheets
+found none for any of their units. So the ASHP panel is also a test of the
 library's *default* displacement rather than of a specification input.
 
-**Both air-to-air refrigerants are present for a reason.** Daikin's
+**Both ASHP refrigerants are present for a reason.** Daikin's
 pair-application range is entirely R-32. Without the Fujitsu R-410A units that
 panel would say nothing about whether the physics carries across working
-fluids. It is worth being explicit that the offset above is *not* a refrigerant
-effect: the three R-410A air-to-water units sit at 3.6 to 8.8 % MAPE, within
-the 3.0 to 12.1 % spread of the air-to-water set (:doc:`ashpb-parity`).
+fluids. In the ASHP set, though, refrigerant goes with manufacturer and rating
+standard: all 360 R-32 points are Daikin's, rated to EN 14511, and all 244
+R-410A points are Fujitsu's, rated to AHRI 210/240. The ASHP panel therefore
+cannot separate a refrigerant effect in the offset above from the other two.
+In the ASHPB set the three R-410A units sit at 3.6 to 8.8 % MAPE and the
+seven R-32 and R-290 units at 3.0 to 12.1 % (:doc:`ashpb-parity`).
 
 .. note::
 
-    The air-to-air COP on this page is the heat delivered to the indoor air,
+    The ASHP COP on this page is the heat delivered to the indoor air,
     with fan heat counted once (:ref:`ASHP fan control <ashp-fan-control>`),
     over the system input; it is not the coil duty over the input
     (``Q_ref_iu / E_tot``).
@@ -210,11 +220,12 @@ The capacity ratio is the duty the model delivers at the catalogue request
 divided by the published duty. The capacity score includes short points.
 A point that falls more than 1 % short contributes to the capacity score and
 is excluded from the COP score.
-Capacity scores are grouped by catalogue status and model class. The held
-group is diagnostic. In ``summary.csv``, the ``class_`` columns describe
-the model class and status of the catalogue on that row. In ``manifest.json``,
-``capacity_by_status_and_model_class`` uses the status keys ``adopted``
-and ``hold`` for the groups present in the results.
+Capacity scores are grouped by catalogue status and model class. The group
+shown but not scored is diagnostic. In ``summary.csv``, the ``class_``
+columns describe the model class and status of the catalogue on that row. In
+``manifest.json``, ``capacity_by_status_and_model_class`` uses the status
+keys ``adopted`` (scored) and ``hold`` (shown but not scored) for the groups
+present in the results.
 
 .. list-table::
     :header-rows: 1
@@ -227,16 +238,16 @@ and ``hold`` for the groups present in the results.
       - Ceilings (mean headroom)
       - Lower bounds
       - No estimate
-    * - Air-to-air
-      - Adopted
+    * - ASHP
+      - Scored
       - 0 / 360
       - 100.00 %
       - 100.00 %
       - 360 (168.88 %)
       - 0
       - 0
-    * - Air-to-air
-      - Held
+    * - ASHP
+      - Shown but not scored
       - 0 / 244
       - 100.00 %
       - 100.00 %
@@ -245,17 +256,17 @@ and ``hold`` for the groups present in the results.
       - 0
 
 Probe headroom is the probed duty divided by
-the published duty. For air-to-air, the probe uses
+the published duty. For ASHP, the probe uses
 :meth:`~tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity`.
 If the probe returns a lower duty than the ordinary solve within the relative
 validation tolerance of 10⁻⁶, the probe records the duty from the ordinary
 solve. A larger drop
 or a failed probe leaves the estimate missing.
 
-All 360 scored air-to-air points ran without discharge control (10.1 % MAPE
+All 360 scored ASHP points ran without discharge control (10.1 % MAPE
 and −9.3 % bias).
-Scored adopted points with a missing control flag, or with control active
-and missing suction quality, are counted in the ``unknown`` stratum.
+Scored points with a missing control flag, or with control active and
+missing suction quality, are counted in the ``unknown`` stratum.
 
 
 Cooling and latent load
@@ -274,10 +285,11 @@ then condenses water below the room's dew point (:ref:`ashp-wet-coil`). A
 one-off study runs the 180 Daikin cooling points both ways — dry, and wet at
 the indoor dry bulb and wet bulb each row is published at
 (``validation/wet_coil_shr/simulate.py``, results in
-``validation/results/wet_coil_shr_once/``). Its dry pass is the shipped one,
-row for row. The model's sensible heat ratio is taken net of the indoor fan's
-heat, as the published capacities are. The two held Fujitsu units are run the
-same way and reported apart, at the end of this section.
+``validation/results/wet_coil_shr_once/``). Its dry pass is the parity
+result above, row for row. The model's sensible heat ratio is taken net of
+the indoor fan's heat, as the published capacities are. The two Fujitsu
+units, shown but not scored, are run the same way and reported apart, at the
+end of this section.
 
 .. list-table:: Daikin cooling points with the dry and the wet indoor coil, by published sensible heat ratio
     :name: validation-daikin-wet-coil
@@ -343,8 +355,9 @@ therefore holds the cooling results of this page low, by 9.7 points on
 average, and it is not the whole of their low bias: the rows with the least
 latent load run 15 to 17 % low with either coil. The study does not say where
 that comes from, nor why the wettest rows pass the catalogue: the indoor
-conductance rule (0.16 W/K per W of nameplate, provisional, not derived for a
-wet coil), the compressor level and the airflow all enter. The size trend at
+conductance rule (0.16 W/K per W of nameplate, a fixed ratio not derived from
+data, nor for a wet coil), the compressor level and the airflow all enter.
+The size trend at
 least is the rule's: a conductance solved from each row's published ratio is
 nearly constant within a unit (1.8–3.3 % scatter over its rows) and runs from
 382 W/K (2.0 kW) to 337 W/K (5.0 kW), where the rule gives 320 to 800 W/K;
@@ -368,14 +381,14 @@ implies is computed with that ratio taken as the coil's own; putting the
 ratio on the coil's boundary with the model's fan heat raises it by 0.04 K on
 average.
 
-**The held Fujitsu units.** The manual prints the indoor condition of its
+**The Fujitsu units.** The manual prints the indoor condition of its
 cooling tables as six dry bulb / wet bulb pairs, so the 144 cooling rows of
-the two units are run wet as well. They are held catalogues (AHRI 210/240; the
-manual states neither what its input power includes nor whether its capacities
-are net of the indoor fan's heat), and nothing of theirs enters a figure
-above.
+the two units are run wet as well. They are shown but not scored (AHRI
+210/240; the manual states neither what its input power includes nor whether
+its capacities are net of the indoor fan's heat), and nothing of theirs
+enters a figure above.
 
-.. list-table:: Held Fujitsu cooling points with the dry and the wet indoor coil
+.. list-table:: Fujitsu cooling points, shown but not scored, with the dry and the wet indoor coil
     :name: validation-fujitsu-wet-coil
     :header-rows: 1
     :widths: 22 12 16 16 17 17
@@ -401,13 +414,14 @@ above.
 
 The wet coil raises these as well, from a dry-coil bias that is already above
 zero: here it moves the model away from the catalogue (mean absolute error
-16.2 % dry, 20.2 % wet). The published ratio is not reproduced: it lies
-between 0.58 and 0.74 on 138 of the 144 rows and hardly follows the room
-state, where the model's does (*r* = 0.31, mean absolute difference 0.133),
-and 18 rows publish a ratio a straight coil line cannot give at their room
-state: 10 lie below its lowest ratio and 8 inside the step it takes at the
-triple point, below which the water leaves as frost with the latent heat of
-sublimation.
+16.2 % dry, 20.2 % wet). The model does not reproduce the published ratio.
+The published ratio lies between 0.58 and 0.74 on 138 of the 144 rows and
+hardly follows the room state; the model's ratio follows it. The two
+correlate weakly (*r* = 0.31, mean absolute difference 0.133). On 18 rows
+the published ratio is one that a straight coil line cannot give at the
+row's room state: on 10 it lies below the line's lowest ratio, and on 8
+inside the step the line takes at the triple point, below which the water
+leaves as frost with the latent heat of sublimation.
 
 The wet indoor coil is an option of the model, not the basis of this page:
 every other figure here, and the parity results (the per-unit files and
@@ -422,7 +436,7 @@ Indoor coil conductance
 =======================
 
 The indoor coil's rated conductance defaults to 0.16 W/K per watt of nameplate
-(``INDOOR_UA_PER_CAPACITY``), a rule kept provisionally and not derived for a
+(``INDOOR_UA_PER_CAPACITY``), a fixed ratio not derived from data, nor for a
 wet coil. A one-off study reads that conductance from the catalogues instead
 (``validation/indoor_ua_wet_coil/simulate.py``, results in
 ``validation/results/indoor_ua_wet_coil_once/``). The model's wet coil has one
@@ -436,8 +450,8 @@ indoor fan's heat and are put on the coil's boundary with the model's rated
 indoor fan power (17 to 23 W), the catalogues printing none. The study then
 runs the 180 Daikin cooling rows with the wet coil and the 180 heating rows
 with that conductance, tests five candidate rules for it, and runs each rule
-as the default. It changes no default; the two held Fujitsu units are an
-out-of-family check of the ratio only.
+as the default. It changes no default; the two Fujitsu units, shown but not
+scored, are an out-of-family check of the ratio only.
 
 .. list-table:: Indoor conductance at which the model's wet coil prints the published sensible heat ratio
     :name: validation-implied-indoor-conductance
@@ -449,8 +463,8 @@ out-of-family check of the ratio only.
       - Published indoor airflow
       - Rows solved
       - Conductance of the published ratio
-      - Shipped rule
-      - Shipped / solved
+      - Default rule
+      - Default / solved
     * - FTXM20A / RXM20A
       - 2.0 kW
       - 0.172 m³/s
@@ -494,7 +508,7 @@ value to the rounding of the ratio: its rows spread by 1.8 to 3.3 %, less than
 the 2.7 to 4.9 % that half of the ratio's last printed digit leaves, and the
 value does not move with the outdoor temperature (a slope within 0.06 % per
 kelvin). Across the units it is not proportional to the nameplate: 337 to
-444 W/K over 2.0 to 5.0 kW, where the shipped rule gives 320 to 800 W/K —
+444 W/K over 2.0 to 5.0 kW, where the default rule gives 320 to 800 W/K —
 0.84 of the solved value for the smallest unit and 2.37 times it for the
 largest.
 
@@ -503,11 +517,11 @@ wet coil the mean absolute difference between the model's and the published
 sensible heat ratio falls from 0.047 to 0.005. The COP bias goes from −3.1 % to
 −6.2 % and the mean absolute error from 9.6 % to 8.2 %: the mean moves away
 from the catalogue, the rows towards it. By unit the bias runs from −13.4 %
-(2.0 kW) to +12.6 % (5.0 kW) with the shipped conductance and from −12.5 % to
-+2.9 % with the solved one, so the run with the size of the unit narrows from
-26.1 to 15.3 points, 41 % of it. The two smaller units stay 12 % low, and none
+(2.0 kW) to +12.6 % (5.0 kW) with the default conductance and from −12.5 % to
++2.9 % with the solved one, so the spread of the unit biases narrows from
+26.1 to 15.3 points, by 41 %. The two smaller units stay 12 % low, and none
 of the conductances the study runs brings them to the catalogue: over a scan
-of 10 conductances from half to a hundred times the shipped one, with every
+of 10 conductances from half to a hundred times the default one, with every
 row at the conductance that gives it its highest COP, their bias is −9.3 % and
 −9.0 %. Passing the conductance alone also re-solves the model's rated speed,
 from 51.5 to 64.1 rev/s for the 5.0 kW unit; the COP, the evaporating
@@ -540,7 +554,7 @@ nothing here says which of them the difference between the units comes from.
 grids publish no ratio to solve a conductance from. With the conductance of
 the cooling ratio the heating bias goes from −5.9 % to −9.3 %, and 7 rows of
 the two largest units fall short of the published capacity. By unit it runs
-from −8.5 % (2.0 kW) to −3.8 % (5.0 kW) with the shipped conductance, and
+from −8.5 % (2.0 kW) to −3.8 % (5.0 kW) with the default conductance, and
 from −6.9 % to −14.1 % with the solved one: closer for the two units whose
 conductance rises, further for the three whose conductance falls. Over the
 scan, with every row at its best conductance, the heating bias is −2.2 %,
@@ -550,10 +564,10 @@ between −3.2 % and −1.4 % by unit.
 fifth: proportional to the nameplate, proportional to the airflow, a power of
 the airflow, one conductance for every size, and one heat per kelvin of
 driving difference. The last two give the left-out unit's ratio most closely,
-within 0.019 and 0.020 on average, where the shipped rule has 0.047 and a
+within 0.019 and 0.020 on average, where the default rule has 0.047 and a
 refitted nameplate rule 0.070; one conductance for every size is 389 W/K when
-fitted on all five. Each fit rests on four values. On the two held Fujitsu
-units the rules do not reproduce the ratio: their tables imply 145 and
+fitted on all five. Each fit rests on four values. On the two Fujitsu units,
+shown but not scored, the rules do not reproduce the ratio: their tables imply 145 and
 226 W/K, the rules give 315 to 420 W/K, and the ratio is 0.11 to 0.12 off with
 any rule.
 
@@ -564,8 +578,8 @@ and the heating rows from −5.9 % to −9.3 %; over the two together the bias
 goes from −9.3 % to −13.7 % and the mean absolute error from 10.1 % to
 14.2 %, with 358 of the 360 rows scored. The five rules end between
 −13.0 % and −14.2 %. On the wet cooling path the same rule moves the bias from
-−3.1 % to −5.8 % (mean absolute error 9.6 % to 8.7 %). No rule is adopted and
-the default is kept. On these five units every rule lowers both parity paths.
+−3.1 % to −5.8 % (mean absolute error 9.6 % to 8.7 %). No rule replaces the
+default. On these five units every rule lowers both parity paths.
 Over the scan, with every row at the conductance that gives it its highest
 COP, the dry-coil cooling rows are still −7.7 % and the heating rows −2.2 %,
 low for every unit: none of the conductances run brings those results to the
@@ -573,7 +587,7 @@ catalogue, and a rule that lowers the conductance of the larger units moves
 them further from it. That figure is a bound over the conductances of the
 scan, not over every conductance. A row's COP is not always highest at the
 largest one (it is not on 9 of the 180 rows of a path at most), and from
-five times the shipped conductance up the bias at a single conductance is
+five times the default conductance up the bias at a single conductance is
 within 0.01 point of the figure.
 
 **Limits.** One family of five wall-mounted units of one manufacturer. The

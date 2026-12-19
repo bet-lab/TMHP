@@ -4,20 +4,26 @@
 Preheat mains water with a solar collector
 ===========================================
 
-Put a solar collector in the mains line that refills the tank, then
-compare the compressor electricity with a boiler without one on the same
-day and the same draws. The collector heats only the water that enters
-the tank, so it saves energy only while the sun is up and water is drawn.
-How the collector sits in the line, and when it is bypassed, is described
-under :ref:`STC preheat <ashpb-stc-preheat>` in the ASHPB theory.
+Put a solar collector in the mains line that refills the tank of an
+ASHPB (air-to-water). Then compare the compressor electricity with and
+without the collector over the same day and the same draws. The collector
+heats only the water that enters the tank, so it saves energy only while the
+sun is up and water is drawn. :ref:`ashpb-stc-preheat` in the ASHPB theory
+shows where the collector sits in the line and when it is bypassed.
 
 Set up the collector
 ====================
 
 Give the collector its area and orientation, and the local time of
 simulation second 0 (``start_time``). The site defaults to Seoul; set
-``latitude``, ``longitude`` and ``utc_offset_h`` for another one, and
-start at the first timestamp of your weather data.
+``latitude``, ``longitude`` and ``utc_offset_h`` for another one.
+
+Start the run at local midnight: set ``start_time`` to that midnight and
+begin your weather data and draws there. ``start_time`` places the sun, but
+the collector's clock window (``preheat_start_hour`` to ``preheat_end_hour``,
+6–18 h by default) counts hours from simulation second 0. A run that starts
+at noon puts its noon draw at hour 0 of that clock, outside the window, and
+the collector is bypassed even in full sun.
 
 .. code-block:: python
 
@@ -32,7 +38,7 @@ start at the first timestamp of your weather data.
        A_stc=4.0,             # 4 m² collector area
        stc_tilt=35.0,
        stc_azimuth=180.0,
-       start_time="2026-03-20",   # local time of second 0 (Seoul by default)
+       start_time="2026-03-20",   # second 0 at local midnight (Seoul by default)
    )
 
    settings = dict(ref="R32", T_tank_w_lower_bound=50.0, T_tank_w_upper_bound=55.0)
@@ -108,8 +114,9 @@ Moving the draw outside the preheat window removes that saving.
 Check the collector between draws
 =================================
 
-The collector is bypassed outside the ``preheat_start_hour``–``preheat_end_hour``
-window and without a draw. Between draws it has no flow, so on a clear
+The collector is bypassed whenever the clock is outside the
+``preheat_start_hour``–``preheat_end_hour`` window or no water is drawn.
+Between draws it has no flow, so on a clear
 day it idles far above 100 °C (``T_stc_stag [°C]``) and the next draw
 passes through it. Check that column before relying on this placement
 where draws are rare, or circulate tank water through the collector with

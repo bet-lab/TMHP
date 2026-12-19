@@ -77,7 +77,7 @@ See :doc:`/results/failure-reasons` for other limits.
 API reference
 =============
 
-See :doc:`ground-source space conditioning classes and methods </api/models/gshp>`
+See :doc:`GSHP classes and methods </api/models/gshp>`
 for parameters, defaults and return types.
 
 See :doc:`/concepts/shared/ground-flow` for opt-in flow-dependent component physics, optimal pump

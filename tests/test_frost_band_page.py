@@ -152,9 +152,9 @@ def test_page_tables_of_the_multipliers(page: str, multipliers: pd.DataFrame, ti
 def test_page_sentences_on_the_multipliers(page: str, multipliers: pd.DataFrame) -> None:
     RH_room, T_room, humid, T_low, T_high, RH_low, RH_high, largest, T_largest, RH_largest = _sentence(
         page,
-        "In air as humid as a test room ({} % and more) down to {} °C a band of 0 K and 3 K give the "
-        "same figures and 6 K differs by at most {} in the COP multiplier; on the whole grid, {} to {} °C and "
-        "{} to {} %, the largest difference from 3 K is {} (0 K at {} °C and {} %)",
+        "In air as humid as a test room ({} % and more) down to {} °C, bands of 0 K and 3 K give the same figures, "
+        "and a band of 6 K differs from them by at most {} in the COP multiplier. On the whole grid, {} to {} °C and "
+        "{} to {} %, the largest difference from 3 K is {}, with a band of 0 K at {} °C and {} %",
     )
     cop = multipliers.pivot_table(index=["T_out_C", "RH"], columns="band", values="cop_multiplier")
     T_out, RH = cop.index.get_level_values("T_out_C"), cop.index.get_level_values("RH")
@@ -206,15 +206,15 @@ def test_page_table_and_sentences_of_the_season(page: str, season: pd.DataFrame)
     _quotes(high, max(spans["band"]), "frost.rst, largest effect of the band")
     least, most = _sentence(
         page,
-        "and dropping the band (the fixed losses in any air below 5 °C, as shipped) by {} to {} %",
+        "and dropping the band (the fixed losses in any air below 5 °C, the default) by {} to {} %",
     )
     _quotes(least, min(spans["none"]), "frost.rst, least effect of dropping the band")
     _quotes(most, max(spans["none"]), "frost.rst, largest effect of dropping the band")
-    # "as shipped ... the most pessimistic of the four settings at every site and reading" (#280).
+    # "the default ... the most pessimistic of the four settings at every site and reading" (#280).
     assert DefrostModel().frost_point_band_K is None
     for _, part in season.groupby(["site", "humidity"]):
         assert part.set_index("band").electricity_kWh.idxmax() == "none"
-    assert "the shipped default is the most pessimistic of the four settings at every site and reading" in re.sub(
+    assert "the default is the most pessimistic of the four settings at every site and reading" in re.sub(
         r"\s+", " ", page
     )
     readings = _sentence(page, "moves it by as much: {} % (Denver), {} % (Helena) and {} % (Fairbanks) with 3 K")

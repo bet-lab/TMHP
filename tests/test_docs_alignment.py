@@ -29,8 +29,8 @@ def test_model_family_matrix_matches_public_time_boundaries() -> None:
     text = _read("docs/source/models/index.rst")
 
     assert "AirSourceHeatPumpBoiler" in text
-    assert "``analyze_steady()``, ``analyze_dynamic()``, ``step()``" in text
-    assert "point-state" in text and "``step()`` is intentionally unavailable" in text
+    assert "``analyze_steady()``, ``analyze_dynamic()`` and ``step()``" in text
+    assert "The GSHPB has no point-state ``step()``" in " ".join(text.split())
     assert "WaterSourceHeatPumpBoiler" in text
     assert "``Q_r_iu > 0`` cooling, ``Q_r_iu < 0`` heating" in text
 

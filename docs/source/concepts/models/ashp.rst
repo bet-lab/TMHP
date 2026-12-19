@@ -13,8 +13,8 @@ For a working example and the main inputs, see the :doc:`ASHP guide </models/ash
 Overview
 ========
 
-``AirSourceHeatPump`` solves a refrigerant cycle between an outdoor coil
-and an indoor coil. Use ``Q_r_iu`` for the requested heat rate in watts.
+|ashp| (air-to-air), the class ``AirSourceHeatPump``, solves a refrigerant
+cycle between an outdoor coil and an indoor coil. Use ``Q_r_iu`` for the requested heat rate in watts.
 Both air temperatures are in °C.
 
 Source-side mechanics
@@ -125,9 +125,9 @@ pressure it is rated for, so as a rated power it is an upper bound.
 
 For a seasonal figure of a unit whose fan setting is known, hold the fan
 there; where it is not, the model's figure is the favourable end of what the
-fan setting leaves open. A building simulation that knows the room airflow
-of each hour cannot pass it per call yet: the flow limits are constructor
-arguments.
+fan setting leaves open. The flow limits are constructor arguments, so a
+single call cannot set its own room airflow: for a building simulation that
+knows the room airflow of each hour, build one model for each airflow.
 
 .. _ashp-air-density:
 
@@ -156,8 +156,8 @@ standard atmosphere (:func:`tmhp.air_properties.air_density`):
      - 1.176
      - 1.145
 
-The airflows the model reports and accepts (``dV_ou_a``, ``dV_iu_a``, the fan
-references and limits) are volumes at the coil inlet, so the air mass flow of a
+The airflows the model reports and accepts (``dV_ou_a``, ``dV_iu_a``, the fans'
+rated flows and limits) are volumes at the coil inlet, so the air mass flow of a
 coil is ``air_density(T_in) * dV`` and its heat capacity rate
 ``c_a * air_density(T_in) * dV``. That one mass flow carries the coil's NTU,
 the outlet temperature and the fan heat, so within a row
@@ -297,7 +297,7 @@ water:
 :meth:`~tmhp.AirSourceHeatPump.max_capacity` takes the same argument and
 ``analyze_dynamic`` a ``RH_room_schedule``. Heating does not read it (the
 indoor coil is the condenser there), nor does an off point, and ``None`` — the
-default — is the dry coil, with every result as before. A schedule holds one
+default — is the dry coil. A schedule holds one
 entry per step (a list, an array or a Series). Only the cooling steps are
 read, each as ``RH_room`` is: a cooling step whose entry is not a number in
 0–1 stops the run with a ``ValueError`` that names the step, and what a
@@ -373,8 +373,9 @@ What the model assumes:
   compressor alone.)
 - **The same ``UA`` wet and dry.** No wet-surface enhancement and no change of
   fin efficiency; ``UA_iu_rated`` and its airflow law are those of the dry
-  coil. The default (0.16 W/K per W of nameplate) is a provisional rule that
-  was not derived for a wet coil.
+  coil. The default, 0.16 W/K per W of nameplate, is a fixed ratio to the
+  capacity, chosen because the indoor-coil data do not agree on an approach
+  law; it was not derived for a wet coil.
 - **Lewis number 1.** Heat and water vapour are transferred with the same
   effectiveness, which is what puts the leaving air on the straight line.
 - **Leaving air no wetter than saturated.** The saturation curve is convex,
@@ -401,9 +402,10 @@ What the model assumes:
   CoolProp humid-air values at 101 325 Pa.
 - **No frost layer on the indoor coil.** A coil below 0.01 °C takes water out
   as frost (:math:`w_{sat}` over ice, the heat of sublimation), and the frost
-  is not followed further: it does not grow, insulate or block the coil. Of
-  the cooling rows of the validation, only eight held-out low-ambient Fujitsu
-  rows (−10 to 0 °C outdoor) evaporate below 0.01 °C with the default coil.
+  is not followed further: it does not grow, insulate or block the coil. With
+  the default coil the refrigerant evaporates below 0.01 °C on only eight
+  cooling rows of the validation, all low-ambient Fujitsu rows (−10 to 0 °C
+  outdoor, shown but not scored).
 
 .. list-table:: Default 4 kW unit, 35 °C outdoor, 27 °C room, 4 kW coil heat
     :name: ashp-cooling-balance
@@ -597,16 +599,15 @@ remembered — the ordinary search of a duty, the ceiling — but only as what
 solving them again would give, so a step's row is the row of that step solved
 alone, in any order of the steps; so is a dry step's.
 
-  This is the wet coil's behaviour only. Without ``RH_room`` the model is
-  left as it was, result for result: a request the fans' smallest airflows
-  refuse on the pressure-ratio floor is answered there with the unit off and
-  ``failure_reason == "cycle_invalid"`` (default unit, 27 °C room, 0 °C
-  outdoor: 1 200 W, 30 % of the nameplate, runs and 1 150 W is refused),
-  where the 1 150 W request with a room humidity of 20 % is off for the coil
-  (``"hx_not_converged"``) and 1 300 W runs.
-  A dry request equal to the dry ceiling is likewise answered as before: by
-  the dry searches, which run the unit up to 0.012 % under it at 42 of 60
-  conditions of the default units (none is answered with the unit off).
+  This is the wet coil's behaviour only. Without ``RH_room``, a request that
+  the fans' smallest airflows refuse on the pressure-ratio floor leaves the
+  unit off there, with ``failure_reason == "cycle_invalid"``. For the default
+  unit with a 27 °C room and 0 °C outdoor, 1 200 W (30 % of the nameplate)
+  runs and 1 150 W is refused. With a room humidity of 20 %, the 1 150 W
+  request is off for the coil (``"hx_not_converged"``) and 1 300 W runs.
+  A dry request equal to the dry ceiling is answered by the dry searches:
+  they run the unit up to 0.012 % under the ceiling at 42 of 60 conditions of
+  the default units, and none leaves the unit off.
 
 What it leaves out, beyond the assumptions above:
 
@@ -616,7 +617,7 @@ What it leaves out, beyond the assumptions above:
   of the Daikin rows closer to the catalogue on average — the dry coil runs
   them low — but not evenly: above the catalogue on the rows with the most
   latent load, still well below it on those with the least
-  (:doc:`/validation/ashp-parity`, *Cooling and latent load*). The shipped
+  (:doc:`/validation/ashp-parity`, *Cooling and latent load*). The
   validation results are those of the dry coil.
 - **Re-evaporation.** The water that evaporates off a wet coil while the
   compressor is off (the latent degradation of EnergyPlus) is not modelled.
@@ -960,8 +961,8 @@ already above the request, the answer is the off row, the whole request
 unmet (300 W at 30/26 °C on the default unit). A wet coil duty the fans'
 smallest airflows refuse is too small for the coil, and the search goes on
 upwards from it. The indoor fan is off
-with the compressor; a zone model with a continuously running fan has to add
-that fan's heat to the load itself. In heating with frost the row is the
+with the compressor; for a zone with a continuously running fan, add that
+fan's heat to the load in the zone model. In heating with frost the row is the
 mean over frosting and defrost, and that mean equals the request (the
 default 4 kW unit asked for 3 kW of sensible heating in a 20 °C room at
 0 °C outdoor and 85 % outdoor humidity: a coil heat of 2,981 W and an
@@ -1086,7 +1087,7 @@ not total latent-plus-sensible cooling or a certified rating. With it
 (`Wet indoor coil (cooling)`_) the numerator of ``cop_sys [-]`` is what the
 room air gives up in total: ``Q_room_sensible [W] + Q_iu_latent [W]``, that
 is, the coil's sensible and latent heat less the indoor fan's heat.
-Catalogue comparisons must use the catalogue's
+Compare with a catalogue on the catalogue's
 own capacity and electrical-input boundary. ``Q_ref_iu / E_tot`` is a
 coil-duty COP, not the system COP; label it so where it is used.
 For a seasonal performance factor, sum actual mode-specific air delivery

@@ -55,7 +55,7 @@ that did not run at all reports a ``failure_reason`` instead; look it up in
       - Use an antifreeze mixture, or a stronger one
         (``source_fluid="MEG-30%"``), or take less heat from the source.
     * - ``"outdoor_coil"``
-      - The outdoor coil of the air-source boiler cannot absorb the
+      - The outdoor coil of the ASHPB (air-to-water) cannot absorb the
         evaporator duty at the fan's largest airflow.
       - Reduce the request, or give the outdoor coil and fan of the actual
         unit (``UA_ou_rated``, ``dV_fan_a_max``).
@@ -89,17 +89,17 @@ Ground-loop API and migration
 
 GSHP and GSHPB accept independent field-total values in L/min:
 
-* ``ground_flow_ref_lpm``: fixed water normalization reference.
+* ``ground_flow_ref_lpm``: fixed normalization flow of the loop water.
 * ``ground_flow_constant_lpm``: actual constant-flow setpoint (defaults to ref).
 * ``ground_flow_min_lpm`` and ``ground_flow_max_lpm``: variable-flow limits.
 
-For example, a study that keeps the reference and the constant setpoint at
+For example, a study that keeps the normalization flow and the constant setpoint at
 24 L/min and lets the flow vary over 9.6–36 L/min passes 24, 24, 9.6 and
 36 L/min. A 36 L/min candidate then has ratio 1.5 to the unchanged 24 L/min
-reference, and the constant strategy always uses 24 L/min. Constant setpoints
-must lie within the declared control interval; the reference remains a
+normalization flow, and the constant strategy always uses 24 L/min. Keep constant
+setpoints within the declared control interval; the normalization flow remains a
 normalization and interpolation anchor. Do not infer an additional hardware
-cap from the reference. Prescribed variable candidates must lie inside the
+cap from it. Keep prescribed variable candidates inside the
 explicit interval; only floating-point endpoint rounding is tolerated.
 
 The ``dV_b_f_lpm`` and ratio-limit constructor inputs are deprecated adapters
@@ -143,13 +143,13 @@ Indoor approach search domain
 GSHP exposes ``indoor_approach_min_K`` / ``indoor_approach_max_K`` separately
 from airflow limits. Defaults are 1–25 K. An expanded water-flow interval can
 require an indoor approach above 20 K to close the HX while respecting the
-compressor pressure-ratio floor. A 26 °C cooling study
+compressor pressure-ratio floor. For example, cooling a room at 26 °C
 uses 1–25 K (minimum evaporating temperature 1 °C). These are numerical cycle
-search limits, not fan or reference limits; they must be declared alongside
-the control envelope. A custom-curve regression demonstrates a feasible PLR 0.3 / 36 L/min
-point above 20 K. With the generic fan minimum of 15%, that study
-has no steady solution at PLR 0.3: its pressure-ratio floor
-and both HX duties cannot be satisfied together. This is recorded as an
+search limits, not airflow or water-flow limits; declare them alongside
+the control envelope. With a custom fan curve, that case has a feasible point at
+PLR 0.3 and 36 L/min, with an indoor approach above 20 K. With the generic fan
+minimum of 15 %, it has no steady solution at PLR 0.3: the pressure-ratio floor
+and both HX duties cannot be satisfied together. The result is an
 infeasible requested point, with no cycling model or constraint relaxation.
 
 Fan API and migration
@@ -287,9 +287,9 @@ the heat loss is large. A model takes no efficiencies of its own; its only
 compressor input is ``compressor_scale``, a
 :class:`tmhp.compressor_efficiency.CompressorMapScale` of level factors
 (``k_v``, ``k_ov``, ``k_f``) and shape factors of the ``eta_ov`` map
-(``delta_N``, ``w_N``, ``delta_r``, ``w_r``). Every evaluated quantity must
-lie in its range -- ``eta_v > 0``, ``0 < eta_ov <= 1``, ``0 <= f_loss < 1``
--- or the operating point is infeasible; nothing is clipped.
+(``delta_N``, ``w_N``, ``delta_r``, ``w_r``). An evaluated quantity outside
+its range -- ``eta_v > 0``, ``0 < eta_ov <= 1``, ``0 <= f_loss < 1``
+-- makes the operating point infeasible; nothing is clipped.
 
 The maps take the shaft speed ``rps`` [rev/s] as an absolute speed; nothing is
 read relative to ``rps_rated``. When omitted, the reference state solves the
@@ -359,7 +359,7 @@ of it.
         unit controller reads. A point above the limit is not an operating
         point.
         Only the R410A and R32 values rest on a protection value published
-        for the fluid; the others are provisional.
+        for the fluid; the others are assumed.
     * - ``x_suction_min`` (constructor, keyword)
       - ``"auto"``: the refrigerant's value in ``X_SUCTION_MIN``,
         0.9 for every refrigerant (0.9 for a fluid outside the table).
@@ -372,19 +372,19 @@ of it.
       - 11 for every family.
       - Single-stage scroll hardware limit. Higher ratios are two-stage or
         injection machines. It binds at high lift inside the discharge
-        limit: the default 15 kW air-source boiler with R32, asked for 15 kW
+        limit: the default 15 kW ASHPB with R32, asked for 15 kW
         at −20 °C outdoor against a 60 °C tank, is held at 4.45 kW by it.
     * - ``rps_max``
       - ``None``: ``max(120, 1.5 × rps_rated)``.
       - The rated speed is solved first over ``[rps_min, 150]``. 120 rev/s is
         the top of variable-speed scroll and rotary ranges and a property of
         the compressor, not of the nameplate
-        (:func:`tmhp.compressor_envelope.default_rps_max`); the adopted
+        (:func:`tmhp.compressor_envelope.default_rps_max`); the scored
         catalogues run at up to 2.12 × their rated speed (WH-WXG09ME8 at
         −15 °C outdoor and 65 °C leaving water, 74.0 rev/s). A machine rated
         above 80 rev/s keeps 1.5 × its rated speed, the catalogue
         maximum-to-rated capacity ratio. No default machine is rated that
-        high: the fastest is the ground-source boiler, rated at B0/W55 at
+        high: the fastest is the GSHPB, rated at B0/W55 at
         66.7 rev/s with its default R290 and 71.8 rev/s with R134a, so every
         default machine has ``rps_max`` = 120 rev/s. A user value is kept.
     * - ``rps_min``
@@ -528,8 +528,8 @@ that temperature, and at construction
   ``T_tank_w_setpoints_requested`` keeps the values asked for.
 
 Up to the cut-out the machine runs at its nameplate duty and the thermostat
-ends the run inside the step, as at any set point: the 8 kW R410A air-source
-boiler with its default 151 L tank, one hour from 50 °C at 10 °C outdoor
+ends the run inside the step, as at any set point: the 8 kW R410A ASHPB
+with its default 151 L tank, one hour from 50 °C at 10 °C outdoor
 without a draw, delivers 1.40 kWh of heat and stops at 57.9 °C with 60 s and
 with 600 s steps alike. Its upper set point is the capped one, so the
 thermostat ends those runs and no row has a ``hp_stop_reason``. A set point
@@ -643,7 +643,7 @@ temperature at which that duty meets the line of *The limit as a duty*:
 (:func:`tmhp.compressor_envelope.smallest_duty_on_condensing_limit`: 62.28 °C
 for the R32 15 kW unit at 35 °C outdoor, found in three cycle solves). The
 search stays where a tank can be: for a refrigerant whose limit lies high
-enough (R600a in the 15 kW air-source unit at the rating point's 7 °C outdoor
+enough (R600a in the 15 kW ASHPB at the rating point's 7 °C outdoor
 air, with ``T_cond_max`` above about 101 °C) the smallest duty would meet the
 limit above 100 °C, and the stop is then the boiling point, as it is without
 a condensing limit. A charge ends there where no other limit withholds the
@@ -779,22 +779,22 @@ names what withheld the charging on every row in which the nameplate cut-out
 then acted (the compressor stopped at it, or stayed off above it;
 ``hp_stop_reason == "condensing_limit"``). The name is the
 ``capacity_binding`` of the first of the three cycles that was held below the
-limit's duty (``"source_fluid_freezing"``, ``"pressure_ratio"``,
+limit's duty (for example ``"source_fluid_freezing"``, ``"pressure_ratio"``,
 ``"outdoor_coil"``, ``"discharge_temperature"``; ``"compressor"`` for the
 speed ceiling), or the ``failure_reason`` of the
-first that did not run (``"source_fluid_freezing"``,
+first that did not run (for example ``"source_fluid_freezing"``,
 ``"discharge_temp_above_max"``); ``"no_smaller_duty"`` where no continuous
 duty below the nameplate runs at all. On every other row the key is ``None``.
 That includes every row whose stop was the boiling point
 (``hp_stop_reason == "boiling_limit"``): a machine whose nameplate duty meets
-the condensing limit at or above 100 °C (the water-source unit with R600a and
+the condensing limit at or above 100 °C (the WSHPB with R600a and
 ``T_cond_max = 108 °C``: nameplate cut-out 101.0 °C) never gets to that limit,
 its steps are those of ``"stop"``, and nothing is asked about a stretch or
 withheld.
 
 Measured without a draw of hot water (``dhw_usage_schedule`` zero
-throughout). The air-source cases are the 15 kW R32 boiler with the default
-wet outdoor coil, one hour from 57.5 °C; the water-source case is the default
+throughout). The ASHPB cases are the 15 kW R32 boiler with the default
+wet outdoor coil, one hour from 57.5 °C; the WSHPB case is the default
 8 kW R290 boiler. Each of these source states gives the rows of a ``"stop"``
 model with the same band, in every column of those rows and with no
 tolerance; the band is set on that model after it is built, because
@@ -821,7 +821,7 @@ tolerance; the band is set on that model after it is built, because
   points 60–62 °C: at its ceiling the compressor delivers 13.2 kW at the knee
   (``"compressor"``); 57.99 °C, 0.1296 kWh and 0.073 kWh at the three step
   sizes;
-- the 8 kW R290 water-source boiler with source water at 4 °C and
+- the 8 kW R290 WSHPB with source water at 4 °C and
   ``T_dis_max = None``, set points 75–76 °C (kept as 71.8–72.8 °C, the charging limit at the
   reference source), ten minutes from 68.1 °C: the source water's freezing
   limit leaves 3.1 of 8 kW at the knee (``"source_fluid_freezing"``), and the
@@ -859,7 +859,7 @@ starts from. So where the assumption fails -- a limit that acts only between
 the three sampled tank temperatures -- the charge **depends on the step
 size**: a step is withheld if its cycle lands where that limit acts, and
 charges on the condensing limit if it lands elsewhere. A constructed case
-(default R290 water-source unit with
+(default R290 WSHPB with
 ``T_dis_max = 92.408 °C`` and a compressor whose efficiency dips around
 35 rev/s: ``eta_ov = (0.8 - 0.4 exp(-((rps - 35) / 3) ** 2)) (1 - f_loss)``
 with the map's ``f_loss`` (``tests/test_reduced_duty_charge.py``); set points 72–73 °C, kept as 72.00–72.85 °C; source water 16 °C, no
@@ -904,7 +904,7 @@ elsewhere and charge at once:
 
 That is 0.21 K, 4.8 % of the heat and 8.1 % of the electricity between 60 s
 steps and the longer ones, against 0.02 K, 0.05 % and 0.4 % for the default
-water-source unit, on whose charge the condensing limit governs throughout.
+WSHPB, on whose charge the condensing limit governs throughout.
 Every row is still consistent in itself -- none is credited with heat its cycle did not deliver, and each
 withheld row is the row of ``"stop"`` -- but the run as a whole is not the
 same run at two step sizes, and none of them follows the unit along the limit
@@ -932,7 +932,7 @@ Which source states those are depends on the machine. The verdict is the
 stretch check's, so it depends on the machine and the source state alone, not
 on the step, the tank temperature or the set points. The tables below give it
 for the default machines on the default compressor map at every whole degree
-of the source in the range named; the air-source units have the default wet
+of the source in the range named; the ASHPB has the default wet
 outdoor coil and frost correction at the default outdoor humidity of 84 %
 (``tests/test_docs_limits_operating_page.py`` solves the degrees on both
 sides of each edge). They say nothing about temperatures outside those
@@ -940,7 +940,7 @@ ranges or about other humidities. With the dry outdoor coil
 (``outdoor_wet_coil=False``) the edges are others;
 :doc:`/concepts/models/ashpb` gives them.
 
-.. list-table:: The 15 kW air-source units, outdoor air from −30 to 45 °C
+.. list-table:: The 15 kW ASHPB, outdoor air from −30 to 45 °C
    :header-rows: 1
    :widths: 40 30 30
 
@@ -982,18 +982,18 @@ steps, and its rows carry that ``failure_reason`` and no
 ``reduced_duty_withheld == "pr_above_max"``. So has a tank above the cut-out,
 where the compressor stays off while the call stands.
 
-.. list-table:: The 8 kW R290 source boilers
+.. list-table:: The 8 kW R290 WSHPB and GSHPB
    :header-rows: 1
    :widths: 36 24 40
 
    * - machine (source, range)
      - qualifies
      - withheld
-   * - water-source (source water, 2 to 30 °C)
+   * - WSHPB (source water, 2 to 30 °C)
      - 6 to 30 °C
      - 2 to 5 °C (``"source_fluid_freezing"``: 6.0 of 8 kW at the knee at
        5 °C, 3.1 kW at 4 °C, no cycle at 3 °C)
-   * - ground-source (undisturbed ground, 3 to 20 °C)
+   * - GSHPB (undisturbed ground, 3 to 20 °C)
      - 3 to 20 °C
      - none
 
@@ -1159,10 +1159,11 @@ act on points that run at full duty (an inference; not measured).
 
 .. _discharge-control-against-catalogues:
 
-Discharge control acts on 18 of 153 air-to-water catalogue points. It
+Discharge control acts on 18 of the 153 catalogue points of the scored ASHPB
+units. It
 reduces superheat alone on 2 points, including 1 with R410A. The 16 wet-suction
 points all use R32, with suction quality from 0.937 to 1.000. One wet-suction
-point falls short of its published duty and is excluded from the COP score.
+point falls short of its published duty and is not evaluated.
 The other 15 average +3.4 % COP bias against the catalogue. The 2 points with
 reduced superheat average −6.0 %, and the 128 scored points without control
 average +1.0 %. These groups cover different operating conditions and units,
@@ -1268,7 +1269,7 @@ speed and pressure ratio.
 The efficiency maps have no floor of their own: a nonpositive value makes the
 point infeasible by the range rule, and the lower side of the envelope is the
 discharge-temperature limit alone. No failure reason or binding names an
-efficiency floor (`changelog <https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md>`__).
+efficiency floor.
 
 With the defaults no catalogue point of :doc:`/validation/index` stops on the
 discharge limit.

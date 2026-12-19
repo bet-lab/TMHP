@@ -360,10 +360,12 @@ def test_model_guide_delivers_the_quoted_duty_and_system_cop(family):
 
 
 @pytest.mark.filterwarnings(STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED)
-@pytest.mark.parametrize("family", ["ashp", "gshp", "ashpb", "gshpb", "wshpb"])
-def test_theory_examples_work_without_imports_from_the_model_guide(family):
+@pytest.mark.parametrize(
+    "page", ["models/ashp", "models/gshp", "models/ashpb", "models/gshpb", "models/wshpb", "shared/frost"]
+)
+def test_theory_examples_work_without_imports_from_the_model_guide(page):
     """Individually copied examples should work, including those nested in tabs."""
-    blocks = _rst_python_blocks(REPO_ROOT / f"docs/source/concepts/models/{family}.rst")
+    blocks = _rst_python_blocks(REPO_ROOT / f"docs/source/concepts/{page}.rst")
     assert blocks
     for block in blocks:
         exec(block, {})

@@ -48,7 +48,7 @@ Theory by model
 
    **Space conditioning** · :doc:`Air (ASHP) <models/ashp>` · :doc:`Ground (GSHP) <models/gshp>`
 
-   **Shared submodels** · :doc:`Compressor </concepts/shared/compressor>` · :doc:`Ground response </concepts/shared/ground-response>` · :doc:`Ground-loop flow </concepts/shared/ground-flow>`
+   **Shared submodels** · :doc:`Compressor </concepts/shared/compressor>` · :doc:`Frost and defrost </concepts/shared/frost>` · :doc:`Ground response </concepts/shared/ground-response>` · :doc:`Ground-loop flow </concepts/shared/ground-flow>`
 
 .. toctree::
     :maxdepth: 1

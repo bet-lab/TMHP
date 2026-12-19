@@ -361,9 +361,9 @@ def moved_pages_without_script(page: Page) -> None:
 
 
 def model_tables(page: Page, mobile: bool) -> None:
-    """Keep theory tables readable after moving them out of the model guides."""
-    for family in ("ashp", "ashpb", "gshp", "gshpb"):
-        page.goto(BASE + f"concepts/models/{family}.html")
+    """Keep theory tables readable after moving them out of the model guides, the shared frost page's too."""
+    for family in ("models/ashp", "models/ashpb", "models/gshp", "models/gshpb", "shared/frost"):
+        page.goto(BASE + f"concepts/{family}.html")
         page.evaluate("document.fonts.ready")
         tables = page.locator(".yue table").evaluate_all(r"""tables => tables.map(table => {
             const box = table.closest(".table-wrapper");

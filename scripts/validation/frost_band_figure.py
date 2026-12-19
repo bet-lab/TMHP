@@ -8,8 +8,8 @@ Reads what ``validation.frost_band_sensitivity.study`` wrote; no model runs
 here.
 
 The figure carries axes, series and nothing else. What the shape means belongs
-in the text that embeds it (``docs/source/models/ashp.rst``, "Frost and
-defrost").
+in the text that embeds it (``docs/source/concepts/shared/frost.rst``, "How
+much the band matters").
 
 Run
 ---

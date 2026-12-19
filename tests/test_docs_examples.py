@@ -80,12 +80,23 @@ def test_readme_refrigerant_swap_example_is_copy_runnable() -> None:
     # R744 is transcritical at DHW temperatures; the cycle does not support it (#96).
     assert "R744" not in code
 
-    namespace: dict[str, object] = {}
-    exec(code, namespace)
+    from tmhp import OperatingLimitWarning
 
-    assert namespace["ashpb_r290"].ref == "R290"
+    namespace: dict[str, object] = {}
+    with pytest.warns(OperatingLimitWarning) as caught:
+        exec(code, namespace)
+
+    assert namespace["ashpb_r32"].ref == "R32"
     assert namespace["ashpb_r410"].ref == "R410A"
     assert namespace["ashpb_r134a"].ref == "R134a"
+    # The sentence after the block: R32 and R410A warn, and their tank limits move to about 53–58 °C.
+    assert len(caught) == 2
+    for model in (namespace["ashpb_r32"], namespace["ashpb_r410"]):
+        assert round(model.T_tank_w_lower_bound) == 53
+        assert round(model.T_tank_w_upper_bound) == 58
+    assert (namespace["ashpb_r134a"].T_tank_w_lower_bound, namespace["ashpb_r134a"].T_tank_w_upper_bound) == (60, 65)
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert "from 60–65 °C to about 53–58 °C" in readme
 
 
 def test_quickstart_refrigerant_swap_example_is_copy_runnable() -> None:
@@ -377,7 +388,14 @@ def test_readme_steady_and_dynamic_examples_use_available_outputs():
     """The two README examples run independently and read fields available in each mode."""
     blocks = _markdown_python_blocks(REPO_ROOT / "README.md")
     steady, dynamic = {}, {}
-    exec(_find_block(blocks, "result = ashpb.analyze_steady"), steady)
+    steady_code = _find_block(blocks, "result = ashpb.analyze_steady")
+    # The first example runs the default refrigerant, without an operating-limit warning.
+    assert "ref=" not in steady_code
+    from tmhp import OperatingLimitWarning
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", OperatingLimitWarning)
+        exec(steady_code, steady)
     exec(_find_block(blocks, "df = ashpb.analyze_dynamic"), dynamic)
     assert steady["result"]["Q_ref_tank [W]"] == pytest.approx(8000)
     df = dynamic["df"]

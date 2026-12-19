@@ -203,7 +203,7 @@ Scenarios
 Every FMU host runs the same scenarios, defined in
 ``tests/compat/scenarios.py``. Inputs are piecewise constant over each
 communication step: the row at time ``t`` holds the inputs of the step that
-starts at ``t``. All scenarios set the parameters ``ref = "R290"``,
+starts at ``t``. All scenarios set the parameters ``ref = "R32"``,
 ``hp_capacity = 12000`` W, ``T_tank_w_init = 50`` °C and ``T_sur = 15`` °C.
 None of them is the FMU's start value, so a host that does not pass a
 parameter runs another model and fails L2.
@@ -373,7 +373,7 @@ runs ``fmusim validate`` (L0) and then:
    fmusim simulate --interface-type cs --start-time 0 --stop-time 172800 \
        --output-interval 900 --log-fmi-calls --log-file out.fmi.log \
        --input-file in-S1.csv --output-file out.csv \
-       --start-value ref=R290 --start-value hp_capacity=12000 \
+       --start-value ref=R32 --start-value hp_capacity=12000 \
        --start-value T_tank_w_init=50 --start-value T_sur=15 TmhpAshpbSlave.fmu
 
 A process that has no Python loaded needs help to load the FMU's embedded
@@ -453,7 +453,7 @@ needs the same ``LD_PRELOAD`` and ``PYTHONPATH`` as under fmusim.
 
 Set the parameters after ``oms_instantiate``. OMSimulator 2.1.3 returns OK
 for ``oms_setString`` on ``ref`` before ``oms_instantiate`` but leaves the
-FMU at its start value ``R32``, while the numeric parameters reach the FMU
+FMU at its start value ``R290``, while the numeric parameters reach the FMU
 either way. Set after ``oms_instantiate``, ``ref`` reaches it.
 
 OMSimulator interpolates a table linearly between its rows and refuses a
@@ -468,9 +468,10 @@ process exited with 0.
 
 With the TMHP FMU loaded, OMSimulator 2.1.3 can die with SIGSEGV or SIGABRT at
 process exit, after every call returned OK and the result file was closed
-(`issue #315 <https://github.com/bet-lab/TMHP/issues/315>`_). PythonFMU
-finalizes Python from an exit handler. In that teardown scipy's ``_uarray``
-extension frees its exception type while a dictionary still refers to it, and
+(`issue #315 <https://github.com/bet-lab/TMHP/issues/315>`_). The counts
+below come from S2-3600 run with ``ref`` set to ``R290``, the value the
+scenarios set at the time. PythonFMU finalizes Python from an exit handler.
+In that teardown scipy's ``_uarray`` extension frees its exception type while a dictionary still refers to it, and
 the write into the freed block caused a SIGSEGV in 16 of 360 runs of S2-3600;
 the FMU adapters hold one reference to that type that is never released,
 and about 5000 runs with it had no SIGSEGV. The SIGABRT comes later in the

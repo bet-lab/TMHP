@@ -1052,7 +1052,7 @@ def test_documented_refrigerant_comparison(monkeypatch):
 
 
 @pytest.mark.earlier_defaults  # tests/conftest.py
-def test_surrogate_with_real_model_at_the_condensing_temperature_ceiling():
+def test_surrogate_with_real_model_at_the_condensing_temperature_ceiling(monkeypatch):
     """R32 at A-2 with a 60 degC loop: the condensing temperature reaches ``T_cond_max``
     (65 degC) at a reduced duty (``capacity_clamped='max'``), with the discharge-temperature
     control holding 150 degC. The loop gets that duty, not the request, and the machine is
@@ -1062,6 +1062,9 @@ def test_surrogate_with_real_model_at_the_condensing_temperature_ceiling():
     2026-11-21 the control holds the discharge of this machine at 150 degC until the condensing
     temperature or the pressure ratio binds.
     """
+    from tmhp.integrations import energyplus_plugin as plugin
+
+    monkeypatch.setattr(plugin, "REF", "R32")
     plant = _real_surrogate(60.0, -2.0, 15000.0)
     full = plant.hp.analyze_steady(T_tank_w=60.0, T0=-2.0, Q_ref_tank=15000.0, m_dot_w=3.0)
     # scenario precondition
@@ -1077,13 +1080,16 @@ def test_surrogate_with_real_model_at_the_condensing_temperature_ceiling():
 
 
 @pytest.mark.earlier_defaults  # tests/conftest.py
-def test_surrogate_with_real_model_outside_the_envelope_delivers_nothing():
+def test_surrogate_with_real_model_outside_the_envelope_delivers_nothing(monkeypatch):
     """R32 at A-25 with a 55 degC loop: outside the envelope even under control.
 
     No duty keeps the pressure ratio within ``PR_cycle_max``. Until #222 the scenario was the
     discharge-temperature limit at A-10 with a 50 degC loop, which runs on the compressor maps
     of 2026-11-21.
     """
+    from tmhp.integrations import energyplus_plugin as plugin
+
+    monkeypatch.setattr(plugin, "REF", "R32")
     plant = _real_surrogate(55.0, -25.0, 15000.0)
     off = plant.hp.analyze_steady(T_tank_w=55.0, T0=-25.0, Q_ref_tank=15000.0, m_dot_w=3.0)
     assert off["failure_reason"] == "pr_above_max"  # scenario precondition

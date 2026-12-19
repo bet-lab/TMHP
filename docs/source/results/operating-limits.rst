@@ -1167,7 +1167,7 @@ The other 15 average +3.4 % COP bias against the catalogue. The 2 points with
 reduced superheat average −6.0 %, and the 128 scored points without control
 average +1.0 %. These groups cover different operating conditions and units,
 so their biases describe agreement with the catalogues at those points.
-See :doc:`/validation/index` (*Capacity*) for the errors by control state.
+See :doc:`/validation/ashpb-parity` (*Capacity*) for the errors by control state.
 
 Real units can limit discharge temperature by reducing suction superheat,
 using two-phase suction or injection where supported, and reducing compressor

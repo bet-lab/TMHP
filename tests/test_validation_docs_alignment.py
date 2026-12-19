@@ -40,6 +40,9 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 RESULTS = REPO_ROOT / "validation" / "results"
 SUMMARY = RESULTS / "summary.csv"
 ABLATION = REPO_ROOT / "validation" / "data" / "coefficient_ablation_parity.csv"
+#: The parity pages of each family; ``validation/index.rst`` keeps the coverage, the maps and the group headlines.
+ASHPB_PAGE = "docs/source/validation/ashpb-parity.rst"
+ASHP_PAGE = "docs/source/validation/ashp-parity.rst"
 
 Selector = Callable[[pd.DataFrame], pd.Series]
 
@@ -248,7 +251,7 @@ def test_readme_quotes_the_stated_biases(points: pd.DataFrame) -> None:
 
 def test_index_prose_figures_match_the_harness(points: pd.DataFrame) -> None:
     """Figures quoted in the running text, each next to the words that name it."""
-    text = _flat("docs/source/validation/index.rst")
+    text = _flat(ASHPB_PAGE)
     ashpb = points[_ashpb(points)]
     frost_free = _stats(ashpb[ashpb.t_source_C >= 7.0])
     at_two = _stats(ashpb[ashpb.t_source_C == 2.0])[1]
@@ -259,7 +262,7 @@ def test_index_prose_figures_match_the_harness(points: pd.DataFrame) -> None:
         f"where the coil does not frost, {_signed(at_two)} % at +2 °C, {_signed(at_minus_seven)} % at -7 °C "
         f"and {_signed(below)} % below -7 °C"
     )
-    assert expected in text, f"index.rst lacks {expected!r}"
+    assert expected in text, f"ashpb-parity.rst lacks {expected!r}"
     # "runs lowest where it applies": every adjusted stratum is below the frost-free one.
     assert max(at_two, at_minus_seven, below) < frost_free[1]
 
@@ -269,10 +272,12 @@ def test_index_prose_figures_match_the_harness(points: pd.DataFrame) -> None:
     siblings = [per_unit[s][1] for s in ("panasonic_wh_mxc09j3e8", "panasonic_wh_mxc12j9e8")]
     assert f"(its 9 and 12 kW siblings {_signed(siblings[0])} and {_signed(siblings[1])} %)" in text
 
+    # The refrigerant pattern is read on the air-to-air page, against the air-to-water units.
+    ashp = _flat(ASHP_PAGE)
     r410a = [per_unit[s][0] for s in per_unit if ashpb[ashpb.slug == s].refrigerant.iat[0] == "R410A"]
-    assert f"R-410A air-to-water units sit at {min(r410a):.1f} to {max(r410a):.1f} % MAPE" in text
+    assert f"R-410A air-to-water units sit at {min(r410a):.1f} to {max(r410a):.1f} % MAPE" in ashp
     spread = [m for m, *_ in per_unit.values()]
-    assert f"within the {min(spread):.1f} to {max(spread):.1f} % spread" in text
+    assert f"within the {min(spread):.1f} to {max(spread):.1f} % spread" in ashp
     # "within": the R-410A units are not above the set's spread, so the offset is not a refrigerant effect.
     assert min(spread) <= min(r410a) and max(r410a) < max(spread), (r410a, spread)
 
@@ -288,7 +293,7 @@ def test_index_product_line_cop_gap_matches_the_catalogues(points: pd.DataFrame)
     def quotes(cell: str, value: float, what: str) -> None:
         assert cell == f"{value:.{decimals(cell)}f}", f"{what}: the page says {cell}, the catalogues give {value:.6g}"
 
-    raw = _read("docs/source/validation/index.rst")
+    raw = _read(ASHPB_PAGE)
     sizes = {9: "panasonic_wh_mxc09j3e8", 12: "panasonic_wh_mxc12j9e8", 16: "panasonic_wh_mxc16j9e8"}
     published = {
         kw: points[points.slug == slug].set_index(["t_source_C", "t_sink_C"]).cop_target for kw, slug in sizes.items()
@@ -296,7 +301,7 @@ def test_index_product_line_cop_gap_matches_the_catalogues(points: pd.DataFrame)
     gap = (1.0 - published[16] / published[9]) * 100.0
     assert gap.notna().all() and len(gap) == len(published[16])
     words = {15: "fifteen"}
-    assert f"At every one of the {words[len(gap)]} conditions" in _flat("docs/source/validation/index.rst")
+    assert f"At every one of the {words[len(gap)]} conditions" in _flat(ASHPB_PAGE)
     low, high = sentence(raw, "machine's *published* COP is {} to {} % below the 9 kW machine's")
     quotes(low, gap.min(), "smallest gap")
     quotes(high, gap.max(), "largest gap")
@@ -315,7 +320,7 @@ def test_index_product_line_cop_gap_matches_the_catalogues(points: pd.DataFrame)
 
 def test_index_air_to_water_unit_table_matches_the_harness(points: pd.DataFrame) -> None:
     """One row per adopted air-to-water unit: its published compressor and injection, its figures."""
-    raw = _read("docs/source/validation/index.rst")
+    raw = _read(ASHPB_PAGE)
     start = raw.index("The air-to-water headline by unit")
     table = raw[start : raw.index("No validation machine has a scroll without injection", start)]
     ashpb = points[_ashpb(points)]
@@ -344,15 +349,20 @@ def test_index_air_to_water_unit_table_matches_the_harness(points: pd.DataFrame)
     scrolls = kinds[kinds.compressor_type == "scroll"]
     assert len(scrolls) == 4 and set(scrolls.injection) == {"vapor", "flash"}
     assert int((kinds.compressor_type == "rotary").sum()) == 6
-    flat = _flat("docs/source/validation/index.rst")
+    flat = _flat(ASHPB_PAGE)
     assert (
         "the four scrolls of the set have vapour or flash injection" in flat and "the six others are rotaries" in flat
     )
 
 
 def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.DataFrame) -> None:
-    """The unevaluated air-to-water points, the frost split by injection and the held units, as the results have them."""
-    text = _flat("docs/source/validation/index.rst")
+    """The unevaluated air-to-water points, the frost split by injection and the held units, as the results have them.
+
+    The air-to-water statements are on the air-to-water page, the air-to-air ones on the air-to-air page, and
+    the group row of the held units in the summary's table.
+    """
+    text = _flat(ASHPB_PAGE)
+    ashp = _flat(ASHP_PAGE)
     ashpb = points[_ashpb(points)]
     bad = ashpb[~ashpb.usable]
     assert set(bad.failure_reason) == {"capacity_short"}
@@ -367,7 +377,7 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
     sinks = sorted(int(t) for t in at_ceiling.t_sink_C)
     assert f"WH-WXG16 at -15 °C outdoor, at {sinks[0]}, {sinks[1]} and {sinks[2]} °C leaving water" in text
     assert f"The other {words[len(samsung)]} are the Samsung unit at 65 °C leaving water" in text
-    assert "**Every air-to-air point is evaluated**" in text
+    assert "**Every air-to-air point is evaluated**" in ashp
     assert points[points.model_class == "ASHP"].usable.all()
 
     injected, single = ashpb[_injected(ashpb)], ashpb[~_injected(ashpb)]
@@ -383,7 +393,7 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
 
     fujitsu_rows = points[_fujitsu(points)]
     fujitsu = _stats(fujitsu_rows)
-    assert f"their bias is {_signed(fujitsu[1])} % (all {fujitsu[3]})" in text and fujitsu[2] == fujitsu[3]
+    assert f"their bias is {_signed(fujitsu[1])} % (all {fujitsu[3]})" in ashp and fujitsu[2] == fujitsu[3]
     cool, heat = (_stats(fujitsu_rows[fujitsu_rows["mode"] == m])[1] for m in ("cooling", "heating"))
     raw = _read("docs/source/validation/index.rst")
     row = re.sub(r"\s+", " ", _list_table_row(raw, "Air-to-air, Fujitsu, 2 units"))
@@ -395,7 +405,7 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
     assert (
         f"from {_signed(_stats(cooling[cooling.t_source_C == lo])[1])} % at {lo:g} °C to "
         f"{_signed(_stats(cooling[cooling.t_source_C == hi])[1])} % at {hi:g} °C outdoor"
-    ) in text
+    ) in ashp
     by_t_cool = {t: _stats(cooling[cooling.t_source_C == t])[1] for t in sorted(cooling.t_source_C.unique())}
     assert max(by_t_cool.values()) < 0.0 and max(by_t_cool, key=by_t_cool.get) == hi  # "low at every ..., least at 40"
     shr = _cooling_shr(cooling)
@@ -404,13 +414,13 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
     assert (
         f"(sensible heat ratio 0.95 or above, {len(dry)} rows) run {_signed(dry.mean())} %, and those with the most "
         f"latent load (below 0.75, {len(wet)} rows) {_signed(wet.mean())} %"
-    ) in text
+    ) in ashp
     heating = daikin[daikin["mode"] == "heating"]
     temps = {t: _signed(_stats(heating[heating.t_source_C == t])[1]) for t in sorted(heating.t_source_C.unique())}
     assert (
         f"the bias is {temps[0.0]} % at 0 °C, {temps[-5.0]} % at -5 °C, {temps[-10.0]} % at -10 °C and "
         f"{temps[-15.0]} % at -15 °C outdoor, against {temps[6.0]} % and {temps[10.0]} % at 6 and 10 °C"
-    ).replace("+", "") in text.replace("+", "")
+    ).replace("+", "") in ashp.replace("+", "")
 
 
 def test_index_ceiling_points_meet_the_duty_without_the_frost_adjustment(points: pd.DataFrame) -> None:
@@ -427,9 +437,7 @@ def test_index_ceiling_points_meet_the_duty_without_the_frost_adjustment(points:
         catalog = dataclasses.replace(catalog, points=tuple(p for p in catalog.points if p.id in set(rows.point_id)))
         frost_free = run_catalog(catalog, {"defrost": False})
         assert frost_free.usable.all(), (slug, frost_free.failure_reason.tolist())
-    assert "All three meet the published duty with the frost and defrost adjustment switched off" in _flat(
-        "docs/source/validation/index.rst"
-    )
+    assert "All three meet the published duty with the frost and defrost adjustment switched off" in _flat(ASHPB_PAGE)
 
 
 def test_index_residual_causes_quote_the_decomposition(points: pd.DataFrame) -> None:
@@ -437,7 +445,7 @@ def test_index_residual_causes_quote_the_decomposition(points: pd.DataFrame) -> 
     import numpy as np
 
     decomposition = pd.read_csv(REPO_ROOT / "validation" / "data" / "residual_decomposition.csv")
-    text = _flat("docs/source/validation/index.rst")
+    text = _flat(ASHP_PAGE)
     daikin_d = decomposition[decomposition.manufacturer == "Daikin"].sort_values("nameplate_EER", ascending=False)
     fujitsu_d = decomposition[decomposition.manufacturer == "Fujitsu"]
     heat_d, heat_f = daikin_d.bias_heating_pct, fujitsu_d.bias_heating_pct
@@ -458,7 +466,7 @@ def test_index_residual_causes_quote_the_decomposition(points: pd.DataFrame) -> 
     r = float(np.corrcoef(_cooling_shr(cooling), errors)[0, 1])
     assert f"of the {len(cooling)} cooling points correlates with their sensible heat ratio at *r* = {r:.2f}".replace(
         "-", "−"
-    ) in re.sub(r"\s+", " ", _read("docs/source/validation/index.rst"))
+    ) in re.sub(r"\s+", " ", _read(ASHP_PAGE))
     fujitsu_heating = points[_fujitsu(points) & (points["mode"] == "heating")]
     speeds = sorted(fujitsu_heating.groupby("unit").rps.median())
     assert f"(median {speeds[0]:.0f} and {speeds[1]:.0f} rev/s of 120)" in text
@@ -1661,9 +1669,9 @@ def test_defaults_frost_paragraph_is_what_the_models_return() -> None:
 
 
 def test_implied_conductance_table_matches_the_decomposition() -> None:
-    """The per-machine back-out in index.rst quotes ``residual_decomposition.csv``."""
+    """The per-machine back-out in ashp-parity.rst quotes ``residual_decomposition.csv``."""
     decomposition = pd.read_csv(REPO_ROOT / "validation" / "data" / "residual_decomposition.csv")
-    text = _read("docs/source/validation/index.rst")
+    text = _read(ASHP_PAGE)
     start = text.index("Where each machine sits in the measured band")
     section = text[start : text.index(".. figure::", start)]
     from validation.analysis.residual_decomposition import measured_band

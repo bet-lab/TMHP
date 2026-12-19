@@ -134,8 +134,9 @@ adopted statistics.
 **6. Update the page figures.** The text of :doc:`/validation/index` quotes the point
 counts (attempted and evaluated), the source and sink temperature spans, the
 manufacturers, refrigerants and capacity range of the set, the residuals table
-whose row labels carry unit counts ("Air-to-water, 10 units"), and the
-air-to-water table with one row per adopted unit. The repository's
+whose row labels carry unit counts ("Air-to-water, 10 units"), and
+:doc:`/validation/ashpb-parity` the air-to-water table with one row per
+adopted unit. The repository's
 ``README.md`` quotes the family figures, and
 :doc:`/results/operating-limits` the discharge-control counts of
 the air-to-water points. A new unit changes some of these, and
@@ -319,7 +320,7 @@ a low sensible heat ratio asks the model to carry as sensible heat a duty that
 is partly latent. The air-to-air catalogues record each cooling point's
 sensible heat ratio in its ``note`` field for exactly this reason, and its
 indoor wet bulb with it (``"WB 19 C, SHR 0.74, wet coil"``). Record both: the
-wet-coil study (``validation/wet_coil_shr/simulate.py``; :doc:`/validation/index`, *Cooling
+wet-coil study (``validation/wet_coil_shr/simulate.py``; :doc:`/validation/ashp-parity`, *Cooling
 and latent load*) needs the wet bulb to run a row at the humidity it was
 published at. Look for the wet bulb in the table's header before concluding
 that a source does not give one: Fujitsu prints it on a line of its own under

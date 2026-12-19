@@ -141,7 +141,8 @@ it in full, with the catalogue schema. In short:
    `uv run python -m validation.parity.rated_point` (Gate A) and
    `uv run python -m scripts.validation.parity_figure`.
 6. **Update the figures quoted in the text** of
-   `docs/source/validation/index.rst`, the repository `README.md` and the
+   `docs/source/validation/index.rst`, `ashpb-parity.rst`, `ashp-parity.rst`
+   and `calibrated.rst` beside it, the repository `README.md` and the
    discharge-control counts on
    `docs/source/results/operating-limits.rst`, until
    `tests/test_validation_docs_alignment.py`,

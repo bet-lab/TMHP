@@ -57,7 +57,7 @@ def start_day_of_year(start_time: Any, utc_offset_h: float) -> float:
     ts = pd.Timestamp(start_time)
     if ts.tzinfo is not None:
         ts = ts.tz_convert("UTC").tz_localize(None) + pd.Timedelta(hours=utc_offset_h)
-    return float(ts.dayofyear) + float(ts.hour + ts.minute / 60.0 + ts.second / 3600.0) / 24.0
+    return float(ts.day_of_year) + float(ts.hour + ts.minute / 60.0 + ts.second / 3600.0) / 24.0
 
 
 def solar_position(
@@ -361,7 +361,7 @@ def decompose_ghi_to_poa(
     # 2. Decompose GHI into DNI and DHI.
     method = decomposition.lower()
     if method == "erbs":
-        dni_dhi = pvlib.irradiance.erbs(ghi, zenith, times.dayofyear)
+        dni_dhi = pvlib.irradiance.erbs(ghi, zenith, times.day_of_year)
         dni, dhi = dni_dhi["dni"], dni_dhi["dhi"]
     elif method in ("disc", "dirint"):
         if method == "disc":

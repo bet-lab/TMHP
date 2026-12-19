@@ -374,6 +374,15 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- Under pandas 3.1, `tmhp.weather.start_day_of_year`, which every solar
+  position and collector-plane irradiance of a run evaluates, and
+  `tmhp.dhw.calc_cold_water_temp` no longer raise pandas' `Pandas4Warning`
+  for `dayofyear`; they and `tmhp.weather.decompose_ghi_to_poa` read
+  `day_of_year`, which pandas 2.2 has too, and their results are unchanged
+  ([#367](https://github.com/bet-lab/TMHP/issues/367), merged 2026-12-20). A
+  run with warnings as errors stopped at its first step. Under pvlib 0.15,
+  `decompose_ghi_to_poa` still raises the warning from inside pvlib's
+  `get_extra_radiation`.
 - Run as an FMU, the adapters set `OPENBLAS_NUM_THREADS=1` before numpy
   loads unless the environment already sets it, and keep the error type of
   scipy's `_uarray` extension alive until the process ends

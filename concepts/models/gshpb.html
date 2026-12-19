@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a working example and the main inputs, see the GSHPB guide. Overview: solves the closed refrigerant cycle against a borehole heat exchanger characterised by a precomputed g-function. The class ..." />
 
-    <meta property="article:modified_time" content="2026-12-19T00:29:43+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T01:30:11+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -336,9 +336,9 @@ one borehole up to 13.3 kW, 2 at 14 kW, 2 × 2 at 30 kW, 3 × 3 at
 </tbody>
 </table>
 </div>
-<p>A value you pass is used as given (the deprecated aliases <code class="docutils literal notranslate"><span class="pre">UA_tank</span></code>,
-<code class="docutils literal notranslate"><span class="pre">UA_cond_design</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_evap_design</span></code> and <code class="docutils literal notranslate"><span class="pre">dV_b_f_lpm</span></code> keep their
-precedence). The constructor warns (<code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>) when</p>
+<p>A value you pass is used as given; the older names some of these arguments
+had are listed under <a class="reference internal" href="../../api/models/gshpb.html#api-gshpb-deprecated-arguments"><span class="std std-ref">Deprecated arguments</span></a>.
+The constructor warns (<code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>) when</p>
 <ul class="simple">
 <li><p>a field you describe carries more than 80 W/m at the rated point;</p></li>
 <li><p>the default flow is laminar in the U-tubes (<code class="docutils literal notranslate"><span class="pre">Re</span> <span class="pre">&lt;</span> <span class="pre">2300</span></code>, e.g. many

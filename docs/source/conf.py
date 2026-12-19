@@ -281,6 +281,10 @@ moved_sections = {
         "id2": "concepts/shared/condensing-limit-charging#charging-verdicts-wshpb-gshpb",
         "discharge-control-against-catalogues": "concepts/shared/compressor#discharge-control-against-catalogues",
     },
+    "results/failure-reasons": {
+        "operating-range": "tutorials/standard-conditions#operating-range",
+        "checking-the-standard-conditions-first-operating-range": "tutorials/standard-conditions",
+    },
 }
 
 # Headings renamed on a page that is still there, whose old id cannot be an explicit label: a label

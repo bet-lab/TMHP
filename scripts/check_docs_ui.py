@@ -418,6 +418,11 @@ MOVED_PAGES = (
         "developer/reference-operating-limits.html#reduced-duty-charging",
         "concepts/shared/condensing-limit-charging.html#reduced-duty-charging",
     ),
+    ("results/failure-reasons.html#operating-range", "tutorials/standard-conditions.html#operating-range"),
+    (
+        "results/failure-reasons.html#checking-the-standard-conditions-first-operating-range",
+        "tutorials/standard-conditions.html",
+    ),
     # A model guide's bookmark of a section that moved on from its theory page follows both moves.
     ("models/ashpb.html#solar-preheat-example", "tutorials/solar-preheat.html"),
     # The result-key search and the failure reason keep their selection in the query string.
@@ -469,9 +474,17 @@ def moved_pages_without_script(page: Page) -> None:
 
 
 def model_tables(page: Page, mobile: bool) -> None:
-    """Keep theory tables readable after moving them out of the model guides, the shared frost page's too."""
-    for family in ("models/ashp", "models/ashpb", "models/gshp", "models/gshpb", "shared/frost"):
-        page.goto(BASE + f"concepts/{family}.html")
+    """Keep theory tables readable after moving them out of the model guides, the shared frost page's too, and
+    the standard-conditions tables that left the failure reasons."""
+    for doc in (
+        "concepts/models/ashp",
+        "concepts/models/ashpb",
+        "concepts/models/gshp",
+        "concepts/models/gshpb",
+        "concepts/shared/frost",
+        "tutorials/standard-conditions",
+    ):
+        page.goto(BASE + f"{doc}.html")
         page.evaluate("document.fonts.ready")
         tables = page.locator(".yue table").evaluate_all(r"""tables => tables.map(table => {
             const box = table.closest(".table-wrapper");
@@ -482,13 +495,13 @@ def model_tables(page: Page, mobile: bool) -> None:
             return {display: getComputedStyle(table).display, labelled,
                     width: box.clientWidth, content: box.scrollWidth};
         })""")
-        assert tables, family
+        assert tables, doc
         for i, table in enumerate(tables, 1):
             if mobile:
-                assert table["display"] == "block" and table["labelled"], (family, i, table)
-                assert table["content"] <= table["width"], (family, i, table)
+                assert table["display"] == "block" and table["labelled"], (doc, i, table)
+                assert table["content"] <= table["width"], (doc, i, table)
             else:
-                assert table["display"] == "table", (family, i, table)
+                assert table["display"] == "table", (doc, i, table)
 
 
 def models(page: Page) -> None:

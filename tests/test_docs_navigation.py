@@ -118,6 +118,10 @@ MOVED_SECTIONS = {
     ("results/operating-limits", "discharge-control-against-catalogues"): (
         "concepts/shared/compressor#discharge-control-against-catalogues"
     ),
+    ("results/failure-reasons", "operating-range"): "tutorials/standard-conditions#operating-range",
+    ("results/failure-reasons", "checking-the-standard-conditions-first-operating-range"): (
+        "tutorials/standard-conditions"
+    ),
 }
 
 #: Renamed headings that keep their old id as a second id: (page, old id) and the id of the renamed heading.

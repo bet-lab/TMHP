@@ -13,7 +13,7 @@ import inspect
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
-from .dynamic_context import SUBSYSTEM_METHODS, SubsystemExergy
+from .dynamic_context import SUBSYSTEM_METHODS, Subsystem, SubsystemExergy
 from .subsystems import add_uv_power_to_e_tot
 
 if TYPE_CHECKING:
@@ -67,14 +67,31 @@ SUBSYSTEM_CALLS: dict[str, str] = {
 
 
 def missing_subsystem_methods(subsystem: object) -> list[str]:
-    """The methods of :data:`~tmhp.dynamic_context.SUBSYSTEM_METHODS` that *subsystem* does not have."""
-    return [name for name in SUBSYSTEM_METHODS if not callable(getattr(subsystem, name, None))]
+    """The methods of :data:`~tmhp.dynamic_context.SUBSYSTEM_METHODS` that *subsystem* does not have.
+
+    A method it inherits unimplemented from :class:`~tmhp.dynamic_context.Subsystem` itself counts as missing.
+    """
+    missing = []
+    for name in SUBSYSTEM_METHODS:
+        method = getattr(subsystem, name, None)
+        if not callable(method) or getattr(method, "__func__", None) is getattr(Subsystem, name):
+            missing.append(name)
+    return missing
+
+
+def asynchronous_subsystem_methods(subsystem: object) -> list[str]:
+    """The methods of the protocol that are coroutine or asynchronous generator functions: they return no dict."""
+    return [
+        name
+        for name in SUBSYSTEM_METHODS
+        if inspect.iscoroutinefunction(getattr(subsystem, name)) or inspect.isasyncgenfunction(getattr(subsystem, name))
+    ]
 
 
 def misfit_subsystem_methods(subsystem: object) -> list[str]:
     """The methods of the protocol that cannot be called with the four positional arguments a step passes them.
 
-    A method whose signature cannot be read (a builtin, for instance) is taken to fit.
+    A method whose signature cannot be read (a builtin, for instance) is not checked.
     """
     misfits = []
     for name in SUBSYSTEM_METHODS:
@@ -93,8 +110,9 @@ def coupled_subsystems(model: str, alternatives: Mapping[str, str], **given: Any
     """The given subsystems by argument, in the order ``stc``, ``pv``, ``uv``, leaving out those that are None.
 
     *model* names the class in the message; *alternatives* is the boiler's entry of
-    :data:`SUBSYSTEM_ALTERNATIVES`. A subsystem without the protocol's methods, or with one that cannot be called
-    as a step calls it, raises TypeError naming those methods and what to use instead.
+    :data:`SUBSYSTEM_ALTERNATIVES`. A subsystem without the protocol's methods, or with one that is asynchronous
+    or whose signature cannot take the arguments a step passes, raises TypeError naming those methods and what to
+    use instead.
     """
     subsystems: dict[str, Any] = {}
     for role in SUBSYSTEM_ROLES:
@@ -110,6 +128,14 @@ def coupled_subsystems(model: str, alternatives: Mapping[str, str], **given: Any
         if missing:
             lacks = " and no ".join(f"{name}()" for name in missing)
             raise TypeError(f"{protocol}; the {type(subsystem).__name__} given has no {lacks}. {alternatives[role]}")
+        asynchronous = asynchronous_subsystem_methods(subsystem)
+        if asynchronous:
+            which = " and ".join(f"{name}()" for name in asynchronous)
+            verb = "is" if len(asynchronous) == 1 else "are"
+            raise TypeError(
+                f"{protocol}; the {which} of the {type(subsystem).__name__} given {verb} asynchronous, so a step "
+                f"gets no dict from it. {alternatives[role]}"
+            )
         misfits = misfit_subsystem_methods(subsystem)
         if misfits:
             cannot = " and ".join(f"{name}()" for name in misfits)

@@ -133,7 +133,7 @@ def test_leaving_it_out_stores_the_former_default_and_giving_it_warns_once(scope
     default, quiet = _build(cls)
     assert quiet == []
     given, deprecations = _build(cls, **{argument.name: GIVEN[argument.name]})
-    assert [str(w.message) for w in deprecations] == [without_effect_message(cls.__name__, argument.name)]
+    assert [str(w.message) for w in deprecations] == [without_effect_message(cls.__name__, argument)]
     assert deprecations[0].filename == __file__
     if STORED_AS[argument.name] is not None:
         attribute, convert = STORED_AS[argument.name]
@@ -145,7 +145,8 @@ def test_a_variant_names_itself_in_the_warning() -> None:
     _, deprecations = _build(
         GSHPB_STC_tank, stc=SolarThermalCollector(A_stc=4.0), T0=5.0, N_1=1, N_2=1, t_max_s=86_400.0
     )
-    assert [str(w.message) for w in deprecations] == [without_effect_message("GSHPB_STC_tank", "T0")]
+    (T0,) = [argument for argument in ARGUMENTS_WITHOUT_EFFECT["GSHPB"] if argument.name == "T0"]
+    assert [str(w.message) for w in deprecations] == [without_effect_message("GSHPB_STC_tank", T0)]
     assert deprecations[0].filename == __file__
 
 
@@ -174,8 +175,15 @@ def test_a_run_gives_the_same_table_with_them_given(scope: str) -> None:
 
 
 def test_the_checks_tied_to_a_stored_value_still_run_when_it_is_left_out() -> None:
-    """``r_b`` left out is checked as the 0.08 m the model stores: a pipe radius above it is refused."""
+    """``r_b`` left out is checked as the 0.08 m the model stores: a pipe radius above it is refused, and the
+    warning for a given ``r_b`` says so."""
     with warnings.catch_warnings():
         warnings.simplefilter("error", DeprecationWarning)
         with pytest.raises(ValueError, match=r"r_out must be < r_b, got r_out=0\.09, r_b=0\.08"):
             WaterSourceHeatPumpBoiler(r_out=0.09)
+    with pytest.warns(DeprecationWarning) as caught:
+        WaterSourceHeatPumpBoiler(r_out=0.09, r_b=0.1, R_b=0.2)
+    assert [str(w.message) for w in caught] == [
+        "WaterSourceHeatPumpBoiler(r_b=...) has no effect and is deprecated; leave it out. Until it is removed it "
+        "must still lie above r_out, and left out it is 0.08 m."
+    ]

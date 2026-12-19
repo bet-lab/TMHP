@@ -30,13 +30,16 @@ behind a change are in its issue or pull request, not here.
   object with the `step()` and `assemble_results()` methods of
   `tmhp.dynamic_context.Subsystem`, and raise `TypeError` at construction for
   any other ([#PRNUM](https://github.com/bet-lab/TMHP/pull/PRNUM),
-  merged 2026-12-19). The message names the methods missing and the variants
-  to use. Before, a `SolarThermalCollector` or a `PhotovoltaicSystem` given
-  to ASHPB raised `AttributeError` in a dynamic run, and GSHPB and WSHPB ran
+  merged 2026-12-19): one without the methods or with one inherited
+  unimplemented from `Subsystem`, asynchronous, or unable to take the four
+  arguments a step passes. The message names the methods and the variants to
+  use. Before, a `SolarThermalCollector` or a `PhotovoltaicSystem` given to
+  ASHPB raised `AttributeError` in a dynamic run, and GSHPB and WSHPB ran
   without it. The three boilers now step a subsystem the same way: GSHPB and
   WSHPB pass the irradiance to a `pv` subsystem, and ASHPB adds the terms of
-  a subsystem's optional `calc_exergy()` to its exergy balance. `Subsystem`
-  lists only the two required methods.
+  a subsystem's optional `calc_exergy()` to its exergy balance. The GSHPB
+  solar-thermal variants no longer add the exergy terms of a `pv` subsystem,
+  which they do not step. `Subsystem` lists only the two required methods.
 - `tmhp.equipment_presets.validated_rule_set()` returns `UA_tank_hx` instead
   of the deprecated `UA_tank` ([#345](https://github.com/bet-lab/TMHP/pull/345),
   merged 2026-12-19).

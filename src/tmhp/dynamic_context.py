@@ -283,8 +283,9 @@ class Subsystem(Protocol):
     :class:`~tmhp.AirSourceHeatPumpBoiler`, :class:`~tmhp.GroundSourceHeatPumpBoiler` and
     :class:`~tmhp.WaterSourceHeatPumpBoiler` couple a subsystem to the tank the same way: they accept any object
     with the two methods below and step it in every step of a dynamic run, and they refuse at construction
-    (``TypeError``) an object that lacks either or whose method does not take the four positional arguments a
-    step passes, naming the method. A
+    (``TypeError``), naming the method, an object that lacks either (one inherited unimplemented from this class
+    counts as lacking), whose method is asynchronous, or whose method's signature does not take the four
+    positional arguments a step passes. A method whose signature cannot be read (a builtin) is not checked. A
     :class:`~tmhp.subsystems.SolarThermalCollector` and a :class:`~tmhp.subsystems.PhotovoltaicSystem` are physics
     engines without these methods: the solar and battery variants (``ASHPB_STC_*``, ``GSHPB_STC_*``,
     ``*_PV_ESS``) couple them in their own way. A :class:`~tmhp.subsystems.UVLamp` follows this protocol.

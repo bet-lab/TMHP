@@ -157,6 +157,10 @@ class STCScenario:
                 "or to its PV + ESS variant."
             )
 
+    def _stepped_subsystems(self) -> dict[str, Any]:
+        """None of the subsystems given to the boiler: the hooks step the collector loop alone (a ``pv`` is not run)."""
+        return {}
+
     def _needs_solar_input(self) -> bool:
         return True
 

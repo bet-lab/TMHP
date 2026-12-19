@@ -142,6 +142,8 @@ class ArgumentWithoutEffect:
     name: str
     #: The value the model stores when the argument is not given (its default before it was deprecated).
     stored: float
+    #: What the warning adds after "leave it out.", or "".
+    note: str = ""
 
 
 def _without_effect(**stored: float) -> tuple[ArgumentWithoutEffect, ...]:
@@ -154,17 +156,12 @@ ARGUMENTS_WITHOUT_EFFECT: dict[str, tuple[ArgumentWithoutEffect, ...]] = {
     "ASHP": (),
     "GSHP": _without_effect(dt_s=3600),
     "GSHPB": _without_effect(T0=0.0, dV_mix_w_out_max=0.0001),
-    "WSHPB": _without_effect(
-        T0=0.0,
-        dV_mix_w_out_max=0.0001,
-        B=6.0,
-        D_b=0,
-        r_b=0.08,
-        k_g=1.5,
-        k_s=2.0,
-        c_s=800,
-        rho_s=2000,
-        t_max_s=8760 * 3600,
+    "WSHPB": (
+        *_without_effect(T0=0.0, dV_mix_w_out_max=0.0001, B=6.0, D_b=0),
+        ArgumentWithoutEffect(
+            "r_b", 0.08, note="Until it is removed it must still lie above r_out, and left out it is 0.08 m."
+        ),
+        *_without_effect(k_g=1.5, k_s=2.0, c_s=800, rho_s=2000, t_max_s=8760 * 3600),
     ),
 }
 
@@ -177,9 +174,10 @@ def deprecation_message(model: str, argument: DeprecatedArgument) -> str:
     return f"{message} {argument.note}" if argument.note else message
 
 
-def without_effect_message(model: str, name: str) -> str:
-    """The warning text for the argument without effect ``name`` passed to the class ``model``."""
-    return f"{model}({name}=...) has no effect and is deprecated; leave it out."
+def without_effect_message(model: str, argument: ArgumentWithoutEffect) -> str:
+    """The warning text for the argument without effect ``argument`` passed to the class ``model``."""
+    message = f"{model}({argument.name}=...) has no effect and is deprecated; leave it out."
+    return f"{message} {argument.note}" if argument.note else message
 
 
 def _stacklevel_outside_package() -> int:
@@ -230,6 +228,6 @@ def resolve_arguments_without_effect(scope: str, arguments: Mapping[str, Any]) -
         if given is None:
             values[argument.name] = argument.stored
         else:
-            warnings.warn(without_effect_message(model, argument.name), DeprecationWarning, stacklevel=level)
+            warnings.warn(without_effect_message(model, argument), DeprecationWarning, stacklevel=level)
             values[argument.name] = given
     return values

@@ -92,7 +92,7 @@ class InertHeater(Heater):
     """The heater with the optional names bound to values that cannot be called: the model leaves them alone."""
 
     is_preheat_on = True
-    calc_exergy = None
+    calc_exergy = True
 
 
 class StepOnly:
@@ -105,6 +105,68 @@ class ShortStep(Heater):
 
     def step(self, ctx, ctrl):  # type: ignore[override]
         return super().step(ctx, ctrl, DT, 0.0)
+
+
+class ShortAssemble(Heater):
+    """A subsystem whose ``assemble_results()`` takes one of the four arguments a step passes."""
+
+    def assemble_results(self, ctx):  # type: ignore[override]
+        return {}
+
+
+class AsyncStep(Heater):
+    async def step(self, ctx, ctrl, dt, T_tank_w_in_K):  # type: ignore[override]
+        return super().step(ctx, ctrl, dt, T_tank_w_in_K)
+
+
+class BuiltinStep(Heater):
+    """``step`` is a builtin, whose signature cannot be read."""
+
+    step = vars  # type: ignore[assignment]
+
+
+class StepFromProtocol(Subsystem):
+    """Implements ``assemble_results()`` and inherits ``step()`` unimplemented from the protocol."""
+
+    def assemble_results(self, ctx, ctrl, step_state, T_solved_K):
+        return {}
+
+
+class AssembleFromProtocol(Subsystem):
+    """Implements ``step()`` and inherits ``assemble_results()`` unimplemented from the protocol."""
+
+    def step(self, ctx, ctrl, dt, T_tank_w_in_K):
+        return {"Q_contribution": 0.0, "E_subsystem": 0.0, "T_tank_w_in_override_K": None}
+
+
+class Preheater(Heater):
+    """A heater with an ``is_preheat_on`` that records the hours it is asked about."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.hours: list[float] = []
+
+    def is_preheat_on(self, hour_of_day: float) -> bool:
+        self.hours.append(hour_of_day)
+        return hour_of_day < 2.0
+
+
+class Recorder:
+    """A subsystem of the protocol that records the order of the calls in a shared list, with its own exergy."""
+
+    def __init__(self, name: str, calls: list[str], X: float) -> None:
+        self.name, self.calls, self.X = name, calls, X
+
+    def step(self, ctx, ctrl, dt, T_tank_w_in_K):
+        self.calls.append(f"step {self.name}")
+        return {"Q_contribution": Q_HEATER, "E_subsystem": 0.0, "T_tank_w_in_override_K": None}
+
+    def assemble_results(self, ctx, ctrl, step_state, T_solved_K):
+        self.calls.append(f"assemble {self.name}")
+        return {}
+
+    def calc_exergy(self, df, T0_K):
+        return SubsystemExergy(columns={}, X_tot_add=self.X)
 
 
 def _build(scope: str, **kwargs):
@@ -163,14 +225,38 @@ def test_the_refusal_names_only_the_method_missing(scope) -> None:
 
 
 @pytest.mark.parametrize("scope", MODELS)
-def test_a_method_that_cannot_take_the_steps_arguments_is_refused(scope) -> None:
+@pytest.mark.parametrize(("part", "method"), [(ShortStep, "step"), (ShortAssemble, "assemble_results")])
+def test_a_method_that_cannot_take_the_steps_arguments_is_refused(scope, part, method) -> None:
     cls = MODELS[scope]
     with pytest.raises(TypeError) as refusal:
-        _build(scope, uv=ShortStep())
+        _build(scope, uv=part())
     assert str(refusal.value) == (
-        f"{cls.__name__}(uv=...) {PROTOCOL}; the step() of the ShortStep given does not take those four arguments. "
-        "A UV lamp is a tmhp.subsystems.UVLamp."
+        f"{cls.__name__}(uv=...) {PROTOCOL}; the {method}() of the {part.__name__} given does not take those four "
+        "arguments. A UV lamp is a tmhp.subsystems.UVLamp."
     )
+
+
+@pytest.mark.parametrize("scope", MODELS)
+def test_an_asynchronous_method_is_refused(scope) -> None:
+    cls = MODELS[scope]
+    with pytest.raises(TypeError) as refusal:
+        _build(scope, uv=AsyncStep())
+    assert str(refusal.value) == (
+        f"{cls.__name__}(uv=...) {PROTOCOL}; the step() of the AsyncStep given is asynchronous, so a step gets no "
+        "dict from it. A UV lamp is a tmhp.subsystems.UVLamp."
+    )
+
+
+@pytest.mark.parametrize("scope", MODELS)
+@pytest.mark.parametrize(("part", "method"), [(StepFromProtocol, "step"), (AssembleFromProtocol, "assemble_results")])
+def test_a_method_inherited_unimplemented_from_the_protocol_counts_as_missing(scope, part, method) -> None:
+    with pytest.raises(TypeError, match=rf"the {part.__name__} given has no {method}\(\)\. A UV lamp"):
+        _build(scope, uv=part())
+
+
+@pytest.mark.parametrize("scope", MODELS)
+def test_a_method_whose_signature_cannot_be_read_is_not_checked(scope) -> None:
+    assert _build(scope, uv=BuiltinStep())._subsystems["uv"].step is vars
 
 
 @pytest.mark.parametrize("scope", MODELS)
@@ -196,6 +282,51 @@ def test_each_boiler_steps_a_part_of_the_protocol_the_same_way(scope, role) -> N
     for T_row in cu.C2K(df["T_tank_w [°C]"].to_numpy()):
         T = (C * T + DT * (Q_HEATER + E_HEATER + UA * T_sur)) / (C + DT * UA)
         assert T_row == pytest.approx(T, abs=1e-6)
+
+
+@pytest.mark.parametrize("scope", MODELS)
+def test_the_three_arguments_are_stepped_in_order_and_their_exergy_summed(scope) -> None:
+    """``stc``, ``pv`` and ``uv`` at once: stepped and assembled in that order in every step, their heat added to
+    the tank and their exergy inputs to ``X_tot``."""
+    calls: list[str] = []
+    parts = {role: Recorder(role, calls, X) for role, X in (("stc", 1.0), ("pv", 10.0), ("uv", 100.0))}
+    model = _build(scope, hp_on_schedule=[], **parts)
+    df = _run(model, scope)
+    assert calls == ["step stc", "step pv", "step uv", "assemble stc", "assemble pv", "assemble uv"] * N
+    C, UA, T_sur = model.C_tank, model.UA_tank_wall, model.T_sur_K
+    T = cu.C2K(50.0)
+    for T_row in cu.C2K(df["T_tank_w [°C]"].to_numpy()):
+        T = (C * T + DT * (3 * Q_HEATER + UA * T_sur)) / (C + DT * UA)
+        assert T_row == pytest.approx(T, abs=1e-6)
+    plain = _run(_build(scope, hp_on_schedule=[], **{role: Recorder(role, [], 0.0) for role in parts}), scope)
+    pd.testing.assert_series_equal(df["X_tot [W]"], plain["X_tot [W]"] + 111.0, check_exact=False)
+
+
+@pytest.mark.parametrize("scope", MODELS)
+def test_an_stc_with_is_preheat_on_sets_the_activation_flag(scope) -> None:
+    heater = Preheater()
+    _run(_build(scope, hp_on_schedule=[], stc=heater), scope)
+    assert heater.hours == [0.0, 1.0, 2.0, 3.0]
+    assert [flags for _, _, flags in heater.steps] == [{"stc": hour < 2.0} for hour in heater.hours]
+
+
+@pytest.mark.parametrize("variant", ["ASHPB_STC_tank", "ASHPB_STC_preheat", "GSHPB_STC_tank", "GSHPB_STC_routed"])
+def test_a_solar_variant_neither_steps_nor_counts_a_part_given_as_pv(variant) -> None:
+    """The solar variants step their collector loop alone: a ``pv`` part is not run and adds no exergy."""
+    scope = variant[:5]
+    heater = ExergyHeater()
+    stc = SolarThermalCollector(A_stc=4.0)
+    with_part = _run(_build_variant(variant, stc=stc, pv=heater), scope)
+    without = _run(_build_variant(variant, stc=SolarThermalCollector(A_stc=4.0)), scope)
+    assert heater.steps == []
+    pd.testing.assert_frame_equal(with_part, without, check_exact=True)
+
+
+def _build_variant(variant: str, **kwargs):
+    extra = {"t_max_s": N * DT, "N_1": 1, "N_2": 1} if variant.startswith("GSHPB") else {}
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return getattr(tmhp, variant)(**extra, **kwargs)
 
 
 @pytest.mark.parametrize("scope", MODELS)

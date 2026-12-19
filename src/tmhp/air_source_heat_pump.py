@@ -807,8 +807,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             :func:`tmhp.default_inputs.estimate_max_airflow`), recorded in ``default_input_estimates``.
         indoor_unit_type
             Class of indoor unit whose catalogue airflow is the default ``dV_iu_fan_a_rated``: ``"wall_mounted"``
-            or ``"floor_standing"``. It is read only when ``dV_iu_fan_a_rated`` is not given, and any other value
-            then raises ValueError; for another kind of indoor unit, give its ``dV_iu_fan_a_rated``. It does not
+            or ``"floor_standing"``. It is read only when neither ``dV_iu_fan_a_rated`` nor its older name
+            ``dV_iu_fan_a_ref`` is given, and any other value then raises ValueError; for another kind of indoor unit, give its ``dV_iu_fan_a_rated``. It does not
             change ``UA_iu_rated``.
         dV_iu_fan_a_min [m³/s]
             Lowest airflow the indoor fan runs at. None: ``0.15 * dV_iu_fan_a_rated``. Require
@@ -3370,10 +3370,12 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         its control, condensing temperature) or beyond what a coil carries
         inside the approach bounds, a unit's controller holds the compressor
         back, and the ceiling is a smaller duty whose least-lift point is an
-        operating point: a ladder of smaller duties finds the first that runs
-        and a bisection on the duty closes on the limit between it and the
-        next larger duty tried. The limits are not monotone in the duty, so a
-        larger duty that runs, between the ladder's steps, can be missed.
+        operating point: a ladder of smaller duties finds one that runs and a
+        bisection on the duty closes on the limit above it
+        (:meth:`_largest_deliverable_duty`; a cooling point with a room
+        humidity is searched further, :meth:`_largest_deliverable_wet_duty`).
+        The search samples the duty, and the limits are not monotone in it, so
+        a larger duty that runs can be missed.
 
         The ceiling is not the largest heat any approach pair delivers at
         ``rps_max``. An adiabatic compressor turns its losses into delivered

@@ -26,7 +26,7 @@ def test_grouped_and_direct_calculations_match(model, source):
     """Every field in both output formats agrees, including fields outside the shortcuts."""
     boiler = model in (tmhp.AirSourceHeatPumpBoiler, tmhp.GroundSourceHeatPumpBoiler, tmhp.WaterSourceHeatPumpBoiler)
     ground = model in (tmhp.GroundSourceHeatPump, tmhp.GroundSourceHeatPumpBoiler)
-    # GroundSourceHeatPump keeps no time step (its dt_s has no effect); the boiler's is the exergy time step.
+    # GroundSourceHeatPump's dt_s has no effect and warns when given; the boiler's dt_s is one of its inputs.
     extra = {"t_max_s": 86400, **({"dt_s": 3600} if boiler else {})} if ground else {}
     equipment = Equipment(hp_capacity=6000.0, dT_subcool=4.0)
     grouped = build_model(

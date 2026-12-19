@@ -1191,7 +1191,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self._subsystems: dict[str, Any] = coupled_subsystems(
             type(self).__name__, SUBSYSTEM_ALTERNATIVES["ASHPB"], stc=stc, pv=pv, uv=uv
         )
-        # The solar variants keep their collector here too, so that a run passes the irradiance.
+        # Read by _needs_solar_input: a run passes the irradiance when either is given.
         self.stc: Any = stc
         self.pv: Any = pv
 
@@ -3255,6 +3255,13 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         """
         return assemble_subsystem_results(self._subsystems, r, ctx, ctrl, sub_states, T_solved_K)
 
+    def _stepped_subsystems(self) -> dict[str, Any]:
+        """The given subsystems the hooks step, whose exergy joins the balance after the run.
+
+        Default: all of ``self._subsystems``. A scenario subclass whose hooks step none of them returns ``{}``.
+        """
+        return self._subsystems
+
     def _postprocess(self, df: "pd.DataFrame") -> "pd.DataFrame":
         """Post-process the result DataFrame (exergy calculations).
 
@@ -3782,7 +3789,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             dt=self.dt,
             air_heat_capacity_rate=air_heat_capacity_rate,
             mixed_water_exergy=mixed_water_exergy,
-            subsystem_exergy=lambda frame, T0_K: subsystem_exergy(self._subsystems, frame, T0_K),
+            subsystem_exergy=lambda frame, T0_K: subsystem_exergy(self._stepped_subsystems(), frame, T0_K),
         )
 
     # =============================================================

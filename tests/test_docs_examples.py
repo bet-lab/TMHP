@@ -246,6 +246,58 @@ def test_solar_preheat_saves_compressor_energy_for_the_same_daytime_draw() -> No
         assert float(final) == pytest.approx(run["T_tank_w [°C]"].iloc[-1], abs=0.006)
 
 
+def test_solar_preheat_window_counts_hours_from_simulation_second_zero() -> None:
+    """The page tells the reader to start at local midnight: ``start_time`` places the sun, not the clock window.
+
+    The same noon draw in the same sun runs through the collector in a run that starts at midnight and bypasses it
+    in a run that starts at noon, where the draw falls at hour 0 of the clock, outside the window.
+    """
+    import numpy as np
+
+    from tmhp import ASHPB_STC_preheat
+    from tmhp.subsystems import SolarThermalCollector
+
+    page = REPO_ROOT / "docs/source/tutorials/solar-preheat.rst"
+    text = re.sub(r"\s+", " ", page.read_text(encoding="utf-8"))
+    assert "Start the run at local midnight: set ``start_time`` to that midnight and begin your weather data" in text
+    (start, end) = re.search(
+        r"the collector's clock window \(``preheat_start_hour`` to ``preheat_end_hour``, (\d+)–(\d+) h by "
+        r"default\) counts hours from simulation second 0\. A run that starts at noon puts its noon draw at hour 0 "
+        r"of that clock, outside the window, and the collector is bypassed even in full sun\.",
+        text,
+    ).groups()
+    defaults = SolarThermalCollector()
+    assert (defaults.preheat_start_hour, defaults.preheat_end_hour) == (float(start), float(end))
+    assert not defaults.is_preheat_on(0.0) and defaults.is_preheat_on(12.0)
+
+    dt_s = 1200  # one 20-minute step carries the page's 120 L draw at 6 L/min
+
+    def noon_draw(start_time: str, steps: int) -> tuple[bool, float, float]:
+        stc = SolarThermalCollector(A_stc=4.0, stc_tilt=35.0, stc_azimuth=180.0, start_time=start_time)
+        model = ASHPB_STC_preheat(stc=stc, ref="R32", T_tank_w_lower_bound=50.0, T_tank_w_upper_bound=55.0)
+        dhw = np.zeros(steps)
+        dhw[-1] = 6e-3 / 60  # the last step starts at local noon
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            df = model.analyze_dynamic(
+                simulation_period_sec=steps * dt_s,
+                dt_s=dt_s,
+                T_tank_w_init_C=50.0,
+                dhw_usage_schedule=dhw,
+                T0_schedule=np.full(steps, 5.0),
+                I_DN_schedule=np.full(steps, 800.0),
+                I_dH_schedule=np.full(steps, 100.0),
+            )
+        row = df.iloc[-1]
+        return bool(row["stc_active [-]"]), float(row["Q_solar_tank [W]"]), float(row["T_stc_stag [°C]"])
+
+    midnight = noon_draw("2026-03-20 00:00", 12 * 3600 // dt_s + 1)
+    noon = noon_draw("2026-03-20 12:00", 1)
+    assert midnight[0] and midnight[1] > 0.0  # hour 12 of the window: the draw passes through the collector
+    assert not noon[0] and noon[1] == 0.0  # hour 0 of the clock, outside the window: bypassed
+    assert noon[2] == pytest.approx(midnight[2], rel=1e-9) and noon[2] > 100.0  # the same sun at local noon
+
+
 @pytest.mark.filterwarnings(DYNAMIC_BELOW_DUTY)
 def test_first_dynamic_walkthrough_computes_service_limits_and_cop():
     """The example should work on an always-full tank, with no variable-level columns."""

@@ -152,9 +152,9 @@ def test_page_tables_of_the_multipliers(page: str, multipliers: pd.DataFrame, ti
 def test_page_sentences_on_the_multipliers(page: str, multipliers: pd.DataFrame) -> None:
     RH_room, T_room, humid, T_low, T_high, RH_low, RH_high, largest, T_largest, RH_largest = _sentence(
         page,
-        "In air as humid as a test room ({} % and more) down to {} °C a band of 0 K and 3 K give the "
-        "same figures and 6 K differs by at most {} in the COP multiplier; on the whole grid, {} to {} °C and "
-        "{} to {} %, the largest difference from 3 K is {} (0 K at {} °C and {} %)",
+        "In air as humid as a test room ({} % and more) down to {} °C, bands of 0 K and 3 K give the same figures, "
+        "and a band of 6 K differs from them by at most {} in the COP multiplier. On the whole grid, {} to {} °C and "
+        "{} to {} %, the largest difference from 3 K is {}, with a band of 0 K at {} °C and {} %",
     )
     cop = multipliers.pivot_table(index=["T_out_C", "RH"], columns="band", values="cop_multiplier")
     T_out, RH = cop.index.get_level_values("T_out_C"), cop.index.get_level_values("RH")

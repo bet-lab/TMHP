@@ -191,11 +191,11 @@ Ground-loop liquid and its freezing limit
 ``source_fluid`` says what circulates between the borefield and the
 evaporator (:mod:`tmhp.source_fluid`). The same argument and the same rule
 apply to :class:`tmhp.GroundSourceHeatPump` and
-:class:`tmhp.WaterSourceHeatPumpBoiler`. Left out, the GSHPB and the GSHP
-run on **25 % ethylene glycol** (``"MEG-25%"``) and the WSHPB on
-**water**: a ground loop is rated and operated with brine (EN 14511
-B0, ISO 13256-1 liquid entering at 0 °C), and of the common fills this one
-stays turbulent in the default U-tube at the default flow.
+:class:`tmhp.WaterSourceHeatPumpBoiler`. Without ``source_fluid``, the GSHPB
+and the GSHP run on **25 % ethylene glycol** (``"MEG-25%"``) and the WSHPB on
+**water**. A ground loop is rated and operated with brine (EN 14511 B0,
+ISO 13256-1 with the liquid entering at 0 °C), and of the common fills this
+one stays turbulent in the default U-tube at the default flow.
 
 .. list-table::
     :header-rows: 1

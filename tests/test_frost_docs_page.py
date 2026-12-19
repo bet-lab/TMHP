@@ -138,9 +138,9 @@ FIXED_LOSSES = (
     "coil."
 )
 LOAD_TEXT = (
-    "0.5 kW has no operating point at any of the four temperatures, and the unit is off for it ("
-    ":mod:`tmhp.min_capacity`): the least the search finds the compressor to deliver at its speed floor, as the mean "
-    "over its own frost (``Q_min [W]``), is {}, {}, {} and {} kW."
+    "A 0.5 kW request has no operating point at any of the four temperatures, so the unit is off for it ("
+    ":mod:`tmhp.min_capacity`). The least heat the search finds the compressor to deliver at its speed floor, as the "
+    "mean over its own frost (``Q_min [W]``), is {}, {}, {} and {} kW at {}, {}, {} and {} °C."
 )
 
 
@@ -148,6 +148,25 @@ def _fixed_losses_percent() -> tuple[float, float]:
     """The fixed losses of a frosted coil, % of the capacity and of the power (a coil above the frost point)."""
     frost = DEFAULT.frost_state(2.0, 0.84, T_coil_C=2.0)
     return 100.0 * (1.0 - frost.capacity_multiplier), 100.0 * (1.0 - frost.power_multiplier)
+
+
+#: The coil temperature of an averaged row, by the coil-temperature setting.
+AVERAGED_COIL = (
+    "``T_frost_coil [°C]`` is the coil temperature they were evaluated at. With the default "
+    '``coil_temperature="evaporating"`` that is the row\'s own ``T_ref_evap_sat [°C]``; with '
+    '``DefrostModel(coil_temperature="correlation")`` it is the correlation\'s :math:`{}\\,T_{out} - {}`, whatever '
+    "the row evaporates at."
+)
+
+
+def test_averaged_row_coil_follows_the_coil_temperature_setting(frost_page: str) -> None:
+    """The evaporating temperature is the row's coil only by default; the solved rows are checked in the tables."""
+    slope, offset = _sentence(frost_page, AVERAGED_COIL)
+    assert DEFAULT.coil_temperature == "evaporating"
+    assert DEFAULT.coil_temperature_C(2.0, -3.0) == -3.0  # the operating point's own evaporating temperature
+    for T_out in (2.0, -7.0):
+        expected = _value(slope) * T_out - _value(offset)
+        assert ENERGYPLUS.coil_temperature_C(T_out, -3.0) == pytest.approx(expected, abs=1e-12)
 
 
 def test_fixed_losses_of_the_frosted_coil(frost_page: str) -> None:
@@ -184,11 +203,15 @@ def test_ashp_table_of_the_system_cop_by_load(frost_page: str, ashp: AirSourceHe
             _quotes(cell, row[key], f"frost.rst, ASHP COP by load, {label} at {T0} °C")
             if model is ashp:
                 assert row["T_frost_coil [°C]"] == row["T_ref_evap_sat [°C]"]
+            else:  # the correlation's coil, whatever the row evaporates at (the averaged row)
+                assert row["T_frost_coil [°C]"] == pytest.approx(_correlation_coil(T0), abs=1e-12)
+                assert abs(row["T_frost_coil [°C]"] - row["T_ref_evap_sat [°C]"]) > 0.1, (label, T0)
             assert row["capacity_clamped"] is None, (label, T0)
     # 0.5 kW has no operating point (#278): the unit is off, and the page quotes the least floor delivery.
     assert rows["0.5 kW"] == ["off"] * 4
-    quoted = _sentence(frost_page, LOAD_TEXT)
+    *quoted, T_2, T_0, T_7, T_15 = _sentence(frost_page, LOAD_TEXT)
     assert len(outdoor) == 4  # "at any of the four temperatures"
+    assert tuple(_value(cell) for cell in (T_2, T_0, T_7, T_15)) == outdoor  # the temperatures, in their order
     for cell, T0 in zip(quoted, outdoor, strict=True):
         row = ashp.analyze_steady(Q_r_iu=-500.0, T0=T0, T_a_room=T_room, return_dict=True)
         assert row["failure_reason"] == "compressor_min_speed" and row["capacity_clamped"] == "min"
@@ -362,6 +385,10 @@ def test_ashpb_table_by_outdoor_temperature(frost_page: str, boilers) -> None:
             assert correlation == "—" and default["defrost_fraction [-]"] == 0.0
         else:
             _quotes(correlation, 0.82 * T0 - 8.589, f"{where}, coil of the correlation")
+            # With the correlation the row's coil is the correlation's, not its evaporating temperature.
+            coil_row = solved["correlation"]
+            assert coil_row["T_frost_coil [°C]"] == pytest.approx(_correlation_coil(T0), abs=1e-12)
+            assert abs(coil_row["T_frost_coil [°C]"] - coil_row["T_ref_evap_sat [°C]"]) > 0.1, T0
         assert default["T_frost_coil [°C]"] == default["T_ref_evap_sat [°C]"]
 
 

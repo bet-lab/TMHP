@@ -125,9 +125,9 @@ pressure it is rated for, so as a rated power it is an upper bound.
 
 For a seasonal figure of a unit whose fan setting is known, hold the fan
 there; where it is not, the model's figure is the favourable end of what the
-fan setting leaves open. The flow limits are constructor arguments, so a call
-cannot take a room airflow of its own: for a building simulation that knows
-the room airflow of each hour, build one model for each airflow.
+fan setting leaves open. The flow limits are constructor arguments, so a
+single call cannot set its own room airflow: for a building simulation that
+knows the room airflow of each hour, build one model for each airflow.
 
 .. _ashp-air-density:
 
@@ -373,9 +373,9 @@ What the model assumes:
   compressor alone.)
 - **The same ``UA`` wet and dry.** No wet-surface enhancement and no change of
   fin efficiency; ``UA_iu_rated`` and its airflow law are those of the dry
-  coil. The default (0.16 W/K per W of nameplate) is a fixed ratio to the
-  capacity, used because the indoor-coil data disagree on an approach law,
-  and was not derived for a wet coil.
+  coil. The default, 0.16 W/K per W of nameplate, is a fixed ratio to the
+  capacity, chosen because the indoor-coil data do not agree on an approach
+  law; it was not derived for a wet coil.
 - **Lewis number 1.** Heat and water vapour are transferred with the same
   effectiveness, which is what puts the leaving air on the straight line.
 - **Leaving air no wetter than saturated.** The saturation curve is convex,
@@ -402,10 +402,10 @@ What the model assumes:
   CoolProp humid-air values at 101 325 Pa.
 - **No frost layer on the indoor coil.** A coil below 0.01 °C takes water out
   as frost (:math:`w_{sat}` over ice, the heat of sublimation), and the frost
-  is not followed further: it does not grow, insulate or block the coil. Of
-  the cooling rows of the validation, only eight low-ambient Fujitsu rows
-  (−10 to 0 °C outdoor, shown but not scored) evaporate below 0.01 °C with the
-  default coil.
+  is not followed further: it does not grow, insulate or block the coil. With
+  the default coil the refrigerant evaporates below 0.01 °C on only eight
+  cooling rows of the validation, all low-ambient Fujitsu rows (−10 to 0 °C
+  outdoor, shown but not scored).
 
 .. list-table:: Default 4 kW unit, 35 °C outdoor, 27 °C room, 4 kW coil heat
     :name: ashp-cooling-balance
@@ -599,16 +599,15 @@ remembered — the ordinary search of a duty, the ceiling — but only as what
 solving them again would give, so a step's row is the row of that step solved
 alone, in any order of the steps; so is a dry step's.
 
-  This is the wet coil's behaviour only. Without ``RH_room`` a request the
-  fans' smallest airflows refuse on the pressure-ratio floor is answered
-  there with the unit off and
-  ``failure_reason == "cycle_invalid"`` (default unit, 27 °C room, 0 °C
-  outdoor: 1 200 W, 30 % of the nameplate, runs and 1 150 W is refused),
-  where the 1 150 W request with a room humidity of 20 % is off for the coil
-  (``"hx_not_converged"``) and 1 300 W runs.
-  A dry request equal to the dry ceiling is answered by the dry searches,
-  which run the unit up to 0.012 % under it at 42 of 60
-  conditions of the default units (none is answered with the unit off).
+  This is the wet coil's behaviour only. Without ``RH_room``, a request that
+  the fans' smallest airflows refuse on the pressure-ratio floor leaves the
+  unit off there, with ``failure_reason == "cycle_invalid"``. For the default
+  unit with a 27 °C room and 0 °C outdoor, 1 200 W (30 % of the nameplate)
+  runs and 1 150 W is refused. With a room humidity of 20 %, the 1 150 W
+  request is off for the coil (``"hx_not_converged"``) and 1 300 W runs.
+  A dry request equal to the dry ceiling is answered by the dry searches:
+  they run the unit up to 0.012 % under the ceiling at 42 of 60 conditions of
+  the default units, and none leaves the unit off.
 
 What it leaves out, beyond the assumptions above:
 

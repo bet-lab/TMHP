@@ -304,7 +304,7 @@ at :math:`t_n` as the run vanishes and equals the whole-step value at
 window; older ones use the step-mean table with a correction that takes the
 response as linear across one step (error under 0.001 K).
 
-.. list-table:: Mean outlet rise while running, per unit load, as a fraction of :math:`R_b^*`: every step runs for its first share :math:`f` (default borehole, 24 L/min; errors against a time-marched circulating loop)
+.. list-table:: Mean outlet rise while running, per unit load, as a fraction of :math:`R_b^*`, when the compressor runs for the first share :math:`f` of every step. Default borehole, 24 L/min; errors against a time-marched circulating loop.
     :header-rows: 1
     :widths: 28 18 18 18 18
 

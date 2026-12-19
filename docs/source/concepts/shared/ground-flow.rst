@@ -142,12 +142,12 @@ Module boundaries and assumptions
   ``ground_flow_ref_lpm`` and scales with flow ratio to ``dp_aux_exponent``
   (default 2.0). With ``dp_aux_ref`` zero, only the BHE loss counts.
   ``dp_common`` is a deprecated alias of ``dp_aux_ref``, with a migration warning;
-  it is never an absolute operating-point constant. Give low-level pump calls
-  with nonzero auxiliary loss a ``volume_flow_ref`` [m³/s]. Constant pump efficiency
-  is assumed; pump electrical input heats the loop liquid, as in the default
-  model.
-  ``pipe_inner_diameter`` defaults to 2*r_in; if you supply it, make it equal
-  to 2*r_in.
+  it is never an absolute operating-point constant. When you call the
+  low-level pump functions with a nonzero auxiliary loss, give them
+  ``volume_flow_ref`` [m³/s]. Constant pump efficiency is assumed; pump
+  electrical input heats the loop liquid, as in the default model.
+  ``pipe_inner_diameter`` defaults to ``2*r_in``, and a value you supply must
+  equal that default.
 * ``heat_exchanger`` uses a constant-temperature refrigerant-side approximation:
   effectiveness = 1 - exp(-UA/(m cp)). UA is the inverse sum of water-side,
   refrigerant-side and constant rated resistances. Variable UA needs
@@ -254,8 +254,8 @@ direct controller calls. An invalid setpoint raises ``ValueError``;
 it is not silently clamped. Valid constant control uses the same setpoint at
 every active load, and zero flow/power is reserved for off or failed points.
 
-Generic ASHRAE fan control enforces 15--100% of the fixed rated
-flow. Hardware limits may narrow this interval; explicit custom fan curves
+Generic ASHRAE fan control holds the airflow within 15–100 % of the fixed
+rated flow. Hardware limits may narrow this interval; explicit custom fan curves
 permit independently declared ranges. The unchanged empirical power curve
 has no added electrical floor. Below-minimum duty clamps the airflow but
 remains thermally infeasible until the indoor approach closes the heat duty.

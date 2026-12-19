@@ -210,13 +210,13 @@ cycles are a sample of the stretch. Each step that charges on the limit also
 checks its own cycles the same way, at the mean of its own stretch, and is
 withheld alone if one fails (``reduced_duty_withheld == "cycle"``, a value
 that names no limit and is written in other situations too; Operating limits
-lists them). So the
-verdict of an outdoor state does not depend on the step, but where another
-limit acts only between the three sampled tank temperatures, which steps are
-withheld does: the charge then depends on the step size
-(:ref:`Operating limits <reduced-duty-charging>` has a constructed case: 4.8 % of
-the heat between 60 s and 600 s steps). None of the default machines'
-charges measured does this.
+lists them). So the verdict of an outdoor state does not depend on the step.
+Where another limit acts only between the three sampled tank temperatures,
+however, which steps are withheld does depend on the step size, and so does
+the charge: in the constructed case of :ref:`reduced-duty charging in
+Operating limits <reduced-duty-charging>` the heat differs by 4.8 % between
+60 s and 600 s steps. None of the default machines' charges measured does
+this.
 
 Reduced-duty charging is withheld where another limit leaves less than the
 nameplate duty at the envelope stop. The table gives the verdict of each whole
@@ -391,10 +391,11 @@ point arises there. This control is not part of the rule above.
 Frost and defrost
 =================
 
-``AirSourceHeatPumpBoiler`` charges the tank under the frost adjustment both
-air-source models share: each steady row and the running cycle of each dynamic step are the mean over
-frosting and defrost of the outdoor coil, evaluated at the evaporating
-temperature of the operating point (:doc:`/concepts/shared/frost`).
+``AirSourceHeatPumpBoiler`` charges the tank under the frost adjustment that
+both air-source models share (:doc:`/concepts/shared/frost`). Each steady row,
+and the running cycle of each dynamic step, is the mean over frosting and
+defrost of the outdoor coil, with the adjustment evaluated by default at the
+evaporating temperature of the operating point.
 
 Default compressor efficiencies
 ===============================
@@ -471,9 +472,10 @@ Each row is solved with ``analyze_steady`` at the EN 14511 water boundary --
 the water enters the standard's rise below the leaving temperature, at the
 flow that carries the published duty -- as the validation harness and the
 EnergyPlus plugin do. ``table="duty"`` (the default) reads rows at a published
-duty; ``table="max_capacity"`` reads a maximum-capacity table: asked for 1.5
-times each row's duty, the model must reach its ceiling, and the row is then
-compared with that ceiling. A published discharge temperature
+duty; ``table="max_capacity"`` reads a maximum-capacity table. For each row
+the model is asked for 1.5 times the row's duty and must stop at its capacity
+ceiling below that request; the row's duty and COP are then compared with the
+ceiling's. A published discharge temperature
 (``T_dis``) and compressor speed (``rps``) are used when the table has them.
 
 The factors are fitted in nested stages, each refitting all its free factors
@@ -863,9 +865,11 @@ loops circulate the ISO test flow, 0.02 kg/(s·m²) of collector, unless
 
 **Loop control.** A pumped loop is run by a differential controller. A
 stopped pump starts when the idle collector is ``dT_stc_on`` (6 K) above the
-sink, provided the run would hold; a running pump runs on while its outlet
-stays ``dT_stc_off`` (2 K) above the sink. A run holds while the gain exceeds
-the pump power and the outlet stays below ``T_stc_boil`` (100 °C). Charging the tank
+sink and its running outlet would also be ``dT_stc_off`` (2 K) above it, so
+that the run would not stop at once; a running pump runs on while its outlet
+stays ``dT_stc_off`` above the sink. Either way the pump runs only while the
+heat it collects exceeds the pump power and the outlet stays below
+``T_stc_boil`` (100 °C). Charging the tank
 stops at ``T_stc_tank_max`` (85 °C) within the step, and so does circulation
 once the outlet reaches ``T_stc_boil`` as the tank warms:
 ``stc_runtime_fraction [-]`` is the share of the step the loop ran, and the

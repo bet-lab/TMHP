@@ -155,4 +155,6 @@ def test_the_naming_rules_moved_to_contributing() -> None:
     rule = "``rated`` means a manufacturer/design reference operating point"
     assert rule in naming
     assert rule not in limits
-    assert "naming rules" not in limits.lower()
+    assert "Naming rules\n" not in limits
+    # Without JavaScript the old anchor opens this page; a link names where the rules went.
+    assert ":doc:`naming rules </contributing/naming>`" in limits

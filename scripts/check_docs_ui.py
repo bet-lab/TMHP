@@ -326,7 +326,10 @@ def moved_pages(page: Page) -> None:
 
 
 def moved_pages_without_script(page: Page) -> None:
-    """Without JavaScript an old address still opens its new page; the page that became three opens the How-to list."""
+    """Without JavaScript an old address opens its new page at the top (no anchor, no map).
+
+    The page that became three opens the How-to list, and the operating-limits page links the naming rules.
+    """
     from playwright.sync_api import expect
 
     page.goto(BASE + "concepts/result-keys.html")
@@ -339,6 +342,11 @@ def moved_pages_without_script(page: Page) -> None:
         "Heat water from a ground or water loop",
     ):
         expect(page.locator(".next-steps").get_by_role("link", name=title)).to_be_visible()
+    page.goto(BASE + "developer/reference-operating-limits.html#developer-reference-naming-rules")
+    expect(page).to_have_url(BASE + "results/operating-limits.html")
+    expect(page.locator("article").get_by_role("link", name="naming rules")).to_have_attribute(
+        "href", "../contributing/naming.html"
+    )
 
 
 def model_tables(page: Page, mobile: bool) -> None:

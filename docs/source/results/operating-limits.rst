@@ -157,8 +157,9 @@ Fan API and migration
 
 ASHP accepts ``dV_ou_fan_a_ref/min/max`` and ``dV_iu_fan_a_ref/min/max``;
 GSHP accepts the indoor trio; ASHPB accepts ``dV_fan_a_ref/min/max`` [m3/s].
-The ``*_rated`` inputs are reference aliases; an explicit
-``*_ref`` takes precedence. Cross-sectional area and reference fan power are
+The ``*_rated`` inputs are reference aliases (the
+:doc:`naming rules </contributing/naming>` say what ``rated`` and ``ref``
+mean); an explicit ``*_ref`` takes precedence. Cross-sectional area and reference fan power are
 computed at that fixed reference, independently of the solver limits.
 
 The common HX solver accepts ``dV_fan_ref/min/max`` plus

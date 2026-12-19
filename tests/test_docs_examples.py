@@ -260,6 +260,8 @@ def test_annual_example_counts_each_hour_and_rejects_duplicate_times(year, count
     """Two active hours per mode at the ends of a real calendar keep the integration, sign and COP checks cheap."""
     import pandas as pd
 
+    from tmhp import OperatingLimitWarning
+
     monkeypatch.chdir(tmp_path)
     day, _ = _rst_python_blocks(REPO_ROOT / "docs/source/tutorials/heat-and-cool-a-room.rst")
     annual, cop = _rst_python_blocks(REPO_ROOT / "docs/source/tutorials/annual-electricity.rst")
@@ -294,6 +296,15 @@ def test_annual_example_counts_each_hour_and_rejects_duplicate_times(year, count
     # A year with no cooling has no cooling COP, and says so instead of dividing by zero.
     heated_only = rows.assign(**{"Q_request [W]": rows["Q_request [W]"].clip(upper=0)})
     exec(cop, {**scope, "annual": heated_only})
+    assert capsys.readouterr().out.splitlines()[1] == "Cooling COP undefined: no cooling electricity"
+    # So does a cooling request below the speed floor: it stands, and the unit does not run.
+    short = pd.DataFrame({"load_W": [-2000, 100], "outdoor_C": [7.0, 27.0], "room_C": [20.0, 26.0]})
+    with pytest.warns(OperatingLimitWarning, match="compressor_min_speed"):
+        refused = scope["run_hours"](scope["AirSourceHeatPump"](), short)
+    assert refused["Q_request [W]"].iloc[1] > 0
+    assert refused["E_tot [W]"].iloc[1] == 0
+    capsys.readouterr()
+    exec(cop, {**scope, "annual": refused})
     assert capsys.readouterr().out.splitlines()[1] == "Cooling COP undefined: no cooling electricity"
     hours.index = times.where(times != times[1], times[0])
     hours.to_csv("hourly.csv")

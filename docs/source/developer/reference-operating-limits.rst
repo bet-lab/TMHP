@@ -201,10 +201,11 @@ flow to lie inside 0.15--1.0 of the reference. The coil cannot change its
 airflow, so a duty is carried only through the approach temperature: ASHPB,
 GSHP and ASHP solve that single approach (the band of approaches the fan can
 serve collapses to a point) and report the duty exactly. A request the coil
-cannot carry is answered as for a variable fan: ASHPB runs at the duty its
-search of smaller duties finds the coil to carry (``capacity_clamped ==
-"max"``, ``capacity_binding == "outdoor_coil"``), GSHP and ASHP fail with
-``failure_reason == "hx_not_converged"``.
+cannot carry is answered as for a variable fan: the unit runs at a smaller
+duty (``capacity_clamped == "max"``). ASHPB runs at the duty its search of
+smaller duties finds the coil to carry (``capacity_binding ==
+"outdoor_coil"``); ASHP and GSHP whose indoor fan is the constant one run at
+the duty the indoor coil carries (``capacity_binding == "cycle"``).
 
 A constant-speed fan sits at both limits, so both ``ou_fan_flow_min_limit`` and
 ``ou_fan_flow_max_limit`` (``iu_*`` for an indoor fan) are true; the direction in which a
@@ -668,8 +669,8 @@ point stops the compressor (``hp_stop_reason == "boiling_limit"``). Above the
 charging limit nothing runs. ``Q_min`` depends on the source --
 denser suction gas from a warmer source gives more duty at the lowest speed --
 so a step uses the limit of its own source, and the thermostat's cap is that
-limit at one stated reference: the rating point's outdoor air for ASHPB, the
-source at ``Ts`` for GSHPB and WSHPB (``charge_limit_reference_C``;
+limit at one stated reference: the rating point's outdoor air for ASHPB,
+without frost, the source at ``Ts`` for GSHPB and WSHPB (``charge_limit_reference_C``;
 :func:`tmhp.compressor_envelope.limit_tank_setpoints_to_charge_limit`). Where
 a step's own stop lies below the set point the compressor stops there while
 the call stands, and the row says ``hp_stop_reason == "condensing_limit"``
@@ -1233,7 +1234,9 @@ How each family answers a point the control cannot hold:
   ``Q_request [W]``. The limits are not monotone in the duty, so the duty
   the search finds need not be the largest one that runs. If it finds
   none the off state carries the request's own
-  reason, also for a request refused from *below* by the discharge limit:
+  reason (``condensing_temp_above_max`` instead when the smallest duty tried
+  condenses above the limit, as every larger one then does),
+  also for a request refused from *below* by the discharge limit:
   at a large lift the compressor efficiency falls towards low speed, the
   discharge runs hotter there, past ``T_dis_max`` even at
   ``x_suction_min``, and such a request has no operating point; no larger

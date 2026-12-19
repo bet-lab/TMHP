@@ -106,7 +106,7 @@ it with the load as a controller does (0.61 to 0.43 m³/s from nameplate to
 half load in cooling).
 
 **Fan power.** Each fan's rated power is stated at its rated flow, which is
-also its largest flow unless ``dV_*_fan_a_max`` is given larger. The default
+also its largest flow unless ``dV_*_fan_a_max`` is given. The default
 fan curve draws 0.998 of the rated power at the rated flow and less below it.
 The rated power is the rated flow times
 ``dP_*_fan_rated`` over ``eta_*_fan_rated`` (60 Pa and 0.6 when not given), or,
@@ -807,12 +807,13 @@ is delivered; if this point is outside the compressor envelope, so is every
 other approach pair delivering the duty. It is solved directly (both approach
 temperatures as a fixed point, about twenty cycle evaluations), not searched
 for. Where it is outside the envelope, or beyond what a coil carries inside
-the approach bounds, a unit's controller holds the compressor back, and the
-ceiling is the duty a search below the flat-out duty finds: a ladder of
-smaller duties finds one whose least-lift point is an operating point, and a
-bisection closes on the limit above it, to 0.1 %. The search does not try
-every duty between its rungs, and the envelope need not be monotone in the
-duty (below).
+the approach bounds, a unit's controller holds the compressor back. The
+ceiling is then the indoor coil's own limit, the largest duty it carries at
+its largest airflow and widest approach, if that duty runs; otherwise it is
+the duty a search below that limit finds: a ladder of smaller duties finds
+one whose least-lift point is an operating point, and a bisection closes on
+the limit above it, to 0.1 %. The search does not try every duty between its
+rungs, and the envelope need not be monotone in the duty (below).
 
 What stops the unit is in ``capacity_binding``, with the names the
 water-heating models use (:doc:`/concepts/failure-reason-semantics`):

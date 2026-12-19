@@ -60,8 +60,12 @@ Common to all families
       - A running unit reports cycle values. An off row has zero output and NaN COP.
     * - ``hx_not_converged``
       - A heat exchanger could not carry the duty within the allowed
-        flows and approach temperatures. Boilers report this reason only
-        when their search of smaller duties finds none that runs.
+        flows and approach temperatures. Boilers report this reason when
+        their search of smaller duties finds none that runs, and ASHPB also
+        at once when its outdoor coil absorbs more than the cycle takes at
+        the smallest airflow (``failure_detail ==
+        "outdoor_coil_excess_at_min_airflow"``), which a smaller duty makes
+        worse.
       - Off row with zero heat and power, NaN COP and ``converged == False``.
     * - ``optimizer_failed``
       - The operating-point search failed to converge.
@@ -279,7 +283,10 @@ search smaller duties and return the **duty the search finds** (to 1 % of the
 request by a boiler, to 0.1 % by ``AirSourceHeatPump`` and 0.5 % by
 ``GroundSourceHeatPump``), not a failure. The search tries a ladder of smaller
 duties and bisects between a rung that runs and a neighbouring rung that does
-not (a boiler closes the condensing limit directly, below). The limits are not
+not (a boiler closes the condensing limit directly, below). Where no rung
+runs, a boiler bisects between two neighbouring rungs refused by different
+limits, the upper by one a smaller duty cures and the lower by one a larger
+duty cures, and continues from the first duty that runs there. The limits are not
 monotone in the duty, so the duty it finds need not be the largest one that
 runs:
 
@@ -333,10 +340,13 @@ more than one is active, the first of these names it:
 
 ``"compressor"`` is also the value for a request met at the speed ceiling
 without any reduction. When the search finds no smaller duty that runs, the
-result is the off state with the request's own ``failure_reason``.
+result is the off state with the request's own ``failure_reason``; a boiler
+whose smallest duty tried condenses above the limit reports
+``condensing_temp_above_max`` instead, since every larger duty does too.
 
-Not reduced: ``cycle_invalid`` for any other cause, ``t_cond_below_t_in`` and
-``optimizer_failed``. A request with no cycle at all is, with the boilers, a
+Not reduced: ``cycle_invalid`` for any other cause, ``t_cond_below_t_in``,
+``optimizer_failed`` and ASHPB's ``hx_not_converged`` with ``failure_detail ==
+"outdoor_coil_excess_at_min_airflow"``. A request with no cycle at all is, with the boilers, a
 condensing temperature -- the tank temperature plus the condenser approach
 the duty needs -- at or above the critical point. With the condensing limit
 it is treated as beyond that limit: reduced onto it when a smaller duty runs
@@ -832,9 +842,12 @@ the recommended lever to pull when you hit each one.
 
     The heat exchanger could not transfer the required duty within the
     search limits. The unit stays off with zero heat and power and
-    ``converged == False``. A boiler reports it only when its search of
-    smaller duties finds none that runs: otherwise it runs at the duty the
-    search finds (``capacity_clamped == "max"``).
+    ``converged == False``. A boiler reports it when its search of smaller
+    duties finds none that runs: otherwise it runs at the duty the search
+    finds (``capacity_clamped == "max"``). ASHPB reports it at once, without
+    a search, when its outdoor coil absorbs more than the cycle takes at the
+    smallest airflow (``failure_detail ==
+    "outdoor_coil_excess_at_min_airflow"``): a smaller duty makes that worse.
 
     **What to do.** Treat ``converged`` as the source of truth
     for "trust this row?" decisions. If the rate of

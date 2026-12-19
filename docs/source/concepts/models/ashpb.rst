@@ -109,16 +109,20 @@ the steady one (:ref:`operating-limits reference <reduced-duty-charging>`).
      - ends the charge at the envelope stop above; the set points are capped
        there.
    * - ``"reduce_duty"``
-     - runs on past the envelope stop at the duty that condenses on the limit,
-       down to the smallest duty the compressor runs at continuously. Without
-       frost on the outdoor coil that duty is ``K_tank_hx (T_reach − T)``
-       (``T_reach``: ``T_cond_max`` as the cycle's bubble point); on a
+     - runs on past the envelope stop at a duty that falls along a straight
+       line in the tank temperature, down to the smallest duty the compressor
+       runs at continuously. Without frost on the outdoor coil the line is the
+       duty that condenses on the limit, ``K_tank_hx (T_reach − T)``
+       (``T_reach``: ``T_cond_max`` as the cycle's bubble point). On a
        frosting coil it is the mean over frosting and defrost, with one frost
        correction ``m`` and one defrost heat ``Q_defrost`` held over the
-       stretch, ``m K_tank_hx (T_reach − T) − Q_defrost``. The set points are
-       capped where the smallest duty meets the limit:
-       ``T_reach − Q_min / K_tank_hx`` without frost,
-       ``T_reach − (Q_min + Q_defrost) / (m K_tank_hx)`` on a frosting coil.
+       stretch, ``m K_tank_hx (T_reach − T) − Q_defrost``; the stretch's
+       cycles, solved with their own frost, condense at the limit or below
+       it. The charge ends where the
+       smallest duty meets the line: ``T_reach − Q_min / K_tank_hx`` without
+       frost, ``T_reach − (Q_min + Q_defrost) / (m K_tank_hx)`` on a frosting
+       coil. The set points are capped at the first, evaluated at the rating
+       point's outdoor air (``charge_limit_reference_C``).
 
 Past the envelope stop the tank approaches ``T_reach`` as a first-order lag
 with the time constant ``C_tank / K_tank_hx`` (295 s for the default tank and

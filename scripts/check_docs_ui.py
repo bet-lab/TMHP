@@ -305,6 +305,11 @@ MOVED_PAGES = (
     ("concepts/models/ashpb.html#solar-preheat-example", "tutorials/solar-preheat.html"),
     ("getting-started/installation.html#running-the-dev-checks", "contributing/dev-checks.html#lint-types-and-tests"),
     ("getting-started/installation.html#building-the-docs-locally", "contributing/dev-checks.html#build-the-docs"),
+    ("validation/index.html#capacity", "validation/ashpb-parity.html#capacity"),
+    ("validation/index.html#cooling-and-latent-load", "validation/ashp-parity.html#cooling-and-latent-load"),
+    ("validation/index.html#indoor-coil-conductance", "validation/ashp-parity.html#indoor-coil-conductance"),
+    ("validation/index.html#calibrated-parity", "validation/calibrated.html"),
+    ("validation/index.html#validation-calibrated-parity", "validation/calibrated.html"),
     # A model guide's bookmark of a section that moved on from its theory page follows both moves.
     ("models/ashpb.html#solar-preheat-example", "tutorials/solar-preheat.html"),
     # The result-key search and the failure reason keep their selection in the query string.

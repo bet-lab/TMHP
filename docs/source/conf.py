@@ -229,6 +229,13 @@ moved_sections = {
     "concepts/models/ashpb": {
         "solar-preheat-example": "tutorials/solar-preheat",
     },
+    "validation/index": {
+        "capacity": "validation/ashpb-parity#capacity",
+        "cooling-and-latent-load": "validation/ashp-parity#cooling-and-latent-load",
+        "indoor-coil-conductance": "validation/ashp-parity#indoor-coil-conductance",
+        "calibrated-parity": "validation/calibrated",
+        "validation-calibrated-parity": "validation/calibrated",
+    },
     "getting-started/installation": {
         "running-the-dev-checks": "contributing/dev-checks#lint-types-and-tests",
         "building-the-docs-locally": "contributing/dev-checks#build-the-docs",

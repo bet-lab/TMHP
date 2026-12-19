@@ -70,6 +70,11 @@ MOVED_SECTIONS = {
     ("concepts/models/ashpb", "solar-preheat-example"): "tutorials/solar-preheat",
     ("getting-started/installation", "running-the-dev-checks"): "contributing/dev-checks#lint-types-and-tests",
     ("getting-started/installation", "building-the-docs-locally"): "contributing/dev-checks#build-the-docs",
+    ("validation/index", "capacity"): "validation/ashpb-parity#capacity",
+    ("validation/index", "cooling-and-latent-load"): "validation/ashp-parity#cooling-and-latent-load",
+    ("validation/index", "indoor-coil-conductance"): "validation/ashp-parity#indoor-coil-conductance",
+    ("validation/index", "calibrated-parity"): "validation/calibrated",
+    ("validation/index", "validation-calibrated-parity"): "validation/calibrated",
 }
 
 
@@ -187,7 +192,10 @@ def test_each_moved_section_left_a_page_that_still_links_its_new_page(source: st
         assert fragment in _anchors(page), (page, fragment)
     # Without JavaScript the old page opens at the top; a link on it names the new page.
     text = (DOCS / f"{source}.rst").read_text(encoding="utf-8")
-    assert f"/{page}`" in text or f"</{page}>`" in text, (source, page)
+    names = {f"/{page}"}  # a link from the docs root, or one relative to a page in the same folder
+    if posixpath.dirname(page) == posixpath.dirname(source):
+        names.add(posixpath.basename(page))
+    assert any(f":doc:`{name}`" in text or f"<{name}>`" in text for name in names), (source, page)
 
 
 def test_the_moved_sections_follow_their_anchors_in_the_browser() -> None:

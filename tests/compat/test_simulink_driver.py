@@ -52,7 +52,7 @@ def test_matlab_statement_passes_grid_and_paths():
     assert statement == (
         "run_scenario('/w/out/in-S1.bin', '/w/out/fmu/TmhpAshpbSlave.fmu', '/w/out/simulink-fmi2-S1.csv', "
         "'/w/out/simulink-fmi2-S1.status.json', 900, 172800, "
-        "{'ref', 'R32'; 'hp_capacity', 12000; 'T_tank_w_init', 50; 'T_sur', 15}, "
+        "{'ref', 'R1234yf'; 'hp_capacity', 12000; 'T_tank_w_init', 50; 'T_sur', 15}, "
         "{'T0', 'RH_out'}, {'E_tot', 'converged'});"
     )
 
@@ -387,7 +387,7 @@ def _s3_table(fmi: str, *, runs_on: bool = False, changed: bool = False):
         {**_readback(), "ref": "'R290'"},
         {**_readback(), "T_tank_w_init": "55"},
         {**_readback(), "hp_capacity": "capacity"},
-        {**_readback(), "ref": "R32"},
+        {**_readback(), "ref": "R1234yf"},
         None,
     ],
     ids=["not-set", "missing", "another-string", "another-number", "not-a-number", "unquoted-string", "no-readback"],

@@ -203,7 +203,7 @@ Scenarios
 Every FMU host runs the same scenarios, defined in
 ``tests/compat/scenarios.py``. Inputs are piecewise constant over each
 communication step: the row at time ``t`` holds the inputs of the step that
-starts at ``t``. All scenarios set the parameters ``ref = "R32"``,
+starts at ``t``. All scenarios set the parameters ``ref = "R1234yf"``,
 ``hp_capacity = 12000`` W, ``T_tank_w_init = 50`` °C and ``T_sur = 15`` °C.
 None of them is the FMU's start value, so a host that does not pass a
 parameter runs another model and fails L2.
@@ -373,7 +373,7 @@ runs ``fmusim validate`` (L0) and then:
    fmusim simulate --interface-type cs --start-time 0 --stop-time 172800 \
        --output-interval 900 --log-fmi-calls --log-file out.fmi.log \
        --input-file in-S1.csv --output-file out.csv \
-       --start-value ref=R32 --start-value hp_capacity=12000 \
+       --start-value ref=R1234yf --start-value hp_capacity=12000 \
        --start-value T_tank_w_init=50 --start-value T_sur=15 TmhpAshpbSlave.fmu
 
 A process that has no Python loaded needs help to load the FMU's embedded

@@ -28,7 +28,7 @@ Fmi = Literal["fmi2", "fmi3"]
 
 #: Parameters every scenario sets before initialization (spec §5.3). None is the FMU's start value, so a host
 #: that drops one runs another model and fails L2.
-PARAMETERS: Mapping[str, float | str] = {"ref": "R32", "hp_capacity": 12000.0, "T_tank_w_init": 50.0, "T_sur": 15.0}
+PARAMETERS: Mapping[str, float | str] = {"ref": "R1234yf", "hp_capacity": 12000.0, "T_tank_w_init": 50.0, "T_sur": 15.0}
 
 
 @dataclass(frozen=True)

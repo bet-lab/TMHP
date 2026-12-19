@@ -475,6 +475,8 @@ def _reason_rows(section: str) -> dict[str, list[str]]:
 
 def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: pytest.MonkeyPatch) -> None:
     """Each row of the curve-fit GSHP's reasons, checked against a run that produces it."""
+    from tmhp.cop import GSHP_EQFIT_DOMAIN
+
     raw = (DOCS / "results/failure-reasons.rst").read_text(encoding="utf-8")
     section = raw.split("Curve-fit GSHP (``GroundSourceHeatPumpEmpirical``)")[1].split("A request above a limit")[0]
     rows = _reason_rows(section)
@@ -538,6 +540,8 @@ def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: p
     assert re.search(r"\bw=[\d.]+ outside the fitted range .*\(= 30\.00 °C\)", model.failure_detail or ""), (
         model.failure_detail
     )
+    mode, variable, value = _curve_fit_detail(model.failure_detail, model.Q_r_iu)
+    assert (mode, variable) == ("heating", "w") and value > GSHP_EQFIT_DOMAIN["heating"]["w"][1]
     domain_step = off_step(model)
     as_stated(domain_step)
     # A running step of the same model, for contrast: every quantity the cell names is then nonzero.
@@ -567,19 +571,14 @@ def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: p
     assert not hasattr(model, "analyze_steady")
 
 
-def _curve_fit_step(load_W: float, *, H_b: float = 150.0, T_g: float = 15.0, T_a_room: float = 20.0):
-    """One step of the curve-fit GSHP (heating for a negative load); its reason, detail and the variable's value.
+def _curve_fit_detail(detail: str, load_W: float) -> tuple[str, str, float]:
+    """The mode, variable and value a curve-fit GSHP detail names (heating for a negative load).
 
-    A detail must name the mode, the variable, its value and the fitted range of that variable in that mode.
+    A detail must name the mode of the load, the variable, its value and the fitted range of that variable in that
+    mode.
     """
     from tmhp.cop import GSHP_EQFIT_DOMAIN
 
-    model = GroundSourceHeatPumpEmpirical(sim_hours=4, H_b=H_b, T_g=T_g)
-    model.Q_r_iu, model.T0, model.T_a_room = load_W, 0.0, T_a_room
-    model.system_update()
-    detail = model.failure_detail or ""
-    if not detail:
-        return model.failure_reason, detail, None
     found = re.match(
         r"GSHP EquationFit \((cooling|heating)\): ([wx])=(\S+) outside the fitted range \[(\S+), (\S+)\]", detail
     )
@@ -587,7 +586,18 @@ def _curve_fit_step(load_W: float, *, H_b: float = 150.0, T_g: float = 15.0, T_a
     mode, variable, value, low, high = found.groups()
     assert (mode == "cooling") == (load_W > 0), detail
     assert (float(low), float(high)) == GSHP_EQFIT_DOMAIN[mode][variable], detail
-    return model.failure_reason, detail, float(value)
+    return mode, variable, float(value)
+
+
+def _curve_fit_step(load_W: float, *, H_b: float = 150.0, T_g: float = 15.0, T_a_room: float = 20.0):
+    """One step of the curve-fit GSHP (heating for a negative load); its reason, detail and the variable's value."""
+    model = GroundSourceHeatPumpEmpirical(sim_hours=4, H_b=H_b, T_g=T_g)
+    model.Q_r_iu, model.T0, model.T_a_room = load_W, 0.0, T_a_room
+    model.system_update()
+    detail = model.failure_detail or ""
+    if not detail:
+        return model.failure_reason, detail, None
+    return model.failure_reason, detail, _curve_fit_detail(detail, load_W)[2]
 
 
 def test_the_curve_fit_gshp_next_step_for_entering_water_outside_the_fit() -> None:

@@ -185,7 +185,8 @@ def test_ground_flow_and_pump_speed_ratios_are_what_the_dictionary_says_off_fail
     ground-flow solve finds no flow that runs it, and the row keeps the pump speed of the diagnostic row it
     reports (NaN without a pump map, the map's speed at the candidate flow with one). Each setting the page names,
     alone, makes that solve run; the pump map alone uses a head curve that stays inside its catalogue without the
-    auxiliary loss. A mapped GSHPB below its minimum speed keeps the map's speed too. A GSHPB asked for a tank
+    auxiliary loss. A mapped GSHPB below its minimum speed at a prescribed 24 L/min keeps the map's speed at that
+    flow, two thirds of the reference, which is not the speed at the reference flow. A GSHPB asked for a tank
     against a -40 °C loop at a prescribed flow fails on the pressure ratio with no diagnostic row: speed 0. Points
     the solve finds but a limit checked after it turns off (the loop liquid below its limit, a GSHPB condensing
     above its maximum) are ordinary off rows: 0 and 0, with and without a pump map. A default GSHP runs the request
@@ -227,7 +228,7 @@ def test_ground_flow_and_pump_speed_ratios_are_what_the_dictionary_says_off_fail
         mapped = [
             mapped_models[0].analyze_steady(**request),
             mapped_models[1].analyze_steady(**request),
-            mapped_models[2].analyze_steady(T_tank_w=50.0, T_source=10.0, Q_ref_tank=200.0),
+            mapped_models[2].analyze_steady(T_tank_w=50.0, T_source=10.0, Q_ref_tank=200.0, ground_flow_lpm=24.0),
         ]
         settings = (
             {"ground_flow_control": "optimal_power"},
@@ -254,6 +255,10 @@ def test_ground_flow_and_pump_speed_ratios_are_what_the_dictionary_says_off_fail
         assert not row["hp_is_on"] and row["failure_reason"] != "none" and np.isnan(row["ground_flow_ratio"])
     assert np.isnan(prescribed["pump_speed_ratio"])
     assert mapped[2]["failure_reason"] == "compressor_min_speed"
+    assert mapped[2]["candidate_ground_flow_ratio"] == pytest.approx(24.0 / 36.0, rel=1e-12)
+    reference_speed = ground_flow_state(mapped_models[2]._ground_settings, 1.0)["pump_speed_ratio"]
+    assert mapped[2]["pump_speed_ratio"] == pytest.approx(0.476298, rel=1e-5)
+    assert reference_speed == pytest.approx(0.697167, rel=1e-5)
     for model, row in zip(mapped_models, mapped, strict=True):
         diagnostic = ground_flow_state(model._ground_settings, row["candidate_ground_flow_ratio"])
         assert 0.0 < row["pump_speed_ratio"] < 1.0 and row["E_pmp [W]"] == 0.0

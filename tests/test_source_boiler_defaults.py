@@ -41,6 +41,8 @@ FAMILIES = {"GSHPB": GroundSourceHeatPumpBoiler, "WSHPB": WaterSourceHeatPumpBoi
 RATING_SOURCE_C = {"GSHPB": 0.0, "WSHPB": 10.0}
 SOURCE_UA = {"GSHPB": "UA_ground", "WSHPB": "UA_water"}
 SOURCE_HEAT = {"GSHPB": "Q_ref_ground [W]", "WSHPB": "Q_ref_water [W]"}
+#: The g-function horizon of the ground-source boiler; the water-source boiler has none.
+HORIZON = {"GSHPB": {"t_max_s": 86400.0}, "WSHPB": {}}
 
 
 def _quiet(fn, *args, **kwargs):
@@ -180,9 +182,9 @@ def test_overloaded_field_laminar_flow_and_unreachable_set_point_warn():
         GroundSourceHeatPumpBoiler(N_1=4, N_2=4, H_b=50.0, t_max_s=86400.0, source_fluid="water")
     # 500 W/K at 8 kW is a 16 K approach: 65 + 16 = 81 °C is above the R410A critical point.
     # (Without the condensing limit: with it this machine is refused at its rating point.)
-    for cls in FAMILIES.values():
+    for family, cls in FAMILIES.items():
         with pytest.warns(UserWarning, match=r"critical temperature of R410A \(71\.3 °C\)"):
-            cls(ref="R410A", UA_tank_hx=500.0, t_max_s=86400.0, T_cond_max=None)
+            cls(ref="R410A", UA_tank_hx=500.0, **HORIZON[family], T_cond_max=None)
     # A caller-given flow is theirs to judge.
     with warnings.catch_warnings():
         warnings.simplefilter("error", UserWarning)
@@ -361,7 +363,7 @@ def default_runs() -> dict[str, tuple[object, object]]:
     T0 = np.full(n, 5.0)
     out = {}
     for fam, cls in FAMILIES.items():
-        m = _quiet(cls, dt_s=dt, t_max_s=86400.0)
+        m = _quiet(cls, dt_s=dt, **HORIZON[fam])
         kwargs = dict(T_source_w_schedule=np.where(np.arange(n) % 2 == 0, 12.0, 6.0)) if fam == "WSHPB" else {}
         out[fam] = (m, _quiet(m.analyze_dynamic, n * dt, dt, 56.0, draw, T0, **kwargs))
     return out
@@ -399,7 +401,7 @@ def test_former_default_refrigerant_stops_below_the_default_set_point(family):
     """R410A against the default 55-65 °C band: the envelope (65 °C condensing) caps the set point at 59.9 °C."""
     dt, n = 60.0, 12
     with pytest.warns(UserWarning, match=r"T_tank_w_upper_bound=65 °C is above .* R410A .* 59\.9 °C"):
-        m = FAMILIES[family](ref="R410A", dt_s=dt, t_max_s=86400.0)
+        m = FAMILIES[family](ref="R410A", dt_s=dt, **HORIZON[family])
     assert m.T_tank_w_setpoints_requested == (55.0, 65.0)
     assert m.T_tank_w_upper_bound == pytest.approx(59.93, abs=0.01)
     df = _quiet(m.analyze_dynamic, n * dt, dt, 54.9, np.zeros(n), np.full(n, 5.0))
@@ -428,7 +430,7 @@ def test_called_step_without_a_cycle_carries_the_reason(family):
     Without the condensing limit, which refuses this machine at its rating point.
     """
     dt, n = 300.0, 3
-    m = _quiet(FAMILIES[family], ref="R410A", UA_tank_hx=500.0, dt_s=dt, t_max_s=86400.0, T_cond_max=None)
+    m = _quiet(FAMILIES[family], ref="R410A", UA_tank_hx=500.0, dt_s=dt, **HORIZON[family], T_cond_max=None)
     df = _quiet(m.analyze_dynamic, n * dt, dt, 54.9, np.zeros(n), np.full(n, 5.0))
     failed = df["failure_reason"] != "none"
     assert failed.any() and (df.loc[failed, "failure_reason"] == "cycle_invalid").all()

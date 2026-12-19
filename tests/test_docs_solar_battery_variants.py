@@ -136,6 +136,16 @@ def test_the_models_index_lists_and_links_the_page():
     assert ":doc:`solar and battery variants <solar-and-battery>`" in families.split(".. figure::")[0]
 
 
+def test_the_theory_pages_send_their_variant_sections_here():
+    """The Composed variants section of each boiler theory page links this page for a worked day and the keys."""
+    for name in ("ashpb", "gshpb"):
+        theory = (DOCS / "concepts" / "models" / f"{name}.rst").read_text(encoding="utf-8")
+        section = theory.split("\nComposed variants\n=================\n", 1)[1].split(".. tab-set::", 1)[0]
+        assert ":doc:`/models/solar-and-battery`" in section, name
+    ashpb = (DOCS / "concepts" / "models" / "ashpb.rst").read_text(encoding="utf-8")
+    assert ":doc:`/tutorials/solar-preheat`" in ashpb.split("\nComposed variants\n", 1)[1].split(".. tab-set::", 1)[0]
+
+
 def test_the_page_links_the_theory_the_how_to_and_the_api():
     page = _page()
     for link in (
@@ -294,8 +304,9 @@ def test_a_variant_takes_the_base_boilers_arguments():
     for name in ("GSHPB_STC_preheat", "GSHPB_STC_tank", "GSHPB_STC_ground", "GSHPB_STC_routed", "GSHPB_PV_ESS"):
         component = {"pv": PhotovoltaicSystem()} if name.endswith("PV_ESS") else {"stc": SolarThermalCollector()}
         getattr(tmhp, name)(**component, tank_model="lumped")
-        with pytest.raises(NotImplementedError):
-            getattr(tmhp, name)(**component, tank_model="stratified")
+        for multi_node in ("stratified", "hybrid"):
+            with pytest.raises(NotImplementedError):
+                getattr(tmhp, name)(**component, tank_model=multi_node)
 
 
 def test_without_the_schedules_the_irradiance_is_zero(examples):

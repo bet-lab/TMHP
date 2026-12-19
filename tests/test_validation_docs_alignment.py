@@ -400,8 +400,11 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
     assert f"{_signed(cool)} % in cooling, {_signed(heat)} % in heating" in row
 
     # The paragraph's figures are the Daikin units' and says so; the Fujitsu units run high in both modes.
-    assert "The figures in the rest of this paragraph are those of the five Daikin units" in " ".join(ashp.split())
     assert cool > 0.0 and heat > 0.0
+    assert (
+        "The figures in the rest of this paragraph are those of the five Daikin units; the Fujitsu units run high in "
+        "both modes"
+    ) in " ".join(ashp.split())
     daikin = points[_daikin(points)]
     assert daikin.unit.nunique() == 5
     cooling = daikin[daikin["mode"] == "cooling"]
@@ -437,8 +440,20 @@ def _capacity_rows(page: str) -> list[list[str]]:
     """The body rows of the capacity list-table of a parity page, each as its cells."""
     section = _read(page).split("\nCapacity\n========\n", 1)[1]
     table = section.split(".. list-table::", 1)[1].split("\n\n", 2)[1]  # past the options, up to the blank line
-    rows = [[cell.strip() for cell in row.split("\n      - ")] for row in ("\n" + table).split("\n    * - ")[1:]]
-    return rows[1:]  # the header row is the first
+    header, *rows = (
+        [cell.strip() for cell in row.split("\n      - ")] for row in ("\n" + table).split("\n    * - ")[1:]
+    )
+    assert header == [
+        "Model class",
+        "Scope",
+        "Short points",
+        "Mean ratio",
+        "Minimum ratio",
+        "Ceilings (mean headroom)",
+        "Lower bounds",
+        "No estimate",
+    ], page
+    return rows
 
 
 @pytest.mark.parametrize(("page", "model_class"), [(ASHP_PAGE, "ASHP"), (ASHPB_PAGE, "ASHPB")])

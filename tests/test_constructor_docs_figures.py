@@ -3051,6 +3051,14 @@ BOUND: list[Bound] = [
     Bound("WSHPB", "v_river", "at about {} °C", river_temperature),
     *each(GROUND, "t_max_s", "Above {} s the", rule=grid_depends_above),
     Bound("WSHPB", "T0", "within [{}, {}].", rule=interval("T0")),
+    # --- what a model stores for an argument without effect left at None ---
+    *each(BOILERS, "dV_mix_w_out_max", "None: the model stores {}.", value=attr("dV_mix_w_out_max")),
+    *each(("GSHPB", "WSHPB"), "T0", "None: the model stores {} °C.", value=lambda s: default(s).T0_K - 273.15),
+    Bound("GSHP", "dt_s", "None: the model stores {} s.", attr("dt_s")),
+    *(
+        Bound("WSHPB", name, "None: the model stores {}.", attr(name))
+        for name in ("B", "D_b", "r_b", "k_s", "c_s", "rho_s")
+    ),
     # --- formulas in inline code ---
     *each(BOILERS, "UA_tank_hx", "``K_tank_hx = C_w ({} - exp(-UA_tank_hx / C_w))``", rule=tank_hx_conductance),
     *each(BOILERS, "r0", "``pi r0^{} H``", rule=tank_volume),

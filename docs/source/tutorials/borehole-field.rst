@@ -283,9 +283,9 @@ What to read in it:
   the fluid entering the heat pump while the compressor runs. Once the
   borehole has settled, the mean loop fluid sits below the wall by the
   effective borehole resistance times the heat per metre,
-  :math:`\bar T_f = T_b - q' R_b^*`; at each start and stop the heat capacity
-  of the borehole makes the fluid lag the wall for a while
-  (:doc:`/concepts/shared/ground-response`). So a short field loses twice,
+  :math:`\bar T_f = T_b - q' R_b^*`; after each start and stop the difference
+  between the fluid and the wall takes a while to reach that value, because
+  the borehole holds heat (:doc:`/concepts/shared/ground-response`). So a short field loses twice,
   with a colder wall and a larger drop from the wall to the fluid. The colder
   source lowers the COP.
 - ``T_bhe_f_in_running [°C]`` **is the coldest fluid**, leaving the heat

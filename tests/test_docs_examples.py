@@ -1,5 +1,6 @@
 """Regression tests for copy-runnable documentation examples."""
 
+import ast
 import math
 import re
 import textwrap
@@ -393,7 +394,9 @@ def test_readme_steady_and_dynamic_examples_use_available_outputs():
     steady_code = _find_block(blocks, "result = ashpb.analyze_steady")
     dynamic_code = _find_block(blocks, "df = ashpb.analyze_dynamic")
     # Both examples run the default refrigerant, without an operating-limit warning.
-    assert "ref=" not in steady_code and "ref=" not in dynamic_code
+    for code in (steady_code, dynamic_code):
+        calls = [node for node in ast.walk(ast.parse(code)) if isinstance(node, ast.Call)]
+        assert not any(keyword.arg == "ref" for call in calls for keyword in call.keywords), code
     from tmhp import OperatingLimitWarning
 
     with warnings.catch_warnings():

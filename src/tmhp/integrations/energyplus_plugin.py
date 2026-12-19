@@ -57,7 +57,7 @@ import-only smoke plugin first — a wrong-ABI CoolProp wheel fails silently.
 Configuration (environment variables, all optional):
 
 =====================================  ===========================================
-``TMHP_ASHPB_REF``                     refrigerant (default ``R32``; e.g. R290, R410A)
+``TMHP_ASHPB_REF``                     refrigerant (default ``R290``; e.g. R32, R410A)
 ``TMHP_ASHPB_CAPACITY``                nominal HP capacity in W (default ``15000``)
 ``TMHP_ASHPB_PRESET``                  named parameter preset (default empty = model defaults)
 ``TMHP_ASHPB_VDISP_CC``                compressor displacement in cm³ (required with preset)
@@ -115,7 +115,7 @@ from tmhp import AirSourceHeatPumpBoiler
 from tmhp.integrations import _fmi_common
 
 # --- Configuration (read once at import) ------------------------------------
-REF = os.environ.get("TMHP_ASHPB_REF", "R32")
+REF = os.environ.get("TMHP_ASHPB_REF", "R290")
 HP_CAPACITY = float(os.environ.get("TMHP_ASHPB_CAPACITY", "15000"))
 PRESET = os.environ.get("TMHP_ASHPB_PRESET", "")
 V_CMP_DISP_CC = float(os.environ.get("TMHP_ASHPB_VDISP_CC", "0"))

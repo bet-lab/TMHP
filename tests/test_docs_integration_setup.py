@@ -23,10 +23,10 @@ from pathlib import Path
 import pytest
 
 from tests._docs_figures import flat, quotes, sentence
-from tests._expected_warnings import ENVELOPE_BELOW_SET_POINT
 from tests.energyplus import run_smoke
 from tmhp import AirSourceHeatPumpBoiler
 from tmhp.calc_util import C2K
+from tmhp.compressor_envelope import condensing_tank_cutout, condensing_tank_reach
 from tmhp.enex_functions import calc_mixing_valve_temp
 from tmhp.integrations import energyplus_plugin as plugin
 from tmhp.integrations._fmi_common import preset_kwargs
@@ -37,9 +37,6 @@ ADAPTERS = REPO_ROOT / "src" / "tmhp" / "integrations"
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "energyplus.yml"
 SAMPLE = REPO_ROOT / "tests" / "energyplus" / "plant.idf"
 SAMPLE_URL = "https://github.com/bet-lab/TMHP/blob/main/tests/energyplus/plant.idf"
-
-# The plugin and the FMUs default to R32, whose envelope lowers the set points with a warning.
-pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
 
 
 def _raw(relative: str) -> str:
@@ -472,7 +469,7 @@ def test_the_fmu_settings_it_does_not_expose_are_the_model_defaults() -> None:
         assert _initialization_call(module) == (
             "AirSourceHeatPumpBoiler(ref=self.ref, hp_capacity=self.hp_capacity, **preset_kwargs)"
         ), module
-        assert _fmu_default_ref(module) == "R32", module
+        assert _fmu_default_ref(module) == "R290", module
     section = _section("integrations/fmu.rst", "What the FMU does not expose")
     assert "``AirSourceHeatPumpBoiler(ref=ref, hp_capacity=hp_capacity)``" in section
     model = AirSourceHeatPumpBoiler(hp_capacity=15000.0)
@@ -499,19 +496,54 @@ def test_the_fmu_settings_it_does_not_expose_are_the_model_defaults() -> None:
     for tank in (60.0, 30.0):
         mixed = calc_mixing_valve_temp(C2K(tank), C2K(45.0), target)
         assert mixed["alp"] == 0.0 and mixed["T_mix_w_out"] == pytest.approx(45.0), tank
+    assert "The FMU's default refrigerant is ``R290``, the model's own." in section
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
+        # 40 cm3/rev: R290 reaches the 15 kW nameplate with it, not with 30 cm3/rev.
+        kwargs = {
+            ref: preset_kwargs(
+                "validated_rule_set", ref=ref, hp_capacity=15000.0, V_cmp_disp_cc=40.0, dV_fan_a_rated=1.5
+            )
+            for ref in ("R290", "R32")
+        }
+        r290 = AirSourceHeatPumpBoiler(ref="R290", hp_capacity=15000.0)
+        r290_preset = AirSourceHeatPumpBoiler(ref="R290", hp_capacity=15000.0, **kwargs["R290"])
+        r290_warnings = len(caught)
         r32 = AirSourceHeatPumpBoiler(ref="R32", hp_capacity=15000.0)
-        kwargs = preset_kwargs(
-            "validated_rule_set", ref="R32", hp_capacity=15000.0, V_cmp_disp_cc=30.0, dV_fan_a_rated=1.5
-        )
-        preset = AirSourceHeatPumpBoiler(ref="R32", hp_capacity=15000.0, **kwargs)
+        preset = AirSourceHeatPumpBoiler(ref="R32", hp_capacity=15000.0, **kwargs["R32"])
+        blend = AirSourceHeatPumpBoiler(ref="R407C", hp_capacity=15000.0)
+    assert r290_warnings == 0, [str(w.message) for w in caught]
     assert sum("compressor envelope of R32" in str(w.message) for w in caught) == 2
-    (limit,) = sentence(section, "caps the upper set point at its condensing limit, {} °C, less the tank heat")
+    assert sum("compressor envelope of R407C" in str(w.message) for w in caught) == 1
+    (r290_limit,) = sentence(section, "Its condensing limit, {} °C, lies above the upper set point plus the tank")
+    quotes(r290_limit, r290.T_cond_max, "R290 condensing limit")
+    for hp in (r290, r290_preset):
+        assert hp.T_cond_max > hp.T_tank_w_upper_bound + hp.hp_capacity / hp.K_tank_hx
+        bounds = (hp.T_tank_w_lower_bound, hp.T_tank_w_upper_bound)
+        assert bounds == (model.T_tank_w_lower_bound, model.T_tank_w_upper_bound)
+    assert (
+        "so the set points above hold with or without the ``validated_rule_set`` preset and building the model "
+        "issues no warning." in section
+    )
+    # The cap is the bubble point at the limit's pressure less the approach: the limit itself for a pure
+    # refrigerant (R32), lower by the glide for a blend (R407C: 61.2 °C at a 65 °C limit).
+    assert (
+        "caps the upper set point at the bubble point at its condensing limit's pressure less that approach, and "
+        "building the model issues a warning. For a pure refrigerant that bubble point is the condensing limit "
+        "itself; for a blend it lies lower by the glide." in section
+    )
+    for hp in (r32, preset, blend):
+        assert hp.T_tank_w_upper_bound == pytest.approx(condensing_tank_cutout(hp), abs=1e-9), hp.ref
+        assert condensing_tank_cutout(hp) == pytest.approx(
+            condensing_tank_reach(hp) - hp.hp_capacity / hp.K_tank_hx, abs=1e-9
+        )
+    assert condensing_tank_reach(r32) == pytest.approx(r32.T_cond_max, abs=1e-6)
+    assert condensing_tank_reach(blend) < blend.T_cond_max - 1.0
+    (limit,) = sentence(section, "The R32 condensing limit is {} °C:")
     quotes(limit, r32.T_cond_max, "R32 condensing limit")
     lower, upper, approach, preset_lower, preset_upper, preset_approach = sentence(
         section,
-        'With ``ref = "R32"`` the tank is charged from {} °C to {} °C without a preset, with a {} K approach, '
+        'with ``ref = "R32"`` the tank is charged from {} °C to {} °C without a preset, with a {} K approach, '
         "and from {} °C to {} °C with the ``validated_rule_set`` preset, whose tank heat exchanger works against "
         "the tank temperature without circulating water and has a {} K approach.",
     )
@@ -521,8 +553,34 @@ def test_the_fmu_settings_it_does_not_expose_are_the_model_defaults() -> None:
     quotes(preset_lower, preset.T_tank_w_lower_bound, "R32 lower set point, preset")
     quotes(preset_upper, preset.T_tank_w_upper_bound, "R32 upper set point, preset")
     quotes(preset_approach, preset.hp_capacity / preset.K_tank_hx, "tank heat-exchanger approach, preset")
-    assert kwargs["m_dot_w_rated"] == 0.0 and r32.m_dot_w_rated > 0.0
-    assert "The FMU's default refrigerant is ``R32``, not the model's ``R290``." in section
+    assert kwargs["R32"]["m_dot_w_rated"] == 0.0 and r32.m_dot_w_rated > 0.0
+
+
+def _plugin_default(variable: str) -> str:
+    """The default the EnergyPlus plugin gives ``os.environ.get(variable, default)``."""
+    tree = ast.parse(Path(plugin.__file__).read_text(encoding="utf-8"))
+    (value,) = [
+        n.args[1].value
+        for n in ast.walk(tree)
+        if isinstance(n, ast.Call)
+        and ast.unparse(n.func) == "os.environ.get"
+        and len(n.args) == 2
+        and isinstance(n.args[0], ast.Constant)
+        and n.args[0].value == variable
+    ]
+    return value
+
+
+def test_the_tables_give_the_adapters_default_refrigerant() -> None:
+    (fmu,) = re.findall(
+        r"\* - Parameter\s+- ``ref``\s+- Refrigerant name\. Default ``(\w+)``\.", _raw("integrations/fmu.rst")
+    )
+    assert {_fmu_default_ref(module) for module in ("fmu", "fmu3")} == {fmu}
+    (energyplus,) = re.findall(
+        r"\* - ``TMHP_ASHPB_REF``\s+- Refrigerant name\. Default ``(\w+)``\.",
+        _raw("integrations/energyplus-python.rst"),
+    )
+    assert _plugin_default("TMHP_ASHPB_REF") == energyplus
 
 
 def test_the_fmu_crash_figures_are_the_ones_measured() -> None:

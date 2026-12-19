@@ -331,7 +331,7 @@ def cold_ground_run():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)  # 100 W/m on purpose: a large own-step response
         model = GroundSourceHeatPump(
-            dt_s=dt, t_max_s=86400.0, UA_iu_rated=2000.0, Ts=10.0, H_b=60.0, N_1=1, N_2=1, hp_capacity=8000.0
+            t_max_s=86400.0, UA_iu_rated=2000.0, Ts=10.0, H_b=60.0, N_1=1, N_2=1, hp_capacity=8000.0
         )
     heating = model.analyze_dynamic(2 * dt, dt, np.full(2, -8000.0), np.zeros(2), np.full(2, 20.0))
     cooling = model.analyze_dynamic(2 * dt, dt, np.full(2, 8000.0), np.full(2, 30.0), np.full(2, 27.0))

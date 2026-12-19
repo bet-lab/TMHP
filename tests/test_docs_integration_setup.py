@@ -521,7 +521,10 @@ def test_the_fmu_settings_it_does_not_expose_are_the_model_defaults() -> None:
         assert hp.T_cond_max > hp.T_tank_w_upper_bound + hp.hp_capacity / hp.K_tank_hx
         bounds = (hp.T_tank_w_lower_bound, hp.T_tank_w_upper_bound)
         assert bounds == (model.T_tank_w_lower_bound, model.T_tank_w_upper_bound)
-    assert "so the set points above hold with or without the ``validated_rule_set`` preset" in section
+    assert (
+        "so the set points above hold with or without the ``validated_rule_set`` preset and building the model "
+        "issues no warning." in section
+    )
     # The cap is the bubble point at the limit's pressure less the approach: the limit itself for a pure
     # refrigerant (R32), lower by the glide for a blend (R407C: 61.2 °C at a 65 °C limit).
     assert (

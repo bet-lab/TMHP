@@ -29,7 +29,7 @@ behind a change are in its issue or pull request, not here.
 - The base boilers ASHPB, GSHPB and WSHPB take for `stc`, `pv` and `uv` an
   object with the `step()` and `assemble_results()` methods of
   `tmhp.dynamic_context.Subsystem`, and raise `TypeError` at construction for
-  any other ([#PRNUM](https://github.com/bet-lab/TMHP/pull/PRNUM),
+  any other ([#353](https://github.com/bet-lab/TMHP/pull/353),
   merged 2026-12-19): one without the methods or with one inherited
   unimplemented from `Subsystem`, asynchronous, or unable to take the four
   arguments a step passes. The message names the methods and the variants to
@@ -262,7 +262,7 @@ behind a change are in its issue or pull request, not here.
 
 - The constructor arguments that no calculation uses raise
   `DeprecationWarning` when given
-  ([#PRNUM](https://github.com/bet-lab/TMHP/pull/PRNUM), merged
+  ([#353](https://github.com/bet-lab/TMHP/pull/353), merged
   2026-12-19): `T0`, `B`, `D_b`, `r_b`, `k_g`, `k_s`, `c_s`, `rho_s` and
   `t_max_s` of WSHPB, `T0` of GSHPB, `dt_s` of GSHP and `dV_mix_w_out_max` of
   ASHPB, GSHPB and WSHPB. Their defaults are `None`, which keeps the value
@@ -271,7 +271,7 @@ behind a change are in its issue or pull request, not here.
 - The older names of the rated fan airflow raise `DeprecationWarning`:
   ASHPB's `dV_fan_a_ref`, ASHP's `dV_ou_fan_a_ref` and `dV_iu_fan_a_ref`, and
   GSHP's `dV_iu_fan_a_ref`
-  ([#PRNUM](https://github.com/bet-lab/TMHP/pull/PRNUM), merged
+  ([#353](https://github.com/bet-lab/TMHP/pull/353), merged
   2026-12-19). Given, each still replaces its `*_rated` argument, as before
   without a warning; they are listed under *Deprecated arguments*.
 - The older constructor argument names of the five models raise

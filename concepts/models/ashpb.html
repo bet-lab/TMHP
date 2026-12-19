@@ -34,7 +34,7 @@
 refrigerant loop, hot-water tank, and mixing valve." />
 <meta name="description" content="For a working example and the main inputs, see the ASHPB guide. Overview: solves the closed refrigerant cycle every step against an outdoor coil (ε-NTU air-side) and an external plate condenser thr..." />
 
-    <meta property="article:modified_time" content="2026-12-19T01:10:57+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T03:53:01+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -318,7 +318,10 @@ storage limit).</p>
 <p>Stopping where the <em>nameplate</em> duty meets the condensing limit is the
 behaviour of a fixed-speed unit, or of one whose controller ends the charge on
 its high-pressure protection. An inverter unit slows its compressor there and
-keeps charging, which is what <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> reports against a hotter tank.
+keeps charging. <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> reports that reduced duty against a hotter
+tank; on a frosting outdoor coil a dynamic run holds one frost correction over
+the whole stretch, so with the default frost correction its duty can lie below
+the steady one (<a class="reference internal" href="../../developer/reference-operating-limits.html#reduced-duty-charging"><span class="std std-ref">operating-limits reference</span></a>).
 <code class="docutils literal notranslate"><span class="pre">condensing_limit_control</span></code> chooses between the two:</p>
 <p>(The figures of this section are those of the dry outdoor coil,
 <code class="docutils literal notranslate"><span class="pre">outdoor_wet_coil=False</span></code>. With the default wet coil
@@ -341,11 +344,20 @@ keeps charging, which is what <code class="docutils literal notranslate"><span c
 there.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;reduce_duty&quot;</span></code></p></td>
-<td><p>runs on past the envelope stop at the largest duty inside the limit,
-<code class="docutils literal notranslate"><span class="pre">K_tank_hx</span> <span class="pre">(T_reach</span> <span class="pre">−</span> <span class="pre">T)</span></code> (<code class="docutils literal notranslate"><span class="pre">T_reach</span></code>: <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> as the cycle’s
-bubble point), down to the smallest duty the compressor runs at
-continuously. The set points are capped where that duty meets the
-limit, <code class="docutils literal notranslate"><span class="pre">T_reach</span> <span class="pre">−</span> <span class="pre">Q_min</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code>.</p></td>
+<td><p>runs on past the envelope stop at a duty that falls along a straight
+line in the tank temperature, down to the smallest duty the compressor
+runs at continuously. Without frost on the outdoor coil the line is the
+duty that condenses on the limit, <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span> <span class="pre">(T_reach</span> <span class="pre">−</span> <span class="pre">T)</span></code>
+(<code class="docutils literal notranslate"><span class="pre">T_reach</span></code>: <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> as the cycle’s bubble point). On a
+frosting coil it is the mean over frosting and defrost, with one frost
+correction <code class="docutils literal notranslate"><span class="pre">m</span></code> and one defrost heat <code class="docutils literal notranslate"><span class="pre">Q_defrost</span></code> held over the
+stretch, <code class="docutils literal notranslate"><span class="pre">m</span> <span class="pre">K_tank_hx</span> <span class="pre">(T_reach</span> <span class="pre">−</span> <span class="pre">T)</span> <span class="pre">−</span> <span class="pre">Q_defrost</span></code>; the stretch’s
+cycles, solved with their own frost, condense at the limit or below
+it. The charge ends where the
+smallest duty meets the line: <code class="docutils literal notranslate"><span class="pre">T_reach</span> <span class="pre">−</span> <span class="pre">Q_min</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code> without
+frost, <code class="docutils literal notranslate"><span class="pre">T_reach</span> <span class="pre">−</span> <span class="pre">(Q_min</span> <span class="pre">+</span> <span class="pre">Q_defrost)</span> <span class="pre">/</span> <span class="pre">(m</span> <span class="pre">K_tank_hx)</span></code> on a frosting
+coil. The set points are capped at the first, evaluated at the rating
+point’s outdoor air (<code class="docutils literal notranslate"><span class="pre">charge_limit_reference_C</span></code>).</p></td>
 </tr>
 </tbody>
 </table>
@@ -676,9 +688,9 @@ cycle is that mean, searched the same way; <code class="docutils literal notrans
 <code class="docutils literal notranslate"><span class="pre">Q_defrost</span> <span class="pre">[W]</span></code> are step averages like the other rates. The stretch a
 <code class="docutils literal notranslate"><span class="pre">condensing_limit_control=&quot;reduce_duty&quot;</span></code> step charges on the condensing
 limit is a straight line in the tank temperature only with one frost
-state, so the line takes the frost of the cycle where it begins (the
-nameplate duty on the condensing limit); the stretch’s own cycles are
-solved with their own frost.</p></li>
+state, so the line holds one frost correction and one defrost heat over
+the whole stretch; the stretch’s own cycles are solved with their own
+frost.</p></li>
 </ul>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
 </span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.defrost</span><span class="w"> </span><span class="kn">import</span> <span class="n">DefrostModel</span>
@@ -968,10 +980,10 @@ the ratio of the airflow to the rated airflow, with an electrical floor of
 (<code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span> <span class="pre">·</span> <span class="pre">(dV_ou_a</span> <span class="pre">/</span> <span class="pre">dV_fan_a_ref)</span> <span class="pre">**</span> <span class="pre">n_ou</span></code>, <code class="docutils literal notranslate"><span class="pre">n_ou</span></code> 0.65), and its
 ε follows from that <code class="docutils literal notranslate"><span class="pre">UA</span></code>
 and the heat capacity rate of the airflow the operating-point search chooses.
-At the rated flow the fan draws
-<code class="docutils literal notranslate"><span class="pre">E_fan_rated</span></code>: the flow times <code class="docutils literal notranslate"><span class="pre">dP_fan_rated</span></code> over <code class="docutils literal notranslate"><span class="pre">eta_fan_rated</span></code>
-(60 Pa and 0.6), or a catalogue fan power given as <code class="docutils literal notranslate"><span class="pre">E_fan_rated</span></code> itself
-(the two ways together are refused).</p>
+The rated fan power <code class="docutils literal notranslate"><span class="pre">E_fan_rated</span></code> is the rated flow times <code class="docutils literal notranslate"><span class="pre">dP_fan_rated</span></code>
+over <code class="docutils literal notranslate"><span class="pre">eta_fan_rated</span></code> (60 Pa and 0.6), or a catalogue fan power given as
+<code class="docutils literal notranslate"><span class="pre">E_fan_rated</span></code> itself (the two ways together are refused). At the rated flow
+the default curve draws 0.998 of it.</p>
 <p>The coil exchanges heat with the mass of air the fan moves:
 <code class="docutils literal notranslate"><span class="pre">dV_ou_a</span></code> is a volume at the outdoor temperature <code class="docutils literal notranslate"><span class="pre">T0</span></code>, and the air mass
 flow is <code class="docutils literal notranslate"><span class="pre">air_density(T0)</span> <span class="pre">*</span> <span class="pre">dV_ou_a</span></code> with the density of dry air at one
@@ -1159,8 +1171,10 @@ it, and a make-up valve opens when the level reaches
 <code class="docutils literal notranslate"><span class="pre">tank_level_lower_bound</span></code> (0.5) and admits <code class="docutils literal notranslate"><span class="pre">dV_tank_w_in_refill</span></code>
 (1 L/s) until the level is back at <code class="docutils literal notranslate"><span class="pre">tank_level_upper_bound</span></code> (1.0). The
 valve is followed inside each step, so a step can refill part of its
-length. <code class="docutils literal notranslate"><span class="pre">prevent_simultaneous_flow</span></code> admits make-up only while nothing
-is drawn. A draw that would replace the whole tank in less than 10 s
+length. <code class="docutils literal notranslate"><span class="pre">prevent_simultaneous_flow=True</span></code> acts on a tank kept full
+instead: a step that draws takes no make-up, and a step without a draw
+refills at <code class="docutils literal notranslate"><span class="pre">dV_tank_w_in_refill</span></code> until the tank is full, so the level
+varies; with <code class="docutils literal notranslate"><span class="pre">tank_always_full=False</span></code> it changes nothing. A draw that would replace the whole tank in less than 10 s
 (<code class="docutils literal notranslate"><span class="pre">tmhp._validation.DHW_TANK_TURNOVER_MIN_S</span></code>: 15 L/s for the 151 L default
 tank) is refused as a unit slip – the schedule is in m³/s, and a value in
 L/s or L/min lands far above it; the same check applies to GSHPB, WSHPB and

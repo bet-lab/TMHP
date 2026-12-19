@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP is meant to run from a nameplate, not from a component datasheet. For every released family three statements describe a machine: which family — the class says what the heat comes from and wher..." />
 
-    <meta property="article:modified_time" content="2026-12-19T01:10:57+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T03:53:01+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -398,8 +398,9 @@ approach, so no approach law is used). GSHP: leaving-end approach
 publish, <code class="docutils literal notranslate"><span class="pre">0.1084</span> <span class="pre">×</span> <span class="pre">kW</span> <span class="pre">+</span> <span class="pre">0.1776</span></code> m³/s (573 m³/h per kW at 3.5 kW,
 470 at 8 kW). ASHPB: the largest airflow air-to-water outdoor units
 publish, <code class="docutils literal notranslate"><span class="pre">0.0864</span> <span class="pre">×</span> <span class="pre">kW</span> <span class="pre">+</span> <span class="pre">0.2208</span></code> m³/s (heating-rated; 538 m³/h per
-kW at 3.5 kW, 410 at 8 kW, 364 at 15 kW). It is also the fan’s maximum;
-the fan modulates down to 15 % of it</p></td>
+kW at 3.5 kW, 410 at 8 kW, 364 at 15 kW). It is also the fan’s
+largest airflow unless <code class="docutils literal notranslate"><span class="pre">dV_ou_fan_a_max</span></code> (ASHPB: <code class="docutils literal notranslate"><span class="pre">dV_fan_a_max</span></code>)
+is given; the fan modulates down to 15 % of it</p></td>
 <td><p>ASHP, ASHPB</p></td>
 <td><p><a class="reference internal" href="../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>, <em>Maximum fan airflow</em></p></td>
 </tr>

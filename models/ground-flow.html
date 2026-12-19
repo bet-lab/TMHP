@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="GSHP and GSHPB offer an opt-in ground-loop model. The default is constant flow, prescribed pump power, fixed UA and fixed effective borehole resistance. In all modes the signed field-total extracti..." />
 
-    <meta property="article:modified_time" content="2026-12-19T01:10:57+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T03:53:01+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -295,7 +295,9 @@ electrical input.</p>
 </section>
 <section id="control-and-boundaries">
 <h2>Control and boundaries<a class="headerlink" href="#control-and-boundaries" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">ground_flow_control=&quot;constant&quot;</span></code> evaluates rated water flow. <code class="docutils literal notranslate"><span class="pre">optimal_power</span></code>
+<p><code class="docutils literal notranslate"><span class="pre">ground_flow_control=&quot;constant&quot;</span></code> runs the loop at <code class="docutils literal notranslate"><span class="pre">ground_flow_constant_lpm</span></code>
+(by default <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code>) of the loop liquid <code class="docutils literal notranslate"><span class="pre">source_fluid</span></code>, 25 %
+ethylene glycol by default. <code class="docutils literal notranslate"><span class="pre">optimal_power</span></code>
 compares total electrical power at the same requested load: compressor + pump
 + indoor fan for GSHP, and compressor + pump for GSHPB. It always uses
 hydraulic pump power, even if <code class="docutils literal notranslate"><span class="pre">hydraulic_pump</span></code> is not set. The convenience
@@ -358,7 +360,8 @@ valve, strainer and common-pipe loss is specified by <code class="docutils liter
 <code class="docutils literal notranslate"><span class="pre">dp_common</span></code> is a deprecated reference-loss alias, with a migration warning;
 it is never an absolute operating-point constant. Low-level pump calls with
 nonzero auxiliary loss require <code class="docutils literal notranslate"><span class="pre">volume_flow_ref</span></code> [m³/s]. Constant pump efficiency
-is assumed; pump electrical input heats the water, as in the default model.
+is assumed; pump electrical input heats the loop liquid, as in the default
+model.
 <code class="docutils literal notranslate"><span class="pre">pipe_inner_diameter</span></code> defaults to 2*r_in and must match it if supplied.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">heat_exchanger</span></code> uses a constant-temperature refrigerant-side approximation:
 effectiveness = 1 - exp(-UA/(m cp)). UA is the inverse sum of water-side,

@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP decides a lot on your behalf. Hand it a capacity and a refrigerant and it produces heat-exchanger conductances, a compressor displacement, a rated air flow and the efficiency model of a compre..." />
 
-    <meta property="article:modified_time" content="2026-12-19T01:10:57+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T03:53:01+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -777,8 +777,10 @@ external plate condenser fed with tank water by a circulation pump, the
 structure of monobloc air-to-water units. <code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code> is the water entering
 the condenser. The rated circulation flow is
 <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(c_w</span> <span class="pre">·</span> <span class="pre">dT_w_rated)</span></code> with <code class="docutils literal notranslate"><span class="pre">dT_w_rated</span></code>
-5 K (the EN 14511 30/35 °C rating), and the heat the exchanger carries per
-kelvin of condensing temperature above the entering water is
+5 K, the rise of the EN 14511 30/35 °C rating. It does not follow the rating
+condition: at A7/W55 the default flow still carries the nameplate duty at a
+5 K rise, where the standard’s rise is 8 K (below). The heat the exchanger
+carries per kelvin of condensing temperature above the entering water is
 <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span> <span class="pre">=</span> <span class="pre">C_w</span> <span class="pre">(1</span> <span class="pre">−</span> <span class="pre">exp(−UA_tank_hx</span> <span class="pre">/</span> <span class="pre">C_w))</span></code>. <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>
 takes a per-call <code class="docutils literal notranslate"><span class="pre">m_dot_w</span></code>; the liquid-source boilers run at
 <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code>. <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated=0</span></code> selects a sink without circulating

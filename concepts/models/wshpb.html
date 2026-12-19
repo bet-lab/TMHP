@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a working example and the main inputs, see the WSHPB guide. Overview: WaterSourceHeatPumpBoiler() uses a prescribed water-loop inlet temperature in °C. Set Q_ref_tank to the heat rate requested..." />
 
-    <meta property="article:modified_time" content="2026-12-19T01:10:57+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T03:53:01+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -263,8 +263,9 @@ the off state with <code class="docutils literal notranslate"><span class="pre">
 <code class="docutils literal notranslate"><span class="pre">condensing_limit_control=&quot;reduce_duty&quot;</span></code> (default <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>) lets a dynamic
 run charge on past that cut-out at the duty the limit leaves, as an inverter
 unit does, down to the smallest continuous duty; the set points are then
-capped where that duty meets the limit, evaluated with the source water at
-<code class="docutils literal notranslate"><span class="pre">Ts</span></code> (<a class="reference internal" href="../../developer/reference-operating-limits.html#reduced-duty-charging"><span class="std std-ref">operating-limits reference</span></a>). That
+capped where that duty meets the limit, evaluated with the loop liquid
+entering the heat pump at <code class="docutils literal notranslate"><span class="pre">Ts</span></code>, as <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> evaluates it with
+<code class="docutils literal notranslate"><span class="pre">T_source=Ts</span></code> (<a class="reference internal" href="../../developer/reference-operating-limits.html#reduced-duty-charging"><span class="std std-ref">operating-limits reference</span></a>). That
 applies where the condensing limit governs the stretch from the cut-out to
 that stop, which is checked once per source-water temperature with three
 cycles (the default unit qualifies from 6 to 30 °C, the warmest tried). The

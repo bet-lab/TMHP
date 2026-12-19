@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Read failure_reason together with hp_is_on, converged and capacity_clamped. A unit can run below the requested duty or remain off without reporting a failure. The values How to branch on it Operati..." />
 
-    <meta property="article:modified_time" content="2026-12-19T01:10:57+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T03:53:01+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -295,8 +295,12 @@ solve path.</p>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code></p></td>
 <td><p>A heat exchanger could not carry the duty within the allowed
-flows and approach temperatures. Boilers report this reason only
-if no smaller duty runs either.</p></td>
+flows and approach temperatures. Boilers report this reason when
+their search of smaller duties finds none that runs, and ASHPB also
+at once when its outdoor coil absorbs more than the cycle takes at
+the smallest airflow (<code class="docutils literal notranslate"><span class="pre">failure_detail</span> <span class="pre">==</span>
+<span class="pre">&quot;outdoor_coil_excess_at_min_airflow&quot;</span></code>), which a smaller duty makes
+worse.</p></td>
 <td><p>Off row with zero heat and power, NaN COP and <code class="docutils literal notranslate"><span class="pre">converged</span> <span class="pre">==</span> <span class="pre">False</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">optimizer_failed</span></code></p></td>
@@ -317,8 +321,9 @@ model falls back to off-mode (<code class="docutils literal notranslate"><span c
 single-stage envelope is rejected rather than clamped, so no cycle
 state is produced. Reported instead of <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code> when the
 last pressure-ratio check was a ceiling violation. A boiler
-request above the ceiling that a smaller duty meets is not a
-failure (see <em>A request above a limit</em> below).</p></td>
+request above the ceiling for which the search of smaller duties
+finds one that runs is not a failure (see <em>A request above a
+limit</em> below).</p></td>
 <td><p>Off row with zero heat and power, and NaN COP.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">discharge_temp_above_max</span></code></p></td>
@@ -329,11 +334,12 @@ discharge-temperature control (suction superheat down to 0 K, then
 wet suction down to <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>, by default 0.9 for every
 refrigerant), at the requested duty and at every smaller
 duty the model tried. A
-request that a <em>smaller</em> duty meets is not a failure: it returns that
-duty with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span>
-<span class="pre">&quot;discharge_temperature&quot;</span></code>. A dynamic boiler step does the same: it
-runs at the reduced duty (its run time and step-average heat follow
-from it) and is an off step with this reason only when no duty fits.
+request for which the search finds a <em>smaller</em> duty that runs is not
+a failure: it returns that duty with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> and
+<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;discharge_temperature&quot;</span></code>. A dynamic boiler step
+does the same: it runs at the reduced duty (its run time and
+step-average heat follow from it) and is an off step with this reason
+only when the search finds no duty that runs.
 The other limits a smaller duty cures are answered the same way (see
 <em>A request above a limit</em> below). A request that is only too <em>small</em>
 (at a large lift the efficiency falls towards low speed and the
@@ -561,10 +567,21 @@ and the widest approach the search admits, and to <code class="docutils literal 
 which reports <code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;discharge_temperature&quot;</span></code>,
 <code class="docutils literal notranslate"><span class="pre">&quot;condensing_temperature&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;source_fluid_freezing&quot;</span></code> or, when none of
 these bounds the duty, <code class="docutils literal notranslate"><span class="pre">&quot;cycle&quot;</span></code>. So when the requested duty has no operating
-point for one of the reasons below and a smaller duty has one,
-<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> and each dynamic step return the <strong>largest duty that runs</strong>
-(found to 1 % of the request by a boiler, to 0.1 % by <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>
-and 0.5 % by <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code>), not a failure:</p>
+point for one of the reasons below, <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> and each dynamic step
+search smaller duties and return the <strong>duty the search finds</strong> (to 1 % of the
+request by a boiler, to 0.1 % by <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> and 0.5 % by
+<code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code>), not a failure. The search tries a ladder of smaller
+duties and bisects between a rung that runs and a neighbouring rung that does
+not (a boiler closes the condensing limit directly, below). A boiler refused
+by a limit that tightens with the duty (the pressure ratio, the condensing
+temperature, an outdoor coil that absorbs too little at its largest airflow)
+tries the smallest rung first and stops there, without trying a smaller
+duty, when such a limit refuses it too. Where no rung runs and two neighbouring
+rungs are refused by opposite limits, the upper by one a smaller duty cures
+and the lower by one a larger duty cures, a boiler bisects between them and
+goes on from the first duty that runs there. The limits are not
+monotone in the duty, so the duty it finds need not be the largest one that
+runs:</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -627,10 +644,13 @@ first refused by the pressure-ratio ceiling);</p></li>
 limit’s boundary.</p></li>
 </ol>
 <p><code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code> is also the value for a request met at the speed ceiling
-without any reduction. When no smaller duty runs, the result is the off state
-with the request’s own <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>.</p>
-<p>Not reduced: <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code> for any other cause, <code class="docutils literal notranslate"><span class="pre">t_cond_below_t_in</span></code> and
-<code class="docutils literal notranslate"><span class="pre">optimizer_failed</span></code>. A request with no cycle at all is, with the boilers, a
+without any reduction. When the search finds no smaller duty that runs, the
+result is the off state with the request’s own <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>; a boiler
+whose smallest duty tried condenses above the limit reports
+<code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code> instead, since every larger duty does too.</p>
+<p>Not reduced: <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code> for any other cause, <code class="docutils literal notranslate"><span class="pre">t_cond_below_t_in</span></code>,
+<code class="docutils literal notranslate"><span class="pre">optimizer_failed</span></code> and ASHPB’s <code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code> with <code class="docutils literal notranslate"><span class="pre">failure_detail</span> <span class="pre">==</span>
+<span class="pre">&quot;outdoor_coil_excess_at_min_airflow&quot;</span></code>. A request with no cycle at all is, with the boilers, a
 condensing temperature – the tank temperature plus the condenser approach
 the duty needs – at or above the critical point. With the condensing limit
 it is treated as beyond that limit: reduced onto it when a smaller duty runs
@@ -1172,9 +1192,12 @@ to tell these apart. A running unit can deliver less than requested
 <span class="sd-summary-icon"><svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-alert" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"></path></svg></span><span class="sd-summary-text"><code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code> — HX residual exceeded tolerance</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <p class="sd-card-text">The heat exchanger could not transfer the required duty within the
 search limits. The unit stays off with zero heat and power and
-<code class="docutils literal notranslate"><span class="pre">converged</span> <span class="pre">==</span> <span class="pre">False</span></code>. A boiler reports it only when no
-smaller duty runs: otherwise it runs at the largest duty its source
-heat exchanger carries (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>).</p>
+<code class="docutils literal notranslate"><span class="pre">converged</span> <span class="pre">==</span> <span class="pre">False</span></code>. A boiler reports it when its search of smaller
+duties finds none that runs: otherwise it runs at the duty the search
+finds (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>). ASHPB reports it at once, without
+a search, when its outdoor coil absorbs more than the cycle takes at the
+smallest airflow (<code class="docutils literal notranslate"><span class="pre">failure_detail</span> <span class="pre">==</span>
+<span class="pre">&quot;outdoor_coil_excess_at_min_airflow&quot;</span></code>): a smaller duty makes that worse.</p>
 <p class="sd-card-text"><strong>What to do.</strong> Treat <code class="docutils literal notranslate"><span class="pre">converged</span></code> as the source of truth
 for “trust this row?” decisions. If the rate of
 <code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code> is uncomfortably high, oversize the
@@ -1234,8 +1257,8 @@ single-stage ratio is acceptable for your compressor.</p>
 <span class="sd-summary-icon"><svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-x-circle" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.344 2.343h-.001a8 8 0 0 1 11.314 11.314A8.002 8.002 0 0 1 .234 10.089a8 8 0 0 1 2.11-7.746Zm1.06 10.253a6.5 6.5 0 1 0 9.108-9.275 6.5 6.5 0 0 0-9.108 9.275ZM6.03 4.97 8 6.94l1.97-1.97a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l1.97 1.97a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-1.97 1.97a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L6.94 8 4.97 6.03a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018Z"></path></svg></span><span class="sd-summary-text"><code class="docutils literal notranslate"><span class="pre">discharge_temp_above_max</span></code> — discharge temperature above the limit</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <p class="sd-card-text">The solved operating point (boilers) or every candidate the search
 tried (ASHP, GSHP) discharges above <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> even with the suction
-superheat at 0 K and the suction quality at <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>, and no
-smaller duty brings it inside. This reason also applies when the
+superheat at 0 K and the suction quality at <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>, and the
+search of smaller duties finds no duty inside the limit. This reason also applies when the
 discharge limit rules out a low-speed request but a larger duty
 would run. A point the control
 <em>does</em> hold runs with

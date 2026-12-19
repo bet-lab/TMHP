@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a working example and the main inputs, see the GSHP guide. Overview: GroundSourceHeatPump solves the refrigerant cycle and the response of the ground loop. Use Q_r_iu for the requested heat rat..." />
 
-    <meta property="article:modified_time" content="2026-12-19T01:10:57+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T03:53:01+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -284,10 +284,11 @@ outside the 4.7 to 21.6 kW of the catalogue rows, which
 </tbody>
 </table>
 </div>
-<p>The indoor fan draws <code class="docutils literal notranslate"><span class="pre">E_iu_fan_rated</span></code> at that airflow: the airflow times
+<p>The indoor fan’s rated power <code class="docutils literal notranslate"><span class="pre">E_iu_fan_rated</span></code> is that airflow times
 <code class="docutils literal notranslate"><span class="pre">dP_iu_fan_rated</span></code> over <code class="docutils literal notranslate"><span class="pre">eta_iu_fan_rated</span></code> (60 Pa and 0.6) unless the rated
 power is given itself, from a catalogue fan power, as <code class="docutils literal notranslate"><span class="pre">E_iu_fan_rated</span></code> (the
-two ways together are refused).</p>
+two ways together are refused). At that airflow the default fan curve draws
+0.998 of it.</p>
 <p>The helpers are <a class="reference internal" href="../../api/support/heat-transfer.html#tmhp.ground_defaults.default_ground_flow_lpm" title="tmhp.ground_defaults.default_ground_flow_lpm"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.ground_defaults.default_ground_flow_lpm()</span></code></a>,
 <a class="reference internal" href="../../api/support/heat-transfer.html#tmhp.ground_defaults.default_borefield_layout" title="tmhp.ground_defaults.default_borefield_layout"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.ground_defaults.default_borefield_layout()</span></code></a> and
 <code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.pump.default_ground_pump_power()</span></code>. A value you supply replaces its

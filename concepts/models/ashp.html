@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a working example and the main inputs, see the ASHP guide. Overview: AirSourceHeatPump solves a refrigerant cycle between an outdoor coil and an indoor coil. Use Q_r_iu for the requested heat r..." />
 
-    <meta property="article:modified_time" content="2026-12-19T01:10:57+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T03:53:01+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -332,8 +332,10 @@ what an automatic setting picks, and the COP falls as the rows above show. The
 outdoor fan is the unit’s own to control in either case, and the search slows
 it with the load as a controller does (0.61 to 0.43 m³/s from nameplate to
 half load in cooling).</p>
-<p><strong>Fan power.</strong> Each fan draws its rated power at its rated (largest) flow and
-less along the fan curve below it. The rated power is the rated flow times
+<p><strong>Fan power.</strong> Each fan’s rated power is stated at its rated flow, which is
+also its largest flow unless <code class="docutils literal notranslate"><span class="pre">dV_*_fan_a_max</span></code> is given. The default
+fan curve draws 0.998 of the rated power at the rated flow and less below it.
+The rated power is the rated flow times
 <code class="docutils literal notranslate"><span class="pre">dP_*_fan_rated</span></code> over <code class="docutils literal notranslate"><span class="pre">eta_*_fan_rated</span></code> (60 Pa and 0.6 when not given), or,
 where a catalogue gives the fan’s power in watts, <code class="docutils literal notranslate"><span class="pre">E_iu_fan_rated</span></code> /
 <code class="docutils literal notranslate"><span class="pre">E_ou_fan_rated</span></code> as given. A power and a pressure or efficiency for the same
@@ -463,7 +465,7 @@ cooling-rated unit, 0.232 m³/s (209 m³/h per kW) at the default 4 kW
 <code class="docutils literal notranslate"><span class="pre">indoor_unit_type=&quot;floor_standing&quot;</span></code> selects that class instead. Pass
 <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code> when the unit’s own figure is known — a cassette or
 ducted unit has no catalogue class and needs it. The rated airflow is also the
-fan’s maximum.</p>
+fan’s largest airflow unless <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_max</span></code> is given.</p>
 <p>The airflow decides the supply-air temperature and, through the indoor coil’s
 approach, most of the temperature lift. At the default a unit delivering its
 nameplate capacity supplies air about 14 K from the room: 34 °C in heating at a
@@ -1040,9 +1042,15 @@ is delivered; if this point is outside the compressor envelope, so is every
 other approach pair delivering the duty. It is solved directly (both approach
 temperatures as a fixed point, about twenty cycle evaluations), not searched
 for. Where it is outside the envelope, or beyond what a coil carries inside
-the approach bounds, a unit’s controller holds the compressor back, and the
-ceiling is the largest duty whose least-lift point is an operating point,
-bisected to 0.1 %.</p>
+the approach bounds, a unit’s controller holds the compressor back. The
+ceiling is then the indoor coil’s own limit, the largest duty it carries at
+its largest airflow and widest approach, if that duty runs; otherwise it is
+the duty a search below that limit finds: a ladder of smaller duties finds
+one whose least-lift point is an operating point, and a bisection closes on
+the limit above it, to 0.1 %. In cooling with a wet indoor coil it also tries
+duties between rungs that are refused, so it can find a ceiling where no rung
+runs. The search does not try every duty between its rungs, and the envelope
+need not be monotone in the duty (below).</p>
 <p>What stops the unit is in <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code>, with the names the
 water-heating models use (<a class="reference internal" href="../failure-reason-semantics.html"><span class="doc">failure_reason semantics</span></a>):</p>
 <div class="table-wrapper colwidths-given docutils container">
@@ -1318,8 +1326,9 @@ search chooses for the frost-free cycle, and the frost layer does not change
 it.</p>
 <p>The outdoor humidity is an optional input: <code class="docutils literal notranslate"><span class="pre">analyze_steady(...,</span> <span class="pre">RH_out=0.7)</span></code>
 and <code class="docutils literal notranslate"><span class="pre">analyze_dynamic(...,</span> <span class="pre">RH_out_schedule=...)</span></code> take a relative humidity as a
-fraction. Without it the model uses 84 %, the humidity of the EN 14511 rating
-condition A2 (dry bulb 2 °C, wet bulb 1 °C). Below 0 °C it is relative to
+fraction. Without it the model uses the <code class="docutils literal notranslate"><span class="pre">RH_out</span></code> of its
+<a class="reference internal" href="../../api/support/simulation.html#tmhp.defrost.DefrostModel" title="tmhp.DefrostModel"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.DefrostModel</span></code></a>, 84 % by default, the humidity of the EN 14511
+rating condition A2 (dry bulb 2 °C, wet bulb 1 °C). Below 0 °C it is relative to
 saturation over ice (<a class="reference internal" href="../../api/support/simulation.html#tmhp.defrost.humidity_ratio" title="tmhp.defrost.humidity_ratio"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.defrost.humidity_ratio()</span></code></a>), where a weather
 station’s relative humidity and dew point are usually over liquid water: 80 %
 over water at −20 °C is 97 % over ice (<a class="reference internal" href="#ashp-frost-band"><span class="std std-ref">what that is worth</span></a>). <code class="docutils literal notranslate"><span class="pre">defrost=None</span></code> switches the

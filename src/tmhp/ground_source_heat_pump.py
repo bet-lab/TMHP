@@ -36,7 +36,7 @@ from tqdm import tqdm
 
 from . import calc_util as cu
 from ._boiler_results import fill_missing, report_condenser_dew_point
-from ._deprecated_arguments import warn_deprecated_arguments
+from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
 from ._opt_utils import (
     OBJ_CAPACITY_LIMITED,
     OBJ_INFEASIBLE,
@@ -353,10 +353,11 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     :class:`~tmhp.source_fluid.SourceFluid` replace it. The loop liquid is
     never colder than its operating limit, the freezing point plus 3 K
     (-8.0 °C for the default, 3 °C for water): a heating duty that would
-    chill it further is reduced to the largest one that does not
-    (``capacity_clamped == "max"``, ``capacity_binding ==
-    "source_fluid_freezing"``), and when no duty does the unit is off with
-    ``failure_reason == "source_fluid_freezing"``. A compressor on its speed
+    chill it further is reduced to a smaller one that does not, found by a
+    search that need not reach the largest (``capacity_clamped == "max"``,
+    ``capacity_binding == "source_fluid_freezing"``), and when the search
+    finds none the unit is off with ``failure_reason ==
+    "source_fluid_freezing"``. A compressor on its speed
     floor has no smaller running state: against a prescribed wall or fluid
     temperature a minimum-speed machine that leaves the liquid below the
     limit is off at every request. The liquid's density, heat
@@ -367,8 +368,9 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     capacity of fluid, pipe and grout and the fluid transit through the
     U-tube to the ground response, from the geometry and properties already
     given (:mod:`tmhp.borehole_capacity`), wherever the model can use it;
-    with ``variable_Rb``, a variable ground flow or a cross-section that
-    cannot be mapped it keeps the steady borehole.
+    with ``variable_Rb``, a variable ground flow, a flow too low for the loop
+    to be calibrated to ``R_b`` or a cross-section that cannot be mapped it
+    keeps the steady borehole.
     ``model.borehole_dynamics`` (``"transit"`` or ``"off"``) and
     ``model.borehole_dynamics_note`` say which and why. ``True`` raises
     instead of falling back; ``False`` is the steady borehole (a resistance
@@ -426,7 +428,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         PR_cycle_max: float = PR_CYCLE_MAX_SINGLE_STAGE,
         # 7. Simulation scope ----------------------------
         t_max_s: float = 8760 * 3600,
-        dt_s: float = 3600,
+        dt_s: float | None = None,
         # Deprecated:
         V_disp_cmp: float | None = None,
         UA_cond_design: float | None = None,
@@ -474,7 +476,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         ground_hx_refrigerant_exponent: float = 0.8,
         rps_min: float = 15.0,
         rps_max: float | None = None,
-        dV_iu_fan_a_ref: float | None = None,
+        dV_iu_fan_a_ref: float | None = None,  # deprecated alias for dV_iu_fan_a_rated
         dV_iu_fan_a_min: float | None = None,
         dV_iu_fan_a_max: float | None = None,
         T_dis_max: float | Literal["auto"] | None = "auto",
@@ -654,14 +656,10 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         ---------------
         dV_iu_fan_a_rated [m³/s]
             Rated indoor airflow: the airflow at which ``UA_iu_rated`` and ``E_iu_fan_rated`` are stated and to
-            which the fan-power curve is normalised, and the default of ``dV_iu_fan_a_max``. ``dV_iu_fan_a_ref``,
-            when given, replaces it.
+            which the fan-power curve is normalised, and the default of ``dV_iu_fan_a_max``.
             None is the largest blower airflow water-to-air catalogues publish for ``hp_capacity`` (a fit
             against the cooling or the heating capacity, by the mode of ``rated_condition``), recorded in
             ``default_input_estimates["dV_iu_fan_a_rated"]``.
-        dV_iu_fan_a_ref [m³/s]
-            Rated indoor airflow given under this name instead of ``dV_iu_fan_a_rated``. When given it replaces
-            ``dV_iu_fan_a_rated``.
         dV_iu_fan_a_min [m³/s]
             Lowest airflow the indoor fan runs at. None: ``0.15 * dV_iu_fan_a_rated``. Require
             ``0 <= dV_iu_fan_a_min <= dV_iu_fan_a_max``; equal limits describe a constant-speed fan, whose coil duty
@@ -876,10 +874,12 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         ------------------------
         dt_s [s]
             Time step kept with the g-function at construction, stored as ``dt_s``. No result depends on it:
-            ``analyze_dynamic`` steps with the ``dt_s`` passed to it. Must be positive and finite.
+            ``analyze_dynamic`` steps with the ``dt_s`` passed to it. None: the model stores 3600 s. Giving it raises DeprecationWarning. Must
+            be positive and finite.
         """
-        validate_ctor("GSHP", locals())
+        validate_ctor("GSHP", with_stored_values("GSHP", locals()))
         warn_deprecated_arguments("GSHP", locals())
+        dt_s = resolve_arguments_without_effect("GSHP", locals())["dt_s"]
         # Liquid of the ground loop: its properties enter the source-side
         # balances, its freezing point the operating limit (tmhp.source_fluid).
         fluid = resolve_source_fluid(source_fluid, GROUND_LOOP_FLUID_DEFAULT)

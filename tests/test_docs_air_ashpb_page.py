@@ -741,9 +741,10 @@ FAN = (
     "Fan electrical power follows the single-zone VAV part-load curve of PNNL-26917 (PRM Reference Manual, Table {}): "
     "a {w} in the ratio of the airflow to the rated airflow, with an electrical floor of {} % of the rated fan power. "
     "The coil's ``UA`` follows the airflow (``UA_ou_rated · (dV_ou_a / dV_fan_a_ref) ** n_ou``, ``n_ou`` {}), and its "
-    "ε follows from that ``UA`` and the heat capacity rate of the airflow the operating-point search chooses. At the "
-    "rated flow the fan draws ``E_fan_rated``: the flow times ``dP_fan_rated`` over ``eta_fan_rated`` ({} Pa and {}), "
-    "or a catalogue fan power given as ``E_fan_rated`` itself (the two ways together are refused)."
+    "ε follows from that ``UA`` and the heat capacity rate of the airflow the operating-point search chooses. The "
+    "rated fan power ``E_fan_rated`` is the rated flow times ``dP_fan_rated`` over ``eta_fan_rated`` ({} Pa and {}), "
+    "or a catalogue fan power given as ``E_fan_rated`` itself (the two ways together are refused). At the rated flow "
+    "the default curve draws {} of it."
 )
 #: The degree of a polynomial as the page names it.
 DEGREES = {"quadratic": 2, "cubic": 3, "quartic": 4}
@@ -752,7 +753,7 @@ DEGREES = {"quadratic": 2, "cubic": 3, "quartic": 4}
 def test_the_outdoor_fan_curve_and_coil(page: str) -> None:
     model = _boiler()
     assert model.vsd_coeffs == SINGLE_ZONE_VAV_COEFFICIENTS
-    source_table, shape, floor, exponent, pressure, efficiency = _read(page, FAN)
+    source_table, shape, floor, exponent, pressure, efficiency, at_rated = _read(page, FAN)
     # The coefficients' source as hx_fan gives it, and the curve's degree (c1 + c2 x + ... + c5 x**4).
     assert f"PNNL-26917, PRM Reference Manual, Eq. (11) / Table {source_table}" in _flat(inspect.getsource(tmhp.hx_fan))
     terms = [SINGLE_ZONE_VAV_COEFFICIENTS[f"c{i}"] for i in range(1, 6)]
@@ -761,6 +762,10 @@ def test_the_outdoor_fan_curve_and_coil(page: str) -> None:
     assert _value(exponent) == model.n_ou
     assert (_value(pressure), _value(efficiency)) == (model.dP_fan_rated, model.eta_fan_rated)
     assert model.E_fan_rated == pytest.approx(model.dV_fan_a_rated * model.dP_fan_rated / model.eta_fan_rated)
+    # "At the rated flow the default curve draws 0.998 of it": the model's fan at its rated flow.
+    drawn = tmhp.hx_fan.calc_fan_power_from_dV_fan(model.dV_fan_a_rated, model.fan_params, model.vsd_coeffs)
+    _quotes(at_rated, drawn / model.E_fan_rated, "fan power at the rated flow over E_fan_rated")
+    assert drawn != model.E_fan_rated and _value(at_rated) < 1.0
     # "the two ways together are refused"
     with pytest.raises(ValueError):
         tmhp.AirSourceHeatPumpBoiler(E_fan_rated=100.0, dP_fan_rated=model.dP_fan_rated)

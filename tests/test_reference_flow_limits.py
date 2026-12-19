@@ -187,7 +187,7 @@ def test_each_air_side_model_exposes_independent_reference_and_max(cls, unit, mo
     prefix = f"dV_{unit}_fan_a" if unit else "dV_fan_a"
     custom_coeffs = dict(c1=0, c2=0, c3=0, c4=1, c5=0)
     coeff_name = f"vsd_coeffs_{unit}" if unit else "vsd_coeffs"
-    kwargs = {prefix + "_ref": 1, prefix + "_min": 0.05, prefix + "_max": 1.2, coeff_name: custom_coeffs}
+    kwargs = {prefix + "_rated": 1, prefix + "_min": 0.05, prefix + "_max": 1.2, coeff_name: custom_coeffs}
     if cls is GroundSourceHeatPump:
         kwargs["R_b"] = 0.2
         kwargs["t_max_s"] = 3600

@@ -11,7 +11,8 @@ same inputs every model already requires:
 
 ``V_cmp_ref``
     Swept displacement. When the caller gives none, the air-source and
-    ground-source space-conditioning models and the air-source boiler use
+    ground-source space-conditioning models and the air-source,
+    ground-source and water-source boilers use
     :func:`tmhp.default_inputs.estimate_displacement` -- the displacement an
     inverter twin-rotary compressor catalogue gives for that capacity and
     refrigerant -- and record it in ``default_input_estimates``. It is a

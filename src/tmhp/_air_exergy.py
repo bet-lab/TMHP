@@ -6,13 +6,16 @@ single steady point, with the same arithmetic and column order as its frame.
 """
 
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pandas as pd
 
 from . import calc_util as cu
 from .constants import c_w, rho_w
+
+if TYPE_CHECKING:
+    from .dynamic_context import SubsystemExergy
 
 #: Exergy columns left NaN on a row whose indoor coil removes water: the
 #: indoor coil's destruction and the two efficiencies that presuppose its
@@ -392,8 +395,14 @@ def boiler_exergy(
     dt: float,
     air_heat_capacity_rate: Callable[[pd.Series, pd.Series], pd.Series],
     mixed_water_exergy: Callable[[pd.DataFrame, pd.Series], pd.Series],
+    subsystem_exergy: "Callable[[pd.DataFrame, pd.Series], SubsystemExergy | None] | None" = None,
 ) -> pd.DataFrame:
-    """Append boiler balances to a copy using full tank capacity [J/K] and step length [s]."""
+    """Append boiler balances to a copy using full tank capacity [J/K] and step length [s].
+
+    *subsystem_exergy* adds the columns of the subsystems' ``calc_exergy()`` to the copy and returns the sum of
+    their terms (:func:`tmhp._subsystem_coupling.subsystem_exergy`), which joins the system input and the tank
+    balance.
+    """
     from .thermodynamics import (
         calc_exergy_flow,
         calc_refrigerant_exergy,
@@ -466,13 +475,15 @@ def boiler_exergy(
     df["Xst_tank [W]"] = (1 - T0_K / T_tank_K) * C_tank_actual * (T_tank_K - T_tank_K_prev) / dt
     df.loc[df.index[0], "Xst_tank [W]"] = 0.0
 
-    # ── 8. Removed Subsystem exergy (protocol) ─────────
-    # Subsystems handle their own exergy via _postprocess hook.
+    # ── 8. Subsystem exergy (calc_exergy of the Subsystem protocol) ──
+    sub_exergy = subsystem_exergy(df, T0_K) if subsystem_exergy is not None else None
 
     # ── 9. Total exergy input (system-level) ──────────
     X_tot = df["E_cmp [W]"] + df["E_ou_fan [W]"]
     if "X_uv [W]" in df.columns:
         X_tot = X_tot + df["X_uv [W]"].fillna(0)
+    if sub_exergy is not None:
+        X_tot = X_tot + sub_exergy.X_tot_add
     df["X_tot [W]"] = X_tot
 
     # ── 10. Component exergy destruction ───────────────
@@ -495,11 +506,15 @@ def boiler_exergy(
     X_in_tank = df["X_ref_tank [W]"].fillna(0) + df["X_tank_w_in [W]"].fillna(0)
     if "X_uv [W]" in df.columns:
         X_in_tank = X_in_tank + df["X_uv [W]"].fillna(0)
+    if sub_exergy is not None:
+        X_in_tank = X_in_tank + sub_exergy.X_in_tank_add
 
     X_out_tank = df["Xst_tank [W]"]  # X_tank_loss is intentionally excluded here: it is treated as
     # part of the tank's exergy consumption rather than an outflow.
     if "X_tank_w_out [W]" in df.columns:
         X_out_tank = X_out_tank + df["X_tank_w_out [W]"].fillna(0)
+    if sub_exergy is not None:
+        X_out_tank = X_out_tank + sub_exergy.X_out_tank_add
 
     df["Xc_tank [W]"] = X_in_tank - X_out_tank
 

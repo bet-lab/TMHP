@@ -90,8 +90,9 @@ so a loop that a protection holds off while its idle collector is at or above
 ``T_stc_lockout`` (130 °C) is locked out: it is not started again, even if a
 draw cools the tank, until the collector has cooled 10 K below the lock-out
 temperature. ``stc_stagnation_lockout [-]`` marks those steps. On a clear
-day that fills the tank before noon a tank loop therefore collects nothing in
-the afternoon; ``T_stc_lockout=None`` switches the lock-out off. The
+day that fills the tank before noon a tank loop therefore collects nothing more
+until the sun has weakened enough for the idle collector to cool 10 K below the
+lock-out temperature; ``T_stc_lockout=None`` switches the lock-out off. The
 collector has no heat capacity in the model, so its idle temperature is the
 equilibrium one of the step.
 

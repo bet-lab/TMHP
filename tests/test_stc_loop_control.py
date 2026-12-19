@@ -153,8 +153,11 @@ def test_a_collector_below_the_freeze_limit_is_drained_and_says_so(winter_mornin
     assert (df.loc[frozen, ["Q_stc_w_out [W]", "Q_stc_w_in [W]"]].fillna(0.0) == 0.0).all().all()
     # The shared page gives the rule for every placement, the ground loop's included.
     assert (
-        "A GSHPB collector on the ground loop circulates the ground-loop fluid and follows the same rule."
+        "A tank or preheat collector carries water (tank water or mains water), so the system is a drain-back one: "
+        "while the idle collector is below ``T_stc_freeze`` (4 °C) the loop does not run and the collector is "
+        "drained. A GSHPB collector on the ground loop circulates the ground-loop fluid and follows the same rule."
     ) in _shared_page()
+    assert m._stc.T_stc_freeze == 4.0
 
 
 def test_freeze_protection_blocks_a_loop_that_would_otherwise_run():
@@ -327,6 +330,17 @@ def test_stagnating_collector_is_locked_out_until_it_has_cooled(stagnation_day):
     # no water above the boiling protection ever reaches the tank
     assert df.loc[on, "T_stc_pump_w_out [°C]"].max() < stc.T_stc_boil
     assert (df.loc[~on, "Q_solar_tank [W]"] == 0.0).all()
+    # The shared page says the same of a tank loop: stopped at the limit, then locked out until the sun weakens.
+    page = _shared_page()
+    assert (
+        "When the tank is at its limit a loop charging the tank stops and the collector idles at its stagnation "
+        "temperature"
+    ) in page
+    assert (
+        "On a clear day that fills the tank before noon a tank loop therefore collects nothing more until the sun has "
+        "weakened enough for the idle collector to cool 10 K below the lock-out temperature;"
+    ) in page
+    assert STAGNATION_RELEASE_K == 10.0 and stc.T_stc_lockout == 130.0
 
 
 @pytest.mark.parametrize("name", ["ASHPB_STC_tank", "GSHPB_STC_tank"])

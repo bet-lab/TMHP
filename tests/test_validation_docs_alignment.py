@@ -316,6 +316,24 @@ def test_index_prose_figures_match_the_harness(points: pd.DataFrame) -> None:
         f"and the {words[len(others)]} R-32 and R-290 units at {min(others):.1f} to {max(others):.1f} %"
     ) in ashp
     assert "not* a refrigerant effect" not in ashp
+    # The paragraph whole, from its lead to the closing link, and the note after it: observations only, so a
+    # conclusion about refrigerant cannot come back in other words, appended to a sentence, between two or after.
+    paragraphs = [re.sub(r"\s+", " ", p).strip() for p in re.split(r"\n[ \t]*\n", _read(ASHP_PAGE))]
+    (at,) = (
+        i for i, p in enumerate(paragraphs) if p.startswith("**Both ASHP refrigerants are present for a reason.**")
+    )
+    paragraph = paragraphs[at]
+    assert paragraphs[at + 1] == ".. note::", "ashp-parity.rst: the refrigerant paragraph is followed by its note"
+    assert paragraph == (
+        "**Both ASHP refrigerants are present for a reason.** Daikin's pair-application range is entirely R-32. "
+        "Without the Fujitsu R-410A units that panel would say nothing about whether the physics carries across "
+        "working fluids. In the ASHP set, though, refrigerant goes with manufacturer and rating standard: "
+        f"all {n_r32} R-32 points are Daikin's, rated to EN 14511, and all {n_r410a} R-410A points are Fujitsu's, "
+        "rated to AHRI 210/240. The ASHP panel therefore cannot separate a refrigerant effect in the offset above "
+        f"from the other two. In the ASHPB set the {words[len(r410a)]} R-410A units sit at {min(r410a):.1f} to "
+        f"{max(r410a):.1f} % MAPE and the {words[len(others)]} R-32 and R-290 units at {min(others):.1f} to "
+        f"{max(others):.1f} % (:doc:`ashpb-parity`)."
+    ), f"ashp-parity.rst, the refrigerant paragraph is not, word for word, the observations: {paragraph!r}"
 
 
 def test_index_product_line_cop_gap_matches_the_catalogues(points: pd.DataFrame) -> None:
@@ -442,6 +460,26 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
         f"The {_COUNT_WORDS[len(published)]} Panasonic ASHPB units publish compressor displacement; the Samsung ASHPB "
         "unit and every ASHP unit run on the library's default displacement."
     ) in ashp
+    # And the harness uses them so: each catalogue's model, built as the parity run builds it for every mode it
+    # rates, runs on the published displacement where there is one and on the library's default elsewhere. The
+    # model reports its displacement as ``V_cmp_ref`` [m³/rev] and records a default in ``default_input_estimates``.
+    from validation.parity.run import _build_model
+
+    from tmhp.default_inputs import estimate_displacement
+
+    for catalog in catalogs:
+        default = estimate_displacement(catalog.nominal_capacity_kW * 1000.0, catalog.refrigerant)
+        for mode in sorted({point.mode for point in catalog.points}):
+            model = _build_model(catalog, mode=mode)
+            where = f"{catalog.slug}, {mode}"
+            if catalog in published:
+                given = float(catalog.published_inputs["displacement_cc"]) * 1.0e-6
+                assert model.V_cmp_ref == pytest.approx(given, rel=1e-12), where
+                assert abs(model.V_cmp_ref / default.value - 1.0) > 0.01, where  # tells the two apart
+                assert "V_cmp_ref" not in model.default_input_estimates, where
+            else:
+                assert model.V_cmp_ref == default.value, where
+                assert model.default_input_estimates["V_cmp_ref"].value == default.value, where
 
     injected, single = ashpb[_injected(ashpb)], ashpb[~_injected(ashpb)]
 

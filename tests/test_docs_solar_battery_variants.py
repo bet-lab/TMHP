@@ -11,6 +11,7 @@ import contextlib
 import inspect
 import io
 import re
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -291,6 +292,72 @@ def test_the_example_site_is_the_components_default_site(examples):
         assert (site.latitude, site.longitude) == (component.latitude, component.longitude)
         assert component.utc_offset_h == 9.0  # Seoul's standard time
     assert str(site.tz) == "Asia/Seoul"
+
+
+#: The collector variants whose clock window step 2 names, by the last part of the class name.
+WINDOWED = ("preheat", "ground", "routed")
+#: Step 2, whole: the site, ``start_time`` at second 0 and local midnight, and the clock of the window.
+CLOCK_STEP = (
+    "2. Set the site and the clock on the collector or the array. Without ``latitude``, ``longitude`` and "
+    "``utc_offset_h`` the sun is placed for Seoul. ``start_time`` is the local time of simulation second 0: set it "
+    "to the first timestamp of your weather data, at local midnight. The clock window of the {}, {} and {} "
+    "collectors (``preheat_start_hour`` to ``preheat_end_hour``) counts hours from second 0, not from "
+    "``start_time``. 3. Pass the component"
+)
+
+
+def test_the_clock_window_counts_hours_from_second_zero_not_from_start_time():
+    """Step 2: ``start_time`` places the sun at second 0, and the window of the named collectors counts hours from
+    second 0, so a run must start at local midnight for the window's hours to be local hours.
+
+    One step at second 0 of a run whose ``start_time`` is the middle of the default window (read from the code), in
+    full sun: the default window, which holds that local hour but not hour 0 of the clock, bypasses the collector;
+    a window over hour 0 that excludes the local hour runs it. Counting from ``start_time`` would give the reverse.
+    The tank loops have no window and run in both.
+    """
+    stated = flat(CLOCK_STEP.format(*WINDOWED)) in flat(_page())
+    assert stated, f"step 2 of 'Build a variant' is not, word for word: {flat(CLOCK_STEP.format(*WINDOWED))!r}"
+    defaults = SolarThermalCollector()
+    first, last = defaults.preheat_start_hour, defaults.preheat_end_hour
+    local = (first + last) / 2.0  # the local hour of second 0: inside the default window
+    assert 0.0 < first <= local < last and local == int(local)
+    start_time = f"2026-03-20 {int(local):02d}:00"
+    windows = {"default": {}, "over hour 0": {"preheat_start_hour": 0.0, "preheat_end_hour": first}}
+    assert not SolarThermalCollector(**windows["over hour 0"]).is_preheat_on(local)
+
+    def second_zero(name: str, start: str, **window) -> pd.Series:
+        stc = SolarThermalCollector(start_time=start, **window)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            df = getattr(tmhp, name)(stc=stc).analyze_dynamic(
+                simulation_period_sec=1200,
+                dt_s=1200,
+                T_tank_w_init_C=50.0,
+                dhw_usage_schedule=np.array([1e-4]),  # a draw through the preheat collectors
+                T0_schedule=np.array([5.0]),
+                I_DN_schedule=np.array([800.0]),
+                I_dH_schedule=np.array([100.0]),
+            )
+        assert len(df) == 1
+        return df.iloc[0]
+
+    collectors = [name for name in _variant_names() if "_STC_" in name]
+    kinds = {name.rsplit("_", 1)[1] for name in collectors}
+    assert set(WINDOWED) < kinds  # every named kind is a variant; the rest have no window
+    noon_stagnation = []
+    for name in collectors:
+        rows = {label: second_zero(name, start_time, **window) for label, window in windows.items()}
+        for row in rows.values():
+            assert row["T_stc_stag [°C]"] > 100.0, name  # start_time puts the local hour's sun at second 0
+            noon_stagnation.append(row["T_stc_stag [°C]"])
+        active = {label: bool(row["stc_active [-]"]) for label, row in rows.items()}
+        if name.rsplit("_", 1)[1] in WINDOWED:
+            assert active == {"default": False, "over hour 0": True}, name
+        else:
+            assert active == {"default": True, "over hour 0": True}, name
+    # At local midnight second 0 has no sun on the collector: start_time, not the clock, places it.
+    night = second_zero("ASHPB_STC_preheat", "2026-03-20 00:00")
+    assert night["T_stc_stag [°C]"] < min(noon_stagnation) - 50.0 and not night["stc_active [-]"]
 
 
 def test_a_variant_takes_the_base_boilers_arguments():

@@ -13,7 +13,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Read failure_reason together with hp_is_on, converged and capacity_clamped. A unit can run below the requested duty or remain off without reporting a failure. The values How to branch on it Standar..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T23:52:13+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -97,8 +97,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/solar-and-battery.html">Solar and battery variants</a></li>
 </ul>
 </li>
@@ -146,11 +146,11 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../api/index.html">API reference</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../api/models/ashpb.html">Air-source boiler API (ASHPB)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/models/gshpb.html">Ground-source boiler API (GSHPB)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/models/wshpb.html">Water-source boiler API (WSHPB)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/models/ashp.html">Air-source space conditioning API (ASHP)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/models/gshp.html">Ground-source space conditioning API (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashpb.html">ASHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshpb.html">GSHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/wshpb.html">WSHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashp.html">ASHP API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshp.html">GSHP API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/configuration.html">Configuration and results</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/support/index.html">Support modules</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
@@ -180,6 +180,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/naming.html">Naming rules</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -538,33 +539,47 @@ duty at any approach temperature in the search band.</p></td>
 <code class="docutils literal notranslate"><span class="pre">system_update()</span></code> call sets <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>, <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code>,
 <code class="docutils literal notranslate"><span class="pre">converged</span></code> and <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span></code> as attributes of the model, and
 uses two values of its own besides <code class="docutils literal notranslate"><span class="pre">none</span></code>:</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+<div class="table-wrapper colwidths-given reason-index docutils container">
+<table class="reason-index docutils align-default">
 <colgroup>
 <col style="width: 25.0%" />
-<col style="width: 35.0%" />
-<col style="width: 40.0%" />
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Value</p></th>
 <th class="head"><p>Means</p></th>
 <th class="head"><p>Result</p></th>
+<th class="head"><p>Next step</p></th>
 </tr>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">outside_curve_domain</span></code></p></td>
 <td><p>The entering air, or the entering water once it has converged,
 is outside the fitted range of the EquationFit curves
-(<code class="docutils literal notranslate"><span class="pre">tmhp.cop.GSHP_EQFIT_DOMAIN</span></code>). <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code> names the
+(<code class="docutils literal notranslate"><span class="pre">GSHP_EQFIT_DOMAIN</span></code> in <code class="docutils literal notranslate"><span class="pre">tmhp.cop</span></code>). <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code> names the
 variable and its value.</p></td>
 <td><p>The unit is off for the step: no heat, compressor or pump power,
 no load on the borehole, <code class="docutils literal notranslate"><span class="pre">COP</span></code> and <code class="docutils literal notranslate"><span class="pre">COP_sys</span></code> NaN and
 <code class="docutils literal notranslate"><span class="pre">converged</span> <span class="pre">==</span> <span class="pre">False</span></code>.</p></td>
+<td><p>Read <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code>: it names the mode, the variable (<code class="docutils literal notranslate"><span class="pre">w</span></code>
+the entering air, <code class="docutils literal notranslate"><span class="pre">x</span></code> the entering water), its value and the
+fitted range. The entering water follows the borehole length, the
+ground temperature <code class="docutils literal notranslate"><span class="pre">T_g</span></code> and the load history; a change that
+brings a value above the range back inside can take one below it
+further out, so run again after each change. The entering air is
+<code class="docutils literal notranslate"><span class="pre">T_a_room</span></code>, checked as dry-bulb in heating and as the wet-bulb
+at 50 % relative humidity in cooling. Otherwise use
+<code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code>, which solves the refrigerant cycle
+instead of reading fitted curves.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">not_converged</span></code></p></td>
 <td><p>The loop fluid temperature did not settle against the borehole
 response within 20 iterations (to 0.01 K at the borehole inlet).</p></td>
 <td><p>The same off step as <code class="docutils literal notranslate"><span class="pre">outside_curve_domain</span></code>.</p></td>
+<td><p>Treat the step of the curve-fit model as unsolved, and report a
+condition that fails repeatedly.</p></td>
 </tr>
 </tbody>
 </table>
@@ -916,7 +931,7 @@ freezing point plus 3 K.</p></td>
 approach temperatures the search admits.</p></td>
 <td><p>Reduce the request, or enlarge the heat exchanger that is short (its
 UA or its largest flow); failure_detail names the fan limit on the
-air-source boiler.</p></td>
+ASHPB.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;outdoor_coil&quot;</span></code> (binding)</p></td>
 <td><p>The outdoor coil is short of the evaporator duty at the fan’s largest
@@ -970,8 +985,8 @@ warmer source).</p></td>
 rps_min the compressor delivers more at every operating point the
 search tried (the least of them is Q_min [W] of the row), and the unit
 does not run for the request.</p></td>
-<td><p>A smaller unit, or storage that takes the surplus, or a lower rps_min
-if the compressor turns slower.</p></td>
+<td><p>Use a smaller unit or storage that takes the surplus, or lower
+rps_min if the compressor turns slower.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">compressor_capacity_limit</span></code></p></td>
 <td><p>The delivered duty differs from the request for another reason than
@@ -1366,8 +1381,8 @@ each step of <code class="docutils literal notranslate"><span class="pre">analyz
 <li><p><a class="reference internal" href="../models/ashpb.html"><span class="doc">Air-source heat pump boiler (ASHPB)</span></a></p></li>
 <li><p><a class="reference internal" href="../models/gshpb.html"><span class="doc">Ground-source heat pump boiler (GSHPB)</span></a></p></li>
 <li><p><a class="reference internal" href="../models/wshpb.html"><span class="doc">Water-source heat pump boiler (WSHPB)</span></a></p></li>
-<li><p><a class="reference internal" href="../models/ashp.html"><span class="doc">Air-source heat pump (ASHP — space conditioning)</span></a></p></li>
-<li><p><a class="reference internal" href="../models/gshp.html"><span class="doc">Ground-source heat pump (GSHP — space conditioning)</span></a></p></li>
+<li><p><a class="reference internal" href="../models/ashp.html"><span class="doc">Air-source heat pump (ASHP)</span></a></p></li>
+<li><p><a class="reference internal" href="../models/gshp.html"><span class="doc">Ground-source heat pump (GSHP)</span></a></p></li>
 </ul>
 </section>
 </section>
@@ -1435,6 +1450,6 @@ each step of <code class="docutils literal notranslate"><span class="pre">analyz
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=d9f43517"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=c244b56b"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

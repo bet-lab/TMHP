@@ -16,12 +16,12 @@
   },
   "refrigerant-cycle-core": {
     "name": "Refrigerant-cycle core",
-    "def": "Shared first-principles cycle calculation: refrigerant state points, compressor work, heat exchangers, cycle closure, COP, and diagnostics. Model families swap source and sink boundaries around this core.",
+    "def": "Shared first-principles cycle calculation: refrigerant state points, compressor work, heat exchangers, cycle closure, COP, and diagnostics. Each model pairs this core with its own source and sink.",
     "link": "concepts/cycle-architecture.html#the-shared-core"
   },
   "source-side": {
     "name": "Source side",
-    "def": "Environmental side coupled to the evaporator in heating mode and to the condenser in cooling mode. Released TMHP source media include air and ground for DHW and space conditioning, and water for the WSHPB DHW family.",
+    "def": "Environmental side coupled to the evaporator in heating mode and to the condenser in cooling mode. TMHP sources are outdoor air (ASHPB, ASHP), a borehole field (GSHPB, GSHP) and a water loop (WSHPB).",
     "link": "models/index.html"
   },
   "sink-side": {
@@ -36,12 +36,12 @@
   },
   "demand-side": {
     "name": "Demand side",
-    "def": "The application boundary served by the heat pump. Released public boundaries are DHW tank charge for ASHPB/GSHPB/WSHPB and building heating/cooling load for ASHP/GSHP.",
+    "def": "What the heat pump serves: the DHW tank charge for ASHPB, GSHPB and WSHPB, and a building heating or cooling load for ASHP and GSHP.",
     "link": "models/index.html"
   },
   "ashpb": {
     "name": "ASHPB (air-source heat pump boiler)",
-    "def": "Air-source + DHW-tank instantiation of the shared TMHP refrigerant-cycle core. This is the validated reference example.",
+    "def": "Air-source + DHW-tank instantiation of the shared TMHP refrigerant-cycle core. Compared with manufacturer catalogues on the Validation pages.",
     "link": "models/ashpb.html"
   },
   "gshpb": {
@@ -55,13 +55,13 @@
     "link": "models/wshpb.html"
   },
   "ashp": {
-    "name": "ASHP (air-source heat pump, space conditioning)",
-    "def": "Air-source heat pump driving a building load. It uses Q_r_iu > 0 for cooling and Q_r_iu < 0 for heating.",
+    "name": "ASHP (air-source heat pump)",
+    "def": "Air-to-air heat pump that heats or cools a room. It uses Q_r_iu > 0 for cooling and Q_r_iu < 0 for heating.",
     "link": "models/ashp.html"
   },
   "gshp": {
-    "name": "GSHP (ground-source heat pump, space conditioning)",
-    "def": "Ground-source heat pump driving a building load. It uses Q_r_iu > 0 for cooling and Q_r_iu < 0 for heating, with a borehole-field source and a building demand-side boundary.",
+    "name": "GSHP (ground-source heat pump)",
+    "def": "Ground-source heat pump that heats or cools a room from a borehole field. It uses Q_r_iu > 0 for cooling and Q_r_iu < 0 for heating.",
     "link": "models/gshp.html"
   },
   "m-dot": {

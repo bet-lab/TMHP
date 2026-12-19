@@ -13,7 +13,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=85c9684c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=2ac9f782" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a working example and the main inputs, see the GSHPB guide. Overview: solves the closed refrigerant cycle against a borehole heat exchanger characterised by a precomputed g-function. The class ..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T23:52:13+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -97,8 +97,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ashp.html">Air-source heat pump (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/gshp.html">Ground-source heat pump (GSHP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../models/solar-and-battery.html">Solar and battery variants</a></li>
 </ul>
 </li>
@@ -146,11 +146,11 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../api/index.html">API reference</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../api/models/ashpb.html">Air-source boiler API (ASHPB)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/models/gshpb.html">Ground-source boiler API (GSHPB)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/models/wshpb.html">Water-source boiler API (WSHPB)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/models/ashp.html">Air-source space conditioning API (ASHP)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/models/gshp.html">Ground-source space conditioning API (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/ashpb.html">ASHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/gshpb.html">GSHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/wshpb.html">WSHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/ashp.html">ASHP API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/gshp.html">GSHP API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/configuration.html">Configuration and results</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/support/index.html">Support modules</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
@@ -180,6 +180,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/naming.html">Naming rules</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/dev-checks.html">Development checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/host-tests.html">Run the host compatibility tests</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -209,11 +210,11 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li><a class="reference internal" href="#composed-variants">Composed variants</a><ul>
-<li><a class="reference internal" href="#stc-preheat">STC preheat</a></li>
-<li><a class="reference internal" href="#stc-tank-loop">STC tank loop</a></li>
-<li><a class="reference internal" href="#stc-to-ground-loop">STC to ground loop</a></li>
-<li><a class="reference internal" href="#stc-routed-between-tank-and-ground">STC routed between tank and ground</a></li>
-<li><a class="reference internal" href="#pv-ess">PV + ESS</a></li>
+<li><a class="reference internal" href="#the-solar-preheat-circuit">The solar preheat circuit</a></li>
+<li><a class="reference internal" href="#the-solar-tank-loop">The solar tank loop</a></li>
+<li><a class="reference internal" href="#solar-heat-to-the-ground-loop">Solar heat to the ground loop</a></li>
+<li><a class="reference internal" href="#solar-heat-routed-between-tank-and-ground">Solar heat routed between tank and ground</a></li>
+<li><a class="reference internal" href="#solar-power-and-a-battery">Solar power and a battery</a></li>
 </ul>
 </li>
 </ul>
@@ -1008,16 +1009,16 @@ compressor and auxiliaries.</p>
 </div>
 </div>
 </div>
-<section id="stc-preheat">
-<h3>STC preheat<a class="headerlink" href="#stc-preheat" title="Link to this heading">¶</a></h3>
+<section id="the-solar-preheat-circuit">
+<span id="stc-preheat"></span><h3>The solar preheat circuit<a class="headerlink" href="#the-solar-preheat-circuit" title="Link to this heading">¶</a></h3>
 <p><a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_preheat.GSHPB_STC_preheat" title="tmhp.GSHPB_STC_preheat"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_preheat</span></code></a> heats the incoming mains water before it enters the tank.</p>
 </section>
-<section id="stc-tank-loop">
-<h3>STC tank loop<a class="headerlink" href="#stc-tank-loop" title="Link to this heading">¶</a></h3>
+<section id="the-solar-tank-loop">
+<span id="stc-tank-loop"></span><h3>The solar tank loop<a class="headerlink" href="#the-solar-tank-loop" title="Link to this heading">¶</a></h3>
 <p><a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_tank.GSHPB_STC_tank" title="tmhp.GSHPB_STC_tank"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_tank</span></code></a> circulates water through a solar collector to heat the tank.</p>
 </section>
-<section id="stc-to-ground-loop">
-<h3>STC to ground loop<a class="headerlink" href="#stc-to-ground-loop" title="Link to this heading">¶</a></h3>
+<section id="solar-heat-to-the-ground-loop">
+<span id="stc-to-ground-loop"></span><h3>Solar heat to the ground loop<a class="headerlink" href="#solar-heat-to-the-ground-loop" title="Link to this heading">¶</a></h3>
 <p>Besides <code class="docutils literal notranslate"><span class="pre">Q_solar_ground</span></code> the result carries the collector columns of the tank
 variant (<code class="docutils literal notranslate"><span class="pre">Q_sol_stc</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_stc_w_in</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_stc_w_out</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_stc_pump_w_out</span></code>,
 <code class="docutils literal notranslate"><span class="pre">Q_l_stc</span></code>, <code class="docutils literal notranslate"><span class="pre">T_stc_*</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_stc</span></code>, <code class="docutils literal notranslate"><span class="pre">E_stc_pump</span></code>), so the collector balance
@@ -1034,8 +1035,8 @@ antifreeze loop), and a collector that idled above <code class="docutils literal
 the clock window was closed is not started until it has cooled.</p>
 <p>See <a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_ground.GSHPB_STC_ground" title="tmhp.GSHPB_STC_ground"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_ground</span></code></a> for the constructor parameters.</p>
 </section>
-<section id="stc-routed-between-tank-and-ground">
-<h3>STC routed between tank and ground<a class="headerlink" href="#stc-routed-between-tank-and-ground" title="Link to this heading">¶</a></h3>
+<section id="solar-heat-routed-between-tank-and-ground">
+<span id="stc-routed-between-tank-and-ground"></span><h3>Solar heat routed between tank and ground<a class="headerlink" href="#solar-heat-routed-between-tank-and-ground" title="Link to this heading">¶</a></h3>
 <p>The result carries the same collector columns as <a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_tank.GSHPB_STC_tank" title="tmhp.GSHPB_STC_tank"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_tank</span></code></a>.
 While the collector is active, every step closes
 <code class="docutils literal notranslate"><span class="pre">Q_sol_stc</span> <span class="pre">=</span> <span class="pre">(Q_stc_w_out</span> <span class="pre">-</span> <span class="pre">Q_stc_w_in)</span> <span class="pre">+</span> <span class="pre">Q_l_stc</span></code> and
@@ -1049,8 +1050,8 @@ or above <code class="docutils literal notranslate"><span class="pre">T_stc_lock
 has cooled.</p>
 <p>See <a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_routed.GSHPB_STC_routed" title="tmhp.GSHPB_STC_routed"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_routed</span></code></a> for the constructor parameters.</p>
 </section>
-<section id="pv-ess">
-<h3>PV + ESS<a class="headerlink" href="#pv-ess" title="Link to this heading">¶</a></h3>
+<section id="solar-power-and-a-battery">
+<span id="pv-ess"></span><h3>Solar power and a battery<a class="headerlink" href="#solar-power-and-a-battery" title="Link to this heading">¶</a></h3>
 <p>Routing and balances are the same as for <a class="reference internal" href="../../api/models/ashpb.html#tmhp.ashpb_pv_ess.ASHPB_PV_ESS" title="tmhp.ASHPB_PV_ESS"><code class="xref py py-class docutils literal notranslate"><span class="pre">ASHPB_PV_ESS</span></code></a> (see
 <a class="reference internal" href="ashpb.html"><span class="doc">ASHPB theory</span></a>): no grid export (surplus is <code class="docutils literal notranslate"><span class="pre">E_dump</span></code>), every loss is a column
 (<code class="docutils literal notranslate"><span class="pre">Q_l_ctrl</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_l_inv</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_l_ess</span></code>) and each step closes
@@ -1124,6 +1125,6 @@ has cooled.</p>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../../_static/js/core/reference.js?v=d9f43517"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=c244b56b"></script>
       <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

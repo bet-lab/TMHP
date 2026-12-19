@@ -13,7 +13,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=85c9684c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Reading capacity_binding: A running result with capacity_clamped == &quot;max&quot; delivered less than it was asked for: Q_max [W] is the duty delivered and Q_request [W] the duty requested. Q_max..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T23:52:13+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -97,8 +97,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP — space conditioning)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP — space conditioning)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/solar-and-battery.html">Solar and battery variants</a></li>
 </ul>
 </li>
@@ -146,11 +146,11 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../api/index.html">API reference</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../api/models/ashpb.html">Air-source boiler API (ASHPB)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/models/gshpb.html">Ground-source boiler API (GSHPB)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/models/wshpb.html">Water-source boiler API (WSHPB)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/models/ashp.html">Air-source space conditioning API (ASHP)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/models/gshp.html">Ground-source space conditioning API (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashpb.html">ASHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshpb.html">GSHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/wshpb.html">WSHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashp.html">ASHP API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshp.html">GSHP API</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/configuration.html">Configuration and results</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/support/index.html">Support modules</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
@@ -180,6 +180,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/naming.html">Naming rules</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -361,28 +362,30 @@ cap from it. Keep prescribed variable candidates inside the
 explicit interval; only floating-point endpoint rounding is tolerated.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">dV_b_f_lpm</span></code> and ratio-limit constructor inputs are deprecated adapters
 and issue a <code class="docutils literal notranslate"><span class="pre">DeprecationWarning</span></code> when given. The absolute inputs take precedence.
-Omitting all absolute inputs gives the default reference flow, the same
+Omitting all absolute inputs gives the default normalization flow, the same
 capacity-based rule for both families: <code class="docutils literal notranslate"><span class="pre">0.75</span> <span class="pre">×</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(ρc</span> <span class="pre">×</span> <span class="pre">3</span> <span class="pre">K)</span></code>,
 with <code class="docutils literal notranslate"><span class="pre">ρc</span></code> the volumetric heat capacity of the loop liquid. With the default
 loop liquid, 25 % ethylene glycol (<code class="docutils literal notranslate"><span class="pre">source_fluid=&quot;MEG-25%&quot;</span></code>), that is
 15.4 L/min for the default 4 kW GSHP and 30.8 L/min for the default 8 kW GSHPB
 (14.3 and 28.7 L/min with water); see
 <a class="reference internal" href="../concepts/models/gshp.html#gshp-defaults"><span class="std std-ref">GSHP capacity defaults</span></a>. The default ratio interval is
-0.2–1.2 of that reference. <code class="docutils literal notranslate"><span class="pre">dV_b_f_m3s</span></code> remains a reference-flow
-attribute for compatibility, never the final candidate’s mutable state.</p>
+0.2–1.2 of that normalization flow. <code class="docutils literal notranslate"><span class="pre">dV_b_f_m3s</span></code> remains a
+normalization-flow attribute for compatibility, never the final candidate’s
+mutable state.</p>
 <p><code class="docutils literal notranslate"><span class="pre">analyze_steady(...,</span> <span class="pre">ground_flow_lpm=24)</span></code> forces an actual candidate; the
-<code class="docutils literal notranslate"><span class="pre">ground_flow_ratio</span></code> argument is a deprecated ratio-to-reference
-adapter. Results expose <code class="docutils literal notranslate"><span class="pre">ground_flow</span> <span class="pre">[m3/s]</span></code>, <code class="docutils literal notranslate"><span class="pre">ground_flow_ratio</span></code>,
+<code class="docutils literal notranslate"><span class="pre">ground_flow_ratio</span></code> argument is a deprecated adapter that gives the flow as a
+ratio to the normalization flow. Results expose <code class="docutils literal notranslate"><span class="pre">ground_flow</span> <span class="pre">[m3/s]</span></code>, <code class="docutils literal notranslate"><span class="pre">ground_flow_ratio</span></code>,
 <code class="docutils literal notranslate"><span class="pre">ground_flow_at_min</span></code> and <code class="docutils literal notranslate"><span class="pre">ground_flow_at_max</span></code>. The result key
 <code class="docutils literal notranslate"><span class="pre">dV_bhe_f</span> <span class="pre">[m3/s]</span></code> is the same flow as <code class="docutils literal notranslate"><span class="pre">ground_flow</span> <span class="pre">[m3/s]</span></code>;
-<code class="docutils literal notranslate"><span class="pre">ground_flow_ratio</span></code> is that flow over the reference flow. A failed candidate
+<code class="docutils literal notranslate"><span class="pre">ground_flow_ratio</span></code> is that flow over the normalization flow. A failed candidate
 reports zero delivered flow and NaN ratio/COP, while retaining candidate diagnostics.</p>
 <p>Internally, the optimizer varies actual volume flow [m3/s]. Pump pressure drop
 uses actual flow. Rb* interpolation uses branch mass flow [kg/s] and pins the
-reference/setpoint resistances; no normalization denominator enters the Rb*
-physics. Grid bounds cover the control interval and compatibility anchors.
-Ground UA uses fixed water/refrigerant reference flows and permits UA above its
-reference value. No ratio-to-reference clamp at one is applied.</p>
+resistances at the normalization flow and at the set point; no normalization
+denominator enters the Rb* physics. Grid bounds cover the control interval and
+compatibility anchors. Ground UA scales from fixed water and refrigerant
+normalization flows and may exceed its value at those flows: the ratio to them
+is not clamped at one.</p>
 <p><code class="docutils literal notranslate"><span class="pre">ground_flow_control=&quot;optimal_power&quot;</span></code> always computes the pump power with
 the hydraulic pump model. With that model on for the constant control as well
 (<code class="docutils literal notranslate"><span class="pre">hydraulic_pump=True</span></code>), forcing <code class="docutils literal notranslate"><span class="pre">&quot;optimal_power&quot;</span></code> with <code class="docutils literal notranslate"><span class="pre">ground_flow_lpm</span></code>
@@ -407,30 +410,32 @@ infeasible requested point, with no cycling model or constraint relaxation.</p>
 </section>
 <section id="fan-api-and-migration">
 <h2>Fan API and migration<a class="headerlink" href="#fan-api-and-migration" title="Link to this heading">¶</a></h2>
-<p>ASHP accepts <code class="docutils literal notranslate"><span class="pre">dV_ou_fan_a_ref/min/max</span></code> and <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_ref/min/max</span></code>;
-GSHP accepts the indoor trio; ASHPB accepts <code class="docutils literal notranslate"><span class="pre">dV_fan_a_ref/min/max</span></code> [m3/s].
-The <code class="docutils literal notranslate"><span class="pre">*_rated</span></code> inputs are reference aliases (the
-<a class="reference internal" href="../contributing/naming.html"><span class="doc">naming rules</span></a> say what <code class="docutils literal notranslate"><span class="pre">rated</span></code> and <code class="docutils literal notranslate"><span class="pre">ref</span></code>
-mean); an explicit <code class="docutils literal notranslate"><span class="pre">*_ref</span></code> takes precedence. Cross-sectional area and reference fan power are
-computed at that fixed reference, independently of the solver limits.</p>
+<p>ASHP accepts <code class="docutils literal notranslate"><span class="pre">dV_ou_fan_a_rated/min/max</span></code> and <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated/min/max</span></code>;
+GSHP accepts the indoor trio; ASHPB accepts <code class="docutils literal notranslate"><span class="pre">dV_fan_a_rated/min/max</span></code> [m3/s].
+The rated airflow is also the normalization airflow: the coil UA and the fan
+power scale from it (the <a class="reference internal" href="../contributing/naming.html"><span class="doc">naming rules</span></a> say what
+<code class="docutils literal notranslate"><span class="pre">rated</span></code> and <code class="docutils literal notranslate"><span class="pre">ref</span></code> mean). The older <code class="docutils literal notranslate"><span class="pre">*_ref</span></code> names are deprecated aliases
+of <code class="docutils literal notranslate"><span class="pre">*_rated</span></code> and issue a <code class="docutils literal notranslate"><span class="pre">DeprecationWarning</span></code>; when both are given, the
+older name wins. Cross-sectional area and the fan power at the normalization
+airflow are computed at that fixed airflow, independently of the solver limits.</p>
 <p>The common HX solver accepts <code class="docutils literal notranslate"><span class="pre">dV_fan_ref/min/max</span></code> plus
 <code class="docutils literal notranslate"><span class="pre">custom_fan_curve</span></code>. The generic ASHRAE Appendix G Method 2 correlation is
-used only over 0.15–1.0 of reference airflow. Requested limits below/above
+used only over 0.15–1.0 of the normalization airflow. Requested limits below/above
 that range are intersected with it; incompatible limits raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.
 <code class="docutils literal notranslate"><span class="pre">calc_fan_operating_point</span></code> exposes actual flow, power and
 <code class="docutils literal notranslate"><span class="pre">fan_flow_min_limit</span></code> / <code class="docutils literal notranslate"><span class="pre">fan_flow_max_limit</span></code>. A nondefault user polynomial
 or explicit <code class="docutils literal notranslate"><span class="pre">curve_type=&quot;custom&quot;</span></code> marks a custom model whose validity and
 limits are the caller’s responsibility; that model may allow max &gt; ref.
-Reference and hardware maximum remain independent inputs.</p>
+The normalization airflow and the hardware maximum remain independent inputs.</p>
 <section id="constant-speed-fans">
 <h3>Constant-speed fans<a class="headerlink" href="#constant-speed-fans" title="Link to this heading">¶</a></h3>
 <p>A single-speed (or single-stage) fan is <code class="docutils literal notranslate"><span class="pre">min</span> <span class="pre">==</span> <span class="pre">max</span></code>: pass
-<code class="docutils literal notranslate"><span class="pre">dV_*_fan_a_min=dV_*_fan_a_max=&lt;flow&gt;</span></code> and set the reference
-<code class="docutils literal notranslate"><span class="pre">dV_*_fan_a_rated</span></code> (or <code class="docutils literal notranslate"><span class="pre">_ref</span></code>) to the same flow, so the coil UA and the fan
+<code class="docutils literal notranslate"><span class="pre">dV_*_fan_a_min=dV_*_fan_a_max=&lt;flow&gt;</span></code> and set the normalization airflow
+<code class="docutils literal notranslate"><span class="pre">dV_*_fan_a_rated</span></code> to the same flow, so the coil UA and the fan
 power are normalised at the flow the fan actually runs at. Equal limits are
 accepted by <code class="docutils literal notranslate"><span class="pre">resolve_fan_flow_limits</span></code> for every fan; <code class="docutils literal notranslate"><span class="pre">min</span> <span class="pre">&gt;</span> <span class="pre">max</span></code> and a zero
 maximum remain input errors, and the generic ASHRAE curve still requires the
-flow to lie inside 0.15–1.0 of the reference. The coil cannot change its
+flow to lie inside 0.15–1.0 of the normalization airflow. The coil cannot change its
 airflow, so a duty is carried only through the approach temperature: ASHPB,
 GSHP and ASHP solve that single approach (the band of approaches the fan can
 serve collapses to a point) and report the duty exactly. A request the coil
@@ -446,8 +451,8 @@ has no operating point, and a smaller duty does not help: the unit is off with
 <p>A constant-speed fan sits at both limits, so both <code class="docutils literal notranslate"><span class="pre">ou_fan_flow_min_limit</span></code> and
 <code class="docutils literal notranslate"><span class="pre">ou_fan_flow_max_limit</span></code> (<code class="docutils literal notranslate"><span class="pre">iu_*</span></code> for an indoor fan) are true; the direction in which a
 coil duty misses is in <code class="docutils literal notranslate"><span class="pre">capacity_margin_W</span></code> of the coil solve. Fan power is the
-power curve evaluated at the flow ratio, so at the reference flow it is
-<code class="docutils literal notranslate"><span class="pre">curve(1)</span></code> times the reference power: 0.998262 for the default single-zone
+power curve evaluated at the flow ratio, so at the normalization airflow it is
+<code class="docutils literal notranslate"><span class="pre">curve(1)</span></code> times the fan power given for that airflow: 0.998262 for the default single-zone
 VAV surrogate and 0.9991 for the ASHRAE correlation. Pass
 <code class="docutils literal notranslate"><span class="pre">vsd_coeffs={&quot;c1&quot;:</span> <span class="pre">1,</span> <span class="pre">&quot;c2&quot;:</span> <span class="pre">0,</span> <span class="pre">&quot;c3&quot;:</span> <span class="pre">0,</span> <span class="pre">&quot;c4&quot;:</span> <span class="pre">0,</span> <span class="pre">&quot;c5&quot;:</span> <span class="pre">0,</span> <span class="pre">&quot;curve_type&quot;:</span> <span class="pre">&quot;custom&quot;}</span></code>
 for a power that is exactly the rated value at every flow.</p>
@@ -497,7 +502,7 @@ heat-pump electrical floor is inferred or added. The generic 0.15–1.0
 envelope remains a TMHP modeling choice. Direct equation values at
 x=0.10/0.15/0.50/1.00 are 0.0254062/0.044401675/0.299975/0.9991, without
 renormalizing coefficients.</p>
-<p><code class="docutils literal notranslate"><span class="pre">calc_UA_from_dV_fan</span></code> takes the reference airflow as the <code class="docutils literal notranslate"><span class="pre">dV_fan_ref</span></code> keyword or
+<p><code class="docutils literal notranslate"><span class="pre">calc_UA_from_dV_fan</span></code> takes the normalization airflow as the <code class="docutils literal notranslate"><span class="pre">dV_fan_ref</span></code> keyword or
 as its rated positional argument. UA scaling stays independent of fan power bounds
 and permits ratios above one for custom curves. Fan-power dictionaries accept
 <code class="docutils literal notranslate"><span class="pre">fan_ref_flow_rate</span></code> / <code class="docutils literal notranslate"><span class="pre">fan_ref_power</span></code> plus rated/design aliases,
@@ -1629,6 +1634,6 @@ discharge limit.</p>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=d9f43517"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=c244b56b"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

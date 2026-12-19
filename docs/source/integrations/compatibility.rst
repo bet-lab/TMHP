@@ -104,12 +104,12 @@ Host and path matrix
        digits, so the receipts record a largest relative difference of
        about 3e-12. It does not record String signals, so
        ``failure_reason`` is not compared on this host. ``ref`` reaches the
-       FMU only when it is set after ``oms_instantiate`` (see Running
-       OMSimulator). OMSimulator 2.1.3
+       FMU only when it is set after ``oms_instantiate`` (see
+       :ref:`compat-omsimulator`). OMSimulator 2.1.3
        refuses the FMI 3.0 archive ("Unsupported FMI version"); those
        receipts say ``blocked``. A crash at process exit after a complete
        run (1 of 1500 runs with the adapters' defaults) is noted in the
-       receipt (see Running OMSimulator).
+       receipt (see :ref:`compat-omsimulator`).
 
        Checked on 2026-12-19 (`CI run <https://github.com/bet-lab/TMHP/actions/runs/50433028081>`__).
    * - `Modelica Buildings Library
@@ -135,7 +135,7 @@ Host and path matrix
        the reference by up to 2.1e-10 relative (``E_cmp``); where that
        difference arises has not been traced. L3 passes for FMI 2.0. It
        fails for FMI 3.0: Simulink shows the FMU's refusal in S3 and runs
-       on to the stop time (see Running Simulink).
+       on to the stop time (see :ref:`compat-simulink`).
 
        Checked on 2026-12-19 (`CI run <https://github.com/bet-lab/TMHP/actions/runs/50433028081>`__).
    * - EnergyPlus Python Plugin

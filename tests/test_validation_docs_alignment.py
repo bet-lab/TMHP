@@ -1932,13 +1932,12 @@ def test_each_model_guide_opens_with_its_validation_status(points: pd.DataFrame,
     rows = points[selector(points)]
     mape, bias, evaluated, attempted = _stats(rows)
     assert int(units.split()[0]) == rows.slug.nunique()
-    expected = (
-        f"compared with the catalogues of {units}, with the library's defaults: COP MAPE {mape:.1f} %, bias "
-        f"{_signed(bias)} %, {evaluated} of {attempted} points evaluated"
-    )
-    assert line.startswith(expected), (guide, line)
-    assert line.endswith(f"(:doc:`/{page}`)."), guide
+    held = ""
     if guide.endswith("ashp.rst"):
         fujitsu = points[_fujitsu(points)]
-        assert f"; {fujitsu.slug.nunique()} Fujitsu units rated to another standard are shown but not scored" in line
         assert set(fujitsu.status) == {"hold"}
+        held = f"; {fujitsu.slug.nunique()} Fujitsu units rated to another standard are shown but not scored"
+    assert line == (
+        f"compared with the catalogues of {units}, with the library's defaults: COP MAPE {mape:.1f} %, bias "
+        f"{_signed(bias)} %, {evaluated} of {attempted} points evaluated{held} (:doc:`/{page}`)."
+    ), (guide, line)

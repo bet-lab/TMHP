@@ -236,9 +236,30 @@ def test_the_pip_install_names_the_repository_and_the_dartwork_range_the_code_ne
         'python -c "from tmhp import AirSourceHeatPumpBoiler"',
         f'python -m pip install "tmhp[integrations] @ git+{repository}.git" {pin}',
     ]
-    assert "integrations" in project["optional-dependencies"]
+    # The extra holds the three FMU tools: PythonFMU and PythonFMU3 build the archives, FMPy simulates them.
+    extra = {re.match(r"[A-Za-z0-9_]+", entry).group(0) for entry in project["optional-dependencies"]["integrations"]}
+    assert extra == {"fmpy", "pythonfmu", "pythonfmu3"}
+    fmu_page = (REPO_ROOT / "docs" / "source" / "integrations" / "fmu.rst").read_text(encoding="utf-8")
+    assert "from fmpy import simulate_fmu" in fmu_page
+    integrations = REPO_ROOT / "src" / "tmhp" / "integrations"
+    assert "from pythonfmu import (" in (integrations / "fmu.py").read_text(encoding="utf-8")
+    assert "from pythonfmu3 import (" in (integrations / "fmu3.py").read_text(encoding="utf-8")
     assert "dartwork-mpl" in project["dependencies"]  # no range of its own: the command carries it
     source = {path.name: path.read_text(encoding="utf-8") for path in (REPO_ROOT / "src" / "tmhp").glob("*.py")}
     assert "dm.figure_legend(" in source["compressor_plots.py"]  # the lower bound, 0.7.1
     assert "dm.make_offset(" in source["mollier_diagram.py"]  # the upper bound, below 0.8
-    assert "no attribute 'make_offset'" in section and "issues/350" in section
+    # Without the range pip keeps an installed release or takes the newest; the warning says both, word for word.
+    warning = " ".join(section.split("Keep the ``dartwork-mpl`` range.")[1].split("extra:")[0].split())
+    assert warning == (
+        "TMHP lists the package without a version, so without the range pip keeps a release the environment already "
+        "has, whatever its version, and installs the newest release where there is none. The plots need a release "
+        "in the range: on the newest release a P–h or T–h diagram of an operating point fails with "
+        "``AttributeError: module 'dartwork_mpl' has no attribute 'make_offset'`` "
+        "(`issue #350 <https://github.com/bet-lab/TMHP/issues/350>`_). To build or run the FMUs, add the "
+        "``integrations``"
+    )
+    requirements = " ".join(
+        install.split("Requirements\n")[1].split("Install into an existing environment\n")[0].split()
+    )
+    assert "`Git <https://git-scm.com/>`_, which both ways of installing use to fetch the repository" in requirements
+    assert "git clone https://github.com/bet-lab/TMHP.git" in install

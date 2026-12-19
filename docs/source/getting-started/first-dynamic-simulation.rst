@@ -292,8 +292,8 @@ and ``reduced_duty_withheld`` says why (``"cycle"`` where a cycle did not
 run as required and gave no name: :doc:`/results/operating-limits` lists what
 that can be, one of them a limit the check of the source state did not see,
 with which the charge depends on the step size). See
-:ref:`ashpb-reduced-duty-charging` and the operating limits of
-:ref:`reduced-duty charging <reduced-duty-charging>`.
+:ref:`ashpb-reduced-duty-charging` and
+:ref:`reduced-duty charging in Operating limits <reduced-duty-charging>`.
 
 ``hp_on_schedule`` limits when the heat pump may run, as windows
 ``[(start_h, end_h), ...]`` of the hour of day (``start_h <= hour <

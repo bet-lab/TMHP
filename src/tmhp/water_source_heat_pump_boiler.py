@@ -32,7 +32,7 @@ from ._boiler_results import (
     report_condenser_dew_point,
     step_request,
 )
-from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments
+from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
 from ._opt_utils import safe_float_attr
 from ._source_boiler import (
     BOREHOLE_DEPTH_DEFAULT_M,
@@ -748,7 +748,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Longest run a g-function grid is prepared for. The model has no g-function and discards the value.
             Giving it raises DeprecationWarning. Must be positive.
         """
-        validate_ctor("WSHPB", locals())
+        validate_ctor("WSHPB", with_stored_values("WSHPB", locals()))
         warn_deprecated_arguments("WSHPB", locals())
         without_effect = resolve_arguments_without_effect("WSHPB", locals())
         self.condensing_limit_control: str = resolve_condensing_limit_control(condensing_limit_control)

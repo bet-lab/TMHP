@@ -205,6 +205,16 @@ def warn_deprecated_arguments(scope: str, arguments: Mapping[str, Any]) -> None:
             warnings.warn(deprecation_message(model, argument), DeprecationWarning, stacklevel=level)
 
 
+def with_stored_values(scope: str, arguments: Mapping[str, Any]) -> dict[str, Any]:
+    """A copy of ``arguments`` in which each argument without effect left as ``None`` has the value the model stores.
+
+    The constructor validates this copy, so the checks on an argument without effect (its range, its order against
+    another argument) refuse what they refused before its default became ``None``.
+    """
+    stored = {argument.name: argument.stored for argument in ARGUMENTS_WITHOUT_EFFECT[scope]}
+    return {name: stored[name] if value is None and name in stored else value for name, value in arguments.items()}
+
+
 def resolve_arguments_without_effect(scope: str, arguments: Mapping[str, Any]) -> dict[str, Any]:
     """Warn for each argument without effect in ``arguments`` that is not ``None``; return the values to store.
 

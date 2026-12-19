@@ -91,7 +91,7 @@ def test_minimum_airflow_does_not_hide_heat_exchanger_overdelivery():
     ],
 )
 def test_default_model_interfaces_limit_generic_reference_range(cls, prefix):
-    kw = {prefix + "_ref": 1, prefix + "_min": 0.05, prefix + "_max": 1.2}
+    kw = {prefix + "_rated": 1, prefix + "_min": 0.05, prefix + "_max": 1.2}
     if cls is GroundSourceHeatPump:
         kw.update(R_b=0.2, t_max_s=3600)
     coeff_arg = (

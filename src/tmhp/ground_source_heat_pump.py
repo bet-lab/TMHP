@@ -36,7 +36,7 @@ from tqdm import tqdm
 
 from . import calc_util as cu
 from ._boiler_results import fill_missing, report_condenser_dew_point
-from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments
+from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
 from ._opt_utils import (
     OBJ_CAPACITY_LIMITED,
     OBJ_INFEASIBLE,
@@ -877,7 +877,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``analyze_dynamic`` steps with the ``dt_s`` passed to it. None: the model stores 3600 s. Giving it raises DeprecationWarning. Must
             be positive and finite.
         """
-        validate_ctor("GSHP", locals())
+        validate_ctor("GSHP", with_stored_values("GSHP", locals()))
         warn_deprecated_arguments("GSHP", locals())
         dt_s = resolve_arguments_without_effect("GSHP", locals())["dt_s"]
         # Liquid of the ground loop: its properties enter the source-side

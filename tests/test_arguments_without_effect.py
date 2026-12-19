@@ -42,10 +42,11 @@ MODELS = {
 GROUP = "Arguments without effect"
 SENTENCE = "Giving it raises DeprecationWarning."
 
-#: A valid value other than the stored one for each argument without effect.
+#: A valid value other than the stored one for each argument without effect. The draw limit lies below the
+#: 1.0e-4 m³/s that :func:`_run` draws, so a run that honoured it would differ.
 GIVEN = {
     "T0": 5.0,
-    "dV_mix_w_out_max": 0.0002,
+    "dV_mix_w_out_max": 0.00005,
     "B": 8.0,
     "D_b": 1.0,
     "r_b": 0.1,
@@ -170,3 +171,11 @@ def _run(scope: str, **kwargs) -> pd.DataFrame:
 def test_a_run_gives_the_same_table_with_them_given(scope: str) -> None:
     given = {argument.name: GIVEN[argument.name] for argument in ARGUMENTS_WITHOUT_EFFECT[scope]}
     pd.testing.assert_frame_equal(_run(scope), _run(scope, **given), check_exact=True)
+
+
+def test_the_checks_tied_to_a_stored_value_still_run_when_it_is_left_out() -> None:
+    """``r_b`` left out is checked as the 0.08 m the model stores: a pipe radius above it is refused."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        with pytest.raises(ValueError, match=r"r_out must be < r_b, got r_out=0\.09, r_b=0\.08"):
+            WaterSourceHeatPumpBoiler(r_out=0.09)

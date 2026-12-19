@@ -62,7 +62,7 @@ from ._boiler_results import (
     report_condenser_dew_point,
     step_request,
 )
-from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments
+from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
 from ._source_boiler import (
     BOREHOLE_DEPTH_DEFAULT_M,
     approach_bracket,
@@ -1038,7 +1038,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             it: the draw of a dynamic run is the ``dhw_usage_schedule`` of ``analyze_dynamic``. None: the model
             stores 0.0001. Giving it raises DeprecationWarning. Must be positive.
         """
-        validate_ctor("GSHPB", locals())
+        validate_ctor("GSHPB", with_stored_values("GSHPB", locals()))
         warn_deprecated_arguments("GSHPB", locals())
         without_effect = resolve_arguments_without_effect("GSHPB", locals())
         self.condensing_limit_control: str = resolve_condensing_limit_control(condensing_limit_control)

@@ -29,7 +29,37 @@ N, DT = 4, 3600.0
 I_DN = np.array([0.0, 400.0, 600.0, 0.0])
 I_dH = np.array([0.0, 100.0, 150.0, 0.0])
 Q_HEATER, E_HEATER = 300.0, 100.0
-X_HEATER = 10.0
+#: The exergy terms of :class:`ExergyHeater`: its input to the system, and what it carries into and out of the tank.
+X_HEATER, X_HEATER_IN_TANK, X_HEATER_OUT_TANK = 10.0, 7.0, 2.0
+
+#: The variants each refusal names, by boiler and argument, written out here so that a variant dropped from a
+#: refusal, or one added to the package but not named, fails.
+VARIANTS = {
+    "ASHPB": {"stc": ["ASHPB_STC_preheat", "ASHPB_STC_tank"], "pv": ["ASHPB_PV_ESS"], "uv": []},
+    "GSHPB": {
+        "stc": ["GSHPB_STC_preheat", "GSHPB_STC_tank", "GSHPB_STC_ground", "GSHPB_STC_routed"],
+        "pv": ["GSHPB_PV_ESS"],
+        "uv": [],
+    },
+    "WSHPB": {
+        "stc": [
+            "ASHPB_STC_preheat",
+            "ASHPB_STC_tank",
+            "GSHPB_STC_preheat",
+            "GSHPB_STC_tank",
+            "GSHPB_STC_ground",
+            "GSHPB_STC_routed",
+        ],
+        "pv": ["ASHPB_PV_ESS", "GSHPB_PV_ESS"],
+        "uv": [],
+    },
+}
+#: The class each variant extends.
+VARIANT_BASES = {"ASHPB_": AirSourceHeatPumpBoiler, "GSHPB_": GroundSourceHeatPumpBoiler}
+PROTOCOL = (
+    "takes a subsystem with the methods step(ctx, ctrl, dt, T_tank_w_in_K) and "
+    "assemble_results(ctx, ctrl, step_state, T_solved_K) (tmhp.dynamic_context.Subsystem)"
+)
 
 
 class Heater:
@@ -47,15 +77,34 @@ class Heater:
 
 
 class ExergyHeater(Heater):
-    """The same heater with an exergy input of its own."""
+    """The same heater with exergy terms of its own: an input to the system, and flows into and out of the tank."""
 
     def calc_exergy(self, df, T0_K):
-        return SubsystemExergy(columns={"X_heater [W]": pd.Series(X_HEATER, index=df.index)}, X_tot_add=X_HEATER)
+        return SubsystemExergy(
+            columns={"X_heater [W]": pd.Series(X_HEATER, index=df.index)},
+            X_tot_add=X_HEATER,
+            X_in_tank_add=X_HEATER_IN_TANK,
+            X_out_tank_add=X_HEATER_OUT_TANK,
+        )
+
+
+class InertHeater(Heater):
+    """The heater with the optional names bound to values that cannot be called: the model leaves them alone."""
+
+    is_preheat_on = True
+    calc_exergy = None
 
 
 class StepOnly:
     def step(self, ctx, ctrl, dt, T_tank_w_in_K):
         return {"Q_contribution": 0.0, "E_subsystem": 0.0, "T_tank_w_in_override_K": None}
+
+
+class ShortStep(Heater):
+    """A subsystem whose ``step()`` takes two of the four arguments a step passes."""
+
+    def step(self, ctx, ctrl):  # type: ignore[override]
+        return super().step(ctx, ctrl, DT, 0.0)
 
 
 def _build(scope: str, **kwargs):
@@ -89,11 +138,22 @@ def test_a_part_without_the_methods_is_refused_at_construction(scope, role, part
     with pytest.raises(TypeError) as refusal:
         _build(scope, **{role: part()})
     message = str(refusal.value)
-    assert message.startswith(f"{cls.__name__}({role}=...) takes a subsystem with the methods step() and ")
-    assert f"the {part.__name__} given has no step() and no assemble_results()." in message
+    assert message.startswith(
+        f"{cls.__name__}({role}=...) {PROTOCOL}; the {part.__name__} given has no step() and no assemble_results(). "
+    )
     assert message.endswith(SUBSYSTEM_ALTERNATIVES[scope][role])
-    for variant in re.findall(r"\b[AG]SHPB_\w+", message):
-        assert isinstance(getattr(tmhp, variant), type), variant
+    # The variants it names, in order and each once, are classes of the package that extend the boiler they name.
+    named = re.findall(r"\b[AG]SHPB_\w+", message)
+    assert named == VARIANTS[scope][role]
+    for variant in named:
+        assert issubclass(getattr(tmhp, variant), VARIANT_BASES[variant[:6]]), variant
+    if role == "uv":
+        assert message.endswith("A UV lamp is a tmhp.subsystems.UVLamp.")
+
+
+def test_the_refusals_name_every_variant_the_package_has() -> None:
+    named = {variant for roles in VARIANTS.values() for names in roles.values() for variant in names}
+    assert named == {name for name in tmhp.__all__ if name.startswith(("ASHPB_", "GSHPB_"))}
 
 
 @pytest.mark.parametrize("scope", MODELS)
@@ -103,12 +163,14 @@ def test_the_refusal_names_only_the_method_missing(scope) -> None:
 
 
 @pytest.mark.parametrize("scope", MODELS)
-def test_each_boiler_offers_the_variants_the_package_has(scope) -> None:
-    """The variants the refusals name are the package's ``*_STC_*`` and ``*_PV_ESS`` classes, each once."""
-    named = {variant for text in SUBSYSTEM_ALTERNATIVES[scope].values() for variant in re.findall(r"\b\w+_\w+", text)}
-    prefix = {"ASHPB": ("ASHPB_",), "GSHPB": ("GSHPB_",), "WSHPB": ("ASHPB_", "GSHPB_")}[scope]
-    variants = {name for name in tmhp.__all__ if name.startswith(prefix)}
-    assert named == variants
+def test_a_method_that_cannot_take_the_steps_arguments_is_refused(scope) -> None:
+    cls = MODELS[scope]
+    with pytest.raises(TypeError) as refusal:
+        _build(scope, uv=ShortStep())
+    assert str(refusal.value) == (
+        f"{cls.__name__}(uv=...) {PROTOCOL}; the step() of the ShortStep given does not take those four arguments. "
+        "A UV lamp is a tmhp.subsystems.UVLamp."
+    )
 
 
 @pytest.mark.parametrize("scope", MODELS)
@@ -160,3 +222,32 @@ def test_each_boiler_adds_a_parts_exergy_to_the_balance(scope) -> None:
     assert "X_heater [W]" not in plain.columns
     assert (with_exergy["X_heater [W]"] == X_HEATER).all()
     pd.testing.assert_series_equal(with_exergy["X_tot [W]"], plain["X_tot [W]"] + X_HEATER, check_exact=False)
+    # The tank's exergy consumption gains what the part carries in less what it carries out.
+    pd.testing.assert_series_equal(
+        with_exergy["Xc_tank [W]"],
+        plain["Xc_tank [W]"] + (X_HEATER_IN_TANK - X_HEATER_OUT_TANK),
+        check_exact=False,
+    )
+
+
+@pytest.mark.parametrize("scope", MODELS)
+def test_optional_names_that_cannot_be_called_are_left_alone(scope) -> None:
+    """An ``is_preheat_on`` or a ``calc_exergy`` that is not a method gives no activation flag and no exergy."""
+    heater = InertHeater()
+    df = _run(_build(scope, hp_on_schedule=[], stc=heater), scope)
+    assert len(heater.steps) == N
+    assert all(flags == {} for _, _, flags in heater.steps)
+    plain = _run(_build(scope, hp_on_schedule=[], stc=Heater()), scope)
+    pd.testing.assert_frame_equal(df, plain, check_exact=True)
+
+
+@pytest.mark.parametrize("role", SUBSYSTEM_ROLES)
+def test_ashpb_step_passes_the_irradiance_of_its_inputs(role) -> None:
+    """``step()`` hands every subsystem the ``I_DN`` and ``I_dH`` of its inputs, and 0 where they have none."""
+    heater = Heater()
+    model = _build("ASHPB", **{role: heater})
+    inputs = {"n": 0, "current_time_s": 0.0, "T0": 7.0, "dV_mix_w_out": 0.0, "T_sup_w": 10.0, "T_sur": 20.0}
+    state = model.make_initial_state(50.0)
+    state, _ = model.step(state, {**inputs, "I_DN": 500.0, "I_dH": 120.0}, DT)
+    model.step(state, {**inputs, "n": 1, "current_time_s": DT}, DT)
+    assert [(I_dn, I_dh) for I_dn, I_dh, _ in heater.steps] == [(500.0, 120.0), (0.0, 0.0)]

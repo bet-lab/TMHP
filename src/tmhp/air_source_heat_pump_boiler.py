@@ -63,7 +63,7 @@ from ._boiler_results import (
     report_condenser_dew_point,
     step_request,
 )
-from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments
+from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
 from ._opt_utils import PENALTY, margin_feasible_interval, over_delivers, safe_float_attr, specific_energy_objective
 from ._subsystem_coupling import (
     SUBSYSTEM_ALTERNATIVES,
@@ -956,7 +956,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             it: the draw of a dynamic run is the ``dhw_usage_schedule`` of ``analyze_dynamic`` or the inputs of a
             ``step``. None: the model stores 0.0045. Giving it raises DeprecationWarning. Must be positive.
         """
-        validate_ctor("ASHPB", locals())
+        validate_ctor("ASHPB", with_stored_values("ASHPB", locals()))
         warn_deprecated_arguments("ASHPB", locals())
         without_effect = resolve_arguments_without_effect("ASHPB", locals())
         self.condensing_limit_control: str = resolve_condensing_limit_control(condensing_limit_control)

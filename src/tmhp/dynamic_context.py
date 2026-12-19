@@ -283,7 +283,8 @@ class Subsystem(Protocol):
     :class:`~tmhp.AirSourceHeatPumpBoiler`, :class:`~tmhp.GroundSourceHeatPumpBoiler` and
     :class:`~tmhp.WaterSourceHeatPumpBoiler` couple a subsystem to the tank the same way: they accept any object
     with the two methods below and step it in every step of a dynamic run, and they refuse at construction
-    (``TypeError``) an object that lacks either, naming what it lacks. A
+    (``TypeError``) an object that lacks either or whose method does not take the four positional arguments a
+    step passes, naming the method. A
     :class:`~tmhp.subsystems.SolarThermalCollector` and a :class:`~tmhp.subsystems.PhotovoltaicSystem` are physics
     engines without these methods: the solar and battery variants (``ASHPB_STC_*``, ``GSHPB_STC_*``,
     ``*_PV_ESS``) couple them in their own way. A :class:`~tmhp.subsystems.UVLamp` follows this protocol.
@@ -304,22 +305,26 @@ class Subsystem(Protocol):
     - ``"T_tank_w_in_override_K"``: the temperature [K] of the mains water entering the tank where the
       subsystem changes it (a preheater), else ``None``. The first subsystem that gives one sets it.
 
-    ``E_tot [W]`` adds the power of the ``uv`` subsystem, from the ``E_uv [W]`` column its
-    ``assemble_results()`` reports; the power of an ``stc`` or ``pv`` subsystem is not added to it. A base
+    ``E_subsystem`` is not added to ``E_tot [W]``. When the model has a ``uv`` subsystem, ``E_tot`` adds the
+    row's ``E_uv [W]``, the column a :class:`~tmhp.subsystems.UVLamp` reports from its ``assemble_results()``;
+    without a ``uv`` subsystem no subsystem power joins ``E_tot``. A base
     boiler routes no generated electricity: a photovoltaic system that supplies the heat pump is the PV + ESS
     variants' (:class:`~tmhp.ashpb_pv_ess.ASHPB_PV_ESS`, :class:`~tmhp.gshpb_pv_ess.GSHPB_PV_ESS`).
 
     What a step gives the subsystem
     -------------------------------
-    ``ctx`` is the step's :class:`StepContext`. Its irradiance ``I_DN`` and ``I_dH`` are the schedules of
-    ``analyze_dynamic`` (or the inputs of a ``step``) when the model has an ``stc`` or a ``pv``, and 0 otherwise.
-    ``ctx.activation_flags["stc"]`` is ``stc.is_preheat_on(ctx.hour_of_day)`` when the ``stc`` subsystem has that
-    method; ``activation_flags`` is empty otherwise.
+    ``ctx`` is the step's :class:`StepContext`. In ``analyze_dynamic`` its irradiance ``I_DN`` and ``I_dH`` are
+    the schedules when the model has an ``stc`` or a ``pv``, and 0 otherwise; ASHPB's ``step()`` passes the
+    irradiance of its inputs as given (0 where they have none). ``ctx.activation_flags["stc"]`` is
+    ``stc.is_preheat_on(ctx.hour_of_day)`` when the ``stc`` subsystem has that method; ``activation_flags`` is
+    empty otherwise.
 
     Carried state
     -------------
-    A subsystem with memory between steps (a controller latch, a lock-out)
-    does not keep it on its own instance: it is part of the run and travels
+    A base boiler hands a subsystem no state from the previous step. Memory
+    between steps (a controller latch, a lock-out) is kept by the hooks of a
+    host class, as the solar variants keep their collector loop's; it does
+    not live on the subsystem's instance: it is part of the run and travels
     in ``DynamicState.subsystem_state[name]``.
 
     - *Read*: during a step the host model holds the previous step's states
@@ -335,10 +340,11 @@ class Subsystem(Protocol):
       state may depend on the solved tank temperature). The host gathers
       these with :func:`collect_subsystem_state`.
 
-    A ``step()``-driven host (ASHPB) threads the states through the
-    ``DynamicState`` it returns; a host that only offers ``analyze_dynamic``
-    (GSHPB) keeps them for the run and clears them when a run starts. Either
-    way a second run with the same inputs starts from empty state.
+    A ``step()``-driven host (ASHPB and its variants) threads the states
+    through the ``DynamicState`` it returns; the GSHPB solar variants, which
+    only offer ``analyze_dynamic``, keep them for the run and clear them when
+    a run starts. Either way a second run with the same inputs starts from
+    empty state. The base GSHPB and WSHPB gather no state.
 
     Exergy
     ------

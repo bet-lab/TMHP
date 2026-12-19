@@ -3370,10 +3370,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         its control, condensing temperature) or beyond what a coil carries
         inside the approach bounds, a unit's controller holds the compressor
         back, and the ceiling is a smaller duty whose least-lift point is an
-        operating point: a ladder of smaller duties finds one that runs and a
-        bisection on the duty closes on the limit above it. The limits are not
-        monotone in the duty, so this is the limit nearest the flat-out duty,
-        which need not be the largest duty that runs.
+        operating point: a ladder of smaller duties finds the first that runs
+        and a bisection on the duty closes on the limit between it and the
+        next larger duty tried. The limits are not monotone in the duty, so a
+        larger duty that runs, between the ladder's steps, can be missed.
 
         The ceiling is not the largest heat any approach pair delivers at
         ``rps_max``. An adiabatic compressor turns its losses into delivered

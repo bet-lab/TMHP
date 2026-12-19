@@ -157,13 +157,14 @@ infeasible requested point, with no cycling model or constraint relaxation.
 Fan API and migration
 ---------------------
 
-ASHP accepts ``dV_ou_fan_a_ref/min/max`` and ``dV_iu_fan_a_ref/min/max``;
-GSHP accepts the indoor trio; ASHPB accepts ``dV_fan_a_ref/min/max`` [m3/s].
-The ``*_rated`` inputs are aliases of ``*_ref``, the normalization airflow (the
-:doc:`naming rules </contributing/naming>` say what ``rated`` and ``ref``
-mean); an explicit ``*_ref`` takes precedence. Cross-sectional area and the fan
-power at the normalization airflow are computed at that fixed airflow,
-independently of the solver limits.
+ASHP accepts ``dV_ou_fan_a_rated/min/max`` and ``dV_iu_fan_a_rated/min/max``;
+GSHP accepts the indoor trio; ASHPB accepts ``dV_fan_a_rated/min/max`` [m3/s].
+The rated airflow is also the normalization airflow: the coil UA and the fan
+power scale from it (the :doc:`naming rules </contributing/naming>` say what
+``rated`` and ``ref`` mean). The older ``*_ref`` names are deprecated aliases
+of ``*_rated`` and issue a ``DeprecationWarning``; when both are given, the
+older name wins. Cross-sectional area and the fan power at the normalization
+airflow are computed at that fixed airflow, independently of the solver limits.
 
 The common HX solver accepts ``dV_fan_ref/min/max`` plus
 ``custom_fan_curve``. The generic ASHRAE Appendix G Method 2 correlation is
@@ -180,7 +181,7 @@ Constant-speed fans
 
 A single-speed (or single-stage) fan is ``min == max``: pass
 ``dV_*_fan_a_min=dV_*_fan_a_max=<flow>`` and set the normalization airflow
-``dV_*_fan_a_rated`` (or ``_ref``) to the same flow, so the coil UA and the fan
+``dV_*_fan_a_rated`` to the same flow, so the coil UA and the fan
 power are normalised at the flow the fan actually runs at. Equal limits are
 accepted by ``resolve_fan_flow_limits`` for every fan; ``min > max`` and a zero
 maximum remain input errors, and the generic ASHRAE curve still requires the

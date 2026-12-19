@@ -263,9 +263,13 @@ uses two values of its own besides ``none``:
       - The unit is off for the step: no heat, compressor or pump power,
         no load on the borehole, ``COP`` and ``COP_sys`` NaN and
         ``converged == False``.
-      - Read ``failure_detail`` for the temperature outside the fit. For
-        the entering water, lengthen the borehole or lower the load; for
-        the entering air, give a ``T_a_room`` inside the range. Or use
+      - Read ``failure_detail``: it names the mode, the variable (``w``
+        the entering air, ``x`` the entering water), its value and the
+        fitted range. A longer borehole or a smaller load moves the
+        entering water toward the ground temperature ``T_g``, so it helps
+        only when ``T_g`` lies inside the range. The entering air is
+        ``T_a_room``, checked as dry-bulb in heating and as the wet-bulb
+        at 50 % relative humidity in cooling. Otherwise use
         ``GroundSourceHeatPump``, which solves the refrigerant cycle
         instead of reading fitted curves.
     * - ``not_converged``

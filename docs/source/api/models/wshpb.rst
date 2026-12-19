@@ -1,3 +1,7 @@
+.. The page's title before it was shortened: saved links to it keep working.
+
+.. _water-source-boiler-api-wshpb:
+
 =========
 WSHPB API
 =========

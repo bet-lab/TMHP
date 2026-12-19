@@ -482,8 +482,13 @@ def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: p
     assert ":class: reason-index" in section  # the failure-reason lookup offers both values
     domain, unsettled = rows["``outside_curve_domain``"], rows["``not_converged``"]
     assert rows["Value"] == ["Means", "Result", "Next step"]
-    assert domain[2].startswith("Read ``failure_detail`` for the temperature outside the fit. For the entering water,")
-    assert "lengthen the borehole or lower the load" in domain[2]
+    assert domain[2] == (
+        "Read ``failure_detail``: it names the mode, the variable (``w`` the entering air, ``x`` the entering "
+        "water), its value and the fitted range. A longer borehole or a smaller load moves the entering water toward "
+        "the ground temperature ``T_g``, so it helps only when ``T_g`` lies inside the range. The entering air is "
+        "``T_a_room``, checked as dry-bulb in heating and as the wet-bulb at 50 % relative humidity in cooling. "
+        "Otherwise use ``GroundSourceHeatPump``, which solves the refrigerant cycle instead of reading fitted curves."
+    )
     assert unsettled[2] == (
         "Treat the step of the curve-fit model as unsolved, and report a condition that fails repeatedly."
     )
@@ -561,20 +566,46 @@ def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: p
     assert not hasattr(model, "analyze_steady")
 
 
+def _curve_fit_step(load_W: float, *, H_b: float = 150.0, T_g: float = 15.0, T_a_room: float = 20.0):
+    """One step of the curve-fit GSHP (heating for a negative load); its reason, detail and the variable's value."""
+    model = GroundSourceHeatPumpEmpirical(sim_hours=4, H_b=H_b, T_g=T_g)
+    model.Q_r_iu, model.T0, model.T_a_room = load_W, 0.0, T_a_room
+    model.system_update()
+    detail = model.failure_detail or ""
+    value = float(detail.split("=")[1].split()[0]) if "=" in detail else None
+    return model.failure_reason, detail, value
+
+
 def test_the_curve_fit_gshp_next_step_for_entering_water_outside_the_fit() -> None:
-    """The next step of ``outside_curve_domain``: a longer borehole or a smaller load brings the water back in."""
+    """A longer borehole or a smaller load moves the entering water toward ``T_g``: in, when ``T_g`` lies inside.
 
-    def reason(H_b: float, load_W: float) -> tuple[str, str | None]:
-        model = GroundSourceHeatPumpEmpirical(sim_hours=4, H_b=H_b)
-        model.Q_r_iu, model.T0 = -load_W, 0.0
-        model.system_update()
-        return model.failure_reason, model.failure_detail
-
-    short, detail = reason(40.0, 16000.0)
+    Heating against a 15 °C ground with a short borehole drives the water below the fit; a longer borehole or a
+    smaller load brings it back. Cooling against a 5 °C ground, below the cooling fit's lower end, leaves the
+    water below the fit, and a longer borehole or a smaller load moves it further down.
+    """
+    short, detail, _ = _curve_fit_step(-16000.0, H_b=40.0)
     assert short == "outside_curve_domain"
-    assert detail and detail.startswith("GSHP EquationFit (heating): x=")  # x: the entering water
-    assert reason(150.0, 16000.0)[0] == "none"  # a longer borehole
-    assert reason(40.0, 5000.0)[0] == "none"  # a smaller load
+    assert detail.startswith("GSHP EquationFit (heating): x=")  # x: the entering water
+    assert _curve_fit_step(-16000.0)[0] == "none"  # a longer borehole
+    assert _curve_fit_step(-5000.0, H_b=40.0)[0] == "none"  # a smaller load
+    cold = {"T_g": 5.0, "T_a_room": 26.0}
+    low, detail, at_40m = _curve_fit_step(1000.0, H_b=40.0, **cold)
+    assert low == "outside_curve_domain" and detail.startswith("GSHP EquationFit (cooling): x=")
+    longer, smaller = _curve_fit_step(1000.0, **cold), _curve_fit_step(500.0, H_b=40.0, **cold)
+    assert longer[0] == smaller[0] == "outside_curve_domain"
+    assert longer[2] < at_40m and smaller[2] < at_40m  # further below the range, toward T_g
+
+
+def test_the_curve_fit_gshp_checks_the_entering_air_as_dry_bulb_in_heating_and_wet_bulb_in_cooling() -> None:
+    """A 15 °C room lies inside the heating fit as dry-bulb; in cooling its wet-bulb at 50 % RH is below the fit."""
+    from tmhp.cop import GSHP_EQFIT_DOMAIN, GSHP_EQFIT_T_REF_K
+
+    low = GSHP_EQFIT_DOMAIN["cooling"]["w"][0] * GSHP_EQFIT_T_REF_K - 273.15
+    assert low < 15.0  # inside the range as a dry-bulb temperature
+    assert _curve_fit_step(-3000.0, T_a_room=15.0)[0] == "none"
+    reason, detail, _ = _curve_fit_step(3000.0, T_a_room=15.0)
+    assert reason == "outside_curve_domain" and detail.startswith("GSHP EquationFit (cooling): w=")
+    assert _curve_fit_step(3000.0, T_a_room=26.0)[0] == "none"
 
 
 def test_the_operating_limit_totals_example_imports_tmhp() -> None:

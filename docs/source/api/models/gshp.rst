@@ -1,3 +1,7 @@
+.. The page's title before it was shortened: saved links to it keep working.
+
+.. _ground-source-space-conditioning-api-gshp:
+
 ========
 GSHP API
 ========

@@ -251,3 +251,40 @@ def test_each_renamed_heading_keeps_an_id_no_label_could_keep(page: str, old: st
     elsewhere = any(doc != page and old in _anchors(doc) for doc in docs)
     shared = any(other != page and old in ids for other, ids in RENAMED.items())
     assert elsewhere or shared, f"#{old} is used nowhere else; keep it on {page} as an explicit label"
+
+
+#: Renamed headings whose old id only that heading used: an explicit label above the heading keeps it.
+#: (page, old id) and the id of the renamed heading.
+LABELLED_RENAMES = {
+    ("concepts/models/gshpb", "stc-to-ground-loop"): "solar-heat-to-the-ground-loop",
+    ("concepts/models/gshpb", "stc-routed-between-tank-and-ground"): "solar-heat-routed-between-tank-and-ground",
+    ("integrations/index", "model-core-and-adapter-seams"): "how-energyplus-and-an-fmi-master-run-the-ashpb",
+    ("models/ashp", "air-source-heat-pump-ashp-space-conditioning"): "air-source-heat-pump-ashp",
+    ("models/gshp", "ground-source-heat-pump-gshp-space-conditioning"): "ground-source-heat-pump-gshp",
+    ("api/models/ashpb", "air-source-boiler-api-ashpb"): "ashpb-api",
+    ("api/models/gshpb", "ground-source-boiler-api-gshpb"): "gshpb-api",
+    ("api/models/wshpb", "water-source-boiler-api-wshpb"): "wshpb-api",
+    ("api/models/ashp", "air-source-space-conditioning-api-ashp"): "ashp-api",
+    ("api/models/gshp", "ground-source-space-conditioning-api-gshp"): "gshp-api",
+}
+
+
+@pytest.mark.parametrize(("page", "old"), sorted(LABELLED_RENAMES))
+def test_each_labelled_rename_keeps_its_old_id_as_a_label_above_the_heading(page: str, old: str) -> None:
+    """The label stands directly above the renamed heading (comments and blank lines between)."""
+    lines = (DOCS / f"{page}.rst").read_text(encoding="utf-8").split("\n")
+    (start,) = [i for i, line in enumerate(lines) if line == f".. _{old}:"]
+    after = [line for line in lines[start + 1 :] if line.strip() and not line.startswith(("..", "   "))]
+    title = after[1] if re.fullmatch(r"([=\-~^\"'`#*+])\1{2,}", after[0]) else after[0]
+    assert _make_id(title.replace("``", "")) == LABELLED_RENAMES[page, old], (page, old, title)
+
+
+def test_conf_connects_the_hook_that_keeps_the_renamed_ids() -> None:
+    assert 'app.connect("doctree-read", _keep_renamed_ids)' in (DOCS / "conf.py").read_text(encoding="utf-8")
+
+
+def test_the_renamed_headings_keep_their_ids_in_the_browser() -> None:
+    """``scripts/check_docs_ui.py`` opens every kept old id in Chromium (and from the model guide)."""
+    script = (REPO_ROOT / "scripts" / "check_docs_ui.py").read_text(encoding="utf-8")
+    for page, old in sorted({**RENAMED_SECTIONS, **LABELLED_RENAMES}):
+        assert f'("{page}.html", "{old}", ' in " ".join(script.split()), (page, old)

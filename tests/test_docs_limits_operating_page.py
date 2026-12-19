@@ -396,6 +396,40 @@ def test_default_ground_reference_flows(page: str) -> None:
         _quotes(high, model.ground_flow_max_lpm / model.ground_flow_ref_lpm, "highest ratio")
 
 
+def test_the_fan_inputs_are_the_rated_names_and_the_older_ref_names_are_deprecated_aliases(page: str) -> None:
+    """The fan section names ``*_rated`` as the inputs and ``*_ref`` as their deprecated aliases, the older winning.
+
+    The constructor names are compared with the signatures, and the alias rule with the registry the
+    ``DeprecationWarning`` is issued from (``tests/test_deprecated_arguments.py`` checks that the older name wins).
+    """
+    from tmhp._deprecated_arguments import DEPRECATED_ARGUMENTS
+
+    section = _flat(page.split("Fan API and migration")[1].split("Constant-speed fans")[0])
+    stated = {
+        "ASHP": ("dV_ou_fan_a", "dV_iu_fan_a"),
+        "GSHP": ("dV_iu_fan_a",),
+        "ASHPB": ("dV_fan_a",),
+    }
+    classes = {
+        "ASHP": tmhp.AirSourceHeatPump,
+        "GSHP": tmhp.GroundSourceHeatPump,
+        "ASHPB": tmhp.AirSourceHeatPumpBoiler,
+    }
+    assert "``dV_ou_fan_a_rated/min/max`` and ``dV_iu_fan_a_rated/min/max``" in section
+    assert "ASHPB accepts ``dV_fan_a_rated/min/max`` [m3/s]" in section
+    assert (
+        "The older ``*_ref`` names are deprecated aliases of ``*_rated`` and issue a ``DeprecationWarning``; when "
+        "both are given, the older name wins."
+    ) in section
+    for scope, prefixes in stated.items():
+        parameters = inspect.signature(classes[scope]).parameters
+        aliases = {a.name: a for a in DEPRECATED_ARGUMENTS[scope]}
+        for prefix in prefixes:
+            assert {f"{prefix}_rated", f"{prefix}_min", f"{prefix}_max"} <= set(parameters), (scope, prefix)
+            older = aliases[f"{prefix}_ref"]
+            assert older.use == (f"{prefix}_rated",) and "the older name wins" in older.note, (scope, older)
+
+
 def test_the_ground_flow_keys_name_one_flow_and_its_ratio_to_the_normalization_flow(page: str) -> None:
     """``dV_bhe_f [m3/s]`` is ``ground_flow [m3/s]``; ``ground_flow_ratio`` is that flow over the normalization flow.
 

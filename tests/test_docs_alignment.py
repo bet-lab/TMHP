@@ -169,6 +169,45 @@ def test_result_key_dictionary_names_the_keys_callers_branch_on() -> None:
         assert key in documented, key
 
 
+def test_ground_flow_and_pump_speed_ratios_are_what_the_dictionary_says_off_failed_and_running() -> None:
+    """``ground_flow_ratio`` and ``pump_speed_ratio``: 0 on an off row, NaN on a failed point of the coupled solve.
+
+    A GSHP whose ground exchanger is far too small (UA 40 W/K) cannot deliver 4 kW of heating: with the default
+    constant flow the row is an ordinary off row, with a prescribed flow it is a failed point of the coupled
+    ground-flow solve that keeps the flow it tried. A default GSHP runs the same request without a pump map.
+    """
+    text = " ".join(_read(RESULT_KEYS_PAGE).split())
+    assert (
+        "Loop flow over the normalization flow ``ground_flow_ref_lpm``. 0 on an off row; NaN on a failed requested "
+        "point of the coupled ground-flow solve (the hydraulic pump model, "
+        '``ground_flow_control="optimal_power"`` or a prescribed ``ground_flow_lpm``), where '
+        "``candidate_ground_flow_ratio`` keeps the ratio tried at a single flow (NaN after the ``optimal_power`` "
+        "search)."
+    ) in text
+    assert (
+        "NaN for a running unit without a pump map and on a failed requested point of the coupled ground-flow "
+        "solve; 0 on an off row."
+    ) in text
+    request = {"Q_r_iu": -4000.0, "T0": 0.0, "T_a_room": 20.0, "T_bhe_wall": 10.0}
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        small = GroundSourceHeatPump(UA_ground_evap_rated=40.0)
+        off = small.analyze_steady(**request)
+        failed = small.analyze_steady(**request, ground_flow_lpm=12.0)
+        searched = GroundSourceHeatPump(UA_ground_evap_rated=40.0, ground_flow_control="optimal_power").analyze_steady(
+            **request
+        )
+        running = GroundSourceHeatPump().analyze_steady(**request)
+    assert not off["hp_is_on"] and off["ground_flow_ratio"] == 0.0 and off["pump_speed_ratio"] == 0.0
+    for row in (failed, searched):
+        assert not row["hp_is_on"] and row["failure_reason"] == "ground_hx_capacity_insufficient"
+        assert np.isnan(row["ground_flow_ratio"]) and np.isnan(row["pump_speed_ratio"])
+    assert failed["candidate_ground_flow_ratio"] == pytest.approx(12.0 / small.ground_flow_ref_lpm)
+    assert np.isnan(searched["candidate_ground_flow_ratio"])
+    assert running["hp_is_on"] and running["ground_flow_ratio"] == pytest.approx(1.0)
+    assert np.isnan(running["pump_speed_ratio"])
+
+
 def test_reason_lookup_covers_each_limit_once_and_reports_the_speed_floor() -> None:
     """The shared minimum-speed result must not be hidden by a ground-only definition."""
     tables = _read("docs/source/results/failure-reasons.rst").split(".. list-table::")[1:]

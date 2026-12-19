@@ -976,6 +976,8 @@ Composed variants
              ref="R32",
          )
 
+.. _ashpb-solar-inputs:
+
 Solar inputs and the collector model
 ------------------------------------
 
@@ -1051,7 +1053,7 @@ The pump latch, the limit hold and the lock-out are state of the run: they
 travel in ``DynamicState.subsystem_state`` between ``step()`` calls, and a
 run starts with all of them cleared.
 
-.. _solar-preheat-example:
+.. _ashpb-stc-preheat:
 
 STC preheat
 -----------
@@ -1072,83 +1074,9 @@ the collector has no flow, so on a clear day it idles far above 100 °C
 (``T_stc_stag [°C]``) and the next draw passes through it: check that column
 before relying on this placement where draws are rare.
 
-.. code-block:: python
-
-   import numpy as np
-   import pandas as pd
-   import pvlib
-
-   from tmhp import ASHPB_STC_preheat
-   from tmhp.subsystems import SolarThermalCollector
-
-   stc = SolarThermalCollector(
-       A_stc=4.0,             # 4 m² collector area
-       stc_tilt=35.0,
-       stc_azimuth=180.0,
-       start_time="2026-03-20",   # local time of second 0 (Seoul by default)
-   )
-
-   settings = dict(ref="R32", T_tank_w_lower_bound=50.0, T_tank_w_upper_bound=55.0)
-   model = ASHPB_STC_preheat(stc=stc, **settings)
-
-Use the same 50–55 °C thermostat band in both runs. At noon, draw
-6 L/min of mixed water for 20 minutes (120 L in total). This gives
-the collector make-up water to heat while the sun is up. Supply
-direct-normal and diffuse-horizontal irradiance in W/m² for each step.
-
-.. code-block:: python
-
-   dt_s = 300
-   n_steps = 24 * 3600 // dt_s
-
-   # Clear-sky DNI / DHI for Seoul on the start day (step midpoints).
-   site  = pvlib.location.Location(37.57, 126.98, "Asia/Seoul")
-   times = pd.date_range("2026-03-20", periods=n_steps, freq=f"{dt_s}s", tz="Asia/Seoul")
-   sky   = site.get_clearsky(times + pd.Timedelta(seconds=dt_s / 2))
-   I_DN  = sky["dni"].to_numpy()
-   I_dH  = sky["dhi"].to_numpy()
-
-   T0 = np.full(n_steps, 5.0)
-   dhw = np.zeros(n_steps)
-   dhw[(times.hour == 12) & (times.minute < 20)] = 6e-3 / 60  # m³/s
-
-   df = model.analyze_dynamic(
-       simulation_period_sec = n_steps * dt_s,
-       dt_s                  = dt_s,
-       T_tank_w_init_C       = 50.0,
-       dhw_usage_schedule    = dhw,
-       T0_schedule           = T0,
-       I_DN_schedule         = I_DN,
-       I_dH_schedule         = I_dH,
-   )
-
-Run the same schedules through a base ``AirSourceHeatPumpBoiler``.
-Multiply each step's mean compressor power by its duration and divide
-the total by 3.6 million to convert joules to kWh.
-
-.. code-block:: python
-
-   from tmhp import AirSourceHeatPumpBoiler
-
-   base = AirSourceHeatPumpBoiler(**settings).analyze_dynamic(
-       simulation_period_sec = n_steps * dt_s,
-       dt_s                  = dt_s,
-       T_tank_w_init_C       = 50.0,
-       dhw_usage_schedule    = dhw,
-       T0_schedule           = T0,
-   )
-
-   def daily_kwh(s, dt_s=dt_s):
-       return float(s.sum()) * dt_s / 3.6e6
-
-   saving = daily_kwh(base["E_cmp [W]"]) - daily_kwh(df["E_cmp [W]"])
-   print(f"STC preheat saving: {saving:.2f} kWh/day")
-
-On this clear day, preheating saves about 0.43 kWh of compressor
-electricity. Both tanks finish near 52.44 °C and meet the full draw.
-Moving the draw outside the preheat window removes that saving.
-
-See :class:`~tmhp.ASHPB_STC_preheat` for the constructor parameters.
+:doc:`/tutorials/solar-preheat` runs this variant through a clear day
+and compares its compressor electricity with the base boiler's. See
+:class:`~tmhp.ASHPB_STC_preheat` for the constructor parameters.
 
 STC tank loop
 -------------

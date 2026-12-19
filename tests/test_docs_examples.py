@@ -201,7 +201,8 @@ def test_indoor_fan_example_uses_declared_power_and_airflow() -> None:
 
 def test_solar_preheat_saves_compressor_energy_for_the_same_daytime_draw() -> None:
     """A dry collector cannot preheat make-up water, even on a clear day."""
-    blocks = _rst_python_blocks(REPO_ROOT / "docs/source/concepts/models/ashpb.rst")
+    page = REPO_ROOT / "docs/source/tutorials/solar-preheat.rst"
+    blocks = _rst_python_blocks(page)
     scope = {}
     for marker in ('start_time="2026-03-20"', "site.get_clearsky", "saving = daily_kwh"):
         exec(_find_block(blocks, marker), scope)
@@ -216,6 +217,16 @@ def test_solar_preheat_saves_compressor_energy_for_the_same_daytime_draw() -> No
     expected = (base["E_cmp [W]"].sum() - solar["E_cmp [W]"].sum()) * dt / 3.6e6
     assert expected > 0
     assert scope["saving"] == pytest.approx(expected)
+    # The page quotes the saving and the final tank temperature of both runs.
+    text = re.sub(r"\s+", " ", page.read_text(encoding="utf-8"))
+    (saved, final) = re.fullmatch(
+        r".*preheating saves about (\d+\.\d+) kWh of compressor electricity\. "
+        r"Both tanks finish near (\d+\.\d+) °C and meet the full draw\..*",
+        text,
+    ).groups()
+    assert float(saved) == pytest.approx(expected, abs=0.006)
+    for run in (solar, base):
+        assert float(final) == pytest.approx(run["T_tank_w [°C]"].iloc[-1], abs=0.006)
 
 
 @pytest.mark.filterwarnings(DYNAMIC_BELOW_DUTY)
@@ -334,9 +345,6 @@ def test_theory_examples_work_without_imports_from_the_model_guide(family):
     blocks = _rst_python_blocks(REPO_ROOT / f"docs/source/concepts/models/{family}.rst")
     assert blocks
     for block in blocks:
-        # The solar comparison above exercises these three consecutive blocks in one namespace.
-        if any(marker in block for marker in ('start_time="2026-03-20"', "site.get_clearsky", "saving = daily_kwh")):
-            continue
         exec(block, {})
 
 

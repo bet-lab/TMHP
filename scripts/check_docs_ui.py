@@ -991,10 +991,10 @@ def validation(page: Page, root: Path) -> None:
     unit.select_option("panasonic_wh_mxc09j3e8")
     # Point 4 is well separated from its neighbours, including at phone width.
     plots.locator("circle.vt-water").nth(3).click()
-    expect(detail).to_contain_text("Point 4 · Adopted")
+    expect(detail).to_contain_text("Point 4 · Scored")
     expect(page.locator("#vt-results button").nth(3)).to_have_attribute("aria-pressed", "true")
     page.locator("#vt-results button").first.press("Enter")
-    expect(detail).to_contain_text("Point 1 · Adopted")
+    expect(detail).to_contain_text("Point 1 · Scored")
     expect(detail).to_contain_text("% error")
     page.locator("#vt-next").click()
     expect(page.locator("#vt-page")).to_have_text("7–12 of 15")
@@ -1016,13 +1016,13 @@ def validation(page: Page, root: Path) -> None:
     filters.click()
     status = page.locator("#vt-status")
     status.select_option("hold")
-    expect(detail).to_contain_text("Excluded from scores")
-    expect(page.locator("#vt-count")).to_contain_text(f"{held} held")
+    expect(detail).to_contain_text("Not scored")
+    expect(page.locator("#vt-count")).to_contain_text(f"{held} shown but not scored")
     expect(plots.locator("circle.vt-held")).to_have_count(held)
     square_parity(page)
     status.select_option("capacity_short")
     expect(detail).to_contain_text("No comparable COP")
-    expect(page.locator("#vt-count")).to_contain_text(f"{short} short")
+    expect(page.locator("#vt-count")).to_contain_text(f"{short} not evaluated (capacity short)")
     expect(plots).to_be_hidden()
 
     unit.select_option("fujitsu_asuh09lpas")
@@ -1041,7 +1041,7 @@ def validation(page: Page, root: Path) -> None:
     expect(page.locator("#vt-page")).to_have_text("1–6 of 122")
     page.reload()
     expect(unit).to_have_value("fujitsu_asuh09lpas")
-    expect(detail).to_contain_text("Excluded from scores")
+    expect(detail).to_contain_text("Not scored")
     page.goto(url + "&unit=unknown#parity")
     expect(unit).to_have_value(default)
 
@@ -1114,8 +1114,8 @@ def catalogue_filters(page: Page) -> None:
     url = BASE + "validation/?via=docs"
     page.goto(url + "#per-unit-results")
     unit = page.get_by_role("combobox", name="Catalogue / unit")
-    air = page.get_by_role("radio", name="Air-to-air", exact=True)
-    water = page.get_by_role("radio", name="Air-to-water", exact=True)
+    air = page.get_by_role("radio", name="ASHP", exact=True)
+    water = page.get_by_role("radio", name="ASHPB", exact=True)
     all_types = page.get_by_role("radio", name="All", exact=True)
     matches = page.locator("#vt-matches")
     points = page.locator("#vt-parity circle:not(.vt-cursor)")
@@ -1145,7 +1145,7 @@ def catalogue_filters(page: Page) -> None:
     expect(manufacturer).to_have_value("Daikin")
     expect(air).to_be_checked()
 
-    # The old manufacturer is incompatible. Changing type must still give an adopted unit.
+    # The old manufacturer is incompatible. Changing type must still give a scored unit.
     water.check()
     expect(manufacturer).to_have_value("all")
     expect(matches).to_have_text("10 units")
@@ -1157,7 +1157,7 @@ def catalogue_filters(page: Page) -> None:
     expect(matches).to_have_text("1 unit")
     expect(unit).to_have_value("panasonic_wh_wxg16me8")
     expect(points).to_have_count(12)
-    expect(page.locator("#vt-count")).to_contain_text("3 short")
+    expect(page.locator("#vt-count")).to_contain_text("3 not evaluated (capacity short)")
     expect(page.locator("#vt-unit-summary")).to_contain_text("R290")
     expect(page.locator("#vt-unit-summary")).to_contain_text("16 kW")
     square_parity(page)

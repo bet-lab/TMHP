@@ -6,8 +6,12 @@
   const url = new URL("../../data/validation-points.json", document.currentScript.src);
   const get = id => root.querySelector("#vt-" + id);
   const pageSize = 6;
-  const family = { ASHPB: "Air-to-water", ASHP: "Air-to-air" };
-  const status = { adopted: "Adopted", hold: "Held", capacity_short: "Capacity short" };
+  const family = { ASHPB: "ASHPB", ASHP: "ASHP" };
+  // The source and sink of each family, so that a search for them still finds its points.
+  const kind = { ASHPB: "air-to-water", ASHP: "air-to-air" };
+  const status = {
+    adopted: "Scored", hold: "Shown but not scored", capacity_short: "Not evaluated (capacity short)",
+  };
   const unitFilters = { manufacturer: "manufacturer", refrigerant: "refrigerant", capacity: "nominal_kw" };
   const pointFilters = { status: "cohort", mode: "mode", source: "t_source_c" };
   const sortFields = {
@@ -32,7 +36,7 @@
     const cohort = row.usable ? row.status : row.failure_reason;
     const name = status[cohort] || label(cohort);
     const search = [row.unit, row.manufacturer, row.refrigerant, row.mode, row.nominal_kw, row.rating_standard,
-      family[row.model_class], row.t_source_c, row.t_sink_c, row.q_cat_kw, row.failure_reason,
+      family[row.model_class], kind[row.model_class], row.t_source_c, row.t_sink_c, row.q_cat_kw, row.failure_reason,
       row.capacity_binding, name].join(" ").toLowerCase();
     return { ...row, cohort, name, search };
   }
@@ -130,7 +134,7 @@
     const score = document.createElement("div");
     if (row.usable) {
       score.textContent = "COP " + fmt(row.cop_cat) + " catalogue · " + fmt(row.cop_mod) + " model · " +
-        signed(row.delta_pct) + "% error" + (row.status === "hold" ? " · Excluded from scores" : "");
+        signed(row.delta_pct) + "% error" + (row.status === "hold" ? " · Not scored" : "");
     } else {
       score.textContent = [row.failure_reason, row.capacity_binding, "No comparable COP"].filter(Boolean).join(" · ");
     }
@@ -221,12 +225,12 @@
       const plotted = visible.filter(r => r.usable);
       const summary = [visible.length + (visible.length === 1 ? " point" : " points")];
       const adopted = count(visible, "adopted"), held = count(visible, "hold");
-      if (adopted) summary.push(adopted + " adopted");
-      if (held) summary.push(held + " held");
+      if (adopted) summary.push(adopted + " scored");
+      if (held) summary.push(held + " shown but not scored");
       const short = count(visible, "capacity_short");
-      if (short) summary.push(short + " short");
+      if (short) summary.push(short + " not evaluated (capacity short)");
       const other = visible.length - plotted.length - short;
-      if (other) summary.push(other + " other unevaluated");
+      if (other) summary.push(other + " not evaluated (other reasons)");
       get("count").textContent = visible.length
         ? summary.join(" · ")
         : "No operating points match. Open Point filters and search to change or reset the filters.";

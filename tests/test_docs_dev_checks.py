@@ -157,11 +157,15 @@ def test_the_workflow_runs_each_step_where_the_page_says() -> None:
     jobs = workflow["jobs"]
     # PyYAML reads the ``on:`` key as the boolean true.
     assert workflow[True] == {"push": {"branches": ["main"]}, "pull_request": None}
-    # Ruff and mypy run on the page's Python: the job sets it up and keeps the workflow's UV_PYTHON.
+    # Ruff and mypy run on the page's Python: the job sets it up, and its UV_PYTHON (its own, else the workflow's)
+    # names the same one.
     (setup,) = [step for step in jobs["lint-type"]["steps"] if step.get("uses", "").startswith("actions/setup-python@")]
     assert setup["with"]["python-version"] == lint_python
-    assert workflow["env"]["UV_PYTHON"] == lint_python and "env" not in jobs["lint-type"]
-    # The matrix spans the page's versions, and uv runs each entry's interpreter.
+    effective = jobs["lint-type"].get("env", {}).get("UV_PYTHON", workflow["env"]["UV_PYTHON"])
+    assert effective == lint_python
+    # The matrix spans the page's versions, and uv runs each entry's interpreter. It has that one axis and no
+    # ``include`` or ``exclude``, which would add or drop entries the version list does not show.
+    assert set(jobs["test"]["strategy"]["matrix"]) == {"python-version"}
     matrix = jobs["test"]["strategy"]["matrix"]["python-version"]
     assert matrix == [f"{major}.{minor}" for minor in range(int(first), int(last) + 1)]
     assert jobs["test"]["env"]["UV_PYTHON"] == "${{ matrix.python-version }}"

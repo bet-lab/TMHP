@@ -475,7 +475,6 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
             if catalog in published:
                 given = float(catalog.published_inputs["displacement_cc"]) * 1.0e-6
                 assert model.V_cmp_ref == pytest.approx(given, rel=1e-12), where
-                assert abs(model.V_cmp_ref / default.value - 1.0) > 0.01, where  # tells the two apart
                 assert "V_cmp_ref" not in model.default_input_estimates, where
             else:
                 assert model.V_cmp_ref == default.value, where

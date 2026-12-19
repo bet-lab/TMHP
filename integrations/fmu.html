@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP’s FMU wraps AirSourceHeatPumpBoiler(ASHPB) as an FMI Co-Simulation component. The FMI master owns the communication schedule; the FMU owns the ASHPB’s tank state and advances it through step()..." />
 
-    <meta property="article:modified_time" content="2026-12-19T01:10:57+00:00" />
+    <meta property="article:modified_time" content="2026-12-19T05:28:40+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -537,16 +537,21 @@ mains water to 40 °C. It passes the mains water alone while the mains is
 at least that warm, and otherwise the tank water alone while the tank is
 cooler than that.</p></li>
 </ul>
-<p>The FMU’s default refrigerant is <code class="docutils literal notranslate"><span class="pre">R32</span></code>, not the model’s <code class="docutils literal notranslate"><span class="pre">R290</span></code>. The R32
-compressor envelope caps the upper set point at its condensing limit,
-65 °C, less the tank heat exchanger’s approach at the nominal capacity, and
-building the model issues a warning. With <code class="docutils literal notranslate"><span class="pre">ref</span> <span class="pre">=</span> <span class="pre">&quot;R32&quot;</span></code> the tank is
-charged from 53.0 °C to 58.0 °C without a preset, with a 7.0 K approach,
-and from 55.0 °C to 60.0 °C with the <code class="docutils literal notranslate"><span class="pre">validated_rule_set</span></code> preset, whose
-tank heat exchanger works against the tank temperature without circulating
-water and has a 5.0 K approach. To change any of these settings, edit the
-constructor call in the adapter file before building, or run the model in
-Python.</p>
+<p>The FMU’s default refrigerant is <code class="docutils literal notranslate"><span class="pre">R290</span></code>, the model’s own. Its condensing
+limit, 75 °C, lies above the upper set point plus the tank heat exchanger’s
+approach at the nominal capacity, so the set points above hold with or
+without the <code class="docutils literal notranslate"><span class="pre">validated_rule_set</span></code> preset and building the model issues no
+warning. A refrigerant whose compressor envelope ends lower caps the upper
+set point at the bubble point at its condensing limit’s pressure less that
+approach, and building the model issues a warning. For a pure refrigerant
+that bubble point is the condensing limit itself; for a blend it lies lower
+by the glide. The R32 condensing limit is 65 °C: with
+<code class="docutils literal notranslate"><span class="pre">ref</span> <span class="pre">=</span> <span class="pre">&quot;R32&quot;</span></code> the tank is charged from 53.0 °C to 58.0 °C without a
+preset, with a 7.0 K approach, and from 55.0 °C to 60.0 °C with the
+<code class="docutils literal notranslate"><span class="pre">validated_rule_set</span></code> preset, whose tank heat exchanger works against the
+tank temperature without circulating water and has a 5.0 K approach. To
+change any of these settings, edit the constructor call in the adapter file
+before building, or run the model in Python.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -563,7 +568,7 @@ Python.</p>
 <tbody>
 <tr class="row-even"><td><p>Parameter</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ref</span></code></p></td>
-<td><p>Refrigerant name. Default <code class="docutils literal notranslate"><span class="pre">R32</span></code>.</p></td>
+<td><p>Refrigerant name. Default <code class="docutils literal notranslate"><span class="pre">R290</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p>Parameter</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code></p></td>

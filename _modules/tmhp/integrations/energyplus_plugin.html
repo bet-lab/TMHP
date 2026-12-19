@@ -265,7 +265,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="57"><span class="sd">Configuration (environment variables, all optional):</span>
 </span><span data-line="58">
 </span><span data-line="59"><span class="sd">=====================================  ===========================================</span>
-</span><span data-line="60"><span class="sd">``TMHP_ASHPB_REF``                     refrigerant (default ``R32``; e.g. R290, R410A)</span>
+</span><span data-line="60"><span class="sd">``TMHP_ASHPB_REF``                     refrigerant (default ``R290``; e.g. R32, R410A)</span>
 </span><span data-line="61"><span class="sd">``TMHP_ASHPB_CAPACITY``                nominal HP capacity in W (default ``15000``)</span>
 </span><span data-line="62"><span class="sd">``TMHP_ASHPB_PRESET``                  named parameter preset (default empty = model defaults)</span>
 </span><span data-line="63"><span class="sd">``TMHP_ASHPB_VDISP_CC``                compressor displacement in cm³ (required with preset)</span>
@@ -323,7 +323,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="115"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.integrations</span><span class="w"> </span><span class="kn">import</span> <span class="n">_fmi_common</span>
 </span><span data-line="116">
 </span><span data-line="117"><span class="c1"># --- Configuration (read once at import) ------------------------------------</span>
-</span><span data-line="118"><span class="n">REF</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;TMHP_ASHPB_REF&quot;</span><span class="p">,</span> <span class="s2">&quot;R32&quot;</span><span class="p">)</span>
+</span><span data-line="118"><span class="n">REF</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;TMHP_ASHPB_REF&quot;</span><span class="p">,</span> <span class="s2">&quot;R290&quot;</span><span class="p">)</span>
 </span><span data-line="119"><span class="n">HP_CAPACITY</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;TMHP_ASHPB_CAPACITY&quot;</span><span class="p">,</span> <span class="s2">&quot;15000&quot;</span><span class="p">))</span>
 </span><span data-line="120"><span class="n">PRESET</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;TMHP_ASHPB_PRESET&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
 </span><span data-line="121"><span class="n">V_CMP_DISP_CC</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;TMHP_ASHPB_VDISP_CC&quot;</span><span class="p">,</span> <span class="s2">&quot;0&quot;</span><span class="p">))</span>

@@ -10,6 +10,7 @@ The protocol a subsystem follows is :class:`tmhp.dynamic_context.Subsystem`.
 from __future__ import annotations
 
 import inspect
+import sys
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
@@ -79,13 +80,35 @@ def missing_subsystem_methods(subsystem: object) -> list[str]:
     return missing
 
 
+def _returns_no_dict(method: Any) -> bool:
+    """Whether calling *method* gives a coroutine or a generator in place of a value.
+
+    A callable object is judged by its ``__call__``.
+    """
+    targets = [method]
+    if not (inspect.isfunction(method) or inspect.ismethod(method)):
+        call = inspect.getattr_static(type(method), "__call__", None)
+        if call is not None:
+            targets.append(call)
+    return any(
+        inspect.iscoroutinefunction(target) or inspect.isasyncgenfunction(target) or inspect.isgeneratorfunction(target)
+        for target in targets
+    )
+
+
 def asynchronous_subsystem_methods(subsystem: object) -> list[str]:
-    """The methods of the protocol that are coroutine or asynchronous generator functions: they return no dict."""
-    return [
-        name
-        for name in SUBSYSTEM_METHODS
-        if inspect.iscoroutinefunction(getattr(subsystem, name)) or inspect.isasyncgenfunction(getattr(subsystem, name))
-    ]
+    """The methods of the protocol that are asynchronous or generators: a call of them returns no dict."""
+    return [name for name in SUBSYSTEM_METHODS if _returns_no_dict(getattr(subsystem, name))]
+
+
+def _signature(method: Any) -> inspect.Signature:
+    """The signature of *method*, its annotations left unevaluated (from Python 3.14 they are evaluated lazily, and
+    a name imported only for type checking would raise NameError)."""
+    if sys.version_info >= (3, 14):
+        import annotationlib
+
+        return inspect.signature(method, annotation_format=annotationlib.Format.STRING)
+    return inspect.signature(method)
 
 
 def misfit_subsystem_methods(subsystem: object) -> list[str]:
@@ -96,7 +119,7 @@ def misfit_subsystem_methods(subsystem: object) -> list[str]:
     misfits = []
     for name in SUBSYSTEM_METHODS:
         try:
-            signature = inspect.signature(getattr(subsystem, name))
+            signature = _signature(getattr(subsystem, name))
         except (TypeError, ValueError):
             continue
         try:
@@ -110,8 +133,8 @@ def coupled_subsystems(model: str, alternatives: Mapping[str, str], **given: Any
     """The given subsystems by argument, in the order ``stc``, ``pv``, ``uv``, leaving out those that are None.
 
     *model* names the class in the message; *alternatives* is the boiler's entry of
-    :data:`SUBSYSTEM_ALTERNATIVES`. A subsystem without the protocol's methods, or with one that is asynchronous
-    or whose signature cannot take the arguments a step passes, raises TypeError naming those methods and what to
+    :data:`SUBSYSTEM_ALTERNATIVES`. A subsystem without the protocol's methods, or with one that is asynchronous,
+    a generator, or whose signature cannot take the arguments a step passes, raises TypeError naming those methods and what to
     use instead.
     """
     subsystems: dict[str, Any] = {}
@@ -133,8 +156,8 @@ def coupled_subsystems(model: str, alternatives: Mapping[str, str], **given: Any
             which = " and ".join(f"{name}()" for name in asynchronous)
             verb = "is" if len(asynchronous) == 1 else "are"
             raise TypeError(
-                f"{protocol}; the {which} of the {type(subsystem).__name__} given {verb} asynchronous, so a step "
-                f"gets no dict from it. {alternatives[role]}"
+                f"{protocol}; the {which} of the {type(subsystem).__name__} given {verb} asynchronous or a "
+                f"generator, so a step gets no dict from it. {alternatives[role]}"
             )
         misfits = misfit_subsystem_methods(subsystem)
         if misfits:

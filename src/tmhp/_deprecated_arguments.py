@@ -9,9 +9,9 @@ keeps mapping the older value onto the current argument as before.
 Each model also lists the arguments it accepts and no calculation uses
 (:data:`ARGUMENTS_WITHOUT_EFFECT`). Their default is None, so that a value the
 caller gives can be told from the default: :func:`resolve_arguments_without_effect`
-raises one :class:`DeprecationWarning` for each one given and returns the values
-the model stores, the value given or, where none is, the one the model stored
-before (:attr:`ArgumentWithoutEffect.stored`). The model's docstring lists these
+raises one :class:`DeprecationWarning` for each one given and returns their
+values, the value given or, where none is, the one the model took before
+(:attr:`ArgumentWithoutEffect.stored`). The model's docstring lists these
 arguments under *Arguments without effect*.
 """
 
@@ -136,11 +136,12 @@ DEPRECATED_ARGUMENTS: dict[str, tuple[DeprecatedArgument, ...]] = {
 
 @dataclass(frozen=True)
 class ArgumentWithoutEffect:
-    """A constructor argument that the model stores and no calculation uses."""
+    """A constructor argument that no calculation uses."""
 
     #: The argument's name.
     name: str
-    #: The value the model stores when the argument is not given (its default before it was deprecated).
+    #: The value the model takes when the argument is not given (its default before it was deprecated): the
+    #: constructor's checks run on it, and the model keeps it as an attribute where it kept one before.
     stored: float
     #: What the warning adds after "leave it out.", or "".
     note: str = ""
@@ -204,7 +205,7 @@ def warn_deprecated_arguments(scope: str, arguments: Mapping[str, Any]) -> None:
 
 
 def with_stored_values(scope: str, arguments: Mapping[str, Any]) -> dict[str, Any]:
-    """A copy of ``arguments`` in which each argument without effect left as ``None`` has the value the model stores.
+    """A copy of ``arguments`` in which each argument without effect left as ``None`` has the value the model takes.
 
     The constructor validates this copy, so the checks on an argument without effect (its range, its order against
     another argument) refuse what they refused before its default became ``None``.

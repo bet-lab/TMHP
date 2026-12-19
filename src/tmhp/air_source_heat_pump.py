@@ -807,8 +807,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             :func:`tmhp.default_inputs.estimate_max_airflow`), recorded in ``default_input_estimates``.
         indoor_unit_type
             Class of indoor unit whose catalogue airflow is the default ``dV_iu_fan_a_rated``: ``"wall_mounted"``
-            or ``"floor_standing"``. It is read only when neither ``dV_iu_fan_a_rated`` nor its older name
-            ``dV_iu_fan_a_ref`` is given, and any other value then raises ValueError; for another kind of indoor unit, give its ``dV_iu_fan_a_rated``. It does not
+            or ``"floor_standing"``. It is read only when no rated indoor airflow is given (``dV_iu_fan_a_rated``
+            or an older name of it), and any other value then raises ValueError; for another kind of indoor unit, give its ``dV_iu_fan_a_rated``. It does not
             change ``UA_iu_rated``.
         dV_iu_fan_a_min [m³/s]
             Lowest airflow the indoor fan runs at. None: ``0.15 * dV_iu_fan_a_rated``. Require

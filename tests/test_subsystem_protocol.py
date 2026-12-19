@@ -10,6 +10,7 @@ terms to the balance.
 from __future__ import annotations
 
 import re
+import sys
 import warnings
 
 import numpy as np
@@ -117,6 +118,22 @@ class ShortAssemble(Heater):
 class AsyncStep(Heater):
     async def step(self, ctx, ctrl, dt, T_tank_w_in_K):  # type: ignore[override]
         return super().step(ctx, ctrl, dt, T_tank_w_in_K)
+
+
+class GeneratorStep(Heater):
+    def step(self, ctx, ctrl, dt, T_tank_w_in_K):  # type: ignore[override]
+        yield super().step(ctx, ctrl, dt, T_tank_w_in_K)
+
+
+class AsyncCall:
+    async def __call__(self, ctx, ctrl, dt, T_tank_w_in_K):
+        return {}
+
+
+class AsyncCallStep(Heater):
+    """``step`` is an object whose ``__call__`` is asynchronous."""
+
+    step = AsyncCall()  # type: ignore[assignment]
 
 
 class BuiltinStep(Heater):
@@ -237,14 +254,36 @@ def test_a_method_that_cannot_take_the_steps_arguments_is_refused(scope, part, m
 
 
 @pytest.mark.parametrize("scope", MODELS)
-def test_an_asynchronous_method_is_refused(scope) -> None:
+@pytest.mark.parametrize("part", [AsyncStep, AsyncCallStep, GeneratorStep], ids=lambda c: c.__name__)
+def test_an_asynchronous_or_generator_method_is_refused(scope, part) -> None:
     cls = MODELS[scope]
     with pytest.raises(TypeError) as refusal:
-        _build(scope, uv=AsyncStep())
+        _build(scope, uv=part())
     assert str(refusal.value) == (
-        f"{cls.__name__}(uv=...) {PROTOCOL}; the step() of the AsyncStep given is asynchronous, so a step gets no "
-        "dict from it. A UV lamp is a tmhp.subsystems.UVLamp."
+        f"{cls.__name__}(uv=...) {PROTOCOL}; the step() of the {part.__name__} given is asynchronous or a generator, "
+        "so a step gets no dict from it. A UV lamp is a tmhp.subsystems.UVLamp."
     )
+
+
+#: A subsystem annotated with a name it does not import, as a module that imports it only for type checking is;
+#: compiled without ``from __future__ import annotations``, so that Python 3.14 evaluates the annotations lazily.
+ANNOTATED = """
+class Annotated:
+    def step(self, ctx: StepContext, ctrl, dt, T_tank_w_in_K):
+        return {"Q_contribution": 0.0, "E_subsystem": 0.0, "T_tank_w_in_override_K": None}
+
+    def assemble_results(self, ctx: StepContext, ctrl, step_state, T_solved_K):
+        return {}
+"""
+
+
+@pytest.mark.skipif(sys.version_info < (3, 14), reason="annotations are evaluated lazily from Python 3.14")
+@pytest.mark.parametrize("scope", MODELS)
+def test_the_check_does_not_evaluate_the_annotations(scope) -> None:
+    namespace: dict = {}
+    exec(compile(ANNOTATED, "<subsystem>", "exec", dont_inherit=True), namespace)
+    part = namespace["Annotated"]()
+    assert _build(scope, uv=part)._subsystems["uv"] is part
 
 
 @pytest.mark.parametrize("scope", MODELS)
@@ -302,6 +341,46 @@ def test_the_three_arguments_are_stepped_in_order_and_their_exergy_summed(scope)
     pd.testing.assert_series_equal(df["X_tot [W]"], plain["X_tot [W]"] + 111.0, check_exact=False)
 
 
+class Feed:
+    """A subsystem that records the temperatures each call receives and gives a fixed mains temperature, or none."""
+
+    def __init__(self, T_override_K: float | None) -> None:
+        self.T_override_K = T_override_K
+        self.T_in_K: list[float] = []
+        self.T_solved_K: list[float] = []
+
+    def step(self, ctx, ctrl, dt, T_tank_w_in_K):
+        self.T_in_K.append(T_tank_w_in_K)
+        return {"Q_contribution": 0.0, "E_subsystem": 0.0, "T_tank_w_in_override_K": self.T_override_K}
+
+    def assemble_results(self, ctx, ctrl, step_state, T_solved_K):
+        self.T_solved_K.append(T_solved_K)
+        return {}
+
+
+@pytest.mark.parametrize("scope", MODELS)
+def test_a_step_gets_the_mains_temperature_and_the_first_override_sets_it(scope) -> None:
+    """With a draw, ``step()`` gets the mains water temperature (15 °C), ``assemble_results()`` the solved tank
+    temperature, and the first subsystem that gives a mains temperature sets the water entering the tank."""
+    draw = np.array([0.0, 1.0e-4, 1.0e-4, 0.0])
+
+    def run(stc: Feed, pv: Feed) -> pd.DataFrame:
+        extra = {"T_source_w_schedule": np.full(N, 10.0)} if scope == "WSHPB" else {}
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            model = _build(scope, hp_on_schedule=[], stc=stc, pv=pv)
+            return model.analyze_dynamic(N * DT, DT, 50.0, draw, np.full(N, 7.0), **extra)
+
+    first, second = Feed(cu.C2K(40.0)), Feed(cu.C2K(30.0))
+    df = run(first, second)
+    assert first.T_in_K == second.T_in_K == [pytest.approx(cu.C2K(15.0), abs=1e-12)] * N
+    assert first.T_solved_K == pytest.approx(cu.C2K(df["T_tank_w [°C]"].to_numpy()), abs=1e-9)
+    only_first = run(Feed(cu.C2K(40.0)), Feed(None))
+    pd.testing.assert_frame_equal(df, only_first, check_exact=True)
+    for other in (run(Feed(None), Feed(cu.C2K(30.0))), run(Feed(None), Feed(None))):
+        assert not np.allclose(df["T_tank_w [°C]"], other["T_tank_w [°C]"])
+
+
 @pytest.mark.parametrize("scope", MODELS)
 def test_an_stc_with_is_preheat_on_sets_the_activation_flag(scope) -> None:
     heater = Preheater()
@@ -310,15 +389,23 @@ def test_an_stc_with_is_preheat_on_sets_the_activation_flag(scope) -> None:
     assert [flags for _, _, flags in heater.steps] == [{"stc": hour < 2.0} for hour in heater.hours]
 
 
-@pytest.mark.parametrize("variant", ["ASHPB_STC_tank", "ASHPB_STC_preheat", "GSHPB_STC_tank", "GSHPB_STC_routed"])
-def test_a_solar_variant_neither_steps_nor_counts_a_part_given_as_pv(variant) -> None:
-    """The solar variants step their collector loop alone: a ``pv`` part is not run and adds no exergy."""
+@pytest.mark.parametrize("part", [ExergyHeater, PhotovoltaicSystem], ids=lambda c: c.__name__)
+@pytest.mark.parametrize(
+    "variant", ["ASHPB_STC_tank", "ASHPB_STC_preheat", "GSHPB_STC_tank", "GSHPB_STC_ground", "GSHPB_STC_routed"]
+)
+def test_a_solar_variant_keeps_a_pv_without_running_or_counting_it(variant, part) -> None:
+    """The solar variants step their collector loop alone. A ``pv`` -- a part of the protocol or a
+    ``PhotovoltaicSystem``, which the protocol refuses on a base boiler -- is accepted and kept as ``pv``, as
+    before, and neither run nor counted in the exergy balance."""
     scope = variant[:5]
-    heater = ExergyHeater()
-    stc = SolarThermalCollector(A_stc=4.0)
-    with_part = _run(_build_variant(variant, stc=stc, pv=heater), scope)
+    given = part()
+    model = _build_variant(variant, stc=SolarThermalCollector(A_stc=4.0), pv=given)
+    with_part = _run(model, scope)
     without = _run(_build_variant(variant, stc=SolarThermalCollector(A_stc=4.0)), scope)
-    assert heater.steps == []
+    assert model.pv is given
+    assert model._subsystems == {}
+    if isinstance(given, Heater):
+        assert given.steps == []
     pd.testing.assert_frame_equal(with_part, without, check_exact=True)
 
 

@@ -1680,13 +1680,6 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     ) -> dict:
         return assemble_subsystem_results(self._subsystems, r, ctx, ctrl, sub_states, T_solved_K)
 
-    def _stepped_subsystems(self) -> dict[str, Any]:
-        """The given subsystems the hooks step, whose exergy joins the balance after the run.
-
-        Default: all of ``self._subsystems``. A scenario subclass whose hooks step none of them returns ``{}``.
-        """
-        return self._subsystems
-
     def _postprocess(self, df: pd.DataFrame) -> pd.DataFrame:
         return self.postprocess_exergy(df)
 
@@ -2435,7 +2428,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         import typing
 
         # Subsystems exergy
-        sub_exergy = subsystem_exergy(self._stepped_subsystems(), df, T0_K)
+        sub_exergy = subsystem_exergy(self._subsystems, df, T0_K)
         X_sub_tot_add: typing.Any = 0.0 if sub_exergy is None else sub_exergy.X_tot_add
         X_sub_in_tank_add: typing.Any = 0.0 if sub_exergy is None else sub_exergy.X_in_tank_add
         X_sub_out_tank_add: typing.Any = 0.0 if sub_exergy is None else sub_exergy.X_out_tank_add

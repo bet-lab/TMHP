@@ -31,15 +31,17 @@ behind a change are in its issue or pull request, not here.
   `tmhp.dynamic_context.Subsystem`, and raise `TypeError` at construction for
   any other ([#353](https://github.com/bet-lab/TMHP/pull/353),
   merged 2026-12-19): one without the methods or with one inherited
-  unimplemented from `Subsystem`, asynchronous, or unable to take the four
-  arguments a step passes. The message names the methods and the variants to
-  use. Before, a `SolarThermalCollector` or a `PhotovoltaicSystem` given to
+  unimplemented from `Subsystem`, asynchronous, a generator, or unable to take
+  the four arguments a step passes. The message names the methods and the
+  variants to use. Before, a `SolarThermalCollector` or a `PhotovoltaicSystem` given to
   ASHPB raised `AttributeError` in a dynamic run, and GSHPB and WSHPB ran
   without it. The three boilers now step a subsystem the same way: GSHPB and
   WSHPB pass the irradiance to a `pv` subsystem, and ASHPB adds the terms of
-  a subsystem's optional `calc_exergy()` to its exergy balance. The GSHPB
-  solar-thermal variants no longer add the exergy terms of a `pv` subsystem,
-  which they do not step. `Subsystem` lists only the two required methods.
+  a subsystem's optional `calc_exergy()` to its exergy balance, as does
+  `ASHPB_PV_ESS` for the subsystems it steps through ASHPB. The solar-thermal
+  variants keep a `pv` they are given without coupling or running it, as
+  before; the GSHPB ones no longer add its exergy terms. `Subsystem` lists
+  only the two required methods.
 - `tmhp.equipment_presets.validated_rule_set()` returns `UA_tank_hx` instead
   of the deprecated `UA_tank` ([#345](https://github.com/bet-lab/TMHP/pull/345),
   merged 2026-12-19).
@@ -265,9 +267,9 @@ behind a change are in its issue or pull request, not here.
   ([#353](https://github.com/bet-lab/TMHP/pull/353), merged
   2026-12-19): `T0`, `B`, `D_b`, `r_b`, `k_g`, `k_s`, `c_s`, `rho_s` and
   `t_max_s` of WSHPB, `T0` of GSHPB, `dt_s` of GSHP and `dV_mix_w_out_max` of
-  ASHPB, GSHPB and WSHPB. Their defaults are `None`, which keeps the value
-  the model stored before; results do not change. Each model's API page lists
-  them under *Arguments without effect*.
+  ASHPB, GSHPB and WSHPB. Their defaults are `None`: left out, an argument
+  is checked and kept as before; results do not change. Each model's API page
+  lists them under *Arguments without effect*.
 - The older names of the rated fan airflow raise `DeprecationWarning`:
   ASHPB's `dV_fan_a_ref`, ASHP's `dV_ou_fan_a_ref` and `dV_iu_fan_a_ref`, and
   GSHP's `dV_iu_fan_a_ref`

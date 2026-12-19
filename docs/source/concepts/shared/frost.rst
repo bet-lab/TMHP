@@ -23,8 +23,9 @@ defrost; the frost-free cycle the model solves is not such a mean.
 ``AirSourceHeatPump`` and ``AirSourceHeatPumpBoiler`` therefore apply the frost
 adjustment EnergyPlus uses for its DX heating coils
 (``Coil:Heating:DX:SingleSpeed``, on-demand reverse-cycle defrost; from
-DOE-2.1E), with its published constants unchanged (:mod:`tmhp.defrost`), at a
-coil temperature :math:`T_{coil}`:
+DOE-2.1E), with its published constants unchanged (:mod:`tmhp.defrost` gives
+the sources; the EPRI report the Engineering Reference cites for the model was
+not obtained), at a coil temperature :math:`T_{coil}`:
 
 .. math::
 
@@ -44,8 +45,9 @@ The coil temperature
 ====================
 
 EnergyPlus estimates it from the outdoor air alone,
-:math:`T_{coil} = 0.82\,T_{out} - 8.589`: the coil of a unit running flat
-out. Here it is the evaporating temperature ``T_ref_evap_sat`` of the
+:math:`T_{coil} = 0.82\,T_{out} - 8.589`, whatever the load or the airflow
+(the sources do not say under what operating conditions it was fitted). Here
+it is the evaporating temperature ``T_ref_evap_sat`` of the
 operating point, which carries the load on the coil, the outdoor
 airflow and the wet coil's latent heat.
 ``DefrostModel(coil_temperature="correlation")`` keeps EnergyPlus' estimate at
@@ -68,9 +70,10 @@ outdoor-fan power or a larger approach; the ranking weighs the two. No frost
 state is fixed before the cycle is solved, and there is no loop between the
 two.
 
-Two things to keep in mind. The constants 0.01446, 0.875 and 0.954 were
-fitted with the correlation's coil temperature and are not refitted here:
-at the evaporating temperature they are an extrapolation. And the
+Two things to keep in mind. EnergyPlus uses the constants 0.01446, 0.875
+and 0.954 with the correlation's coil temperature; what they were fitted to
+is not known, and they are not refitted here, so at the evaporating
+temperature they are an extrapolation. And the
 evaporating temperature is colder than the fin surface the frost grows on,
 by the temperature drop across the refrigerant-side film and the fin. At that
 colder temperature the air is further above saturation, so the correction
@@ -222,7 +225,8 @@ How much the band matters
 The width of the frost-point band is an input
 without a measurement behind it. The study of it
 (``validation/frost_band_sensitivity/``) evaluates the frost model alone at
-the coil of the correlation (a unit at its rated load) with the 3 K onset.
+the coil of the correlation, which follows the outdoor air alone (the tables
+below call it the rated load), with the 3 K onset.
 The band changes the multipliers only where the frost
 point of the air is within its width of the coil: air drier than a rating
 condition, and humid air colder than about −20 °C. In air as humid as a test
@@ -643,9 +647,10 @@ and at the rating humidity, 84 %, 3,787 W either way.
 
 .. note::
 
-   The multipliers come from air-to-air DX coils; at the evaporating
-   temperature they are an extrapolation (:ref:`the coil temperature
-   <ashp-frost-coil>`). The condenser approach, the discharge temperature
+   The multipliers are those EnergyPlus applies to air-to-air DX coils with
+   its coil-temperature correlation, and what they were fitted to is not
+   known; at the evaporating temperature they are an extrapolation
+   (:ref:`the coil temperature <ashp-frost-coil>`). The condenser approach, the discharge temperature
    and the envelope checks are those of the frost-free cycle at the larger
    duty, not of a coil with frost on it. See
    :doc:`/concepts/scope-and-limits`.

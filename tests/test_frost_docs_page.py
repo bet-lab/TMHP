@@ -561,7 +561,7 @@ def test_defrost_module_docstring_quotes_the_frost_model() -> None:
 
 
 def _correlation_coil(T0: float) -> float:
-    """EnergyPlus' coil temperature at outdoor air ``T0``: the coil of a unit running flat out."""
+    """EnergyPlus' coil temperature at outdoor air ``T0``, from the outdoor dry bulb alone."""
     return ENERGYPLUS.coil_temperature_C(T0, math.nan)
 
 
@@ -613,3 +613,57 @@ def test_ashpb_frost_free_duty_near_freezing(frost_page: str, boilers) -> None:
     point = {"T_tank_w": tank, "T0": _value(cold), "Q_ref_tank": request}
     row = boilers["default"].analyze_steady(**point)
     assert abs(row["T_ref_evap_sat [°C]"] - _correlation_coil(_value(cold))) <= _value(within)
+
+
+# ---------------------------------------------------------------------------
+# What the sources of the adjustment say (#263)
+# ---------------------------------------------------------------------------
+
+#: The texts that describe the constants 0.01446, 0.875 and 0.954 and the coil correlation ``0.82 T_out - 8.589``.
+SOURCE_TEXTS = {
+    "frost.rst": DOCS / "concepts" / "shared" / "frost.rst",
+    "scope-and-limits.rst": DOCS / "concepts" / "scope-and-limits.rst",
+    "defaults.rst": DOCS / "validation" / "defaults.rst",
+    "part-load.rst": DOCS / "validation" / "part-load.rst",
+    "defrost.py": Path(tmhp.defrost.__file__),
+}
+
+#: Readings that no source found supports (#263): what the constants were fitted with or to, and the operating
+#: conditions of the correlation's coil. The Engineering Reference cites the DOE-2.1E source code and an EPRI report
+#: that was not obtained; neither says it.
+UNSUPPORTED_READINGS = (
+    "were fitted with",
+    "fitted to air-to-air",
+    "come from air-to-air",
+    "running flat out",
+    "at its rated load",
+)
+
+
+@pytest.mark.parametrize("name", sorted(SOURCE_TEXTS))
+def test_no_unsupported_reading_of_the_frost_sources(name: str) -> None:
+    text = " ".join(SOURCE_TEXTS[name].read_text().split())
+    for reading in UNSUPPORTED_READINGS:
+        assert reading not in text, f"{name}: {reading!r}"
+
+
+def test_the_sources_of_the_frost_adjustment_as_far_as_they_were_found(frost_page: str) -> None:
+    """The module names the sources the Engineering Reference cites and says the report was not obtained."""
+    module = " ".join(tmhp.defrost.__doc__.split())
+    for statement in (
+        "the Engineering Reference cites the DOE-2.1E source code (ESTSC 2001) and Miller and Jaster (1985)",
+        "EPRI EM-4226. That report was not obtained",
+        "no source found says what units, test data or range of temperature and humidity the constants below were "
+        "fitted to",
+        "the sources do not say under what operating conditions it was fitted",
+    ):
+        assert statement in module, statement
+    page = " ".join(frost_page.split())
+    for statement in (
+        "the EPRI report the Engineering Reference cites for the model was not obtained",
+        "the sources do not say under what operating conditions it was fitted",
+        "what they were fitted to is not known",
+    ):
+        assert statement in page, statement
+    limits = " ".join(SOURCE_TEXTS["scope-and-limits.rst"].read_text().split())
+    assert "what they were fitted to is not known" in limits

@@ -392,9 +392,16 @@ def test_the_pv_example_states_the_days_energy(examples):
         for key in ("E_tot [W]", "E_pv_out [W]", "E_pv_to_inv [W]", "E_grid_import [W]", "E_dump [W]")
     }
     assert printed == [f"{key:<18} {value:.2f} kWh" for key, value in kwh.items()]
-    load, array = sentence(page, "The boiler draws {} kWh (``E_tot [W]``) and the array produces {} kWh")
+    load, array = sentence(
+        page,
+        "The boiler uses {} kWh (``E_tot [W]``). The array produces {} kWh (``E_pv_out [W]``), mostly while the "
+        "heat pump is off:",
+    )
     quotes(load, kwh["E_tot [W]"], "E_tot")
     quotes(array, kwh["E_pv_out [W]"], "E_pv_out")
+    # "mostly while the heat pump is off": more than half of the array output falls in steps without a run.
+    off = df["E_tot [W]"].to_numpy() == 0
+    assert df["E_pv_out [W]"][off].sum() > 0.5 * df["E_pv_out [W]"].sum()
     (direct,) = sentence(page, "Only {} kWh of the array output goes straight to the inverter")
     quotes(direct, kwh["E_pv_to_inv [W]"], "E_pv_to_inv")
     (grid,) = sentence(page, "The grid supplies the remaining {} kWh")

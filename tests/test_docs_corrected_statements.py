@@ -402,8 +402,8 @@ REDUCE_DUTY_ROW = (
     "evaluated at the rating point's outdoor air (``charge_limit_reference_C``)."
 )
 FROST_STATE = (
-    "so the line holds one frost correction and one defrost heat over the whole stretch; the stretch's own cycles are "
-    "solved with their own frost."
+    "the line is straight only with one frost state. So the line holds one frost correction and one defrost heat "
+    "over the whole stretch; the stretch's own cycles are solved with their own frost."
 )
 #: The operating-limits page: the cap of ASHPB is the frost-free charging limit at the rating point's outdoor air.
 LIMITS_CAP = (

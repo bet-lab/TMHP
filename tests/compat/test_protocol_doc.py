@@ -1,4 +1,7 @@
-"""The public protocol page states the numbers and names the protocol code uses, so neither drifts alone."""
+"""The public protocol page states the numbers and names the protocol code uses, so neither drifts alone.
+
+The page that runs the hosts (``contributing/host-tests.rst``) gives the fmusim example and the OMSimulator build.
+"""
 
 from __future__ import annotations
 
@@ -13,6 +16,7 @@ from tests.compat.receipt import LEVELS, PROTOCOL
 from tests.compat.scenarios import PARAMETERS, SCENARIOS
 
 DOC = Path(__file__).resolve().parents[2] / "docs" / "source" / "integrations" / "compatibility.rst"
+HOST_TESTS = DOC.parents[1] / "contributing" / "host-tests.rst"
 
 
 @pytest.fixture(scope="module")
@@ -41,7 +45,8 @@ def test_protocol_doc_states_the_scenario_parameters(text: str) -> None:
         shown = f'"{value}"' if isinstance(value, str) else number_text(value)
         stated = re.findall(rf"``{name} = (\"[^\"]*\"|[0-9.]+)``", text)
         assert stated == [shown], f"the scenario paragraph gives {name} = {stated}, the scenarios {shown}"
-        started = re.findall(rf"--start-value {name}=(\S+)", text)
+        started = re.findall(rf"--start-value {name}=(\S+)", HOST_TESTS.read_text(encoding="utf-8"))
+        assert not re.findall(rf"--start-value {name}=", text), "the fmusim example moved to the host-tests page"
         assert started == [number_text(value)], f"the fmusim example sets {name}={started}, the scenarios {value}"
 
 
@@ -51,13 +56,16 @@ def test_protocol_doc_names_receipt_protocol(text: str) -> None:
 
 
 def test_omsimulator_package_is_pinned_where_the_page_says(text: str) -> None:
-    """Every ``apt-get install`` of omsimulator in the workflow takes ``OMSIMULATOR_APT``, the build the page names."""
+    """Every ``apt-get install`` of omsimulator in the workflow takes ``OMSIMULATOR_APT``, the build the page names.
+
+    The host-tests page, where the OMSimulator job is described, names it.
+    """
     import yaml
 
     workflow = DOC.parents[3] / ".github" / "workflows" / "compat.yml"
     loaded = yaml.safe_load(workflow.read_text(encoding="utf-8"))
     pin = loaded["env"]["OMSIMULATOR_APT"]
-    assert f"pinned to ``{pin}``" in text
+    assert f"pinned to ``{pin}``" in HOST_TESTS.read_text(encoding="utf-8")
     installs = [
         line
         for job in loaded["jobs"].values()

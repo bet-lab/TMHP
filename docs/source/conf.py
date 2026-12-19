@@ -257,6 +257,18 @@ moved_sections = {
         "id6": "validation/ashp-parity#validation-implied-indoor-conductance",
         "id7": "validation/calibrated#validation-calibrated-cop",
     },
+    "integrations/compatibility": {
+        "running-the-tests": "contributing/host-tests#running-the-tests",
+        "running-fmusim": "contributing/host-tests#running-fmusim",
+        "compat-fmusim": "contributing/host-tests#compat-fmusim",
+        "running-fmpy": "contributing/host-tests#running-fmpy",
+        "running-omsimulator": "contributing/host-tests#running-omsimulator",
+        "compat-omsimulator": "contributing/host-tests#compat-omsimulator",
+        "coupling-with-modelica-buildings": "contributing/host-tests#coupling-with-modelica-buildings",
+        "running-simulink": "contributing/host-tests#running-simulink",
+        "compat-simulink": "contributing/host-tests#compat-simulink",
+        "manual-hosts": "contributing/host-tests#manual-hosts",
+    },
     "getting-started/installation": {
         "running-the-dev-checks": "contributing/dev-checks#lint-types-and-tests",
         "building-the-docs-locally": "contributing/dev-checks#build-the-docs",

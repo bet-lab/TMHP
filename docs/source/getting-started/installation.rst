@@ -6,10 +6,35 @@ Requirements
 ============
 
 - Python **3.11 – 3.14**
-- `uv <https://docs.astral.sh/uv/>`_ package manager
+- pip, to install into an environment you already have, or the
+  `uv <https://docs.astral.sh/uv/>`_ package manager, to work in a clone of
+  the repository
+
+Install into an existing environment
+====================================
+
+TMHP is not on PyPI. Install it into an activated virtual environment from
+the repository:
+
+.. code-block:: bash
+
+   python -m pip install "git+https://github.com/bet-lab/TMHP.git" "dartwork-mpl>=0.7.1,<0.8"
+   python -c "from tmhp import AirSourceHeatPumpBoiler"
+
+Keep the ``dartwork-mpl`` range. Without it pip installs the newest
+release, on which a P–h or T–h diagram of an operating point fails with
+``AttributeError: module 'dartwork_mpl' has no attribute 'make_offset'``
+(`issue #350 <https://github.com/bet-lab/TMHP/issues/350>`_). To build or run
+the FMUs, add the ``integrations`` extra:
+
+.. code-block:: bash
+
+   python -m pip install "tmhp[integrations] @ git+https://github.com/bet-lab/TMHP.git" "dartwork-mpl>=0.7.1,<0.8"
 
 Clone and install
 =================
+
+Work in a clone to run the examples and tests or to change the code.
 
 .. code-block:: bash
 

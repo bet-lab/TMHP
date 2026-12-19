@@ -161,7 +161,7 @@ def test_the_workflow_runs_each_step_where_the_page_says() -> None:
     # names the same one.
     (setup,) = [step for step in jobs["lint-type"]["steps"] if step.get("uses", "").startswith("actions/setup-python@")]
     assert setup["with"]["python-version"] == lint_python
-    effective = jobs["lint-type"].get("env", {}).get("UV_PYTHON", workflow["env"]["UV_PYTHON"])
+    effective = jobs["lint-type"].get("env", {}).get("UV_PYTHON", workflow.get("env", {}).get("UV_PYTHON"))
     assert effective == lint_python
     # The matrix spans the page's versions, and uv runs each entry's interpreter. It has that one axis and no
     # ``include`` or ``exclude``, which would add or drop entries the version list does not show.

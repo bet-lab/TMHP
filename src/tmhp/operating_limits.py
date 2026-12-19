@@ -22,7 +22,7 @@ for the person who made the call:
   ``df.attrs["operating_limits"]`` (:func:`summarize_operating_limits`).
 - **One table** (:data:`LIMITS`): what each ``failure_reason`` /
   ``capacity_binding`` means and what to do about it. The warnings and the
-  documentation page *failure_reason semantics* both take their wording from
+  documentation page *Failure reasons* both take their wording from
   it.
 
 **Repetition.** A sweep of thousands of points must not print thousands of
@@ -232,7 +232,7 @@ LIMITS: tuple[Limit, ...] = (
 _BY_REASON: dict[str, Limit] = {limit.reason: limit for limit in LIMITS if limit.reason is not None}
 _BY_BINDING: dict[str, Limit] = {limit.binding: limit for limit in LIMITS if limit.binding is not None}
 
-_DOCS = "see 'failure_reason semantics' in the documentation"
+_DOCS = "see 'Failure reasons' in the documentation"
 
 
 def limit_for(reason: str | None = None, binding: str | None = None) -> Limit:

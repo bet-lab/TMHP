@@ -204,7 +204,9 @@ sitemap_url_scheme = "{link}"
 
 # Each moved page leaves a page at its old address that sends the reader on,
 # with the section anchor when the heading kept its text (the template maps the
-# few that did not). Targets are relative to the old page.
+# few that did not). Targets are relative to the old page. The page that became
+# three opens the How-to list, which links all three, so a reader without
+# JavaScript (no anchor, no map) still has the one they wanted in front of them.
 redirects = {
     "concepts/result-keys": "../results/result-keys.html",
     "concepts/failure-reason-semantics": "../results/failure-reasons.html",
@@ -213,7 +215,7 @@ redirects = {
     "models/ground-response": "../concepts/shared/ground-response.html",
     "models/ground-flow": "../concepts/shared/ground-flow.html",
     "validation/adding-a-catalogue": "../contributing/adding-a-catalogue.html",
-    "tutorials/source-workflows": "heat-and-cool-a-room.html",
+    "tutorials/source-workflows": "index.html",
 }
 redirect_html_template_file = "_templates/moved-page.html"
 

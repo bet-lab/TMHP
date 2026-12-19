@@ -5,7 +5,7 @@ Calculate annual electricity and COP
 ====================================
 
 Run a unit through a year of hourly loads, then sum its heating and
-cooling electricity and its COP over the year. This page reuses
+cooling electricity and work out its COP over the year. This page reuses
 ``run_hours`` and the imports from :doc:`heat-and-cool-a-room`.
 
 Prepare ``hourly.csv`` with columns
@@ -43,10 +43,14 @@ electricity of those hours.
    room_heat = annual["cop_sys [-]"] * annual["E_tot [W]"]
    request = annual["Q_request [W]"]
    for mode, in_mode in [("Heating", request < 0), ("Cooling", request > 0)]:
-       cop = room_heat[in_mode].sum() / annual.loc[in_mode, "E_tot [W]"].sum()
-       print(mode, "COP", cop)
+       electricity = annual.loc[in_mode, "E_tot [W]"].sum()
+       if electricity > 0:
+           print(mode, "COP", room_heat[in_mode].sum() / electricity)
+       else:
+           print(mode, "COP undefined: no", mode.lower(), "electricity")
 
 This is a ratio of sums. The mean of the hourly ``cop_sys [-]`` is a
-different figure: it weights a light hour like a heavy one. Check
-``Q_unmet [W]`` first; hours the unit fell short count with what it
-delivered.
+different figure: it weights a light hour like a heavy one. A mode that
+used no electricity in the year, such as cooling in a building that is
+only heated, has no COP. Check ``Q_unmet [W]`` first; hours the unit fell
+short count with what it delivered.

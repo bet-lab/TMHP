@@ -267,7 +267,8 @@ def _gshpb_run(ctor_dt: float, n: int, dt: float):
 def _gshp_run(ctor_dt: float, n: int, dt: float):
     from tmhp import GroundSourceHeatPump
 
-    m = GroundSourceHeatPump(dt_s=ctor_dt, t_max_s=86400.0)
+    with pytest.warns(DeprecationWarning, match=r"GroundSourceHeatPump\(dt_s=\.\.\.\) has no effect"):
+        m = GroundSourceHeatPump(dt_s=ctor_dt, t_max_s=86400.0)
     return m.analyze_dynamic(n * dt, dt, np.full(n, -3000.0), np.zeros(n))[_BHE_COLS].to_numpy(dtype=float)
 
 

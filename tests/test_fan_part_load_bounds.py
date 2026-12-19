@@ -135,7 +135,7 @@ def test_generic_low_load_infeasibility_is_not_zero_power_operation():
         variable_ground_hx_UA=True,
         dp_aux_ref=121026.84689699873,
         m_dot_ref_rated=0.04118871753307563,
-        dV_iu_fan_a_ref=1.6,
+        dV_iu_fan_a_rated=1.6,
         dV_iu_fan_a_min=0.24,
         dV_iu_fan_a_max=1.6,
         indoor_approach_max_K=25,

@@ -82,6 +82,19 @@ MOVED_SECTIONS = {
     ("concepts/models/ashpb", "solar-preheat-example"): "tutorials/solar-preheat",
     ("concepts/models/ashpb", "ashpb-frost"): "concepts/shared/frost#ashpb-frost",
     ("concepts/models/ashpb", "ashpb-frost-example"): "concepts/shared/frost#ashpb-frost-example",
+    ("integrations/compatibility", "running-the-tests"): "contributing/host-tests#running-the-tests",
+    ("integrations/compatibility", "running-fmusim"): "contributing/host-tests#running-fmusim",
+    ("integrations/compatibility", "compat-fmusim"): "contributing/host-tests#compat-fmusim",
+    ("integrations/compatibility", "running-fmpy"): "contributing/host-tests#running-fmpy",
+    ("integrations/compatibility", "running-omsimulator"): "contributing/host-tests#running-omsimulator",
+    ("integrations/compatibility", "compat-omsimulator"): "contributing/host-tests#compat-omsimulator",
+    (
+        "integrations/compatibility",
+        "coupling-with-modelica-buildings",
+    ): "contributing/host-tests#coupling-with-modelica-buildings",
+    ("integrations/compatibility", "running-simulink"): "contributing/host-tests#running-simulink",
+    ("integrations/compatibility", "compat-simulink"): "contributing/host-tests#compat-simulink",
+    ("integrations/compatibility", "manual-hosts"): "contributing/host-tests#manual-hosts",
     ("getting-started/installation", "running-the-dev-checks"): "contributing/dev-checks#lint-types-and-tests",
     ("getting-started/installation", "building-the-docs-locally"): "contributing/dev-checks#build-the-docs",
     ("validation/index", "capacity"): "validation/ashpb-parity#capacity",
@@ -233,7 +246,9 @@ def test_the_moved_sections_follow_their_anchors_in_the_browser() -> None:
     for (source, anchor), target in MOVED_SECTIONS.items():
         page, _, fragment = target.partition("#")
         landing = f"{page}.html" + (f"#{fragment}" if fragment else "")
-        assert f'("{source}.html#{anchor}", "{landing}")' in script, (source, anchor)
+        # The formatter puts a pair too long for one line on two.
+        pair = rf'\(\s*"{re.escape(f"{source}.html#{anchor}")}",\s*"{re.escape(landing)}",?\s*\)'
+        assert re.search(pair, script), (source, anchor)
 
 
 def test_conf_keeps_each_renamed_heading_id() -> None:

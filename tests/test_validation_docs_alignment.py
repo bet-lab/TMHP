@@ -1902,3 +1902,44 @@ def test_implied_conductance_table_matches_the_decomposition() -> None:
         else:
             side = "low end" if divisor > high else "high end"
             assert f"**outside** ({side})" in row, (machine.unit, row)
+
+
+#: Model guide -> the scored points its validation line quotes (None: no catalogue comparison).
+MODEL_GUIDE_LINES: dict[str, tuple[Selector, str, str] | None] = {
+    "docs/source/models/ashpb.rst": (_ashpb, "10 units", "validation/ashpb-parity"),
+    "docs/source/models/ashp.rst": (_daikin, "5 Daikin units", "validation/ashp-parity"),
+    "docs/source/models/gshpb.rst": None,
+    "docs/source/models/gshp.rst": None,
+    "docs/source/models/wshpb.rst": None,
+}
+
+
+@pytest.mark.parametrize("guide", sorted(MODEL_GUIDE_LINES))
+def test_each_model_guide_opens_with_its_validation_status(points: pd.DataFrame, guide: str) -> None:
+    """The line above a guide's navigation quotes the harness, or says the family has no catalogue comparison."""
+    page = _read(guide)
+    assert page.count("**Validation:**") == 1, guide  # one status line, above the navigation
+    head = page.split(".. container:: model-navigation")[0]
+    line = re.sub(r"\s+", " ", head.split("**Validation:** ")[1]).strip().replace("−", "-")
+    entry = MODEL_GUIDE_LINES[guide]
+    if entry is None:
+        assert line == (
+            "no catalogue comparison. The model solves the same refrigerant cycle as the ASHPB and the ASHP, and the "
+            "test suite runs it at representative operating points (:doc:`/validation/index`)."
+        )
+        assert set(points.model_class) == {"ASHPB", "ASHP"}  # no other family in the harness
+        assert "without a catalogue comparison" in _flat("docs/source/models/index.rst")
+        return
+    selector, units, page = entry
+    rows = points[selector(points)]
+    mape, bias, evaluated, attempted = _stats(rows)
+    assert int(units.split()[0]) == rows.slug.nunique()
+    held = ""
+    if guide.endswith("ashp.rst"):
+        fujitsu = points[_fujitsu(points)]
+        assert set(fujitsu.status) == {"hold"}
+        held = f"; {fujitsu.slug.nunique()} Fujitsu units rated to another standard are shown but not scored"
+    assert line == (
+        f"compared with the catalogues of {units}, with the library's defaults: COP MAPE {mape:.1f} %, bias "
+        f"{_signed(bias)} %, {evaluated} of {attempted} points evaluated{held} (:doc:`/{page}`)."
+    ), (guide, line)

@@ -10,6 +10,9 @@ Use the |ashpb| (air-to-water) to heat a domestic hot-water tank from
 outdoor air. This is the model used in the
 :doc:`quick start </getting-started/quickstart>`.
 
+**Validation:** compared with the catalogues of 10 units, with the library's defaults: COP MAPE
+6.4 %, bias +1.2 %, 145 of 153 points evaluated (:doc:`/validation/ashpb-parity`).
+
 .. container:: model-navigation
 
    `Base usage`_

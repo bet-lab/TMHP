@@ -133,7 +133,7 @@ def test_the_overview_opens_with_what_runs_where() -> None:
 def test_simulink_sets_the_python_home_the_fmu_page_names() -> None:
     runner = (REPO_ROOT / "tests" / "compat" / "hosts" / "simulink" / "run.py").read_text(encoding="utf-8")
     assert 'env["PYTHONHOME"] = sys.base_prefix' in runner
-    assert "``PYTHONHOME`` set to the interpreter's prefix" in flat(_raw("integrations/compatibility.rst"))
+    assert "``PYTHONHOME`` set to the interpreter's prefix" in flat(_raw("contributing/host-tests.rst"))
 
 
 def test_the_plugin_solves_only_heating_requests_and_reuses_repeated_inputs() -> None:
@@ -217,7 +217,7 @@ def test_matlab_needs_the_integrations_extra() -> None:
     extra = pyproject.split("integrations = [", 1)[1].split("]", 1)[0]
     assert '"pythonfmu' in extra
     assert "installed with the ``integrations`` extra (the slave class below imports PythonFMU)" in _page(
-        "integrations/compatibility.rst"
+        "contributing/host-tests.rst"
     )
     assert "with TMHP installed with the ``integrations`` extra" in _can_i("Call TMHP from MATLAB?")
 
@@ -584,7 +584,7 @@ def test_the_tables_give_the_adapters_default_refrigerant() -> None:
 
 
 def test_the_fmu_crash_figures_are_the_ones_measured() -> None:
-    """The counts the runtime contract quotes are the ones the adapter and the compatibility record give."""
+    """The counts the runtime contract quotes are the ones the adapter and the host-tests page give."""
     contract = _section("integrations/fmu.rst", "Runtime contract")
     default, environment = sentence(
         contract,
@@ -595,7 +595,7 @@ def test_the_fmu_crash_figures_are_the_ones_measured() -> None:
         f"{default} of 1500 with this default and {environment} of 1500 with the variable set in the environment"
         in (adapter)
     )
-    record = _page("integrations/compatibility.rst")
+    record = _page("contributing/host-tests.rst")  # the OMSimulator job's account of its runs
     assert f"With that default {default} of 1500 runs aborted" in record
     assert f"with the variable set in the environment instead, {environment} of 1500" in record
 

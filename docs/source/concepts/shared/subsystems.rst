@@ -58,39 +58,48 @@ stops at ``T_stc_tank_max`` (85 °C) within the step, and so does circulation
 once the outlet reaches ``T_stc_boil`` as the tank warms:
 ``stc_runtime_fraction [-]`` is the share of the step the loop ran, and the
 flow, pump power and delivered heat are step averages. After the tank has
-reached its limit the loop starts again only once the tank is 2 K below it.
+reached its limit a loop charging the tank starts again only once the tank is
+2 K below it. A loop charging the ground loop of a GSHPB (the ground variant,
+and the routed variant on a step it sends to the ground) has no storage limit:
+it runs while the tank is held at its limit, and the tank stays held until it
+is 2 K below the limit.
 Every step closes ``Q_sol_stc = (Q_stc_w_out − Q_stc_w_in) + Q_l_stc`` with
-``Q_stc_w_out − Q_stc_w_in = Q_solar_tank``; on a step on which the routed GSHPB
-variant sends the collector's heat to the ground loop, ``Q_solar_tank`` is 0 and
-that heat is ``Q_solar_ground``.
+``Q_stc_w_out − Q_stc_w_in = Q_solar_tank + Q_solar_ground``, a sink a variant
+does not report counting as 0: the tank loops and the preheat circuits deliver
+the heat to the tank, the GSHPB ground variant to the ground loop, and the
+routed variant to the one sink it chooses on the step.
 
 With the default flow (the ISO test flow) the running outlet is only a few
 kelvin above the inlet, so the 2 K stop threshold decides in both directions;
 the start threshold matters for low-flow loops (``dV_stc_w``).
 
-**Freeze protection.** The collector carries water (tank water or mains
-water), so the system is a drain-back one: while the idle collector is below
-``T_stc_freeze`` (4 °C) the loop does not run and the collector is drained.
+**Freeze protection.** A tank or preheat collector carries water (tank water
+or mains water), so the system is a drain-back one: while the idle collector is
+below ``T_stc_freeze`` (4 °C) the loop does not run and the collector is
+drained. A GSHPB collector on the ground loop circulates the ground-loop fluid
+and follows the same rule.
 ``stc_freeze_protected [-]`` marks those steps (winter nights, and dull
 winter days). ``T_stc_freeze=None`` declares a loop filled with antifreeze
 and switches the protection off; a separate antifreeze loop with a heat
 exchanger is not modelled.
 
-**Stagnation lock-out.** When the tank is at its limit the loop stops and the
-collector idles at its stagnation temperature (``T_stc_stag [°C]``, 130–160 °C
+**Stagnation lock-out.** When the tank is at its limit a loop charging the
+tank stops and the collector idles at its stagnation temperature (``T_stc_stag [°C]``, 130–160 °C
 on a clear day). Pumping tank water into an absorber that hot makes steam,
 so a loop that a protection holds off while its idle collector is at or above
 ``T_stc_lockout`` (130 °C) is locked out: it is not started again, even if a
 draw cools the tank, until the collector has cooled 10 K below the lock-out
 temperature. ``stc_stagnation_lockout [-]`` marks those steps. On a clear
-day that fills the tank before noon the loop therefore collects nothing in
+day that fills the tank before noon a tank loop therefore collects nothing in
 the afternoon; ``T_stc_lockout=None`` switches the lock-out off. The
 collector has no heat capacity in the model, so its idle temperature is the
 equilibrium one of the step.
 
-The pump latch, the limit hold and the lock-out are state of the run: they
-travel in ``DynamicState.subsystem_state`` between ``step()`` calls, and a
-run starts with all of them cleared.
+The pump latch, the limit hold and the lock-out are state of the run, and a
+run starts with all of them cleared. An ASHPB variant carries them in
+``DynamicState.subsystem_state`` between ``step()`` calls; a GSHPB variant has
+no ``step()`` (its borehole response reads the whole load history) and keeps
+them within one ``analyze_dynamic()`` run.
 
 .. _ashpb-stc-preheat:
 

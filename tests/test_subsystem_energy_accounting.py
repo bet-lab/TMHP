@@ -488,6 +488,17 @@ def test_collector_absorbed_heat_equals_carried_plus_lost(runs, name):
     )
     to_sinks = col(df, "Q_solar_tank [W]") + col(df, "Q_solar_ground [W]")
     np.testing.assert_allclose(to_sinks, np.where(active, carried, 0.0), rtol=1e-9, atol=1e-6)
+    # The sink the shared page names for each placement; the routed variant has its own test below.
+    if name.endswith(("_tank", "_preheat")):
+        assert not col(df, "Q_solar_ground [W]").any()
+    elif name.endswith("_ground"):
+        assert not col(df, "Q_solar_tank [W]").any()
+    shared = " ".join((THEORY_PAGES / "shared" / "subsystems.rst").read_text(encoding="utf-8").split())
+    assert (
+        "``Q_stc_w_out − Q_stc_w_in = Q_solar_tank + Q_solar_ground``, a sink a variant does not report counting "
+        "as 0: the tank loops and the preheat circuits deliver the heat to the tank, the GSHPB ground variant to "
+        "the ground loop, and the routed variant to the one sink it chooses on the step."
+    ) in shared
 
 
 def _forced_router(**state) -> str:
@@ -518,10 +529,7 @@ def test_routed_collector_heat_goes_to_exactly_the_routed_sink(routed_run):
     assert (to_tank[inactive] == 0).all() and (to_ground[inactive] == 0).all()
     # The shared page states the same split of the carried heat.
     shared = " ".join((THEORY_PAGES / "shared" / "subsystems.rst").read_text(encoding="utf-8").split())
-    assert (
-        "``Q_stc_w_out − Q_stc_w_in = Q_solar_tank``; on a step on which the routed GSHPB variant sends the "
-        "collector's heat to the ground loop, ``Q_solar_tank`` is 0 and that heat is ``Q_solar_ground``."
-    ) in shared
+    assert "the routed variant to the one sink it chooses on the step." in shared
 
 
 def test_routed_tank_route_reports_the_collector_at_the_solved_tank_temperature(routed_run):

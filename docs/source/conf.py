@@ -1,15 +1,18 @@
 # Configuration file for the Sphinx documentation builder.
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 
+import inspect
 import os
 import re
 import sys
 
 from docutils import nodes
+from docutils.statemachine import StringList
 from sphinx import addnodes
 from sphinx.application import Sphinx
 from sphinx.environment import BuildEnvironment
 from sphinx.util import logging
+from sphinx.util.docutils import SphinxDirective
 
 # Add the src directory to sys.path so autodoc can find the TMHP package.
 src_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "src"))
@@ -322,6 +325,114 @@ def _index_api(app: Sphinx, doctree: nodes.document) -> None:
                 standard.note_object("model-parameter", f"{name}.{argument.astext()}", canonical.node_id)
 
 
+# Each model's key in tmhp._deprecated_arguments, which lists the older
+# constructor arguments the model still accepts and what replaced them.
+_DEPRECATED_SCOPES = {
+    "AirSourceHeatPumpBoiler": "ASHPB",
+    "AirSourceHeatPump": "ASHP",
+    "GroundSourceHeatPump": "GSHP",
+    "GroundSourceHeatPumpBoiler": "GSHPB",
+    "WaterSourceHeatPumpBoiler": "WSHPB",
+}
+
+
+def _documented_model(what: str, name: str, obj: object) -> str | None:
+    """The model a class or constructor entry documents, if it is one of the five with older arguments."""
+    if what == "class":
+        model = getattr(obj, "__name__", "")
+    elif what == "method" and name.endswith(".__init__"):
+        model = name.removesuffix(".__init__").rpartition(".")[2]
+    else:
+        return None
+    return model if model in _DEPRECATED_SCOPES else None
+
+
+def _older_arguments(model: str) -> set[str]:
+    from tmhp._deprecated_arguments import DEPRECATED_ARGUMENTS
+
+    return {argument.name for argument in DEPRECATED_ARGUMENTS[_DEPRECATED_SCOPES[model]]}
+
+
+def _current_signature(
+    _app: Sphinx, what: str, name: str, obj: object, _options: object, _signature: str, _annotation: str
+) -> tuple[str, None] | None:
+    """Sign a model with its current arguments; the older ones get their own table.
+
+    The arguments after the first older one are marked keyword-only: the signature as shown no longer gives
+    their positions.
+    """
+    model = _documented_model(what, name, obj)
+    if model is None:
+        return None
+    from sphinx.util.inspect import stringify_signature
+
+    import tmhp
+
+    older = _older_arguments(model)
+    parameters: list[inspect.Parameter] = []
+    keyword_only = False
+    for parameter in inspect.signature(getattr(tmhp, model)).parameters.values():
+        if parameter.name in older:
+            keyword_only = True
+            continue
+        if keyword_only and parameter.kind is inspect.Parameter.POSITIONAL_OR_KEYWORD:
+            parameter = parameter.replace(kind=inspect.Parameter.KEYWORD_ONLY)
+        parameters.append(parameter.replace(annotation=inspect.Parameter.empty))
+    shown = stringify_signature(inspect.Signature(parameters), show_return_annotation=False)
+    return shown.replace("\\", "\\\\"), None
+
+
+def _drop_older_argument_fields(
+    _app: Sphinx, what: str, name: str, obj: object, _options: object, lines: list[str]
+) -> None:
+    """Remove the type fields sphinx-autodoc-typehints adds for a model's older arguments."""
+    model = _documented_model(what, name, obj)
+    if model is None:
+        return
+    fields = re.compile(rf"^:(?:param|type) (?:{'|'.join(map(re.escape, _older_arguments(model)))}):")
+    kept: list[str] = []
+    dropping = False
+    for line in lines:
+        if fields.match(line):
+            dropping = True
+        elif not (dropping and line.startswith(" ")):
+            dropping = False
+            kept.append(line)
+    lines[:] = kept
+
+
+class _DeprecatedArguments(SphinxDirective):
+    """Table a model's older constructor arguments and the ones to use instead."""
+
+    required_arguments = 1
+
+    def run(self) -> list[nodes.Node]:
+        from tmhp._deprecated_arguments import DEPRECATED_ARGUMENTS
+
+        model = self.arguments[0]
+        scope = _DEPRECATED_SCOPES[model]
+        arguments = DEPRECATED_ARGUMENTS[scope]
+
+        def literal(text: str) -> str:
+            return re.sub(r"\b([A-Za-z]\w*_\w+)\b", r"``\1``", text)
+
+        lines = [".. list-table::", "   :header-rows: 1", "", "   * - Argument", "     - Use instead"]
+        for argument in arguments:
+            use = " and ".join(f"``{name}``" for name in argument.use)
+            note = f". {literal(argument.note)}" if argument.note else ""
+            lines += [f"   * - ``{argument.name}``", f"     - {use}{note}"]
+        container = nodes.container()
+        self.state.nested_parse(StringList(lines, source=self.get_source_info()[0]), self.content_offset, container)
+        table = next(container.findall(nodes.table))
+        table["classes"].append("deprecated-arguments")
+        standard = self.env.get_domain("std")
+        for argument, row in zip(arguments, next(table.findall(nodes.tbody)).findall(nodes.row), strict=True):
+            # Searching an older name lands on its row.
+            row["ids"].append(nodes.make_id(f"deprecated-{scope}-{argument.name}"))
+            standard.note_object("model-parameter", f"{model}.{argument.name}", row["ids"][0], location=row)
+        return container.children
+
+
 def _check_public_api(app: Sphinx, env: BuildEnvironment) -> None:
     """Make a missing public import fail the docs job even without a nitpicky build."""
     import tmhp
@@ -365,6 +476,10 @@ def setup(app: Sphinx) -> None:
     """Keep navigation, search and page assets in sync with the published documents."""
     app.add_object_type("result-key", "result-key", objname="Result key")
     app.add_object_type("model-parameter", "model-parameter", objname="Model parameter")
+    app.add_directive("deprecated-arguments", _DeprecatedArguments)
+    # Before sphinx-autodoc-typehints (500) for the signature, after it for the fields it adds.
+    app.connect("autodoc-process-signature", _current_signature, priority=400)
+    app.connect("autodoc-process-docstring", _drop_older_argument_fields, priority=600)
     app.connect("viewcode-follow-imported", _viewcode_definitions)
     app.connect("doctree-read", _index_api)
     app.connect("doctree-read", _index_result_keys)

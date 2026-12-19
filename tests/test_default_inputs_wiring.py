@@ -47,7 +47,8 @@ def test_a_supplied_displacement_is_used_as_given(cls):
 
 @pytest.mark.parametrize("cls", [AirSourceHeatPump, AirSourceHeatPumpBoiler])
 def test_the_deprecated_displacement_name_is_a_supplied_input(cls):
-    model = cls(hp_capacity=8000.0, ref="R32", V_disp_cmp=42.0e-6)
+    with pytest.warns(DeprecationWarning, match=r"V_disp_cmp=\.\.\.\) is deprecated; use V_cmp_ref instead"):
+        model = cls(hp_capacity=8000.0, ref="R32", V_disp_cmp=42.0e-6)
     assert model.V_cmp_ref == 42.0e-6
     assert "V_cmp_ref" not in model.default_input_estimates
 
@@ -198,7 +199,8 @@ def test_a_published_outdoor_airflow_overrides_the_ashpb_default():
     # The conductances are defaults, the outdoor one stated at the published airflow.
     assert set(boiler.default_input_estimates) == {"V_cmp_ref", "UA_tank_hx", "UA_ou_rated"}
     # The earlier names of the argument are inputs too.
-    assert AirSourceHeatPumpBoiler(dV_ou_fan_a_design=2.0).dV_fan_a_rated == 2.0
+    with pytest.warns(DeprecationWarning, match=r"dV_ou_fan_a_design=\.\.\.\) is deprecated; use dV_fan_a_rated"):
+        assert AirSourceHeatPumpBoiler(dV_ou_fan_a_design=2.0).dV_fan_a_rated == 2.0
     assert AirSourceHeatPumpBoiler(dV_fan_a_ref=2.0).dV_fan_a_rated == 2.0
 
 

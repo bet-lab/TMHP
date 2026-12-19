@@ -99,9 +99,9 @@ antifreeze such as the default 25 % ethylene glycol (see :ref:`source-fluid`).
         one borehole up to 13.3 kW, 2 at 14 kW, 2 × 2 at 30 kW, 3 × 3 at
         100 kW.
 
-A value you pass is used as given (the deprecated aliases ``UA_tank``,
-``UA_cond_design``, ``UA_evap_design`` and ``dV_b_f_lpm`` keep their
-precedence). The constructor warns (``UserWarning``) when
+A value you pass is used as given; the older names some of these arguments
+had are listed under :ref:`Deprecated arguments <api-gshpb-deprecated-arguments>`.
+The constructor warns (``UserWarning``) when
 
 - a field you describe carries more than 80 W/m at the rated point;
 - the default flow is laminar in the U-tubes (``Re < 2300``, e.g. many

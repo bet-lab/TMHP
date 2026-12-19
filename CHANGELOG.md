@@ -26,6 +26,9 @@ behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- `tmhp.equipment_presets.validated_rule_set()` returns `UA_tank_hx` instead
+  of the deprecated `UA_tank` ([#345](https://github.com/bet-lab/TMHP/pull/345),
+  merged 2026-12-19).
 - The six solar-thermal boiler variants, `ASHPB_STC_preheat`,
   `ASHPB_STC_tank`, `GSHPB_STC_preheat`, `GSHPB_STC_tank`, `GSHPB_STC_ground`
   and `GSHPB_STC_routed`, raise `TypeError` when given a UV lamp (`uv=` other
@@ -240,6 +243,18 @@ behind a change are in its issue or pull request, not here.
   search grew from (passing it raises `TypeError`); it tests each trial duty
   against a grid of approach temperatures set with the new `grid_points`
   ([#43](https://github.com/bet-lab/TMHP/issues/43), merged 2026-10-01).
+
+### Deprecated
+
+- The older constructor argument names of the five models raise
+  `DeprecationWarning`, naming the class and the argument to use
+  ([#345](https://github.com/bet-lab/TMHP/pull/345), merged 2026-12-19); how
+  their values are used is unchanged. These did not warn before: `V_disp_cmp`
+  on all five; `UA_tank`, `UA_cond_design` and `UA_evap_design` on ASHPB,
+  GSHPB and WSHPB; ASHPB's `dV_ou_fan_a_design`, `dP_ou_fan_design`,
+  `A_cross_ou`, `eta_ou_fan_design` and `vsd_coeffs_ou`; and the fan
+  `*_design` names of ASHP (six) and GSHP (three). Each model's API page lists
+  its older names and what replaces them under *Deprecated arguments*.
 
 ### Removed
 

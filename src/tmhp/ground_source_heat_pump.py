@@ -36,6 +36,7 @@ from tqdm import tqdm
 
 from . import calc_util as cu
 from ._boiler_results import fill_missing, report_condenser_dew_point
+from ._deprecated_arguments import warn_deprecated_arguments
 from ._opt_utils import (
     OBJ_CAPACITY_LIMITED,
     OBJ_INFEASIBLE,
@@ -114,7 +115,7 @@ from .min_capacity import (
     mark_below_min_capacity,
 )
 from .operating_limits import dynamic_notice, note_refusal, steady_notice
-from .pump import default_ground_pump_power
+from .pump import default_ground_pump_power, resolve_aux_pressure_drop
 from .reference_state import RATING_STANDARDS, HXSide, RatingCondition, ReferenceStateMixin
 from .refrigerant import (
     calc_ref_state,
@@ -490,6 +491,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         E_iu_fan_rated: float | None = None,
     ):
         validate_ctor("GSHP", locals())
+        warn_deprecated_arguments("GSHP", locals())
         # Liquid of the ground loop: its properties enter the source-side
         # balances, its freezing point the operating limit (tmhp.source_fluid).
         fluid = resolve_source_fluid(source_fluid, GROUND_LOOP_FLUID_DEFAULT)
@@ -515,6 +517,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             constant_lpm=ground_flow_constant_lpm,
             min_lpm=ground_flow_min_lpm,
             max_lpm=ground_flow_max_lpm,
+            warn=False,
         )
         self.ground_flow_ref_lpm = ground_rates["ref_lpm"]
         self.ground_flow_constant_lpm = ground_rates["constant_lpm"]
@@ -688,13 +691,6 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         self._legacy_ground_ua = legacy_ua and UA_ground_rated is None
         self._legacy_indoor_ua = legacy_ua and UA_iu_rated is None
         if legacy_ua:
-            warnings.warn(
-                "UA_cond/UA_evap (including *_design) are deprecated cycle-role inputs; "
-                "use UA_ground_rated and UA_iu_rated for mode-independent physical heat exchangers. "
-                "Explicit physical UA inputs take precedence.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
             # Compatibility only: retain explicitly requested old role mapping.
             self.UA_cond = hp_capacity / 10.0 if UA_cond is None else UA_cond
             self.UA_evap = 0.8 * self.UA_cond if UA_evap is None else UA_evap
@@ -799,6 +795,10 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             compressor_scale=compressor_scale,
             rated_condition=rated_condition,
         )
+        if dp_common is not None:
+            # Warned about above, with the other older arguments.
+            dp_aux_ref = resolve_aux_pressure_drop(dp_common, dp_aux_ref, dp_aux_exponent, warn=False)
+            dp_common = None
         self._ground_settings = configure_ground_flow(
             control=ground_flow_control,
             variable_ground_flow=variable_ground_flow,

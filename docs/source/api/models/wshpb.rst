@@ -17,3 +17,11 @@ WaterSourceHeatPumpBoiler
     :members:
     :undoc-members:
     :show-inheritance:
+
+Deprecated arguments
+====================
+
+The :class:`~tmhp.WaterSourceHeatPumpBoiler` constructor still accepts these older names, each
+with a ``DeprecationWarning``; pass the arguments under *Use instead*.
+
+.. deprecated-arguments:: WaterSourceHeatPumpBoiler

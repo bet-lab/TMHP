@@ -31,6 +31,7 @@ from . import _air_exergy, _opt_utils
 from . import calc_util as cu
 from ._air_exergy import _NotARow
 from ._boiler_results import fill_missing, report_condenser_dew_point
+from ._deprecated_arguments import warn_deprecated_arguments
 from ._opt_utils import FLOOR_MATCH_RTOL, OBJ_ABOVE_REQUEST, over_delivers, specific_energy_objective
 from ._validation import validate_ctor, validate_dynamic, validate_steady
 from .air_properties import air_heat_capacity_rate
@@ -591,7 +592,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         outdoor_wet_coil: bool = True,
     ):
         validate_ctor("ASHP", locals())
-        import warnings
+        warn_deprecated_arguments("ASHP", locals())
 
         if dV_ou_fan_a_ref is not None:
             dV_ou_fan_a_rated = dV_ou_fan_a_ref
@@ -609,22 +610,11 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             UA_evap_rated = UA_evap_design
         # UA_cond/evap_rated → UA_ou/iu_rated (rename from cycle role to physical unit)
         if UA_cond_rated is not None or UA_evap_rated is not None:
-            warnings.warn(
-                "UA_cond_rated/UA_evap_rated are deprecated and will be removed in a future"
-                " release. Use UA_ou_rated/UA_iu_rated (physical unit identity).",
-                DeprecationWarning,
-                stacklevel=2,
-            )
             if UA_ou_rated is None:
                 UA_ou_rated = UA_cond_rated
             if UA_iu_rated is None:
                 UA_iu_rated = UA_evap_rated
         if n_cond is not None or n_evap is not None:
-            warnings.warn(
-                "n_cond/n_evap are deprecated and will be removed in a future release. Use n_ou/n_iu.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
             if n_cond is not None:
                 n_ou = n_cond
             if n_evap is not None:

@@ -32,6 +32,7 @@ from ._boiler_results import (
     report_condenser_dew_point,
     step_request,
 )
+from ._deprecated_arguments import warn_deprecated_arguments
 from ._opt_utils import safe_float_attr
 from ._source_boiler import (
     BOREHOLE_DEPTH_DEFAULT_M,
@@ -351,6 +352,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         condensing_limit_control: str = CONTROL_STOP,
     ) -> None:
         validate_ctor("WSHPB", locals())
+        warn_deprecated_arguments("WSHPB", locals())
         self.condensing_limit_control: str = resolve_condensing_limit_control(condensing_limit_control)
         #: The stretch on the condensing limit at the step's source water (:meth:`_charge_stretch`).
         self._charge_stretch_cache: tuple[float, float | None, str | None] | None = None
@@ -377,13 +379,6 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         if E_pmp is None:
             E_pmp = default_pump_power(hp_capacity)
         if refrigerant is not None:
-            import warnings
-
-            warnings.warn(
-                "WaterSourceHeatPumpBoiler(refrigerant=...) is deprecated; use ref=... instead.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
             ref = refrigerant
 
         # Resolve deprecated mapping

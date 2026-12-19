@@ -71,7 +71,8 @@ def test_shared_api_scaling_and_reference_independent_of_max(cls):
     with pytest.warns(DeprecationWarning, match="dp_common"):
         legacy = cls(**(kw | {"dp_aux_ref": 0, "dp_common": 50000}))
     assert ground_flow_state(legacy._ground_settings, 0.4)["dp_aux"] == pytest.approx(8000)
-    with pytest.raises(ValueError, match="both nonzero"):
+    # The constructor warns about the older name first, then refuses the pair.
+    with pytest.warns(DeprecationWarning, match="dp_common"), pytest.raises(ValueError, match="both nonzero"):
         cls(**(kw | {"dp_common": 1000}))
 
 

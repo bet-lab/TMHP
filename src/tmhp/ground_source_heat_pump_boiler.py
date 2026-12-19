@@ -62,6 +62,7 @@ from ._boiler_results import (
     report_condenser_dew_point,
     step_request,
 )
+from ._deprecated_arguments import warn_deprecated_arguments
 from ._source_boiler import (
     BOREHOLE_DEPTH_DEFAULT_M,
     approach_bracket,
@@ -173,6 +174,7 @@ from .heat_transfer import calc_simple_tank_UA
 from .hybrid_tank import HybridStratifiedTank
 from .min_capacity import MIN_CAPACITY_KEY, is_below_min_capacity, steady_min_capacity, steady_part_load
 from .operating_limits import dynamic_notice, note_refusal, steady_notice
+from .pump import resolve_aux_pressure_drop
 from .reference_state import HXSide, RatingCondition, ReferenceStateMixin
 from .refrigerant import (
     calc_ref_state,
@@ -512,6 +514,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         condensing_limit_control: str = CONTROL_STOP,
     ) -> None:
         validate_ctor("GSHPB", locals())
+        warn_deprecated_arguments("GSHPB", locals())
         self.condensing_limit_control: str = resolve_condensing_limit_control(condensing_limit_control)
         if self.condensing_limit_control == CONTROL_REDUCE_DUTY and tank_model != "lumped":
             raise ValueError(
@@ -548,6 +551,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             constant_lpm=ground_flow_constant_lpm,
             min_lpm=ground_flow_min_lpm,
             max_lpm=ground_flow_max_lpm,
+            warn=False,
         )
         self.ground_flow_ref_lpm = ground_rates["ref_lpm"]
         self.ground_flow_constant_lpm = ground_rates["constant_lpm"]
@@ -555,13 +559,6 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self.ground_flow_max_lpm = ground_rates["max_lpm"]
         dV_b_f_lpm = self.ground_flow_ref_lpm
         if refrigerant is not None:
-            import warnings
-
-            warnings.warn(
-                "GroundSourceHeatPumpBoiler(refrigerant=...) is deprecated; use ref=... instead.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
             ref = refrigerant
 
         # Resolve deprecated mapping
@@ -733,6 +730,10 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             compressor_scale=compressor_scale,
             rated_condition=rated_condition,
         )
+        if dp_common is not None:
+            # Warned about above, with the other older arguments.
+            dp_aux_ref = resolve_aux_pressure_drop(dp_common, dp_aux_ref, dp_aux_exponent, warn=False)
+            dp_common = None
         self._ground_settings = configure_ground_flow(
             control=ground_flow_control,
             variable_ground_flow=variable_ground_flow,

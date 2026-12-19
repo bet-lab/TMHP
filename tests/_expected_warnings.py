@@ -34,15 +34,25 @@ DYNAMIC_BELOW_DUTY = (
 )
 #: ``<Model>: hot-water demand was not fully met on 1 of 4 draw steps ...``
 DHW_DEMAND_UNMET = "ignore:.*hot-water demand was not fully met on:tmhp.dhw.DHWUnmetWarning"
-#: ``UA_cond/UA_evap (including *_design) are deprecated cycle-role inputs ...``
-DEPRECATED_UA_CYCLE_ROLE = "ignore:UA_cond/UA_evap .* are deprecated cycle-role inputs:DeprecationWarning"
-#: ``dV_b_f_lpm/ground_flow_min_ratio/ground_flow_max_ratio are deprecated ...``
+#: ``GroundSourceHeatPump(UA_cond=...) is deprecated; use UA_ground_rated and UA_iu_rated instead. ...``
+#: (``UA_evap``, ``UA_cond_design`` and ``UA_evap_design`` alike)
+DEPRECATED_UA_CYCLE_ROLE = (
+    r"ignore:\w+\(UA_(cond|evap)(_design)?=\.\.\.\) is deprecated; use UA_ground_rated and UA_iu_rated instead"
+    ":DeprecationWarning"
+)
+#: ``dV_b_f_lpm/ground_flow_min_ratio/ground_flow_max_ratio are deprecated ...`` from the flow helper, and
+#: ``GroundSourceHeatPump(ground_flow_min_ratio=...) is deprecated ...`` from a model constructor.
 DEPRECATED_GROUND_FLOW_RATIOS = (
-    "ignore:dV_b_f_lpm/ground_flow_min_ratio/ground_flow_max_ratio are deprecated:DeprecationWarning"
+    r"ignore:(dV_b_f_lpm/ground_flow_min_ratio/ground_flow_max_ratio are deprecated"
+    r"|\w+\((dV_b_f_lpm|ground_flow_min_ratio|ground_flow_max_ratio)=\.\.\.\) is deprecated):DeprecationWarning"
 )
 #: ``ground_flow_ratio is deprecated; use ground_flow_lpm ...``
 DEPRECATED_GROUND_FLOW_RATIO = "ignore:ground_flow_ratio is deprecated:DeprecationWarning"
-#: ``dp_common is deprecated and now denotes auxiliary loss at reference flow ...``
-DEPRECATED_DP_COMMON = "ignore:dp_common is deprecated and now denotes auxiliary loss:DeprecationWarning"
+#: ``dp_common is deprecated and now denotes auxiliary loss at reference flow ...`` from the pump helper, and
+#: ``GroundSourceHeatPump(dp_common=...) is deprecated ...`` from a model constructor.
+DEPRECATED_DP_COMMON = (
+    r"ignore:(dp_common is deprecated and now denotes auxiliary loss|\w+\(dp_common=\.\.\.\) is deprecated)"
+    ":DeprecationWarning"
+)
 #: ``direct-normal irradiance given while the sun is below the horizon at this site and time ...``
 BEAM_BELOW_HORIZON = "ignore:direct-normal irradiance given while the sun is below the horizon:UserWarning"

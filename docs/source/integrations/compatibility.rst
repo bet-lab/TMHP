@@ -83,7 +83,7 @@ Host and path matrix
        same-machine reference. FMPy's recorder keeps no String variables,
        so ``failure_reason`` is not compared on this host.
 
-       Checked on 2026-12-17 (`CI run <https://github.com/bet-lab/TMHP/actions/runs/50089056582>`__).
+       Checked on 2026-12-19 (`CI run <https://github.com/bet-lab/TMHP/actions/runs/50433028081>`__).
    * - `fmusim <https://github.com/modelica/fmusim>`__ 0.18.0, the
        Modelica Association's reference importer
      - FMI 2.0 and 3.0 Co-Simulation, Linux x86-64 and Windows x86-64
@@ -93,7 +93,7 @@ Host and path matrix
        sizes). Every receipt records a largest difference of 0 from the
        same-machine reference.
 
-       Checked on 2026-12-17 (`CI run <https://github.com/bet-lab/TMHP/actions/runs/50089056582>`__).
+       Checked on 2026-12-19 (`CI run <https://github.com/bet-lab/TMHP/actions/runs/50433028081>`__).
    * - `OpenModelica <https://openmodelica.org/>`_ 1.26.3 and its
        co-simulation host OMSimulator 2.1.3
      - FMI 2.0 Co-Simulation, Linux x86-64
@@ -110,7 +110,7 @@ Host and path matrix
        run (1 of 1500 runs with the adapters' defaults) is noted in the
        receipt (see Running OMSimulator).
 
-       Checked on 2026-12-18 (`CI run <https://github.com/bet-lab/TMHP/actions/runs/50200191647>`__).
+       Checked on 2026-12-19 (`CI run <https://github.com/bet-lab/TMHP/actions/runs/50433028081>`__).
    * - `Modelica Buildings Library
        <https://simulationresearch.lbl.gov/modelica/>`_ 14.0.0
      - TMHP FMU coupled to the Buildings weather reader in OMSimulator,
@@ -123,7 +123,7 @@ Host and path matrix
        records a largest difference of 0), and the electric energy Modelica
        integrates equals the replayed reference within 1e-6 relative (L4).
 
-       Checked on 2026-12-17 (`CI run <https://github.com/bet-lab/TMHP/actions/runs/50089056582>`__).
+       Checked on 2026-12-19 (`CI run <https://github.com/bet-lab/TMHP/actions/runs/50433028081>`__).
    * - `Simulink FMU block
        <https://www.mathworks.com/help/simulink/ref_extras/fmu.html>`_
      - FMI 2.0 and 3.0 Co-Simulation, Simulink R2026b Update 3, Linux
@@ -131,12 +131,12 @@ Host and path matrix
      - L0–L3
      - Verified for both FMI versions: L0–L2 pass in all four scenarios.
        The inputs reach the FMU bit for bit, and the outputs differ from
-       the reference by up to 2.6e-10 relative (``E_cmp``); where that
+       the reference by up to 2.1e-10 relative (``E_cmp``); where that
        difference arises has not been traced. L3 passes for FMI 2.0. It
        fails for FMI 3.0: Simulink shows the FMU's refusal in S3 and runs
        on to the stop time (see Running Simulink).
 
-       Checked on 2026-12-17 (`CI run <https://github.com/bet-lab/TMHP/actions/runs/50089056582>`__).
+       Checked on 2026-12-19 (`CI run <https://github.com/bet-lab/TMHP/actions/runs/50433028081>`__).
    * - EnergyPlus Python Plugin
      - ``PlantComponent:UserDefined`` (:doc:`energyplus-python`)
      - L0, L1, L2, L4
@@ -155,7 +155,7 @@ Host and path matrix
        and peak power are printed, not compared with fixed values; the
        peak must lie between 0 and the model's nameplate electric input.
 
-       Checked on 2026-12-17 (`CI run <https://github.com/bet-lab/TMHP/actions/runs/50096301640>`__).
+       Checked on 2026-12-19 (`CI run <https://github.com/bet-lab/TMHP/actions/runs/50432176863>`__).
    * - EnergyPlus FMU import
      - FMU import (``ExternalInterface``)
      - L0

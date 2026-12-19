@@ -175,16 +175,20 @@ def test_ground_flow_and_pump_speed_ratios_are_what_the_dictionary_says_off_fail
     A GSHP whose ground exchanger is far too small (UA 40 W/K) cannot deliver 4 kW of heating: with the default
     constant flow the row is an ordinary off row; with a prescribed flow, or with a pump map, it is a failed
     requested point of the coupled ground-flow solve, which keeps the pump speed of the diagnostic row it reports
-    (NaN without a pump map, a speed fraction with one). A GSHPB asked for a tank against a -40 °C loop at a
-    prescribed flow fails on the pressure ratio with no diagnostic row: speed 0. A default GSHP runs the request
-    without a pump map.
+    (NaN without a pump map, a speed fraction with one). Each setting the page names, alone, makes that solve run.
+    A mapped GSHPB below its minimum speed keeps the speed fraction too. A GSHPB asked for a tank against a -40 °C
+    loop at a prescribed flow fails on the pressure ratio with no diagnostic row: speed 0. A default GSHP runs the
+    request without a pump map.
     """
     from tests.test_pump_performance_map import PARAMETERS
 
     text = " ".join(_read(RESULT_KEYS_PAGE).split())
     assert (
         "Loop flow over the normalization flow ``ground_flow_ref_lpm``. When the unit is off: NaN on a failed "
-        "requested point of the coupled ground-flow solve (:doc:`/concepts/shared/ground-flow`), 0 otherwise."
+        "requested point of the coupled ground-flow solve (:doc:`/concepts/shared/ground-flow`), 0 otherwise. The "
+        "coupled solve runs for a prescribed ``ground_flow_lpm`` and whenever the loop leaves its default: "
+        "``optimal_power`` control, variable UA or borehole resistance, the hydraulic pump or a pump map, "
+        "``dp_aux_ref`` above zero, or a constant flow other than ``ground_flow_ref_lpm``."
     ) in text
     assert (
         "The pump map's speed fraction at the operating point (``pump_map``, with the hydraulic pump model); NaN "
@@ -201,16 +205,31 @@ def test_ground_flow_and_pump_speed_ratios_are_what_the_dictionary_says_off_fail
         mapped = GroundSourceHeatPump(
             UA_ground_evap_rated=40.0, pump_map=PARAMETERS, ground_flow_ref_lpm=36.0, dp_aux_ref=200000.0
         ).analyze_steady(**request)
+        # The pump map is the mapped row above; it needs the auxiliary loss to stay inside its catalogue head.
+        settings = (
+            {"ground_flow_control": "optimal_power"},
+            {"variable_ground_hx_UA": True},
+            {"variable_Rb": True},
+            {"hydraulic_pump": True},
+            {"dp_aux_ref": 200000.0},
+            {"ground_flow_constant_lpm": 14.0},
+        )
+        coupled = [GroundSourceHeatPump(UA_ground_evap_rated=40.0, **one).analyze_steady(**request) for one in settings]
+        mapped_boiler = GroundSourceHeatPumpBoiler(
+            pump_map=PARAMETERS, ground_flow_ref_lpm=36.0, dp_aux_ref=200000.0
+        ).analyze_steady(T_tank_w=50.0, T_source=10.0, Q_ref_tank=200.0)
         refused = GroundSourceHeatPumpBoiler().analyze_steady(
             T_tank_w=40.0, T_source=-40.0, Q_ref_tank=4000.0, ground_flow_lpm=24.0
         )
         running = GroundSourceHeatPump().analyze_steady(**request)
     assert not off["hp_is_on"] and off["failure_reason"] != "none"
     assert off["ground_flow_ratio"] == 0.0 and off["pump_speed_ratio"] == 0.0
-    for row in (prescribed, mapped, refused):
+    for row in (prescribed, mapped, refused, mapped_boiler, *coupled):
         assert not row["hp_is_on"] and row["failure_reason"] != "none" and np.isnan(row["ground_flow_ratio"])
     assert np.isnan(prescribed["pump_speed_ratio"])
     assert 0.0 < mapped["pump_speed_ratio"] <= 1.0 and mapped["E_pmp [W]"] == 0.0
+    assert mapped_boiler["failure_reason"] == "compressor_min_speed"
+    assert 0.0 < mapped_boiler["pump_speed_ratio"] <= 1.0 and mapped_boiler["E_pmp [W]"] == 0.0
     assert refused["failure_reason"] == "pressure_ratio_limit" and refused["pump_speed_ratio"] == 0.0
     assert running["hp_is_on"] and running["ground_flow_ratio"] == pytest.approx(1.0)
     assert np.isnan(running["pump_speed_ratio"])

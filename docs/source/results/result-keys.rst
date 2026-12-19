@@ -580,7 +580,11 @@ reuses these names for its source-water coil.
       - GSHP, GSHPB
       - Loop flow over the normalization flow ``ground_flow_ref_lpm``. When the unit
         is off: NaN on a failed requested point of the coupled ground-flow solve
-        (:doc:`/concepts/shared/ground-flow`), 0 otherwise.
+        (:doc:`/concepts/shared/ground-flow`), 0 otherwise. The coupled solve runs
+        for a prescribed ``ground_flow_lpm`` and whenever the loop leaves its
+        default: ``optimal_power`` control, variable UA or borehole resistance,
+        the hydraulic pump or a pump map, ``dp_aux_ref`` above zero, or a
+        constant flow other than ``ground_flow_ref_lpm``.
     * - ``ground_flow_control``
       - GSHP, GSHPB
       - ``"constant"`` or ``"optimal_power"``: how the loop flow was chosen.

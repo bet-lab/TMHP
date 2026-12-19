@@ -507,7 +507,8 @@ SEARCH_METHOD = (
     "The search tries a ladder of smaller duties and bisects between a rung that runs and a neighbouring rung that "
     "does not (a boiler closes the condensing limit directly, below). A boiler refused by a limit that tightens with "
     "the duty (the pressure ratio, the condensing temperature, an outdoor coil that absorbs too little at its largest "
-    "airflow) tries the smallest rung first and stops there when such a limit refuses it too: no smaller duty runs. "
+    "airflow) tries the smallest rung first and stops there, without trying a smaller duty, when such a limit refuses it "
+    "too. "
     "Where no rung runs and two neighbouring rungs are refused by opposite limits, the upper by one a smaller duty "
     "cures and the lower by one a larger duty cures, a boiler bisects between them and goes on from the first duty "
     "that runs there. The limits are not monotone in the duty, so the duty it finds need not be the largest one that "
@@ -648,8 +649,35 @@ def test_a_boiler_search_between_rungs_refused_by_different_limits() -> None:
     # request's own reason.
     assert own(55.0, -30.0, request)["failure_reason"] == "pr_above_max"
     assert own(55.0, -30.0, _REDUCTION_LADDER[-1] * request)["failure_reason"] == "pr_above_max"
-    off = _quiet(model.analyze_steady, 55.0, -30.0, request)
+    off, tried = _searched(model, 55.0, -30.0, request)
     assert off["failure_reason"] == "pr_above_max" and off["Q_ref_tank [W]"] == 0.0
+    assert tried == [_REDUCTION_LADDER[-1] * request]
+    # It does not try below the smallest rung: at −24 °C, 37.5 kW asked, the rung of 3.75 kW meets the pressure ratio
+    # and the unit is off, though 2.625 kW runs.
+    off, tried = _searched(model, 55.0, -24.0, 37500.0)
+    assert off["failure_reason"] == "pr_above_max" and off["Q_ref_tank [W]"] == 0.0
+    assert tried == [_REDUCTION_LADDER[-1] * 37500.0]
+    assert own(55.0, -24.0, 2625.0)["failure_reason"] == "none"
+
+
+def _searched(model, *args) -> tuple[dict, list[float]]:
+    """``analyze_steady``'s row and the duties its search of smaller duties solved, in order."""
+    import tmhp.compressor_envelope as envelope
+
+    tried: list[float] = []
+    inner = envelope._reduce_to_envelope
+
+    def spy(solve, request, *rest, **kwargs):
+        def traced(q):
+            tried.append(q)
+            return solve(q)
+
+        return inner(traced, request, *rest, **kwargs)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(envelope, "_reduce_to_envelope", spy)
+        row = _quiet(model.analyze_steady, *args)
+    return row, tried
 
 
 def test_the_off_state_reason_when_the_smallest_duty_condenses_above_the_limit() -> None:

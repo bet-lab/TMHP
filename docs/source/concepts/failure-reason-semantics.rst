@@ -286,8 +286,8 @@ duties and bisects between a rung that runs and a neighbouring rung that does
 not (a boiler closes the condensing limit directly, below). A boiler refused
 by a limit that tightens with the duty (the pressure ratio, the condensing
 temperature, an outdoor coil that absorbs too little at its largest airflow)
-tries the smallest rung first and stops there when such a limit
-refuses it too: no smaller duty runs. Where no rung runs and two neighbouring
+tries the smallest rung first and stops there, without trying a smaller
+duty, when such a limit refuses it too. Where no rung runs and two neighbouring
 rungs are refused by opposite limits, the upper by one a smaller duty cures
 and the lower by one a larger duty cures, a boiler bisects between them and
 goes on from the first duty that runs there. The limits are not

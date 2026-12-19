@@ -144,7 +144,7 @@ The refrigerant cycle
       - The share of the electrical input that leaves the shell as heat
         instead of reaching the gas (``f_loss``) is that of the measured R290
         scroll at the same pressure ratio and speed, and it is not tied to the
-        overall efficiency: a scale that changes one leaves the other (#275)
+        overall efficiency: a scale that changes one leaves the other
       - Not flagged. ``T_ref_cmp_out [°C]`` follows the discharge
         temperatures of that compressor, not those of the machine modelled
     * - Wet suction without an efficiency penalty
@@ -248,7 +248,7 @@ Air side
     * - Frost as a correlation (ASHP, ASHPB)
       - At and below 5 °C outdoor the EnergyPlus frost multipliers are
         applied to a frost-free cycle, evaluated at the evaporating
-        temperature of each candidate operating point (#280). The constants
+        temperature of each candidate operating point. The constants
         were fitted with EnergyPlus' coil-temperature correlation and are not
         refitted, so at the evaporating temperature -- colder than the fin
         surface -- they are an extrapolation; a defrost is in the mean, not
@@ -362,12 +362,12 @@ units held back and the reasons are in :doc:`/validation/index`.
 High lift: hot water in cold weather
 ------------------------------------
 
-The acceptance gate of the sixth round of work
+The acceptance gate for high lift
 (``validation/gate/high_lift_gate.yaml``; ``uv run python -m
 validation.gate.evaluate`` prints where it stands) is the catalogue COP within
 10 % at A−7/W55 on the three Panasonic WH-UQ units, which publish their
 displacement, airflow and compressor (a rotary without injection, the
-machine the single-stage cycle represents). With the present defaults all
+machine the single-stage cycle represents). With the defaults all
 three points are within it:
 
 .. list-table::
@@ -397,19 +397,15 @@ three points are within it:
 
 All three deliver the published duty below the 120 rev/s ceiling, so each
 COP is compared (:doc:`/validation/index`). WH-UQ09HE8 is the closest to
-the tolerance, and the gate is met as it is written. With the dry outdoor coil
-before the wet coil of :ref:`ashpb-wet-outdoor-coil` it was −10.0 %, just
-outside it: at A−7 the default outdoor humidity (relative humidity 0.84)
-deposits frost on the coil, and the latent heat it gives up raises the
-evaporating temperature. With the wet coil but the frost correction taken at
-the coil temperature of the correlation (before #280) it was −8.0 %.
+the tolerance, and the gate is met as it is written. At A−7 the default
+outdoor humidity (relative humidity 0.84) deposits frost on the coil, and the
+latent heat it gives up raises the evaporating temperature
+(:ref:`ashpb-wet-outdoor-coil`).
 
 All three points are solved inside the data of the maps (pressure ratio,
 speed and evaporating temperature; ``efficiency_extrapolated`` is false at
 each), which reach a pressure ratio of 12.67 at an evaporating temperature
-of −30 °C. In the previous release, with the semi-empirical
-models, two of the three were within the gate (−2.9 and +1.6 %) and
-WH-UQ12HE8 fell short of the duty at the ceiling. Of the machines without
+of −30 °C. Of the machines without
 injection, the six rotaries of the parity set, the 18 points evaluated at
 −7 °C run +0.1 % on average (:doc:`/validation/index`).
 

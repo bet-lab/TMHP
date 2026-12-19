@@ -298,5 +298,4 @@ charge depends on the step size). See
 ``hp_on_schedule`` limits when the heat pump may run, as windows
 ``[(start_h, end_h), ...]`` of the hour of day (``start_h <= hour <
 end_h``). ``None`` (the default) is always; an empty list has no window,
-so the heat pump never runs, as ``[(0, 0)]`` (GSHPB and WSHPB used to read
-``[]`` as always).
+so the heat pump never runs, as ``[(0, 0)]``.

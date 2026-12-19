@@ -397,7 +397,7 @@ Values of the running machine. On an off row speeds and flows are 0 and efficien
       - Compressor pressure ratio, discharge over suction pressure.
     * - ``eta_v [-]``
       - all
-      - Volumetric efficiency at this point, ``ṁ / (ρ_1 V N)``; it may exceed one (#274).
+      - Volumetric efficiency at this point, ``ṁ / (ρ_1 V N)``; it may exceed one.
     * - ``eta_ov [-]``
       - all
       - Overall efficiency at this point, ``ṁ (h_2s − h_1) / E_cmp``, with ``E_cmp [W]`` the inverter input.
@@ -657,8 +657,7 @@ Tank and hot water
 Boiler families. Flows are step means in a dynamic row. A stream that does not flow reports 0 for its flow, its
 enthalpy flow and its exergy flow, and NaN for its temperature (there is no water to have one), in the three
 boilers alike: on a step without a draw ``dV_mix_w_out``, ``Q_mix_w_out`` and ``X_mix_w_out`` are 0 and
-``T_mix_w_out`` is NaN. (ASHPB used to report that heat and exergy as NaN, GSHPB and WSHPB the valve's set point
-as the temperature.)
+``T_mix_w_out`` is NaN.
 
 .. list-table::
     :class: key-index
@@ -1111,13 +1110,14 @@ dynamic runs and in ASHP's ``analyze_steady(postprocess=True)``.
 Renamed keys
 ============
 
-Names that differed between the families for the same quantity were
-replaced by one name each (#96, round 5), and the compressor's keys were
-replaced when its model was rewritten on three quantities (#274). The results
-carry only the new names: there is no alias, no old key next to the new one and no deprecation
+Each quantity has one key in every family, and the compressor reports the
+three quantities of its maps. The table lists the keys that older code may
+still read, with the key that replaces each. The results carry only the new
+names: there is no alias, no old key next to the new one and no deprecation
 warning, so code that reads an old name gets a ``KeyError`` (a ``dict``) or a
 missing column (a frame). Validation results (``validation/results/``) and
-the step goldens use the new column names; their values are unchanged.
+the step goldens use the new column names. When each key changed is in the
+`changelog <https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md>`__.
 
 .. list-table::
     :class: former-index
@@ -1129,13 +1129,13 @@ the step goldens use the new column names; their values are unchanged.
       - Note
     * - ``eta_is [-]``, ``eta_em [-]`` (GSHP, GSHPB)
       - none
-      - Renamed ``eta_cmp_isen [-]`` and ``eta_cmp [-]`` in #96; removed in #274.
+      - Removed: no isentropic or electromechanical efficiency is defined. The compressor reports ``eta_ov [-]``, ``f_loss [-]`` and ``Q_cmp_loss [W]``.
     * - ``eta_cmp_isen [-]``, ``eta_cmp [-]`` (all)
       - none
-      - Removed in #274: no isentropic or electromechanical efficiency is defined. The compressor reports ``eta_ov [-]``, ``f_loss [-]`` and ``Q_cmp_loss [W]``.
+      - Removed: no isentropic or electromechanical efficiency is defined. The compressor reports ``eta_ov [-]``, ``f_loss [-]`` and ``Q_cmp_loss [W]``.
     * - ``eta_cmp_vol [-]`` (all)
       - ``eta_v [-]``
-      - ``eta_v [-]`` was GSHP's name before #96; it is the key again since #274.
+      - The volumetric efficiency of the compressor maps.
     * - ``pressure_ratio`` (GSHP)
       - ``pr_cmp [-]``
       - The *value* ``"pressure_ratio"`` of ``capacity_binding`` is unchanged.
@@ -1184,18 +1184,17 @@ the step goldens use the new column names; their values are unchanged.
     * - ``capacity_ratio [-]``, ``part_load_factor [-]``, ``E_cycling_loss [W]``
         (ASHP, GSHP, ASHPB (s), GSHPB (s), WSHPB (s))
       - removed
-      - The on/off cycling mean at the speed floor was removed (#278): a
-        request without an operating point is the off row (``failure_reason
+      - No on/off cycling mean is computed at the speed floor: a request
+        without an operating point is the off row (``failure_reason
         == "compressor_min_speed"`` below the minimum speed), so there is no
         capacity ratio, part-load factor or cycling loss to report.
     * - ``X_cycling_loss [W]`` (ASHP, GSHP (d))
       - removed
-      - Removed with the electrical loss ``E_cycling_loss [W]`` in #278.
+      - No cycling loss is computed, electrical or exergetic.
     * - ``runtime_fraction [-]`` (ASHP, GSHP, ASHPB (s), GSHPB (s), WSHPB (s))
       - removed
-      - Was 1 on every continuous row and below 1 only on the cycling mean
-        (#278). A boiler's dynamic step keeps it: the share of the step the tank
-        thermostat kept the compressor on.
+      - A steady row runs continuously or is off. A boiler's dynamic step keeps
+        it: the share of the step the tank thermostat kept the compressor on.
 
 Checking a result in code
 =========================

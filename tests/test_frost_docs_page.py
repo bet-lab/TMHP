@@ -16,9 +16,11 @@ checked the same way.
 
 from __future__ import annotations
 
+import math
 import warnings
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 import tmhp.defrost
@@ -129,7 +131,7 @@ LOAD_TABLE = (
 )
 LOAD_TEXT = (
     "The fixed losses ({} % of the capacity, {} % of the power) apply at every load; only the deposition follows the "
-    "coil. 0.5 kW has no operating point at any of the four temperatures, and the unit is off for it (#278, "
+    "coil. 0.5 kW has no operating point at any of the four temperatures, and the unit is off for it ("
     ":mod:`tmhp.min_capacity`): the least the search finds the compressor to deliver at its speed floor, as the mean "
     "over its own frost (``Q_min [W]``), is {}, {}, {} and {} kW."
 )
@@ -254,8 +256,8 @@ def boilers() -> dict[str, AirSourceHeatPumpBoiler]:
 #: The dry-air paragraph of the ASHPB page, from its first figure to its end.
 ASHPB_DRY_AIR = (
     "At {} °C and {} % relative humidity the default {} kW unit delivering {} kW to a {} °C tank draws {} W, where the "
-    "frost-free cycle draws {} W; with a frost-point band (``DefrostModel(frost_point_band_K={})``, the default "
-    "before #280) the air, whose frost point is below the coil, is not corrected and the unit draws the frost-free "
+    "frost-free cycle draws {} W; with a frost-point band (``DefrostModel(frost_point_band_K={})``) the air, whose "
+    "frost point is below the coil, is not corrected and the unit draws the frost-free "
     "figure. At {} % it draws {} W against {} W with the band, and at the rating humidity, {} %, {} W either way."
 )
 
@@ -473,3 +475,58 @@ def test_defrost_module_docstring_quotes_the_frost_model() -> None:
     _quotes(at_two, _cop_multiplier(DEFAULT.frost_state(2.0, 0.84, T_coil_C=-2.0)), "defrost.py, coil at -2 degC")
     _quotes(correlation, 0.82 * 2.0 - 8.589, "defrost.py, coil of the correlation at 2 degC")
     _quotes(at_correlation_cop, _cop_multiplier(ENERGYPLUS.frost_state(2.0, 0.84)), "defrost.py, correlation coil")
+
+
+def _correlation_coil(T0: float) -> float:
+    """EnergyPlus' coil temperature at outdoor air ``T0``: the coil of a unit running flat out."""
+    return ENERGYPLUS.coil_temperature_C(T0, math.nan)
+
+
+#: The sentence that ends the coil-temperature caveats of the ASHP page.
+ASHP_COIL = (
+    "At {} °C the default unit, delivering {} to {} kW to a {} °C room, still evaporates {} to {} K warmer than the "
+    "correlation's coil."
+)
+
+
+def test_ashp_evaporates_warmer_than_the_correlations_coil(ashp_page: str, ashp: AirSourceHeatPump) -> None:
+    T0, least, most, room, low, high = (_value(figure) for figure in _sentence(ashp_page, ASHP_COIL))
+    coil = _correlation_coil(T0)
+    assert coil == pytest.approx(0.82 * T0 - 8.589)
+    gaps = [
+        _ashp_row(ashp, 1000.0 * request, T0, room)["T_ref_evap_sat [°C]"] - coil
+        for request in np.arange(least, most + 0.5, 0.5)
+    ]
+    assert low <= min(gaps) and max(gaps) <= high, gaps
+    assert math.floor(min(gaps)) == low and math.ceil(max(gaps)) == high, gaps  # the range is not wider than needed
+
+
+#: The ASHPB paragraph after the 8 kW table, from its first sentence to the comparison at −15 °C.
+ASHPB_FROST_FREE_DUTY = (
+    "With frost the unit runs a frost-free duty of about {} kW to deliver the mean {} kW, yet evaporates no colder "
+    "than the frost-free {} kW cycle near freezing: the search buys a lighter frost with more outdoor air. The "
+    "correlation's coil is {} to {} K colder than the evaporating temperature between {} and {} °C and collects much "
+    "more frost there; at {} °C the two are within {} K."
+)
+
+
+def test_ashpb_frost_free_duty_near_freezing(ashpb_page: str, boilers) -> None:
+    tank, request = _eight_kw(ashpb_page, boilers)
+    duty, mean, frost_free_request, low, high, coldest, warmest, cold, within = _sentence(
+        ashpb_page, ASHPB_FROST_FREE_DUTY
+    )
+    assert 1000.0 * _value(mean) == 1000.0 * _value(frost_free_request) == request
+    gaps = []
+    for T0 in (_value(coldest), (_value(coldest) + _value(warmest)) / 2.0, _value(warmest)):
+        point = {"T_tank_w": tank, "T0": T0, "Q_ref_tank": request}
+        row, reference = boilers["default"].analyze_steady(**point), boilers["frost_free"].analyze_steady(**point)
+        correlation = boilers["correlation"].analyze_steady(**point)
+        _quotes(duty, row["Q_ref_tank_frost_free [W]"] / 1000.0, f"ashpb.rst, frost-free duty at {T0} °C [kW]")
+        assert row["T_ref_evap_sat [°C]"] >= reference["T_ref_evap_sat [°C]"] - 1e-9, T0  # no colder
+        assert row["dV_ou_a [m3/s]"] > reference["dV_ou_a [m3/s]"], T0  # more outdoor air
+        assert correlation["defrost_fraction [-]"] > row["defrost_fraction [-]"], T0  # much more frost
+        gaps.append(row["T_ref_evap_sat [°C]"] - _correlation_coil(T0))
+    assert _value(low) <= min(gaps) and max(gaps) <= _value(high), gaps
+    point = {"T_tank_w": tank, "T0": _value(cold), "Q_ref_tank": request}
+    row = boilers["default"].analyze_steady(**point)
+    assert abs(row["T_ref_evap_sat [°C]"] - _correlation_coil(_value(cold))) <= _value(within)

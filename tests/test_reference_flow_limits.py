@@ -21,7 +21,7 @@ pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, SET_POINT_AT_C
 
 
 @lru_cache(maxsize=8)
-def ground_model(cls=GroundSourceHeatPump, maximum=36, constant=24, control="constant"):
+def ground_model(cls=GroundSourceHeatPump, maximum=36, constant=24, control="constant", **changes):
     params = dict(
         ref="R410A",
         hp_capacity=8000,
@@ -50,7 +50,7 @@ def ground_model(cls=GroundSourceHeatPump, maximum=36, constant=24, control="con
         # takes the displacement of before the catalogue default (42 cm3/rev per 9 kW).
         else dict(UA_tank_hx=2000, UA_ground=2000, V_cmp_ref=8000 * 42e-6 / 9000)
     )
-    return cls(**params)
+    return cls(**params | changes)
 
 
 @pytest.mark.parametrize("cls", [GroundSourceHeatPump, GroundSourceHeatPumpBoiler])

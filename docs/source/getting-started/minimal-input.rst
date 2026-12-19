@@ -127,8 +127,9 @@ always be read back.
       - ASHP, ASHPB
       - :doc:`/validation/defaults`, *Heat-exchanger conductance*
     * - Indoor-coil conductance
-      - ASHP: ``UA_iu_rated = 0.16 × hp_capacity``, the earlier rule, kept as
-        provisional (no wall-mounted value ships). GSHP: leaving-end approach
+      - ASHP: ``UA_iu_rated = 0.16 × hp_capacity``, a capacity rule (the
+        wall-mounted indoor coils of the archive disagree on the leaving-end
+        approach, so no approach law is used). GSHP: leaving-end approach
         2.79 K at the rated indoor airflow
       - ASHP, GSHP
       - :doc:`/validation/defaults`; :ref:`GSHP capacity defaults <gshp-defaults>`
@@ -242,8 +243,7 @@ What follows the refrigerant
 The default refrigerants are chosen so the default machine runs inside these
 limits: R32 for the space-conditioning families and R290 for the three
 water-heating families (ASHPB with a 60–65 °C tank band, GSHPB and WSHPB with
-55–65 °C). ASHPB was R134a until the 6th round (2026-11): a fluid being phased
-out, and the one whose default machine was rated above the fitted speed range.
+55–65 °C).
 
 What is on by default
 =====================

@@ -36,8 +36,8 @@ from tests._renamed_result_keys import RENAMED_RESULT_KEYS
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RESULT_KEYS_PAGE = "docs/source/concepts/result-keys.rst"
 TEXT_SUFFIXES = (".py", ".rst", ".md", ".json", ".toml", ".yml", ".yaml", ".txt", ".sh", ".ipynb", ".js", ".html")
-#: Files that name the old keys on purpose.
-_OWN_FILES = {RESULT_KEYS_PAGE, "tests/_renamed_result_keys.py", "tests/test_result_key_names.py"}
+#: Files that name the old keys on purpose; the changelog records the renames.
+_OWN_FILES = {RESULT_KEYS_PAGE, "CHANGELOG.md", "tests/_renamed_result_keys.py", "tests/test_result_key_names.py"}
 #: Co-author areas are not edited from here; a hit there is reported to them instead.
 _NOT_SCANNED = (
     "src/tmhp/calibration.py",

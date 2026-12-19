@@ -26,6 +26,7 @@ default and the curve rose by 17 % (#154).
 
 from __future__ import annotations
 
+import inspect
 import io
 import math
 import re
@@ -447,13 +448,98 @@ def test_floor_note_quotes_the_fan_and_air_side_of_the_sweeps(page: str) -> None
     assert len(water) and len(air)
     note = _flat(_section(page, "Below the speed floor the model does not run", "Panel (b)"))
     assert (
-        f"the outdoor fan now stays above {math.floor(100 * water.fan_fraction.min()):.0f} % of rated flow over the "
+        f"the outdoor fan stays above {math.floor(100 * water.fan_fraction.min()):.0f} % of rated flow over the "
         f"whole sweep and the air-side temperature drop stays within {water.air_dT_K.max():.2f} K"
     ) in note
     assert (
         f"the air-to-air sweep stays above {math.floor(100 * air.fan_fraction.min()):.0f} % and "
         f"{air.air_dT_K.max():.1f} K"
     ) in note
+
+
+def test_floor_note_quotes_the_shortfall_penalty(page: str) -> None:
+    """'A candidate that falls more than 2 % short of the request is given a penalty in place of that figure, scaled
+    by one plus its fractional shortfall': the objective's shortfall allowance
+    (``tmhp._opt_utils.DEFAULT_SHORTFALL_TOLERANCE``). Within it, up to and including a shortfall of exactly 2 %, a
+    candidate is scored on its input per unit of heat, scaled to the request; beyond it, on the penalty the caller passes (the boiler's default ``PENALTY``, the
+    air-to-air unit's ``OBJ_INFEASIBLE``) times one plus the shortfall, whatever its input. The page states no ranking
+    between the two, which the code does not guarantee once a candidate's input exceeds the penalty.
+
+    'the air-to-air unit scores a candidate already at its top compressor speed on its shortfall in watts instead':
+    its objective (``AirSourceHeatPump._optimize_operation``) returns ``OBJ_CAPACITY_LIMITED`` plus the shortfall [W]
+    for a candidate at ``rps_max`` before it calls the objective above; the boiler's (``_OutdoorSearch._rank``) has no
+    such branch."""
+    from tmhp._opt_utils import DEFAULT_SHORTFALL_TOLERANCE, PENALTY, specific_energy_objective
+    from tmhp.air_source_heat_pump import OBJ_INFEASIBLE, AirSourceHeatPump
+    from tmhp.air_source_heat_pump_boiler import _OutdoorSearch
+
+    note = _flat(_section(page, "Below the speed floor the model does not run", "Panel (b)"))
+    match = re.search(
+        r"A candidate that falls more than (\d+) % short of the request is given a penalty in place of that figure, "
+        r"scaled by one plus its fractional shortfall; the air-to-air unit scores a candidate already at its top "
+        r"compressor speed on its shortfall in watts instead\.",
+        note,
+    )
+    assert match, "the speed-floor note should state what a candidate short of the request is given"
+    assert "ranks after" not in note
+    allowance = int(match.group(1)) / 100.0
+    assert allowance == DEFAULT_SHORTFALL_TOLERANCE
+    request = 10_000.0
+    # Within the allowance a candidate is scored on its input per unit of heat; beyond it, on the penalty.
+    delivered_inside = request * (1.0 - 0.9 * allowance)
+    inside = specific_energy_objective(2_500.0, delivered_inside, request)
+    assert inside == pytest.approx(2_500.0 / delivered_inside * request, rel=1e-12)
+    beyond = specific_energy_objective(2_500.0, request * (1.0 - 1.1 * allowance), request)
+    assert inside < PENALTY <= beyond
+    # The boundary itself, as both searches call the objective (surplus credited, ``Q_storable=math.inf``): a
+    # candidate exactly 2 % short is scored on its input, one 2.002 % short on the penalty.
+    at_edge, past_edge = request * (1.0 - allowance), request * (1.0 - 1.001 * allowance)
+    for penalty in (PENALTY, OBJ_INFEASIBLE):
+        edge = specific_energy_objective(2_500.0, at_edge, request, math.inf, penalty=penalty)
+        assert edge == pytest.approx(2_500.0 / at_edge * request, rel=1e-12)
+        past = specific_energy_objective(2_500.0, past_edge, request, math.inf, penalty=penalty)
+        assert past == pytest.approx(penalty * (1.0 + 1.001 * allowance), rel=1e-12)
+    for penalty in (PENALTY, OBJ_INFEASIBLE):
+        for shortfall in (1.1 * allowance, 0.5):
+            for E_tot in (1.0, 2_500.0, 5.0e7):
+                value = specific_energy_objective(E_tot, request * (1.0 - shortfall), request, penalty=penalty)
+                assert value == pytest.approx(penalty * (1.0 + shortfall), rel=1e-12)
+    # The air-to-air exception at the top speed, ahead of the objective above; the boiler has none.
+    a2a = inspect.getsource(AirSourceHeatPump._optimize_operation)
+    top = re.search(
+        r'if perf\.get\("capacity_clamped"\) == CAPACITY_CLAMPED_MAX:(.*?)return OBJ_CAPACITY_LIMITED \+ shortfall',
+        a2a,
+        re.S,
+    )
+    assert top, "the air-to-air objective should score a candidate at the top speed by its shortfall"
+    assert "shortfall: float = max(abs(Q_r_iu) - delivered, 0.0)" in top.group(1)
+    assert a2a.index("return OBJ_CAPACITY_LIMITED + shortfall") < a2a.index("specific_energy_objective(")
+    boiler = inspect.getsource(_OutdoorSearch._rank)
+    assert "specific_energy_objective(" in boiler
+    assert "CAPACITY_CLAMPED_MAX" not in boiler and '"max"' not in boiler
+
+
+def test_floor_note_quotes_the_floor_match_tolerance(page: str) -> None:
+    """'A run on the speed floor delivers at most about 0.01 % more than the request': the searches' tolerance
+    (``tmhp._opt_utils.FLOOR_MATCH_RTOL``), which the off decision shares (``tmhp.min_capacity.MIN_CAPACITY_RTOL``),
+    and which no running row of the committed fixed-boundary sweeps exceeds."""
+    from tmhp._opt_utils import FLOOR_MATCH_RTOL
+    from tmhp.min_capacity import MIN_CAPACITY_RTOL
+
+    note = _flat(_section(page, "Below the speed floor the model does not run", "Panel (b)"))
+    match = re.search(r"A run on the speed floor delivers at most about (\d+(?:\.\d+)?) % more than the request", note)
+    assert match, "the speed-floor note should state how far above the request a floor run can deliver"
+    assert float(match.group(1)) / 100.0 == pytest.approx(FLOOR_MATCH_RTOL, rel=1e-12)
+    assert MIN_CAPACITY_RTOL == FLOOR_MATCH_RTOL
+    # A floor row runs while the request is at least (1 - rtol) of what it delivers.
+    ceiling = 1.0 / (1.0 - FLOOR_MATCH_RTOL) - 1.0
+    data = REPO_ROOT / "validation" / "data" / "fixed_boundary_plr"
+    for name in ("ashpb_sweep.csv", "ashp_sweep.csv"):
+        rows = pd.read_csv(data / name)
+        running = rows[rows.failure_reason == "none"]
+        assert len(running), name
+        excess = running.q_delivered_W.abs() / running.q_request_W.abs() - 1.0
+        assert excess.max() <= ceiling, f"{name}: a running row delivers {excess.max():.3e} above its request"
 
 
 def test_floor_note_quotes_the_cold_floor(page: str, sweep: pd.DataFrame) -> None:
@@ -525,14 +611,14 @@ def test_trajectory_claims_hold(page: str, trajectory: pd.DataFrame, band: pd.Da
 
 
 def test_trajectory_check_counts_quote_the_study(page: str) -> None:
-    """'the present defaults pass that shape check in 30 and the level check ... in 19', as the committed verdict has it."""
+    """'the defaults pass that shape check in 30 and the level check ... in 19', as the committed verdict has it."""
     verdict = pd.read_csv(REPO_ROOT / "validation" / "data" / "en14825_trend_verdict.csv")
     defaults = verdict[verdict.variant == "defaults"]
     text = _flat(page)
     assert "counts the number of cases whose COP(D)/COP(A) lies inside the certified population's p10–p90" in text
     assert f"runs this trajectory for {len(defaults)} cases" in text
     assert (
-        f"On the study's {len(defaults)} cases the present defaults pass that shape check in "
+        f"On the study's {len(defaults)} cases the defaults pass that shape check in "
         f"{int(defaults.C3_gradient.sum())} and the level check (every point inside its p10–p90) in "
         f"{int(defaults.C2_level.sum())}"
     ) in text

@@ -41,12 +41,7 @@ with R134a and 203 with R600a, and the rated speed lies between 55 and
 61 rev/s for every one of them, inside the 30–110 rev/s of the data of the
 default compressor maps. The default 8 kW ``GroundSourceHeatPumpBoiler``,
 rated at B0/W55, takes 24 cm³/rev with R32, 45 with R290, 59 with R134a and
-108 with R600a, and is rated at 63 to 72 rev/s (R290 67). (Until November 2026
-the default was one displacement for every fluid, 70 cm³/rev at 15 kW: R600a
-could not reach the rated capacity on it and was refused at construction,
-and R134a, R1234yf and R1234ze(E) were rated at about 90, 100 and 121 rev/s.
-The ground- and water-source boilers kept that constant, 37 cm³/rev at 8 kW,
-until the same month.)
+108 with R600a, and is rated at 63 to 72 rev/s (R290 67).
 
 Not supported
 -------------

@@ -55,9 +55,9 @@ Summary
       - ``default_inputs.hx_approach``
     * - Indoor coil conductance (air-to-air)
       - ``UA_iu_rated = 0.16 × hp_capacity``, provisional
-      - The earlier rule, no longer tied to the outdoor coil. The wall-mounted
-        indoor-coil rows come from one manufacturer and disagree on the
-        leaving approach, so no value is issued (`Heat-exchanger conductance`_)
+      - A fixed ratio to the capacity, not derived from the archive. The
+        wall-mounted indoor-coil rows come from one manufacturer and disagree
+        on the leaving approach, so no value is issued (`Heat-exchanger conductance`_)
       - ``default_inputs.hx_approach``
     * - Indoor coil conductance (water-to-air)
       - Leaving-end approach 2.79 K at the rated indoor airflow
@@ -164,7 +164,7 @@ The shipped compressor maps are version ``ossorio-r290-2026-11-30``
 ``validation/coefficients/ossorio-r290-2026-11-30/`` holds the measured
 points as extracted, the efficiencies computed from them, the fitted
 coefficients with their terms and scores, and a README; the comparison that
-chose the axes stays with the release before,
+chose the axes is in
 ``validation/coefficients/ossorio-r290-te-2026-11-21/comparison/``.
 ``validation/compressor_maps/ossorio_te/`` is the pipeline. Three steps
 regenerate the archive, the constants of the library module and the
@@ -174,10 +174,10 @@ figures::
     uv run python -m validation.compressor_maps.ossorio_te.emit
     uv run python -m validation.compressor_maps.ossorio_te.figures
 
-Every input they read is committed. The maps of the earlier releases are no
-longer in the library; they are kept as records under
-``validation/coefficients/`` (`Where the earlier maps went`_).
-The `Compressor efficiency`_ section below describes what ships.
+Every input they read is committed. The other folders under
+``validation/coefficients/`` hold coefficient sets the library does not use;
+the ``README.md`` there lists them. The `Compressor efficiency`_ section below
+describes the maps.
 
 
 Heat-exchanger conductance
@@ -362,71 +362,56 @@ and has no entry there.
 What it means for a default machine
 -----------------------------------
 
-.. list-table:: Default conductance [W/K], previous rule → now (``Q`` = ``hp_capacity``)
+.. list-table:: Default conductance [W/K] (``Q`` = ``hp_capacity``)
     :header-rows: 1
-    :widths: 34 18 16 16 16
+    :widths: 46 18 18 18
 
     * - Conductance
-      - Previous rule
       - 3.5 kW
       - 8 kW
       - 15 kW
     * - ``AirSourceHeatPump`` ``UA_ou_rated`` (condensing)
-      - ``Q/5``
-      - 700 → 801
-      - 1600 → 1677
-      - 3000 → 3025
+      - 801
+      - 1677
+      - 3025
     * - ``AirSourceHeatPump`` ``UA_ou_evap_rated`` (evaporating)
-      - ``Q/5``
-      - 700 → 639
-      - 1600 → 1360
-      - 3000 → 2470
+      - 639
+      - 1360
+      - 2470
     * - ``AirSourceHeatPump`` ``UA_iu_rated``
-      - ``0.8 × Q/5``
-      - 560 → 560
-      - 1280 → 1280
-      - 2400 → 2400
+      - 560
+      - 1280
+      - 2400
     * - ``AirSourceHeatPumpBoiler`` ``UA_ou_rated``
-      - ``0.7 × Q/5``
-      - 490 → 586
-      - 1120 → 1214
-      - 2100 → 2173
+      - 586
+      - 1214
+      - 2173
     * - ``UA_tank_hx`` of the three boilers
-      - ``Q/5``, no flow
-      - 700 → 875
-      - 1600 → 1999
-      - 3000 → 3749
+      - 875
+      - 1999
+      - 3749
     * - ``GroundSourceHeatPump`` ``UA_ground_rated`` (condensing)
-      - ``0.18 × Q``
-      - 630 → 682
-      - 1440 → 1559
-      - 2700 → 2923
+      - 682
+      - 1559
+      - 2923
     * - ``GroundSourceHeatPump`` ``UA_ground_evap_rated`` (evaporating)
-      - ``0.18 × Q``
-      - 630 → 575
-      - 1440 → 1314
-      - 2700 → 2464
+      - 575
+      - 1314
+      - 2464
     * - ``GroundSourceHeatPump`` ``UA_iu_rated``
-      - ``0.08 × Q``
-      - 280 → 544
-      - 640 → 1082
-      - 1200 → 1900
+      - 544
+      - 1082
+      - 1900
     * - ``UA_ground`` / ``UA_water`` of the liquid-source boilers
-      - ``0.18 × Q``
-      - 630 → 549
-      - 1440 → 1255
-      - 2700 → 2354
+      - 549
+      - 1255
+      - 2354
 
-For the outdoor coil as a condenser the new evidence lands almost exactly on
-the previous rule, which was derived from different data by a different route
-(`The previous rule`_). The larger changes are elsewhere: an outdoor coil as an
-evaporator now has about four fifths of its condensing value; the
-indoor coil of the ground-source model has 1.6 to 1.9 times the conductance; and
-the boilers' sink is a different structure, so its ``UA_tank_hx`` is not
-comparable with the earlier one by itself — what the cycle sees is ``K_tank_hx``
-(next section), which is below the earlier ``Q/5``. Small machines get more
-outdoor conductance per watt than large ones because their rated airflow per
-watt is larger (the airflow laws have an intercept).
+An outdoor coil as an evaporator has about four fifths of its condensing
+value. For the boilers, what the cycle sees is not ``UA_tank_hx`` by itself
+but ``K_tank_hx`` (`The boilers' sink`_). Small machines get more outdoor
+conductance per watt than large ones because their rated airflow per watt is
+larger (the airflow laws have an intercept).
 
 .. admonition:: How wide the band is, and what that costs you
     :class: warning
@@ -465,9 +450,10 @@ watt is larger (the airflow laws have an intercept).
       duty and airflow, about 3.6 K on the discharge-air temperature the same
       tables print, about 3.3 K from a second manufacturer's pipe temperatures
       at an assumed rated load. The inlet difference agrees at 22 K. So
-      ``AirSourceHeatPump`` keeps ``UA_iu_rated = 0.16 × hp_capacity``, no
-      longer tied to the outdoor coil, and records it as provisional with
-      that reason.
+      ``AirSourceHeatPump`` takes ``UA_iu_rated = 0.16 × hp_capacity``, a
+      fixed ratio to the capacity, and records it in
+      ``model.default_input_estimates["UA_iu_rated"]`` with the status
+      ``"provisional"`` and that reason.
     * **Frosted operation.** Frosting rows are excluded; frost and defrost are
       handled by the defrost adjustment, not by the conductance.
     * **Microchannel coils.** The archive has none; the strata are
@@ -496,45 +482,15 @@ the condenser. The rated circulation flow is
 kelvin of condensing temperature above the entering water is
 ``K_tank_hx = C_w (1 − exp(−UA_tank_hx / C_w))``. ``AirSourceHeatPumpBoiler``
 takes a per-call ``m_dot_w``; the liquid-source boilers run at
-``m_dot_w_rated``. ``m_dot_w_rated=0`` selects the earlier form without
-circulating water, ``UA_tank_hx`` working against the tank temperature
-directly; with ``UA_tank_hx = hp_capacity / 5`` it is the earlier machine.
+``m_dot_w_rated``. ``m_dot_w_rated=0`` selects a sink without circulating
+water, ``UA_tank_hx`` working against the tank temperature directly.
 
 A rating condition names the *leaving* water (``W35``, ``W55``). The catalogue
 comparisons and ``operating_range()`` hand a boiler the water EN 14511 enters
 with — the leaving water less the standard's rise, 5 K up to 45 °C, 8 K at
 55 °C, 10 K at 65 °C — and, for ``AirSourceHeatPumpBoiler``, the flow that
 carries the duty at that rise (:func:`tmhp.standard_conditions.en14511_water_rise`,
-:func:`tmhp.standard_conditions.en14511_condenser_water`). This replaces the
-earlier convention of a tank 2.5 K below the leaving water with no flow.
-
-The previous rule
------------------
-
-Until November 2026 the outdoor coil of ``AirSourceHeatPump`` had
-``UA_ou = hp_capacity / 5`` in both roles and its indoor coil ``0.8 × UA_ou``;
-the boilers had ``UA_tank_hx = hp_capacity / 5`` without circulating water,
-the air-source boiler's outdoor coil ``0.7 × UA_tank_hx``, and the
-ground-source models ``0.18 × hp_capacity`` on the source side and
-``0.08 × hp_capacity`` for the indoor coil. ``hp_capacity / 5`` came from
-1,414 component coils in catalogues rated under EN 328 (352 evaporators,
-median ``UA/Q`` 0.190) and ENV 327 (1,062 condensers, 0.146), converted to the
-nameplate basis with ``1 + 1/EER`` and corroborated by twelve Trane packaged
-units' published coil geometry through the Wang, Chi & Chang (2000) air-side
-correlation. The scripts under ``validation/extraction/``
-(``ua_transfer_law``, ``en328_inversion``, ``trane_geometry``,
-``dt_convention``) still reproduce it.
-
-It was replaced for two reasons. The rating standards fix the temperature
-difference at which a component coil is rated, so the populations say how much
-conductance a coil has at that difference, not which approach a heat pump runs
-at; and residential mini-splits, the product class of the air-to-air validation
-units, were outside that evidence. For outdoor coils the new evidence lands on
-almost the same value. An earlier version of that work also reported a pooled
-regression of ``UA/Q`` against air flow (slope −0.020, R² 0.001) as evidence
-that the two are unrelated; inside one rating standard they are linked by an
-identity, so the regression meant nothing and was withdrawn, leaving the
-overlap of the two standards' bands and the geometric route as the evidence.
+:func:`tmhp.standard_conditions.en14511_condenser_water`).
 
 
 Compressor displacement
@@ -578,78 +534,57 @@ documents. A ``V_cmp_ref`` you pass is used as given and has no entry there.
 
 .. list-table:: Default displacement [cm³/rev]
     :header-rows: 1
-    :widths: 16 24 15 15 15 15
+    :widths: 20 20 20 20 20
 
     * - Nameplate
-      - Until November 2026 (any refrigerant)
       - R32
       - R410A
       - R290
       - R134a
     * - 3.5 kW
-      - 16.33
       - 10.55
       - 11.64
       - 19.68
       - 25.60
     * - 8 kW
-      - 37.33
       - 24.10
       - 26.61
       - 44.98
       - 58.51
     * - 15 kW
-      - 70.00
       - 45.20
       - 49.90
       - 84.34
       - 109.70
 
-The earlier default, 42 cm³/rev per 9 kW for every refrigerant, was 55 % above
-the catalogue value for R32 and 17 % and 36 % below it for R290 and R134a. The
-speed solver absorbed the difference into the rated speed — the speed at which
-the machine delivers its nameplate at its rating condition. The constant is
-no longer in the library. ``GroundSourceHeatPumpBoiler`` and
-``WaterSourceHeatPumpBoiler`` were the last two models on it and take the
-catalogue displacement since November 2026 like the others.
+The speed solver sets the rated speed — the speed at which the machine
+delivers its nameplate at its rating condition — from the displacement:
 
-.. list-table:: Rated speed of a default machine [rev/s], with the earlier constant passed as ``V_cmp_ref`` → with the catalogue displacement
+.. list-table:: Rated speed of a default machine [rev/s]
     :header-rows: 1
-    :widths: 52 24 24
+    :widths: 60 40
 
     * - Machine
-      - Earlier constant
-      - Catalogue displacement
+      - Rated speed
     * - ``AirSourceHeatPump``, 4 kW, R32
-      - 30.6
       - 46.5
     * - ``AirSourceHeatPumpBoiler``, 15 kW, R290
-      - 69.0
       - 57.7
     * - ``GroundSourceHeatPump``, 4 kW, R32
-      - 25.0
       - 38.1
     * - ``GroundSourceHeatPumpBoiler``, 8 kW, R290
-      - 79.7
       - 66.7
     * - ``GroundSourceHeatPumpBoiler``, 8 kW, R134a
-      - 109.7
       - 71.8
     * - ``WaterSourceHeatPumpBoiler``, 8 kW, R290
-      - 60.6
       - 50.6
 
-Both columns are the present library; only the displacement differs. For the
-two liquid-source boilers the change is the one of November 2026: the default
-8 kW R290 ground-source boiler goes from a rated speed of 79.7 to 66.7 rev/s
-and the water-source boiler from 60.6 to 50.6, and an R134a ground-source
-boiler from 109.7 to 71.8. With the catalogue displacement every machine of
-the table is rated inside the speed range of the efficiency data, 30 to
-110 rev/s (`Compressor efficiency`_); with the constant one was below it.
+Every machine of the table is rated inside the speed range of the efficiency
+data, 30 to 110 rev/s (`Compressor efficiency`_).
 
-One limit remains, and it belongs to the rule. A ground-source boiler is still
-rated high — at 8 kW, 63.1 rev/s with R32, 65.5 with R410A, 66.7 with R290 and
-71.8 with R134a, above the 60 rev/s the catalogue rows are published at —
+One limit belongs to the rule. A ground-source boiler is rated high — at
+8 kW, 63.1 rev/s with R32, 65.5 with R410A, 66.7 with R290 and 71.8 with
+R134a, above the 60 rev/s the catalogue rows are published at —
 because its nameplate condition, B0/W55, is harsher than the catalogue rating
 point (7.2 / 54.4 °C) at which the rule reads the nameplate: a compressor
 sized to deliver the nameplate there has to turn faster to deliver it from
@@ -665,8 +600,8 @@ relation at any declared rating point and rated speed. Two are declared per
 equipment class — EN 14511 A7/W35 for air-to-water, ISO 5151 T1 for
 air-to-air — and their rated speed is the one quantity that carries real
 uncertainty, since the result is exactly inversely proportional to it. They are
-not what the default uses; they are the record of how the rated speed of each
-class was bounded before compressor catalogues were collected.
+not what the default uses; they bound the rated speed of each class from the
+published data of whole units rather than from compressor catalogues.
 
 For air-to-water it is not a guess. Inverting the relation against the nine
 Panasonic Aquarea units whose compressor displacement is published by the
@@ -792,7 +727,7 @@ gets a value, flagged ``extrapolated`` in
 ``["dV_ou_fan_a_rated"]``) — the default 4 kW ``GroundSourceHeatPump`` is such
 a case, below the smallest water-to-air row.
 
-.. list-table:: Default rated (= maximum) airflow [m³/s], before → after
+.. list-table:: Default rated (= maximum) airflow [m³/s]
     :header-rows: 1
     :widths: 40 20 20 20
 
@@ -801,29 +736,21 @@ a case, below the smallest water-to-air row.
       - 8 kW
       - 15 kW
     * - ``AirSourceHeatPump`` ``dV_ou_fan_a_rated``
-      - 0.700 → 0.557
-      - 1.600 → 1.045
-      - 3.000 → 1.804
+      - 0.557
+      - 1.045
+      - 1.804
     * - ``AirSourceHeatPump`` ``dV_iu_fan_a_rated``
-      - 0.188 → 0.216
-      - 0.430 → 0.360
-      - 0.805 → 0.584
+      - 0.216
+      - 0.360
+      - 0.584
     * - ``GroundSourceHeatPump`` ``dV_iu_fan_a_rated``
-      - 0.188 → 0.302
-      - 0.430 → 0.523
-      - 0.805 → 0.867
+      - 0.302
+      - 0.523
+      - 0.867
     * - ``AirSourceHeatPumpBoiler`` ``dV_fan_a_rated``
-      - 0.525 → 0.523
-      - 1.200 → 0.912
-      - 2.250 → 1.517
-
-Until November 2026 the outdoor airflow was ``0.0002 m³/s`` per watt
-(720 m³/h per kW) for air-to-air and ``0.00015 m³/s`` per watt (540 m³/h per
-kW) for air-to-water, and both indoor airflows ``5.37e-5 m³/s`` per watt
-(400 cfm per ton, the airflow unitary equipment is *rated* at, not its
-largest). Against the catalogue maxima the air-to-air outdoor figure was 1.26
-to 1.66 times too large, the air-to-water one 1.00 to 1.48 times, and the
-water-to-air indoor figure 0.62 to 0.93 of it.
+      - 0.523
+      - 0.912
+      - 1.517
 
 .. admonition:: Where the catalogue airflow meets the dry-coil model
     :class: note
@@ -836,29 +763,23 @@ water-to-air indoor figure 0.62 to 0.93 of it.
     in a 20 °C room and evaporates at 4.6 °C in a 27 °C one).
 
     That is why the approach-temperature search box of ``AirSourceHeatPump``
-    (``dT_approach_bounds``) is 1 to 30 K — the box the catalogue parity runs
-    have always used. With the earlier upper bound of 20 K the box itself was
-    the limit at the rating point: a default unit reached its nameplate at
-    35/27 °C only up to 8 kW (98 % at 9 kW, 89 % at 15 kW; a floor-standing
-    unit 96 % at any capacity), and in heating at −7 °C outdoors fell short
-    from 6 kW (86 % at 8 kW). At 30 K every default unit from 1.5 to 50 kW,
-    of either indoor class and either rated duty, delivers its nameplate at
-    both rating points. In mild weather the ceiling of the default 4 kW unit
-    is then 189 % of the nameplate at 7/20 °C, where a coil is still at the
-    edge of the search, and 166 % at 35/27 °C, where the compressor sets it
-    (126 % and 124 % at 20 K).
+    (``dT_approach_bounds``) is 1 to 30 K, the box the catalogue parity runs
+    use. With it every default unit from 1.5 to 50 kW, of either indoor class
+    and either rated duty, delivers its nameplate at both rating points. In
+    mild weather the ceiling of the default 4 kW unit is 189 % of the
+    nameplate at 7/20 °C, where a coil is at the edge of the search, and
+    166 % at 35/27 °C, where the compressor sets it.
 
 The air-to-water outdoor stratum is the weakest of the airflow laws and says
 so. It has 59 rows from 13 families and 6 manufacturers (Daikin, LG,
 Mitsubishi Electric, Samsung, Toshiba, Vaillant), and the manufacturers
 differ: predicting each from the other five misses by 22.7 % on average,
 between −27 % and +25 % by manufacturer, and a family held out by 20.2 % —
-both a little over the 20 % the other strata were held to. It ships as the
-default by the owner's decision (2026-11-15), as a central value with that
-spread stated: a default is chosen by the evidence for the input, and against
-the nine Panasonic units of the validation set — which are not in the stratum
-— the law misses the published airflow by 14.1 % (8.0 % low on average) where
-the constant missed it by 32.5 %.
+both a little over the 20 % the other strata were held to. It is the default
+as a central value with that spread stated: a default is chosen by the
+evidence for the input. Against the nine Panasonic units of the validation
+set, which are not in the stratum, the law misses the published airflow by
+14.1 % (8.0 % low on average).
 ``model.default_input_estimates["dV_fan_a_rated"]`` carries the sources, the
 hold-out errors and the spread between manufacturers (a unit's own airflow
 can differ from the default by about ±23 %); a published airflow passed as
@@ -872,8 +793,8 @@ The default compressor efficiencies are three maps of one compressor, version
 ``ossorio-r290-2026-11-30`` (:mod:`tmhp.compressor_efficiency`): a
 46 cm³/rev R290 scroll, measured at 134 operating points. The same maps serve
 every refrigerant and every compressor; the library has no compressor type to
-choose (#217). A particular machine is followed by calibrating the maps to its
-data (:func:`tmhp.calibrate_compressor`, #189), not by a form of its own. This section says what the maps are,
+choose. A particular machine is followed by calibrating the maps to its
+data (:func:`tmhp.calibrate_compressor`), not by a form of its own. This section says what the maps are,
 what they were fitted to, how their axes were chosen and where they are weak.
 The authority for every statement is the archive,
 ``validation/coefficients/ossorio-r290-2026-11-30/``, and its README.
@@ -910,7 +831,7 @@ the delivered fraction of the swept volume, :math:`\eta_{ov}` the overall
 efficiency, and :math:`f_{loss}` the share of the electrical input that leaves
 the compressor as heat instead of reaching the gas. A model uses the three
 maps as they are: :math:`\eta_v` sets the mass flow, :math:`\eta_{ov}` the
-electrical input and :math:`f_{loss}` the heat that leaves the shell (#274)::
+electrical input and :math:`f_{loss}` the heat that leaves the shell::
 
     ṁ      = ρ_1 V N η_v
     E_cmp  = ṁ (h_2s − h_1) / η_ov
@@ -923,12 +844,12 @@ electromechanical efficiency is defined, because with heat leaving the shell
 the irreversibility of the compression cannot be told apart from the motor
 and inverter losses by what is measured outside the compressor.
 ``E_cmp`` is the power at the **inverter input**. There is no separate drive
-model (#217): the inverter loss is the one measured with this compressor. A
+model: the inverter loss is the one measured with this compressor. A
 model takes no efficiencies of its own; it can scale the maps
 (``compressor_scale``, a :class:`~tmhp.compressor_efficiency.CompressorMapScale`:
 level factors for the three quantities and factors that move and stretch the
 :math:`\eta_{ov}` map about its peak). The heat-loss share is not tied to the
-overall efficiency: scaling one leaves the other (#275).
+overall efficiency: scaling one leaves the other.
 
 The maps
 --------
@@ -953,8 +874,7 @@ a quadratic in :math:`PR` leaves an error that leans with the pressure ratio
 and has 2.3 times the cross-validated error. :math:`\eta_v` and
 :math:`f_{loss}` need no logarithm: the quadratic in :math:`PR` does as well
 or better with one term fewer (cross-validated RMSE 0.0080 against 0.0081 and
-0.0129 against 0.0149 for the cubic in :math:`\ln PR` of the release before,
-#247).
+0.0129 against 0.0149 for a cubic in :math:`\ln PR`).
 
 Each map is fitted to the 134 points by least squares. The speed is absolute:
 no quantity is read relative to the rated speed of the machine. The coefficients are in the
@@ -1002,9 +922,7 @@ The efficiencies computed from the points (``points.csv``) agree with the
 author's tabulated values to 0.005 for :math:`\eta_v` and 0.008 for
 :math:`\eta_{ov}`. The correlations of Ossorio, Marchante-Avellaneda &
 Navarro-Peris (2024, Appl. Therm. Eng. 244:122666) were fitted to the same
-tests (133 points); the PR–N quadratic of 2026-11-01 (#90) was fitted to those
-correlations, not to the measured points. Every input of the fit is
-committed.
+tests (133 points). Every input of the fit is committed.
 
 Why the evaporating temperature
 -------------------------------
@@ -1016,8 +934,7 @@ follows it (``figures/te_residuals.png`` of the archive). With the term the
 cross-validated RMSE falls from 0.034 to 0.022 for :math:`\eta_{ov}` and from
 0.015 to 0.008 for :math:`\eta_v`.
 
-The correlation behind the earlier quadratic says the same. In the 2024
-correlation the specific consumption carries
+The 2024 correlation says the same. Its specific consumption carries
 :math:`(P_c + 6.70)/(P_e + 0.51)`, which is not the pressure ratio; at a
 pressure ratio of 3 and 70 rev/s its :math:`\eta_{ov}` rises from 0.60 to 0.70
 between :math:`T_e` = −10 and 15 °C. The map gives 0.62 and 0.69 there.
@@ -1027,18 +944,16 @@ between :math:`T_e` = −10 and 15 °C. The map gives 0.62 and 0.69 there.
 The comparison that chose the axes
 ----------------------------------
 
-Four candidates were compared (#218; ``comparison/`` of
-``ossorio-r290-te-2026-11-21/``, when all three maps were cubic in
-:math:`\ln PR`): the PR–N quadratic of 2026-11-01; (a) the PR–N form without
-:math:`T_e`; (b) the same form with :math:`T_e`, the one adopted; and (c) a PR–N map on the
-terminal basis with the inverter of Ossorio & Navarro-Peris (2023), Eq. 5.
-Each was scored against the 134 points and calibrated to the heating
-catalogue of the Fujitsu ASYG30LMTA (50 rows) with the protocol of #90: no
-calibration, then the level :math:`\lambda_{ov}`, then :math:`\lambda_{ov}`
-and a shift of the peak (:math:`\alpha_r`, :math:`\alpha_N`). The calibration
-is not in the library; it was run on the branch
-``feat/compressor-catalogue-fitting`` at ``9f349df1``, and the scripts are in
-#218.
+Four candidates were compared (``comparison/`` of
+``ossorio-r290-te-2026-11-21/``, whose three maps are all cubic in
+:math:`\ln PR`): a PR–N quadratic fitted to the 2024 correlations; (a) the
+PR–N form without :math:`T_e`; (b) the same form with :math:`T_e`, the form
+of the maps; and (c) a PR–N map on the terminal basis with the inverter of
+Ossorio & Navarro-Peris (2023), Eq. 5. Each was scored against the 134 points
+and calibrated to the heating catalogue of the Fujitsu ASYG30LMTA (50 rows) in
+three steps: no calibration, then the level :math:`\lambda_{ov}`, then
+:math:`\lambda_{ov}` and a shift of the peak (:math:`\alpha_r`,
+:math:`\alpha_N`). The calibration is not in the library.
 
 .. list-table:: Candidates for the axes (``comparison/scores.json``)
     :header-rows: 1
@@ -1047,7 +962,7 @@ is not in the library; it was run on the branch
     * - Candidate
       - :math:`\eta_{ov}` RMSE, 134 points (10-fold CV)
       - Catalogue COP RMSE: none / :math:`\lambda_{ov}` / :math:`\lambda_{ov}` + shift
-    * - PR–N quadratic of 2026-11-01
+    * - PR–N quadratic of the 2024 correlations
       - 0.290 (inside its grid 0.046)
       - 1.228 / 0.979 / 0.695
     * - (a) PR–N
@@ -1063,7 +978,7 @@ is not in the library; it was run on the branch
 The catalogue does not separate the candidates. All four end within 0.04 of
 each other, with the same residual pattern over the outdoor temperature. The
 axes were therefore chosen on the measured compressor, where (b) has the
-smallest error (#218).
+smallest error.
 
 The calibration also lifts :math:`\lambda_{ov}` to 1.3–1.7, which puts the
 discharge enthalpy below the isentropic one (:math:`f_{loss} > 1 - \eta_{ov}`)
@@ -1117,25 +1032,7 @@ The lowest step is the most efficient operating point at the speed floor
 **The volumetric map passes one** at a low pressure ratio and a warm
 evaporator (1.008 at a pressure ratio of 1.5, :math:`T_e` = 20 °C and
 70 rev/s). It is used as it is: :math:`\eta_v` is a measured ratio with no
-upper bound (#274; until then it was set to one).
-
-Where the earlier maps went
----------------------------
-
-The type-specific semi-empirical models of 2026-11-15
-(``semi-empirical-2026-11-15``: a scroll and two rotary types chosen with
-``compressor_type``, two rotary speed shapes and a separate drive model) are
-no longer in the library (#217). The correlations of 2026-09-24
-(``v2026-09-24``) and the older sets, and the maps of the release before
-(``ossorio-r290-te-2026-11-21``), are archives under
-``validation/coefficients/`` (``README.md`` lists the folders). Since #274 a
-model takes no efficiencies of its own, so no study or test runs them any
-more; the code that evaluated them for that is in the history before that
-change. The
-semi-empirical models and the quadratic map of October 2026 were fitted with
-BITZER compressor data among their inputs, which TMHP no longer uses; their
-archives, the pipeline and the data were removed from the repository (#222) and remain in
-its history at commit ``7a3a9436``.
+upper bound.
 
 
 Does the map survive both tests?
@@ -1153,14 +1050,7 @@ inside a heat pump. Whether it does is a question with two halves:
   (:doc:`index`).
 
 The shipped compressor was run through both with the current model code.
-Neither half was used to fit the maps or to choose their axes. Until #274
-three other compressor descriptions were run beside it -- an ideal
-compressor, the 2026-09-24 correlations frozen at their rated point, and the
-correlations before the standalone-compressor refit -- to show what the two
-halves separate; a model takes no efficiencies of its own since then, only
-scale factors on the default maps, so those rows are gone (their last
-results, 35.7, 7.7 and 11.3 % parity MAPE against 7.9 % for the defaults then, are
-in the history before that change).
+Neither half was used to fit the maps or to choose their axes.
 
 .. figure:: ../_static/validation_en14825_verdict.svg
     :alt: Three panels: EN 14825 trajectories for the low- and
@@ -1210,9 +1100,10 @@ A-to-D gradient lands inside the certified p10–p90 in all thirty runs: median
 2.50 modelled against 2.63 certified for the low-temperature application and
 2.96 against 2.86 for the medium-temperature one. Frost lowers point A and so
 steepens both; without it the two medians are 2.19 and 2.61. The gradient
-criterion is not a sharp one: until #274 the 2026-09-24 correlations frozen at
-their rated point, which have no speed dependence at all, passed it in all
-thirty runs as well.
+criterion is not a sharp one: a compressor description with no speed
+dependence at all, its efficiencies frozen at their rated point, met it in
+every run, so a pass does not show that the compressor's dependence on speed
+is right.
 
 **The level passes in nineteen of the thirty runs.** Nineteen runs have all
 four points inside the certified p10–p90. In the other eleven, eight of the
@@ -1225,7 +1116,8 @@ the frost correction weighs most (see the frost paragraph below). Read as
 percentiles of the certified population, the R32 9 kW low-temperature
 trajectory (design load two thirds of the nameplate) sits at the
 49 / 10 / 28 / 36th percentile at points A / B / C / D, and the
-medium-temperature one at 47 / 17 / 70 / 64.
+medium-temperature one at 47 / 17 / 70 / 64. Nothing was adjusted to improve
+this count.
 
 The part-load points are the ones the compressor runs slowly at. At A it
 turns at 40 to 59 rev/s; at B at 18 to 27, below the 30 rev/s where the data
@@ -1233,18 +1125,6 @@ of the maps start, in all 30 runs; at C and D at 15 to 16, the speed floor
 (the unit at its lowest step: both points ask for less than it delivers there). The
 level at B, C and D therefore rests on the maps followed below their data
 (`Limits`_).
-
-The count has moved four times in November 2026, and the committed verdicts
-give each step: 25 of the 30 runs met the criterion in the results of
-14 November, 14 once the default inputs came from catalogues (displacement
-and airflow; 15 November), 9 with the semi-empirical models, the
-approach-temperature conductances and the plate-condenser sink, and 30 with
-the maps of one R290 scroll; only the compressor model changed in that step.
-It moved a fifth time in December 2026: 19 now, with the frost correction
-evaluated at the evaporating temperature of the operating point (#280); only
-the frost model changed in that step, and every run it took out of the band
-is out at point B. Which input moved which point within the earlier steps was
-not separated. Nothing was adjusted to improve this count.
 
 Certified COP is measured with defrost, and what the model does about frost
 decides this criterion as much as the compressor does. Without any adjustment
@@ -1261,15 +1141,6 @@ constant added): point A keeps 0.77 to 0.89 of the correlation's correction
 and point B 0.56 to 0.66 of it, and point B is below the 10th percentile in
 11 of the 30 runs.
 
-.. admonition:: Point C of the medium-temperature trajectory
-    :class: note
-
-    An earlier edition of this page marked point C of the medium-temperature
-    application as an artefact: the operating-point search starved the
-    outdoor coil below the compressor speed floor. That search now scores
-    candidates by electrical input per unit of heat delivered
-    (:mod:`tmhp._opt_utils`). See :doc:`part-load`.
-
 Reproduce both halves with::
 
     uv run python -m validation.en14825_seasonal_trend.air_to_water --jobs 6
@@ -1280,8 +1151,8 @@ the certified population from ``validation/data/keymark_en14825_declared.csv``,
 which is not committed; ``validation.extraction.keymark_declared`` builds it
 from the hplib archive listed in ``validation/registry/sources.yaml``. The
 study writes ``en14825_trend_verdict.csv``, ``en14825_trend_points.csv`` and
-``coefficient_ablation_parity.csv`` (the parity of the description, one row
-since #274) under ``validation/data/``. The figures without frost and with the
+``coefficient_ablation_parity.csv`` (the parity of the description, one row)
+under ``validation/data/``. The figures without frost and with the
 correlation's coil are not committed outputs: they were measured
 with the study's own functions on models built with ``defrost=False`` and
 ``DefrostModel(coil_temperature="correlation")``.
@@ -1317,9 +1188,6 @@ checksum is running on identical bytes, and everything under
    shipped ones, version ``ossorio-r290-2026-11-30``. Their archive is
    ``validation/coefficients/ossorio-r290-2026-11-30/``; the three commands
    under the `Summary`_ regenerate it and the constants of
-   :mod:`tmhp.compressor_efficiency`. The models of the earlier releases — the
-   semi-empirical models of 2026-11-15, the quadratic fits of 2026-10-06 and
-   the correlations of 2026-09-24 — are records under
-   ``validation/coefficients/`` and are not in the library. The comparison in
+   :mod:`tmhp.compressor_efficiency`. The comparison in
    `Does the map survive both tests?`_ and the results on :doc:`index` are for
    the shipped defaults.

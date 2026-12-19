@@ -62,7 +62,7 @@ class GSHPB_STC_ground(STCScenario, GroundSourceHeatPumpBoiler):
     """
 
     def __init__(self, *, stc: SolarThermalCollector, **kwargs) -> None:
-        self._check_stc(stc)
+        self._check_stc(stc, kwargs)
         # Do NOT pass stc to super().__init__ — keeps self._subsystems empty so
         # the tank energy balance is unaffected (solar heat goes to the ground).
         super().__init__(**kwargs)

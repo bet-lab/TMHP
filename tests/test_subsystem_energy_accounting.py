@@ -385,7 +385,7 @@ BASE_BOILERS = {
     "GroundSourceHeatPumpBoiler": ("E_pmp [W]", dict(dt_s=600.0, t_max_s=86400.0), {}),
     "WaterSourceHeatPumpBoiler": (
         "E_pmp [W]",
-        dict(dt_s=600.0, t_max_s=86400.0),
+        dict(dt_s=600.0),
         dict(T_source_w_schedule=np.full(9, 8.0)),
     ),
 }

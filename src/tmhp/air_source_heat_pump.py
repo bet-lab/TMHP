@@ -534,8 +534,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # ceiling (``capacity_binding == "cycle"``).
         #
         # 30 K is the box the catalogue parity runs have always used, and the
-        # one a default machine needs. The coils are dry, so the nameplate is
-        # all sensible heat, and at the largest airflow indoor units publish
+        # one a default machine needs. At the rating points the coils are dry,
+        # so the nameplate is all sensible heat, and at the largest airflow indoor units publish
         # (150-160 m3/h per kW from 9 kW up, tmhp.default_inputs) the room air
         # changes by about 20 K at nameplate capacity. With an upper bound of
         # 20 K the bound itself was the limit at the rating point: a default
@@ -544,7 +544,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # indoor class and either rated duty, delivers its nameplate at both
         # rating points (ISO 5151 T1 and H1).
         dT_approach_bounds: tuple[float, float] = (1.0, 30.0),
-        # ASHRAE 90.1-2022 VSD coefficients
+        # Part-airflow power curves of the fans (None: the single-zone VAV curve)
         vsd_coeffs_ou: dict | None = None,
         vsd_coeffs_iu: dict | None = None,
         # Deprecated:
@@ -569,10 +569,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # Effective outdoor-coil conductance as an evaporator (heating) [W/K];
         # None: the approach-temperature default, or UA_ou_rated when that is given.
         UA_ou_evap_rated: float | None = None,
-        dV_ou_fan_a_ref: float | None = None,
+        dV_ou_fan_a_ref: float | None = None,  # deprecated alias for dV_ou_fan_a_rated
         dV_ou_fan_a_min: float | None = None,
         dV_ou_fan_a_max: float | None = None,
-        dV_iu_fan_a_ref: float | None = None,
+        dV_iu_fan_a_ref: float | None = None,  # deprecated alias for dV_iu_fan_a_rated
         dV_iu_fan_a_min: float | None = None,
         dV_iu_fan_a_max: float | None = None,
         # Electric power of each fan at its rated (largest) air flow [W], e.g. a
@@ -762,12 +762,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``E_ou_fan_rated`` are stated at it, the fan-power curve is normalised to it, and the default airflow
             limits are taken from it. None: the largest fan airflow single-split outdoor units of this capacity
             publish, fitted against the cooling or the heating capacity by the mode of ``rated_condition``
-            (:func:`tmhp.default_inputs.estimate_max_airflow`), recorded in ``default_input_estimates``. A given
-            ``dV_ou_fan_a_ref`` replaces it.
-        dV_ou_fan_a_ref [m³/s]
-            Outdoor airflow at which ``UA_ou_rated``, ``UA_ou_evap_rated`` and ``E_ou_fan_rated`` are stated, the
-            same quantity as ``dV_ou_fan_a_rated``. When given it replaces ``dV_ou_fan_a_rated``. None:
-            ``dV_ou_fan_a_rated``.
+            (:func:`tmhp.default_inputs.estimate_max_airflow`), recorded in ``default_input_estimates``.
         dV_ou_fan_a_min [m³/s]
             Smallest airflow of the outdoor fan. None: ``0.15 dV_ou_fan_a_rated``. With the generic ASHRAE curve in
             ``vsd_coeffs_ou`` a smaller value is raised to ``0.15 dV_ou_fan_a_rated``, and limits that do not
@@ -806,19 +801,15 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         ---------------
         dV_iu_fan_a_rated [m³/s]
             Rated indoor airflow: the airflow at which ``UA_iu_rated`` and ``E_iu_fan_rated`` are stated and to
-            which the fan-power curve is normalised, and the default of ``dV_iu_fan_a_max``. ``dV_iu_fan_a_ref``,
-            when given, replaces it. None: the largest fan airflow indoor units of the class ``indoor_unit_type``
-            publish for ``hp_capacity`` (a fit against the cooling or the heating capacity, by the mode of
-            ``rated_condition``; :func:`tmhp.default_inputs.estimate_max_airflow`), recorded in
-            ``default_input_estimates``.
+            which the fan-power curve is normalised, and the default of ``dV_iu_fan_a_max``. None: the largest fan
+            airflow indoor units of the class ``indoor_unit_type`` publish for ``hp_capacity`` (a fit against the
+            cooling or the heating capacity, by the mode of ``rated_condition``;
+            :func:`tmhp.default_inputs.estimate_max_airflow`), recorded in ``default_input_estimates``.
         indoor_unit_type
             Class of indoor unit whose catalogue airflow is the default ``dV_iu_fan_a_rated``: ``"wall_mounted"``
-            or ``"floor_standing"``. It is read only when neither ``dV_iu_fan_a_rated`` nor ``dV_iu_fan_a_ref`` is
-            given, and any other value then raises ValueError; for another kind of indoor unit, give its
-            ``dV_iu_fan_a_rated``. It does not change ``UA_iu_rated``.
-        dV_iu_fan_a_ref [m³/s]
-            Rated indoor airflow given under this name instead of ``dV_iu_fan_a_rated``. When given it replaces
-            ``dV_iu_fan_a_rated``.
+            or ``"floor_standing"``. It is read only when no rated indoor airflow is given (``dV_iu_fan_a_rated``
+            or an older name of it), and any other value then raises ValueError; for another kind of indoor unit, give its ``dV_iu_fan_a_rated``. It does not
+            change ``UA_iu_rated``.
         dV_iu_fan_a_min [m³/s]
             Lowest airflow the indoor fan runs at. None: ``0.15 * dV_iu_fan_a_rated``. Require
             ``0 <= dV_iu_fan_a_min <= dV_iu_fan_a_max``; equal limits describe a constant-speed fan, whose coil duty
@@ -3359,7 +3350,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         RH_out: float | None = None,
         RH_room: float | None = None,
     ) -> dict:
-        """Largest duty the unit can actually deliver at this condition.
+        """Highest duty the model finds the unit can deliver at this condition.
 
         Nameplate capacity is a label attached to one rating point, not a
         ceiling. A real unit delivers more than nameplate when the outdoor air
@@ -3377,9 +3368,14 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         (:meth:`_largest_airflow_point`). Where that point is outside the
         compressor envelope (pressure ratio, discharge temperature even under
         its control, condensing temperature) or beyond what a coil carries
-        inside the approach bounds, the ceiling is the largest duty whose
-        least-lift point is an operating point -- a unit's controller holds
-        the compressor back to it -- found by bisection on the duty.
+        inside the approach bounds, a unit's controller holds the compressor
+        back, and the ceiling is a smaller duty whose least-lift point is an
+        operating point: a ladder of smaller duties finds one that runs and a
+        bisection on the duty closes on the limit above it
+        (:meth:`_largest_deliverable_duty`; a cooling point with a room
+        humidity is searched further, :meth:`_largest_deliverable_wet_duty`).
+        The search samples the duty, and the limits are not monotone in it, so
+        a larger duty that runs can be missed.
 
         The ceiling is not the largest heat any approach pair delivers at
         ``rps_max``. An adiabatic compressor turns its losses into delivered
@@ -3406,9 +3402,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         mode : str
             ``"heating"`` or ``"cooling"``.
         grid_points : int | None
-            Unused. The ceiling was once swept on a grid of approach
-            temperatures of this resolution; it is solved now. Accepted so
-            that existing calls keep running.
+            Unused; accepted so that existing calls keep running.
         rel_tol : float
             Relative width at which the bisection on the duty stops when the
             unit cannot run flat out. A flat-out ceiling and one set by the

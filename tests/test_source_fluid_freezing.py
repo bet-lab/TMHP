@@ -37,6 +37,8 @@ from tmhp.source_fluid import (
 
 SHORT = dict(t_max_s=86400.0, dt_s=600.0)
 BOILERS = {"GSHPB": GroundSourceHeatPumpBoiler, "WSHPB": WaterSourceHeatPumpBoiler}
+#: The short-run arguments each boiler takes (the water-source boiler has no g-function, so no t_max_s).
+SHORT_FOR = {"GSHPB": SHORT, "WSHPB": dict(dt_s=600.0)}
 #: Water with no freezing limit to speak of: the model as it was before the limit.
 UNLIMITED_WATER = SourceFluid("water without a limit", -60.0, rho_w, c_w, mu_w, k_w, coolprop="Water")
 #: Tolerance on a temperature compared with the limit [K] (the limit's own is 0.01 K).
@@ -63,10 +65,10 @@ def machines() -> dict[tuple[str, str], object]:
     """One default machine per family and fluid, built once."""
     built: dict[tuple[str, str], object] = {}
     for family, cls in BOILERS.items():
-        built[family, "default"] = _quiet(cls, **SHORT)
-        built[family, "water"] = _quiet(cls, source_fluid="water", **SHORT)
-        built[family, "MPG-25%"] = _quiet(cls, source_fluid="MPG-25%", **SHORT)
-        built[family, "unlimited"] = _quiet(cls, source_fluid=UNLIMITED_WATER, **SHORT)
+        built[family, "default"] = _quiet(cls, **SHORT_FOR[family])
+        built[family, "water"] = _quiet(cls, source_fluid="water", **SHORT_FOR[family])
+        built[family, "MPG-25%"] = _quiet(cls, source_fluid="MPG-25%", **SHORT_FOR[family])
+        built[family, "unlimited"] = _quiet(cls, source_fluid=UNLIMITED_WATER, **SHORT_FOR[family])
     built["GSHP", "default"] = _quiet(GroundSourceHeatPump, t_max_s=3600.0)
     built["GSHP", "water"] = _quiet(GroundSourceHeatPump, source_fluid="water", t_max_s=3600.0)
     built["GSHP", "MPG-30%"] = _quiet(GroundSourceHeatPump, source_fluid="MPG-30%", t_max_s=3600.0)
@@ -102,7 +104,7 @@ def test_default_constructors_are_quiet():
         warnings.simplefilter("error")
         GroundSourceHeatPump(t_max_s=3600.0)
         GroundSourceHeatPumpBoiler(**SHORT)
-        WaterSourceHeatPumpBoiler(**SHORT)
+        WaterSourceHeatPumpBoiler(**SHORT_FOR["WSHPB"])
 
 
 def test_default_machines_run_their_brine_rating_points(machines):

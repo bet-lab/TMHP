@@ -539,10 +539,11 @@ run starts with ``tank_level_init`` of at least ``TANK_LEVEL_MIN``.
 Tank backends
 -------------
 
-The base GSHPB supports three values of ``tank_model``. Use ``"lumped"``
-with any ``stc``, ``pv`` or ``uv`` subsystem. In particular,
-``GSHPB_STC_tank`` circulates water through a collector and back into
-a single mixed tank. A multi-node tank
+The base GSHPB supports three values of ``tank_model``. Only ``"lumped"``
+takes a subsystem: a model with an ``stc``, ``pv`` or ``uv`` argument, and
+the solar and battery variants, refuse the multi-node tanks
+(``NotImplementedError``). ``GSHPB_STC_tank``, for example, circulates
+water through a collector and back into a single mixed tank. A multi-node tank
 keeps its volume -- every litre drawn is replaced at once -- so it cannot
 hold the draw and the make-up apart: ``prevent_simultaneous_flow=True`` with
 ``"stratified"`` or ``"hybrid"`` raises ``ValueError`` (use the lumped tank

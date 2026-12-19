@@ -6,8 +6,8 @@ Match the borehole field of a ground-source model to a real one: read the
 field the model sized from its capacity, describe your own, and see what
 the field changes over a run. This page assumes you have run a ground-source
 model with its defaults (:doc:`/getting-started/minimal-input`). The examples
-use the ground-source boiler, :class:`~tmhp.GroundSourceHeatPumpBoiler`
-(GSHPB). :class:`~tmhp.GroundSourceHeatPump` (GSHP) takes the same field
+use the GSHPB (:class:`~tmhp.GroundSourceHeatPumpBoiler`). The GSHP
+(:class:`~tmhp.GroundSourceHeatPump`) takes the same field
 arguments with the same names and units, and makes the same 80 W/m check;
 its default boreholes are 100 m deep instead of 200 m.
 

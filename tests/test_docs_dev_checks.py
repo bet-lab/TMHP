@@ -4,6 +4,8 @@
 workflow's order, apart from the steps named in ``NOT_ON_PAGE``, and says what the local runner
 ``scripts/ci-local.sh`` runs. A step added, removed, renamed or reordered in the workflow, a path added to the
 lint or a coverage floor moved must be moved on the page too, and a command left out of the page fails here.
+The Python versions the page names (the lint job's, the matrix's span and the one that runs pytest with
+coverage) and the conditions under which each job and listed step runs are read from the workflow as well.
 """
 
 from __future__ import annotations
@@ -29,6 +31,33 @@ NOT_ON_PAGE = {
 #: it writes the test job's install, with the integrations extra, in that place.
 LINT_INSTALL = ("lint-type", "Install project (dev group, lockfile pinned)")
 TEST_INSTALL = ("test", "Install project (dev group + integrations extra, lockfile pinned)")
+#: The matrix runs one of the two pytest steps on each Python, chosen by the step's ``if:``.
+PLAIN_PYTEST = ("test", "Pytest")
+COVERAGE_PYTEST = ("test", "Pytest with coverage")
+#: The steps (job, step name) whose commands the page lists, in the workflow's order. A step renamed, added or
+#: moved in the workflow no longer matches, so the sentence that describes it is read again.
+PAGE_STEPS = (
+    LINT_INSTALL,
+    ("lint-type", "Ruff lint"),
+    ("lint-type", "Ruff format"),
+    ("lint-type", "Mypy"),
+    ("test", "Check the runtime-only installation"),
+    TEST_INSTALL,
+    ("test", "Require the FMU tools for the documentation and adapter tests"),
+    PLAIN_PYTEST,
+    COVERAGE_PYTEST,
+    ("docs", "Install project (dev + docs groups, lockfile pinned)"),
+    ("docs", "Build docs with interactive data (warnings-as-errors)"),
+    ("docs", "Check documentation in desktop and mobile Chromium"),
+)
+#: The ``if:`` of each job. Only the test matrix is conditional: the scope job skips it for a pull request that
+#: changes nothing but the root license file.
+JOB_CONDITIONS = {
+    "lint-type": None,
+    "test-scope": None,
+    "test": "needs.test-scope.outputs.run-matrix == 'true'",
+    "docs": None,
+}
 
 
 def _one_line(command: str) -> str:
@@ -102,13 +131,50 @@ def test_the_page_runs_the_workflow_commands_in_order() -> None:
     blocks = _bash_blocks(PAGE.read_text(encoding="utf-8"))
     runner, *checks = blocks
     assert runner == ["scripts/ci-local.sh", "scripts/ci-local.sh --docs"]
-    steps = {key for key, _ in _run_steps()}
+    keys = [key for key, _ in _run_steps()]
+    steps = set(keys)
     assert set(NOT_ON_PAGE) <= steps, set(NOT_ON_PAGE) - steps
     assert {LINT_INSTALL, TEST_INSTALL} <= steps
+    # Every step the page lists, by its name, in the workflow's order: a step renamed in the workflow fails here.
+    assert [key for key in keys if key not in NOT_ON_PAGE] == list(PAGE_STEPS)
     # Every command, none left out or added, in the workflow's order.
     page = [command for block in checks for command in block]
     assert page == _workflow_sequence()
     assert "COVERAGE_CORE=sysmon uv run pytest" in " ".join(page)
+
+
+def test_the_workflow_runs_each_step_where_the_page_says() -> None:
+    page = " ".join(PAGE.read_text(encoding="utf-8").split())
+    lint_python = re.search(r"CI runs Ruff and mypy on Python (\d+\.\d+)\.", page).group(1)
+    major, first, last = re.search(
+        r"The test matrix runs on Python (\d+)\.(\d+) through \1\.(\d+) for main pushes and pull requests with "
+        r"changes beyond the root license file\.",
+        page,
+    ).groups()
+    coverage_python = re.search(r"On Python (\d+\.\d+), CI runs pytest with coverage and requires", page).group(1)
+    assert f"pytest runs with the coverage floor of the Python {coverage_python} step" in page
+    workflow = _workflow()
+    jobs = workflow["jobs"]
+    # PyYAML reads the ``on:`` key as the boolean true.
+    assert workflow[True] == {"push": {"branches": ["main"]}, "pull_request": None}
+    # Ruff and mypy run on the page's Python: the job sets it up and keeps the workflow's UV_PYTHON.
+    (setup,) = [step for step in jobs["lint-type"]["steps"] if step.get("uses", "").startswith("actions/setup-python@")]
+    assert setup["with"]["python-version"] == lint_python
+    assert workflow["env"]["UV_PYTHON"] == lint_python and "env" not in jobs["lint-type"]
+    # The matrix spans the page's versions, and uv runs each entry's interpreter.
+    matrix = jobs["test"]["strategy"]["matrix"]["python-version"]
+    assert matrix == [f"{major}.{minor}" for minor in range(int(first), int(last) + 1)]
+    assert jobs["test"]["env"]["UV_PYTHON"] == "${{ matrix.python-version }}"
+    assert coverage_python in matrix
+    # Every job and listed step runs unconditionally, apart from the matrix itself and the two pytest steps:
+    # the plain run on every other Python, the coverage run on the page's one.
+    assert {job: spec.get("if") for job, spec in jobs.items()} == JOB_CONDITIONS
+    conditions = {key: step.get("if") for key, step in _run_steps() if key in PAGE_STEPS}
+    assert conditions == {
+        **dict.fromkeys(PAGE_STEPS),
+        PLAIN_PYTEST: f"matrix.python-version != '{coverage_python}'",
+        COVERAGE_PYTEST: f"matrix.python-version == '{coverage_python}'",
+    }
 
 
 def test_the_local_runner_runs_what_the_page_says() -> None:

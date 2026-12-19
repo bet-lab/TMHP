@@ -964,6 +964,33 @@ def square_parity(page: Page) -> None:
     assert abs(diagonal["width"] - horizontal["width"]) < 1
 
 
+#: The case of every row the explorer lists, read page by page from the first page to the last.
+CASES_ON_EVERY_PAGE = """root => {
+  const next = root.querySelector("#vt-next");
+  const cases = [];
+  for (let turn = 0; turn <= 1000; turn++) {
+    cases.push(...Array.from(root.querySelectorAll("#vt-results tr"), tr => tr.dataset.case));
+    if (next.disabled) return cases;
+    next.click();
+  }
+  throw new Error("The explorer did not reach its last page");
+}"""
+
+
+def case(row: dict) -> str:
+    """The ``data-case`` the explorer gives a point's row."""
+    return f"{row['slug']}-{row['case_id']}"
+
+
+def listed(page: Page, expected: list[str], words: str) -> None:
+    """From its first page to its last, the explorer lists exactly the expected points, each once."""
+    cases = page.locator("#validation-table-mount").evaluate(CASES_ON_EVERY_PAGE)
+    twice = sorted({c for c in cases if cases.count(c) > 1})
+    assert not twice, f"{words!r} lists {twice[:5]} more than once"
+    extra, missing = sorted(set(cases) - set(expected)), sorted(set(expected) - set(cases))
+    assert not extra and not missing, f"{words!r} lists {extra[:5]} and leaves out {missing[:5]}"
+
+
 def validation(page: Page, root: Path) -> None:
     """Keep the square parity plot, table and selected point inside the chosen catalogue."""
     from playwright.sync_api import expect
@@ -1020,7 +1047,8 @@ def validation(page: Page, root: Path) -> None:
     square_parity(page)
     filters.click()
     # Over every unit, a family or status word finds exactly the points with that key, and any other word
-    # matches anywhere, in the status each point is shown with too ("shown").
+    # matches anywhere, in the status each point is shown with too ("shown"). Each search lists those points
+    # themselves across its pages, not just as many.
     search = page.locator("#vt-search")
     for words, wanted in (
         ("ASHP", lambda r: r["model_class"] == "ASHP"),
@@ -1038,10 +1066,12 @@ def validation(page: Page, root: Path) -> None:
         ("ASHP scored", lambda r: r["model_class"] == "ASHP" and r["usable"] and r["status"] == "adopted"),
     ):
         search.fill(words)
-        found = sum(map(wanted, rows))
+        expected = [case(row) for row in rows if wanted(row)]
+        found = len(expected)
         expect(page.locator("#vt-results tr")).to_have_count(min(6, found))
         if found:
             expect(page.locator("#vt-page")).to_have_text(f"1–{min(6, found)} of {found}")
+            listed(page, expected, words)
     search.fill("")
     status = page.locator("#vt-status")
     status.select_option("hold")
@@ -1049,10 +1079,12 @@ def validation(page: Page, root: Path) -> None:
     expect(page.locator("#vt-count")).to_contain_text(f"{held} shown but not scored")
     expect(plots.locator("circle.vt-held")).to_have_count(held)
     square_parity(page)
+    listed(page, [case(row) for row in rows if row["status"] == "hold" and row["usable"]], "status hold")
     status.select_option("capacity_short")
     expect(detail).to_contain_text("No comparable COP")
     expect(page.locator("#vt-count")).to_contain_text(f"{short} not evaluated (capacity short)")
     expect(plots).to_be_hidden()
+    listed(page, [case(row) for row in rows if row["failure_reason"] == "capacity_short"], "status capacity short")
 
     unit.select_option("fujitsu_asuh09lpas")
     expect(page).to_have_url(url + "&unit=fujitsu_asuh09lpas#parity")
@@ -1066,6 +1098,7 @@ def validation(page: Page, root: Path) -> None:
     expect(page.locator("#vt-results tr")).to_have_count(0)
     # A family or status word matches its key, not part of a longer word: this held ASHP unit is all
     # "ASHP", "held" and "not scored", and none of it "ASHPB" or "scored".
+    fujitsu = [case(row) for row in rows if row["slug"] == "fujitsu_asuh09lpas"]
     for words, found in (
         ("ASHP", True),
         ("ashpb", False),
@@ -1080,6 +1113,7 @@ def validation(page: Page, root: Path) -> None:
         expect(page.locator("#vt-results tr")).to_have_count(6 if found else 0)
         if found:
             expect(page.locator("#vt-page")).to_have_text("1–6 of 122")
+            listed(page, fujitsu, words)
     page.locator("#vt-reset").click()
     expect(filters).not_to_contain_text("active")
     expect(unit).to_have_value("fujitsu_asuh09lpas")

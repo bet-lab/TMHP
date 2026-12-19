@@ -5,12 +5,13 @@ ASHP parity
 See how the ASHP (air-to-air) units compare with their catalogues in cooling
 and heating: where the bias lies, what the offset is made of, the capacity
 the model reaches, and what the wet indoor coil and its conductance change.
-Every figure runs the default compressor maps unchanged; read it with the
-properties of those maps in :ref:`validation-reading-the-residuals`, where
-the group figures of both families are as well.
+Every result on this page uses the default compressor maps unchanged. Read
+each one with the properties of those maps in
+:ref:`validation-reading-the-residuals`, which also gives the group figures
+of both families.
 
-**Every ASHP point is evaluated**, the Fujitsu grids included, which are
-shown but not scored.
+**Every ASHP point is evaluated**: the 360 Daikin points are scored, and the
+244 Fujitsu points are shown but not scored.
 
 No ASHP unit has a scroll without injection, the compressor the maps
 describe: the Fujitsu units publish a rotary compressor; their bias is
@@ -44,8 +45,8 @@ load on the coil; these catalogues are rated at or near full load, so what
 the load changes shows in the part-load trajectory of :doc:`part-load` and
 :doc:`defaults`.
 
-The Fujitsu offset is large and of one sign in heating. The box below
-separates its causes.
+The Fujitsu offset is large in heating, where 95 of the 100 Fujitsu heating
+points run high. The box below separates its causes.
 
 .. _validation-ashp-offset:
 
@@ -88,7 +89,8 @@ separates its causes.
     published at maximum capacity, with the compressor pinned at full speed
     where its efficiency is worst. The harness asks for that same duty and the
     model meets it well below its speed ceiling (median 71 and 74 rev/s of
-    120). Different operating point; the comparison flatters the model.
+    120). Because the two operating points differ, the comparison flatters
+    the model.
 
     Only ① is a property of the defaults. ② is a stated model boundary and ③ is
     a property of the source document.
@@ -147,7 +149,8 @@ separates its causes.
     in Q/2–Q/16 closes the cooling gap of the three smallest, and the FTXM42A
     needs Q/2.7. Only the FTXM50A is inside (Q/4.5). Of the Fujitsu pair, the
     ASUH09LPAS is inside (Q/6.6) and the ASUH12LPAS behaves like a machine with
-    less coil per kilowatt than 90 % of it (Q/7.6 against Q/7.08). A median
+    less coil conductance per kilowatt than 90 % of the population (Q/7.6
+    against Q/7.08). A median
     default under-predicts the most efficient machines and over-predicts the
     Fujitsu pair, which is the residual pattern above.
 
@@ -184,19 +187,23 @@ separates its causes.
 
 Two smaller patterns:
 
-**The ASHPB (air-to-water) set rests on published displacements; the ASHP
-set does not.** The ASHPB units publish compressor displacement, which no
-ASHP unit in the set does — neither Daikin nor Fujitsu prints one, and a
+**The ASHPB (air-to-water) set rests mostly on published displacements; the
+ASHP set does not.** The nine Panasonic ASHPB units publish compressor
+displacement; the Samsung ASHPB unit and every ASHP unit run on the library's
+default displacement. Neither Daikin nor Fujitsu prints a displacement, and a
 search of five data books, three service manuals and two specification sheets
-found no displacement for any of them. So the ASHP panel is also a test of
-the library's *default* displacement rather than of a specification input.
+found none for any of their units. So the ASHP panel is also a test of the
+library's *default* displacement rather than of a specification input.
 
 **Both ASHP refrigerants are present for a reason.** Daikin's
 pair-application range is entirely R-32. Without the Fujitsu R-410A units that
 panel would say nothing about whether the physics carries across working
-fluids. The offset above is *not* a refrigerant effect: the three R-410A
-ASHPB units sit at 3.6 to 8.8 % MAPE, within the 3.0 to 12.1 % spread of the
-ASHPB set (:doc:`ashpb-parity`).
+fluids. In the ASHP set, though, refrigerant goes with manufacturer and rating
+standard: all 360 R-32 points are Daikin's, rated to EN 14511, and all 244
+R-410A points are Fujitsu's, rated to AHRI 210/240. The ASHP panel therefore
+cannot separate a refrigerant effect in the offset above from the other two.
+In the ASHPB set the three R-410A units sit at 3.6 to 8.8 % MAPE and the
+seven R-32 and R-290 units at 3.0 to 12.1 % (:doc:`ashpb-parity`).
 
 .. note::
 
@@ -407,13 +414,14 @@ enters a figure above.
 
 The wet coil raises these as well, from a dry-coil bias that is already above
 zero: here it moves the model away from the catalogue (mean absolute error
-16.2 % dry, 20.2 % wet). The published ratio is not reproduced: it lies
-between 0.58 and 0.74 on 138 of the 144 rows and hardly follows the room
-state, where the model's does (*r* = 0.31, mean absolute difference 0.133),
-and 18 rows publish a ratio a straight coil line cannot give at their room
-state: 10 lie below its lowest ratio and 8 inside the step it takes at the
-triple point, below which the water leaves as frost with the latent heat of
-sublimation.
+16.2 % dry, 20.2 % wet). The model does not reproduce the published ratio.
+The published ratio lies between 0.58 and 0.74 on 138 of the 144 rows and
+hardly follows the room state; the model's ratio follows it. The two
+correlate weakly (*r* = 0.31, mean absolute difference 0.133). On 18 rows
+the published ratio is one that a straight coil line cannot give at the
+row's room state: on 10 it lies below the line's lowest ratio, and on 8
+inside the step the line takes at the triple point, below which the water
+leaves as frost with the latent heat of sublimation.
 
 The wet indoor coil is an option of the model, not the basis of this page:
 every other figure here, and the parity results (the per-unit files and
@@ -510,8 +518,8 @@ sensible heat ratio falls from 0.047 to 0.005. The COP bias goes from −3.1 % t
 −6.2 % and the mean absolute error from 9.6 % to 8.2 %: the mean moves away
 from the catalogue, the rows towards it. By unit the bias runs from −13.4 %
 (2.0 kW) to +12.6 % (5.0 kW) with the default conductance and from −12.5 % to
-+2.9 % with the solved one, so the run with the size of the unit narrows from
-26.1 to 15.3 points, 41 % of it. The two smaller units stay 12 % low, and none
++2.9 % with the solved one, so the spread of the unit biases narrows from
+26.1 to 15.3 points, by 41 %. The two smaller units stay 12 % low, and none
 of the conductances the study runs brings them to the catalogue: over a scan
 of 10 conductances from half to a hundred times the default one, with every
 row at the conductance that gives it its highest COP, their bias is −9.3 % and

@@ -806,8 +806,9 @@ def test_docs_prose_quotes_the_study(committed):
         f"from {_signed(small.cop_bias_pct_wet)} % (2.0 kW) to {_signed(large.cop_bias_pct_wet)} % (5.0 kW) with the "
         f"default conductance and from {_signed(small.cop_bias_pct_wet_ua_shr)} % to "
         f"{_signed(large.cop_bias_pct_wet_ua_shr)} % with the solved one",
-        f"{numbers['cop_bias_pct_spread_of_units_wet']:.1f} to {numbers['cop_bias_pct_spread_of_units_wet_ua_shr']:.1f} "
-        f"points, {numbers['cop_bias_spread_of_units_closed_by_UA_of_shr_pct']:.0f} % of it",
+        f"the spread of the unit biases narrows from {numbers['cop_bias_pct_spread_of_units_wet']:.1f} to "
+        f"{numbers['cop_bias_pct_spread_of_units_wet_ua_shr']:.1f} points, by "
+        f"{numbers['cop_bias_spread_of_units_closed_by_UA_of_shr_pct']:.0f} %",
         f"with every row at the conductance that gives it its highest COP, their bias is "
         f"{_signed(best.cop_bias_pct['wet', SMALL])} % and {_signed(best.cop_bias_pct['wet', 'daikin_rxm25a'])} %",
         f"{len(study.SCAN_SCALES)} conductances from half to a hundred times the default one",

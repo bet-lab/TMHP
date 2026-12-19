@@ -147,6 +147,26 @@ def test_coverage_counts_match_the_harness(summary: pd.DataFrame) -> None:
     assert f"{attempted} attempted, {evaluated} evaluated" in text
 
 
+def test_index_opening_counts_match_the_points(points: pd.DataFrame) -> None:
+    """The opening paragraph's counts, from each point's ``status`` and ``usable``: scored, shown but not scored,
+    not evaluated, and the catalogues and standard of the points shown but not scored."""
+    text = _flat("docs/source/validation/index.rst")
+    opening = text[: text.index(".. container:: next-steps")]
+    scored = points[(points.status == "adopted") & points.usable]
+    held = points[(points.status == "hold") & points.usable]
+    unevaluated = points[~points.usable]
+    assert len(scored) + len(held) + len(unevaluated) == len(points)
+    assert set(unevaluated.status) == {"adopted"} and set(unevaluated.failure_reason) == {"capacity_short"}
+    assert held.slug.nunique() == 2 and set(held.rating_standard).isdisjoint(set(scored.rating_standard))
+    words = {8: "Eight"}
+    assert (
+        f"Compare ASHPB (air-to-water) and ASHP (air-to-air) with {len(points)} catalogue operating points. "
+        f"{len(scored)} points are scored. {len(held)} more, from two catalogues rated to another standard, are shown "
+        f"but not scored. {words[len(unevaluated)]} points are not evaluated: the model falls short of the published "
+        "capacity there, so they have no comparable COP."
+    ) in opening
+
+
 def _celsius(value: float, signed: bool) -> str:
     text = f"{value:g}"
     return f"+{text}" if signed and value > 0 else text
@@ -272,14 +292,30 @@ def test_index_prose_figures_match_the_harness(points: pd.DataFrame) -> None:
     siblings = [per_unit[s][1] for s in ("panasonic_wh_mxc09j3e8", "panasonic_wh_mxc12j9e8")]
     assert f"(its 9 and 12 kW siblings {_signed(siblings[0])} and {_signed(siblings[1])} %)" in text
 
-    # The refrigerant pattern is read on the air-to-air page, against the air-to-water units.
+    # The refrigerant paragraph of the air-to-air page: in the ASHP set refrigerant goes with manufacturer and
+    # rating standard, so it states only that and the ASHPB figures, and draws no conclusion about refrigerant.
     ashp = _flat(ASHP_PAGE)
-    r410a = [per_unit[s][0] for s in per_unit if ashpb[ashpb.slug == s].refrigerant.iat[0] == "R410A"]
-    assert f"R-410A ASHPB units sit at {min(r410a):.1f} to {max(r410a):.1f} % MAPE" in ashp
-    spread = [m for m, *_ in per_unit.values()]
-    assert f"within the {min(spread):.1f} to {max(spread):.1f} % spread" in ashp
-    # "within": the R-410A units are not above the set's spread, so the offset is not a refrigerant effect.
-    assert min(spread) <= min(r410a) and max(r410a) < max(spread), (r410a, spread)
+    air = points[points.model_class == "ASHP"]
+    groups = air.groupby("refrigerant")[["manufacturer", "rating_standard"]].agg(lambda s: set(s))
+    assert groups.to_dict("index") == {
+        "R32": {"manufacturer": {"Daikin"}, "rating_standard": {"EN 14511"}},
+        "R410A": {"manufacturer": {"Fujitsu"}, "rating_standard": {"AHRI 210/240"}},
+    }
+    n_r32, n_r410a = (int((air.refrigerant == r).sum()) for r in ("R32", "R410A"))
+    assert (
+        f"all {n_r32} R-32 points are Daikin's, rated to EN 14511, and all {n_r410a} R-410A points are Fujitsu's, "
+        "rated to AHRI 210/240. The ASHP panel therefore cannot separate a refrigerant effect"
+    ) in ashp
+    refrigerant = {s: ashpb[ashpb.slug == s].refrigerant.iat[0] for s in per_unit}
+    r410a = [per_unit[s][0] for s in per_unit if refrigerant[s] == "R410A"]
+    others = [per_unit[s][0] for s in per_unit if refrigerant[s] != "R410A"]
+    assert {refrigerant[s] for s in per_unit} == {"R32", "R290", "R410A"}
+    words = {3: "three", 7: "seven"}
+    assert (
+        f"In the ASHPB set the {words[len(r410a)]} R-410A units sit at {min(r410a):.1f} to {max(r410a):.1f} % MAPE "
+        f"and the {words[len(others)]} R-32 and R-290 units at {min(others):.1f} to {max(others):.1f} %"
+    ) in ashp
+    assert "not* a refrigerant effect" not in ashp
 
 
 def test_index_product_line_cop_gap_matches_the_catalogues(points: pd.DataFrame) -> None:
@@ -366,7 +402,10 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
     ashpb = points[_ashpb(points)]
     bad = ashpb[~ashpb.usable]
     assert set(bad.failure_reason) == {"capacity_short"}
-    assert f"**{len(bad)} ASHPB points are not evaluated, all of them because the model delivers" in text
+    assert (
+        f"**{len(bad)} ASHPB points are not evaluated, all of them because the model falls short of the published "
+        "duty by more than 1 %** (``capacity_short``)"
+    ) in text
     at_ceiling = bad[bad.rps >= 120.0 - 1e-6]
     samsung = bad[bad.slug == "samsung_ehs_mono_ht_r32_14kw"]
     assert len(at_ceiling) + len(samsung) == len(bad)
@@ -377,8 +416,32 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
     sinks = sorted(int(t) for t in at_ceiling.t_sink_C)
     assert f"WH-WXG16 at -15 °C outdoor, at {sinks[0]}, {sinks[1]} and {sinks[2]} °C leaving water" in text
     assert f"The other {words[len(samsung)]} are the Samsung unit at 65 °C leaving water" in text
-    assert "**Every ASHP point is evaluated**" in ashp
-    assert points[points.model_class == "ASHP"].usable.all()
+    air = points[points.model_class == "ASHP"]
+    assert air.usable.all()
+    scored, held = (int((air.status == s).sum()) for s in ("adopted", "hold"))
+    assert set(air[air.status == "adopted"].manufacturer) == {"Daikin"}
+    assert set(air[air.status == "hold"].manufacturer) == {"Fujitsu"}
+    assert (
+        f"**Every ASHP point is evaluated**: the {scored} Daikin points are scored, and the {held} Fujitsu points "
+        "are shown but not scored."
+    ) in ashp
+    # "large in heating, where 95 of the 100 Fujitsu heating points run high": a count, not a single sign.
+    fujitsu_heating = points[_fujitsu(points) & (points["mode"] == "heating")]
+    high = int((fujitsu_heating.cop_pred > fujitsu_heating.cop_target).sum())
+    assert high < len(fujitsu_heating)
+    assert f"where {high} of the {len(fujitsu_heating)} Fujitsu heating points run high" in ashp
+    # The ASHPB units that publish a displacement are the Panasonic ones; Samsung and every ASHP unit publish none.
+    from validation.parity.spec import load_all
+
+    catalogs = load_all(include_hold=True)
+    published = [c for c in catalogs if c.published_inputs.get("displacement_cc")]
+    assert {c.model_class for c in published} == {"ASHPB"} and {c.manufacturer for c in published} == {"Panasonic"}
+    unpublished = {(c.model_class, c.manufacturer) for c in catalogs if c not in published}
+    assert unpublished == {("ASHPB", "Samsung"), ("ASHP", "Daikin"), ("ASHP", "Fujitsu")}
+    assert (
+        f"The {_COUNT_WORDS[len(published)]} Panasonic ASHPB units publish compressor displacement; the Samsung ASHPB "
+        "unit and every ASHP unit run on the library's default displacement."
+    ) in ashp
 
     injected, single = ashpb[_injected(ashpb)], ashpb[~_injected(ashpb)]
 
@@ -387,9 +450,9 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
         return [f"{_signed(_stats(rows[s])[1])} %" for s in sel]
 
     a, b, c, d = by_outdoor(single)
-    assert f"the machines without it run {a} frost-free, {b} at +2 °C, {c} at -7 °C and {d} below" in text
+    assert f"The machines without injection run {a} frost-free, {b} at +2 °C, {c} at -7 °C and {d} below -7 °C." in text
     a, b, c, d = by_outdoor(injected)
-    assert f"the injection machines {a}, {b}, {c} and {d}".replace("+", "") in text.replace("+", "")
+    assert f"The machines with injection run {a}, {b}, {c} and {d} in the same four groups." in text
 
     fujitsu_rows = points[_fujitsu(points)]
     fujitsu = _stats(fujitsu_rows)
@@ -1086,7 +1149,12 @@ def test_defaults_ablation_table_matches_the_study(points: pd.DataFrame) -> None
     assert f"of the {attempted} points of the ten units, {evaluated} are evaluated with the defaults" in flat
     # One description on all ten units: the harness passes no compressor kind.
     assert set(points[_ashpb(points)].coefficient_version) == {COEFFICIENT_VERSION}
-    assert "one description on all ten units" in flat
+    assert "one compressor description on all ten units" in flat
+    # "A point at which the model cannot deliver the catalogue's duty is not evaluated": the unevaluated points of
+    # the ten units are all short of the duty.
+    unevaluated = points[_ashpb(points) & ~points.usable]
+    assert len(unevaluated) == attempted - evaluated and set(unevaluated.failure_reason) == {"capacity_short"}
+    assert "cannot deliver the catalogue's duty is not evaluated" in flat
 
 
 DEFAULTS_PAGE = "docs/source/validation/defaults.rst"

@@ -610,6 +610,7 @@ def test_docs_prose_quotes_the_study(committed, held):
     assert fewer + equal + numbers["rows_wet_draws_more_than_dry"] == len(both)
     held_numbers = study.headline(held)
     held_low = held[held.shr_catalog < 0.75]
+    assert 0.0 < held_numbers["shr_correlation"] < 0.5  # "The two correlate weakly"
     # A row without a coil temperature lies below the coil line's lowest ratio or inside its step at 0.01 degC.
     from tmhp.defrost import humidity_ratio
 
@@ -671,12 +672,13 @@ def test_docs_prose_quotes_the_study(committed, held):
         f"raises it by {numbers['catalogue_adp_fan_minus_adp_K_mean']:.2f} K on average",
         # The held units.
         f"the {len(held)} cooling rows of the two units are run wet as well",
-        f"it lies between {held_low.shr_catalog.min():.2f} and {held_low.shr_catalog.max():.2f} on {len(held_low)} of "
-        f"the {len(held)} rows",
-        f"(*r* = {held_numbers['shr_correlation']:.2f}, mean absolute difference "
-        f"{held_numbers['shr_abs_error_mean']:.3f}), and {held_numbers['rows_published_ratio_below_coil_line_minimum']} "
-        f"rows publish a ratio a straight coil line cannot give at their room state: {below_minimum} lie below its "
-        f"lowest ratio and {inside_step} inside the step it takes at the triple point",
+        f"The published ratio lies between {held_low.shr_catalog.min():.2f} and {held_low.shr_catalog.max():.2f} on "
+        f"{len(held_low)} of the {len(held)} rows",
+        f"The two correlate weakly (*r* = {held_numbers['shr_correlation']:.2f}, mean absolute difference "
+        f"{held_numbers['shr_abs_error_mean']:.3f}). On {held_numbers['rows_published_ratio_below_coil_line_minimum']} "
+        f"rows the published ratio is one that a straight coil line cannot give at the row's room state: on "
+        f"{below_minimum} it lies below the line's lowest ratio, and on {inside_step} inside the step the line takes at "
+        f"the triple point",
         f"(mean absolute error {held_numbers['cop_MAPE_pct_dry']:.1f} % dry, {held_numbers['cop_MAPE_pct_wet']:.1f} % wet)",
     ):
         assert sentence in flat, f"ashp-parity.rst lacks {sentence!r}"

@@ -222,9 +222,10 @@ its curves, further down this page, rise further. These rows are in
     a deliberately large request (the figure uses three times the nameplate,
     ``scripts.validation.part_load_figure.maximum_capacity``). When another
     limit binds before the compressor's top speed, ``capacity_binding`` names it
-    (``discharge_temperature`` or ``condensing_temperature``, for example) and
-    the heat is that limit's. ASHP (``AirSourceHeatPump``) has the same
-    ceiling as a method: ``max_capacity(T0, T_a_room, mode=...)["Q_max [W]"]``.
+    (``discharge_temperature`` or ``condensing_temperature``, for example),
+    and the heat returned is the most that limit allows. For ASHP
+    (``AirSourceHeatPump``), read the same ceiling from a method:
+    ``max_capacity(T0, T_a_room, mode=...)["Q_max [W]"]``.
 
 The −7/45 °C curve carries the frost and defrost adjustment, which is on by
 default (:ref:`ashpb-frost`) and follows the evaporating temperature of the
@@ -521,8 +522,8 @@ To account for cycling, apply a degradation coefficient to the results
 downstream. The published coefficients are not interchangeable. EN 14825
 writes ``PLF = 1 − C_d(1 − CR)`` with ``C_d = 0.25``, while Dongellini writes
 ``f_COP = CR / (1 − C_c + C_c·CR)`` with ``C_c = 0.9``, ``CR`` being the
-capacity ratio in both. Carrying a coefficient from one formulation into the
-other means something different by it.
+capacity ratio in both. Each formulation defines its coefficient
+differently: do not carry a coefficient from one into the other.
 
 Likewise the horizontal axis. EN 14825 divides by the *design heating demand*,
 a quantity that does not depend on temperature; Kinab and Dongellini divide by

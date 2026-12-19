@@ -13,12 +13,13 @@
     adopted: "Scored", hold: "Shown but not scored", capacity_short: "Not evaluated (capacity short)",
   };
   // A search word that names a family or a status matches that key exactly, not part of a longer word:
-  // "ASHP" leaves the ASHPB out and "scored" the points shown but not scored. Other words match anywhere.
+  // "ASHP" leaves the ASHPB out, "scored" the points shown but not scored and "evaluated" the points not
+  // evaluated. Other words match anywhere, the status each point is shown with included ("shown").
   const keyWords = {
     ashp: r => r.model_class === "ASHP", ashpb: r => r.model_class === "ASHPB",
     scored: r => r.cohort === "adopted", adopted: r => r.cohort === "adopted",
     unscored: r => r.cohort === "hold", held: r => r.cohort === "hold", hold: r => r.cohort === "hold",
-    unevaluated: r => !r.usable,
+    evaluated: r => r.usable, unevaluated: r => !r.usable,
   };
   // Status phrases, as the explorer prints them, are read as words before the search is split into words.
   const phrases = [
@@ -52,7 +53,7 @@
     const name = cohortName(cohort);
     const search = [row.unit, row.manufacturer, row.refrigerant, row.mode, row.nominal_kw, row.rating_standard,
       kind[row.model_class], row.t_source_c, row.t_sink_c, row.q_cat_kw, row.failure_reason,
-      row.capacity_binding].join(" ").toLowerCase();
+      row.capacity_binding, name].join(" ").toLowerCase();
     return { ...row, cohort, name, search };
   }
 

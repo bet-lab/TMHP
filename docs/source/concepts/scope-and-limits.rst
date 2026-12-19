@@ -102,7 +102,7 @@ named in ``capacity_binding``.
         length)
       - :doc:`/results/failure-reasons`
     * - Water-source space conditioning
-      - Not a released model: there is no class for it
+      - Not available: there is no class for it
       - :doc:`/models/index`
 
 Simplified: computed, but approximately
@@ -133,7 +133,8 @@ The refrigerant cycle
         air-to-water ones on average (+1.2 %: low where the coil frosts, high
         in warm, humid air).
         A model can only scale these maps (``compressor_scale``), not replace
-        them. Outside the data the maps are followed as they are, not held
+        them. Outside the data the maps are followed as they are, not
+        clamped at the edge of the data
       - ``efficiency_extrapolated == True`` outside the data (30–110 rev/s
         and the measured hull in pressure ratio and evaporating
         temperature), often at ordinary points: every speed below 30 rev/s
@@ -194,7 +195,8 @@ Air side
       - What it means
       - How it shows
     * - Dry air at one standard atmosphere
-      - Every air coil (ASHP both coils, ASHPB, the GSHP indoor coil, also in
+      - Every air coil (both coils of ASHP (air-to-air), the outdoor coil of
+        ASHPB (air-to-water), the GSHP indoor coil, also in
         the empirical GSHP) takes the density of the air it draws in —
         outdoor air at ``T0``, room air at ``T_a_room`` — as dry ideal-gas air
         at 101 325 Pa (:func:`tmhp.air_properties.air_density`). The specific
@@ -355,7 +357,7 @@ What has been compared with data
 The air-source families are compared with manufacturer catalogues, with no
 parameter fitted to them; the ground- and water-source families share the
 same cycle core but have not been compared with unit data. The numbers, the
-units held back and the reasons are in :doc:`/validation/index`.
+units shown but not scored and the reasons are in :doc:`/validation/index`.
 
 .. _high-lift-deficit:
 

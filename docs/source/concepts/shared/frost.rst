@@ -4,10 +4,11 @@
 Frost and defrost
 =================
 
-How the two air-source models, the room-heating :doc:`ASHP </concepts/models/ashp>`
-(:class:`tmhp.AirSourceHeatPump`) and the tank-charging
-:doc:`ASHPB </concepts/models/ashpb>` (:class:`tmhp.AirSourceHeatPumpBoiler`),
-account for the frost on their outdoor coil in heating. Both apply one
+How the two air-source models, :doc:`ASHP </concepts/models/ashp>` (air-to-air,
+:class:`tmhp.AirSourceHeatPump`), which heats a room, and
+:doc:`ASHPB </concepts/models/ashpb>` (air-to-water,
+:class:`tmhp.AirSourceHeatPumpBoiler`), which charges a tank, account for the
+frost on their outdoor coil in heating. Both apply one
 adjustment at one coil temperature and average a row over it the same way;
 the last two sections give what each model adds.
 
@@ -369,7 +370,7 @@ first reading and 7 % under the second.
 
 Within a site and a reading, a band of 0 or 6 K moves a season's electricity
 by −3.4 to +3.9 % against 3 K, and dropping the band (the fixed losses
-in any air below 5 °C, as shipped) by 2.7 to 6.9 %: the shipped default is
+in any air below 5 °C, the default) by 2.7 to 6.9 %: the default is
 the most pessimistic of the four settings at every site and reading. The
 reading of the weather file's humidity moves it by as much: 1.0 % (Denver),
 1.4 % (Helena) and 4.2 % (Fairbanks) with 3 K.
@@ -467,7 +468,7 @@ At 2 °C the default unit, delivering 1 to 3 kW to a 20 °C room, evaporates
 any of the four temperatures, and the unit is off for it
 (:mod:`tmhp.min_capacity`): the least the search finds the compressor to
 deliver at its speed floor, as the mean over its own frost (``Q_min [W]``),
-is 0.83, 0.79, 0.67 and 0.55 kW. A unit held at its capacity ceiling frosts
+is 0.83, 0.79, 0.67 and 0.55 kW. A unit running at its capacity ceiling frosts
 at the evaporating temperature of the ceiling machine, whatever was asked. :meth:`~tmhp.AirSourceHeatPump.max_capacity`
 reports that ceiling (``Q_max [W]``, with the frost-free one as
 ``Q_max_frost_free [W]`` and its coil as ``T_frost_coil [°C]``): at 2 °C a

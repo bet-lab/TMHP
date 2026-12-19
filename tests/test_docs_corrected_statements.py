@@ -388,7 +388,7 @@ def test_the_water_source_cap_is_evaluated_with_the_loop_liquid_at_Ts() -> None:
 STEADY_AND_DYNAMIC = (
     "``analyze_steady`` reports that reduced duty against a hotter tank; on a frosting outdoor coil a dynamic run "
     "holds one frost correction over the whole stretch, so with the default frost correction its duty can lie below "
-    "the steady one (:ref:`operating-limits reference <reduced-duty-charging>`)."
+    "the steady one (:ref:`reduced-duty charging in Operating limits <reduced-duty-charging>`)."
 )
 REDUCE_DUTY_ROW = (
     "runs on past the envelope stop at a duty that falls along a straight line in the tank temperature, down to the "

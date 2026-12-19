@@ -20,8 +20,8 @@ The shared core
 
 Select a component to see its equations, source code and API. The state
 numbers follow the refrigerant in heating mode and match the
-:ref:`cycle explorer <cycle-explorer>`. The examples use the air-source
-heat pump boiler (ASHPB). Refrigerant heat rates and power refer to the
+:ref:`cycle explorer <cycle-explorer>`. The examples use ASHPB
+(air-to-water). Refrigerant heat rates and power refer to the
 running cycle before averaging over frost and defrost.
 
 .. raw:: html
@@ -130,19 +130,19 @@ running cycle before averaging over frost and defrost.
      </div>
    </div>
 
-For ASHP and GSHP cooling, ``Q_r_iu > 0`` places the indoor unit at the
+For ASHP (air-to-air) and GSHP cooling, ``Q_r_iu > 0`` places the indoor unit at the
 evaporator and the environmental side at the condenser. Output columns
 keep their physical location labels.
 
 .. figure:: ../_static/source_sink_matrix.svg
-    :alt: TMHP released source and sink matrix showing DHW boiler
-        families for air, ground, and water and space-conditioning
+    :alt: Source and sink matrix of the TMHP model families, showing DHW
+        boiler families for air, ground, and water and space-conditioning
         families for air and ground.
     :align: center
     :width: 90%
 
     Model-family view of TMHP. The refrigerant-cycle core stays fixed;
-    released model families swap the environmental medium, demand
+    the model families swap the environmental medium, demand
     boundary, and optional subsystems around that core.
 
 The cycle solves for the inlet and outlet states of the compressor and
@@ -154,8 +154,8 @@ electrical input per unit of useful heat.
 
 Per-source mechanics — the outdoor coil for ASHP/ASHPB, the g-function
 borehole for GSHP/GSHPB, and the prescribed water inlet for WSHPB —
-live on each model's page under :doc:`../models/index`. The released
-demand boundary (DHW tank or building load) is documented the same way.
+live on each model's page under :doc:`../models/index`. The demand
+boundary (DHW tank or building load) is documented the same way.
 
 Composed subsystems
 ===================
@@ -182,7 +182,7 @@ Why the structure matters
 Because the refrigerant-cycle core is reused across the cycle-resolved
 families, a parameter sweep across refrigerants, source types, or
 subsystem combinations doesn't require re-implementing the
-thermodynamics — it requires picking the appropriate released class and
+thermodynamics — it requires picking the appropriate class and
 schedule. The cycle-level invariants (energy balance, |cop| definitions,
 :doc:`failure reasons </results/failure-reasons>`) therefore
 hold identically across the family. Results from ASHPB, GSHPB, WSHPB,

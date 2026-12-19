@@ -44,8 +44,8 @@ When manufacturer compressor data are unavailable, ``V_cmp_ref`` is estimated
 from the nominal heat-pump capacity and the refrigerant
 (:func:`tmhp.default_inputs.estimate_displacement`, every family), and the
 estimate is kept in ``default_input_estimates``. The rated compressor
-speed and reference refrigerant mass flow are then solved self-consistently at
-the model's standard/reference rating condition.
+speed and the refrigerant mass flow of the reference state are then solved
+self-consistently at the model's rating condition.
 
 What each symbol means
 ======================
@@ -57,7 +57,7 @@ What each symbol means
     * - Symbol
       - Meaning (identical in every model)
     * - ``hp_capacity``
-      - Rated/reference capacity: load-side duty at the rating condition.
+      - Rated capacity: load-side duty at the rating condition.
     * - ``V_cmp_ref``
       - Compressor swept displacement [m3/rev].
     * - ``rps_rated``
@@ -152,7 +152,7 @@ ASHPB sets a flow for an 8 K rise, with water entering at 47 °C. GSHPB
 and WSHPB keep their rated flow and use a 50 °C inlet by default. See
 :doc:`/results/failure-reasons` for the operating conditions.
 
-Secondary flows are each model's own reference flows (``dV_*_fan_a_ref``,
+Secondary flows are each model's own rated flows (``dV_*_fan_a_ref``,
 ``ground_flow_ref_lpm``, ``dV_b_f_lpm``) and both heat exchangers use their
 rated UA. The ground-loop points of GSHP (heating) and GSHPB are brine points:
 the liquid enters at 0 °C and leaves below it. The reference state is a sizing

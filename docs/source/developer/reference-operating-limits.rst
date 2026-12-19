@@ -146,6 +146,14 @@ physics. Grid bounds cover the control interval and compatibility anchors.
 Ground UA uses fixed water/refrigerant reference flows and permits UA above its
 reference value. No ratio-to-reference clamp at one is applied.
 
+``ground_flow_control="optimal_power"`` always computes the pump power with
+the hydraulic pump model. With that model on for the constant control as well
+(``hydraulic_pump=True``), forcing ``"optimal_power"`` with ``ground_flow_lpm``
+to the constant setpoint gives the operating point of
+``ground_flow_control="constant"``: the same ground UA, effective borehole
+resistance, refrigerant flow, compressor pressures, and pump, compressor and
+total power.
+
 Indoor approach search domain
 -----------------------------
 
@@ -264,16 +272,9 @@ and optional ``fan_min_flow_rate`` / ``fan_max_flow_rate``. HX solvers report
 bounded actual airflow and signed duty residuals. A clamp with unmatched heat
 remains infeasible and cannot enter a finite optimization objective.
 
-Audit and validation
---------------------
-
-The repository audit is in ``docs/audits/reference-rated-max.md``. It inventories
-reference/rated/design/ratio/max identifiers in all five released heat-pump
-families, common HX/fan and ground helpers, and compressor speed handling.
-WSHPB has fixed (capacity-scaled by default) surface-water/tank UAs and explicit speed limits; it contains
-no fan solver or rated-flow ceiling to expand. Numerical regression tests retain
-old constructor behavior, and new tests verify identical component physics at
-an identical actual operating point across control strategies.
+WSHPB has no fan, so none of these airflow limits apply to it: the
+conductances of its source-water and tank heat exchangers are set at
+construction, from ``hp_capacity`` and the rated flows when they are not given.
 
 Compressor efficiency baseline and speed
 ----------------------------------------
@@ -328,10 +329,8 @@ unavailable COP/power semantics.
 An omitted GSHP displacement takes the same capacity-based default as the
 other models; a displacement you give is used as given.
 
-The audit of the efficiency baseline of 2026-10 (source module SHA, original
-checkout commit and coefficient snapshot) is recorded under
-``docs/audits/compressor-efficiency-*``. The efficiency models describe
-compressor modulation, not cycling losses or on-off duty averaging.
+The efficiency models describe compressor modulation, not cycling losses or
+on-off duty averaging.
 
 At the pressure-ratio floor, GSHP recomputes permitted subcooling from the
 projected condenser temperature and its physical sink approach. Rejected trial

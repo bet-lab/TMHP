@@ -2223,3 +2223,63 @@ def test_no_stale_statements(page: str) -> None:
     )
     assert "references/fan_model" not in text  # an untracked folder
     assert "the current paper, these are" not in text
+
+
+def test_wshpb_has_no_fan_and_sets_its_conductances_at_construction(page: str) -> None:
+    _in_sentence(
+        page,
+        re.escape(
+            "WSHPB has no fan, so none of these airflow limits apply to it: the conductances of its source-water and "
+            "tank heat exchangers are set at construction, from ``hp_capacity`` and the rated flows when they are not "
+            "given."
+        ),
+    )
+    cls = tmhp.WaterSourceHeatPumpBoiler
+    assert not [name for name in inspect.signature(cls).parameters if "fan" in name.lower()]
+    small, large = _build(cls, hp_capacity=10000.0), _build(cls, hp_capacity=20000.0)
+    for name in ("UA_water", "UA_tank_hx"):
+        assert name in small.default_input_estimates
+        assert getattr(large, name) == pytest.approx(2.0 * getattr(small, name), rel=1e-9)  # from hp_capacity
+    conductances = (small.UA_water, small.UA_tank_hx)
+    _steady(small, T_tank_w=45.0, Q_ref_tank=5000.0, T_source=12.0)
+    assert (small.UA_water, small.UA_tank_hx) == conductances  # a solve does not change them
+
+
+def test_a_forced_optimizing_ground_loop_gives_the_constant_operating_point(page: str) -> None:
+    from tests.test_reference_flow_limits import ground_model, run
+
+    _in_sentence(
+        page,
+        re.escape(
+            '``ground_flow_control="optimal_power"`` always computes the pump power with the hydraulic pump model.'
+        ),
+    )
+    (quantities,) = _in_sentence(
+        page,
+        r"With that model on for the constant control as well \(``hydraulic_pump=True``\), forcing "
+        r"``\"optimal_power\"`` with ``ground_flow_lpm`` to the constant setpoint gives the operating point of "
+        r"``ground_flow_control=\"constant\"``: the same ([^.]+)\.",
+    )
+    keys = {
+        "ground UA": ["UA_ground [W/K]"],
+        "effective borehole resistance": ["R_b_eff [mK/W]"],
+        "refrigerant flow": ["m_dot_ref [kg/s]"],
+        "compressor pressures": ["P_ref_cmp_in [Pa]", "P_ref_cmp_out [Pa]"],
+        "pump, compressor and total power": ["E_pmp [W]", "E_cmp [W]", "E_tot [W]"],
+    }
+    assert quantities == ", ".join(list(keys)[:-1]) + ", and " + list(keys)[-1]
+    for cls in (tmhp.GroundSourceHeatPump, tmhp.GroundSourceHeatPumpBoiler):
+        with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
+            warnings.simplefilter("ignore")
+            # The optimizing control turns the hydraulic pump model on by itself.
+            assert ground_model(cls, control="optimal_power", hydraulic_pump=False)._ground_settings["hydraulic_pump"]
+            for flow_dependent in (True, False):
+                over = dict(hydraulic_pump=True, variable_Rb=flow_dependent, variable_ground_hx_UA=flow_dependent)
+                constant_model = ground_model(cls, control="constant", **over)
+                forced_model = ground_model(cls, control="optimal_power", **over)
+                setpoint = constant_model._ground_settings["volume_flow_constant"] * 60000
+                constant, forced = run(constant_model), run(forced_model, setpoint)
+                assert constant["converged"] and forced["converged"]
+                assert forced["ground_flow [m3/s]"] == pytest.approx(constant["ground_flow [m3/s]"], rel=1e-12)
+                for key in (key for group in keys.values() for key in group):
+                    assert forced[key] == pytest.approx(constant[key], rel=1e-10), (cls.__name__, over, key)

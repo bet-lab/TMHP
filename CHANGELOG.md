@@ -26,6 +26,13 @@ behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- The six solar-thermal boiler variants, `ASHPB_STC_preheat`,
+  `ASHPB_STC_tank`, `GSHPB_STC_preheat`, `GSHPB_STC_tank`, `GSHPB_STC_ground`
+  and `GSHPB_STC_routed`, raise `TypeError` when given a UV lamp (`uv=` other
+  than `None`) ([#346](https://github.com/bet-lab/TMHP/pull/346), merged
+  2026-12-19). They never simulated a UV lamp; before, they warned and ran
+  without it. The base boilers and their PV + ESS variants take `uv=` as
+  before.
 - A request below the least duty the speed floor delivers is off; there is no
   on/off cycling mean at the speed floor
   ([#278](https://github.com/bet-lab/TMHP/issues/278), merged 2026-12-16). The
@@ -236,6 +243,9 @@ behind a change are in its issue or pull request, not here.
 
 ### Removed
 
+- `tmhp.subsystems.warn_if_uv_ignored`, which only the solar-thermal boiler
+  variants used ([#346](https://github.com/bet-lab/TMHP/pull/346), merged
+  2026-12-19).
 - The result keys `capacity_ratio [-]`, `part_load_factor [-]`,
   `E_cycling_loss [W]` (ASHP, GSHP and the steady rows of the boilers),
   `X_cycling_loss [W]` (ASHP, GSHP dynamic) and `runtime_fraction [-]` (ASHP,

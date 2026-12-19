@@ -1076,24 +1076,6 @@ def stc_result_columns(stc_result: dict, T_stc_w_in_K: float, dV_stc: float, fra
     }
 
 
-def warn_if_uv_ignored(model: object) -> None:
-    """Warn when a scenario that never steps its subsystems was given a UV lamp.
-
-    The STC scenario classes drive their own collector and do not step the
-    subsystems registered through the ``uv=`` argument of the base model, so the
-    lamp neither draws power nor heats the tank there.  Say so instead of
-    silently dropping it.
-    """
-    if "uv" in getattr(model, "_subsystems", {}):
-        warnings.warn(
-            f"{type(model).__name__} does not simulate the 'uv' lamp: its power and heat are "
-            "not part of the results (E_tot excludes it). Use ASHPB_PV_ESS / GSHPB_PV_ESS or the "
-            "base boiler classes for a UV lamp.",
-            UserWarning,
-            stacklevel=3,
-        )
-
-
 def pv_ess_result_columns(
     pv_result: dict,
     route: dict,

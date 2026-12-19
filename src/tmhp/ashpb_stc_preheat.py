@@ -40,5 +40,6 @@ class ASHPB_STC_preheat(STCPreheat, AirSourceHeatPumpBoiler):
     Raises
     ------
     TypeError
-        If *stc* is not a :class:`SolarThermalCollector` instance.
+        If *stc* is not a :class:`SolarThermalCollector` instance, or if a UV lamp is
+        given (``uv=``): this variant does not simulate one.
     """

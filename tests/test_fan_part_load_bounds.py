@@ -180,3 +180,40 @@ def test_explicit_custom_coefficients_do_not_acquire_default_power_floor():
     )
     assert point["power_W"] == pytest.approx(0.3375)
     assert point["power_min_ratio"] == 0
+
+
+def test_the_fan_docstring_says_which_coefficients_make_a_custom_curve():
+    from tmhp.hx_fan import is_generic_fan_curve
+
+    assert is_generic_fan_curve(ASHRAE_VSD_COEFFICIENTS)
+    assert not is_generic_fan_curve(None) and not is_generic_fan_curve(SINGLE_ZONE_VAV_COEFFICIENTS)
+    assert not is_generic_fan_curve({**ASHRAE_VSD_COEFFICIENTS, "curve_type": "custom"})
+    assert not is_generic_fan_curve({**ASHRAE_VSD_COEFFICIENTS, "c2": 0.15})
+    doc = " ".join(calc_fan_operating_point.__doc__.split())
+    assert (
+        'Coefficients that differ from these, or that carry ``curve_type="custom"``, define a custom curve with '
+        "explicit limits; the default single-zone VAV curve is one."
+    ) in doc
+    assert "x = actual airflow / the fan's rated airflow." in doc
+
+
+def test_the_fan_docstring_names_the_rated_keys_in_lookup_order():
+    doc = " ".join(calc_fan_operating_point.__doc__.split())
+    assert (
+        "The fan's rated airflow [m³/s] and power [W], each read from the first of ``fan_ref_*``, ``fan_rated_*`` "
+        "and ``fan_design_*`` that is present (``fan_ref_flow_rate`` and ``fan_ref_power`` and so on)."
+    ) in doc
+    prefixes, flows, powers = ("fan_ref", "fan_rated", "fan_design"), (1.0, 1.25, 1.6), (100.0, 200.0, 400.0)
+    for first in range(3):
+        params = {}
+        for prefix, flow, power in list(zip(prefixes, flows, powers, strict=True))[first:]:
+            params |= {f"{prefix}_flow_rate": flow, f"{prefix}_power": power}
+        point = calc_fan_operating_point(0.8, params, ASHRAE_VSD_COEFFICIENTS)
+        assert point["flow_ratio_to_ref"] == pytest.approx(0.8 / flows[first])
+        assert point["power_W"] == pytest.approx(powers[first] * point["power_ratio"])
+    # Airflow and power are looked up each on their own.
+    point = calc_fan_operating_point(
+        0.8, {"fan_ref_flow_rate": 1.0, "fan_design_power": 400.0}, ASHRAE_VSD_COEFFICIENTS
+    )
+    assert point["flow_ratio_to_ref"] == pytest.approx(0.8)
+    assert point["power_W"] == pytest.approx(400.0 * point["power_ratio"])

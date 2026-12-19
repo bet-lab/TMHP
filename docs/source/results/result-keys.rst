@@ -578,7 +578,7 @@ reuses these names for its source-water coil.
       - Loop volume flow as the ground-flow controller set it.
     * - ``ground_flow_ratio``
       - GSHP, GSHPB
-      - Loop flow over the reference flow ``ground_flow_ref_lpm`` (0 when off).
+      - Loop flow over the normalization flow ``ground_flow_ref_lpm`` (0 when off).
     * - ``ground_flow_control``
       - GSHP, GSHPB
       - ``"constant"`` or ``"optimal_power"``: how the loop flow was chosen.
@@ -626,7 +626,7 @@ reuses these names for its source-water coil.
       - Closure residual of the source-side heat exchanger (ground loop, source water): the refrigerant duty minus the heat the exchanger carries at the solved approach, ≈ 0 on a solved point (GSHP in cooling: the ground-side condenser). The pair of ``tank_hx_residual [W]``.
     * - ``pump_speed_ratio``
       - GSHP, GSHPB
-      - Pump speed over its reference speed; NaN unless the hydraulic pump model is on.
+      - Pump speed as the pump map's speed fraction; NaN unless the hydraulic pump model is on.
     * - ``pump_efficiency``
       - GSHP, GSHPB
       - Pump efficiency used; NaN when off.

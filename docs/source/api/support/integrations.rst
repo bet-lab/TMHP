@@ -7,7 +7,7 @@ co-simulation masters. These modules are intentionally kept out of the
 top-level package import path so the core package remains usable without the
 adapter-specific runtimes.
 
-For usage-first guides, model boundaries, and simulator wiring, see
+For guides, what each adapter covers, and simulator wiring, see
 :doc:`../../integrations/energyplus-python` and
 :doc:`../../integrations/fmu`.
 
@@ -38,8 +38,8 @@ logs the reason; see
 :ref:`fmu-invalid-inputs`.
 
 EnergyPlus coupling uses the Python Plugin DataExchange API. The adapter first
-resolves and validates all handles, then reads only finite boundary values
-before calling ``analyze_steady()``. Invalid boundary data is reported through
+resolves and validates all handles, then reads only finite input values
+before calling ``analyze_steady()``. Invalid input data is reported through
 ``issue_severe()``, the plant actuator is driven to a safe off state, and the
 plugin returns a non-zero status instead of silently computing with bad data.
 The plugin meters the electricity of the whole system, compressor and outdoor

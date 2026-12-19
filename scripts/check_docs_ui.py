@@ -923,14 +923,19 @@ def failure_reasons(page: Page) -> None:
     expect(selector).to_have_value("none")
     expect(result).to_contain_text("No failure")
     names = page.locator(".reason-index tbody tr td:first-child code").all_text_contents()
-    assert len(set(names)) == 16
+    assert len(set(names)) == 18
     expect(selector.locator("option")).to_have_text(names)
+    # No operating limit stands behind these: the curve-fit GSHP's two give their own next step.
+    own_advice = {"outside_curve_domain": "lengthen the borehole", "not_converged": "Treat the step of the curve-fit"}
     for name in reversed(names):
         selector.select_option(name)
         expect(page).to_have_url(url + "&reason=" + name)
         definition.press("Enter")
         expect(target).to_have_text(name)
-        if name != "none":
+        if name in own_advice:
+            expect(limit).to_have_count(0)
+            expect(result.locator("dd").nth(2)).to_contain_text(own_advice[name])
+        elif name != "none":
             limit.press("Enter")
             expect(page.locator(".limit-index tr:target td:first-child code").first).to_have_text(name)
 

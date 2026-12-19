@@ -1,7 +1,7 @@
 """The operating-limits page quotes the default machines and the committed results: keep those figures current.
 
 ``docs/source/results/operating-limits.rst`` gives the ground-loop
-reference flows, the speed ceiling's rule with the rated speeds of the
+normalization flows, the speed ceiling's rule with the rated speeds of the
 default machines, the tank cut-outs the thermostat band is capped at, and a
 few operating points held by the pressure-ratio ceiling or the
 discharge-temperature control. Each figure is read off the page here and
@@ -390,20 +390,20 @@ def test_default_ground_reference_flows(page: str) -> None:
     _quotes(cap_b, gshpb.hp_capacity / 1000.0, "GSHPB capacity")
     _quotes(water, gshp_water.ground_flow_ref_lpm, "GSHP reference flow with water")
     _quotes(water_b, gshpb_water.ground_flow_ref_lpm, "GSHPB reference flow with water")
-    low, high = _in_sentence(page, rf"The default ratio interval is {_N}–{_N} of that reference\.")
+    low, high = _in_sentence(page, rf"The default ratio interval is {_N}–{_N} of that normalization flow\.")
     for model in (gshp, gshpb):
         _quotes(low, model.ground_flow_min_lpm / model.ground_flow_ref_lpm, "lowest ratio")
         _quotes(high, model.ground_flow_max_lpm / model.ground_flow_ref_lpm, "highest ratio")
 
 
-def test_the_ground_flow_keys_name_one_flow_and_its_ratio_to_the_reference(page: str) -> None:
-    """``dV_bhe_f [m3/s]`` is ``ground_flow [m3/s]``; ``ground_flow_ratio`` is that flow over the reference flow.
+def test_the_ground_flow_keys_name_one_flow_and_its_ratio_to_the_normalization_flow(page: str) -> None:
+    """``dV_bhe_f [m3/s]`` is ``ground_flow [m3/s]``; ``ground_flow_ratio`` is that flow over the normalization flow.
 
-    Checked on a running row of each default ground family, at the reference flow and at a prescribed one.
+    Checked on a running row of each default ground family, at the normalization flow and at a prescribed one.
     """
     assert (
         "The result key ``dV_bhe_f [m3/s]`` is the same flow as ``ground_flow [m3/s]``; ``ground_flow_ratio`` is "
-        "that flow over the reference flow."
+        "that flow over the normalization flow."
     ) in _flat(page)
     gshp, gshpb = _build(tmhp.GroundSourceHeatPump), _build(tmhp.GroundSourceHeatPumpBoiler)
     rows = [
@@ -416,7 +416,7 @@ def test_the_ground_flow_keys_name_one_flow_and_its_ratio_to_the_reference(page:
         assert row["hp_is_on"] and row["failure_reason"] == "none"
         assert row["dV_bhe_f [m3/s]"] == row["ground_flow [m3/s]"] > 0.0
         assert row["ground_flow_ratio"] == pytest.approx(row["ground_flow [m3/s]"] / model.dV_b_f_m3s, rel=1e-12)
-    # Not one value: the ratio is 1 at the reference flow, where the flow is not.
+    # Not one value: the ratio is 1 at the normalization flow, where the flow is not.
     assert rows[0]["ground_flow_ratio"] == pytest.approx(1.0) != rows[0]["dV_bhe_f [m3/s]"]
     assert rows[1]["ground_flow [m3/s]"] == pytest.approx(12.0 / 60000.0) and rows[1]["ground_flow_ratio"] < 1.0
 

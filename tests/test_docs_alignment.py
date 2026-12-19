@@ -57,7 +57,7 @@ def test_docs_do_not_claim_unreleased_water_source_space_conditioning() -> None:
         ]
     )
 
-    assert "Water-source space-conditioning is not a released public API" in docs
+    assert "There is no water-source space-conditioning model." in docs
     assert "air, water, and ground source sides paired with DHW" not in docs
     assert "Every model in TMHP is the same closed refrigerant cycle" not in docs
 
@@ -182,8 +182,12 @@ def test_reason_lookup_covers_each_limit_once_and_reports_the_speed_floor() -> N
             reason = value.strip("`")
             assert reason not in reasons, reason
             reasons[reason] = fields
-    # The lookup covers the result rows' values; the curve-fit GSHP's own values have their own table.
-    assert reasons.keys() == {"none"} | {limit.reason for limit in LIMITS if limit.reason}
+    # The lookup covers the result rows' values and the two the curve-fit GSHP sets as attributes.
+    curve_fit = {"outside_curve_domain", "not_converged"}
+    assert reasons.keys() == {"none"} | {limit.reason for limit in LIMITS if limit.reason} | curve_fit
+    # Those two are no operating limit: their row carries its own next step, which the lookup shows.
+    for reason in curve_fit:
+        assert len(reasons[reason]) == 3, reason
     _, result = reasons[BELOW_MIN_CAPACITY]
     assert MIN_CAPACITY_KEY in result
 

@@ -267,7 +267,7 @@ def test_committed_parity_figure_states_the_adopted_statistics() -> None:
         if not held.empty:
             assert pooled not in svg, f"{model_class}: catalogues on hold are pooled into the statistics"
             refrigerants = "/".join(sorted(held.refrigerant.unique()))
-            assert f"on hold, not scored ({refrigerants}, {held.slug.nunique()} units)" in svg
+            assert f"shown but not scored ({refrigerants}, {held.slug.nunique()} units)" in svg
 
 
 @pytest.mark.parametrize(

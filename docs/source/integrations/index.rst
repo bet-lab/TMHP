@@ -60,30 +60,32 @@ Can I…?
      - Through ``pyenv``, with TMHP installed with the ``integrations``
        extra. This path has not been tested (:doc:`compatibility`).
 
-Model core and adapter seams
-============================
+.. _model-core-and-adapter-seams:
 
-Every model runs directly in Python. The two adapters reach the ASHPB
-through two different methods.
+How EnergyPlus and an FMI master run the ASHPB
+==============================================
+
+Every model runs directly in Python. EnergyPlus and an FMI master each
+call a different method of the ASHPB.
 
 .. raw:: html
 
    <div class="tmhp-diagram" data-diagram="hero"></div>
 
 Choose a path to see which tool supplies the inputs, which TMHP
-method runs and what the host receives. The two external adapters
-differ in who advances the tank state.
+method runs and what the host receives. The two paths differ in who
+advances the tank state.
 
-- The **EnergyPlus** path enters through :meth:`~tmhp.AirSourceHeatPumpBoiler.analyze_steady`.
+- **EnergyPlus** calls :meth:`~tmhp.AirSourceHeatPumpBoiler.analyze_steady`.
   EnergyPlus already owns the plant loop, the storage tank, the timestep, and
   the meters, so the plugin only needs a *steady* answer for the current
   conditions.
-- The **FMI** path enters through :meth:`~tmhp.AirSourceHeatPumpBoiler.step`.
-  Here the FMU owns the dynamic tank state and advances it one communication
-  step at a time, while the master owns the schedule.
+- **An FMI master** calls :meth:`~tmhp.AirSourceHeatPumpBoiler.step` through
+  the FMU. The FMU owns the dynamic tank state and advances it one
+  communication step at a time, while the master owns the schedule.
 
-Keeping those seams separate is deliberate: it stops an EnergyPlus tank and an
-FMU tank from ever being mistaken for one another.
+So each path has one tank: EnergyPlus's in the first, the FMU's in the
+second. Do not model the same tank in both.
 
 What integrations enable
 ========================
@@ -127,7 +129,7 @@ Two adapter paths are supported:
         :link-type: doc
 
         Export the ASHPB's dynamic ``step()`` as a
-        co-simulation FMU with explicit input, output, unit, and diagnostic boundaries.
+        co-simulation FMU with named inputs, outputs, units and diagnostics.
         TMHP provides separate FMI 2.0 and FMI 3.0 artifacts.
 
 Integration vocabulary
@@ -162,8 +164,8 @@ and a 2025 project note reported 250 listed tools, including 178
 Co-Simulation importers (`FMI tools milestone
 <https://fmi-standard.org/news/2025-07-14-fmi-supported-by-250-tools/>`_).
 Actual compatibility still depends on the importer and on the Python runtime
-that TMHP's PythonFMU-based package needs, but the boundary is the standard
-FMI one rather than a TMHP-specific protocol.
+that TMHP's PythonFMU-based package needs, but the interface is standard
+FMI, not a TMHP-specific protocol.
 
 Which path should I use?
 ========================
@@ -174,8 +176,8 @@ heat-pump curve with a refrigerant-cycle-resolved answer.
 
 Use :doc:`fmu` when an FMI master should own the co-simulation schedule and
 TMHP should advance the ASHPB's tank state across each communication
-step. This path is best for tool-to-tool coupling, and for comparing the same
-dynamic boundary against native Python ``analyze_dynamic()`` runs.
+step. This path is best for tool-to-tool coupling, and for comparing the
+FMU's dynamic run with a native Python ``analyze_dynamic()`` run.
 
 Examples of FMU host workflows
 ==============================

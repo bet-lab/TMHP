@@ -765,18 +765,20 @@ the variants add to the results, see :doc:`/models/solar-and-battery`.
              N_1=1, N_2=1, H_b=150.0,
          )
 
-STC preheat
------------
+The solar preheat circuit
+-------------------------
 
 :class:`~tmhp.GSHPB_STC_preheat` heats the incoming mains water before it enters the tank.
 
-STC tank loop
--------------
+The solar tank loop
+-------------------
 
 :class:`~tmhp.GSHPB_STC_tank` circulates water through a solar collector to heat the tank.
 
-STC to ground loop
-------------------
+.. _stc-to-ground-loop:
+
+Solar heat to the ground loop
+-----------------------------
 
 Besides ``Q_solar_ground`` the result carries the collector columns of the tank
 variant (``Q_sol_stc``, ``Q_stc_w_in``, ``Q_stc_w_out``, ``Q_stc_pump_w_out``,
@@ -795,8 +797,10 @@ the clock window was closed is not started until it has cooled.
 
 See :class:`~tmhp.GSHPB_STC_ground` for the constructor parameters.
 
-STC routed between tank and ground
-----------------------------------
+.. _stc-routed-between-tank-and-ground:
+
+Solar heat routed between tank and ground
+-----------------------------------------
 
 The result carries the same collector columns as :class:`~tmhp.GSHPB_STC_tank`.
 While the collector is active, every step closes
@@ -812,8 +816,8 @@ has cooled.
 
 See :class:`~tmhp.GSHPB_STC_routed` for the constructor parameters.
 
-PV + ESS
---------
+Solar power and a battery
+-------------------------
 
 Routing and balances are the same as for :class:`~tmhp.ASHPB_PV_ESS` (see
 :doc:`ashpb`): no grid export (surplus is ``E_dump``), every loss is a column

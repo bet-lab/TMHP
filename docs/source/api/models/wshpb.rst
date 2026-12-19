@@ -1,6 +1,6 @@
-===============================
-Water-source boiler API (WSHPB)
-===============================
+=========
+WSHPB API
+=========
 
 For a worked example, see the :doc:`WSHPB guide </models/wshpb>`.
 

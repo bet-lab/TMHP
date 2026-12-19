@@ -479,7 +479,14 @@ def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: p
     section = raw.split("Curve-fit GSHP (``GroundSourceHeatPumpEmpirical``)")[1].split("A request above a limit")[0]
     rows = _reason_rows(section)
     assert set(rows) == {"Value", "``outside_curve_domain``", "``not_converged``"}
+    assert ":class: reason-index" in section  # the failure-reason lookup offers both values
     domain, unsettled = rows["``outside_curve_domain``"], rows["``not_converged``"]
+    assert rows["Value"] == ["Means", "Result", "Next step"]
+    assert domain[2].startswith("Read ``failure_detail`` for the temperature outside the fit. For the entering water,")
+    assert "lengthen the borehole or lower the load" in domain[2]
+    assert unsettled[2] == (
+        "Treat the step of the curve-fit model as unsolved, and report a condition that fails repeatedly."
+    )
     assert domain[0].startswith("The entering air, or the entering water once it has converged, is outside")
     assert "fitted range of the EquationFit curves (``tmhp.cop.GSHP_EQFIT_DOMAIN``)" in domain[0]
     assert "``failure_detail`` names the variable and its value" in domain[0]
@@ -552,6 +559,22 @@ def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: p
     as_stated(unsettled_step)
     assert repr(unsettled_step) == repr(domain_step)  # NaN-aware: the two off steps are the same
     assert not hasattr(model, "analyze_steady")
+
+
+def test_the_curve_fit_gshp_next_step_for_entering_water_outside_the_fit() -> None:
+    """The next step of ``outside_curve_domain``: a longer borehole or a smaller load brings the water back in."""
+
+    def reason(H_b: float, load_W: float) -> tuple[str, str | None]:
+        model = GroundSourceHeatPumpEmpirical(sim_hours=4, H_b=H_b)
+        model.Q_r_iu, model.T0 = -load_W, 0.0
+        model.system_update()
+        return model.failure_reason, model.failure_detail
+
+    short, detail = reason(40.0, 16000.0)
+    assert short == "outside_curve_domain"
+    assert detail and detail.startswith("GSHP EquationFit (heating): x=")  # x: the entering water
+    assert reason(150.0, 16000.0)[0] == "none"  # a longer borehole
+    assert reason(40.0, 5000.0)[0] == "none"  # a smaller load
 
 
 def test_the_operating_limit_totals_example_imports_tmhp() -> None:

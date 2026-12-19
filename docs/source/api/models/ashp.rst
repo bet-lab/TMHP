@@ -1,6 +1,6 @@
-========================================
-Air-source space conditioning API (ASHP)
-========================================
+========
+ASHP API
+========
 
 For a worked example, see the :doc:`ASHP guide </models/ashp>`.
 

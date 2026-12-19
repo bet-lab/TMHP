@@ -36,6 +36,7 @@ def _conf_value(name: str) -> object:
 
 REDIRECTS: dict[str, str] = _conf_value("redirects")  # type: ignore[assignment]
 SECTIONS: dict[str, dict[str, str]] = _conf_value("moved_sections")  # type: ignore[assignment]
+RENAMED: dict[str, dict[str, str]] = _conf_value("renamed_sections")  # type: ignore[assignment]
 TEMPLATE = DOCS / str(_conf_value("redirect_html_template_file"))
 
 #: Every page that moved, and the document its old address opens.
@@ -93,6 +94,15 @@ MOVED_SECTIONS = {
     ("validation/index", "id5"): "validation/ashp-parity#validation-fujitsu-wet-coil",
     ("validation/index", "id6"): "validation/ashp-parity#validation-implied-indoor-conductance",
     ("validation/index", "id7"): "validation/calibrated#validation-calibrated-cop",
+}
+
+#: Renamed headings that keep their old id as a second id: (page, old id) and the id of the renamed heading.
+RENAMED_SECTIONS = {
+    ("concepts/models/gshpb", "stc-preheat"): "the-solar-preheat-circuit",
+    ("concepts/models/gshpb", "stc-tank-loop"): "the-solar-tank-loop",
+    ("concepts/models/gshpb", "pv-ess"): "solar-power-and-a-battery",
+    ("integrations/energyplus-python", "input-output-boundary"): "inputs-and-outputs",
+    ("integrations/fmu", "input-output-boundary"): "inputs-and-outputs",
 }
 
 
@@ -224,3 +234,20 @@ def test_the_moved_sections_follow_their_anchors_in_the_browser() -> None:
         page, _, fragment = target.partition("#")
         landing = f"{page}.html" + (f"#{fragment}" if fragment else "")
         assert f'("{source}.html#{anchor}", "{landing}")' in script, (source, anchor)
+
+
+def test_conf_keeps_each_renamed_heading_id() -> None:
+    assert {(page, old): new for page, ids in RENAMED.items() for old, new in ids.items()} == RENAMED_SECTIONS
+
+
+@pytest.mark.parametrize(("page", "old"), sorted(RENAMED_SECTIONS))
+def test_each_renamed_heading_keeps_an_id_no_label_could_keep(page: str, old: str) -> None:
+    """The renamed heading is on the page, its old id is not (the build refuses a repeated id), and a label
+    could not carry the old id: a label names one place, and the id is also used on another page."""
+    anchors = _anchors(page)
+    assert RENAMED_SECTIONS[page, old] in anchors, (page, RENAMED_SECTIONS[page, old])
+    assert old not in anchors, f"#{old} is still on {page}"
+    docs = (path.relative_to(DOCS).with_suffix("").as_posix() for path in DOCS.rglob("*.rst"))
+    elsewhere = any(doc != page and old in _anchors(doc) for doc in docs)
+    shared = any(other != page and old in ids for other, ids in RENAMED.items())
+    assert elsewhere or shared, f"#{old} is used nowhere else; keep it on {page} as an explicit label"

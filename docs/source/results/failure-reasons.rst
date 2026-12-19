@@ -247,12 +247,14 @@ The curve-fit ground-source model has no ``analyze_steady``. Each
 uses two values of its own besides ``none``:
 
 .. list-table::
+    :class: reason-index
     :header-rows: 1
-    :widths: 25 35 40
+    :widths: 20 28 27 25
 
     * - Value
       - Means
       - Result
+      - Next step
     * - ``outside_curve_domain``
       - The entering air, or the entering water once it has converged,
         is outside the fitted range of the EquationFit curves
@@ -261,10 +263,17 @@ uses two values of its own besides ``none``:
       - The unit is off for the step: no heat, compressor or pump power,
         no load on the borehole, ``COP`` and ``COP_sys`` NaN and
         ``converged == False``.
+      - Read ``failure_detail`` for the temperature outside the fit. For
+        the entering water, lengthen the borehole or lower the load; for
+        the entering air, give a ``T_a_room`` inside the range. Or use
+        ``GroundSourceHeatPump``, which solves the refrigerant cycle
+        instead of reading fitted curves.
     * - ``not_converged``
       - The loop fluid temperature did not settle against the borehole
         response within 20 iterations (to 0.01 K at the borehole inlet).
       - The same off step as ``outside_curve_domain``.
+      - Treat the step of the curve-fit model as unsolved, and report a
+        condition that fails repeatedly.
 
 A request above a limit
 -----------------------
@@ -590,7 +599,7 @@ named by ``capacity_binding`` (the quoted values marked *binding*).
         approach temperatures the search admits.
       - Reduce the request, or enlarge the heat exchanger that is short (its
         UA or its largest flow); failure_detail names the fan limit on the
-        air-source boiler.
+        ASHPB.
     * - ``"outdoor_coil"`` (binding)
       - The outdoor coil is short of the evaporator duty at the fan's largest
         airflow.
@@ -635,8 +644,8 @@ named by ``capacity_binding`` (the quoted values marked *binding*).
         rps_min the compressor delivers more at every operating point the
         search tried (the least of them is Q_min [W] of the row), and the unit
         does not run for the request.
-      - A smaller unit, or storage that takes the surplus, or a lower rps_min
-        if the compressor turns slower.
+      - Use a smaller unit or storage that takes the surplus, or lower
+        rps_min if the compressor turns slower.
     * - ``compressor_capacity_limit``
       - The delivered duty differs from the request for another reason than
         the compressor's speed limits (ground-coupled solve).

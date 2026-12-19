@@ -42,8 +42,8 @@ ships two adapters over the same ASHPB ``step()``:
   ``pythonfmu``. This is the conservative compatibility path.
 - :mod:`tmhp.integrations.fmu3` builds an FMI 3.0 Co-Simulation FMU with
   ``pythonfmu3``. This is the modern-major-version path. It does not
-  expose clocks, Scheduled Execution, or arrays because the current TMHP
-  boundary is a scalar one-step heat-pump component.
+  expose clocks, Scheduled Execution, or arrays because the TMHP FMU is a
+  scalar one-step heat-pump component.
 
 The FMI 2.0 and 3.0 adapters call the same ASHPB ``step()`` kernel and
 expose the same scalar parameters, inputs, and outputs.
@@ -65,11 +65,11 @@ What becomes possible
 The FMU turns the ASHPB from a Python-only model into a reusable
 co-simulation component. That enables:
 
-- putting the same cycle-resolved heat-pump boundary behind a Modelica plant loop, an
+- putting the same cycle-resolved heat pump behind a Modelica plant loop, an
   EnergyPlus envelope FMU, a Python regression harness, or a controller
   model;
-- comparing native Python ``analyze_dynamic()`` results against the FMU
-  boundary under the same weather and draw schedules;
+- comparing native Python ``analyze_dynamic()`` results against the FMU's
+  results under the same weather and draw schedules;
 - running parameter sweeps or controller experiments without rewriting
   the TMHP cycle model for every host tool;
 - keeping thermal physics, plant control, building loads, and
@@ -223,8 +223,8 @@ Both adapters intentionally target Co-Simulation only:
 - TMHP exposes no continuous state derivatives for FMI model exchange.
 - The ASHPB state is advanced in one pass for each communication step.
 - Save-state and rollback support are outside the current adapter scope.
-- A non-finite real output (NaN or infinity) is reported as 0, so none
-  crosses the importer boundary. On a step on which the compressor did not
+- A non-finite real output (NaN or infinity) is reported as 0, so the
+  importer never receives one. On a step on which the compressor did not
   run, ``cop_sys`` is therefore 0, not NaN: a host that averages COP over
   the steps must leave out those with ``hp_is_on`` false, or the mean is
   biased low.
@@ -232,7 +232,7 @@ Both adapters intentionally target Co-Simulation only:
 The FMI 3.0 adapter returns ``Fmi3StepResult``; how both adapters answer a
 step they cannot take is described in :ref:`fmu-invalid-inputs`. It otherwise
 exposes the
-same scalar boundary as the FMI 2.0 adapter so regression tests can
+same scalar inputs and outputs as the FMI 2.0 adapter so regression tests can
 compare both FMUs against the same native ``analyze_dynamic()`` schedule.
 
 Compatible host examples
@@ -242,7 +242,7 @@ An FMU is useful only if the importing environment can load both the FMI
 interface and the runtime dependencies of the packaged model. TMHP's
 current PythonFMU-based FMU is therefore best treated as a transparent
 co-simulation package that still needs a compatible Python environment.
-Within that constraint, the same FMU boundary can be used in several
+Within that constraint, the same FMU can be used in several
 well-established ecosystems:
 
 .. list-table::
@@ -313,8 +313,8 @@ and TMHP ships FMI 2.0 and 3.0. Inside EnergyPlus, use
 co-simulation when it is exported as an FMU (EnergyPlusToFMU) or coupled
 through Spawn.
 
-Input / output boundary
-=======================
+Inputs and outputs
+==================
 
 At initialization, the master can set seven parameters that stay fixed
 for the run. At each communication step it can update four inputs and

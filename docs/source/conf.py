@@ -263,6 +263,20 @@ moved_sections = {
     },
 }
 
+# Headings renamed on a page that is still there, whose old id cannot be an explicit label: a label
+# names one place in the whole site, and each of these ids is a label or a heading on another page
+# too. Each old id, mapped to the id of the renamed heading, stays on the heading as a second id
+# (``_keep_renamed_ids``), so a bookmark of the heading still opens it.
+renamed_sections = {
+    "concepts/models/gshpb": {
+        "stc-preheat": "the-solar-preheat-circuit",
+        "stc-tank-loop": "the-solar-tank-loop",
+        "pv-ess": "solar-power-and-a-battery",
+    },
+    "integrations/energyplus-python": {"input-output-boundary": "inputs-and-outputs"},
+    "integrations/fmu": {"input-output-boundary": "inputs-and-outputs"},
+}
+
 # -- 404 page -----------------------------------------------------------------
 
 # Render relative to the docs root rather than the failing page's directory so
@@ -388,6 +402,19 @@ def _keep_moved_sections(app: Sphinx, doctree: nodes.document, docname: str) -> 
         html.append("</a>")
     html.append("</div>")
     doctree += nodes.raw("", "".join(html), format="html")
+
+
+def _keep_renamed_ids(app: Sphinx, doctree: nodes.document) -> None:
+    """Give each renamed heading of ``renamed_sections`` its old id as a second id."""
+    docname = app.env.docname
+    for old, new in renamed_sections.get(docname, {}).items():
+        section = doctree.ids.get(new)
+        if not isinstance(section, nodes.section):
+            raise ValueError(f"{docname}#{new} is not a heading; fix renamed_sections")
+        if old in doctree.ids:
+            raise ValueError(f"{docname}#{old} is still on the page; drop it from renamed_sections")
+        section["ids"].append(old)
+        doctree.ids[old] = section
 
 
 def _viewcode_definitions(_app: Sphinx, module: str, _fullname: str) -> str | None:
@@ -656,6 +683,7 @@ def setup(app: Sphinx) -> None:
     app.connect("viewcode-follow-imported", _viewcode_definitions)
     app.connect("doctree-read", _index_api)
     app.connect("doctree-read", _index_result_keys)
+    app.connect("doctree-read", _keep_renamed_ids)
     app.connect("env-updated", _check_public_api)
     app.connect("doctree-resolved", _keep_model_bookmarks)
     app.connect("doctree-resolved", _keep_moved_sections)

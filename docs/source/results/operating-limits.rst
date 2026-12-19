@@ -104,30 +104,32 @@ explicit interval; only floating-point endpoint rounding is tolerated.
 
 The ``dV_b_f_lpm`` and ratio-limit constructor inputs are deprecated adapters
 and issue a ``DeprecationWarning`` when given. The absolute inputs take precedence.
-Omitting all absolute inputs gives the default reference flow, the same
+Omitting all absolute inputs gives the default normalization flow, the same
 capacity-based rule for both families: ``0.75 × hp_capacity / (ρc × 3 K)``,
 with ``ρc`` the volumetric heat capacity of the loop liquid. With the default
 loop liquid, 25 % ethylene glycol (``source_fluid="MEG-25%"``), that is
 15.4 L/min for the default 4 kW GSHP and 30.8 L/min for the default 8 kW GSHPB
 (14.3 and 28.7 L/min with water); see
 :ref:`GSHP capacity defaults <gshp-defaults>`. The default ratio interval is
-0.2–1.2 of that reference. ``dV_b_f_m3s`` remains a reference-flow
-attribute for compatibility, never the final candidate's mutable state.
+0.2–1.2 of that normalization flow. ``dV_b_f_m3s`` remains a
+normalization-flow attribute for compatibility, never the final candidate's
+mutable state.
 
 ``analyze_steady(..., ground_flow_lpm=24)`` forces an actual candidate; the
-``ground_flow_ratio`` argument is a deprecated ratio-to-reference
-adapter. Results expose ``ground_flow [m3/s]``, ``ground_flow_ratio``,
+``ground_flow_ratio`` argument is a deprecated adapter that gives the flow as a
+ratio to the normalization flow. Results expose ``ground_flow [m3/s]``, ``ground_flow_ratio``,
 ``ground_flow_at_min`` and ``ground_flow_at_max``. The result key
 ``dV_bhe_f [m3/s]`` is the same flow as ``ground_flow [m3/s]``;
-``ground_flow_ratio`` is that flow over the reference flow. A failed candidate
+``ground_flow_ratio`` is that flow over the normalization flow. A failed candidate
 reports zero delivered flow and NaN ratio/COP, while retaining candidate diagnostics.
 
 Internally, the optimizer varies actual volume flow [m3/s]. Pump pressure drop
 uses actual flow. Rb* interpolation uses branch mass flow [kg/s] and pins the
-reference/setpoint resistances; no normalization denominator enters the Rb*
-physics. Grid bounds cover the control interval and compatibility anchors.
-Ground UA uses fixed water/refrigerant reference flows and permits UA above its
-reference value. No ratio-to-reference clamp at one is applied.
+resistances at the normalization flow and at the set point; no normalization
+denominator enters the Rb* physics. Grid bounds cover the control interval and
+compatibility anchors. Ground UA scales from fixed water and refrigerant
+normalization flows and may exceed its value at those flows: the ratio to them
+is not clamped at one.
 
 ``ground_flow_control="optimal_power"`` always computes the pump power with
 the hydraulic pump model. With that model on for the constant control as well
@@ -157,31 +159,32 @@ Fan API and migration
 
 ASHP accepts ``dV_ou_fan_a_ref/min/max`` and ``dV_iu_fan_a_ref/min/max``;
 GSHP accepts the indoor trio; ASHPB accepts ``dV_fan_a_ref/min/max`` [m3/s].
-The ``*_rated`` inputs are reference aliases (the
+The ``*_rated`` inputs are aliases of ``*_ref``, the normalization airflow (the
 :doc:`naming rules </contributing/naming>` say what ``rated`` and ``ref``
-mean); an explicit ``*_ref`` takes precedence. Cross-sectional area and reference fan power are
-computed at that fixed reference, independently of the solver limits.
+mean); an explicit ``*_ref`` takes precedence. Cross-sectional area and the fan
+power at the normalization airflow are computed at that fixed airflow,
+independently of the solver limits.
 
 The common HX solver accepts ``dV_fan_ref/min/max`` plus
 ``custom_fan_curve``. The generic ASHRAE Appendix G Method 2 correlation is
-used only over 0.15--1.0 of reference airflow. Requested limits below/above
+used only over 0.15--1.0 of the normalization airflow. Requested limits below/above
 that range are intersected with it; incompatible limits raise ``ValueError``.
 ``calc_fan_operating_point`` exposes actual flow, power and
 ``fan_flow_min_limit`` / ``fan_flow_max_limit``. A nondefault user polynomial
 or explicit ``curve_type="custom"`` marks a custom model whose validity and
 limits are the caller's responsibility; that model may allow max > ref.
-Reference and hardware maximum remain independent inputs.
+The normalization airflow and the hardware maximum remain independent inputs.
 
 Constant-speed fans
 ~~~~~~~~~~~~~~~~~~~
 
 A single-speed (or single-stage) fan is ``min == max``: pass
-``dV_*_fan_a_min=dV_*_fan_a_max=<flow>`` and set the reference
+``dV_*_fan_a_min=dV_*_fan_a_max=<flow>`` and set the normalization airflow
 ``dV_*_fan_a_rated`` (or ``_ref``) to the same flow, so the coil UA and the fan
 power are normalised at the flow the fan actually runs at. Equal limits are
 accepted by ``resolve_fan_flow_limits`` for every fan; ``min > max`` and a zero
 maximum remain input errors, and the generic ASHRAE curve still requires the
-flow to lie inside 0.15--1.0 of the reference. The coil cannot change its
+flow to lie inside 0.15--1.0 of the normalization airflow. The coil cannot change its
 airflow, so a duty is carried only through the approach temperature: ASHPB,
 GSHP and ASHP solve that single approach (the band of approaches the fan can
 serve collapses to a point) and report the duty exactly. A request the coil
@@ -198,8 +201,8 @@ has no operating point, and a smaller duty does not help: the unit is off with
 A constant-speed fan sits at both limits, so both ``ou_fan_flow_min_limit`` and
 ``ou_fan_flow_max_limit`` (``iu_*`` for an indoor fan) are true; the direction in which a
 coil duty misses is in ``capacity_margin_W`` of the coil solve. Fan power is the
-power curve evaluated at the flow ratio, so at the reference flow it is
-``curve(1)`` times the reference power: 0.998262 for the default single-zone
+power curve evaluated at the flow ratio, so at the normalization airflow it is
+``curve(1)`` times the fan power given for that airflow: 0.998262 for the default single-zone
 VAV surrogate and 0.9991 for the ASHRAE correlation. Pass
 ``vsd_coeffs={"c1": 1, "c2": 0, "c3": 0, "c4": 0, "c5": 0, "curve_type": "custom"}``
 for a power that is exactly the rated value at every flow.
@@ -253,7 +256,7 @@ envelope remains a TMHP modeling choice. Direct equation values at
 x=0.10/0.15/0.50/1.00 are 0.0254062/0.044401675/0.299975/0.9991, without
 renormalizing coefficients.
 
-``calc_UA_from_dV_fan`` takes the reference airflow as the ``dV_fan_ref`` keyword or
+``calc_UA_from_dV_fan`` takes the normalization airflow as the ``dV_fan_ref`` keyword or
 as its rated positional argument. UA scaling stays independent of fan power bounds
 and permits ratios above one for custom curves. Fan-power dictionaries accept
 ``fan_ref_flow_rate`` / ``fan_ref_power`` plus rated/design aliases,

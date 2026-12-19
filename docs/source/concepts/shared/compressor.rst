@@ -150,7 +150,7 @@ With another plate flow the inlet is the specified outlet minus
 The full-duty W55 rows of ``operating_range()`` use a separate convention.
 ASHPB sets a flow for an 8 K rise, with water entering at 47 °C. GSHPB
 and WSHPB keep their rated flow and use a 50 °C inlet by default. See
-:doc:`/results/failure-reasons` for the operating conditions.
+:doc:`/tutorials/standard-conditions` for the operating conditions.
 
 Secondary flows are each model's own rated flows (``dV_*_fan_a_ref``,
 ``ground_flow_ref_lpm``, ``dV_b_f_lpm``) and both heat exchangers use their

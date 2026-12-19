@@ -60,7 +60,9 @@ once the outlet reaches ``T_stc_boil`` as the tank warms:
 flow, pump power and delivered heat are step averages. After the tank has
 reached its limit the loop starts again only once the tank is 2 K below it.
 Every step closes ``Q_sol_stc = (Q_stc_w_out − Q_stc_w_in) + Q_l_stc`` with
-``Q_stc_w_out − Q_stc_w_in = Q_solar_tank``.
+``Q_stc_w_out − Q_stc_w_in = Q_solar_tank``; on a step on which the routed GSHPB
+variant sends the collector's heat to the ground loop, ``Q_solar_tank`` is 0 and
+that heat is ``Q_solar_ground``.
 
 With the default flow (the ISO test flow) the running outlet is only a few
 kelvin above the inlet, so the 2 K stop threshold decides in both directions;
@@ -170,8 +172,9 @@ closes (all in W)::
    E_inv_out = eta_inv * (E_pv_to_inv + E_ess_dis),   Q_l_inv = (1 - eta_inv) * (E_pv_to_inv + E_ess_dis)
    E_ess_chg - E_ess_dis = C_ess_max * dSOC_ess/dt + Q_l_ess
 
-``E_tot`` is the whole electric draw of the system: compressor, ``E_ou_fan``
-(outdoor fan) and the UV lamp ``E_uv`` when one is attached. ``E_inv_out`` is the
+``E_tot`` is the whole electric draw of the system: compressor, the outdoor
+fan ``E_ou_fan`` (ASHPB) or the source-loop pump ``E_pmp`` (GSHPB), and the UV
+lamp ``E_uv`` when one is attached. ``E_inv_out`` is the
 AC power out of the inverter only (it excludes ``E_grid_import``). ``cop_grid`` is
 ``Q_tank_w_out / E_grid_import`` and is NaN while the import is at most 1 mW
 (``tmhp.subsystems.GRID_IMPORT_FLOOR_W``): without a grid draw there is no

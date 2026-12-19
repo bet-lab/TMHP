@@ -55,6 +55,9 @@ def test_the_counts_and_the_suction_qualities(points: pd.DataFrame) -> None:
         f"The {len(wet)} wet-suction points all use R32, with suction quality from "
         f"{wet.x_suction.min():.3f} to {wet.x_suction.max():.3f}."
     ) in page
+    # The harness checklist sends a contributor to the page that holds these counts.
+    checklist = " ".join((ROOT / "validation" / "README.md").read_text(encoding="utf-8").split())
+    assert "discharge-control counts on `docs/source/concepts/shared/compressor.rst`, until" in checklist
 
 
 def test_the_cop_against_the_catalogues(points: pd.DataFrame) -> None:

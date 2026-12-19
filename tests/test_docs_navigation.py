@@ -337,3 +337,17 @@ def test_the_renamed_headings_keep_their_ids_in_the_browser() -> None:
     script = (REPO_ROOT / "scripts" / "check_docs_ui.py").read_text(encoding="utf-8")
     for page, old in sorted({**RENAMED_SECTIONS, **LABELLED_RENAMES}):
         assert f'("{page}.html", "{old}", ' in " ".join(script.split()), (page, old)
+
+
+def test_moved_text_points_where_its_references_went() -> None:
+    """Text that referred to a section that moved now names the page the section moved to."""
+    compressor = " ".join((DOCS / "concepts" / "shared" / "compressor.rst").read_text(encoding="utf-8").split())
+    conventions = " ".join((DOCS / "tutorials" / "standard-conditions.rst").read_text(encoding="utf-8").split())
+    assert (
+        "use a 50 °C inlet by default. See :doc:`/tutorials/standard-conditions` for the operating conditions."
+        in compressor
+    )
+    assert "W55 uses an 8 K rise and a 47 °C inlet." in conventions and "so W55 uses a 50 °C inlet" in conventions
+    ashpb = " ".join((DOCS / "concepts" / "models" / "ashpb.rst").read_text(encoding="utf-8").split())
+    assert "(plus ``E_uv`` with a UV lamp, see :doc:`/concepts/shared/subsystems`)" in ashpb
+    assert "UV lamp\n-------\n" in (DOCS / "concepts" / "shared" / "subsystems.rst").read_text(encoding="utf-8")

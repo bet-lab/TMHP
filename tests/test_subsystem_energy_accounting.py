@@ -368,6 +368,11 @@ def test_pv_ess_with_uv_lamp_includes_lamp_in_e_tot(runs):
         lamp = col(df, "E_uv [W]")
         assert lamp.sum() > 0
         aux = "E_ou_fan [W]" if name.startswith("ASHPB") else "E_pmp [W]"
+        # The shared page names the same auxiliary for each family.
+        assert (
+            "compressor, the outdoor fan ``E_ou_fan`` (ASHPB) or the source-loop pump ``E_pmp`` (GSHPB), and the UV"
+            in (" ".join((THEORY_PAGES / "shared" / "subsystems.rst").read_text(encoding="utf-8").split()))
+        )
         np.testing.assert_allclose(
             col(df, "E_tot [W]") - lamp, col(df, "E_cmp [W]") + col(df, aux), rtol=1e-12, atol=1e-9
         )
@@ -511,6 +516,12 @@ def test_routed_collector_heat_goes_to_exactly_the_routed_sink(routed_run):
     assert (to_ground[route == "ground"][active[route == "ground"]] > 0).all()
     inactive = ~active
     assert (to_tank[inactive] == 0).all() and (to_ground[inactive] == 0).all()
+    # The shared page states the same split of the carried heat.
+    shared = " ".join((THEORY_PAGES / "shared" / "subsystems.rst").read_text(encoding="utf-8").split())
+    assert (
+        "``Q_stc_w_out − Q_stc_w_in = Q_solar_tank``; on a step on which the routed GSHPB variant sends the "
+        "collector's heat to the ground loop, ``Q_solar_tank`` is 0 and that heat is ``Q_solar_ground``."
+    ) in shared
 
 
 def test_routed_tank_route_reports_the_collector_at_the_solved_tank_temperature(routed_run):

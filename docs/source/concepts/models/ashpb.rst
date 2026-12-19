@@ -621,7 +621,8 @@ would give 3.74 K); with ``m_dot_w=0.2`` kg/s it condenses 9,471 W over
         duty condenses 7.01 K above the tank water.
 
 The pump that circulates this water is not modelled: ``E_tot [W]`` is
-``E_cmp + E_ou_fan`` (plus ``E_uv`` with a UV lamp, below), and no pump heat
+``E_cmp + E_ou_fan`` (plus ``E_uv`` with a UV lamp, see
+:doc:`/concepts/shared/subsystems`), and no pump heat
 reaches the water.
 
 Tank

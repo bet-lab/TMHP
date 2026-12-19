@@ -173,7 +173,8 @@ rated source-side heat is more than 80 W per metre of borehole, it issues a
 
    with warnings.catch_warnings(record=True) as caught:
        warnings.simplefilter("always")  # record it even if it was shown before
-       small = GroundSourceHeatPumpBoiler(N_1=1, N_2=1, H_b=60.0)  # 8 kW on one 60 m borehole
+       # 8 kW on one 60 m borehole
+       small = GroundSourceHeatPumpBoiler(N_1=1, N_2=1, H_b=60.0)
    print(caught[0].category.__name__)                             # UserWarning
    print(0.75 * small.hp_capacity / small.total_borehole_length)  # 100.0 [W/m]
 
@@ -215,11 +216,12 @@ fields for four weeks: the default 200 m borehole, one of 100 m and the
    summary = {}
    for H_b in (200.0, 100.0, 60.0):
        run = GroundSourceHeatPumpBoiler(N_1=1, N_2=1, H_b=H_b).analyze_dynamic(**inputs)
-       on = run["runtime_fraction [-]"]
+       on = run["runtime_fraction [-]"]  # weights a step by the time it ran
+       into_hp = (run["T_bhe_f_out_running [°C]"] * on).sum() / on.sum()
        summary[f"1 × {H_b:.0f} m"] = {
            "Wall after 1 week [°C]": run["T_bhe [°C]"].iloc[7 * 24 - 1],
            "Wall after 4 weeks [°C]": run["T_bhe [°C]"].iloc[-1],
-           "Into the heat pump, running [°C]": (run["T_bhe_f_out_running [°C]"] * on).sum() / on.sum(),
+           "Into the heat pump, running [°C]": into_hp,
            "Coldest loop fluid [°C]": run["T_bhe_f_in_running [°C]"].min(),
            "Heat to the tank [kWh]": run["Q_ref_tank [W]"].sum() * dt_s / 3.6e6,
            "Electricity [kWh]": run["E_tot [W]"].sum() * dt_s / 3.6e6,

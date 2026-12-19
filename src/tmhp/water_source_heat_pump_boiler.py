@@ -462,8 +462,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             ``"stop"``: the charge ends there, and a ``T_tank_w_upper_bound`` above that tank temperature is
             lowered to it. ``"reduce_duty"``: an inverter unit that slows down and keeps charging at the largest
             duty inside the limit, down to its smallest continuous duty; the upper set point is lowered only where
-            that smallest duty meets the limit, or, where no duty below ``hp_capacity`` runs at the tank
-            temperature of ``"stop"``, to that temperature. A lowered set point comes with an
+            that smallest duty meets the limit, or, where the search finds no continuous duty below ``hp_capacity``
+            at the tank temperature of ``"stop"``, to that temperature. A lowered set point comes with an
             :class:`~tmhp.operating_limits.OperatingLimitWarning`, and the values asked for stay in
             ``T_tank_w_setpoints_requested``. ``analyze_steady`` is the same with either value. Any other value
             raises ValueError. The ``"reduce_duty"`` cap is evaluated as ``Ts`` says

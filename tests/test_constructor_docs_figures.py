@@ -4175,11 +4175,11 @@ def test_the_result_columns_a_meaning_names_are_ones_the_results_can_hold() -> N
 
 
 @pytest.mark.parametrize("scope", ["ASHPB", "GSHPB", "WSHPB"])
-def test_reduce_duty_lowers_to_the_stop_temperature_where_no_smaller_duty_runs(scope: str) -> None:
+def test_reduce_duty_lowers_to_the_stop_temperature_where_no_smaller_duty_is_found(scope: str) -> None:
     """``condensing_limit_control``: with ``"reduce_duty"`` the upper set point goes to the tank temperature of
-    ``"stop"`` where no duty below ``hp_capacity`` runs there (a pressure-ratio cap of 2.5 refuses them), and
-    above it where a smaller duty runs (the default cap)."""
-    assert "where no duty below ``hp_capacity`` runs" in text(scope, "condensing_limit_control")
+    ``"stop"`` where the search finds no continuous duty below ``hp_capacity`` there (a pressure-ratio cap of 2.5
+    refuses them), and above it where it finds one (the default cap)."""
+    assert "where the search finds no continuous duty below ``hp_capacity``" in text(scope, "condensing_limit_control")
     assert 'at the tank temperature of ``"stop"``, to that temperature' in text(scope, "condensing_limit_control")
     asked = dict(T_tank_w_upper_bound=78.0, T_tank_w_lower_bound=45.0)
     with quiet():

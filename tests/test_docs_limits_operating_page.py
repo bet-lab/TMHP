@@ -458,21 +458,32 @@ def test_the_rated_airflow_normalizes_the_fan_and_the_generic_curve_holds_its_st
     """The rated airflow, not the hardware maximum, normalizes the fan; the generic curve keeps 0.15–1.0 of it.
 
     An ASHPB with a maximum twice its rated airflow keeps that maximum (its default fan curve is not the generic
-    one) and computes its fan power at the rated airflow. The generic ASHRAE curve cuts the same limits to the
-    stated fraction of the normalization airflow; a custom curve keeps them.
+    one), takes its default face area at the rated airflow (0.5 m3/s at 2 m/s) and computes its fan power at the
+    rated airflow: its own fan settings run the rated airflow at a flow ratio of 1 and the default curve's power
+    there (0.998262 of the rated power), not a ratio of 0.5 against the maximum. The generic ASHRAE curve cuts the
+    same limits to the stated fraction of the normalization airflow; a custom curve keeps them.
     """
     from tmhp.heat_exchanger import resolve_fan_flow_limits
+    from tmhp.hx_fan import calc_fan_operating_point
 
     section = _flat(page.split("Fan API and migration")[1].split("Constant-speed fans")[0])
     assert (
         "The rated airflow is also the normalization airflow: the coil UA and the fan power scale from it"
     ) in section
     assert "The normalization airflow and the hardware maximum remain independent inputs." in section
+    assert (
+        "Cross-sectional area and the fan power at the normalization airflow are computed at that fixed airflow, "
+        "independently of the solver limits."
+    ) in section
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         model = tmhp.AirSourceHeatPumpBoiler(dV_fan_a_rated=0.5, dV_fan_a_max=1.0)
     assert model.dV_fan_a_ref == 0.5 and model.dV_fan_a_max == 1.0
     assert model.E_fan_rated == pytest.approx(0.5 * model.dP_fan_rated / model.eta_fan_rated)
+    assert model.A_cross == pytest.approx(0.25, rel=1e-12)
+    rated = calc_fan_operating_point(0.5, model.fan_params, model.vsd_coeffs)
+    assert rated["flow_ratio_to_ref"] == pytest.approx(1.0, rel=1e-12)
+    assert rated["power_W"] == pytest.approx(0.998262 * model.E_fan_rated, rel=1e-9)
 
     found = re.search(r"Method 2 correlation is used only over (\S+)--(\S+) of the normalization airflow", section)
     assert found, "generic fan range"

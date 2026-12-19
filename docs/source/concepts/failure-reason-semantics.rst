@@ -61,7 +61,7 @@ Common to all families
     * - ``hx_not_converged``
       - A heat exchanger could not carry the duty within the allowed
         flows and approach temperatures. Boilers report this reason only
-        if no smaller duty runs either.
+        when their search of smaller duties finds none that runs.
       - Off row with zero heat and power, NaN COP and ``converged == False``.
     * - ``optimizer_failed``
       - The operating-point search failed to converge.
@@ -79,8 +79,9 @@ Common to all families
         single-stage envelope is rejected rather than clamped, so no cycle
         state is produced. Reported instead of ``cycle_invalid`` when the
         last pressure-ratio check was a ceiling violation. A boiler
-        request above the ceiling that a smaller duty meets is not a
-        failure (see *A request above a limit* below).
+        request above the ceiling for which the search of smaller duties
+        finds one that runs is not a failure (see *A request above a
+        limit* below).
       - Off row with zero heat and power, and NaN COP.
     * - ``discharge_temp_above_max``
       - The compressor discharge temperature exceeds ``T_dis_max``
@@ -90,11 +91,12 @@ Common to all families
         wet suction down to ``x_suction_min``, by default 0.9 for every
         refrigerant), at the requested duty and at every smaller
         duty the model tried. A
-        request that a *smaller* duty meets is not a failure: it returns that
-        duty with ``capacity_clamped == "max"`` and ``capacity_binding ==
-        "discharge_temperature"``. A dynamic boiler step does the same: it
-        runs at the reduced duty (its run time and step-average heat follow
-        from it) and is an off step with this reason only when no duty fits.
+        request for which the search finds a *smaller* duty that runs is not
+        a failure: it returns that duty with ``capacity_clamped == "max"`` and
+        ``capacity_binding == "discharge_temperature"``. A dynamic boiler step
+        does the same: it runs at the reduced duty (its run time and
+        step-average heat follow from it) and is an off step with this reason
+        only when the search finds no duty that runs.
         The other limits a smaller duty cures are answered the same way (see
         *A request above a limit* below). A request that is only too *small*
         (at a large lift the efficiency falls towards low speed and the
@@ -272,10 +274,14 @@ and the widest approach the search admits, and to ``GroundSourceHeatPump``,
 which reports ``"compressor"``, ``"discharge_temperature"``,
 ``"condensing_temperature"``, ``"source_fluid_freezing"`` or, when none of
 these bounds the duty, ``"cycle"``. So when the requested duty has no operating
-point for one of the reasons below and a smaller duty has one,
-``analyze_steady`` and each dynamic step return the **largest duty that runs**
-(found to 1 % of the request by a boiler, to 0.1 % by ``AirSourceHeatPump``
-and 0.5 % by ``GroundSourceHeatPump``), not a failure:
+point for one of the reasons below, ``analyze_steady`` and each dynamic step
+search smaller duties and return the **duty the search finds** (to 1 % of the
+request by a boiler, to 0.1 % by ``AirSourceHeatPump`` and 0.5 % by
+``GroundSourceHeatPump``), not a failure. The search tries a ladder of smaller
+duties and bisects between a rung that runs and a neighbouring rung that does
+not (a boiler closes the condensing limit directly, below). The limits are not
+monotone in the duty, so the duty it finds need not be the largest one that
+runs:
 
 .. list-table::
     :header-rows: 1
@@ -326,8 +332,8 @@ more than one is active, the first of these names it:
    limit's boundary.
 
 ``"compressor"`` is also the value for a request met at the speed ceiling
-without any reduction. When no smaller duty runs, the result is the off state
-with the request's own ``failure_reason``.
+without any reduction. When the search finds no smaller duty that runs, the
+result is the off state with the request's own ``failure_reason``.
 
 Not reduced: ``cycle_invalid`` for any other cause, ``t_cond_below_t_in`` and
 ``optimizer_failed``. A request with no cycle at all is, with the boilers, a
@@ -826,9 +832,9 @@ the recommended lever to pull when you hit each one.
 
     The heat exchanger could not transfer the required duty within the
     search limits. The unit stays off with zero heat and power and
-    ``converged == False``. A boiler reports it only when no
-    smaller duty runs: otherwise it runs at the largest duty its source
-    heat exchanger carries (``capacity_clamped == "max"``).
+    ``converged == False``. A boiler reports it only when its search of
+    smaller duties finds none that runs: otherwise it runs at the duty the
+    search finds (``capacity_clamped == "max"``).
 
     **What to do.** Treat ``converged`` as the source of truth
     for "trust this row?" decisions. If the rate of
@@ -897,8 +903,8 @@ the recommended lever to pull when you hit each one.
 
     The solved operating point (boilers) or every candidate the search
     tried (ASHP, GSHP) discharges above ``T_dis_max`` even with the suction
-    superheat at 0 K and the suction quality at ``x_suction_min``, and no
-    smaller duty brings it inside. This reason also applies when the
+    superheat at 0 K and the suction quality at ``x_suction_min``, and the
+    search of smaller duties finds no duty inside the limit. This reason also applies when the
     discharge limit rules out a low-speed request but a larger duty
     would run. A point the control
     *does* hold runs with

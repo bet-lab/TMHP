@@ -88,7 +88,10 @@ Charging past the cut-out at reduced duty
 Stopping where the *nameplate* duty meets the condensing limit is the
 behaviour of a fixed-speed unit, or of one whose controller ends the charge on
 its high-pressure protection. An inverter unit slows its compressor there and
-keeps charging, which is what ``analyze_steady`` reports against a hotter tank.
+keeps charging. ``analyze_steady`` reports that reduced duty against a hotter
+tank; on a frosting outdoor coil a dynamic run holds one frost correction over
+the whole stretch, so with the default frost correction its duty can lie below
+the steady one (:ref:`operating-limits reference <reduced-duty-charging>`).
 ``condensing_limit_control`` chooses between the two:
 
 (The figures of this section are those of the dry outdoor coil,
@@ -106,11 +109,16 @@ keeps charging, which is what ``analyze_steady`` reports against a hotter tank.
      - ends the charge at the envelope stop above; the set points are capped
        there.
    * - ``"reduce_duty"``
-     - runs on past the envelope stop at the largest duty inside the limit,
-       ``K_tank_hx (T_reach − T)`` (``T_reach``: ``T_cond_max`` as the cycle's
-       bubble point), down to the smallest duty the compressor runs at
-       continuously. The set points are capped where that duty meets the
-       limit, ``T_reach − Q_min / K_tank_hx``.
+     - runs on past the envelope stop at the duty that condenses on the limit,
+       down to the smallest duty the compressor runs at continuously. Without
+       frost on the outdoor coil that duty is ``K_tank_hx (T_reach − T)``
+       (``T_reach``: ``T_cond_max`` as the cycle's bubble point); on a
+       frosting coil it is the mean over frosting and defrost, with one frost
+       correction ``m`` and one defrost heat ``Q_defrost`` held over the
+       stretch, ``m K_tank_hx (T_reach − T) − Q_defrost``. The set points are
+       capped where the smallest duty meets the limit:
+       ``T_reach − Q_min / K_tank_hx`` without frost,
+       ``T_reach − (Q_min + Q_defrost) / (m K_tank_hx)`` on a frosting coil.
 
 Past the envelope stop the tank approaches ``T_reach`` as a first-order lag
 with the time constant ``C_tank / K_tank_hx`` (295 s for the default tank and
@@ -422,9 +430,9 @@ operating point (:ref:`the coil temperature <ashp-frost-coil>`):
   ``Q_defrost [W]`` are step averages like the other rates. The stretch a
   ``condensing_limit_control="reduce_duty"`` step charges on the condensing
   limit is a straight line in the tank temperature only with one frost
-  state, so the line takes the frost of the cycle where it begins (the
-  nameplate duty on the condensing limit); the stretch's own cycles are
-  solved with their own frost.
+  state, so the line holds one frost correction and one defrost heat over
+  the whole stretch; the stretch's own cycles are solved with their own
+  frost.
 
 .. code-block:: python
 
@@ -684,10 +692,10 @@ the ratio of the airflow to the rated airflow, with an electrical floor of
 (``UA_ou_rated · (dV_ou_a / dV_fan_a_ref) ** n_ou``, ``n_ou`` 0.65), and its
 ε follows from that ``UA``
 and the heat capacity rate of the airflow the operating-point search chooses.
-At the rated flow the fan draws
-``E_fan_rated``: the flow times ``dP_fan_rated`` over ``eta_fan_rated``
-(60 Pa and 0.6), or a catalogue fan power given as ``E_fan_rated`` itself
-(the two ways together are refused).
+The rated fan power ``E_fan_rated`` is the rated flow times ``dP_fan_rated``
+over ``eta_fan_rated`` (60 Pa and 0.6), or a catalogue fan power given as
+``E_fan_rated`` itself (the two ways together are refused). At the rated flow
+the default curve draws 0.998 of it.
 
 The coil exchanges heat with the mass of air the fan moves:
 ``dV_ou_a`` is a volume at the outdoor temperature ``T0``, and the air mass
@@ -861,8 +869,10 @@ it, and a make-up valve opens when the level reaches
 ``tank_level_lower_bound`` (0.5) and admits ``dV_tank_w_in_refill``
 (1 L/s) until the level is back at ``tank_level_upper_bound`` (1.0). The
 valve is followed inside each step, so a step can refill part of its
-length. ``prevent_simultaneous_flow`` admits make-up only while nothing
-is drawn. A draw that would replace the whole tank in less than 10 s
+length. ``prevent_simultaneous_flow=True`` acts on a tank kept full
+instead: a step that draws takes no make-up, and a step without a draw
+refills at ``dV_tank_w_in_refill`` until the tank is full, so the level
+varies; with ``tank_always_full=False`` it changes nothing. A draw that would replace the whole tank in less than 10 s
 (``tmhp._validation.DHW_TANK_TURNOVER_MIN_S``: 15 L/s for the 151 L default
 tank) is refused as a unit slip -- the schedule is in m³/s, and a value in
 L/s or L/min lands far above it; the same check applies to GSHPB, WSHPB and

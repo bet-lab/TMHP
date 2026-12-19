@@ -201,10 +201,10 @@ flow to lie inside 0.15--1.0 of the reference. The coil cannot change its
 airflow, so a duty is carried only through the approach temperature: ASHPB,
 GSHP and ASHP solve that single approach (the band of approaches the fan can
 serve collapses to a point) and report the duty exactly. A request the coil
-cannot carry is answered as for a variable fan: ASHPB runs at the largest duty
-the coil carries (``capacity_clamped == "max"``, ``capacity_binding ==
-"outdoor_coil"``), GSHP and ASHP fail with ``failure_reason ==
-"hx_not_converged"``.
+cannot carry is answered as for a variable fan: ASHPB runs at the duty its
+search of smaller duties finds the coil to carry (``capacity_clamped ==
+"max"``, ``capacity_binding == "outdoor_coil"``), GSHP and ASHP fail with
+``failure_reason == "hx_not_converged"``.
 
 A constant-speed fan sits at both limits, so both ``ou_fan_flow_min_limit`` and
 ``ou_fan_flow_max_limit`` (``iu_*`` for an indoor fan) are true; the direction in which a
@@ -1224,13 +1224,15 @@ How each family answers a point the control cannot hold:
   discharge limit, the pressure-ratio ceiling, the source heat exchanger's
   range (:func:`tmhp.compressor_envelope.duty_reduction_binding`) -- is retried at
   80/60/40/25/10 % and the boundary is bisected to 1 % of the request; the
-  largest duty that runs is returned with ``capacity_clamped == "max"``,
+  duty this search finds is returned with ``capacity_clamped == "max"``,
   ``capacity_binding`` naming the limit active at that point -- the
   pressure-ratio ceiling, then the speed ceiling ``rps_max`` (``"compressor"``,
   when the returned point already runs at it), then the limit the next larger
   duty ran into (``compressor_envelope._reduced_binding``; see
   :doc:`/concepts/failure-reason-semantics`), ``Q_max [W]`` and
-  ``Q_request [W]``. If none runs the off state carries the request's own
+  ``Q_request [W]``. The limits are not monotone in the duty, so the duty
+  the search finds need not be the largest one that runs. If it finds
+  none the off state carries the request's own
   reason, also for a request refused from *below* by the discharge limit:
   at a large lift the compressor efficiency falls towards low speed, the
   discharge runs hotter there, past ``T_dis_max`` even at
@@ -1259,10 +1261,10 @@ How each family answers a point the control cannot hold:
 * **Boiler dynamic steps** answer the same way. Each step solves its cycle
   once (at the mean tank temperature of its run, see
   :func:`tmhp.dynamic_context.resolve_step_operation`): held by the control
-  if possible, otherwise at the largest duty that runs, whose heat then
+  if possible, otherwise at the duty the same search finds, whose heat then
   sets the run time and the step-average rates (the tank reaches its upper
-  bound later); a step with no duty that runs is an off step with the
-  reason. The start-temperature retry of that function applies the same
+  bound later); a step for which the search finds no duty that runs is an
+  off step with the reason. The start-temperature retry of that function applies the same
   reduction. A step that needs the reduction costs one cycle solve per
   ladder rung and bisection point.
 

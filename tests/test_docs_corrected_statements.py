@@ -1,0 +1,444 @@
+"""Sentences of the model pages that said something the code does not do, as the pages now say it.
+
+Each test reads its sentence off the page (:mod:`tests._docs_figures`) and checks what it says on the model:
+
+* the make-up of ``prevent_simultaneous_flow`` (``concepts/models/ashpb.rst``);
+* the fans' power at their rated flow and the fans' largest airflow (``ashp.rst``, ``gshp.rst``,
+  ``getting-started/minimal-input.rst``; the ASHPB fan is in ``tests/test_docs_air_ashpb_page.py``);
+* the outdoor humidity a call without one uses (``ashp.rst``);
+* the constant ground-loop flow and where the loop pump's heat goes (``models/ground-flow.rst``);
+* the rise of the boilers' tank circulation at the rating point (``validation/defaults.rst``);
+* where the water-source boiler's reduced-duty cap is evaluated (``wshpb.rst``);
+* the reduced-duty line and stop on a frosting outdoor coil (``ashpb.rst``);
+* the duty searches, which need not reach the largest duty that runs (``concepts/failure-reason-semantics.rst``,
+  ``developer/reference-operating-limits.rst``, ``ashp.rst``).
+"""
+
+from __future__ import annotations
+
+import contextlib
+import inspect
+import io
+import re
+import warnings
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+import tmhp
+from tests._docs_figures import flat, quotes, sentence, value
+from tests.test_docs_limits_operating_page import (
+    _FROST_LINE_CASE,
+    _line_terms,
+    _stop_of,
+    _stretch_cycles,
+)
+from tmhp.compressor_envelope import (
+    _REDUCTION_LADDER,
+    _REDUCTION_REL_TOL,
+    condensing_tank_reach,
+    smallest_duty_on_condensing_limit,
+    steady_smallest_duty,
+)
+from tmhp.constants import c_w
+from tmhp.defrost import RH_OUT_DEFAULT, humidity_ratio
+from tmhp.hx_fan import calc_fan_power_from_dV_fan
+from tmhp.source_fluid import GROUND_LOOP_FLUID_DEFAULT
+from tmhp.standard_conditions import en14511_water_rise
+
+DOCS = Path(__file__).resolve().parents[1] / "docs" / "source"
+
+
+def _page(*parts: str) -> str:
+    return (DOCS.joinpath(*parts)).read_text()
+
+
+def _once(page: str, text: str) -> None:
+    """``text`` is on the page exactly once (whitespace-insensitive)."""
+    count = flat(page).count(flat(text))
+    assert count == 1, f"on the page {count} times, not once: {text!r}"
+
+
+def _quiet(build, *args, **kwargs):
+    with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
+        warnings.simplefilter("ignore")
+        return build(*args, **kwargs)
+
+
+# ---------------------------------------------------------------------------
+# ASHPB: prevent_simultaneous_flow
+# ---------------------------------------------------------------------------
+
+PSF = (
+    "``prevent_simultaneous_flow=True`` acts on a tank kept full instead: a step that draws takes no make-up, and a "
+    "step without a draw refills at ``dV_tank_w_in_refill`` until the tank is full, so the level varies; with "
+    "``tank_always_full=False`` it changes nothing."
+)
+
+
+def _tank_rows(**kwargs) -> tuple[tmhp.AirSourceHeatPumpBoiler, object]:
+    """Eight 60 s steps of a boiler with a draw in the third and fourth (the compressor stays off: tank at 50 °C)."""
+    model = _quiet(tmhp.AirSourceHeatPumpBoiler, **kwargs)
+    draw = np.array([0.0, 0.0, 2e-4, 2e-4, 0.0, 0.0, 0.0, 0.0])
+    rows = _quiet(model.analyze_dynamic, len(draw) * 60, 60, 50.0, draw, np.full(len(draw), 7.0))
+    return model, rows
+
+
+def test_prevent_simultaneous_flow_acts_on_a_tank_kept_full() -> None:
+    _once(_page("concepts", "models", "ashpb.rst"), PSF)
+    refill = 1e-4  # 0.1 L/s: smaller than the drawn volume over a step, so the refill takes more than one step
+    model, rows = _tank_rows(tank_always_full=True, prevent_simultaneous_flow=True, dV_tank_w_in_refill=refill)
+    assert model.tank_always_full and model.prevent_simultaneous_flow
+    drawing = rows["dV_tank_w_out [m3/s]"] > 0.0
+    assert drawing.tolist() == [False, False, True, True, False, False, False, False]
+    # A step that draws takes no make-up, and the level falls.
+    assert (rows.loc[drawing, "dV_tank_w_in [m3/s]"] == 0.0).all()
+    assert rows["tank_level [-]"][3] < rows["tank_level [-]"][2] < 1.0
+    # A step without a draw refills at dV_tank_w_in_refill until the tank is full, then takes nothing.
+    level = rows["tank_level [-]"].to_numpy()
+    inflow = rows["dV_tank_w_in [m3/s]"].to_numpy()
+    assert inflow[4] == pytest.approx(refill) and level[4] < 1.0
+    full = int(np.argmax(level[4:] >= 1.0 - 1e-12)) + 4
+    assert full > 4 and level[full] == pytest.approx(1.0)
+    assert np.all(inflow[4:full] == pytest.approx(refill)) and 0.0 < inflow[full] <= refill
+    assert np.all(inflow[full + 1 :] == 0.0)
+    # Without the option the tank kept full stays full: the make-up replaces the draw in the same step.
+    _, kept = _tank_rows(tank_always_full=True, dV_tank_w_in_refill=refill)
+    # (a tank whose level cannot vary reports no level)
+    assert "tank_level [-]" not in kept.columns
+    assert np.allclose(kept["dV_tank_w_in [m3/s]"], kept["dV_tank_w_out [m3/s]"])
+    # With tank_always_full=False it changes nothing.
+    _, varying = _tank_rows(tank_always_full=False, prevent_simultaneous_flow=True, dV_tank_w_in_refill=refill)
+    _, plain = _tank_rows(tank_always_full=False, dV_tank_w_in_refill=refill)
+    assert varying["tank_level [-]"].lt(1.0).any()
+    for key in ("tank_level [-]", "dV_tank_w_in [m3/s]", "dV_tank_w_out [m3/s]", "T_tank_w [°C]"):
+        assert np.array_equal(varying[key].to_numpy(), plain[key].to_numpy(), equal_nan=True), key
+
+
+# ---------------------------------------------------------------------------
+# Fans: the power at the rated flow, the largest airflow
+# ---------------------------------------------------------------------------
+
+ASHP_FAN = (
+    "**Fan power.** Each fan's rated power is stated at its rated flow, which is also its largest flow unless "
+    "``dV_*_fan_a_max`` is given larger. The default fan curve draws {} of the rated power at the rated flow and less "
+    "below it."
+)
+GSHP_FAN = "At that airflow the default fan curve draws {} of it."
+ASHP_INDOOR_LARGEST = "The rated airflow is also the fan's largest airflow unless ``dV_iu_fan_a_max`` is given."
+OUTDOOR_LARGEST = (
+    "It is also the fan's largest airflow unless ``dV_ou_fan_a_max`` (ASHPB: ``dV_fan_a_max``) is given; the fan "
+    "modulates down to {} % of it"
+)
+
+
+def _drawn(dV: float, params: dict, curve: dict, rated: float) -> float:
+    return calc_fan_power_from_dV_fan(dV, params, curve) / rated
+
+
+def test_the_fan_curves_draw_less_than_the_rated_power_at_the_rated_flow() -> None:
+    (ashp_cell,) = sentence(_page("concepts", "models", "ashp.rst"), ASHP_FAN)
+    (gshp_cell,) = sentence(_page("concepts", "models", "gshp.rst"), GSHP_FAN)
+    # The pages tell the figure from the rated power itself: what the fix was about.
+    assert value(ashp_cell) < 1.0 and value(gshp_cell) < 1.0
+    ashp = _quiet(tmhp.AirSourceHeatPump)
+    for rated_flow, params, curve, rated, name in (
+        (ashp.dV_iu_fan_a_rated, ashp.fan_params_iu, ashp.vsd_coeffs_iu, ashp.E_iu_fan_rated, "ASHP indoor"),
+        (ashp.dV_ou_fan_a_rated, ashp.fan_params_ou, ashp.vsd_coeffs_ou, ashp.E_ou_fan_rated, "ASHP outdoor"),
+    ):
+        at_rated = _drawn(rated_flow, params, curve, rated)
+        quotes(ashp_cell, at_rated, f"{name} fan power at the rated flow over the rated power")
+        assert at_rated != 1.0
+        assert _drawn(0.5 * rated_flow, params, curve, rated) < at_rated  # "less below it"
+    gshp = _quiet(tmhp.GroundSourceHeatPump)
+    at_rated = _drawn(gshp.dV_iu_fan_a_rated, gshp.fan_params_iu, gshp.vsd_coeffs_iu, gshp.E_iu_fan_rated)
+    quotes(gshp_cell, at_rated, "GSHP indoor fan power at the rated airflow over E_iu_fan_rated")
+    assert at_rated != 1.0
+
+
+def test_the_rated_airflow_is_the_largest_unless_a_largest_one_is_given() -> None:
+    sentence(_page("concepts", "models", "ashp.rst"), ASHP_FAN)
+    _once(_page("concepts", "models", "ashp.rst"), ASHP_INDOOR_LARGEST)
+    (floor,) = sentence(_page("getting-started", "minimal-input.rst"), OUTDOOR_LARGEST)
+    ashp = _quiet(tmhp.AirSourceHeatPump)
+    ashpb = _quiet(tmhp.AirSourceHeatPumpBoiler)
+    # By default the largest airflow is the rated one.
+    assert ashp.dV_iu_fan_a_max == ashp.dV_iu_fan_a_rated
+    assert ashp.dV_ou_fan_a_max == ashp.dV_ou_fan_a_rated
+    assert ashpb.dV_fan_a_max == ashpb.dV_fan_a_rated
+    # "the fan modulates down to 15 % of it"
+    assert ashp.dV_ou_fan_a_min == pytest.approx(value(floor) / 100.0 * ashp.dV_ou_fan_a_rated)
+    assert ashpb.dV_fan_a_min == pytest.approx(value(floor) / 100.0 * ashpb.dV_fan_a_rated)
+    # A larger one given is taken as given with the default fan curve.
+    larger = _quiet(
+        tmhp.AirSourceHeatPump,
+        dV_iu_fan_a_max=1.2 * ashp.dV_iu_fan_a_rated,
+        dV_ou_fan_a_max=1.3 * ashp.dV_ou_fan_a_rated,
+    )
+    assert larger.dV_iu_fan_a_rated == ashp.dV_iu_fan_a_rated
+    assert larger.dV_iu_fan_a_max == pytest.approx(1.2 * ashp.dV_iu_fan_a_rated)
+    assert larger.dV_ou_fan_a_max == pytest.approx(1.3 * ashp.dV_ou_fan_a_rated)
+    boiler = _quiet(tmhp.AirSourceHeatPumpBoiler, dV_fan_a_max=1.2 * ashpb.dV_fan_a_rated)
+    assert boiler.dV_fan_a_max == pytest.approx(1.2 * ashpb.dV_fan_a_rated)
+
+
+# ---------------------------------------------------------------------------
+# ASHP: the outdoor humidity of a call that gives none
+# ---------------------------------------------------------------------------
+
+HUMIDITY = (
+    "Without it the model uses the ``RH_out`` of its :class:`tmhp.DefrostModel`, {} % by default, the humidity of the "
+    "EN 14511 rating condition A2 (dry bulb {} °C, wet bulb {} °C)."
+)
+
+
+def test_a_call_without_a_humidity_uses_the_defrost_models() -> None:
+    percent, _, _ = sentence(_page("concepts", "models", "ashp.rst"), HUMIDITY)
+    assert value(percent) / 100.0 == RH_OUT_DEFAULT == tmhp.DefrostModel().RH_out
+    point = dict(Q_r_iu=-2000.0, T0=2.0, T_a_room=20.0)
+    for model, rh in (
+        (_quiet(tmhp.AirSourceHeatPump), RH_OUT_DEFAULT),
+        (_quiet(tmhp.AirSourceHeatPump, defrost=tmhp.DefrostModel(RH_out=0.6)), 0.6),
+    ):
+        row = _quiet(model.analyze_steady, **point, verbose=False, postprocess=False)
+        assert row["w_ou_a_in [kg/kg]"] == pytest.approx(humidity_ratio(point["T0"], rh), rel=1e-12)
+
+
+# ---------------------------------------------------------------------------
+# Ground loop: the constant flow and the pump's heat
+# ---------------------------------------------------------------------------
+
+CONSTANT_FLOW = (
+    '``ground_flow_control="constant"`` runs the loop at ``ground_flow_constant_lpm`` (by default '
+    "``ground_flow_ref_lpm``) of the loop liquid ``source_fluid``, {} % ethylene glycol by default."
+)
+PUMP_HEAT = "Constant pump efficiency is assumed; pump electrical input heats the loop liquid, as in the default model."
+
+
+def test_the_constant_flow_is_the_constant_flow_of_the_loop_liquid() -> None:
+    (percent,) = sentence(_page("models", "ground-flow.rst"), CONSTANT_FLOW)
+    assert f"MEG-{percent}%" == GROUND_LOOP_FLUID_DEFAULT  # MEG: ethylene glycol
+    for cls in (tmhp.GroundSourceHeatPump, tmhp.GroundSourceHeatPumpBoiler):
+        model = _quiet(cls)
+        assert model.ground_flow_control == "constant"
+        assert model.source_fluid.name == GROUND_LOOP_FLUID_DEFAULT
+        assert model.ground_flow_constant_lpm == model.ground_flow_ref_lpm
+    default = _quiet(tmhp.GroundSourceHeatPumpBoiler)
+    for model in (
+        default,
+        _quiet(tmhp.GroundSourceHeatPumpBoiler, ground_flow_constant_lpm=0.8 * default.ground_flow_ref_lpm),
+    ):
+        row = _quiet(model.analyze_steady, 50.0, 10.0, model.hp_capacity)
+        assert row["failure_reason"] == "none" and row["ground_flow_control"] == "constant"
+        assert row["dV_bhe_f [m3/s]"] == pytest.approx(model.ground_flow_constant_lpm / 60000.0, rel=1e-9)
+    assert model.ground_flow_constant_lpm != model.ground_flow_ref_lpm
+
+
+def test_the_pump_heat_goes_into_the_loop_liquid() -> None:
+    _once(_page("models", "ground-flow.rst"), PUMP_HEAT)
+    for model in (
+        _quiet(tmhp.GroundSourceHeatPumpBoiler),
+        _quiet(tmhp.GroundSourceHeatPumpBoiler, hydraulic_pump=True),
+    ):
+        row = _quiet(model.analyze_steady, 50.0, 10.0, model.hp_capacity)
+        assert row["failure_reason"] == "none" and row["E_pmp [W]"] > 0.0
+        # The ground gives the evaporator's heat less the pump's: the pump heat is in the loop liquid.
+        assert row["Q_bhe [W]"] == pytest.approx(row["Q_ref_ground [W]"] - row["E_pmp [W]"], rel=1e-12)
+    assert row["E_pmp [W]"] != model.E_pmp  # the hydraulic pump's power, from the pressure loss
+
+
+# ---------------------------------------------------------------------------
+# Boilers: the rise of the tank circulation
+# ---------------------------------------------------------------------------
+
+RISE = (
+    "``m_dot_w_rated = hp_capacity / (c_w · dT_w_rated)`` with ``dT_w_rated`` {} K, the rise of the EN 14511 30/35 °C "
+    "rating."
+)
+RISE_AT_W55 = (
+    "It does not follow the rating condition: at A7/W55 the default flow still carries the nameplate duty at a {} K "
+    "rise, where the standard's rise is {} K (below)."
+)
+
+
+def test_the_circulation_rise_does_not_follow_the_rating_condition() -> None:
+    page = _page("validation", "defaults.rst")
+    (rise,) = sentence(page, RISE)
+    kept, standard = sentence(page, RISE_AT_W55)
+    assert value(rise) == value(kept) == en14511_water_rise(35.0)
+    assert value(standard) == en14511_water_rise(55.0)
+    for cls in (tmhp.AirSourceHeatPumpBoiler, tmhp.GroundSourceHeatPumpBoiler, tmhp.WaterSourceHeatPumpBoiler):
+        assert inspect.signature(cls).parameters["dT_w_rated"].default == value(rise)
+    model = _quiet(tmhp.AirSourceHeatPumpBoiler)
+    rated = model.rated_condition
+    assert "A7/W55" in rated.standard and rated.source.T_in_C == 7.0
+    assert model.m_dot_w_rated == pytest.approx(model.hp_capacity / (c_w * value(rise)), rel=1e-12)
+    # The rating point's water enters at the leaving 55 °C less 5 K, not less the standard's 8 K.
+    assert rated.load.T_in_C == pytest.approx(55.0 - value(rise))
+
+
+# ---------------------------------------------------------------------------
+# WSHPB: where the reduced-duty cap is evaluated
+# ---------------------------------------------------------------------------
+
+WSHPB_CAP = (
+    "the set points are then capped where that duty meets the limit, evaluated with the loop liquid entering the heat "
+    "pump at ``Ts``, as ``analyze_steady(T_source=Ts)`` evaluates it"
+)
+
+
+def test_the_water_source_cap_is_evaluated_with_the_loop_liquid_at_Ts() -> None:
+    _once(_page("concepts", "models", "wshpb.rst"), WSHPB_CAP)
+    model = _quiet(
+        tmhp.WaterSourceHeatPumpBoiler,
+        condensing_limit_control="reduce_duty",
+        T_tank_w_lower_bound=70.0,
+        T_tank_w_upper_bound=74.0,
+    )
+    assert model.charge_limit_reference_C == model.Ts
+    # analyze_steady's T_source is the loop liquid entering the heat pump.
+    row = _quiet(model.analyze_steady, 60.0, model.Ts, model.hp_capacity)
+    assert row["T_bhe_f_out [°C]"] == model.Ts
+    # The cap: where the smallest continuous duty that analyze_steady finds at T_source=Ts meets the limit.
+    floor = smallest_duty_on_condensing_limit(model, steady_smallest_duty(model, T_source=model.Ts))
+    stop = condensing_tank_reach(model) - floor / model.K_tank_hx
+    assert model.T_tank_w_setpoints_requested[1] > stop
+    assert model.T_tank_w_upper_bound == pytest.approx(stop, abs=1e-9)
+
+
+# ---------------------------------------------------------------------------
+# ASHPB: reduced-duty charging on a frosting outdoor coil
+# ---------------------------------------------------------------------------
+
+STEADY_AND_DYNAMIC = (
+    "``analyze_steady`` reports that reduced duty against a hotter tank; on a frosting outdoor coil a dynamic run "
+    "holds one frost correction over the whole stretch, so with the default frost correction its duty can lie below "
+    "the steady one (:ref:`operating-limits reference <reduced-duty-charging>`)."
+)
+REDUCE_DUTY_ROW = (
+    "Without frost on the outdoor coil that duty is ``K_tank_hx (T_reach − T)`` (``T_reach``: ``T_cond_max`` as the "
+    "cycle's bubble point); on a frosting coil it is the mean over frosting and defrost, with one frost correction "
+    "``m`` and one defrost heat ``Q_defrost`` held over the stretch, ``m K_tank_hx (T_reach − T) − Q_defrost``. The "
+    "set points are capped where the smallest duty meets the limit: ``T_reach − Q_min / K_tank_hx`` without frost, "
+    "``T_reach − (Q_min + Q_defrost) / (m K_tank_hx)`` on a frosting coil."
+)
+FROST_STATE = "so the line holds one frost correction and one defrost heat over the whole stretch"
+
+
+def test_the_reduced_duty_line_and_stop_with_and_without_frost() -> None:
+    page = _page("concepts", "models", "ashpb.rst")
+    for text in (STEADY_AND_DYNAMIC, REDUCE_DUTY_ROW, FROST_STATE):
+        _once(page, text)
+    assert "the frost of the cycle where it begins" not in flat(page)
+    # Without frost (35 °C outdoor): the line K_tank_hx (T_reach - T), the stop T_reach - Q_min / K_tank_hx, and
+    # analyze_steady delivers the line's duty at the middle of the stretch.
+    warm, checked = _stretch_cycles(35.0)
+    assert _line_terms(warm) == (1.0, 0.0)
+    reach, K = condensing_tank_reach(warm), warm.K_tank_hx
+    for T_C, asked, _ in checked:
+        assert asked == pytest.approx(K * (reach - T_C), rel=1e-9)
+    assert checked[2][0] == pytest.approx(_stop_of(warm)[0], abs=1e-9)
+    T_mid, asked_mid, _ = checked[1]
+    steady = _quiet(warm.analyze_steady, T_tank_w=T_mid, T0=35.0, Q_ref_tank=warm.hp_capacity)
+    assert steady["Q_ref_tank [W]"] == pytest.approx(asked_mid, rel=2e-3)
+    # On a frosting coil (−7 °C): one m and one Q_defrost over the stretch, the stop with both, and the line below
+    # the steady duty under the default frost correction.
+    capacity, T0 = _FROST_LINE_CASE
+    frosting, checked = _stretch_cycles(T0)
+    assert frosting.hp_capacity == 1000.0 * capacity
+    assert frosting.defrost.coil_temperature == tmhp.DefrostModel().coil_temperature == "evaporating"
+    m, q_defrost = _line_terms(frosting)
+    assert m < 1.0 and q_defrost > 0.0
+    reach, K = condensing_tank_reach(frosting), frosting.K_tank_hx
+    for T_C, asked, _ in checked:
+        assert asked == pytest.approx(m * K * (reach - T_C) - q_defrost, rel=1e-9)
+    floor = frosting._charge_stretch_cache[1]
+    assert checked[2][0] == pytest.approx(reach - (floor + q_defrost) / (m * K), abs=1e-9)
+    T_mid, asked_mid, _ = checked[1]
+    steady = _quiet(frosting.analyze_steady, T_tank_w=T_mid, T0=T0, Q_ref_tank=frosting.hp_capacity)
+    assert asked_mid < steady["Q_ref_tank [W]"]
+
+
+# ---------------------------------------------------------------------------
+# Duty searches: they need not reach the largest duty that runs
+# ---------------------------------------------------------------------------
+
+SEARCH = (
+    "So when the requested duty has no operating point for one of the reasons below, ``analyze_steady`` and each "
+    "dynamic step search smaller duties and return the **duty the search finds** (to {} % of the request by a boiler, "
+    "to {} % by ``AirSourceHeatPump`` and {} % by ``GroundSourceHeatPump``), not a failure."
+)
+SEARCH_METHOD = (
+    "The search tries a ladder of smaller duties and bisects between a rung that runs and a neighbouring rung that "
+    "does not (a boiler closes the condensing limit directly, below). The limits are not monotone in the duty, so "
+    "the duty it finds need not be the largest one that runs:"
+)
+FAILURE_PAGE_SEARCH_PHRASES = (
+    "Boilers report this reason only when their search of smaller duties finds none that runs.",
+    "When the search finds no smaller duty that runs, the result is the off state with the request's own "
+    "``failure_reason``.",
+    "A boiler reports it only when its search of smaller duties finds none that runs: otherwise it runs at the duty "
+    'the search finds (``capacity_clamped == "max"``).',
+    "and the search of smaller duties finds no duty inside the limit.",
+)
+LIMITS_PAGE_SEARCH_PHRASES = (
+    "ASHPB runs at the duty its search of smaller duties finds the coil to carry",
+    "The limits are not monotone in the duty, so the duty the search finds need not be the largest one that runs.",
+    "otherwise at the duty the same search finds, whose heat then sets the run time and the step-average rates",
+)
+LADDER = (
+    "is retried at {}/{}/{}/{}/{} % and the boundary is bisected to {} % of the request; the duty this search finds"
+)
+ASHP_CEILING = (
+    "the ceiling is the duty a search below the flat-out duty finds: a ladder of smaller duties finds one whose "
+    "least-lift point is an operating point, and a bisection closes on the limit above it, to {} %. The search does "
+    "not try every duty between its rungs, and the envelope need not be monotone in the duty (below)."
+)
+#: Promises of the largest duty the pages made before.
+PROMISES = (
+    "largest duty that runs**",
+    "only if no smaller duty runs either",
+    "When no smaller duty runs",
+    "runs at the largest duty its source",
+    "runs at the largest duty the coil carries",
+    "is the largest duty whose least-lift point",
+)
+
+
+def test_the_duty_searches_need_not_reach_the_largest_duty() -> None:
+    failure = _page("concepts", "failure-reason-semantics.rst")
+    limits = _page("developer", "reference-operating-limits.rst")
+    ashp_page = _page("concepts", "models", "ashp.rst")
+    boiler, air, ground = sentence(failure, SEARCH)
+    _once(failure, SEARCH_METHOD)
+    for text in FAILURE_PAGE_SEARCH_PHRASES:
+        _once(failure, text)
+    for text in LIMITS_PAGE_SEARCH_PHRASES:
+        _once(limits, text)
+    for text in PROMISES:
+        for page in (failure, limits, ashp_page):
+            assert text not in flat(page), text
+    # The search tolerances and the boilers' ladder are the code's.
+    assert value(boiler) / 100.0 == _REDUCTION_REL_TOL
+    assert value(air) / 100.0 == tmhp.AirSourceHeatPump._REDUCTION_REL_TOL
+    gshp_tol = inspect.signature(tmhp.GroundSourceHeatPump._capacity_limited_operating_point).parameters["rel_tol"]
+    assert value(ground) / 100.0 == gshp_tol.default
+    *rungs, bisected = sentence(limits, LADDER)
+    assert tuple(value(r) / 100.0 for r in rungs) == _REDUCTION_LADDER
+    assert value(bisected) / 100.0 == _REDUCTION_REL_TOL
+    (ceiling_tol,) = sentence(ashp_page, ASHP_CEILING)
+    assert (
+        value(ceiling_tol) / 100.0
+        == inspect.signature(tmhp.AirSourceHeatPump.max_capacity).parameters["rel_tol"].default
+    )
+    assert all(0.0 < f < 1.0 for f in tmhp.AirSourceHeatPump._CEILING_LADDER)
+    # A boiler whose search lands below the largest duty that runs: GSHPB with a 15 rev/s floor through 100 W/K
+    # asked for 3 kW runs at the duty its search finds, below a smaller request that runs as asked.
+    small = _quiet(tmhp.GroundSourceHeatPumpBoiler, UA_ground=100.0, rps_min=15.0)
+    found = _quiet(small.analyze_steady, 35.0, 10.0, 3000.0)
+    asked = _quiet(small.analyze_steady, 35.0, 10.0, 2600.0)
+    assert found["failure_reason"] == "none" and found["capacity_clamped"] == "max"
+    assert asked["failure_reason"] == "none" and asked["capacity_clamped"] is None
+    assert found["Q_ref_tank [W]"] < asked["Q_ref_tank [W]"] == pytest.approx(2600.0)
+    assert re.search(r"need not be the largest one that runs", flat(failure))

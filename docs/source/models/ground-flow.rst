@@ -76,7 +76,9 @@ electrical input.
 Control and boundaries
 ----------------------
 
-``ground_flow_control="constant"`` evaluates rated water flow. ``optimal_power``
+``ground_flow_control="constant"`` runs the loop at ``ground_flow_constant_lpm``
+(by default ``ground_flow_ref_lpm``) of the loop liquid ``source_fluid``, 25 %
+ethylene glycol by default. ``optimal_power``
 compares total electrical power at the same requested load: compressor + pump
 + indoor fan for GSHP, and compressor + pump for GSHPB. It always uses
 hydraulic pump power, even if ``hydraulic_pump`` is not set. The convenience
@@ -142,7 +144,8 @@ Module boundaries and assumptions
   ``dp_common`` is a deprecated reference-loss alias, with a migration warning;
   it is never an absolute operating-point constant. Low-level pump calls with
   nonzero auxiliary loss require ``volume_flow_ref`` [m³/s]. Constant pump efficiency
-  is assumed; pump electrical input heats the water, as in the default model.
+  is assumed; pump electrical input heats the loop liquid, as in the default
+  model.
   ``pipe_inner_diameter`` defaults to 2*r_in and must match it if supplied.
 * ``heat_exchanger`` uses a constant-temperature refrigerant-side approximation:
   effectiveness = 1 - exp(-UA/(m cp)). UA is the inverse sum of water-side,

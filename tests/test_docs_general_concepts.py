@@ -409,13 +409,12 @@ def test_gshp_reduces_a_refused_duty_and_the_page_says_so() -> None:
         assert f'``"{binding}"``' in section, binding
 
 
-def test_each_family_finds_the_largest_duty_to_its_own_tolerance() -> None:
+def test_each_family_closes_its_duty_search_to_its_own_tolerance() -> None:
     """*A request above a limit*: the relative width each family's search stops at, as the page gives it."""
     page = _page("concepts/failure-reason-semantics.rst")
     boiler, air, ground = _sentence(
         page,
-        "(found to {} % of the request by a boiler, to {} % by ``AirSourceHeatPump`` and {} % by "
-        "``GroundSourceHeatPump``)",
+        "(to {} % of the request by a boiler, to {} % by ``AirSourceHeatPump`` and {} % by ``GroundSourceHeatPump``)",
     )
     gshp = inspect.signature(GroundSourceHeatPump._capacity_limited_operating_point).parameters["rel_tol"].default
     assert "self._capacity_limited_operating_point(Q_r_iu, T0, T_a_room, wall_K)" in inspect.getsource(

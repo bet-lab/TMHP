@@ -46,7 +46,7 @@ _DISPLACEMENT = _alias("V_disp_cmp", "V_cmp_ref")
 
 def _rated_airflow(name: str, use: str) -> DeprecatedArgument:
     """An older name of a fan's rated airflow, which wins over the current argument when both are given."""
-    return _alias(name, use, note=f"When both are given, the model uses {name}.")
+    return _alias(name, use, note="When both are given, the older name wins.")
 
 
 _DP_COMMON = _alias(

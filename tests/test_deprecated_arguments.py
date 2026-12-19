@@ -131,7 +131,7 @@ def test_an_older_rated_airflow_is_the_rated_airflow_and_wins_over_it(scope, nam
     both, deprecations = _build(cls, **{name: VALUES[name], use: 2.0 * VALUES[name]})
     assert getattr(both, use) == VALUES[name]
     assert [str(w.message) for w in deprecations] == [
-        f"{cls.__name__}({name}=...) is deprecated; use {use} instead. When both are given, the model uses {name}."
+        f"{cls.__name__}({name}=...) is deprecated; use {use} instead. When both are given, the older name wins."
     ]
 
 

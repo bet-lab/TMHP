@@ -434,6 +434,33 @@ def test_the_fan_inputs_are_the_rated_names_and_the_older_ref_names_are_deprecat
             assert older.use == (f"{prefix}_rated",) and "the older name wins" in older.note, (scope, older)
 
 
+def test_the_rated_airflow_normalizes_the_fan_and_the_generic_curve_holds_its_stated_range(page: str) -> None:
+    """The rated airflow, not the hardware maximum, normalizes the fan; the generic curve keeps 0.15–1.0 of it.
+
+    An ASHPB with a maximum twice its rated airflow keeps that maximum (its default fan curve is not the generic
+    one) and computes its fan power at the rated airflow. The generic ASHRAE curve cuts the same limits to the
+    stated fraction of the normalization airflow; a custom curve keeps them.
+    """
+    from tmhp.heat_exchanger import resolve_fan_flow_limits
+
+    section = _flat(page.split("Fan API and migration")[1].split("Constant-speed fans")[0])
+    assert (
+        "The rated airflow is also the normalization airflow: the coil UA and the fan power scale from it"
+    ) in section
+    assert "The normalization airflow and the hardware maximum remain independent inputs." in section
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        model = tmhp.AirSourceHeatPumpBoiler(dV_fan_a_rated=0.5, dV_fan_a_max=1.0)
+    assert model.dV_fan_a_ref == 0.5 and model.dV_fan_a_max == 1.0
+    assert model.E_fan_rated == pytest.approx(0.5 * model.dP_fan_rated / model.eta_fan_rated)
+
+    found = re.search(r"Method 2 correlation is used only over (\S+)--(\S+) of the normalization airflow", section)
+    assert found, "generic fan range"
+    low, high = (float(v) for v in found.groups())
+    assert resolve_fan_flow_limits(1.0, 0.0, 2.0) == (low, high)
+    assert resolve_fan_flow_limits(1.0, 0.0, 2.0, custom_curve=True) == (0.0, 2.0)
+
+
 def test_the_ground_flow_keys_name_one_flow_and_its_ratio_to_the_normalization_flow(page: str) -> None:
     """``dV_bhe_f [m3/s]`` is ``ground_flow [m3/s]``; ``ground_flow_ratio`` is that flow over the normalization flow.
 

@@ -579,12 +579,14 @@ reuses these names for its source-water coil.
     * - ``ground_flow_ratio``
       - GSHP, GSHPB
       - Loop flow over the normalization flow ``ground_flow_ref_lpm``. When the unit
-        is off: NaN on a failed requested point of the coupled ground-flow solve
-        (:doc:`/concepts/shared/ground-flow`), 0 otherwise. The coupled solve runs
-        for a prescribed ``ground_flow_lpm`` and whenever the loop leaves its
-        default: ``optimal_power`` control, variable UA or borehole resistance,
-        the hydraulic pump or a pump map, ``dp_aux_ref`` above zero, or a
-        constant flow other than ``ground_flow_ref_lpm``.
+        is off: NaN when the coupled ground-flow solve
+        (:doc:`/concepts/shared/ground-flow`) finds no flow that runs the requested
+        point; 0 otherwise, also when the solve finds one and a limit checked after
+        it (the loop-liquid freezing limit, for example) turns the unit off. The
+        coupled solve runs for a prescribed ``ground_flow_lpm`` and whenever the
+        loop leaves its default: ``optimal_power`` control, variable UA or
+        borehole resistance, the hydraulic pump or a pump map, ``dp_aux_ref``
+        above zero, or a constant flow other than ``ground_flow_ref_lpm``.
     * - ``ground_flow_control``
       - GSHP, GSHPB
       - ``"constant"`` or ``"optimal_power"``: how the loop flow was chosen.
@@ -634,9 +636,9 @@ reuses these names for its source-water coil.
       - GSHP, GSHPB
       - The pump map's speed fraction at the operating point (``pump_map``, with the
         hydraulic pump model); NaN for a running unit without a pump map. When the
-        unit is off: 0, except on a failed requested point of the coupled ground-flow
-        solve, which keeps the value of the diagnostic row it reports (NaN, 0 or a
-        speed fraction).
+        unit is off: 0, except when the coupled ground-flow solve finds no flow that
+        runs the requested point: then the value of the diagnostic row it reports
+        (NaN, 0 or a speed fraction).
     * - ``pump_efficiency``
       - GSHP, GSHPB
       - Pump efficiency used; NaN when off.

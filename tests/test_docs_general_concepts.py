@@ -568,13 +568,26 @@ def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: p
 
 
 def _curve_fit_step(load_W: float, *, H_b: float = 150.0, T_g: float = 15.0, T_a_room: float = 20.0):
-    """One step of the curve-fit GSHP (heating for a negative load); its reason, detail and the variable's value."""
+    """One step of the curve-fit GSHP (heating for a negative load); its reason, detail and the variable's value.
+
+    A detail must name the mode, the variable, its value and the fitted range of that variable in that mode.
+    """
+    from tmhp.cop import GSHP_EQFIT_DOMAIN
+
     model = GroundSourceHeatPumpEmpirical(sim_hours=4, H_b=H_b, T_g=T_g)
     model.Q_r_iu, model.T0, model.T_a_room = load_W, 0.0, T_a_room
     model.system_update()
     detail = model.failure_detail or ""
-    value = float(detail.split("=")[1].split()[0]) if "=" in detail else None
-    return model.failure_reason, detail, value
+    if not detail:
+        return model.failure_reason, detail, None
+    found = re.match(
+        r"GSHP EquationFit \((cooling|heating)\): ([wx])=(\S+) outside the fitted range \[(\S+), (\S+)\]", detail
+    )
+    assert found, detail
+    mode, variable, value, low, high = found.groups()
+    assert (mode == "cooling") == (load_W > 0), detail
+    assert (float(low), float(high)) == GSHP_EQFIT_DOMAIN[mode][variable], detail
+    return model.failure_reason, detail, float(value)
 
 
 def test_the_curve_fit_gshp_next_step_for_entering_water_outside_the_fit() -> None:

@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Look up a dictionary key from analyze_steady or a column from analyze_dynamic. The letters(s) and(d) mark keys that appear only in steady results or only in dynamic runs. Status and flags Electrica..." />
 
-    <meta property="article:modified_time" content="2026-12-20T05:59:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T08:37:58+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -501,8 +501,8 @@ are an operating point, a reduced one, a time average, or an off row, with zero 
 <h2>Heat rates<a class="headerlink" href="#heat-rates" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">Q_ref_*</span></code> are refrigerant-side duties named by <em>where</em> the heat exchanger is, always ≥ 0: in heating the
 indoor unit or tank is the condenser, in cooling the indoor unit is the evaporator. Stream keys
-(<code class="docutils literal notranslate"><span class="pre">Q_a_*</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_tank_w_*</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_mix_*</span></code>) are enthalpy flows <code class="docutils literal notranslate"><span class="pre">ṁ</span> <span class="pre">c</span> <span class="pre">(T</span> <span class="pre">−</span> <span class="pre">T0)</span></code> counted from the outdoor
-temperature of the row and can be negative; only their differences are heat rates.</p>
+(<code class="docutils literal notranslate"><span class="pre">Q_a_*</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_tank_w_*</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_mix_*</span></code>) are enthalpy flows <code class="docutils literal notranslate"><span class="pre">ṁ</span> <span class="pre">c</span> <span class="pre">(T</span> <span class="pre">−</span> <span class="pre">T0)</span></code> counted from the row’s
+reference temperature <code class="docutils literal notranslate"><span class="pre">T0</span></code> and can be negative; only their differences are heat rates.</p>
 <div class="table-wrapper colwidths-given key-index docutils container">
 <table class="key-index docutils align-default">
 <colgroup>
@@ -794,7 +794,10 @@ temperature of the row and can be negative; only their differences are heat rate
 </section>
 <section id="air-side">
 <h2>Air side<a class="headerlink" href="#air-side" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">T0</span></code> is the outdoor (dead-state) temperature of the row.</p>
+<p><code class="docutils literal notranslate"><span class="pre">T0</span></code> is the reference (dead-state) temperature of the row, from which the enthalpy and exergy flows are
+counted. It is also the outdoor air at the outdoor coil of ASHP and ASHPB and around the collector or PV array
+of a solar or battery variant. On GSHP, GSHPB and WSHPB without such a subsystem it does not change <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code>
+or <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>.</p>
 <div class="table-wrapper colwidths-given key-index docutils container">
 <table class="key-index docutils align-default">
 <colgroup>
@@ -811,7 +814,7 @@ temperature of the row and can be negative; only their differences are heat rate
 <tbody>
 <tr class="row-even" id="key-T0-C"><td><p><code class="docutils literal notranslate"><span class="pre">T0</span> <span class="pre">[°C]</span></code></p></td>
 <td><p>all</p></td>
-<td><p>Outdoor air temperature given for the row; also the reference temperature of enthalpy and exergy flows.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">T0</span></code> given for the row: the reference temperature of the enthalpy and exergy flows, and the outdoor air at an outdoor coil (ASHP, ASHPB) or a solar collector or PV array.</p></td>
 </tr>
 <tr class="row-odd" id="key-T_a_room-C"><td><p><code class="docutils literal notranslate"><span class="pre">T_a_room</span> <span class="pre">[°C]</span></code></p></td>
 <td><p>ASHP, GSHP</p></td>

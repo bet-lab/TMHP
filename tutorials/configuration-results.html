@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Use one ASHPB (air-to-water) to check a steady heating point and follow the tank temperature over an hour. The optional tmhp.configuration module groups constructor inputs by component and gives co..." />
 
-    <meta property="article:modified_time" content="2026-12-19T15:10:48+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T08:37:58+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -283,7 +283,11 @@ three boilers. Choose fields that your model accepts. For example,
 borehole depth in metres on a ground-source model. On the WSHPB,
 <code class="docutils literal notranslate"><span class="pre">H_b</span></code> is the length of a submerged coil and <code class="docutils literal notranslate"><span class="pre">v_river</span></code> is the
 water velocity in m/s. See <a class="reference internal" href="../api/configuration.html"><span class="doc">Configuration and results</span></a>
-for the groups and <a class="reference internal" href="../models/index.html"><span class="doc">Choose a model</span></a> for defaults.</p>
+for the groups. Each model’s API page gives every constructor argument
+under its current name with its default, unit and meaning; for the boiler
+above, see <a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.__init__" title="tmhp.AirSourceHeatPumpBoiler.__init__"><code class="xref py py-meth docutils literal notranslate"><span class="pre">__init__()</span></code></a>.
+<a class="reference internal" href="../getting-started/minimal-input.html"><span class="doc">Size your machine</span></a> gives the default capacity,
+refrigerant and rating point of each family.</p>
 </section>
 <section id="read-a-steady-operating-point">
 <h2>Read a steady operating point<a class="headerlink" href="#read-a-steady-operating-point" title="Link to this heading">¶</a></h2>
@@ -333,7 +337,7 @@ step-average electrical power in watts over the six steps.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 20, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

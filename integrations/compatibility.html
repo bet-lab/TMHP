@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP’s FMUs and its EnergyPlus plugin run inside other programs: an FMI importer, a Modelica tool, Simulink, EnergyPlus. Whether they work there is a property of the host as much as of TMHP. The FM..." />
 
-    <meta property="article:modified_time" content="2026-12-20T07:29:12+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T08:37:58+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -447,20 +447,14 @@ FMI 2.0 and 3.0 FMUs. Use the Python Plugin instead.</p></td>
 </div>
 <p>Each verified status ends with the date of the CI run it was checked
 against and a link to that run, whose job summaries and artifacts hold the
-receipts. A pull request that changes what a status says checks it against
-its own run and updates the date and the link.</p>
-<p>The EnergyPlus plugin row runs in <code class="docutils literal notranslate"><span class="pre">energyplus.yml</span></code> (one job per
-EnergyPlus release, each leaving a receipt). The FMPy, fmusim, OpenModelica,
-Buildings and Simulink rows run in the <code class="docutils literal notranslate"><span class="pre">Host</span> <span class="pre">compatibility</span></code> workflow
-(<code class="docutils literal notranslate"><span class="pre">compat.yml</span></code>): on
-pull requests and <code class="docutils literal notranslate"><span class="pre">main</span></code> pushes that touch
-<code class="docutils literal notranslate"><span class="pre">src/tmhp/integrations/</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/compat/</span></code>, the FMU build helper, the
-workflow, <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> or <code class="docutils literal notranslate"><span class="pre">uv.lock</span></code>, and every Monday so a new host
-image or package release shows up. That workflow is informational, not a
-required check. A failing job is a finding about a host, and its receipts
-say which level failed or was blocked. The drivers still return failure
-for each blocked or failed run. CI reports an expected limitation in
-the job summary only for these Linux x86-64 results from FMI 3.0.</p>
+receipts. The EnergyPlus plugin row is checked in TMHP’s <code class="docutils literal notranslate"><span class="pre">EnergyPlus</span></code>
+workflow, the FMPy, fmusim, OpenModelica, Buildings and Simulink rows in its
+<code class="docutils literal notranslate"><span class="pre">Host</span> <span class="pre">compatibility</span></code> workflow; the remaining rows are manual.</p>
+<p>In a run of the <code class="docutils literal notranslate"><span class="pre">Host</span> <span class="pre">compatibility</span></code> workflow, a failing job is a finding
+about a host, and its receipts say which level failed or was blocked. The
+drivers still return failure for each blocked or failed run. CI reports an
+expected limitation in the job summary only for these Linux x86-64 results
+from FMI 3.0.</p>
 <ul class="simple">
 <li><p>OMSimulator 2.1.3 (<code class="docutils literal notranslate"><span class="pre">2.1.3~9-ge3a3aeb4-linux-notlm-debug</span></code>) refuses
 the FMI version in all four scenarios, blocking L0 through L3.</p></li>
@@ -470,9 +464,9 @@ outputs but continues to 21,600 s, failing L3.</p></li>
 </ul>
 <p>CI retains the raw receipts and logs. A missing receipt, a different
 failure, a changed build in those jobs or a recovery fails the check so
-maintainers can review the evidence and retire obsolete expectations.
-S3 runs separately from S1 and S2 except in the blocked OMSimulator
-FMI 3.0 job. The remaining rows are manual.</p>
+maintainers can review the evidence and retire obsolete expectations. For
+when the <code class="docutils literal notranslate"><span class="pre">Host</span> <span class="pre">compatibility</span></code> workflow runs and how a status is updated,
+see <a class="reference internal" href="../contributing/host-tests.html#compat-ci-runs"><span class="std std-ref">CI runs and the status column</span></a>.</p>
 </section>
 <section id="scenarios">
 <h2>Scenarios<a class="headerlink" href="#scenarios" title="Link to this heading">¶</a></h2>
@@ -601,8 +595,7 @@ failures, if <code class="docutils literal notranslate"><span class="pre">unreco
 if <code class="docutils literal notranslate"><span class="pre">notes</span></code> is not a list of strings. The CI uploads the receipts as
 artifacts and writes their summary table to the job summary, with the notes
 and the first line of each blocked receipt’s reason listed under it; the
-summary refuses an invalid receipt. The status column above is edited by hand in a pull request, from
-those receipts.</p>
+summary refuses an invalid receipt.</p>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">¶</a></h2>

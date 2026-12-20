@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Run a host of Host compatibility on your own machine: the command line that writes a scenario’s inputs, the same-commit reference and the receipt, the job each CI host runs, and the procedure for t..." />
 
-    <meta property="article:modified_time" content="2026-12-20T07:29:12+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T08:37:58+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -210,6 +210,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#running-simulink">Running Simulink</a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#ci-runs-and-the-status-column">CI runs and the status column</a></li>
 <li><a class="reference internal" href="#manual-hosts">Manual hosts</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -495,6 +496,26 @@ version and 10800 s, the results end within the refused step, and every row
 after 10800 s repeats the outputs of 10800 s. L2 compares the rows up to
 10800 s, so the FMI 3.0 run fails L3 only.</p>
 </section>
+</section>
+<section id="ci-runs-and-the-status-column">
+<span id="compat-ci-runs"></span><h2>CI runs and the status column<a class="headerlink" href="#ci-runs-and-the-status-column" title="Link to this heading">¶</a></h2>
+<p>The EnergyPlus plugin row of the compatibility matrix runs in
+<code class="docutils literal notranslate"><span class="pre">energyplus.yml</span></code>, one job per EnergyPlus release, each leaving a receipt.
+The FMPy, fmusim, OpenModelica, Buildings and Simulink rows run in the
+<code class="docutils literal notranslate"><span class="pre">Host</span> <span class="pre">compatibility</span></code> workflow (<code class="docutils literal notranslate"><span class="pre">compat.yml</span></code>): on pull requests and
+<code class="docutils literal notranslate"><span class="pre">main</span></code> pushes that touch <code class="docutils literal notranslate"><span class="pre">src/tmhp/integrations/</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/compat/</span></code>, the
+FMU build helper, the workflow, <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> or <code class="docutils literal notranslate"><span class="pre">uv.lock</span></code>, and every
+Monday so a new host image or package release shows up. That workflow is
+informational, not a required check. Its OMSimulator FMI 3.0 job and its
+Simulink FMI 3.0 S3 job pass only while they show exactly the expected
+limitations listed in <a class="reference internal" href="../integrations/compatibility.html"><span class="doc">Host compatibility</span></a>; any red job is a
+finding to review. So that an expected limitation never hides a new failure,
+each FMI version of Simulink and the FMI 2.0 OMSimulator runs put S3 in a
+job of its own, apart from S1 and both S2 runs. The OMSimulator FMI 3.0 job
+keeps all four scenarios together, as every one of them is blocked.</p>
+<p>The status column of the matrix is edited by hand in a pull request, from
+the receipts. A pull request that changes what a status says checks it
+against its own run and updates the date and the link.</p>
 </section>
 <section id="manual-hosts">
 <span id="id1"></span><h2>Manual hosts<a class="headerlink" href="#manual-hosts" title="Link to this heading">¶</a></h2>

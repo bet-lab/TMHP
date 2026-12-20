@@ -29,11 +29,12 @@ behind a change are in its issue or pull request, not here.
 - TMHP requires pvlib 0.16.2 or later instead of 0.15.0
   ([#367](https://github.com/bet-lab/TMHP/issues/367), merged 2026-12-20):
   earlier releases read `DatetimeIndex.dayofyear`, which pandas 3.1
-  deprecates. With `decomposition="dirint"`, `decompose_ghi_to_poa` changes
+  deprecates. With `decomposition="dirint"`, `decompose_ghi_to_poa` can change
   the DNI and DHI, and the plane irradiance made from them, in an hour with
-  one usable neighbour (on the other side the sun is below the horizon, at
-  dawn and dusk, or the GHI is missing): pvlib 0.16.0 takes the stability
-  index there from that neighbour instead of halving it. With only pvlib
+  only one usable neighbour (on the other side the sun is below the horizon,
+  at dawn and dusk, or the GHI is missing): pvlib 0.16.0 takes the stability
+  index there from that neighbour instead of halving it, and the hour changes
+  when the new index falls in another coefficient bin. With only pvlib
   changed, the erbs, disc and boland decompositions under each sky model and
   `plane_of_array_irradiance` are bit-identical in the cases compared. pvlib
   0.16 also deprecates the `king` sky model, so `transposition="king"` warns

@@ -208,7 +208,7 @@ def test_importing_validation_and_script_modules_writes_no_file(sandbox: Path):
         f"importing modules changed {changed}, removed {removed}, created {created}"
     )
     # The catalogue script must import in this sandbox, which omits tests/.
-    assert outcome["scripts/ci_catalogues.py"] == "ok"
+    assert outcome[str(Path("scripts/ci_catalogues.py"))] == "ok"
     # Most modules must actually have been imported, or the comparison proves nothing.
     imported = [k for k, v in outcome.items() if v == "ok"]
     assert len(imported) >= 0.9 * len(outcome), {k: v for k, v in outcome.items() if v != "ok"}

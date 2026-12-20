@@ -24,9 +24,9 @@ Sister project: [**Energy-Exergy Analysis Engine**](https://github.com/bet-lab/e
 
 ## Overview
 
-TMHP is a Python library of **thermodynamic cycle models** for heat pumps. The released public model families currently cover air-, ground-, and water-source DHW boilers plus air- and ground-source space-conditioning heat pumps for heating and cooling.
+TMHP is a Python library of **thermodynamic cycle models** for heat pumps. The model families cover air-, ground-, and water-source DHW boilers plus air- and ground-source space-conditioning heat pumps for heating and cooling.
 
-Each released cycle-resolved model family solves the same closed refrigerant cycle from first principles. No coefficient is fitted to a manufacturer's performance curve, and a unit runs from its nameplate without recalibration. The one measured input is the compressor: three efficiency maps of one R290 scroll compressor, used for every machine and refrigerant, which you can scale to a specific machine when you have its data. Swap the refrigerant, change the source side, or move the operating point, and the shared core produces a coherent answer.
+Each cycle-resolved model family solves the same closed refrigerant cycle from first principles. No coefficient is fitted to a manufacturer's performance curve, and a unit runs from its nameplate without recalibration. The one measured input is the compressor: three efficiency maps of one R290 scroll compressor, used for every machine and refrigerant, which you can scale to a specific machine when you have its data. Swap the refrigerant, change the source side, or move the operating point, and the shared core produces a coherent answer.
 
 TMHP is also an integration package. The same cycle-resolved heat-pump core can run natively in Python, answer a building-simulator plant callback, or be exported as FMI 2.0 and FMI 3.0 Co-Simulation FMUs. The current EnergyPlus and FMI adapters wrap the validated ASHPB reference implementation, while the documentation keeps that adapter scope separate from the broader refrigerant-cycle model family.
 
@@ -36,7 +36,7 @@ TMHP is also an integration package. The same cycle-resolved heat-pump core can 
 | Refrigerant and operating-point studies | Subcritical-cycle CoolProp pure and pseudo-pure refrigerants (R32, R290, R410A, R134a, …) can be swapped at runtime without re-fitting empirical coefficients |
 | Building-simulation coupling | EnergyPlus Python Plugin support for plant-loop surrogate modeling |
 | Tool-to-tool co-simulation | FMI 2.0 and FMI 3.0 FMU export for the current ASHPB `step()` adapter, aligned with the shared cycle core |
-| Reproducible validation | Shared catalogue parity harness applies shipped defaults with source provenance and explicit evidence limits |
+| Reproducible validation | Shared catalogue parity harness applies the default settings with source provenance and explicit evidence limits |
 
 ---
 
@@ -73,9 +73,9 @@ This makes TMHP useful for whole-building studies, model-based controls, refrige
 
 <div align="center">
 
-<img src="docs/source/_static/source_sink_matrix.svg" alt="TMHP released source/sink family matrix: ASHPB, GSHPB, and WSHPB serve DHW tanks, while ASHP and GSHP serve space-conditioning loads with the same refrigerant-cycle core" width="900">
+<img src="docs/source/_static/source_sink_matrix.svg" alt="TMHP source/sink family matrix: ASHPB, GSHPB, and WSHPB serve DHW tanks, while ASHP and GSHP serve space-conditioning loads with the same refrigerant-cycle core" width="900">
 
-<sub><i>Released model-family view — the refrigerant-cycle core stays fixed while the public class boundary changes.</i></sub>
+<sub><i>Model-family view — the refrigerant-cycle core stays fixed while the public class boundary changes.</i></sub>
 
 <br/><br/>
 
@@ -100,10 +100,10 @@ Each time step solves a closed refrigerant cycle coupled to the surrounding syst
 | Cycle closure            | Internal minimization → optimal evaporating temperature                                               |
 | Plotting backend         | [dartwork-mpl](https://github.com/dartworklabs/dartwork-mpl) — thin matplotlib utility layer          |
 
-The same refrigerant cycle is reused across the released cycle-resolved families. What varies between models is composed along three independent axes:
+The same refrigerant cycle is reused across the cycle-resolved families. What varies between models is composed along three independent axes:
 
-- **Environmental medium** — air, ground, or water in the released families. Water is currently exposed as a DHW-boiler family; air and ground also have space-conditioning classes.
-- **Demand side** — the released public boundaries are a domestic-hot-water tank or a building load. `AirSourceHeatPump` and `GroundSourceHeatPump` use `Q_r_iu > 0` for cooling and `Q_r_iu < 0` for heating.
+- **Environmental medium** — air, ground, or water. Water serves DHW boilers only; air and ground also have space-conditioning classes.
+- **Demand side** — a domestic-hot-water tank or a building load. `AirSourceHeatPump` and `GroundSourceHeatPump` use `Q_r_iu > 0` for cooling and `Q_r_iu < 0` for heating.
 - **Auxiliary subsystems** — parallel energy contributors that augment (not replace) the cycle: solar thermal collectors (STC) preheat the tank, photovoltaics (PV) offset compressor and fan electricity, and an energy storage system (ESS) buffers surplus PV generation.
 
 Each concrete model in the [next section](#models) is a fixed, code-backed combination of these axes.
@@ -272,13 +272,28 @@ ASHPB always uses one mixed tank and has no `tank_model` argument. Only the base
 <details>
 <summary><b>Supporting modules</b></summary>
 
+The table lists the public modules the API reference documents. The project layout below also names the other module files, except the private helpers whose names start with an underscore.
+
 | Module                  | Purpose                                                        |
 | ----------------------- | -------------------------------------------------------------- |
+| `configuration.py`      | Grouped constructor arguments (`build_model`) and grouped result access (`results`) |
+| `operating_limits.py`   | `OperatingLimitWarning` and the run totals of stopped and limited steps |
+| `standard_conditions.py` | Standard rating conditions and `operating_range()`             |
 | `refrigerant.py`        | CoolProp state-point helpers                                   |
 | `thermodynamics.py`     | Energy and exergy flows of the cycle                           |
+| `compressor_efficiency.py` | Compressor efficiency maps (η_v, η_ov, f_loss) and `CompressorMapScale` |
+| `compressor_calibration.py` | Fit of the compressor scale to a catalogue (`calibrate_compressor`) |
+| `compressor_plots.py`   | Figures of the compressor maps and of a calibration            |
 | `compressor_envelope.py` | Compressor pressure-ratio operating-envelope guard            |
+| `reference_state.py`    | Compressor reference state solved from the nameplate capacity  |
+| `min_capacity.py`       | Off state of a request without an operating point              |
 | `heat_transfer.py`      | ε-NTU heat exchanger calculations                              |
+| `heat_exchanger.py`     | Heat-exchanger components: UA scaling, tank coil, air coil and wet coil |
 | `hx_fan.py`             | Air-side fan & heat-exchanger model                            |
+| `air_properties.py`     | Air density and heat capacity at the coil's air temperature    |
+| `defrost.py`            | Outdoor-coil frost and defrost (`DefrostModel`)                |
+| `source_fluid.py`       | Source-loop liquid (water or antifreeze), its freezing point and lower limit |
+| `ground_defaults.py`    | Capacity-proportional ground-side defaults and sizing checks   |
 | `g_function.py`         | Borehole g-function (pygfunction)                              |
 | `ground_coupling.py`    | Borehole load-history coupling abstraction                     |
 | `ground_superposition.py` | Online-FFT superposition forced on (long runs get it by default) |
@@ -299,6 +314,7 @@ ASHPB always uses one mixed tank and has no `tank_model` argument. Only the base
 | `integrations/fmu.py`   | FMI 2.0 co-simulation adapter for the current ASHPB `step()` boundary |
 | `integrations/fmu3.py`  | FMI 3.0 co-simulation adapter for the current ASHPB `step()` boundary |
 | `integrations/energyplus_plugin.py` | EnergyPlus Python Plugin adapter for the current ASHPB steady-state boundary |
+| `integrations/geolink.py` | Ground response from a borehole-to-borehole response matrix of the optional `geolink` package |
 | `uv_treatment.py`       | UV treatment subsystem                                         |
 | `calc_util.py`          | Unit conversions                                               |
 | `constants.py`          | Physical constants                                             |
@@ -309,9 +325,22 @@ ASHPB always uses one mixed tank and has no `tank_model` argument. Only the base
 
 ## Validation
 
-The current [catalogue parity harness](validation/parity/) runs shipped defaults against registered manufacturer data. Its documented coverage includes air-to-water `AirSourceHeatPumpBoiler` and air-to-air `AirSourceHeatPump`, heating and cooling, R32/R410A/R290, and multiple manufacturers. Read the [validation report](docs/source/validation/index.rst) for per-unit boundaries, unevaluated points, held catalogues and residual analysis; catalogue standards are not pooled into one interchangeable COP definition.
+The [catalogue parity harness](validation/parity/) runs the default settings against registered manufacturer data. Its documented coverage includes air-to-water `AirSourceHeatPumpBoiler` and air-to-air `AirSourceHeatPump`, heating and cooling, R32/R410A/R290, and multiple manufacturers. Read the [validation report](docs/source/validation/index.rst) for per-unit boundaries, unevaluated points, held catalogues and residual analysis; catalogue standards are not pooled into one interchangeable COP definition.
 
-Committed harness output, shipped defaults applied unchanged, one figure per family (catalogue rating standards are not pooled): **air-to-water (`AirSourceHeatPumpBoiler`, 10 units): COP MAPE 6.4 %, bias +1.2 %, 145/153 points**; **air-to-air (`AirSourceHeatPump`, 5 Daikin units): COP MAPE 10.1 %, bias −9.3 %, 360/360 points**. The compressor efficiencies are the default maps of `tmhp.compressor_efficiency` (`ossorio-r290-2026-11-30`): three maps of one 46 cm³/rev R290 scroll, fitted to 134 measured points on the power of compressor and inverter together, the same for every unit whatever its refrigerant and compressor. Applied without calibration they run low against the air-to-air catalogues; against the air-to-water ones they run low where the coil frosts and high in warm air (below). Air-to-air cooling runs low (−12.8 %; from −13.5 % at 20 °C to −12.3 % at 40 °C outdoor, and lowest where the catalogue carries no latent load, so the dry indoor coil is not what makes it low), while heating carries the EnergyPlus frost and defrost adjustment and runs low (−5.9 % over its 180 points; −8.1 % at −10 °C, −10.2 % at 0 °C, and −4.5 % at +6 °C, where the coil does not frost), except at −15 °C (+3.6 %). The frost adjustment follows the load on the outdoor coil, which these full-load catalogues do not exercise (the EN 14825 part-load trajectory does: `docs/source/validation/part-load.rst`). The air-to-water set carries the same frost and defrost adjustment: it runs high at +7 °C outdoor and above (+5.6 %; +9.5 % at +25 °C, where the wet outdoor coil takes latent heat from air at the default relative humidity of 0.84, which the harness does not replace with the catalogues' unstated one) and low where the adjustment applies (−2 % at +2 °C, −2 % at −7 °C, −3 % below; without the adjustment +19 %, +15 % and +11 %). The frost adjustment is evaluated at the evaporating temperature of each operating point, so a unit at part load, which evaporates warmer, collects less frost. Split by the published injection, the six rotaries without injection — the machines the single-stage cycle represents — run 6.9 % / +2.4 % (93/93 points) and the four injection scrolls 5.4 % / −1.1 % (52/60). The 8 air-to-water points not evaluated all run below the published duty, so their COP is not compared with the catalogue's full-load figure: three at the 120 rev/s speed ceiling (all three because of the frost adjustment), five of the Samsung unit at 65 °C leaving water on the R32 condensing limit. Ground-source, water-source and subsystem-augmented families are not compared against catalogue data.
+Committed harness output, default settings applied unchanged, one figure per family (catalogue rating standards are not pooled):
+
+- **air-to-water (`AirSourceHeatPumpBoiler`, 10 units): COP MAPE 6.4 %, bias +1.2 %, 145/153 points**
+- **air-to-air (`AirSourceHeatPump`, 5 Daikin units): COP MAPE 10.1 %, bias −9.3 %, 360/360 points**
+
+The compressor efficiencies are the default maps of `tmhp.compressor_efficiency` (`ossorio-r290-2026-11-30`): three maps of one 46 cm³/rev R290 scroll, fitted to 134 measured points on the power of compressor and inverter together, the same for every unit whatever its refrigerant and compressor. Applied without calibration they run low against the air-to-air catalogues; against the air-to-water ones they run low where the coil frosts and high in warm air (below).
+
+Air-to-air cooling runs low (−12.8 %; from −13.5 % at 20 °C to −12.3 % at 40 °C outdoor, and lowest where the catalogue carries no latent load, so the dry indoor coil is not what makes it low), while heating carries the EnergyPlus frost and defrost adjustment and runs low (−5.9 % over its 180 points; −8.1 % at −10 °C, −10.2 % at 0 °C, and −4.5 % at +6 °C, where the coil does not frost), except at −15 °C (+3.6 %). The frost adjustment follows the load on the outdoor coil, which these full-load catalogues do not exercise (the EN 14825 part-load trajectory does: `docs/source/validation/part-load.rst`).
+
+The air-to-water set carries the same frost and defrost adjustment: it runs high at +7 °C outdoor and above (+5.6 %; +9.5 % at +25 °C, where the wet outdoor coil takes latent heat from air at the default relative humidity of 0.84, which the harness does not replace with the catalogues' unstated one) and low where the adjustment applies (−2 % at +2 °C, −2 % at −7 °C, −3 % below; without the adjustment +19 %, +15 % and +11 %). The frost adjustment is evaluated at the evaporating temperature of each operating point, so a unit at part load, which evaporates warmer, collects less frost.
+
+Split by the published injection, the six rotaries without injection — the machines the single-stage cycle represents — run 6.9 % / +2.4 % (93/93 points) and the four injection scrolls 5.4 % / −1.1 % (52/60). The 8 air-to-water points not evaluated all run below the published duty, so their COP is not compared with the catalogue's full-load figure: three at the 120 rev/s speed ceiling (all three because of the frost adjustment), five of the Samsung unit at 65 °C leaving water on the R32 condensing limit.
+
+Ground-source, water-source and subsystem-augmented families are not compared against catalogue data.
 
 ```bash
 uv sync --locked --all-groups
@@ -360,14 +389,39 @@ tmhp/
 │   │
 │   ├── water_source_heat_pump_boiler.py   # WSHPB core
 │   │
+│   ├── configuration.py           # Grouped inputs and results
+│   ├── operating_limits.py        # Operating-limit warnings and run totals
+│   ├── standard_conditions.py     # Rating conditions, operating_range()
+│   ├── default_inputs.py          # Catalogue-based default inputs (internal)
+│   ├── equipment_presets.py       # Named equipment presets of the adapters (internal)
+│   │
 │   ├── refrigerant.py             # CoolProp helpers
 │   ├── thermodynamics.py          # Cycle analysis
+│   ├── compressor_efficiency.py   # Efficiency maps and their scale
+│   ├── compressor_calibration.py  # Fit of the scale to a catalogue
+│   ├── compressor_plots.py        # Map and calibration figures
 │   ├── compressor_envelope.py     # Pressure-ratio guard
+│   ├── compressor_speed.py        # Speed-envelope guard (internal)
+│   ├── reference_state.py         # Reference state from the nameplate capacity
+│   ├── min_capacity.py            # Off state of a request without an operating point
 │   ├── heat_transfer.py           # ε-NTU
+│   ├── heat_exchanger.py          # Heat-exchanger components
 │   ├── hx_fan.py                  # Air-side fan & heat-exchanger model
+│   ├── air_properties.py          # Air density and heat capacity
+│   ├── defrost.py                 # Outdoor-coil frost and defrost
+│   │
+│   ├── source_fluid.py            # Source-loop liquid
+│   ├── ground_defaults.py         # Ground-side defaults and sizing checks
+│   ├── ground_loop.py             # Borefield bookkeeping (internal)
+│   ├── ground_flow_control.py     # Ground-loop flow control helpers (internal)
+│   ├── pump.py                    # Pipe loss and pump power (internal)
 │   ├── g_function.py              # Borehole g-function
 │   ├── ground_coupling.py         # Borehole load-history coupling
 │   ├── ground_superposition.py    # Online-FFT superposition forced on
+│   ├── borehole.py                # Borehole resistance
+│   ├── borefield.py               # Bore fields and series connections
+│   ├── borehole_capacity.py       # Borehole heat capacity and fluid transit
+│   │
 │   ├── weather.py
 │   ├── dhw.py
 │   ├── cop.py
@@ -379,7 +433,7 @@ tmhp/
 │   ├── simulation_summary.py
 │   ├── visualization.py
 │   ├── mollier_diagram.py
-│   ├── integrations/                # FMI / EnergyPlus adapters
+│   ├── integrations/                # FMI / EnergyPlus / geolink adapters
 │   ├── uv_treatment.py
 │   ├── calc_util.py
 │   └── constants.py

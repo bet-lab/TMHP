@@ -23,6 +23,15 @@ comparing heat rates or COP.
    :doc:`operating limits </results/operating-limits>`.
    A limit can reduce delivery even when ``failure_reason == "none"``.
 
+   **The hot water ran short.** A boiler's dynamic run reports, per step,
+   the heat the draw schedule asked for (``Q_dhw_request [W]``) and the part
+   not delivered (``Q_dhw_unmet [W]``); see :doc:`/results/result-keys`. A
+   run that left demand unmet ends with one ``tmhp.dhw.DHWUnmetWarning``.
+   The totals of the run, with the unmet hot water in ``Q_dhw_unmet [kWh]``
+   and the steps stopped or limited, are in ``df.attrs["operating_limits"]``;
+   ``tmhp.summarize_operating_limits(df, dt_s)`` gives them for rows
+   collected from ``step()`` (:ref:`operating-limit-warning`).
+
    **The simulation raised an exception.** Check the inputs:
    :doc:`/getting-started/minimal-input` lists what each model needs and the
    :doc:`/api/index` gives the units. A schedule needs one entry per step.

@@ -3,7 +3,6 @@
  "command": "python -m validation.diagnostics.low_load_fixed_power_sh_sc_once",
  "question": "does fixed power or the superheat/subcooling setting remove the low-load COP rise of the running cycle",
  "model_settings": {
-  "Cd_cycling": null,
   "defrost": false,
   "capacity_W": 3500.0,
   "refrigerant": "R32"
@@ -14,7 +13,7 @@
   "validation/results/low_load_fixed_power_sh_sc_once/run_manifest.json"
  ],
  "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "e03c2bfa494bcdc889d88273b2ddfab0bc60f546",
+ "git_head": "39db34696369afb9e84f71a0f16f19ce5a2a2264",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -24,10 +23,10 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "38f68bb3211a964d393b0bb7eecbe6e82ae718fb",
- "validation_parity_tree": "ebb3ecd0c3d1ef5ab26a905003f4cfb42cffe551",
- "python": "3.11.15",
+ "src_tmhp_tree": "371ef34a4e6f876fd249eaef09121ef6399a46cf",
+ "validation_parity_tree": "92297a920b16857f30530cd8925fe3fbe880e093",
+ "python": "3.13.14",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2026-12-01T07:38:05+00:00"
+ "run_at": "2026-12-20T12:52:54+00:00"
 }

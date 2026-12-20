@@ -112,7 +112,7 @@
   "validation/data/part_load_figure/trajectory.csv"
  ],
  "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "823fab2e3a31d0f7435c6369578798f16fe693ab",
+ "git_head": "39db34696369afb9e84f71a0f16f19ce5a2a2264",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -127,5 +127,5 @@
  "python": "3.13.14",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2026-12-20T12:51:39+00:00"
+ "run_at": "2026-12-20T12:52:29+00:00"
 }

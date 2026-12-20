@@ -30,11 +30,13 @@ classifiers = [
 ]
 dependencies = [
     "coolprop>=7.2.0",
-    "numpy>=2.2.3",
+    # 2.2.3-2.3.0 on macOS arm64 raise spurious matmul RuntimeWarnings (bet-lab/TMHP#365).
+    "numpy>=2.3.5",
     "scipy>=1.15.2",
     "pandas>=2.2.3",
     "matplotlib>=3.10.0",
-    "pvlib>=0.15.0",
+    # pvlib before 0.16.2 reads DatetimeIndex.dayofyear, which pandas 3.1 deprecates (bet-lab/TMHP#367).
+    "pvlib>=0.16.2",
     "pygfunction>=2.3.1",
     "tqdm>=4.67.1",
     "dartwork-mpl",
@@ -61,6 +63,9 @@ dev = [
     "pytest>=9.0.2",
     "pytest-cov>=7.0.0",
     "pytest-xdist>=3.8.0",
+    # The tests and validation scripts compare floats read back from CSV exactly; pandas reads them
+    # as C strtod does by default only from 3.1.
+    "pandas>=3.1.0",
     "pyyaml>=6.0",
     "ruff>=0.15.5",
 ]
@@ -125,7 +130,9 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 
 [tool.mypy]
-python_version = "3.11"
+# The interpreter the lint job runs on. NumPy 2.5, which it installs, requires Python 3.12 and its
+# stubs use the 3.12 `type` statement, which mypy refuses for an older target.
+python_version = "3.12"
 warn_return_any = true
 warn_unused_configs = true
 ignore_missing_imports = true

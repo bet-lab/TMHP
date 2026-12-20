@@ -104,7 +104,7 @@ def read_host_csv(path: Path, column_map: Mapping[str, str] | None = None) -> pd
     (as written, after stripping and renaming; see :func:`doubled_columns`), or with a time that is not a
     finite number raises ``ValueError``; the times come back as floats.
     """
-    table = pd.read_csv(path, float_precision="round_trip", keep_default_na=False)
+    table = pd.read_csv(path, keep_default_na=False)
     table.columns = [str(c).strip() for c in table.columns]
     if column_map:
         table = table.rename(columns=dict(column_map))

@@ -375,7 +375,7 @@ def calc_cold_water_temp(df: pd.DataFrame, target_date_str: str, *, latitude: fl
     T_avg_F = monthly.mean() * 9.0 / 5.0 + 32.0
     dT_max_F = (monthly.max() - monthly.min()) * 9.0 / 5.0
 
-    day_of_year = pd.to_datetime(target_date_str).dayofyear
+    day_of_year = pd.to_datetime(target_date_str).day_of_year
 
     ratio = 0.4 + 0.01 * (T_avg_F - 44.0)
     lag = 35.0 - 1.0 * (T_avg_F - 44.0)

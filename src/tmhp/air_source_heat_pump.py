@@ -685,10 +685,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             sides included. The standard point is ISO 5151 T1 cooling (outdoor air at 35 °C, indoor air at 27 °C);
             ``"mode": "heating"`` switches to H1 (outdoor air at 7 °C, indoor air at 20 °C), and any other mode
             raises ValueError. ``source_T_C`` is the outdoor air and ``load_T_C`` the indoor air in either mode. The
-            mode says which duty ``hp_capacity`` is, and the defaults of ``dV_ou_fan_a_rated``,
-            ``dV_iu_fan_a_rated``, ``UA_ou_rated`` and ``UA_ou_evap_rated`` are sized for that duty; the two
-            conductances take air at 35 °C and 7 °C whatever this argument gives. The rating point uses
-            ``UA_ou_rated`` in cooling and ``UA_ou_evap_rated`` in heating.
+            mode says which duty ``hp_capacity`` is, and the defaults of ``dV_ou_fan_a_rated`` and
+            ``dV_iu_fan_a_rated`` are sized for that duty; the two outdoor-coil conductances are ``hp_capacity``
+            divided by ``LMTD_ou_cond_rated`` and by ``LMTD_ou_evap_rated``, so they follow that duty too. The rating
+            point uses ``UA_ou_rated`` in cooling and ``UA_ou_evap_rated`` in heating.
 
         Operating limits
         ----------------
@@ -724,21 +724,21 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
         Heat exchangers
         ---------------
-        UA_ou_rated [W/K]
-            Effective conductance of the outdoor coil as a condenser, in cooling, at ``dV_ou_fan_a_rated``; at
-            another airflow ``dV`` it is ``UA_ou_rated (dV / dV_ou_fan_a_rated)^n_ou``. None: the effective
-            conductance that reproduces the leaving-end approach at which the fin-tube outdoor coils of catalogue
-            machines condense, ``C ln(1 + Q / (C dT_out))`` with ``C`` the heat-capacity rate of air at 35 °C (the
-            outdoor air of ISO 5151 T1, whatever ``rated_condition`` gives) at ``dV_ou_fan_a_rated`` and ``Q`` the
-            duty such coils reject per watt of nameplate, for the mode of ``rated_condition``, times ``hp_capacity``
-            (:func:`tmhp.default_inputs.estimate_hx_UA`), recorded in ``default_input_estimates``. The default is
-            that of a dry coil. A value given also serves as the evaporator conductance when ``UA_ou_evap_rated``
-            is None.
-        UA_ou_evap_rated [W/K]
-            Effective conductance of the outdoor coil as an evaporator, in heating, at ``dV_ou_fan_a_rated``; it
-            scales with the airflow as ``UA_ou_rated`` does. None: ``UA_ou_rated`` when that is given; otherwise
-            the rule of ``UA_ou_rated`` for outdoor coils as evaporators, with the duty they absorb per watt of
-            nameplate and air at 7 °C (the outdoor air of ISO 5151 H1), recorded in ``default_input_estimates``.
+        LMTD_ou_cond_rated [K]
+            Rating-point LMTD of the outdoor coil as a condenser, in cooling, at ``dV_ou_fan_a_rated``. Its conductance
+            is ``UA_ou_rated = hp_capacity / LMTD_ou_cond_rated`` [W/K]; at another airflow ``dV`` it is ``UA_ou_rated
+            (dV / dV_ou_fan_a_rated)^n_ou``. The LMTD is the nameplate divided by the conductance, so it is the
+            exchanger's log-mean temperature difference at the rating point only where the exchanger carries the
+            nameplate there. A smaller value is a larger coil. None: 5.0 K
+            (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in ``default_input_estimates``; that of a dry
+            coil. A value given also serves as the evaporator's when ``LMTD_ou_evap_rated`` is None. Must be positive
+            and finite.
+        LMTD_ou_evap_rated [K]
+            Rating-point LMTD of the outdoor coil as an evaporator, in heating, at ``dV_ou_fan_a_rated``. Its
+            conductance is ``UA_ou_evap_rated = hp_capacity / LMTD_ou_evap_rated`` [W/K], which scales with the airflow
+            as ``UA_ou_rated`` does. None: ``LMTD_ou_cond_rated`` when that is given, otherwise 6.5 K
+            (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in ``default_input_estimates``. A value given
+            also serves as the condenser's when ``LMTD_ou_cond_rated`` is None. Must be positive and finite.
         n_ou
             Exponent of the airflow ratio in the outdoor coil's conductance,
             ``UA = UA_rated (dV / dV_ou_fan_a_rated)^n_ou`` with ``UA_rated`` the value of ``UA_ou_rated`` in
@@ -751,11 +751,15 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``defrost`` off). False: a dry coil, sensible heat only. Cooling is the same either way. Anything other
             than True or False raises ValueError. The rating point and the defaults are those of the dry coil either
             way.
-        UA_iu_rated [W/K]
-            Conductance of the indoor coil at ``dV_iu_fan_a_rated``, one value in both modes (the condenser in
-            heating, the evaporator in cooling); at another airflow ``dV`` it is
-            ``UA_iu_rated (dV / dV_iu_fan_a_rated)^n_iu``. None: ``0.16 hp_capacity``, recorded in
-            ``default_input_estimates``; it depends on neither the indoor airflow nor ``indoor_unit_type``.
+        LMTD_iu_rated [K]
+            Rating-point LMTD of the indoor coil at ``dV_iu_fan_a_rated``, one value in both modes (the condenser in
+            heating, the evaporator in cooling). Its conductance is ``UA_iu_rated = hp_capacity / LMTD_iu_rated`` [W/K];
+            at another airflow ``dV`` it is ``UA_iu_rated (dV / dV_iu_fan_a_rated)^n_iu``. The LMTD is the nameplate
+            divided by the conductance, so it is the exchanger's log-mean temperature difference at the rating point
+            only where the exchanger carries the nameplate there. None: 6.5 K, the value of the indoor coil of a
+            wall-mounted split unit (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in
+            ``default_input_estimates``; it depends on neither the indoor airflow nor ``indoor_unit_type``. Must be
+            positive and finite.
         n_iu
             Exponent of the airflow ratio in the indoor coil's conductance,
             ``UA = UA_iu_rated (dV / dV_iu_fan_a_rated)^n_iu``. Must be positive.

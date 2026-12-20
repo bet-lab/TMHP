@@ -494,14 +494,15 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
         Heat exchangers
         ---------------
-        UA_tank_hx [W/K]
-            Conductance of the tank heat exchanger, an external plate condenser fed with tank water by a circulation
-            pump (the tank water is the water entering it). Per kelvin of condensing temperature above the tank
+        LMTD_tank_hx_rated [K]
+            Rating-point LMTD of the tank heat exchanger, an external plate condenser fed with tank water by a
+            circulation pump (the tank water is the water entering it). Its conductance is ``UA_tank_hx = hp_capacity /
+            LMTD_tank_hx_rated`` [W/K], stated at ``m_dot_w_rated``; per kelvin of condensing temperature above the tank
             water it carries ``K_tank_hx = C_w (1 - exp(-UA_tank_hx / C_w))`` with ``C_w = m_dot_w_rated c_w``, or
-            ``UA_tank_hx`` itself without circulating water (``m_dot_w_rated`` 0). None: the effective conductance
-            that reproduces the leaving-end approach of the plate condensers of air-to-water units at
-            ``hp_capacity`` and ``m_dot_w_rated`` (:func:`tmhp.default_inputs.estimate_hx_UA`), recorded in
-            ``default_input_estimates``. Give it when ``m_dot_w_rated`` is 0: None then raises ValueError.
+            ``UA_tank_hx`` itself without circulating water (``m_dot_w_rated`` 0). The condenser carries the nameplate
+            at the rating point, so this is its LMTD there. A smaller value is a larger exchanger. None: 4.0 K
+            (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in ``default_input_estimates``. Give it when
+            ``m_dot_w_rated`` is 0: None then raises ValueError. Must be positive and finite.
         dT_w_rated [K]
             Water temperature rise across the tank heat exchanger at ``hp_capacity``, used only for the default
             ``m_dot_w_rated``.
@@ -510,15 +511,17 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             with which the model runs, in ``analyze_steady`` and ``analyze_dynamic`` alike. None:
             ``hp_capacity / (c_w dT_w_rated)``. 0: no circulating water, a coil in or around the tank whose
             ``UA_tank_hx`` works against the tank temperature.
-        UA_water [W/K]
-            Conductance of the source-water heat exchanger, the evaporator between the loop liquid and the refrigerant.
-            It carries ``eps C (T_in - T_evap)`` with ``eps = 1 - exp(-UA_water / C)``, ``C`` the heat-capacity rate of
-            the loop liquid at ``dV_b_f_lpm`` and ``T_in`` the loop liquid entering it, warmed by the pump. None: the
-            effective conductance that reproduces the leaving-end approach of the coaxial evaporators of water-to-air
-            units, for the duty they absorb per watt of heating nameplate at ``hp_capacity``, with ``C`` as above
-            (:func:`tmhp.default_inputs.estimate_hx_UA`), recorded in ``default_input_estimates``. A duty it cannot
+        LMTD_water_rated [K]
+            Rating-point LMTD of the source-water heat exchanger, the evaporator between the loop liquid and the
+            refrigerant. Its conductance is ``UA_water = hp_capacity / LMTD_water_rated`` [W/K]. It carries ``eps C
+            (T_in - T_evap)`` with ``eps = 1 - exp(-UA_water / C)``, ``C`` the heat-capacity rate of the loop liquid at
+            ``dV_b_f_lpm`` and ``T_in`` the loop liquid entering it, warmed by the pump. The LMTD is the nameplate
+            divided by the conductance, so it is the exchanger's log-mean temperature difference at the rating point
+            only where the exchanger carries the nameplate there. The evaporator absorbs the nameplate less the
+            compressor work, so its LMTD at the rating point is smaller than this value by that ratio. None: 6.5 K
+            (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in ``default_input_estimates``. A duty it cannot
             carry at any approach is delivered short or leaves the unit off, as the introduction says (``failure_reason
-            == "hx_not_converged"`` when it leaves it off).
+            == "hx_not_converged"`` when it leaves it off). Must be positive and finite.
 
         Source-water loop
         -----------------

@@ -20,6 +20,7 @@ from tmhp import (
     WaterSourceHeatPumpBoiler,
     check_pr_envelope,
 )
+from tmhp._deprecated_arguments import DEPRECATED_ARGUMENTS, deprecation_message
 from tmhp.compressor_envelope import default_rps_max
 
 from ._expected_warnings import DEPRECATED_UA_CYCLE_ROLE, ENVELOPE_BELOW_SET_POINT, SET_POINT_AT_CRITICAL_POINT
@@ -210,10 +211,15 @@ def test_ashp_oldest_deprecated_design_params_emit_warning():
             UA_evap_design=2500.0,
         )
     dep_messages = [str(w.message) for w in caught if issubclass(w.category, DeprecationWarning)]
+    older = {argument.name: argument for argument in DEPRECATED_ARGUMENTS["ASHP"]}
     assert dep_messages == [
-        "AirSourceHeatPump(UA_cond_design=...) is deprecated; use UA_ou_rated instead.",
-        "AirSourceHeatPump(UA_evap_design=...) is deprecated; use UA_iu_rated instead.",
+        deprecation_message("AirSourceHeatPump", older["UA_cond_design"]),
+        deprecation_message("AirSourceHeatPump", older["UA_evap_design"]),
     ]
+    assert dep_messages[0].startswith(
+        "AirSourceHeatPump(UA_cond_design=...) is deprecated; use LMTD_ou_cond_rated and LMTD_ou_evap_rated instead."
+    )
+    assert dep_messages[1].startswith("AirSourceHeatPump(UA_evap_design=...) is deprecated; use LMTD_iu_rated instead.")
 
 
 # ---------------------------------------------------------------------------

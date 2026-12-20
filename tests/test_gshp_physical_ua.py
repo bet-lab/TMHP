@@ -77,7 +77,7 @@ def test_physical_UA_is_identical_across_modes(load, mode):
 
 def test_deprecated_roles_preserve_explicit_legacy_mapping_and_physical_inputs_win():
     with pytest.warns(
-        DeprecationWarning, match=r"UA_(cond|evap)=\.\.\.\) is deprecated; use UA_ground_rated and UA_iu_rated"
+        DeprecationWarning, match=r"UA_(cond|evap)=\.\.\.\) is deprecated; use LMTD_ground_cond_rated and LMTD_iu_rated"
     ):
         legacy = model(UA_cond=2000, UA_evap=1500)
     assert legacy._rated_hx_UAs("cooling") == (2000, 1500)

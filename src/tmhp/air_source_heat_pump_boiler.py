@@ -716,8 +716,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             sides included and its mode not checked. The standard point is EN 14511-2 A7/W55 (outdoor air at 7 °C,
             water leaving the tank heat exchanger at 55 °C), and ``"heating"`` is the only mode a mapping accepts
             (another raises ValueError). Its outdoor air temperature is
-            where the ``"reduce_duty"`` set-point cap is evaluated (``charge_limit_reference_C``); the default
-            ``UA_ou_rated`` is sized with air at 7 °C whatever this argument gives.
+            where the ``"reduce_duty"`` set-point cap is evaluated (``charge_limit_reference_C``).
 
         Operating limits
         ----------------
@@ -765,14 +764,15 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
         Heat exchangers
         ---------------
-        UA_tank_hx [W/K]
-            Conductance of the tank heat exchanger, an external plate condenser fed with tank water by a circulation
-            pump (the tank water is the water entering it). Per kelvin of condensing temperature above the tank
+        LMTD_tank_hx_rated [K]
+            Rating-point LMTD of the tank heat exchanger, an external plate condenser fed with tank water by a
+            circulation pump (the tank water is the water entering it). Its conductance is ``UA_tank_hx = hp_capacity /
+            LMTD_tank_hx_rated`` [W/K], stated at ``m_dot_w_rated``; per kelvin of condensing temperature above the tank
             water it carries ``K_tank_hx = C_w (1 - exp(-UA_tank_hx / C_w))`` with ``C_w = m_dot_w_rated c_w``, or
-            ``UA_tank_hx`` itself without circulating water (``m_dot_w_rated`` 0). None: the effective conductance
-            that reproduces the leaving-end approach of the plate condensers of air-to-water units at
-            ``hp_capacity`` and ``m_dot_w_rated`` (:func:`tmhp.default_inputs.estimate_hx_UA`), recorded in
-            ``default_input_estimates``. Give it when ``m_dot_w_rated`` is 0: None then raises ValueError.
+            ``UA_tank_hx`` itself without circulating water (``m_dot_w_rated`` 0). The condenser carries the nameplate
+            at the rating point, so this is its LMTD there. A smaller value is a larger exchanger. None: 4.0 K
+            (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in ``default_input_estimates``. Give it when
+            ``m_dot_w_rated`` is 0: None then raises ValueError. Must be positive and finite.
         dT_w_rated [K]
             Water temperature rise across the tank heat exchanger at ``hp_capacity``, used only for the default
             ``m_dot_w_rated``.
@@ -781,13 +781,14 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             with which the model runs. None: ``hp_capacity / (c_w dT_w_rated)``. 0: no circulating water, a coil in
             or around the tank whose ``UA_tank_hx`` works against the tank temperature. A dynamic run
             uses this flow throughout, and ``analyze_steady`` takes another one through its ``m_dot_w``.
-        UA_ou_rated [W/K]
-            Conductance of the outdoor coil, the evaporator, at ``dV_fan_a_rated``; at another airflow ``dV`` it is
-            ``UA_ou_rated (dV / dV_fan_a_rated)^n_ou``. None: the effective conductance that reproduces the
-            leaving-end approach air-to-water outdoor units print as evaporators, for the duty they absorb per watt
-            of heating nameplate at ``hp_capacity``, with air at 7 °C at ``dV_fan_a_rated``
-            (:func:`tmhp.default_inputs.estimate_hx_UA`), recorded in ``default_input_estimates``. The default is
-            that of a dry coil.
+        LMTD_ou_rated [K]
+            Rating-point LMTD of the outdoor coil, the evaporator, at ``dV_fan_a_rated``. Its conductance is
+            ``UA_ou_rated = hp_capacity / LMTD_ou_rated`` [W/K]; at another airflow ``dV`` it is ``UA_ou_rated (dV /
+            dV_fan_a_rated)^n_ou``. The LMTD is the nameplate divided by the conductance, so it is the exchanger's
+            log-mean temperature difference at the rating point only where the exchanger carries the nameplate there.
+            The outdoor coil absorbs the nameplate less the compressor work, so its LMTD at the rating point is smaller
+            than this value by that ratio. None: 6.5 K (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in
+            ``default_input_estimates``; that of a dry coil. Must be positive and finite.
         n_ou
             Exponent of the airflow ratio in the outdoor coil's conductance,
             ``UA = UA_ou_rated (dV / dV_fan_a_rated)^n_ou``.

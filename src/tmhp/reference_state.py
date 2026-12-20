@@ -814,14 +814,12 @@ class ReferenceStateMixin:
         """
         return self._use_default_input(name, estimate_max_airflow(hp_capacity, side=side, product=product, mode=mode))
 
-    def _rated_conductance(
-        self, given: ExchangerInput, *, nameplate: float, stacklevel: int = 3
-    ) -> tuple[float, float]:
+    def _rated_conductance(self, given: ExchangerInput, *, nameplate: float) -> tuple[float, float]:
         """Rating-point LMTD [K] and conductance [W/K] of one exchanger: ``UA = nameplate / LMTD`` (#311).
 
         ``nameplate`` is the model's ``hp_capacity`` [W]. An LMTD the caller
         gave is used; a conductance given through the deprecated argument is
-        used as given, with a ``DeprecationWarning``, and its LMTD is
+        used as given (the constructor warns that it is deprecated), and its LMTD is
         ``nameplate / UA``. Otherwise the default of the input's stratum
         (:func:`~tmhp.default_inputs.estimate_rated_LMTD`) stands in and is
         recorded in :attr:`default_input_estimates` under the LMTD argument's
@@ -830,8 +828,7 @@ class ReferenceStateMixin:
         Raises ``ValueError`` when both an LMTD and the deprecated conductance
         are given, when a given value is not positive and finite, and when
         nothing is given for an exchanger without a default (``stratum`` is
-        ``None``; ``missing`` says why). ``stacklevel`` points the warning at
-        the caller of the model's constructor.
+        ``None``; ``missing`` says why).
         """
         if given.LMTD_rated is not None and given.UA is not None:
             raise ValueError(
@@ -839,12 +836,8 @@ class ReferenceStateMixin:
                 f"(UA = hp_capacity / {given.name})"
             )
         if given.UA is not None:
-            warnings.warn(
-                f"{given.UA_name} is deprecated: give the rating-point LMTD {given.name} [K] instead; "
-                f"the conductance is UA = hp_capacity / {given.name} (#311).",
-                DeprecationWarning,
-                stacklevel=stacklevel,
-            )
+            # The constructor has already warned that the conductance argument is
+            # deprecated (tmhp._deprecated_arguments).
             UA = _positive_finite(given.UA_name, given.UA)
             return nameplate / UA, UA
         if given.LMTD_rated is not None:
@@ -867,14 +860,14 @@ class ReferenceStateMixin:
         cond_given = condensing.LMTD_rated is not None or condensing.UA is not None
         evap_given = evaporating.LMTD_rated is not None or evaporating.UA is not None
         if cond_given and not evap_given:
-            cond = self._rated_conductance(condensing, nameplate=nameplate, stacklevel=4)
+            cond = self._rated_conductance(condensing, nameplate=nameplate)
             return cond, cond
         if evap_given and not cond_given:
-            evap = self._rated_conductance(evaporating, nameplate=nameplate, stacklevel=4)
+            evap = self._rated_conductance(evaporating, nameplate=nameplate)
             return evap, evap
         return (
-            self._rated_conductance(condensing, nameplate=nameplate, stacklevel=4),
-            self._rated_conductance(evaporating, nameplate=nameplate, stacklevel=4),
+            self._rated_conductance(condensing, nameplate=nameplate),
+            self._rated_conductance(evaporating, nameplate=nameplate),
         )
 
     def _rating_side(self, role: str, mode: str, T_in_C: float) -> HXSide:

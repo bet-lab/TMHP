@@ -614,33 +614,28 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
         Heat exchangers
         ---------------
-        UA_ground_rated [W/K]
-            Effective conductance of the ground heat exchanger (coaxial, loop liquid to refrigerant) as a condenser,
-            in cooling, at ``ground_flow_ref_lpm``. None: ``ground_hx_ua_per_capacity * hp_capacity`` when that
-            coefficient is given, otherwise the conductance that reproduces the leaving-end approach water-to-air
-            units print at their rating point, ``C * ln(1 + Q / (C * dT_out))`` with ``C`` the heat-capacity rate
-            of ``source_fluid`` at ``ground_flow_ref_lpm`` and ``Q`` the catalogue condenser duty per watt of
-            nameplate (for the mode of ``rated_condition``) times ``hp_capacity``, recorded in
-            ``default_input_estimates["UA_ground_rated"]``. A value given also serves as the evaporator conductance
-            when ``UA_ground_evap_rated`` is None. Must be positive and finite.
-        UA_ground_evap_rated [W/K]
-            Effective conductance of the ground heat exchanger as an evaporator, in heating, at
-            ``ground_flow_ref_lpm``. None: the value of ``UA_ground_rated`` when ``UA_ground_rated`` or
-            ``ground_hx_ua_per_capacity`` is given, otherwise the approach rule of ``UA_ground_rated`` with the
-            evaporating catalogue data, recorded in ``default_input_estimates["UA_ground_evap_rated"]``. Must be
-            positive and finite.
-        ground_hx_ua_per_capacity [1/K]
-            Ground heat-exchanger conductance per watt of ``hp_capacity``. When given and ``UA_ground_rated`` is
-            None, ``UA_ground_rated = ground_hx_ua_per_capacity * hp_capacity``, and both roles use it unless
-            ``UA_ground_evap_rated`` is given. A given ``UA_ground_rated`` takes precedence over it.
-        UA_iu_rated [W/K]
-            Conductance of the indoor coil at ``dV_iu_fan_a_rated``, one value in both modes. In operation it
-            scales with the fan airflow as ``UA_iu_rated * (dV / dV_iu_fan_a_rated)**0.71``. Must be positive and
-            finite.
-            None is the conductance that reproduces the leaving-end approach water-to-air units print at
-            their rating point, ``C * ln(1 + Q / (C * dT_out))`` with ``Q = hp_capacity`` and ``C`` the
-            heat-capacity rate of air at 20 °C at ``dV_iu_fan_a_rated``, recorded in
-            ``default_input_estimates["UA_iu_rated"]``.
+        LMTD_ground_cond_rated [K]
+            Rating-point LMTD of the ground heat exchanger (coaxial, loop liquid to refrigerant) as a condenser, in
+            cooling, at ``ground_flow_ref_lpm``. Its conductance is ``UA_ground_rated = hp_capacity /
+            LMTD_ground_cond_rated`` [W/K]. The LMTD is the nameplate divided by the conductance, so it is the
+            exchanger's log-mean temperature difference at the rating point only where the exchanger carries the
+            nameplate there. None: 5.0 K (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in
+            ``default_input_estimates``. A value given alone serves both roles: the evaporator's too when
+            ``LMTD_ground_evap_rated`` is None. Must be positive and finite.
+        LMTD_ground_evap_rated [K]
+            Rating-point LMTD of the ground heat exchanger as an evaporator, in heating, at ``ground_flow_ref_lpm``. Its
+            conductance is ``UA_ground_evap_rated = hp_capacity / LMTD_ground_evap_rated`` [W/K]. None:
+            ``LMTD_ground_cond_rated`` when that is given, otherwise 6.5 K
+            (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in ``default_input_estimates``. A value given
+            also serves as the condenser's when ``LMTD_ground_cond_rated`` is None. Must be positive and finite.
+        LMTD_iu_rated [K]
+            Rating-point LMTD of the indoor coil at ``dV_iu_fan_a_rated``, one value in both modes. Its conductance is
+            ``UA_iu_rated = hp_capacity / LMTD_iu_rated`` [W/K]; in operation it scales with the fan airflow as
+            ``UA_iu_rated * (dV / dV_iu_fan_a_rated)**0.71``. The LMTD is the nameplate divided by the conductance, so
+            it is the exchanger's log-mean temperature difference at the rating point only where the exchanger carries
+            the nameplate there. None: 7.5 K, the value of the indoor coil of a water-to-air unit
+            (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in ``default_input_estimates``. Must be positive
+            and finite.
         indoor_approach_min_K [K]
             Smallest indoor-coil approach the operating-point search tries: the condensing temperature above the
             room air in heating, the room air above the evaporating temperature in cooling. Require finite
@@ -1041,15 +1036,8 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # as an evaporator (heating); a value given for only one role serves both.
         # ground_hx_ua_per_capacity (deprecated) is the proportional rule
         # UA = coefficient * hp_capacity, an LMTD of 1 / coefficient for both roles.
-        if ground_hx_ua_per_capacity is not None:
-            warnings.warn(
-                "ground_hx_ua_per_capacity is deprecated: give the rating-point LMTD LMTD_ground_cond_rated [K] "
-                "(= 1 / ground_hx_ua_per_capacity) instead; the conductance is UA = hp_capacity / LMTD (#311).",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            if LMTD_ground_cond_rated is None and UA_ground_rated is None:
-                LMTD_ground_cond_rated = 1.0 / ground_hx_ua_per_capacity
+        if ground_hx_ua_per_capacity is not None and LMTD_ground_cond_rated is None and UA_ground_rated is None:
+            LMTD_ground_cond_rated = 1.0 / ground_hx_ua_per_capacity
         (
             (self.LMTD_ground_cond_rated, self.UA_ground_rated),
             (self.LMTD_ground_evap_rated, self.UA_ground_evap_rated),

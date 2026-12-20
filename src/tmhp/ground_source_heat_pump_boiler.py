@@ -668,15 +668,16 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
         Heat exchangers
         ---------------
-        UA_tank_hx [W/K]
-            Conductance of the tank heat exchanger, an external plate condenser fed with tank water by a circulation
-            pump (the tank water is the water entering it). Per kelvin of condensing temperature above the tank
+        LMTD_tank_hx_rated [K]
+            Rating-point LMTD of the tank heat exchanger, an external plate condenser fed with tank water by a
+            circulation pump (the tank water is the water entering it). Its conductance is ``UA_tank_hx = hp_capacity /
+            LMTD_tank_hx_rated`` [W/K], stated at ``m_dot_w_rated``; per kelvin of condensing temperature above the tank
             water it carries ``K_tank_hx = C_w (1 - exp(-UA_tank_hx / C_w))`` with ``C_w = m_dot_w_rated c_w``, or
-            ``UA_tank_hx`` itself without circulating water (``m_dot_w_rated`` 0). None: the effective conductance
-            that reproduces the leaving-end approach of brazed-plate water condensers at ``hp_capacity`` and
-            ``m_dot_w_rated`` (:func:`tmhp.default_inputs.estimate_hx_UA`), recorded in
-            ``default_input_estimates``. Give it when ``m_dot_w_rated`` is 0: None then raises ValueError. Must be
-            positive. A multi-node tank places ``K_tank_hx`` in its nodes (``condenser_node``).
+            ``UA_tank_hx`` itself without circulating water (``m_dot_w_rated`` 0). The condenser carries the nameplate
+            at the rating point, so this is its LMTD there. A smaller value is a larger exchanger. None: 4.0 K
+            (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in ``default_input_estimates``. Give it when
+            ``m_dot_w_rated`` is 0: None then raises ValueError. Must be positive and finite. A multi-node tank places
+            ``K_tank_hx`` in its nodes (``condenser_node``).
         dT_w_rated [K]
             Water temperature rise across the tank heat exchanger at ``hp_capacity``, used only for the default
             ``m_dot_w_rated``.
@@ -685,13 +686,14 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             with which the model runs, in ``analyze_steady``, in a dynamic run and at the rating condition. None:
             ``hp_capacity / (c_w dT_w_rated)``. 0: no circulating water, a coil in or around the tank whose
             ``UA_tank_hx`` works against the tank temperature.
-        UA_ground [W/K]
-            Effective conductance of the ground-loop evaporator (loop liquid to refrigerant) at
-            ``ground_flow_ref_lpm``. None: the conductance that reproduces the leaving-end approach water-to-air
-            units print for their coaxial source-side exchangers in heating, ``C ln(1 + Q / (C dT_out))`` with ``C``
-            the heat-capacity rate of ``source_fluid`` at ``ground_flow_ref_lpm`` and ``Q`` the catalogue evaporator
-            duty per watt of heating nameplate times ``hp_capacity`` (:func:`tmhp.default_inputs.estimate_hx_UA`),
-            recorded in ``default_input_estimates``. Must be positive and finite.
+        LMTD_ground_rated [K]
+            Rating-point LMTD of the ground-loop evaporator (loop liquid to refrigerant) at ``ground_flow_ref_lpm``. Its
+            conductance is ``UA_ground = hp_capacity / LMTD_ground_rated`` [W/K]. The LMTD is the nameplate divided by
+            the conductance, so it is the exchanger's log-mean temperature difference at the rating point only where the
+            exchanger carries the nameplate there. The evaporator absorbs the nameplate less the compressor work, so its
+            LMTD at the rating point is smaller than this value by that ratio. None: 6.5 K
+            (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in ``default_input_estimates``. Must be positive
+            and finite.
         variable_ground_hx_UA
             True scales the ground-loop evaporator's conductance with both flows through it,
             ``UA = UA_ground / (f_fluid (V / V_rated)^-n_fluid + f_ref (m_ref / m_ref_rated)^-n_ref + f_const)``,

@@ -132,3 +132,28 @@ def test_the_host_tests_page_sends_the_reader_back_to_the_protocol() -> None:
         "for the hosts the CI cannot run. The levels, scenarios, tolerances and receipt format are defined on that "
         "page, and its references give the sources."
     )
+
+
+def test_the_status_update_procedure_is_on_the_host_tests_page(text: str) -> None:
+    """The compatibility page says what a status's date and link are; how a status is updated is for contributors."""
+    flat = re.sub(r"\s+", " ", text)
+    matrix = text.split("Host and path matrix\n", 1)[1].split("\nScenarios\n", 1)[0]
+    assert "pull request" not in matrix.lower()
+    assert "edited by hand" not in flat
+    assert (
+        "Each verified status ends with the date of the CI run it was checked against and a link to that run, "
+        "whose job summaries and artifacts hold the receipts."
+    ) in flat
+    assert "see :ref:`compat-ci-runs`." in flat
+    procedures = re.sub(r"\s+", " ", HOST_TESTS.read_text(encoding="utf-8"))
+    assert ".. _compat-ci-runs: CI runs and the status column ===" in procedures
+    assert "every Monday" in procedures and "That workflow is informational, not a required check." in procedures
+    assert (
+        "A pull request that changes what a status says checks it against its own run and updates the date and the "
+        "link."
+    ) in procedures
+    # The triggers the page names are the workflow's.
+    workflow = (DOC.parents[3] / ".github" / "workflows" / "compat.yml").read_text(encoding="utf-8")
+    assert 'cron: "17 3 * * 1"' in workflow  # Mondays
+    for path in ("src/tmhp/integrations/**", "tests/compat/**", "tests/_fmu_build.py", "pyproject.toml", "uv.lock"):
+        assert f'- "{path}"' in workflow, path

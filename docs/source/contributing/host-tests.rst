@@ -276,6 +276,29 @@ version and 10800 s, the results end within the refused step, and every row
 after 10800 s repeats the outputs of 10800 s. L2 compares the rows up to
 10800 s, so the FMI 3.0 run fails L3 only.
 
+.. _compat-ci-runs:
+
+CI runs and the status column
+=============================
+
+The EnergyPlus plugin row of the compatibility matrix runs in
+``energyplus.yml``, one job per EnergyPlus release, each leaving a receipt.
+The FMPy, fmusim, OpenModelica, Buildings and Simulink rows run in the
+``Host compatibility`` workflow (``compat.yml``): on pull requests and
+``main`` pushes that touch ``src/tmhp/integrations/``, ``tests/compat/``, the
+FMU build helper, the workflow, ``pyproject.toml`` or ``uv.lock``, and every
+Monday so a new host image or package release shows up. That workflow is
+informational, not a required check. Two of its jobs are red by design (see
+:doc:`/integrations/compatibility`); any other red job is a regression. So
+that the two never hide a new failure, each FMI version of Simulink and the
+FMI 2.0 OMSimulator runs put S3 in a job of its own, apart from S1 and both
+S2 runs. The OMSimulator FMI 3.0 job keeps all four scenarios together, as
+every one of them is blocked.
+
+The status column of the matrix is edited by hand in a pull request, from
+the receipts. A pull request that changes what a status says checks it
+against its own run and updates the date and the link.
+
 .. _manual-hosts:
 
 Manual hosts

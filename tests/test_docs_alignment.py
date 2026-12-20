@@ -307,3 +307,129 @@ def test_variable_tank_level_adds_documented_dynamic_columns(family, model):
         assert ("tank_level [-]" in frame) == (family != "ASHPB" or bool(options))
         assert ("dV_mix_w_out_unmet [m3/s]" in frame) == bool(options)
         assert set(frame.columns) <= documented
+
+
+def _flat(relative: str) -> str:
+    return re.sub(r"\s+", " ", _read(relative))
+
+
+def test_the_configuration_tutorial_sends_defaults_to_the_constructor_tables() -> None:
+    """Defaults are in the API constructor tables and the sizing page, not in the model-choice page."""
+    text = _flat("docs/source/tutorials/configuration-results.rst")
+    assert ":doc:`/models/index` for defaults" not in text
+    assert (
+        "Each model's API page lists every constructor argument with its default, unit and meaning; for the boiler "
+        "above, see :meth:`~tmhp.AirSourceHeatPumpBoiler.__init__`."
+    ) in text
+    assert ":doc:`/getting-started/minimal-input` gives the default capacity, refrigerant and rating point" in text
+    # The model-choice page gives no constructor defaults; the sizing page names each family's capacity.
+    sizing = _flat("docs/source/getting-started/minimal-input.rst")
+    assert ":class:`~tmhp.AirSourceHeatPumpBoiler` (15 kW, R290)" in sizing
+    assert AirSourceHeatPumpBoiler().hp_capacity == pytest.approx(15_000.0)
+
+
+def test_the_results_entry_names_the_hot_water_shortfall_and_its_run_totals() -> None:
+    """The keys, the warning and the totals the Results entry names are the ones a boiler run gives."""
+    import tmhp
+    from tmhp.dhw import DHWUnmetWarning
+
+    text = _flat("docs/source/results/index.rst")
+    assert "**The hot water ran short.**" in text
+    for words in (
+        "(``Q_dhw_request [W]``)",
+        "(``Q_dhw_unmet [W]``)",
+        "one ``tmhp.dhw.DHWUnmetWarning``",
+        "``Q_dhw_unmet [kWh]``",
+        '``df.attrs["operating_limits"]``',
+        "``tmhp.summarize_operating_limits(df, dt_s)`` gives them for rows collected from ``step()``",
+    ):
+        assert words in text, words
+    assert issubclass(DHWUnmetWarning, tmhp.OperatingLimitWarning)
+    dt = 600
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        # A tank below the 40 °C service set point cannot serve the first draw.
+        frame = AirSourceHeatPumpBoiler().analyze_dynamic(
+            simulation_period_sec=3 * dt,
+            dt_s=dt,
+            T_tank_w_init_C=30.0,
+            dhw_usage_schedule=np.full(3, 6 / 60_000),
+            T0_schedule=np.full(3, 7.0),
+        )
+    assert [w for w in caught if issubclass(w.category, DHWUnmetWarning)]
+    unmet = float(frame["Q_dhw_unmet [W]"].sum()) * dt / 3.6e6
+    assert unmet > 0.0
+    assert frame.attrs["operating_limits"]["Q_dhw_unmet [kWh]"] == pytest.approx(unmet)
+    assert tmhp.summarize_operating_limits(frame, dt)["Q_dhw_unmet [kWh]"] == pytest.approx(unmet)
+    assert "Q_dhw_request [W]" in frame
+
+
+def test_t0_is_the_reference_temperature_and_the_outdoor_air_only_where_something_is_outdoors() -> None:
+    """``T0`` moves the COP of the air-source models and of a collector or PV array, not of the liquid-source ones."""
+    from tmhp.subsystems import PhotovoltaicSystem, SolarThermalCollector
+
+    text = _flat("docs/source/results/result-keys.rst")
+    assert "``T0`` is the outdoor (dead-state) temperature" not in text
+    assert (
+        "``T0`` is the reference (dead-state) temperature of the row, from which the enthalpy and exergy flows are "
+        "counted. It is also the outdoor air at the outdoor coil of ASHP and ASHPB and around the collector or PV "
+        "array of a solar or battery variant. On GSHP, GSHPB and WSHPB without such a subsystem it does not change "
+        "``cop_sys`` or ``E_tot``."
+    ) in text
+    assert "counted from the row's reference temperature ``T0``" in text
+    runs = {
+        "ASHP": lambda T0: AirSourceHeatPump().analyze_steady(Q_r_iu=-3_000, T0=T0, T_a_room=20.0, return_dict=True),
+        "ASHPB": lambda T0: AirSourceHeatPumpBoiler().analyze_steady(
+            T_tank_w=45.0, T0=T0, Q_ref_tank=6_000, return_dict=True
+        ),
+        "GSHP": lambda T0: GroundSourceHeatPump().analyze_steady(
+            Q_r_iu=-3_000, T0=T0, T_a_room=20.0, T_bhe_wall=10.0, return_dict=True
+        ),
+        "GSHPB": lambda T0: GroundSourceHeatPumpBoiler().analyze_steady(
+            T_tank_w=45.0, T_source=8.0, T0=T0, Q_ref_tank=6_000, return_dict=True
+        ),
+        "WSHPB": lambda T0: WaterSourceHeatPumpBoiler().analyze_steady(
+            T_tank_w=45.0, T_source=10.0, T0=T0, Q_ref_tank=6_000, return_dict=True
+        ),
+    }
+    for family, run in runs.items():
+        cold, warm = run(0.0), run(15.0)
+        assert (cold["T0 [°C]"], warm["T0 [°C]"]) == (0.0, 15.0), family
+        assert cold["hp_is_on"] and warm["hp_is_on"], family
+        same = all(cold[key] == pytest.approx(warm[key], rel=1e-9) for key in ("cop_sys [-]", "E_tot [W]"))
+        assert same == (family not in ("ASHP", "ASHPB")), family
+    collector, array = SolarThermalCollector(), PhotovoltaicSystem()
+    noon = 12 * 3600.0
+    stc = [collector.calc_performance(700.0, 100.0, 313.15, 273.15 + T0, time_s=noon) for T0 in (0.0, 20.0)]
+    pv = [array.calc_performance(700.0, 100.0, 273.15 + T0, time_s=noon) for T0 in (0.0, 20.0)]
+    assert stc[0]["Q_l_stc"] > stc[1]["Q_l_stc"]  # the collector loses more heat to colder air
+    assert pv[0]["E_pv_out"] > pv[1]["E_pv_out"]  # the cells run cooler and generate more
+
+
+def _readme_section(start: str, end: str) -> str:
+    readme = _read("README.md")
+    return readme[readme.index(start) : readme.index(end, readme.index(start))]
+
+
+def test_readme_states_facts_without_release_status_words() -> None:
+    assert not re.search(r"\b(released|shipped|unreleased)\b", _read("README.md"), re.IGNORECASE)
+
+
+def test_readme_module_table_lists_the_modules_the_api_reference_documents() -> None:
+    """The table holds the documented support modules; the layout names every module file of the package."""
+    api = REPO_ROOT / "docs" / "source" / "api"
+    documented: set[str] = set()
+    for page in api.rglob("*.rst"):
+        if page.parent.name == "models":  # the model classes have tables of their own in the README
+            continue
+        source = page.read_text(encoding="utf-8")
+        documented |= set(re.findall(r"^\.\. automodule:: tmhp\.([\w.]+)", source, re.MULTILINE))
+        documented |= set(re.findall(r"^\.\. auto(?:class|function):: tmhp\.(\w+)\.\w+", source, re.MULTILINE))
+    documented = {name for name in documented if not name.startswith("_") and name != "integrations"}
+    table = _readme_section("<summary><b>Supporting modules</b></summary>", "</details>")
+    listed = [name.replace("/", ".") for name in re.findall(r"^\| `([\w/]+)\.py`", table, re.MULTILINE)]
+    assert len(listed) == len(set(listed))
+    assert set(listed) == documented
+    layout = _readme_section("<summary><b>Project layout</b></summary>", "</details>")
+    files = {path.stem for path in (REPO_ROOT / "src" / "tmhp").glob("*.py") if not path.name.startswith("_")}
+    assert files <= set(re.findall(r"── (\w+)\.py", layout))

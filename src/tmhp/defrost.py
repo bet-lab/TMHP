@@ -10,8 +10,13 @@ computes.
 
 The correction here is the one EnergyPlus applies to its DX heating coils
 (``Coil:Heating:DX:SingleSpeed``; Engineering Reference, "Frost Adjustment
-Factors" and "Defrost Operation"), which it takes from DOE-2.1E (Miller and
-Jaster 1985). For on-demand defrost, with the outdoor coil at ``T_coil``:
+Factors" and "Defrost Operation"), which it takes from the model in
+DOE-2.1E. For that model the Engineering Reference cites the DOE-2.1E source
+code (ESTSC 2001) and Miller and Jaster (1985), *Performance of Air-Source
+Heat Pumps*, EPRI EM-4226. That report was not obtained (#263), and no
+source found says what units, test data or range of temperature and humidity
+the constants below were fitted to: they are taken as EnergyPlus publishes
+them. For on-demand defrost, with the outdoor coil at ``T_coil``:
 
 .. math::
 
@@ -36,8 +41,9 @@ runs, an extra heating load of
 The coil temperature
 --------------------
 EnergyPlus estimates the coil temperature from the outdoor dry bulb alone,
-``T_coil = 0.82 T_out - 8.589``: the coil of a unit running flat out. Here
-it is, by default, the evaporating (saturation) temperature ``T_e`` of the
+``T_coil = 0.82 T_out - 8.589``, whatever the load or the airflow; no
+source found says under what operating conditions it was fitted (#263).
+Here it is, by default, the evaporating (saturation) temperature ``T_e`` of the
 operating point the model solves (``DefrostModel(coil_temperature=
 "evaporating")``, #280). ``T_e`` carries what the correlation cannot: the
 load on the coil (a unit at part load evaporates warmer and collects less
@@ -47,9 +53,10 @@ every operating point.
 
 What that assumes, and what it is not:
 
-* **The constants are not refitted.** 0.01446, 0.875 and 0.954 were fitted
-  with the correlation's coil temperature; evaluating them at ``T_e`` is an
-  extrapolation, not a calibrated model. Nothing here was adjusted to
+* **The constants are not refitted.** EnergyPlus uses 0.01446, 0.875 and
+  0.954 with the correlation's coil temperature, and what they were fitted
+  to is not known (#263); evaluating them at ``T_e`` is an extrapolation,
+  not a calibrated model. Nothing here was adjusted to
   catalogue data.
 * **``T_e`` is colder than the fin surface,** by the refrigerant-side film
   and the fin's own resistance, and the frost grows on the fin. Read at
@@ -388,8 +395,8 @@ class DefrostModel:
         evaluate the correction for every candidate of their operating-point
         search at that candidate's evaporating temperature
         (:meth:`frost_state` then needs ``T_coil_C``). ``"correlation"`` is
-        the EnergyPlus correlation ``0.82 T_out - 8.589`` of a unit running
-        flat out, whatever the operating point.
+        the EnergyPlus correlation ``0.82 T_out - 8.589``, from the outdoor
+        dry bulb alone, whatever the operating point.
 
     The argument ``load_weighted`` of earlier releases is gone (#280): the
     evaporating temperature already carries the load on the coil. Passing it

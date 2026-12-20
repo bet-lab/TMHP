@@ -17,6 +17,7 @@ checked the same way.
 from __future__ import annotations
 
 import math
+import re
 import warnings
 from pathlib import Path
 
@@ -561,7 +562,7 @@ def test_defrost_module_docstring_quotes_the_frost_model() -> None:
 
 
 def _correlation_coil(T0: float) -> float:
-    """EnergyPlus' coil temperature at outdoor air ``T0``: the coil of a unit running flat out."""
+    """EnergyPlus' coil temperature at outdoor air ``T0``, from the outdoor dry bulb alone."""
     return ENERGYPLUS.coil_temperature_C(T0, math.nan)
 
 
@@ -613,3 +614,175 @@ def test_ashpb_frost_free_duty_near_freezing(frost_page: str, boilers) -> None:
     point = {"T_tank_w": tank, "T0": _value(cold), "Q_ref_tank": request}
     row = boilers["default"].analyze_steady(**point)
     assert abs(row["T_ref_evap_sat [°C]"] - _correlation_coil(_value(cold))) <= _value(within)
+
+
+# ---------------------------------------------------------------------------
+# What the sources of the adjustment say (#263)
+# ---------------------------------------------------------------------------
+
+#: The texts that describe the constants 0.01446, 0.875 and 0.954 and the coil correlation ``0.82 T_out - 8.589``.
+SOURCE_TEXTS = {
+    "frost.rst": DOCS / "concepts" / "shared" / "frost.rst",
+    "scope-and-limits.rst": DOCS / "concepts" / "scope-and-limits.rst",
+    "defaults.rst": DOCS / "validation" / "defaults.rst",
+    "part-load.rst": DOCS / "validation" / "part-load.rst",
+    "defrost.py": Path(tmhp.defrost.__file__),
+    "frost_band_sensitivity/study.py": DOCS.parents[1] / "validation" / "frost_band_sensitivity" / "study.py",
+}
+
+#: A sentence about the frost adjustment's constants, multipliers or frosting.
+FROST_TERMS = re.compile(r"0\.01446|0\.875|0\.954|8\.589|\bconstants\b|\bmultipliers?\b|\bfrost|\bdefrost")
+#: The correlation by name is the frost correlation unless the sentence is on the compressor's and does not name the
+#: coil: ``defaults.rst`` also discusses the compressor maps and the correlations of 2024 they were compared with.
+COMPRESSOR_CORRELATION = re.compile(r"\b(?:19|20)\d\d correlations?\b|\bcompressor|\bmaps?\b|\\eta|pressure ratio")
+
+
+def _frost_subject(sentence: str) -> bool:
+    if FROST_TERMS.search(sentence):
+        return True
+    if not re.search(r"\bcorrelation\b", sentence):
+        return False
+    # The coil's correlation is the frost correlation whatever else the sentence names.
+    return bool(re.search(r"\bcoil", sentence)) or not COMPRESSOR_CORRELATION.search(sentence)
+
+
+#: A sentence about the correlation's coil (with or without a word on frost).
+CORRELATION_COIL = re.compile(r"correlation|8\.589")
+#: What no source found supports (#263): the Engineering Reference cites the DOE-2.1E source code and an EPRI report
+#: that was not obtained, and no source examined says what the constants and the correlation were fitted to, or
+#: under what operating conditions.
+UNKNOWN = re.compile(r"not known|do(?:es)? not say|no source found|not obtained")
+#: The operating condition the correlation's coil was read as (a machine state no source gives).
+MACHINE_STATE = re.compile(r"flat[ -]out|\b(?:its|at) rated load|\bfull[ -]load")
+#: The units the multipliers were read as fitted to or taken from.
+FITTED_TO_UNITS = re.compile(r"(?:fitted to|come from|taken from|derived from) air-to-air")
+#: The multipliers read as standing for rating conditions (no source gives the humidity they were fitted at).
+RATING_CONDITIONS = re.compile(
+    r"rating conditions? (?:they|it) (?:describes?|represents?)|(?:describe|represent|stand for)s? (?:the )?rating"
+)
+#: "fitted", not "refitted".
+FITTED = re.compile(r"\bfitted\b")
+
+
+def _sentences(text: str) -> list[str]:
+    return re.split(r"(?<=[.;])\s+", " ".join(text.split()))
+
+
+def _unsupported(sentence: str) -> str | None:
+    """What in ``sentence`` no source supports (#263), or None.
+
+    A sentence on the constants, multipliers or correlation says they were fitted only to say that to what is not
+    known, does not say they were fitted to or come from air-to-air units, and does not make them describe rating
+    conditions; a sentence on the correlation's coil gives it no machine state (flat out, its or at rated load, full
+    load). The band study's tables keep their name "at the rated load", which the frost page explains.
+    """
+    if CORRELATION_COIL.search(sentence) and MACHINE_STATE.search(sentence):
+        return "the correlation's coil as a machine state"
+    if not _frost_subject(sentence):
+        return None
+    for fitted in FITTED.finditer(sentence):
+        # Fitting only as an indirect question ("what they were fitted to", "under what conditions it was fitted")
+        # in a sentence that says the answer is not known: not "were fitted with the correlation's coil", whatever
+        # else the sentence leaves unknown.
+        if not (re.search(r"\bwhat\b", sentence[: fitted.start()]) and UNKNOWN.search(sentence)):
+            return "fitted, and not that it is unknown to what"
+    if FITTED_TO_UNITS.search(sentence):
+        return "fitted to or taken from air-to-air units"
+    if RATING_CONDITIONS.search(sentence):
+        return "the multipliers as rating conditions"
+    return None
+
+
+@pytest.mark.parametrize("name", sorted(SOURCE_TEXTS))
+def test_no_unsupported_reading_of_the_frost_sources(name: str) -> None:
+    """No fitting basis, units or operating condition for the constants or the correlation that no source gives."""
+    for sentence in _sentences(SOURCE_TEXTS[name].read_text()):
+        reason = _unsupported(sentence)
+        assert reason is None, f"{name}: {reason}: {sentence!r}"
+
+
+@pytest.mark.parametrize(
+    "sentence, refused",
+    [
+        # what the pages carried before #263, and readings the reviews of the correction put forward
+        ("The constants 0.01446, 0.875 and 0.954 were fitted with the correlation's coil temperature.", True),
+        ("The multipliers were fitted to air-to-air units; the boiler takes them unchanged.", True),
+        ("The multipliers come from air-to-air DX coils.", True),
+        ("EnergyPlus estimates it, T_coil = 0.82 T_out - 8.589: the coil of a unit running flat out.", True),
+        ('With coil_temperature="correlation" (the coil of a unit running flat out) point B is below.', True),
+        ('With coil_temperature="correlation" (the coil of a unit at rated load) point B is below.', True),
+        ('With coil_temperature="correlation" (the full-load coil temperature) point B is below.', True),
+        ("At the coil of the correlation (a unit at its rated load) with the 3 K onset.", True),
+        ("The constants were fitted with the correlation's coil temperature, but the range is not known.", True),
+        (
+            "They are what a coil loses, on average, to the frost it carries between two defrosts, and the rating "
+            "conditions they describe are humid.",
+            True,
+        ),
+        ("The correlation was fitted to air-to-air units.", True),
+        ("The coil temperature correlation was fitted to air-to-air units at a fixed compressor speed.", True),
+        # what the pages say now, and sentences on other subjects
+        (
+            "EnergyPlus uses the constants with its coil-temperature correlation, and what they were fitted to is not "
+            "known.",
+            False,
+        ),
+        (
+            "T_coil = 0.82 T_out - 8.589, whatever the load or the airflow (no source found says under what operating "
+            "conditions it was fitted).",
+            False,
+        ),
+        ("The constants are not refitted.", False),
+        (
+            "At the coil of the correlation, which follows the outdoor air alone (the tables below call it the rated "
+            "load), with the 3 K onset.",
+            False,
+        ),
+        ("The 2024 correlation, fitted to the same tests, says the same.", False),
+        ("The compressor correlation was fitted to the same tests.", False),
+        ("The ceiling is the unit running flat out, both fans at their largest airflow.", False),
+    ],
+)
+def test_the_source_check_refuses_what_no_source_supports(sentence: str, refused: bool) -> None:
+    assert (_unsupported(" ".join(sentence.split())) is not None) == refused, _unsupported(sentence)
+
+
+def test_the_sources_of_the_frost_adjustment_as_far_as_they_were_found(frost_page: str) -> None:
+    """The module names the sources the Engineering Reference cites and says the report was not obtained."""
+    module = " ".join(tmhp.defrost.__doc__.split())
+    for statement in (
+        "which it takes from the model in DOE-2.1E. For that model the Engineering Reference cites the DOE-2.1E source "
+        "code (ESTSC 2001) and Miller and Jaster (1985), *Performance of Air-Source Heat Pumps*, EPRI EM-4226.",
+        "That report was not obtained (#263), and no source found says what units, test data or range of temperature "
+        "and humidity the constants below were fitted to",
+        "``T_coil = 0.82 T_out - 8.589``, whatever the load or the airflow; no source found says under what "
+        "operating conditions it was fitted (#263).",
+        "EnergyPlus uses 0.01446, 0.875 and 0.954 with the correlation's coil temperature, and what they were fitted "
+        "to is not known (#263)",
+    ):
+        assert statement in module, statement
+    page = " ".join(frost_page.split())
+    for statement in (
+        # the adjustment: where the sources are
+        "(:mod:`tmhp.defrost` gives the sources; the EPRI report the Engineering Reference cites for the model was "
+        "not obtained)",
+        # the coil temperature: the correlation
+        ":math:`T_{coil} = 0.82\\,T_{out} - 8.589`, whatever the load or the airflow (no source found says under "
+        "what operating conditions it was fitted).",
+        # the coil temperature: the constants
+        "EnergyPlus uses the constants 0.01446, 0.875 and 0.954 with the correlation's coil temperature; what they "
+        "were fitted to is not known, and they are not refitted here",
+        # dry air: the catalogue's conditions, apart from the multipliers
+        "The conditions of a catalogue rating are humid (EN 14511 puts the wet bulb 1 K below the dry bulb",
+        # the ASHPB note: the multipliers
+        "The multipliers are those EnergyPlus applies to air-to-air DX coils with its coil-temperature correlation, "
+        "and what they were fitted to is not known;",
+    ):
+        assert statement in page, statement
+    limits = " ".join(SOURCE_TEXTS["scope-and-limits.rst"].read_text().split())
+    for statement in (
+        "EnergyPlus uses the constants with its coil-temperature correlation, and what they were fitted to is not "
+        "known.",
+        "EnergyPlus applies the multipliers to air-to-air DX coils;",
+    ):
+        assert statement in limits, statement

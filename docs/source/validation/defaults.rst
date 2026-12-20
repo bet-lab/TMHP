@@ -1137,8 +1137,8 @@ and fourteen of the 15 low-temperature runs and two of the 15
 medium-temperature runs are above the 90th percentile at point A (one of the
 two also at point B); the other 14 runs pass. With
 the EnergyPlus adjustment at its own coil temperature
-(``coil_temperature="correlation"``: the coil of a unit running flat out,
-whatever the load) point B is below the 10th percentile in all 30 runs, no
+(``coil_temperature="correlation"``: from the outdoor air alone, whatever
+the load) point B is below the 10th percentile in all 30 runs, no
 run passing. The adjustment is evaluated at the evaporating temperature of
 the operating point (:ref:`the coil temperature <ashp-frost-coil>`; no
 constant added): point A keeps 0.77 to 0.89 of the correlation's correction

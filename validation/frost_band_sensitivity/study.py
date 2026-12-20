@@ -10,9 +10,10 @@ depends on it:
    over outdoor dry bulb -30 ... 5 degC and relative humidity 30 ... 100 %,
    for a band of 0, 3 and 6 K and without one (``frost_point_band_K=None``:
    the fixed losses whatever the air can deposit, EnergyPlus' rule). The frost
-   model alone, no cycle, at the coil of the EnergyPlus correlation (a unit
-   running flat out) with the 3 K transition between 2 and 5 degC: the
-   defaults before #280. Only the band changes between the four.
+   model alone, no cycle, at the coil of the EnergyPlus correlation (from the
+   outdoor dry bulb alone, whatever the load; "rated load" in the names here)
+   with the 3 K transition between 2 and 5 degC: the defaults before #280.
+   Only the band changes between the four.
 2. ``seasonal.csv`` and ``seasonal_by_temperature.csv`` -- a heating season of
    the default 4 kW air-to-air unit against a 20 degC room in three cold
    climates of the United States (Denver, cool and dry; Helena, cold and dry;
@@ -105,7 +106,8 @@ T_CLASSES = ((-60.0, -20.0), (-20.0, -10.0), (-10.0, -5.0), (-5.0, 2.0), (2.0, 5
 def _rated_load_model(band: float | None) -> DefrostModel:
     """The frost model alone at the rated load: the coil of the EnergyPlus correlation and the 3 K onset.
 
-    The defaults before #280; the multiplier table is that of the band at the coil of a unit running flat out.
+    The defaults before #280; the multiplier table is that of the band at the correlation's coil, which follows the
+    outdoor dry bulb alone, whatever the load.
     """
     return DefrostModel(coil_temperature="correlation", transition_K=FROST_TRANSITION_K, frost_point_band_K=band)
 

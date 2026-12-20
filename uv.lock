@@ -2347,6 +2347,7 @@ integrations = [
 [package.dev-dependencies]
 dev = [
     { name = "mypy" },
+    { name = "pandas" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-xdist" },
@@ -2381,9 +2382,9 @@ requires-dist = [
     { name = "dartwork-mpl", specifier = ">=0.7.1,<0.8" },
     { name = "fmpy", marker = "extra == 'integrations'", specifier = ">=0.3.21" },
     { name = "matplotlib", specifier = ">=3.10.0" },
-    { name = "numpy", specifier = ">=2.2.3" },
+    { name = "numpy", specifier = ">=2.3.5" },
     { name = "pandas", specifier = ">=2.2.3" },
-    { name = "pvlib", specifier = ">=0.15.0" },
+    { name = "pvlib", specifier = ">=0.16.2" },
     { name = "pygfunction", specifier = ">=2.3.1" },
     { name = "pythonfmu", marker = "extra == 'integrations'", specifier = ">=0.7.0,<0.8" },
     { name = "pythonfmu3", marker = "extra == 'integrations'", specifier = ">=1.4.0,<2" },
@@ -2395,6 +2396,7 @@ provides-extras = ["integrations"]
 [package.metadata.requires-dev]
 dev = [
     { name = "mypy", specifier = ">=1.19.1" },
+    { name = "pandas", specifier = ">=3.1.0" },
     { name = "pytest", specifier = ">=9.0.2" },
     { name = "pytest-cov", specifier = ">=7.0.0" },
     { name = "pytest-xdist", specifier = ">=3.8.0" },

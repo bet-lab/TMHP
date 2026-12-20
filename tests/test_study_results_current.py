@@ -62,8 +62,8 @@ def _same(a, b) -> bool:
 
 def _frame_mismatches(fresh: pd.DataFrame, committed: pd.DataFrame, label: str) -> list[str]:
     """Column-by-column comparison of two frames with the same rows, through a CSV round trip."""
-    fresh = pd.read_csv(io.StringIO(fresh.to_csv(index=False)), float_precision="round_trip")
-    committed = pd.read_csv(io.StringIO(committed.to_csv(index=False)), float_precision="round_trip")
+    fresh = pd.read_csv(io.StringIO(fresh.to_csv(index=False)))
+    committed = pd.read_csv(io.StringIO(committed.to_csv(index=False)))
     assert list(fresh.columns) == list(committed.columns), f"{label}: columns changed. {HINT}."
     assert len(fresh) == len(committed), f"{label}: {len(fresh)} rows now, {len(committed)} committed. {HINT}."
     out = []
@@ -89,7 +89,7 @@ def test_gate_a_is_computed_from_the_committed_results() -> None:
         ("rated_points.csv", rated_point.rated_rows(points)),
         ("residual_bins.csv", rated_point.residual_bins(points)),
     ):
-        committed = pd.read_csv(RESULTS / "gate_a" / name, float_precision="round_trip")
+        committed = pd.read_csv(RESULTS / "gate_a" / name)
         mismatches += _frame_mismatches(fresh, committed, f"gate_a/{name}")
     summary = json.loads((RESULTS / "gate_a" / "gate_a_summary.json").read_text(encoding="utf-8"))
     headline = rated_point.headline(points).to_dict(orient="records")
@@ -117,7 +117,7 @@ def test_fixed_boundary_sweep_reproduces() -> None:
         ("ashp_sweep.csv", sweep.sweep_ashp, sweep.ASHP_CASES[0], (1.0, 0.6, 0.12)),
     ):
         fresh = run(cases=(case,), fractions=fractions)
-        committed = pd.read_csv(DATA / "fixed_boundary_plr" / name, float_precision="round_trip")
+        committed = pd.read_csv(DATA / "fixed_boundary_plr" / name)
         keys = ["refrigerant", "t_outdoor_C", "t_sink_C", "plr_request"]
         committed = fresh[keys].merge(committed, on=keys, how="left")[committed.columns]
         mismatches += _frame_mismatches(fresh, committed, name)

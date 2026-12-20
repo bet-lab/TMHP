@@ -140,11 +140,11 @@ def _rerun(slug: str) -> pd.DataFrame:
 
     (catalog,) = load_all(slug)
     # Through a CSV round trip, so both sides carry the same dtypes.
-    return pd.read_csv(io.StringIO(run_catalog(catalog).to_csv(index=False)), float_precision="round_trip")
+    return pd.read_csv(io.StringIO(run_catalog(catalog).to_csv(index=False)))
 
 
 def _committed(slug: str) -> pd.DataFrame:
-    return pd.read_csv(RESULTS / f"{slug}.csv", float_precision="round_trip")
+    return pd.read_csv(RESULTS / f"{slug}.csv")
 
 
 @pytest.mark.parametrize("slug", _slugs())

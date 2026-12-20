@@ -38,16 +38,16 @@ HINT = "모델 동작이 바뀌었다. `python -m validation.wet_coil_shr.simula
 
 @pytest.fixture(scope="module")
 def committed() -> pd.DataFrame:
-    return pd.read_csv(OUT / study.CSV_NAME, float_precision="round_trip")
+    return pd.read_csv(OUT / study.CSV_NAME)
 
 
 @pytest.fixture(scope="module")
 def held() -> pd.DataFrame:
-    return pd.read_csv(OUT / study.HELD_CSV_NAME, float_precision="round_trip")
+    return pd.read_csv(OUT / study.HELD_CSV_NAME)
 
 
 def _round_trip(frame: pd.DataFrame) -> pd.DataFrame:
-    return pd.read_csv(io.StringIO(frame.to_csv(index=False)), float_precision="round_trip")
+    return pd.read_csv(io.StringIO(frame.to_csv(index=False)))
 
 
 #: Evaporating temperatures of a rerun row [K]: a Celsius value has no relative scale (the rows that
@@ -233,7 +233,7 @@ def test_tables_and_headlines_are_those_of_the_committed_rows(committed, held):
         (study.HELD_BANDS_NAME, study.by_band(held)),
         (study.HELD_UNITS_NAME, study.by_unit(held)),
     ):
-        old = pd.read_csv(OUT / name, float_precision="round_trip")
+        old = pd.read_csv(OUT / name)
         assert not _mismatches(fresh, old), name
     text = (OUT / study.MANIFEST_NAME).read_text(encoding="utf-8")
     assert "NaN" not in text and "Infinity" not in text

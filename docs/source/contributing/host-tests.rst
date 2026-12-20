@@ -182,8 +182,8 @@ run ends within the refused step, and the rows after 10800 s repeat the
 outputs of 10800 s: the refused step left the outputs unchanged. L0 passes
 when OMSimulator loads the archive without a complaint about its
 ``modelDescription.xml``. A refused archive gives ``blocked`` receipts and
-fails the job, so the OMSimulator FMI 3.0 job is red while OMSimulator
-cannot load FMI 3.0.
+a nonzero driver exit. CI recognizes only the exact FMI 3.0 refusal
+described in :doc:`/integrations/compatibility`.
 
 Coupling with Modelica Buildings
 --------------------------------

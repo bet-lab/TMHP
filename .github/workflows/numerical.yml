@@ -1,0 +1,64 @@
+name: Scientific dependency regression
+
+on:
+  schedule:
+    - cron: "43 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  catalogues:
+    runs-on: ubuntu-24.04
+    env:
+      UV_PYTHON: "3.12"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+      - name: Reproduce the locked catalogues
+        run: |
+          mkdir results
+          uv sync --locked --group dev
+          uv pip list --python .venv/bin/python --format freeze | tee results/locked-versions.txt
+          uv pip check --python .venv/bin/python
+          .venv/bin/python -m scripts.ci_catalogues results/locked | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare the latest stable runtime with the published and locked results
+        if: ${{ !cancelled() }}
+        run: |
+          # Install as a consumer outside the root uv constraints. Never sync this venv.
+          uv venv --python "$UV_PYTHON" "$RUNNER_TEMP/candidate"
+          py="$RUNNER_TEMP/candidate/bin/python"
+          uv pip install --no-config --python "$py" --prerelease disallow --upgrade . pytest pyyaml
+          uv pip list --python "$py" --format freeze | tee results/candidate-versions.txt
+          uv pip check --python "$py"
+          "$py" -m scripts.ci_catalogues results/candidate --baseline results/locked | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Verify immutable inputs
+        if: always()
+        run: git diff --exit-code HEAD -- pyproject.toml uv.lock validation/results
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: catalogue-comparison
+          path: results/
+          if-no-files-found: error
+
+  preflight:
+    name: Python 3.15 runtime installation preflight
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.15"
+      - name: Require locked runtime wheels and import the installed package
+        run: |
+          uv sync --python "$(command -v python)" --locked --no-dev --no-build --no-install-project
+          uv pip install --python .venv/bin/python --no-deps .
+          uv pip list --python .venv/bin/python --format freeze
+          uv pip check --python .venv/bin/python
+          .venv/bin/python -c 'import sys; print(sys.version); assert sys.version_info[:2] == (3, 15); from tmhp import AirSourceHeatPumpBoiler'

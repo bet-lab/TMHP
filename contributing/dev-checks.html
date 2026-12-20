@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Run the checks CI runs before you open a pull request. Run every command from the repository root. Run the local CI script: scripts/ci-local.sh installs the environment and runs Ruff, the format ch..." />
 
-    <meta property="article:modified_time" content="2026-12-20T05:59:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T07:29:12+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -204,6 +204,7 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#run-the-local-ci-script">Run the local CI script</a></li>
 <li><a class="reference internal" href="#run-lint-type-checks-and-tests">Run lint, type checks and tests</a></li>
+<li><a class="reference internal" href="#review-dependency-updates">Review dependency updates</a></li>
 <li><a class="reference internal" href="#build-the-docs">Build the docs</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -266,9 +267,15 @@ environment again.</p>
 </span><span data-line="4">uv<span class="w"> </span>run<span class="w"> </span>mypy<span class="w"> </span>src/tmhp
 </span></pre></div>
 </div>
-<p>The test matrix runs on Python 3.12 through 3.14 for main pushes and pull
-requests with changes beyond the root license file. It first checks that
-the package imports with its runtime dependencies alone. It then installs
+<p>The test matrix runs on Python 3.12 through 3.14 for main pushes, weekly
+runs, manual runs and releases. Pull requests confined to the root README,
+changelog, third-party notices, the documentation tree <code class="docutils literal notranslate"><span class="pre">docs/</span></code>, its UI checker,
+Python files and data fixtures under <code class="docutils literal notranslate"><span class="pre">tests/</span></code> and the root license run Python 3.12 and 3.14.
+A change to the root license alone skips pytest. All other changes,
+including dependencies, workflows, model code, validation data and
+unrecognized paths, run all three versions.</p>
+<p>Each job first checks that the package imports with its runtime
+dependencies alone. It then installs
 the development group and the integrations extra again and checks that the
 FMU tools import: the tests include the FMU adapters and executable
 documentation examples, and some of them are skipped without those tools.</p>
@@ -285,6 +292,27 @@ coverage.</p>
 </span><span data-line="2"><span class="w">    </span>--cov<span class="o">=</span>tmhp<span class="w"> </span>--cov-report<span class="o">=</span>term<span class="w"> </span>--cov-report<span class="o">=</span>xml<span class="w"> </span>--cov-fail-under<span class="o">=</span><span class="m">88</span>
 </span></pre></div>
 </div>
+</section>
+<section id="review-dependency-updates">
+<h2>Review dependency updates<a class="headerlink" href="#review-dependency-updates" title="Link to this heading">¶</a></h2>
+<p>Dependabot groups uv updates in a monthly pull request for manual review.
+Keep the lock and the CoolProp 7.2.0 reproduction constraint until a
+reviewed change explains any effect on the published results. Each year,
+review the Python 3.12 minimum against upstream support, wheel availability
+and downstream users. Change the minimum, classifiers, lock, matrix and
+installation guide together if the minimum moves.</p>
+<p>Run <strong>Scientific dependency regression</strong> manually before accepting a
+scientific update. It also runs every Monday. On Python 3.12 it checks
+dependency consistency and reproduces every catalogue twice. The locked
+environment is compared with the published CSVs. A fresh consumer install
+selects the latest compatible stable packages, including CoolProp outside
+the repository constraint, and compares with both sets of results using
+the existing tolerances. Any difference fails the job. Inspect the
+<code class="docutils literal notranslate"><span class="pre">catalogue-comparison</span></code> artifact for exact versions, outputs and differences.
+A failure is a reason to investigate before updating the lock.</p>
+<p>A separate Python 3.15 preflight requires wheels for the locked runtime
+dependencies and checks installation and import. Support remains verified
+through Python 3.14 until the full suite passes on a newer interpreter.</p>
 </section>
 <section id="build-the-docs">
 <h2>Build the docs<a class="headerlink" href="#build-the-docs" title="Link to this heading">¶</a></h2>

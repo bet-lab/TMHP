@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Run a host of Host compatibility on your own machine: the command line that writes a scenario’s inputs, the same-commit reference and the receipt, the job each CI host runs, and the procedure for t..." />
 
-    <meta property="article:modified_time" content="2026-12-20T05:59:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T07:29:12+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -408,8 +408,8 @@ run ends within the refused step, and the rows after 10800 s repeat the
 outputs of 10800 s: the refused step left the outputs unchanged. L0 passes
 when OMSimulator loads the archive without a complaint about its
 <code class="docutils literal notranslate"><span class="pre">modelDescription.xml</span></code>. A refused archive gives <code class="docutils literal notranslate"><span class="pre">blocked</span></code> receipts and
-fails the job, so the OMSimulator FMI 3.0 job is red while OMSimulator
-cannot load FMI 3.0.</p>
+a nonzero driver exit. CI recognizes only the exact FMI 3.0 refusal
+described in <a class="reference internal" href="../integrations/compatibility.html"><span class="doc">Host compatibility</span></a>.</p>
 </section>
 <section id="coupling-with-modelica-buildings">
 <h3>Coupling with Modelica Buildings<a class="headerlink" href="#coupling-with-modelica-buildings" title="Link to this heading">¶</a></h3>

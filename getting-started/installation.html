@@ -28,12 +28,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/getting-started/installation.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Requirements: Python 3.11 – 3.14, Git, which both ways of installing use to fetch the repository, pip, to install into an environment you already have, or the uv package manager, to work in a clone..." />
+<meta property="og:description" content="Requirements: Python 3.12 – 3.14, Git, which both ways of installing use to fetch the repository, pip, to install into an environment you already have, or the uv package manager, to work in a clone..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Requirements: Python 3.11 – 3.14, Git, which both ways of installing use to fetch the repository, pip, to install into an environment you already have, or the uv package manager, to work in a clone..." />
+<meta name="description" content="Requirements: Python 3.12 – 3.14, Git, which both ways of installing use to fetch the repository, pip, to install into an environment you already have, or the uv package manager, to work in a clone..." />
 
-    <meta property="article:modified_time" content="2026-12-20T03:26:56+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T04:00:27+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -247,7 +247,7 @@ data-aria-dark="Switch to auto color mode">
 <section id="requirements">
 <h2>Requirements<a class="headerlink" href="#requirements" title="Link to this heading">¶</a></h2>
 <ul class="simple">
-<li><p>Python <strong>3.11 – 3.14</strong></p></li>
+<li><p>Python <strong>3.12 – 3.14</strong></p></li>
 <li><p><a class="reference external" href="https://git-scm.com/">Git</a>, which both ways of installing use to fetch
 the repository</p></li>
 <li><p>pip, to install into an environment you already have, or the
@@ -259,19 +259,14 @@ the repository</p></li>
 <h2>Install into an existing environment<a class="headerlink" href="#install-into-an-existing-environment" title="Link to this heading">¶</a></h2>
 <p>TMHP is not on PyPI. Install it into an activated virtual environment from
 the repository:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;git+https://github.com/bet-lab/TMHP.git&quot;</span><span class="w"> </span><span class="s2">&quot;dartwork-mpl&gt;=0.7.1,&lt;0.8&quot;</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;git+https://github.com/bet-lab/TMHP.git&quot;</span>
 </span><span data-line="2">python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;from tmhp import AirSourceHeatPumpBoiler&quot;</span>
 </span></pre></div>
 </div>
-<p>Keep the <code class="docutils literal notranslate"><span class="pre">dartwork-mpl</span></code> range. TMHP lists the package without a version,
-so without the range pip keeps a release the environment already has, whatever
-its version, and installs the newest release where there is none. The plots
-need a release in the range: on the newest release a P–h or T–h diagram of an
-operating point fails with
-<code class="docutils literal notranslate"><span class="pre">AttributeError:</span> <span class="pre">module</span> <span class="pre">'dartwork_mpl'</span> <span class="pre">has</span> <span class="pre">no</span> <span class="pre">attribute</span> <span class="pre">'make_offset'</span></code>
-(<a class="reference external" href="https://github.com/bet-lab/TMHP/issues/350">issue #350</a>). To build or run
-the FMUs, add the <code class="docutils literal notranslate"><span class="pre">integrations</span></code> extra:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;tmhp[integrations] @ git+https://github.com/bet-lab/TMHP.git&quot;</span><span class="w"> </span><span class="s2">&quot;dartwork-mpl&gt;=0.7.1,&lt;0.8&quot;</span>
+<p>TMHP declares <code class="docutils literal notranslate"><span class="pre">dartwork-mpl&gt;=0.7.1,&lt;0.8</span></code> so pip selects a release that
+supports both compressor plots and Mollier diagrams. To build or run the
+FMUs, add the <code class="docutils literal notranslate"><span class="pre">integrations</span></code> extra:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;tmhp[integrations] @ git+https://github.com/bet-lab/TMHP.git&quot;</span>
 </span></pre></div>
 </div>
 </section>
@@ -318,10 +313,13 @@ simulator-specific wiring.</p>
 </section>
 <section id="what-s-installed">
 <h2>What’s installed<a class="headerlink" href="#what-s-installed" title="Link to this heading">¶</a></h2>
-<p>The runtime install pulls in <a class="reference external" href="http://www.coolprop.org">CoolProp</a>
-for refrigerant thermodynamics, NumPy / SciPy for numerical work,
-pandas for per-timestep result frames, and Matplotlib for plotting,
-plus a few smaller libraries for the PV and ground-loop subsystems.
+<p>TMHP uses <a class="reference external" href="http://www.coolprop.org">CoolProp</a> for refrigerant properties.
+To reproduce the published catalogue results, use CoolProp 7.2.0. The
+repository pins this version for uv. With pip, add <code class="docutils literal notranslate"><span class="pre">&quot;coolprop==7.2.0&quot;</span></code> to
+the install command. Other versions can change the predictions.</p>
+<p>The runtime install also includes NumPy and SciPy for numerical work,
+pandas for per-timestep result frames, Matplotlib for plotting and
+libraries for the PV and ground-loop subsystems.
 The project declares requirements in <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> and records the
 resolved versions in <code class="docutils literal notranslate"><span class="pre">uv.lock</span></code>.</p>
 <p>To run the lint, type, test and documentation checks CI runs, see

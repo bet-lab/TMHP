@@ -1118,7 +1118,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="864">
 <div class="viewcode-block" id="dynamic_notice">
 <a class="viewcode-back" href="../../api/support/simulation.html#tmhp.operating_limits.dynamic_notice">[docs]</a>
-</span><span data-line="865"><span class="k">def</span><span class="w"> </span><span class="nf">dynamic_notice</span><span class="p">(</span><span class="n">function</span><span class="p">:</span> <span class="n">_F</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">_F</span><span class="p">:</span>
+</span><span data-line="865"><span class="k">def</span><span class="w"> </span><span class="nf">dynamic_notice</span><span class="p">[</span><span class="n">F</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]](</span><span class="n">function</span><span class="p">:</span> <span class="n">F</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">F</span><span class="p">:</span>
 </span><span data-line="866"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Decorate an ``analyze_dynamic``: no operating-limit warning per step, one summary at the end.</span>
 </span><span data-line="867">
 </span><span data-line="868"><span class="sd">    The run is made inside :func:`silenced`; the returned frame then gets</span>
@@ -1140,7 +1140,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="884">            <span class="p">)</span>
 </span><span data-line="885">        <span class="k">return</span> <span class="n">df</span>
 </span><span data-line="886">
-</span><span data-line="887">    <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="n">_F</span><span class="p">,</span> <span class="n">wrapped</span><span class="p">)</span></div>
+</span><span data-line="887">    <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="n">F</span><span class="p">,</span> <span class="n">wrapped</span><span class="p">)</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">

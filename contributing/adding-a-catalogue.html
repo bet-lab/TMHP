@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Add a manufacturer catalogue to the validation set with the seven steps below. On the model side, a new machine needs only a transcription of its catalogue. Do not hard-code the unit in a script or..." />
 
-    <meta property="article:modified_time" content="2026-12-20T03:26:56+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T04:00:27+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -311,13 +311,12 @@ parallel into a fresh staging directory, builds <code class="docutils literal no
 <code class="docutils literal notranslate"><span class="pre">manifest.json</span></code> from those units alone, and then replaces
 <code class="docutils literal notranslate"><span class="pre">validation/results/&lt;slug&gt;.csv</span></code>, <code class="docutils literal notranslate"><span class="pre">validation/results/provenance/</span></code> and the
 two summary files as a whole.</p>
-<p>Regenerate in the environment the committed results were made in.
-<code class="docutils literal notranslate"><span class="pre">validation/results/manifest.json</span></code> records it: Linux on x86-64, Python 3.11
-and CoolProp 7.2.0, the version <code class="docutils literal notranslate"><span class="pre">uv.lock</span></code> pins. Prepare it with
-<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">sync</span> <span class="pre">--locked</span> <span class="pre">--all-groups</span> <span class="pre">--python</span> <span class="pre">3.11</span></code>. No CI job regenerates the
-results. A regeneration on another platform or Python still completes, but it
-rewrites the provenance record of every unit and the manifest, and the
-solver’s last digits differ between platforms
+<p><code class="docutils literal notranslate"><span class="pre">validation/results/manifest.json</span></code> records Linux on x86-64, Python 3.11
+and CoolProp 7.2.0 for the committed results. For a new run on Linux x86-64,
+prepare Python 3.12 and the same CoolProp release with
+<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">sync</span> <span class="pre">--locked</span> <span class="pre">--all-groups</span> <span class="pre">--python</span> <span class="pre">3.12</span></code>. No CI job regenerates the
+results. Regeneration rewrites the provenance record of every unit and the
+manifest. The solver’s last digits differ between platforms
 (<code class="docutils literal notranslate"><span class="pre">tests/test_validation_results_current.py</span></code> allows a relative 1e-6 for
 that), so a figure quoted on the pages can move in its last digit. Say in the
 pull request which environment you used.</p>

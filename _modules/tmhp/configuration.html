@@ -235,7 +235,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="8"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Mapping</span>
 </span><span data-line="9"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
 </span><span data-line="10"><span class="kn">from</span><span class="w"> </span><span class="nn">inspect</span><span class="w"> </span><span class="kn">import</span> <span class="n">Parameter</span><span class="p">,</span> <span class="n">signature</span>
-</span><span data-line="11"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Generic</span><span class="p">,</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">SupportsFloat</span><span class="p">,</span> <span class="n">TypedDict</span><span class="p">,</span> <span class="n">TypeVar</span><span class="p">,</span> <span class="n">overload</span>
+</span><span data-line="11"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">SupportsFloat</span><span class="p">,</span> <span class="n">TypedDict</span><span class="p">,</span> <span class="n">overload</span>
 </span><span data-line="12">
 </span><span data-line="13"><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 </span><span data-line="14">
@@ -361,192 +361,186 @@ data-aria-dark="Switch to auto color mode">
 
 </span><span data-line="117">
 </span><span data-line="118">
-</span><span data-line="119"><span class="n">_Model</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s2">&quot;_Model&quot;</span><span class="p">)</span>
-</span><span data-line="120">
-</span><span data-line="121">
 <div class="viewcode-block" id="build_model">
 <a class="viewcode-back" href="../../api/configuration.html#tmhp.configuration.build_model">[docs]</a>
-</span><span data-line="122"><span class="k">def</span><span class="w"> </span><span class="nf">build_model</span><span class="p">(</span>
-</span><span data-line="123">    <span class="n">model</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">_Model</span><span class="p">],</span>
-</span><span data-line="124">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="125">    <span class="n">equipment</span><span class="p">:</span> <span class="n">Equipment</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="126">    <span class="n">compressor</span><span class="p">:</span> <span class="n">Compressor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="127">    <span class="n">source</span><span class="p">:</span> <span class="n">Source</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="128">    <span class="n">heat_exchanger</span><span class="p">:</span> <span class="n">HeatExchanger</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="129">    <span class="n">controls</span><span class="p">:</span> <span class="n">Controls</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="130">    <span class="n">tank</span><span class="p">:</span> <span class="n">Tank</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="131">    <span class="o">**</span><span class="n">options</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span>
-</span><span data-line="132"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">_Model</span><span class="p">:</span>
-</span><span data-line="133"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Create the same model as a direct constructor call with the supplied names.</span>
-</span><span data-line="134">
-</span><span data-line="135"><span class="sd">    Omitted fields keep the model defaults. Explicit values, including zero,</span>
-</span><span data-line="136"><span class="sd">    False and None, pass through unchanged. Other constructor arguments can be</span>
-</span><span data-line="137"><span class="sd">    supplied as individual keywords. A misplaced, repeated or unsupported name</span>
-</span><span data-line="138"><span class="sd">    raises TypeError. The constructor handles physical limits and aliases.</span>
-</span><span data-line="139"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="140">    <span class="n">groups</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="141">        <span class="p">(</span><span class="s2">&quot;equipment&quot;</span><span class="p">,</span> <span class="n">Equipment</span><span class="p">,</span> <span class="n">equipment</span><span class="p">),</span>
-</span><span data-line="142">        <span class="p">(</span><span class="s2">&quot;compressor&quot;</span><span class="p">,</span> <span class="n">Compressor</span><span class="p">,</span> <span class="n">compressor</span><span class="p">),</span>
-</span><span data-line="143">        <span class="p">(</span><span class="s2">&quot;source&quot;</span><span class="p">,</span> <span class="n">Source</span><span class="p">,</span> <span class="n">source</span><span class="p">),</span>
-</span><span data-line="144">        <span class="p">(</span><span class="s2">&quot;heat_exchanger&quot;</span><span class="p">,</span> <span class="n">HeatExchanger</span><span class="p">,</span> <span class="n">heat_exchanger</span><span class="p">),</span>
-</span><span data-line="145">        <span class="p">(</span><span class="s2">&quot;controls&quot;</span><span class="p">,</span> <span class="n">Controls</span><span class="p">,</span> <span class="n">controls</span><span class="p">),</span>
-</span><span data-line="146">        <span class="p">(</span><span class="s2">&quot;tank&quot;</span><span class="p">,</span> <span class="n">Tank</span><span class="p">,</span> <span class="n">tank</span><span class="p">),</span>
-</span><span data-line="147">    <span class="p">)</span>
-</span><span data-line="148">    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">schema</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">:</span>
-</span><span data-line="149">        <span class="k">if</span> <span class="n">values</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="150">            <span class="k">continue</span>
-</span><span data-line="151">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">):</span>
-</span><span data-line="152">            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be a mapping of constructor options&quot;</span><span class="p">)</span>
-</span><span data-line="153">        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">values</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span data-line="154">            <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">schema</span><span class="o">.</span><span class="vm">__annotations__</span><span class="p">:</span>
-</span><span data-line="155">                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> has no option </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2">. Check the group or pass a model-specific keyword.&quot;</span><span class="p">)</span>
-</span><span data-line="156">            <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">options</span><span class="p">:</span>
-</span><span data-line="157">                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Option </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2"> was supplied twice. Keep it in </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> or as a separate keyword.&quot;</span><span class="p">)</span>
-</span><span data-line="158">            <span class="n">options</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
-</span><span data-line="159">
-</span><span data-line="160">    <span class="n">parameters</span> <span class="o">=</span> <span class="n">signature</span><span class="p">(</span><span class="n">model</span><span class="p">)</span><span class="o">.</span><span class="n">parameters</span>
-</span><span data-line="161">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="n">Parameter</span><span class="o">.</span><span class="n">VAR_KEYWORD</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">parameters</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span>
-</span><span data-line="162">        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">options</span><span class="p">:</span>
-</span><span data-line="163">            <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">parameters</span><span class="p">:</span>
-</span><span data-line="164">                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">model</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> does not accept </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2">. Check the model&#39;s constructor.&quot;</span><span class="p">)</span>
-</span><span data-line="165">    <span class="k">return</span> <span class="n">model</span><span class="p">(</span><span class="o">**</span><span class="n">options</span><span class="p">)</span></div>
+</span><span data-line="119"><span class="k">def</span><span class="w"> </span><span class="nf">build_model</span><span class="p">[</span><span class="n">Model</span><span class="p">](</span>
+</span><span data-line="120">    <span class="n">model</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">Model</span><span class="p">],</span>
+</span><span data-line="121">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="122">    <span class="n">equipment</span><span class="p">:</span> <span class="n">Equipment</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="123">    <span class="n">compressor</span><span class="p">:</span> <span class="n">Compressor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="124">    <span class="n">source</span><span class="p">:</span> <span class="n">Source</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="125">    <span class="n">heat_exchanger</span><span class="p">:</span> <span class="n">HeatExchanger</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="126">    <span class="n">controls</span><span class="p">:</span> <span class="n">Controls</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="127">    <span class="n">tank</span><span class="p">:</span> <span class="n">Tank</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="128">    <span class="o">**</span><span class="n">options</span><span class="p">:</span> <span class="nb">object</span><span class="p">,</span>
+</span><span data-line="129"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Model</span><span class="p">:</span>
+</span><span data-line="130"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Create the same model as a direct constructor call with the supplied names.</span>
+</span><span data-line="131">
+</span><span data-line="132"><span class="sd">    Omitted fields keep the model defaults. Explicit values, including zero,</span>
+</span><span data-line="133"><span class="sd">    False and None, pass through unchanged. Other constructor arguments can be</span>
+</span><span data-line="134"><span class="sd">    supplied as individual keywords. A misplaced, repeated or unsupported name</span>
+</span><span data-line="135"><span class="sd">    raises TypeError. The constructor handles physical limits and aliases.</span>
+</span><span data-line="136"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="137">    <span class="n">groups</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="138">        <span class="p">(</span><span class="s2">&quot;equipment&quot;</span><span class="p">,</span> <span class="n">Equipment</span><span class="p">,</span> <span class="n">equipment</span><span class="p">),</span>
+</span><span data-line="139">        <span class="p">(</span><span class="s2">&quot;compressor&quot;</span><span class="p">,</span> <span class="n">Compressor</span><span class="p">,</span> <span class="n">compressor</span><span class="p">),</span>
+</span><span data-line="140">        <span class="p">(</span><span class="s2">&quot;source&quot;</span><span class="p">,</span> <span class="n">Source</span><span class="p">,</span> <span class="n">source</span><span class="p">),</span>
+</span><span data-line="141">        <span class="p">(</span><span class="s2">&quot;heat_exchanger&quot;</span><span class="p">,</span> <span class="n">HeatExchanger</span><span class="p">,</span> <span class="n">heat_exchanger</span><span class="p">),</span>
+</span><span data-line="142">        <span class="p">(</span><span class="s2">&quot;controls&quot;</span><span class="p">,</span> <span class="n">Controls</span><span class="p">,</span> <span class="n">controls</span><span class="p">),</span>
+</span><span data-line="143">        <span class="p">(</span><span class="s2">&quot;tank&quot;</span><span class="p">,</span> <span class="n">Tank</span><span class="p">,</span> <span class="n">tank</span><span class="p">),</span>
+</span><span data-line="144">    <span class="p">)</span>
+</span><span data-line="145">    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">schema</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">:</span>
+</span><span data-line="146">        <span class="k">if</span> <span class="n">values</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="147">            <span class="k">continue</span>
+</span><span data-line="148">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">):</span>
+</span><span data-line="149">            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be a mapping of constructor options&quot;</span><span class="p">)</span>
+</span><span data-line="150">        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">values</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="151">            <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">schema</span><span class="o">.</span><span class="vm">__annotations__</span><span class="p">:</span>
+</span><span data-line="152">                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> has no option </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2">. Check the group or pass a model-specific keyword.&quot;</span><span class="p">)</span>
+</span><span data-line="153">            <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">options</span><span class="p">:</span>
+</span><span data-line="154">                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Option </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2"> was supplied twice. Keep it in </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> or as a separate keyword.&quot;</span><span class="p">)</span>
+</span><span data-line="155">            <span class="n">options</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+</span><span data-line="156">
+</span><span data-line="157">    <span class="n">parameters</span> <span class="o">=</span> <span class="n">signature</span><span class="p">(</span><span class="n">model</span><span class="p">)</span><span class="o">.</span><span class="n">parameters</span>
+</span><span data-line="158">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="n">Parameter</span><span class="o">.</span><span class="n">VAR_KEYWORD</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">parameters</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span>
+</span><span data-line="159">        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">options</span><span class="p">:</span>
+</span><span data-line="160">            <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">parameters</span><span class="p">:</span>
+</span><span data-line="161">                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">model</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> does not accept </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2">. Check the model&#39;s constructor.&quot;</span><span class="p">)</span>
+</span><span data-line="162">    <span class="k">return</span> <span class="n">model</span><span class="p">(</span><span class="o">**</span><span class="n">options</span><span class="p">)</span></div>
 
-</span><span data-line="166">
-</span><span data-line="167">
-</span><span data-line="168"><span class="n">_Value</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s2">&quot;_Value&quot;</span><span class="p">)</span>
-</span><span data-line="169">
-</span><span data-line="170">
+</span><span data-line="163">
+</span><span data-line="164">
 <div class="viewcode-block" id="Performance">
 <a class="viewcode-back" href="../../api/configuration.html#tmhp.configuration.Performance">[docs]</a>
-</span><span data-line="171"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-</span><span data-line="172"><span class="k">class</span><span class="w"> </span><span class="nc">Performance</span><span class="p">(</span><span class="n">Generic</span><span class="p">[</span><span class="n">_Value</span><span class="p">]):</span>
-</span><span data-line="173"><span class="w">    </span><span class="sd">&quot;&quot;&quot;System and refrigerant COP, electrical input, signed request and indoor-coil duty.&quot;&quot;&quot;</span>
-</span><span data-line="174">
-</span><span data-line="175">    <span class="n">system_cop</span><span class="p">:</span> <span class="n">_Value</span> <span class="o">|</span> <span class="kc">None</span>
-</span><span data-line="176">    <span class="n">refrigerant_cop</span><span class="p">:</span> <span class="n">_Value</span> <span class="o">|</span> <span class="kc">None</span>
-</span><span data-line="177">    <span class="n">power_W</span><span class="p">:</span> <span class="n">_Value</span> <span class="o">|</span> <span class="kc">None</span>
-</span><span data-line="178">    <span class="n">compressor_W</span><span class="p">:</span> <span class="n">_Value</span> <span class="o">|</span> <span class="kc">None</span>
-</span><span data-line="179">    <span class="n">request_W</span><span class="p">:</span> <span class="n">_Value</span> <span class="o">|</span> <span class="kc">None</span>
-</span><span data-line="180">    <span class="n">indoor_heat_W</span><span class="p">:</span> <span class="n">_Value</span> <span class="o">|</span> <span class="kc">None</span></div>
+</span><span data-line="165"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span data-line="166"><span class="k">class</span><span class="w"> </span><span class="nc">Performance</span><span class="p">[</span><span class="n">Value</span><span class="p">]:</span>
+</span><span data-line="167"><span class="w">    </span><span class="sd">&quot;&quot;&quot;System and refrigerant COP, electrical input, signed request and indoor-coil duty.&quot;&quot;&quot;</span>
+</span><span data-line="168">
+</span><span data-line="169">    <span class="n">system_cop</span><span class="p">:</span> <span class="n">Value</span> <span class="o">|</span> <span class="kc">None</span>
+</span><span data-line="170">    <span class="n">refrigerant_cop</span><span class="p">:</span> <span class="n">Value</span> <span class="o">|</span> <span class="kc">None</span>
+</span><span data-line="171">    <span class="n">power_W</span><span class="p">:</span> <span class="n">Value</span> <span class="o">|</span> <span class="kc">None</span>
+</span><span data-line="172">    <span class="n">compressor_W</span><span class="p">:</span> <span class="n">Value</span> <span class="o">|</span> <span class="kc">None</span>
+</span><span data-line="173">    <span class="n">request_W</span><span class="p">:</span> <span class="n">Value</span> <span class="o">|</span> <span class="kc">None</span>
+</span><span data-line="174">    <span class="n">indoor_heat_W</span><span class="p">:</span> <span class="n">Value</span> <span class="o">|</span> <span class="kc">None</span></div>
 
-</span><span data-line="181">
-</span><span data-line="182">
+</span><span data-line="175">
+</span><span data-line="176">
 <div class="viewcode-block" id="Cycle">
 <a class="viewcode-back" href="../../api/configuration.html#tmhp.configuration.Cycle">[docs]</a>
-</span><span data-line="183"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-</span><span data-line="184"><span class="k">class</span><span class="w"> </span><span class="nc">Cycle</span><span class="p">(</span><span class="n">Generic</span><span class="p">[</span><span class="n">_Value</span><span class="p">]):</span>
-</span><span data-line="185"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Evaporating and condensing (saturated vapour) states, compressor outlet and flow.&quot;&quot;&quot;</span>
-</span><span data-line="186">
-</span><span data-line="187">    <span class="n">evaporation_C</span><span class="p">:</span> <span class="n">_Value</span> <span class="o">|</span> <span class="kc">None</span>
-</span><span data-line="188">    <span class="n">condensation_C</span><span class="p">:</span> <span class="n">_Value</span> <span class="o">|</span> <span class="kc">None</span>
-</span><span data-line="189">    <span class="n">evaporation_Pa</span><span class="p">:</span> <span class="n">_Value</span> <span class="o">|</span> <span class="kc">None</span>
-</span><span data-line="190">    <span class="n">condensation_Pa</span><span class="p">:</span> <span class="n">_Value</span> <span class="o">|</span> <span class="kc">None</span>
-</span><span data-line="191">    <span class="n">discharge_C</span><span class="p">:</span> <span class="n">_Value</span> <span class="o">|</span> <span class="kc">None</span>
-</span><span data-line="192">    <span class="n">mass_flow_kg_s</span><span class="p">:</span> <span class="n">_Value</span> <span class="o">|</span> <span class="kc">None</span>
-</span><span data-line="193">    <span class="n">speed_rpm</span><span class="p">:</span> <span class="n">_Value</span> <span class="o">|</span> <span class="kc">None</span></div>
+</span><span data-line="177"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span data-line="178"><span class="k">class</span><span class="w"> </span><span class="nc">Cycle</span><span class="p">[</span><span class="n">Value</span><span class="p">]:</span>
+</span><span data-line="179"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Evaporating and condensing (saturated vapour) states, compressor outlet and flow.&quot;&quot;&quot;</span>
+</span><span data-line="180">
+</span><span data-line="181">    <span class="n">evaporation_C</span><span class="p">:</span> <span class="n">Value</span> <span class="o">|</span> <span class="kc">None</span>
+</span><span data-line="182">    <span class="n">condensation_C</span><span class="p">:</span> <span class="n">Value</span> <span class="o">|</span> <span class="kc">None</span>
+</span><span data-line="183">    <span class="n">evaporation_Pa</span><span class="p">:</span> <span class="n">Value</span> <span class="o">|</span> <span class="kc">None</span>
+</span><span data-line="184">    <span class="n">condensation_Pa</span><span class="p">:</span> <span class="n">Value</span> <span class="o">|</span> <span class="kc">None</span>
+</span><span data-line="185">    <span class="n">discharge_C</span><span class="p">:</span> <span class="n">Value</span> <span class="o">|</span> <span class="kc">None</span>
+</span><span data-line="186">    <span class="n">mass_flow_kg_s</span><span class="p">:</span> <span class="n">Value</span> <span class="o">|</span> <span class="kc">None</span>
+</span><span data-line="187">    <span class="n">speed_rpm</span><span class="p">:</span> <span class="n">Value</span> <span class="o">|</span> <span class="kc">None</span></div>
 
-</span><span data-line="194">
-</span><span data-line="195">
+</span><span data-line="188">
+</span><span data-line="189">
 <div class="viewcode-block" id="TankResults">
 <a class="viewcode-back" href="../../api/configuration.html#tmhp.configuration.TankResults">[docs]</a>
-</span><span data-line="196"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-</span><span data-line="197"><span class="k">class</span><span class="w"> </span><span class="nc">TankResults</span><span class="p">(</span><span class="n">Generic</span><span class="p">[</span><span class="n">_Value</span><span class="p">]):</span>
-</span><span data-line="198"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Tank state, heat from the refrigerant, losses and domestic hot-water service.&quot;&quot;&quot;</span>
-</span><span data-line="199">
-</span><span data-line="200">    <span class="n">temperature_C</span><span class="p">:</span> <span class="n">_Value</span> <span class="o">|</span> <span class="kc">None</span>
-</span><span data-line="201">    <span class="n">heat_W</span><span class="p">:</span> <span class="n">_Value</span> <span class="o">|</span> <span class="kc">None</span>
-</span><span data-line="202">    <span class="n">loss_W</span><span class="p">:</span> <span class="n">_Value</span> <span class="o">|</span> <span class="kc">None</span>
-</span><span data-line="203">    <span class="n">draw_m3_s</span><span class="p">:</span> <span class="n">_Value</span> <span class="o">|</span> <span class="kc">None</span>
-</span><span data-line="204">    <span class="n">unmet_dhw_W</span><span class="p">:</span> <span class="n">_Value</span> <span class="o">|</span> <span class="kc">None</span></div>
+</span><span data-line="190"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span data-line="191"><span class="k">class</span><span class="w"> </span><span class="nc">TankResults</span><span class="p">[</span><span class="n">Value</span><span class="p">]:</span>
+</span><span data-line="192"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Tank state, heat from the refrigerant, losses and domestic hot-water service.&quot;&quot;&quot;</span>
+</span><span data-line="193">
+</span><span data-line="194">    <span class="n">temperature_C</span><span class="p">:</span> <span class="n">Value</span> <span class="o">|</span> <span class="kc">None</span>
+</span><span data-line="195">    <span class="n">heat_W</span><span class="p">:</span> <span class="n">Value</span> <span class="o">|</span> <span class="kc">None</span>
+</span><span data-line="196">    <span class="n">loss_W</span><span class="p">:</span> <span class="n">Value</span> <span class="o">|</span> <span class="kc">None</span>
+</span><span data-line="197">    <span class="n">draw_m3_s</span><span class="p">:</span> <span class="n">Value</span> <span class="o">|</span> <span class="kc">None</span>
+</span><span data-line="198">    <span class="n">unmet_dhw_W</span><span class="p">:</span> <span class="n">Value</span> <span class="o">|</span> <span class="kc">None</span></div>
 
-</span><span data-line="205">
-</span><span data-line="206">
+</span><span data-line="199">
+</span><span data-line="200">
 <div class="viewcode-block" id="Results">
 <a class="viewcode-back" href="../../api/configuration.html#tmhp.configuration.Results">[docs]</a>
-</span><span data-line="207"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-</span><span data-line="208"><span class="k">class</span><span class="w"> </span><span class="nc">Results</span><span class="p">(</span><span class="n">Generic</span><span class="p">[</span><span class="n">_Value</span><span class="p">]):</span>
-</span><span data-line="209"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Grouped scalar values or indexed Series. A missing quantity is None.&quot;&quot;&quot;</span>
-</span><span data-line="210">
-</span><span data-line="211">    <span class="n">performance</span><span class="p">:</span> <span class="n">Performance</span><span class="p">[</span><span class="n">_Value</span><span class="p">]</span>
-</span><span data-line="212">    <span class="n">cycle</span><span class="p">:</span> <span class="n">Cycle</span><span class="p">[</span><span class="n">_Value</span><span class="p">]</span>
-</span><span data-line="213">    <span class="n">tank</span><span class="p">:</span> <span class="n">TankResults</span><span class="p">[</span><span class="n">_Value</span><span class="p">]</span>
-</span><span data-line="214">    <span class="n">_keys</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
-</span><span data-line="215">
+</span><span data-line="201"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span data-line="202"><span class="k">class</span><span class="w"> </span><span class="nc">Results</span><span class="p">[</span><span class="n">Value</span><span class="p">]:</span>
+</span><span data-line="203"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Grouped scalar values or indexed Series. A missing quantity is None.&quot;&quot;&quot;</span>
+</span><span data-line="204">
+</span><span data-line="205">    <span class="n">performance</span><span class="p">:</span> <span class="n">Performance</span><span class="p">[</span><span class="n">Value</span><span class="p">]</span>
+</span><span data-line="206">    <span class="n">cycle</span><span class="p">:</span> <span class="n">Cycle</span><span class="p">[</span><span class="n">Value</span><span class="p">]</span>
+</span><span data-line="207">    <span class="n">tank</span><span class="p">:</span> <span class="n">TankResults</span><span class="p">[</span><span class="n">Value</span><span class="p">]</span>
+</span><span data-line="208">    <span class="n">_keys</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+</span><span data-line="209">
 <div class="viewcode-block" id="Results.keys">
 <a class="viewcode-back" href="../../api/configuration.html#tmhp.configuration.Results.keys">[docs]</a>
-</span><span data-line="216">    <span class="k">def</span><span class="w"> </span><span class="nf">keys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
-</span><span data-line="217"><span class="w">        </span><span class="sd">&quot;&quot;&quot;List original keys in order, optionally matching the exact unit, e.g. &#39;W&#39; or &#39;°C&#39;.&quot;&quot;&quot;</span>
-</span><span data-line="218">        <span class="k">if</span> <span class="n">unit</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="219">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_keys</span>
-</span><span data-line="220">        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_keys</span> <span class="k">if</span> <span class="n">key</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot; [</span><span class="si">{</span><span class="n">unit</span><span class="si">}</span><span class="s2">]&quot;</span><span class="p">))</span></div>
+</span><span data-line="210">    <span class="k">def</span><span class="w"> </span><span class="nf">keys</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
+</span><span data-line="211"><span class="w">        </span><span class="sd">&quot;&quot;&quot;List original keys in order, optionally matching the exact unit, e.g. &#39;W&#39; or &#39;°C&#39;.&quot;&quot;&quot;</span>
+</span><span data-line="212">        <span class="k">if</span> <span class="n">unit</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="213">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_keys</span>
+</span><span data-line="214">        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_keys</span> <span class="k">if</span> <span class="n">key</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot; [</span><span class="si">{</span><span class="n">unit</span><span class="si">}</span><span class="s2">]&quot;</span><span class="p">))</span></div>
 </div>
 
-</span><span data-line="221">
-</span><span data-line="222">
-</span><span data-line="223"><span class="k">def</span><span class="w"> </span><span class="nf">_read_results</span><span class="p">(</span><span class="n">keys</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">get</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">_Value</span> <span class="o">|</span> <span class="kc">None</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Results</span><span class="p">[</span><span class="n">_Value</span><span class="p">]:</span>
-</span><span data-line="224"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Use the same original key for each shortcut on a row and on a frame.&quot;&quot;&quot;</span>
-</span><span data-line="225">    <span class="k">return</span> <span class="n">Results</span><span class="p">(</span>
-</span><span data-line="226">        <span class="n">performance</span><span class="o">=</span><span class="n">Performance</span><span class="p">(</span>
-</span><span data-line="227">            <span class="n">system_cop</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;cop_sys [-]&quot;</span><span class="p">),</span>
-</span><span data-line="228">            <span class="n">refrigerant_cop</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;cop_ref [-]&quot;</span><span class="p">),</span>
-</span><span data-line="229">            <span class="n">power_W</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;E_tot [W]&quot;</span><span class="p">),</span>
-</span><span data-line="230">            <span class="n">compressor_W</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;E_cmp [W]&quot;</span><span class="p">),</span>
-</span><span data-line="231">            <span class="n">request_W</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Q_request [W]&quot;</span><span class="p">),</span>
-</span><span data-line="232">            <span class="n">indoor_heat_W</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Q_ref_iu [W]&quot;</span><span class="p">),</span>
-</span><span data-line="233">        <span class="p">),</span>
-</span><span data-line="234">        <span class="n">cycle</span><span class="o">=</span><span class="n">Cycle</span><span class="p">(</span>
-</span><span data-line="235">            <span class="n">evaporation_C</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;T_ref_evap_sat [°C]&quot;</span><span class="p">),</span>
-</span><span data-line="236">            <span class="n">condensation_C</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;T_ref_cond_sat_v [°C]&quot;</span><span class="p">),</span>
-</span><span data-line="237">            <span class="n">evaporation_Pa</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;P_ref_evap_sat [Pa]&quot;</span><span class="p">),</span>
-</span><span data-line="238">            <span class="n">condensation_Pa</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;P_ref_cond_sat_v [Pa]&quot;</span><span class="p">),</span>
-</span><span data-line="239">            <span class="n">discharge_C</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;T_ref_cmp_out [°C]&quot;</span><span class="p">),</span>
-</span><span data-line="240">            <span class="n">mass_flow_kg_s</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;m_dot_ref [kg/s]&quot;</span><span class="p">),</span>
-</span><span data-line="241">            <span class="n">speed_rpm</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;cmp_rpm [rpm]&quot;</span><span class="p">),</span>
-</span><span data-line="242">        <span class="p">),</span>
-</span><span data-line="243">        <span class="n">tank</span><span class="o">=</span><span class="n">TankResults</span><span class="p">(</span>
-</span><span data-line="244">            <span class="n">temperature_C</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;T_tank_w [°C]&quot;</span><span class="p">),</span>
-</span><span data-line="245">            <span class="n">heat_W</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Q_ref_tank [W]&quot;</span><span class="p">),</span>
-</span><span data-line="246">            <span class="n">loss_W</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Q_tank_loss [W]&quot;</span><span class="p">),</span>
-</span><span data-line="247">            <span class="n">draw_m3_s</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;dV_mix_w_out [m3/s]&quot;</span><span class="p">),</span>
-</span><span data-line="248">            <span class="n">unmet_dhw_W</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Q_dhw_unmet [W]&quot;</span><span class="p">),</span>
-</span><span data-line="249">        <span class="p">),</span>
-</span><span data-line="250">        <span class="n">_keys</span><span class="o">=</span><span class="n">keys</span><span class="p">,</span>
-</span><span data-line="251">    <span class="p">)</span>
-</span><span data-line="252">
-</span><span data-line="253">
-</span><span data-line="254"><span class="nd">@overload</span>
-</span><span data-line="255"><span class="k">def</span><span class="w"> </span><span class="nf">results</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Results</span><span class="p">[</span><span class="nb">float</span><span class="p">]:</span> <span class="o">...</span>
-</span><span data-line="256">
-</span><span data-line="257">
-</span><span data-line="258"><span class="nd">@overload</span>
-</span><span data-line="259"><span class="k">def</span><span class="w"> </span><span class="nf">results</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Results</span><span class="p">[</span><span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">]:</span> <span class="o">...</span>
-</span><span data-line="260">
-</span><span data-line="261">
+</span><span data-line="215">
+</span><span data-line="216">
+</span><span data-line="217"><span class="k">def</span><span class="w"> </span><span class="nf">_read_results</span><span class="p">[</span><span class="n">Value</span><span class="p">](</span><span class="n">keys</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">get</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Value</span> <span class="o">|</span> <span class="kc">None</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Results</span><span class="p">[</span><span class="n">Value</span><span class="p">]:</span>
+</span><span data-line="218"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Use the same original key for each shortcut on a row and on a frame.&quot;&quot;&quot;</span>
+</span><span data-line="219">    <span class="k">return</span> <span class="n">Results</span><span class="p">(</span>
+</span><span data-line="220">        <span class="n">performance</span><span class="o">=</span><span class="n">Performance</span><span class="p">(</span>
+</span><span data-line="221">            <span class="n">system_cop</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;cop_sys [-]&quot;</span><span class="p">),</span>
+</span><span data-line="222">            <span class="n">refrigerant_cop</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;cop_ref [-]&quot;</span><span class="p">),</span>
+</span><span data-line="223">            <span class="n">power_W</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;E_tot [W]&quot;</span><span class="p">),</span>
+</span><span data-line="224">            <span class="n">compressor_W</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;E_cmp [W]&quot;</span><span class="p">),</span>
+</span><span data-line="225">            <span class="n">request_W</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Q_request [W]&quot;</span><span class="p">),</span>
+</span><span data-line="226">            <span class="n">indoor_heat_W</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Q_ref_iu [W]&quot;</span><span class="p">),</span>
+</span><span data-line="227">        <span class="p">),</span>
+</span><span data-line="228">        <span class="n">cycle</span><span class="o">=</span><span class="n">Cycle</span><span class="p">(</span>
+</span><span data-line="229">            <span class="n">evaporation_C</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;T_ref_evap_sat [°C]&quot;</span><span class="p">),</span>
+</span><span data-line="230">            <span class="n">condensation_C</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;T_ref_cond_sat_v [°C]&quot;</span><span class="p">),</span>
+</span><span data-line="231">            <span class="n">evaporation_Pa</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;P_ref_evap_sat [Pa]&quot;</span><span class="p">),</span>
+</span><span data-line="232">            <span class="n">condensation_Pa</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;P_ref_cond_sat_v [Pa]&quot;</span><span class="p">),</span>
+</span><span data-line="233">            <span class="n">discharge_C</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;T_ref_cmp_out [°C]&quot;</span><span class="p">),</span>
+</span><span data-line="234">            <span class="n">mass_flow_kg_s</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;m_dot_ref [kg/s]&quot;</span><span class="p">),</span>
+</span><span data-line="235">            <span class="n">speed_rpm</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;cmp_rpm [rpm]&quot;</span><span class="p">),</span>
+</span><span data-line="236">        <span class="p">),</span>
+</span><span data-line="237">        <span class="n">tank</span><span class="o">=</span><span class="n">TankResults</span><span class="p">(</span>
+</span><span data-line="238">            <span class="n">temperature_C</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;T_tank_w [°C]&quot;</span><span class="p">),</span>
+</span><span data-line="239">            <span class="n">heat_W</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Q_ref_tank [W]&quot;</span><span class="p">),</span>
+</span><span data-line="240">            <span class="n">loss_W</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Q_tank_loss [W]&quot;</span><span class="p">),</span>
+</span><span data-line="241">            <span class="n">draw_m3_s</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;dV_mix_w_out [m3/s]&quot;</span><span class="p">),</span>
+</span><span data-line="242">            <span class="n">unmet_dhw_W</span><span class="o">=</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Q_dhw_unmet [W]&quot;</span><span class="p">),</span>
+</span><span data-line="243">        <span class="p">),</span>
+</span><span data-line="244">        <span class="n">_keys</span><span class="o">=</span><span class="n">keys</span><span class="p">,</span>
+</span><span data-line="245">    <span class="p">)</span>
+</span><span data-line="246">
+</span><span data-line="247">
+</span><span data-line="248"><span class="nd">@overload</span>
+</span><span data-line="249"><span class="k">def</span><span class="w"> </span><span class="nf">results</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Results</span><span class="p">[</span><span class="nb">float</span><span class="p">]:</span> <span class="o">...</span>
+</span><span data-line="250">
+</span><span data-line="251">
+</span><span data-line="252"><span class="nd">@overload</span>
+</span><span data-line="253"><span class="k">def</span><span class="w"> </span><span class="nf">results</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Results</span><span class="p">[</span><span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">]:</span> <span class="o">...</span>
+</span><span data-line="254">
+</span><span data-line="255">
 <div class="viewcode-block" id="results">
 <a class="viewcode-back" href="../../api/configuration.html#tmhp.configuration.results">[docs]</a>
-</span><span data-line="262"><span class="k">def</span><span class="w"> </span><span class="nf">results</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]</span> <span class="o">|</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Results</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="n">Results</span><span class="p">[</span><span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">]:</span>
-</span><span data-line="263"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Read a steady result dictionary or a frame without changing it or converting units.</span>
-</span><span data-line="264">
-</span><span data-line="265"><span class="sd">    Frame columns must be unique. Present numeric values retain zeros and NaNs.</span>
-</span><span data-line="266"><span class="sd">    Missing keys give None. Use :meth:`Results.keys` to find other fields.</span>
-</span><span data-line="267"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="268">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">):</span>
-</span><span data-line="269">        <span class="k">if</span> <span class="ow">not</span> <span class="n">data</span><span class="o">.</span><span class="n">columns</span><span class="o">.</span><span class="n">is_unique</span><span class="p">:</span>
-</span><span data-line="270">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Result columns must be unique&quot;</span><span class="p">)</span>
-</span><span data-line="271">        <span class="k">return</span> <span class="n">_read_results</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">columns</span><span class="p">),</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">)</span>
-</span><span data-line="272">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">):</span>
-</span><span data-line="273">        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;Expected a steady result mapping or a pandas DataFrame&quot;</span><span class="p">)</span>
-</span><span data-line="274">
-</span><span data-line="275">    <span class="k">def</span><span class="w"> </span><span class="nf">scalar</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="276"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Return a numeric result if present and identify malformed values by key.&quot;&quot;&quot;</span>
-</span><span data-line="277">        <span class="n">value</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-</span><span data-line="278">        <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="279">            <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="280">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">SupportsFloat</span><span class="p">):</span>
-</span><span data-line="281">            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Expected a numeric value for </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
-</span><span data-line="282">        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-</span><span data-line="283">
-</span><span data-line="284">    <span class="k">return</span> <span class="n">_read_results</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">data</span><span class="p">),</span> <span class="n">scalar</span><span class="p">)</span></div>
+</span><span data-line="256"><span class="k">def</span><span class="w"> </span><span class="nf">results</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]</span> <span class="o">|</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Results</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="n">Results</span><span class="p">[</span><span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">]:</span>
+</span><span data-line="257"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Read a steady result dictionary or a frame without changing it or converting units.</span>
+</span><span data-line="258">
+</span><span data-line="259"><span class="sd">    Frame columns must be unique. Present numeric values retain zeros and NaNs.</span>
+</span><span data-line="260"><span class="sd">    Missing keys give None. Use :meth:`Results.keys` to find other fields.</span>
+</span><span data-line="261"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="262">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">):</span>
+</span><span data-line="263">        <span class="k">if</span> <span class="ow">not</span> <span class="n">data</span><span class="o">.</span><span class="n">columns</span><span class="o">.</span><span class="n">is_unique</span><span class="p">:</span>
+</span><span data-line="264">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Result columns must be unique&quot;</span><span class="p">)</span>
+</span><span data-line="265">        <span class="k">return</span> <span class="n">_read_results</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">columns</span><span class="p">),</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">)</span>
+</span><span data-line="266">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">):</span>
+</span><span data-line="267">        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;Expected a steady result mapping or a pandas DataFrame&quot;</span><span class="p">)</span>
+</span><span data-line="268">
+</span><span data-line="269">    <span class="k">def</span><span class="w"> </span><span class="nf">scalar</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="270"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Return a numeric result if present and identify malformed values by key.&quot;&quot;&quot;</span>
+</span><span data-line="271">        <span class="n">value</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+</span><span data-line="272">        <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="273">            <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="274">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">SupportsFloat</span><span class="p">):</span>
+</span><span data-line="275">            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Expected a numeric value for </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="276">        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+</span><span data-line="277">
+</span><span data-line="278">    <span class="k">return</span> <span class="n">_read_results</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">data</span><span class="p">),</span> <span class="n">scalar</span><span class="p">)</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">

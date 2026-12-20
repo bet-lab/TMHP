@@ -326,7 +326,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="99"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
 </span><span data-line="100"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">fields</span>
 </span><span data-line="101"><span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">wraps</span>
-</span><span data-line="102"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">NamedTuple</span><span class="p">,</span> <span class="n">TypeVar</span><span class="p">,</span> <span class="n">cast</span>
+</span><span data-line="102"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">NamedTuple</span><span class="p">,</span> <span class="n">cast</span>
 </span><span data-line="103">
 </span><span data-line="104"><span class="c1"># --- BEGIN GENERATED Ossorio map coefficients ---</span>
 </span><span data-line="105"><span class="c1"># Emitted by ``python -m validation.compressor_maps.ossorio_te.emit`` from</span>
@@ -784,22 +784,19 @@ data-aria-dark="Switch to auto color mode">
 
 </span><span data-line="489">
 </span><span data-line="490">
-</span><span data-line="491"><span class="n">_F</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s2">&quot;_F&quot;</span><span class="p">,</span> <span class="n">bound</span><span class="o">=</span><span class="n">Callable</span><span class="p">)</span>
-</span><span data-line="492">
-</span><span data-line="493">
 <div class="viewcode-block" id="reject_invalid_efficiency">
 <a class="viewcode-back" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.reject_invalid_efficiency">[docs]</a>
-</span><span data-line="494"><span class="k">def</span><span class="w"> </span><span class="nf">reject_invalid_efficiency</span><span class="p">(</span><span class="n">function</span><span class="p">:</span> <span class="n">_F</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">_F</span><span class="p">:</span>
-</span><span data-line="495"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Return an infeasible state (``None``) where a compressor quantity is out of range.&quot;&quot;&quot;</span>
-</span><span data-line="496">
-</span><span data-line="497">    <span class="nd">@wraps</span><span class="p">(</span><span class="n">function</span><span class="p">)</span>
-</span><span data-line="498">    <span class="k">def</span><span class="w"> </span><span class="nf">wrapped</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-</span><span data-line="499">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="500">            <span class="k">return</span> <span class="n">function</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span data-line="501">        <span class="k">except</span> <span class="n">InvalidCompressorEfficiency</span><span class="p">:</span>
-</span><span data-line="502">            <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="503">
-</span><span data-line="504">    <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="n">_F</span><span class="p">,</span> <span class="n">wrapped</span><span class="p">)</span></div>
+</span><span data-line="491"><span class="k">def</span><span class="w"> </span><span class="nf">reject_invalid_efficiency</span><span class="p">[</span><span class="n">F</span><span class="p">:</span> <span class="n">Callable</span><span class="p">](</span><span class="n">function</span><span class="p">:</span> <span class="n">F</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">F</span><span class="p">:</span>
+</span><span data-line="492"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Return an infeasible state (``None``) where a compressor quantity is out of range.&quot;&quot;&quot;</span>
+</span><span data-line="493">
+</span><span data-line="494">    <span class="nd">@wraps</span><span class="p">(</span><span class="n">function</span><span class="p">)</span>
+</span><span data-line="495">    <span class="k">def</span><span class="w"> </span><span class="nf">wrapped</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+</span><span data-line="496">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="497">            <span class="k">return</span> <span class="n">function</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span data-line="498">        <span class="k">except</span> <span class="n">InvalidCompressorEfficiency</span><span class="p">:</span>
+</span><span data-line="499">            <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="500">
+</span><span data-line="501">    <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="n">F</span><span class="p">,</span> <span class="n">wrapped</span><span class="p">)</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">

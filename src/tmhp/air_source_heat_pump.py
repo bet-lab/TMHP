@@ -3744,9 +3744,11 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         unmet.
         That is more than was asked by at most the 0.1 % the ceiling is
         known to (by the width of the sliver, in those conditions). A
-        request the ordinary search delivers never comes here, and the dry
-        coil's requests, and heating's, are answered as they were (the
-        ceiling strictly above the request, else a search below it).
+        request the ordinary search delivers never comes here. The dry
+        coil's requests, and heating's, run at the ceiling when they are
+        not under it -- the request equal to the ceiling included, which the
+        ordinary search can refuse for the limit that sets the ceiling -- and
+        a search below the request otherwise.
 
         ``ceiling`` is the ceiling of the condition where the caller has
         it in hand (the result of :meth:`max_capacity`); it is solved here
@@ -3772,9 +3774,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         q_ceiling = float(ceiling["Q_max [W]"])
         if not math.isfinite(q_ceiling) or not q_ceiling > 0:
             return None
-        # The request is the ceiling's: above it, or -- a wet cooling request
-        # -- not under it by more than the ceiling is searched to.
-        at_ceiling = q_ceiling < request or (wet and request >= q_ceiling * (1.0 - self._CEILING_REL_TOL))
+        # The request is the ceiling's: not under it, or -- a wet cooling
+        # request -- not under it by more than the ceiling is searched to.
+        at_ceiling = q_ceiling <= request or (wet and request >= q_ceiling * (1.0 - self._CEILING_REL_TOL))
         if at_ceiling:
             x = (ceiling["dT_ref_evap [K]"], ceiling["dT_ref_cond [K]"])
             binding = ceiling["binding"]

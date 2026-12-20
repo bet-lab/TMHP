@@ -575,8 +575,9 @@ def test_request_at_the_flat_out_ceiling_of_both_fans_held_runs_at_it(capacity, 
 @pytest.mark.parametrize("humidity", [None, 0.0])
 def test_dry_request_at_its_ceiling_does_not_take_the_wet_rule(humidity, monkeypatch):
     # Without a room humidity, and with dry room air, a request at the ceiling is answered by the
-    # dry model's own searches (issue #205 leaves them as they are): the ceiling is taken for a
-    # request strictly above it only, and one equal to it is searched for a duty under it.
+    # dry model's own rule, not the wet coil's band under the ceiling (issue #205): the ceiling is
+    # taken for a request not under it, the one equal to it included (#311: a search under it could
+    # refuse that request for the limit that sets the ceiling), so no duty under it is searched for.
     unit = _build(hp_capacity=2000.0)
     ceiling = unit.max_capacity(20.0, 20.0, mode="cooling", RH_room=humidity)
     top = ceiling["Q_max [W]"]
@@ -590,8 +591,9 @@ def test_dry_request_at_its_ceiling_does_not_take_the_wet_rule(humidity, monkeyp
 
     monkeypatch.setattr(unit, "_largest_deliverable_duty", noting)
     row = _steady(unit, top, 20.0, 20.0, RH_room=humidity)
-    assert searched == [top]
+    assert searched == []
     assert row["failure_reason"] == "none"
+    assert row["Q_unmet [W]"] == 0.0
     reference = _steady(_build(hp_capacity=2000.0), top, 20.0, 20.0)
     humidity_keys = {"RH_room [-]", "w_iu_a_in [kg/kg]", "w_iu_a_out [kg/kg]"}
     for key in reference:

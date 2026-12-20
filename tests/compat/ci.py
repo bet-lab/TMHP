@@ -5,12 +5,14 @@ import hashlib
 import json
 import math
 import os
+import re
 from pathlib import Path
 
+from .compare import normalize_exact
 from .hosts._common import FMU_NAMES
 from .hosts.simulink.run import l3_status, read_result, read_status
 from .receipt import default_run, validate_receipt
-from .scenarios import OUTPUTS_REAL, SCENARIOS
+from .scenarios import OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS
 
 OMS_VERSION = "2.1.3~9-ge3a3aeb4-linux-notlm-debug"
 SIM_VERSION = "26.2.0.3476561 (R2026b) Update 3"
@@ -20,10 +22,11 @@ DISCARD = (
     "RH_out must be a fraction from 0 to 1.1, or the start value -1, but was 1.5. "
     "The FMU state and outputs are unchanged."
 )
+_DIAGNOSTIC = re.compile(r"discard|error|fatal", re.IGNORECASE)
 
 
 def _continued_after_refusal(out: Path) -> bool:
-    """The refused step itself must still preserve outputs. Only continued execution is expected."""
+    """Require healthy outputs throughout S3 and unchanged outputs on the refused step only."""
     scenario = SCENARIOS["S3"]
     status = read_status(out / "simulink-fmi3-S3.status.json")
     table = read_result(out / "simulink-fmi3-S3.csv")
@@ -32,22 +35,41 @@ def _continued_after_refusal(out: Path) -> bool:
         return False
     if status["simulated"] is not True or status["loaded"] is not True:
         return False
-    if table is None or [line.strip() for line in log.splitlines() if "discard" in line.lower()] != [DISCARD]:
+    if table is None or [line.strip() for line in log.splitlines() if _DIAGNOSTIC.search(line)] != [DISCARD]:
         return False
-    if list(table.time) != [*scenario.inputs.time, scenario.stop_s]:
+    if scenario.reject_at_s is None or list(table.time) != [*scenario.inputs.time, scenario.stop_s]:
+        return False
+    # L2 only compares rows up to the refusal. Later temperatures and on/off states may still change.
+    if any(name not in table for name in (*OUTPUTS_REAL, *OUTPUTS_EXACT)):
+        return False
+    for name in OUTPUTS_REAL:
+        if table[name].dtype.kind not in "iuf" or not all(map(math.isfinite, table[name])):
+            return False
+    if not all(isinstance(normalize_exact(value), bool) for value in table["hp_is_on"]):
+        return False
+    if not all(normalize_exact(value) is True for value in table["converged"]):
+        return False
+    if not all(value == "none" for value in table["failure_reason"]):
         return False
     through_step = table[table.time <= scenario.reject_at_s + scenario.step_s]
     return l3_status(scenario, status, through_step, log, "fmi3") == "pass"
 
 
 def _known(out: Path, record: dict) -> bool:
+    """Match the receipt and raw diagnostics to just the expected failure for this host."""
     levels = record["levels"]
     if record["notes"] != [] or record["unrecorded_outputs"] != []:
         return False
     if record["host"]["name"] == "OMSimulator":
         scenario = record["scenario"]
         console = (out / f"omsimulator-fmi3-{scenario}.console.txt").read_text()
-        errors = [line.strip() for line in console.splitlines() if line.strip().startswith("error:")]
+        errors = []
+        for line in console.splitlines():
+            text = line.strip()
+            if text.startswith("tmhp-compat ") and not text.endswith(" status 0"):
+                return False
+            if _DIAGNOSTIC.search(text) and not re.fullmatch(r"info:\s+2 errors", text):
+                errors.append(text)
         return (
             levels == {"L0": "blocked", "L1": "blocked", "L2": "blocked", "L3": "blocked", "L4": "n/a"}
             and record["blocked_reason"] == f"OMSimulator refused the archive: {REFUSAL}"
@@ -57,8 +79,12 @@ def _known(out: Path, record: dict) -> bool:
             and "attribute 'fmiVersion' has value '3.0' that does not match its #FIXED value '2.0'" in console
             and len(errors) == 2
             and errors[0] == REFUSAL
-            and errors[1].startswith(f"error:   [oms_RunFile] omsimulator-fmi3-{scenario}.lua:")
-            and errors[1].endswith("oms_addSubModel(m.root.fmu,fmu/TmhpAshpbFmi3Slave.fmu) failed")
+            and re.fullmatch(
+                rf"error:   \[oms_RunFile\] omsimulator-fmi3-{re.escape(scenario)}\.lua:\d+: "
+                r"oms_addSubModel\(m\.root\.fmu,fmu/TmhpAshpbFmi3Slave\.fmu\) failed",
+                errors[1],
+            )
+            is not None
         )
     errors = record["max_error"]
     return (

@@ -15,11 +15,13 @@ from .test_simulink_driver import _discard_log, _status
 
 @pytest.fixture
 def evidence(tmp_path):
+    """Write matching receipts and raw results, including cooling after the refused step."""
     artifact = tmp_path / "fmu" / "TmhpAshpbFmi3Slave.fmu"
     artifact.parent.mkdir()
     artifact.write_bytes(b"archive")
 
     def write(host, scenario):
+        """Return the receipt path and contents for one known host limitation."""
         oms = host == "OMSimulator"
         record = build_receipt(
             host={
@@ -46,17 +48,88 @@ def evidence(tmp_path):
         stem = f"{host.lower()}-fmi3-{scenario}"
         if oms:
             console = FMI3_REFUSED.replace("simulate.lua", f"{stem}.lua").replace(",Tmhp", ",fmu/Tmhp")
-            (tmp_path / f"{stem}.console.txt").write_text("$ returncode 1\n" + console)
+            header = "$ returncode 1\ntmhp-compat newModel status 0\ninfo:    2 errors\n"
+            (tmp_path / f"{stem}.console.txt").write_text(header + console)
         else:
             (tmp_path / f"{stem}.log").write_text(_discard_log("fmi3"))
             (tmp_path / f"{stem}.status.json").write_text(json.dumps(_status()))
             table = pd.DataFrame({"time": range(0, 21601, 900), **dict.fromkeys((*OUTPUTS_REAL, *OUTPUTS_EXACT), 1)})
+            table["failure_reason"] = "none"
+            table["T_tank_w"] = 50.0
+            table.loc[table.time > 11700, "T_tank_w"] = 49.9
+            table.loc[table.time > 11700, "hp_is_on"] = 0
             table.to_csv(tmp_path / f"{stem}.csv", index=False)
         path = tmp_path / f"receipt-{stem}.json"
         path.write_text(json.dumps(record))
         return path, record
 
     return write
+
+
+@pytest.mark.parametrize(
+    "diagnostic",
+    [
+        "Log from FMU: [category:logStatusError, status:fmi3Error] doStep at t = 12600.0 s failed",
+        "Log from FMU: [category:logStatusFatal, status:fmi3Fatal] simulation aborted",
+        "ERROR: unexpected host failure",
+        "fatal: simulation aborted",
+    ],
+)
+@pytest.mark.parametrize("host", ["Simulink", "OMSimulator"])
+def test_additional_diagnostics_fail_even_with_the_expected_refusal(tmp_path, evidence, host, diagnostic):
+    """A second failure anywhere in either host's log invalidates the exception."""
+    scenarios = list(SCENARIOS) if host == "OMSimulator" else ["S3"]
+    for scenario in scenarios:
+        evidence(host, scenario)
+    log = tmp_path / ("omsimulator-fmi3-S3.console.txt" if host == "OMSimulator" else "simulink-fmi3-S3.log")
+    log.write_text(log.read_text() + diagnostic + "\n")
+    with pytest.raises(ValueError, match="unexpected"):
+        check(tmp_path, host, [f"{s}:1" for s in scenarios], "current")
+
+
+@pytest.mark.parametrize(
+    ("original", "changed"),
+    [
+        ("2 errors", "3 errors"),
+        ("newModel status 0", "newModel status 3"),
+        (".lua:9:", ".lua:9: fatal:"),
+    ],
+)
+def test_oms_rejects_contradictory_refusal_evidence(tmp_path, evidence, original, changed):
+    """The two known errors cannot excuse a failed setup call or another reported failure."""
+    for scenario in SCENARIOS:
+        evidence("OMSimulator", scenario)
+    log = tmp_path / "omsimulator-fmi3-S1.console.txt"
+    log.write_text(log.read_text().replace(original, changed))
+    with pytest.raises(ValueError, match="unexpected"):
+        check(tmp_path, "OMSimulator", [f"{s}:1" for s in SCENARIOS], "current")
+
+
+@pytest.mark.parametrize(
+    ("column", "value"),
+    [
+        ("T_tank_w", "inf"),
+        ("Q_ref_tank", "-inf"),
+        ("E_tot", "NaN"),
+        ("cop_sys", ""),
+        ("E_cmp", "broken"),
+        ("hp_is_on", "2"),
+        ("converged", "0"),
+        ("converged", "unknown"),
+        ("failure_reason", "solver failed"),
+        ("failure_reason", ""),
+    ],
+)
+@pytest.mark.parametrize("time", [0, 12600, 21600])
+def test_simulink_rejects_invalid_outputs_through_stop_time(tmp_path, evidence, column, value, time):
+    """L2 ends at refusal, but invalid values on either side must still fail CI."""
+    evidence("Simulink", "S3")
+    csv = tmp_path / "simulink-fmi3-S3.csv"
+    table = pd.read_csv(csv, dtype=str, keep_default_na=False)
+    table.loc[table.time == str(time), column] = value
+    table.to_csv(csv, index=False)
+    with pytest.raises(ValueError, match="unexpected"):
+        check(tmp_path, "Simulink", ["S3:1"], "current")
 
 
 def test_oms_requires_all_four_refusals(tmp_path, evidence):

@@ -393,8 +393,8 @@ LIQUID_SOURCE_EVAPORATING_STRATUM = "liquid_source_hx|water_to_air|coaxial|evapo
 
 #: Default rating-point LMTD [K] per exchanger kind and refrigerant role (issue #311). The models compute an
 #: exchanger's conductance from it as ``UA = hp_capacity / LMTD`` (:func:`estimate_rated_LMTD`). Each value is
-#: the earlier archive-based default conductance (:func:`estimate_hx_UA`) at 5-16 kW nameplates, written as
-#: ``hp_capacity / UA`` and rounded to 0.5 K. A tank coil without circulating water has no entry: its LMTD
+#: the earlier default conductance at 5-16 kW nameplates -- archive-based (:func:`estimate_hx_UA`), except
+#: the wall indoor coil's fixed 0.16 W/K per watt -- written as ``hp_capacity / UA`` and rounded to 0.5 K. A tank coil without circulating water has no entry: its LMTD
 #: (condensing temperature minus tank temperature) depends on the installation and must be given.
 RATED_LMTD_DEFAULTS_K: Mapping[str, float] = MappingProxyType(
     {
@@ -405,6 +405,20 @@ RATED_LMTD_DEFAULTS_K: Mapping[str, float] = MappingProxyType(
         TANK_HX_STRATUM: 4.0,
         LIQUID_SOURCE_CONDENSING_STRATUM: 5.0,
         LIQUID_SOURCE_EVAPORATING_STRATUM: 6.5,
+    }
+)
+#: Where a default's value came from: the archive-based conductance, except the wall indoor coil's.
+_RATED_LMTD_VALUE_NOTE = (
+    "Value: the earlier default conductance (rated leaving-end approach of the archive's machines, "
+    "estimate_hx_UA) at 5-16 kW, as hp_capacity / UA, rounded to 0.5 K."
+)
+_RATED_LMTD_VALUE_NOTES: Mapping[str, str] = MappingProxyType(
+    {
+        WALL_INDOOR_STRATUM: (
+            "Value: the earlier default conductance of the wall indoor coil, the fixed ratio "
+            "UA = 0.16 W/K per watt of nameplate (not the archive), as hp_capacity / UA = 6.25 K, rounded to "
+            "0.5 K (up, to 6.5 K)."
+        ),
     }
 )
 #: Nameplates [W] over which the defaults were checked against the earlier conductances.
@@ -453,8 +467,7 @@ def estimate_rated_LMTD(stratum: str, *, nameplate: float) -> DefaultInputEstima
             "nameplate for every exchanger.",
             "A source-side exchanger carries its duty per nameplate (the archive median) times hp_capacity at the "
             "rating point, so its LMTD there is that ratio times this value.",
-            "Value: the earlier default conductance (rated leaving-end approach of the archive's machines, "
-            "estimate_hx_UA) at 5-16 kW, as hp_capacity / UA, rounded to 0.5 K. Published rating-point LMTDs "
-            "spread too widely to choose one temperature from them (#310).",
+            "Published rating-point LMTDs spread too widely to choose one temperature from them (#310).",
+            _RATED_LMTD_VALUE_NOTES.get(stratum, _RATED_LMTD_VALUE_NOTE),
         ),
     )

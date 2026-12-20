@@ -77,7 +77,7 @@ fixed would put three of the four points at the wrong boundary condition.)
 The model therefore adds no roll-over: it carries the low-speed loss that is
 measured, at the size it is measured, and this page says what is not modelled.
 The low-speed loss of the default compressor maps is that
-of one measured R290 scroll between 30 and 110 rev/s (:doc:`defaults`); below
+of one measured R290 scroll between 30 and 110 rev/s (:doc:`compressor-maps`); below
 30 rev/s the maps are followed as they are, an extrapolation. The maps were
 fitted to those compressor measurements and their axes chosen on them;
 the certified trajectory below was used for neither.
@@ -191,7 +191,7 @@ the model loses 8.0 % between the 9 kW duty and the speed floor (which delivers
 75 % of it, 2.08 at the floor, which delivers 1.43 kW, 16 % of the nameplate).
 
 The dashed stretches are where the default compressor maps are evaluated
-outside their data (``efficiency_extrapolated``; :doc:`defaults`). The measured
+outside their data (``efficiency_extrapolated``; :doc:`compressor-maps`). The measured
 R290 scroll behind the maps runs from 30 to 110 rev/s, and on these three curves
 the flag is clear from 28–30 % to 92 % of the maximum; both ends of every curve,
 the top speed and the last stretch above the speed floor, are the maps followed
@@ -243,7 +243,7 @@ frosted point runs at 15 rev/s and a pressure ratio of 5.3, with an overall
 efficiency (``eta_ov``) of 0.510 against 0.592 at the nameplate duty, and a
 larger share of its electrical input leaves the shell as heat (``f_loss``):
 0.190 against 0.110. The maps' data start at 30 rev/s, and below that speed the maps
-are followed as they are (``efficiency_extrapolated``; :doc:`defaults`).
+are followed as they are (``efficiency_extrapolated``; :doc:`compressor-maps`).
 
 Two effects set the frost-free shapes: the heat exchangers grow large relative
 to the duty, which raises COP, and the compressor loses efficiency at low
@@ -356,7 +356,7 @@ just above the 10th percentile at B.
 .. admonition:: What the study's 30 cases say
     :class: note
 
-    The EN 14825 study behind :doc:`defaults` runs this trajectory for 30
+    The EN 14825 study behind :doc:`compressor-maps` runs this trajectory for 30
     cases (capacity, refrigerant, sizing ratio, two applications). Its shape
     check counts the number of cases whose COP(D)/COP(A) lies inside the
     certified population's p10–p90. On the study's 30 cases the
@@ -558,5 +558,5 @@ read the certified band from the committed
 
 .. seealso::
 
-    :doc:`defaults`
+    :doc:`compressor-maps`
         The compressor efficiency maps and the data behind them.

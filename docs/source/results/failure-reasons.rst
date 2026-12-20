@@ -777,7 +777,7 @@ the recommended lever to pull when you hit each one.
     ``x_ref_cmp_in [-]`` say how. The defaults are compressor protection settings
     (:mod:`tmhp.compressor_envelope`). The share of the compressor input that
     leaves the shell instead of reaching the gas is that of the one compressor
-    the default maps were measured on (:doc:`/validation/defaults`). With the
+    the default maps were measured on (:doc:`/validation/compressor-maps`). With the
     default maps the default 15 kW R32 boiler runs at pressure ratios 7.40
     and 9.68 in the A−7/W55 and A−15/W55 rows of ``operating_range()`` (the
     EN 14511 water boundary: water entering at 47 °C and leaving at 55 °C at

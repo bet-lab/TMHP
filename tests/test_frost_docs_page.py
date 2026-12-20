@@ -625,6 +625,7 @@ SOURCE_TEXTS = {
     "frost.rst": DOCS / "concepts" / "shared" / "frost.rst",
     "scope-and-limits.rst": DOCS / "concepts" / "scope-and-limits.rst",
     "defaults.rst": DOCS / "validation" / "defaults.rst",
+    "compressor-maps.rst": DOCS / "validation" / "compressor-maps.rst",
     "part-load.rst": DOCS / "validation" / "part-load.rst",
     "defrost.py": Path(tmhp.defrost.__file__),
     "frost_band_sensitivity/study.py": DOCS.parents[1] / "validation" / "frost_band_sensitivity" / "study.py",
@@ -633,7 +634,8 @@ SOURCE_TEXTS = {
 #: A sentence about the frost adjustment's constants, multipliers or frosting.
 FROST_TERMS = re.compile(r"0\.01446|0\.875|0\.954|8\.589|\bconstants\b|\bmultipliers?\b|\bfrost|\bdefrost")
 #: The correlation by name is the frost correlation unless the sentence is on the compressor's and does not name the
-#: coil: ``defaults.rst`` also discusses the compressor maps and the correlations of 2024 they were compared with.
+#: coil: ``compressor-maps.rst`` also discusses the compressor maps and the correlations of 2024 they were compared
+#: with.
 COMPRESSOR_CORRELATION = re.compile(r"\b(?:19|20)\d\d correlations?\b|\bcompressor|\bmaps?\b|\\eta|pressure ratio")
 
 

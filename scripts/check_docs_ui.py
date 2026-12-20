@@ -450,6 +450,29 @@ MOVED_PAGES = (
         "results/failure-reasons.html#checking-the-standard-conditions-first-operating-range",
         "tutorials/standard-conditions.html",
     ),
+    ("validation/defaults.html#compressor-efficiency", "validation/compressor-maps.html"),
+    (
+        "validation/defaults.html#what-is-modelled-and-where-each-loss-sits",
+        "validation/compressor-maps.html#what-is-modelled-and-where-each-loss-sits",
+    ),
+    ("validation/defaults.html#the-maps", "validation/compressor-maps.html#the-maps"),
+    ("validation/defaults.html#the-data", "validation/compressor-maps.html#the-data"),
+    (
+        "validation/defaults.html#why-the-evaporating-temperature",
+        "validation/compressor-maps.html#why-the-evaporating-temperature",
+    ),
+    (
+        "validation/defaults.html#the-comparison-that-chose-the-axes",
+        "validation/compressor-maps.html#the-comparison-that-chose-the-axes",
+    ),
+    ("validation/defaults.html#limits", "validation/compressor-maps.html#limits"),
+    (
+        "validation/defaults.html#does-the-map-survive-both-tests",
+        "validation/compressor-maps.html#does-the-map-survive-both-tests",
+    ),
+    ("validation/defaults.html#id8", "validation/compressor-maps.html#compressor-maps-fit"),
+    ("validation/defaults.html#id9", "validation/compressor-maps.html#compressor-maps-axis-candidates"),
+    ("validation/defaults.html#id10", "validation/compressor-maps.html#compressor-maps-en14825-verdict"),
     # A model guide's bookmark of a section that moved on from its theory page follows both moves.
     ("models/ashpb.html#solar-preheat-example", "tutorials/solar-preheat.html"),
     # The result-key search and the failure reason keep their selection in the query string.

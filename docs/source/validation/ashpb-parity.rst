@@ -138,7 +138,7 @@ evaluated at the evaporating temperature of each operating point
 (:ref:`the coil temperature <ashp-frost-coil>`), which follows the
 load on the coil; these catalogues are rated at or near full load, so what
 the load changes shows in the part-load trajectory of :doc:`part-load` and
-:doc:`defaults`.
+:doc:`compressor-maps`.
 
 **The one ASHPB outlier turns out to be the same story as the Fujitsu
 offset** (:ref:`ASHP parity <validation-ashp-offset>`). The 16 kW R32

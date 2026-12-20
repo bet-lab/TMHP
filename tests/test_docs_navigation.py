@@ -141,6 +141,25 @@ MOVED_SECTIONS = {
     ("results/failure-reasons", "checking-the-standard-conditions-first-operating-range"): (
         "tutorials/standard-conditions"
     ),
+    ("validation/defaults", "compressor-efficiency"): "validation/compressor-maps",
+    ("validation/defaults", "what-is-modelled-and-where-each-loss-sits"): (
+        "validation/compressor-maps#what-is-modelled-and-where-each-loss-sits"
+    ),
+    ("validation/defaults", "the-maps"): "validation/compressor-maps#the-maps",
+    ("validation/defaults", "the-data"): "validation/compressor-maps#the-data",
+    ("validation/defaults", "why-the-evaporating-temperature"): (
+        "validation/compressor-maps#why-the-evaporating-temperature"
+    ),
+    ("validation/defaults", "the-comparison-that-chose-the-axes"): (
+        "validation/compressor-maps#the-comparison-that-chose-the-axes"
+    ),
+    ("validation/defaults", "limits"): "validation/compressor-maps#limits",
+    ("validation/defaults", "does-the-map-survive-both-tests"): (
+        "validation/compressor-maps#does-the-map-survive-both-tests"
+    ),
+    ("validation/defaults", "id8"): "validation/compressor-maps#compressor-maps-fit",
+    ("validation/defaults", "id9"): "validation/compressor-maps#compressor-maps-axis-candidates",
+    ("validation/defaults", "id10"): "validation/compressor-maps#compressor-maps-en14825-verdict",
 }
 
 #: Renamed headings that keep their old id as a second id: (page, old id) and the id of the renamed heading.

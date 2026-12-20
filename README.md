@@ -272,7 +272,7 @@ ASHPB always uses one mixed tank and has no `tank_model` argument. Only the base
 <details>
 <summary><b>Supporting modules</b></summary>
 
-The table lists the modules the API reference documents. The project layout below also names the internal helpers.
+The table lists the public modules the API reference documents. The project layout below also names the other module files, except the private helpers whose names start with an underscore.
 
 | Module                  | Purpose                                                        |
 | ----------------------- | -------------------------------------------------------------- |

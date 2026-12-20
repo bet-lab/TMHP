@@ -50,9 +50,9 @@ three boilers. Choose fields that your model accepts. For example,
 borehole depth in metres on a ground-source model. On the WSHPB,
 ``H_b`` is the length of a submerged coil and ``v_river`` is the
 water velocity in m/s. See :doc:`/api/configuration`
-for the groups. Each model's API page lists every constructor argument with
-its default, unit and meaning; for the boiler above, see
-:meth:`~tmhp.AirSourceHeatPumpBoiler.__init__`.
+for the groups. Each model's API page gives every constructor argument
+under its current name with its default, unit and meaning; for the boiler
+above, see :meth:`~tmhp.AirSourceHeatPumpBoiler.__init__`.
 :doc:`/getting-started/minimal-input` gives the default capacity,
 refrigerant and rating point of each family.
 

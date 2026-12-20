@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 
 import pytest
+import yaml
 
 from tests.compat.compare import DEFAULT_ATOL, DEFAULT_RTOL
 from tests.compat.hosts._common import number_text
@@ -146,14 +147,33 @@ def test_the_status_update_procedure_is_on_the_host_tests_page(text: str) -> Non
     ) in flat
     assert "see :ref:`compat-ci-runs`." in flat
     procedures = re.sub(r"\s+", " ", HOST_TESTS.read_text(encoding="utf-8"))
-    assert ".. _compat-ci-runs: CI runs and the status column ===" in procedures
-    assert "every Monday" in procedures and "That workflow is informational, not a required check." in procedures
-    assert (
+    section = procedures.split(".. _compat-ci-runs: CI runs and the status column ===", 1)[1].split(".. _", 1)[0]
+    for words in (
+        "The EnergyPlus plugin row of the compatibility matrix runs in ``energyplus.yml``, one job per EnergyPlus "
+        "release, each leaving a receipt.",
+        "on pull requests and ``main`` pushes that touch ``src/tmhp/integrations/``, ``tests/compat/``, the FMU "
+        "build helper, the workflow, ``pyproject.toml`` or ``uv.lock``, and every Monday",
+        "That workflow is informational, not a required check.",
+        "any other red job is a regression.",
+        "The status column of the matrix is edited by hand in a pull request, from the receipts.",
         "A pull request that changes what a status says checks it against its own run and updates the date and the "
-        "link."
-    ) in procedures
-    # The triggers the page names are the workflow's.
-    workflow = (DOC.parents[3] / ".github" / "workflows" / "compat.yml").read_text(encoding="utf-8")
-    assert 'cron: "17 3 * * 1"' in workflow  # Mondays
-    for path in ("src/tmhp/integrations/**", "tests/compat/**", "tests/_fmu_build.py", "pyproject.toml", "uv.lock"):
-        assert f'- "{path}"' in workflow, path
+        "link.",
+    ):
+        assert words in section, words
+    # The triggers the section names are the workflow's: the same paths on both events, main only, Mondays.
+    workflows = DOC.parents[3] / ".github" / "workflows"
+    compat = yaml.safe_load((workflows / "compat.yml").read_text(encoding="utf-8"))
+    events = compat.get("on", compat.get(True))  # YAML 1.1 reads the bare key ``on`` as true
+    paths = {
+        "src/tmhp/integrations/**",
+        "tests/compat/**",
+        "tests/_fmu_build.py",
+        ".github/workflows/compat.yml",
+        "pyproject.toml",
+        "uv.lock",
+    }
+    assert set(events["pull_request"]["paths"]) == paths
+    assert set(events["push"]["paths"]) == paths
+    assert events["push"]["branches"] == ["main"]
+    assert [entry["cron"].split()[4] for entry in events["schedule"]] == ["1"]  # day of week: Monday
+    assert yaml.safe_load((workflows / "energyplus.yml").read_text(encoding="utf-8"))["name"] == "EnergyPlus"

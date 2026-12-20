@@ -82,13 +82,12 @@ parallel into a fresh staging directory, builds ``summary.csv`` and
 ``validation/results/<slug>.csv``, ``validation/results/provenance/`` and the
 two summary files as a whole.
 
-Regenerate in the environment the committed results were made in.
-``validation/results/manifest.json`` records it: Linux on x86-64, Python 3.11
-and CoolProp 7.2.0, the version ``uv.lock`` pins. Prepare it with
-``uv sync --locked --all-groups --python 3.11``. No CI job regenerates the
-results. A regeneration on another platform or Python still completes, but it
-rewrites the provenance record of every unit and the manifest, and the
-solver's last digits differ between platforms
+``validation/results/manifest.json`` records Linux on x86-64, Python 3.11
+and CoolProp 7.2.0 for the committed results. For a new run on Linux x86-64,
+prepare Python 3.12 and the same CoolProp release with
+``uv sync --locked --all-groups --python 3.12``. No CI job regenerates the
+results. Regeneration rewrites the provenance record of every unit and the
+manifest. The solver's last digits differ between platforms
 (``tests/test_validation_results_current.py`` allows a relative 1e-6 for
 that), so a figure quoted on the pages can move in its last digit. Say in the
 pull request which environment you used.

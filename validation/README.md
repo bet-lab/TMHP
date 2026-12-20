@@ -128,9 +128,10 @@ it in full, with the catalogue schema. In short:
    `results/manifest.json` as a set. Do not run `--unit <slug>` against
    `results/`: the summary refuses units whose provenance records differ in
    code or environment, and one new unit beside results made from other model
-   code or in another environment is refused. Regenerate on Linux x86-64 with
-   Python 3.11 and CoolProp 7.2.0, the environment `results/manifest.json`
-   records; a regeneration elsewhere rewrites the provenance of every unit
+   code or in another environment is refused. `results/manifest.json` records
+   Linux x86-64, Python 3.11 and CoolProp 7.2.0 for the committed results.
+   Regenerate on Linux x86-64 with Python 3.12 and CoolProp 7.2.0.
+   Regeneration rewrites the provenance of every unit
    (step 4 of `docs/source/contributing/adding-a-catalogue.rst`).
    `scripts/regen-validation.sh` without `--parity-only` also reruns the
    studies and figures, and needs the gitignored

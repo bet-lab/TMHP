@@ -8,7 +8,7 @@ owns all defaults, validation, calculations and result keys.
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from inspect import Parameter, signature
-from typing import Generic, Literal, SupportsFloat, TypedDict, TypeVar, overload
+from typing import Literal, SupportsFloat, TypedDict, overload
 
 import pandas as pd
 
@@ -116,11 +116,8 @@ class Tank(TypedDict, total=False):
     condenser_node: int | None
 
 
-_Model = TypeVar("_Model")
-
-
-def build_model(
-    model: type[_Model],
+def build_model[Model](
+    model: type[Model],
     *,
     equipment: Equipment | None = None,
     compressor: Compressor | None = None,
@@ -129,7 +126,7 @@ def build_model(
     controls: Controls | None = None,
     tank: Tank | None = None,
     **options: object,
-) -> _Model:
+) -> Model:
     """Create the same model as a direct constructor call with the supplied names.
 
     Omitted fields keep the model defaults. Explicit values, including zero,
@@ -165,52 +162,49 @@ def build_model(
     return model(**options)
 
 
-_Value = TypeVar("_Value")
-
-
 @dataclass(frozen=True, eq=False)
-class Performance(Generic[_Value]):
+class Performance[Value]:
     """System and refrigerant COP, electrical input, signed request and indoor-coil duty."""
 
-    system_cop: _Value | None
-    refrigerant_cop: _Value | None
-    power_W: _Value | None
-    compressor_W: _Value | None
-    request_W: _Value | None
-    indoor_heat_W: _Value | None
+    system_cop: Value | None
+    refrigerant_cop: Value | None
+    power_W: Value | None
+    compressor_W: Value | None
+    request_W: Value | None
+    indoor_heat_W: Value | None
 
 
 @dataclass(frozen=True, eq=False)
-class Cycle(Generic[_Value]):
+class Cycle[Value]:
     """Evaporating and condensing (saturated vapour) states, compressor outlet and flow."""
 
-    evaporation_C: _Value | None
-    condensation_C: _Value | None
-    evaporation_Pa: _Value | None
-    condensation_Pa: _Value | None
-    discharge_C: _Value | None
-    mass_flow_kg_s: _Value | None
-    speed_rpm: _Value | None
+    evaporation_C: Value | None
+    condensation_C: Value | None
+    evaporation_Pa: Value | None
+    condensation_Pa: Value | None
+    discharge_C: Value | None
+    mass_flow_kg_s: Value | None
+    speed_rpm: Value | None
 
 
 @dataclass(frozen=True, eq=False)
-class TankResults(Generic[_Value]):
+class TankResults[Value]:
     """Tank state, heat from the refrigerant, losses and domestic hot-water service."""
 
-    temperature_C: _Value | None
-    heat_W: _Value | None
-    loss_W: _Value | None
-    draw_m3_s: _Value | None
-    unmet_dhw_W: _Value | None
+    temperature_C: Value | None
+    heat_W: Value | None
+    loss_W: Value | None
+    draw_m3_s: Value | None
+    unmet_dhw_W: Value | None
 
 
 @dataclass(frozen=True, eq=False)
-class Results(Generic[_Value]):
+class Results[Value]:
     """Grouped scalar values or indexed Series. A missing quantity is None."""
 
-    performance: Performance[_Value]
-    cycle: Cycle[_Value]
-    tank: TankResults[_Value]
+    performance: Performance[Value]
+    cycle: Cycle[Value]
+    tank: TankResults[Value]
     _keys: tuple[str, ...]
 
     def keys(self, *, unit: str | None = None) -> tuple[str, ...]:
@@ -220,7 +214,7 @@ class Results(Generic[_Value]):
         return tuple(key for key in self._keys if key.endswith(f" [{unit}]"))
 
 
-def _read_results(keys: tuple[str, ...], get: Callable[[str], _Value | None]) -> Results[_Value]:
+def _read_results[Value](keys: tuple[str, ...], get: Callable[[str], Value | None]) -> Results[Value]:
     """Use the same original key for each shortcut on a row and on a frame."""
     return Results(
         performance=Performance(

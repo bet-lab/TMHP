@@ -5,7 +5,7 @@ Install
 Requirements
 ============
 
-- Python **3.11 – 3.14**
+- Python **3.12 – 3.14**
 - `Git <https://git-scm.com/>`_, which both ways of installing use to fetch
   the repository
 - pip, to install into an environment you already have, or the
@@ -20,21 +20,16 @@ the repository:
 
 .. code-block:: bash
 
-   python -m pip install "git+https://github.com/bet-lab/TMHP.git" "dartwork-mpl>=0.7.1,<0.8"
+   python -m pip install "git+https://github.com/bet-lab/TMHP.git"
    python -c "from tmhp import AirSourceHeatPumpBoiler"
 
-Keep the ``dartwork-mpl`` range. TMHP lists the package without a version,
-so without the range pip keeps a release the environment already has, whatever
-its version, and installs the newest release where there is none. The plots
-need a release in the range: on the newest release a P–h or T–h diagram of an
-operating point fails with
-``AttributeError: module 'dartwork_mpl' has no attribute 'make_offset'``
-(`issue #350 <https://github.com/bet-lab/TMHP/issues/350>`_). To build or run
-the FMUs, add the ``integrations`` extra:
+TMHP declares ``dartwork-mpl>=0.7.1,<0.8`` so pip selects a release that
+supports both compressor plots and Mollier diagrams. To build or run the
+FMUs, add the ``integrations`` extra:
 
 .. code-block:: bash
 
-   python -m pip install "tmhp[integrations] @ git+https://github.com/bet-lab/TMHP.git" "dartwork-mpl>=0.7.1,<0.8"
+   python -m pip install "tmhp[integrations] @ git+https://github.com/bet-lab/TMHP.git"
 
 Clone and install
 =================
@@ -88,10 +83,14 @@ simulator-specific wiring.
 What's installed
 ================
 
-The runtime install pulls in `CoolProp <http://www.coolprop.org>`_
-for refrigerant thermodynamics, NumPy / SciPy for numerical work,
-pandas for per-timestep result frames, and Matplotlib for plotting,
-plus a few smaller libraries for the PV and ground-loop subsystems.
+TMHP uses `CoolProp <http://www.coolprop.org>`_ for refrigerant properties.
+To reproduce the published catalogue results, use CoolProp 7.2.0. The
+repository pins this version for uv. With pip, add ``"coolprop==7.2.0"`` to
+the install command. Other versions can change the predictions.
+
+The runtime install also includes NumPy and SciPy for numerical work,
+pandas for per-timestep result frames, Matplotlib for plotting and
+libraries for the PV and ground-loop subsystems.
 The project declares requirements in ``pyproject.toml`` and records the
 resolved versions in ``uv.lock``.
 

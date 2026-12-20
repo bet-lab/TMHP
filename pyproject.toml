@@ -8,7 +8,7 @@ authors = [
 ]
 license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 keywords = [
     "heat pump",
     "thermodynamics",
@@ -23,7 +23,6 @@ classifiers = [
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering :: Physics",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
@@ -37,7 +36,8 @@ dependencies = [
     "pvlib>=0.15.0",
     "pygfunction>=2.3.1",
     "tqdm>=4.67.1",
-    "dartwork-mpl",
+    # Compressor plots need figure_legend and Mollier diagrams need make_offset (#350).
+    "dartwork-mpl>=0.7.1,<0.8",
 ]
 
 [project.optional-dependencies]
@@ -100,7 +100,7 @@ Documentation = "https://bet-lab.github.io/TMHP/"
 # ---------------------------------------------------------------------------
 
 [tool.ruff]
-target-version = "py311"
+target-version = "py312"
 line-length = 120
 src = ["src", "scripts", "tests"]
 
@@ -125,7 +125,7 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.12"
 warn_return_any = true
 warn_unused_configs = true
 ignore_missing_imports = true
@@ -143,5 +143,6 @@ allow_redefinition = true
 # every numpy call site.
 python = ".venv"
 
-[tool.uv.sources]
-dartwork-mpl = { git = "https://github.com/dartworklabs/dartwork-mpl" }
+[tool.uv]
+# Reproduce the published catalogue results. CoolProp 8.1.0 changes the predictions.
+constraint-dependencies = ["coolprop==7.2.0"]

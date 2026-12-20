@@ -34,6 +34,11 @@ __all__ = [
 
 _STATES = threading.local()
 
+# A superheat or subcooling smaller than this [K] is read on the saturation
+# line. CoolProp refuses a (T, p) pair within about 4e-5 K of saturation, so a
+# smaller margin would send such a state to a flash that fails.
+_SATURATION_MARGIN_K = 1e-4
+
 #: ``(name1, name2)`` of a ``PropsSI`` input pair -> (CoolProp input pair, inputs swapped).
 _INPUT_PAIRS: dict[tuple[str, str], tuple[int, bool]] = {
     ("T", "Q"): (CP.QT_INPUTS, True),
@@ -276,7 +281,7 @@ def calc_ref_state_without_discharge(
     T_ref_evap_sat_K = T_evap_K
     T_ref_cond_sat_l_K = T_cond_K
 
-    dry_saturated = not x_suction < 1.0 and abs(dT_superheat) < 1e-6
+    dry_saturated = not x_suction < 1.0 and abs(dT_superheat) < _SATURATION_MARGIN_K
     if dry_saturated:
         P_evap, h_ref_evap_sat, s_ref_evap_sat, rho_ref_cmp_in = _props(
             "PHSD", "T", T_ref_evap_sat_K, "Q", 1, refrigerant
@@ -312,7 +317,7 @@ def calc_ref_state_without_discharge(
     # Step 4: State 3 — actual subcooled liquid at the expansion-valve inlet.
     T_ref_exp_in_K = T_ref_cond_sat_l_K - dT_subcool
 
-    if abs(dT_subcool) < 1e-6:
+    if abs(dT_subcool) < _SATURATION_MARGIN_K:
         h_ref_exp_in = h_ref_cond_sat_l
         s_ref_exp_in = s_ref_cond_sat_l
     else:

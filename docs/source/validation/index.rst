@@ -186,8 +186,8 @@ pooled across standards. The harness runs the two catalogues shown but not
 scored and writes their results, but no statistic of the scored units
 includes them. For every unit, the compressor efficiencies come from the same
 default compressor maps, ``ossorio-r290-2026-11-30`` (:doc:`defaults`),
-applied unchanged inside the compressor operating envelope
-(:doc:`/results/operating-limits`). Read every figure below and on the
+applied unchanged (:doc:`/concepts/shared/compressor`) inside the compressor
+operating envelope (:doc:`/results/operating-limits`). Read every figure below and on the
 parity pages with three properties of those maps:
 
 - **They are one compressor's.** The maps are fitted to 134 measured points

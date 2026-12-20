@@ -138,7 +138,7 @@ whose row labels carry unit counts ("ASHPB, 10 units"), and
 :doc:`/validation/ashpb-parity` the ASHPB table with one row per
 scored unit. The repository's
 ``README.md`` quotes the family figures, and
-:doc:`/results/operating-limits` the discharge-control counts of
+:doc:`/concepts/shared/compressor` the discharge-control counts of
 the ASHPB points. A new unit changes some of these, and
 ``tests/test_validation_docs_alignment.py`` and
 ``tests/test_discharge_control_page.py`` then fail with the value the results

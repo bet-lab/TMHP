@@ -144,7 +144,7 @@ it in full, with the catalogue schema. In short:
    `docs/source/validation/index.rst`, `ashpb-parity.rst`, `ashp-parity.rst`
    and `calibrated.rst` beside it, the repository `README.md` and the
    discharge-control counts on
-   `docs/source/results/operating-limits.rst`, until
+   `docs/source/concepts/shared/compressor.rst`, until
    `tests/test_validation_docs_alignment.py`,
    `tests/test_discharge_control_page.py`,
    `tests/test_validation_results_current.py` and

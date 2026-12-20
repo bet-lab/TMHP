@@ -243,6 +243,19 @@ moved_sections = {
         "solar-preheat-example": "tutorials/solar-preheat",
         "ashpb-frost": "concepts/shared/frost#ashpb-frost",
         "ashpb-frost-example": "concepts/shared/frost#ashpb-frost-example",
+        "ashpb-solar-inputs": "concepts/shared/subsystems#ashpb-solar-inputs",
+        "solar-inputs-and-the-collector-model": "concepts/shared/subsystems#solar-inputs-and-the-collector-model",
+        "ashpb-stc-preheat": "concepts/shared/subsystems#ashpb-stc-preheat",
+        "stc-preheat": "concepts/shared/subsystems#stc-preheat",
+        "the-solar-preheat-circuit": "concepts/shared/subsystems#the-solar-preheat-circuit",
+        "stc-tank-loop": "concepts/shared/subsystems#stc-tank-loop",
+        "the-solar-tank-loop": "concepts/shared/subsystems#the-solar-tank-loop",
+        "uv-lamp": "concepts/shared/subsystems#uv-lamp",
+        "pv-ess": "concepts/shared/subsystems#pv-ess",
+        "solar-power-and-a-battery": "concepts/shared/subsystems#solar-power-and-a-battery",
+        "ashpb-pv-ess-balance": "concepts/shared/subsystems#ashpb-pv-ess-balance",
+        "ashpb-compressor-calibration": "tutorials/calibrate-compressor#ashpb-compressor-calibration",
+        "calibrating-the-compressor-to-a-catalogue": "tutorials/calibrate-compressor",
     },
     "validation/index": {
         "capacity": "validation/ashpb-parity#capacity",
@@ -272,6 +285,18 @@ moved_sections = {
     "getting-started/installation": {
         "running-the-dev-checks": "contributing/dev-checks#lint-types-and-tests",
         "building-the-docs-locally": "contributing/dev-checks#build-the-docs",
+    },
+    "results/operating-limits": {
+        "compressor-efficiency-baseline-and-speed": "concepts/shared/compressor#compressor-efficiency-baseline-and-speed",
+        "reduced-duty-charging": "concepts/shared/condensing-limit-charging#reduced-duty-charging",
+        # The two verdict tables have their own names now; these were their numbered ids.
+        "id1": "concepts/shared/condensing-limit-charging#charging-verdicts-ashpb",
+        "id2": "concepts/shared/condensing-limit-charging#charging-verdicts-wshpb-gshpb",
+        "discharge-control-against-catalogues": "concepts/shared/compressor#discharge-control-against-catalogues",
+    },
+    "results/failure-reasons": {
+        "operating-range": "tutorials/standard-conditions#operating-range",
+        "checking-the-standard-conditions-first-operating-range": "tutorials/standard-conditions",
     },
 }
 

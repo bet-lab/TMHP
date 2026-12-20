@@ -13,6 +13,10 @@ your equipment and load.
    :doc:`Set up a model and read results <configuration-results>`.
    Group inputs by component and inspect a steady point or a time series.
 
+   :doc:`Check a machine at the standard conditions <standard-conditions>`.
+   Solve the standard test conditions of its kind and see which ones it
+   runs at the nameplate duty.
+
    :doc:`Simulate a day of hot water use <realistic-dynamic-simulation>`.
    Supply draws and outdoor temperatures, follow the thermostat and save
    the results as CSV.
@@ -35,6 +39,9 @@ your equipment and load.
    :doc:`Compare refrigerants <swap-refrigerant>`. Compare pressures, power
    and COP for four refrigerants at a common operating point.
 
+   :doc:`Calibrate the compressor to a catalogue <calibrate-compressor>`.
+   Fit the compressor maps to a product's published operating points.
+
    :doc:`Plot the refrigerant cycle <visualize-the-cycle>`. Locate all
    seven states on a pressure–enthalpy diagram.
 
@@ -46,6 +53,7 @@ or :doc:`connect to EnergyPlus or an FMI master </integrations/index>`.
     :hidden:
 
     configuration-results
+    standard-conditions
     realistic-dynamic-simulation
     heat-and-cool-a-room
     annual-electricity
@@ -53,4 +61,5 @@ or :doc:`connect to EnergyPlus or an FMI master </integrations/index>`.
     solar-preheat
     borehole-field
     swap-refrigerant
+    calibrate-compressor
     visualize-the-cycle

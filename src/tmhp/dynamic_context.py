@@ -1574,8 +1574,8 @@ def resolve_step_operation(
     of their own. Where another limit acts on a part of the
     stretch the caller did not look at, a step is withheld or not by where
     its cycle lands, and the charge then depends on the step size (measured
-    in ``docs/source/results/operating-limits.rst``, *Where it
-    applies*).
+    in ``docs/source/concepts/shared/condensing-limit-charging.rst``,
+    *Where it applies*).
 
     A compressor stopped at the limit's stop rests for its minimum rest time
     before it restarts (``duty_limit`` of :func:`simulate_thermostat_step`).

@@ -12,6 +12,7 @@ import copy
 import dataclasses
 import pickle
 import warnings
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -53,6 +54,12 @@ ALL = [
 PUMPED = ALL[1:2] + ALL[3:]
 # Temperature comparisons against a controller limit carry this tolerance [K].
 TOL_K = 1e-6
+SHARED_PAGE = Path(__file__).resolve().parents[1] / "docs" / "source" / "concepts" / "shared" / "subsystems.rst"
+
+
+def _shared_page() -> str:
+    """The shared collector page with its line breaks folded, for quoting its sentences."""
+    return " ".join(SHARED_PAGE.read_text(encoding="utf-8").split())
 
 
 def _model(name: str, stc: SolarThermalCollector, *, hp_off: bool = True, hours: float = 12.0, **kw):
@@ -144,6 +151,13 @@ def test_a_collector_below_the_freeze_limit_is_drained_and_says_so(winter_mornin
     assert df.loc[on, "T_stc_w_out [°C]"].min() > 0.0
     assert (df.loc[frozen, "E_stc_pump [W]"] == 0.0).all()
     assert (df.loc[frozen, ["Q_stc_w_out [W]", "Q_stc_w_in [W]"]].fillna(0.0) == 0.0).all().all()
+    # The shared page gives the rule for every placement, the ground loop's included.
+    assert (
+        "A tank or preheat collector carries water (tank water or mains water), so the system is a drain-back one: "
+        "while the idle collector is below ``T_stc_freeze`` (4 °C) the loop does not run and the collector is "
+        "drained. A GSHPB collector on the ground loop circulates the ground-loop fluid and follows the same rule."
+    ) in _shared_page()
+    assert m._stc.T_stc_freeze == 4.0
 
 
 def test_freeze_protection_blocks_a_loop_that_would_otherwise_run():
@@ -316,6 +330,17 @@ def test_stagnating_collector_is_locked_out_until_it_has_cooled(stagnation_day):
     # no water above the boiling protection ever reaches the tank
     assert df.loc[on, "T_stc_pump_w_out [°C]"].max() < stc.T_stc_boil
     assert (df.loc[~on, "Q_solar_tank [W]"] == 0.0).all()
+    # The shared page says the same of a tank loop: stopped at the limit, then locked out until the sun weakens.
+    page = _shared_page()
+    assert (
+        "When the tank is at its limit a loop charging the tank stops and the collector idles at its stagnation "
+        "temperature"
+    ) in page
+    assert (
+        "On a clear day that fills the tank before noon a tank loop therefore collects nothing more until the sun has "
+        "weakened enough for the idle collector to cool 10 K below the lock-out temperature;"
+    ) in page
+    assert STAGNATION_RELEASE_K == 10.0 and stc.T_stc_lockout == 130.0
 
 
 @pytest.mark.parametrize("name", ["ASHPB_STC_tank", "GSHPB_STC_tank"])
@@ -374,6 +399,26 @@ def test_a_ground_route_step_keeps_the_tank_limit_hold(T_tank, held):
     back = m._tank_loop_state(_ctx(T0=28.0, T_tank=T_tank, I_DN=850.0, I_dH=110.0), float(DT))
     assert back["limit_hold"] is held
     assert back["stc_active"] is (not held)
+    assert TANK_LIMIT_RESTART_K == 2.0 and stc.T_stc_tank_max == 85.0
+    assert (
+        "After the tank has reached its limit a loop charging the tank starts again only once the tank is 2 K "
+        "below it. A loop charging the ground loop of a GSHPB (the ground variant, and the routed variant on a "
+        "step it sends to the ground) has no storage limit: it runs while the tank is held at its limit, and the "
+        "tank stays held until it is 2 K below the limit."
+    ) in _shared_page()
+
+
+@pytest.mark.parametrize("name", ["GSHPB_STC_tank", "GSHPB_STC_ground", "GSHPB_STC_routed", "GSHPB_STC_preheat"])
+def test_a_gshpb_collector_variant_keeps_the_controller_state_inside_one_run(name):
+    """GSHPB variants refuse ``step()``, so the controller state cannot travel in a ``DynamicState``."""
+    m = _model(name, SolarThermalCollector(A_stc=4.0))
+    with pytest.raises(NotImplementedError, match="history-dependent"):
+        m.step(None, {}, float(DT))
+    assert (
+        "An ASHPB variant carries them in ``DynamicState.subsystem_state`` between ``step()`` calls; a GSHPB "
+        "variant has no ``step()`` (its borehole response reads the whole load history) and keeps them within one "
+        "``analyze_dynamic()`` run."
+    ) in _shared_page()
 
 
 def test_an_idle_ground_route_step_keeps_the_tank_limit_hold():

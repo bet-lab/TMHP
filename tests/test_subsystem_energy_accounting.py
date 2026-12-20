@@ -368,6 +368,11 @@ def test_pv_ess_with_uv_lamp_includes_lamp_in_e_tot(runs):
         lamp = col(df, "E_uv [W]")
         assert lamp.sum() > 0
         aux = "E_ou_fan [W]" if name.startswith("ASHPB") else "E_pmp [W]"
+        # The shared page names the same auxiliary for each family.
+        assert (
+            "compressor, the outdoor fan ``E_ou_fan`` (ASHPB) or the source-loop pump ``E_pmp`` (GSHPB), and the UV"
+            in (" ".join((THEORY_PAGES / "shared" / "subsystems.rst").read_text(encoding="utf-8").split()))
+        )
         np.testing.assert_allclose(
             col(df, "E_tot [W]") - lamp, col(df, "E_cmp [W]") + col(df, aux), rtol=1e-12, atol=1e-9
         )
@@ -416,7 +421,7 @@ def test_base_boiler_e_tot_includes_the_uv_lamp(name):
     np.testing.assert_allclose(col(df, "E_tot [W]"), col(df, "E_cmp [W]") + col(df, aux) + e_uv, rtol=1e-12, atol=1e-9)
 
 
-MODEL_PAGES = Path(__file__).resolve().parents[1] / "docs" / "source" / "concepts" / "models"
+THEORY_PAGES = Path(__file__).resolve().parents[1] / "docs" / "source" / "concepts"
 
 
 @pytest.mark.parametrize("name", STC_NAMES)
@@ -424,11 +429,12 @@ def test_stc_scenarios_refuse_the_uv_lamp_they_cannot_simulate(name):
     with pytest.raises(TypeError, match=rf"^{name} does not simulate a UV lamp; pass uv= to the boiler itself"):
         build(name, uv=True)
 
-    def page(family: str) -> str:
-        return " ".join((MODEL_PAGES / f"{family}.rst").read_text(encoding="utf-8").split())
+    def page(doc: str) -> str:
+        return " ".join((THEORY_PAGES / f"{doc}.rst").read_text(encoding="utf-8").split())
 
-    assert "the STC variants do not simulate a ``uv=`` lamp and refuse one" in page("gshpb")
-    assert "the STC variants do not simulate a lamp and refuse ``uv=``" in page("ashpb")
+    assert "the STC variants do not simulate a ``uv=`` lamp and refuse one" in page("models/gshpb")
+    # The UV lamp section left the ASHPB theory page for the shared subsystems page.
+    assert "the STC variants do not simulate a lamp and refuse ``uv=``" in page("shared/subsystems")
 
 
 @pytest.mark.parametrize("name", PV_ESS_NAMES)
@@ -482,6 +488,17 @@ def test_collector_absorbed_heat_equals_carried_plus_lost(runs, name):
     )
     to_sinks = col(df, "Q_solar_tank [W]") + col(df, "Q_solar_ground [W]")
     np.testing.assert_allclose(to_sinks, np.where(active, carried, 0.0), rtol=1e-9, atol=1e-6)
+    # The sink the shared page names for each placement; the routed variant has its own test below.
+    if name.endswith(("_tank", "_preheat")):
+        assert not col(df, "Q_solar_ground [W]").any()
+    elif name.endswith("_ground"):
+        assert not col(df, "Q_solar_tank [W]").any()
+    shared = " ".join((THEORY_PAGES / "shared" / "subsystems.rst").read_text(encoding="utf-8").split())
+    assert (
+        "``Q_stc_w_out − Q_stc_w_in = Q_solar_tank + Q_solar_ground``, a sink a variant does not report counting "
+        "as 0: the tank loops and the preheat circuits deliver the heat to the tank, the GSHPB ground variant to "
+        "the ground loop, and the routed variant to the one sink it chooses on the step."
+    ) in shared
 
 
 def _forced_router(**state) -> str:
@@ -510,6 +527,9 @@ def test_routed_collector_heat_goes_to_exactly_the_routed_sink(routed_run):
     assert (to_ground[route == "ground"][active[route == "ground"]] > 0).all()
     inactive = ~active
     assert (to_tank[inactive] == 0).all() and (to_ground[inactive] == 0).all()
+    # The shared page states the same split of the carried heat.
+    shared = " ".join((THEORY_PAGES / "shared" / "subsystems.rst").read_text(encoding="utf-8").split())
+    assert "the routed variant to the one sink it chooses on the step." in shared
 
 
 def test_routed_tank_route_reports_the_collector_at_the_solved_tank_temperature(routed_run):

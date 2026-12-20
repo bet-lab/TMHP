@@ -209,7 +209,7 @@
   function labelTables() {
     for (const table of document.querySelectorAll(
       "#result-keys table, #failure-reasons table, .model-theory table, .yue:has(.model-navigation) table, " +
-        "table.constructor-parameters"
+        "table.constructor-parameters, table.stack-narrow"
     )) {
       const headers = table.tHead?.rows;
       if (headers?.length !== 1 || !table.tBodies.length) continue;

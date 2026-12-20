@@ -289,11 +289,11 @@ In the others (a cold source that brings in the pressure-ratio ceiling, the
 freezing limit, a discharge-temperature limit or a low speed ceiling), the
 step is the one ``"stop"`` solves, and ``reduced_duty_withheld`` says why.
 Its value is ``"cycle"`` where a cycle did not run as required and gave no
-name; :doc:`/results/operating-limits` lists what that can be. One of those
+name; :doc:`/concepts/shared/condensing-limit-charging` lists what that can be. One of those
 causes is a limit that the check of the source state did not see, and with
 such a limit the charge depends on the step size. See
 :ref:`ashpb-reduced-duty-charging` and
-:ref:`reduced-duty charging in Operating limits <reduced-duty-charging>`.
+:ref:`Charging at the condensing limit <reduced-duty-charging>`.
 
 ``hp_on_schedule`` limits when the heat pump may run, as windows
 ``[(start_h, end_h), ...]`` of the hour of day (``start_h <= hour <

@@ -248,6 +248,8 @@ def model_bookmarks(page: Page) -> None:
         # Frost left the theory pages for a shared page: the guide's bookmark follows both moves.
         ("models/ashp.html#ashp-frost-coil", "concepts/shared/frost.html#ashp-frost-coil"),
         ("models/ashpb.html#ashpb-frost", "concepts/shared/frost.html#ashpb-frost"),
+        # The collector, PV and battery left the ASHPB theory page for a shared page.
+        ("models/ashpb.html#pv-ess", "concepts/shared/subsystems.html#pv-ess"),
     ):
         page.goto(BASE + bookmark)
         expect(page).to_have_url(BASE + landing)
@@ -271,7 +273,7 @@ def model_bookmarks(page: Page) -> None:
         ("ashp", 8, "Electricity of a heating season", frost),
         ("ashpb", 2, "system_schematic.png", "models/ashpb"),
         ("ashpb", 3, "The default 15 kW unit delivering 8 kW", frost),
-        ("ashpb", 4, "pv_ess_energy_balance.svg", "models/ashpb"),
+        ("ashpb", 4, "pv_ess_energy_balance.svg", "shared/subsystems"),
         ("gshp", 1, "4 kW R32 unit, heating at 20 °C", "models/gshp"),
         ("gshpb", 2, "g_function_curve.svg", "models/gshpb"),
     ):
@@ -371,6 +373,31 @@ MOVED_PAGES = (
     ("concepts/models/ashpb.html#ashpb-frost", "concepts/shared/frost.html#ashpb-frost"),
     ("concepts/models/ashpb.html#ashpb-frost-example", "concepts/shared/frost.html#ashpb-frost-example"),
     ("concepts/models/ashpb.html#solar-preheat-example", "tutorials/solar-preheat.html"),
+    ("concepts/models/ashpb.html#ashpb-solar-inputs", "concepts/shared/subsystems.html#ashpb-solar-inputs"),
+    (
+        "concepts/models/ashpb.html#solar-inputs-and-the-collector-model",
+        "concepts/shared/subsystems.html#solar-inputs-and-the-collector-model",
+    ),
+    ("concepts/models/ashpb.html#ashpb-stc-preheat", "concepts/shared/subsystems.html#ashpb-stc-preheat"),
+    ("concepts/models/ashpb.html#stc-preheat", "concepts/shared/subsystems.html#stc-preheat"),
+    (
+        "concepts/models/ashpb.html#the-solar-preheat-circuit",
+        "concepts/shared/subsystems.html#the-solar-preheat-circuit",
+    ),
+    ("concepts/models/ashpb.html#stc-tank-loop", "concepts/shared/subsystems.html#stc-tank-loop"),
+    ("concepts/models/ashpb.html#the-solar-tank-loop", "concepts/shared/subsystems.html#the-solar-tank-loop"),
+    ("concepts/models/ashpb.html#uv-lamp", "concepts/shared/subsystems.html#uv-lamp"),
+    ("concepts/models/ashpb.html#pv-ess", "concepts/shared/subsystems.html#pv-ess"),
+    (
+        "concepts/models/ashpb.html#solar-power-and-a-battery",
+        "concepts/shared/subsystems.html#solar-power-and-a-battery",
+    ),
+    ("concepts/models/ashpb.html#ashpb-pv-ess-balance", "concepts/shared/subsystems.html#ashpb-pv-ess-balance"),
+    (
+        "concepts/models/ashpb.html#ashpb-compressor-calibration",
+        "tutorials/calibrate-compressor.html#ashpb-compressor-calibration",
+    ),
+    ("concepts/models/ashpb.html#calibrating-the-compressor-to-a-catalogue", "tutorials/calibrate-compressor.html"),
     ("integrations/compatibility.html#running-the-tests", "contributing/host-tests.html#running-the-tests"),
     ("integrations/compatibility.html#running-fmusim", "contributing/host-tests.html#running-fmusim"),
     ("integrations/compatibility.html#compat-fmusim", "contributing/host-tests.html#compat-fmusim"),
@@ -396,6 +423,33 @@ MOVED_PAGES = (
     ("validation/index.html#id5", "validation/ashp-parity.html#validation-fujitsu-wet-coil"),
     ("validation/index.html#id6", "validation/ashp-parity.html#validation-implied-indoor-conductance"),
     ("validation/index.html#id7", "validation/calibrated.html#validation-calibrated-cop"),
+    (
+        "results/operating-limits.html#compressor-efficiency-baseline-and-speed",
+        "concepts/shared/compressor.html#compressor-efficiency-baseline-and-speed",
+    ),
+    (
+        "results/operating-limits.html#reduced-duty-charging",
+        "concepts/shared/condensing-limit-charging.html#reduced-duty-charging",
+    ),
+    ("results/operating-limits.html#id1", "concepts/shared/condensing-limit-charging.html#charging-verdicts-ashpb"),
+    (
+        "results/operating-limits.html#id2",
+        "concepts/shared/condensing-limit-charging.html#charging-verdicts-wshpb-gshpb",
+    ),
+    (
+        "results/operating-limits.html#discharge-control-against-catalogues",
+        "concepts/shared/compressor.html#discharge-control-against-catalogues",
+    ),
+    # The operating-limits page's own old address: the redirect keeps the anchor, then the page sends it on.
+    (
+        "developer/reference-operating-limits.html#reduced-duty-charging",
+        "concepts/shared/condensing-limit-charging.html#reduced-duty-charging",
+    ),
+    ("results/failure-reasons.html#operating-range", "tutorials/standard-conditions.html#operating-range"),
+    (
+        "results/failure-reasons.html#checking-the-standard-conditions-first-operating-range",
+        "tutorials/standard-conditions.html",
+    ),
     # A model guide's bookmark of a section that moved on from its theory page follows both moves.
     ("models/ashpb.html#solar-preheat-example", "tutorials/solar-preheat.html"),
     # The result-key search and the failure reason keep their selection in the query string.
@@ -447,9 +501,17 @@ def moved_pages_without_script(page: Page) -> None:
 
 
 def model_tables(page: Page, mobile: bool) -> None:
-    """Keep theory tables readable after moving them out of the model guides, the shared frost page's too."""
-    for family in ("models/ashp", "models/ashpb", "models/gshp", "models/gshpb", "shared/frost"):
-        page.goto(BASE + f"concepts/{family}.html")
+    """Keep theory tables readable after moving them out of the model guides, the shared frost page's too, and
+    the standard-conditions tables that left the failure reasons."""
+    for doc in (
+        "concepts/models/ashp",
+        "concepts/models/ashpb",
+        "concepts/models/gshp",
+        "concepts/models/gshpb",
+        "concepts/shared/frost",
+        "tutorials/standard-conditions",
+    ):
+        page.goto(BASE + f"{doc}.html")
         page.evaluate("document.fonts.ready")
         tables = page.locator(".yue table").evaluate_all(r"""tables => tables.map(table => {
             const box = table.closest(".table-wrapper");
@@ -460,13 +522,13 @@ def model_tables(page: Page, mobile: bool) -> None:
             return {display: getComputedStyle(table).display, labelled,
                     width: box.clientWidth, content: box.scrollWidth};
         })""")
-        assert tables, family
+        assert tables, doc
         for i, table in enumerate(tables, 1):
             if mobile:
-                assert table["display"] == "block" and table["labelled"], (family, i, table)
-                assert table["content"] <= table["width"], (family, i, table)
+                assert table["display"] == "block" and table["labelled"], (doc, i, table)
+                assert table["content"] <= table["width"], (doc, i, table)
             else:
-                assert table["display"] == "table", (family, i, table)
+                assert table["display"] == "table", (doc, i, table)
 
 
 def models(page: Page) -> None:

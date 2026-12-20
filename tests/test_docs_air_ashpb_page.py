@@ -504,7 +504,8 @@ def test_a_low_discharge_limit_withholds_the_charging(page: str) -> None:
 WITHHELD_HOUR = (
     "°C). {w}, {} kW, {} °C outdoor, set points {}–{} °C, one hour from {} °C: {} °C, {} kWh of heat and {} kWh of "
     'electricity with {} s, {} s and {} s steps alike, the rows of ``"stop"`` with ``reduced_duty_withheld == "{w}"`` '
-    "(:ref:`Operating limits <reduced-duty-charging>` has the rule, the table of source states and the other cases)."
+    "(:ref:`Charging at the condensing limit <reduced-duty-charging>` has the rule, the table of source states and "
+    "the other cases)."
 )
 
 

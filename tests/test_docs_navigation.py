@@ -82,6 +82,25 @@ MOVED_SECTIONS = {
     ("concepts/models/ashpb", "solar-preheat-example"): "tutorials/solar-preheat",
     ("concepts/models/ashpb", "ashpb-frost"): "concepts/shared/frost#ashpb-frost",
     ("concepts/models/ashpb", "ashpb-frost-example"): "concepts/shared/frost#ashpb-frost-example",
+    ("concepts/models/ashpb", "ashpb-solar-inputs"): "concepts/shared/subsystems#ashpb-solar-inputs",
+    (
+        "concepts/models/ashpb",
+        "solar-inputs-and-the-collector-model",
+    ): "concepts/shared/subsystems#solar-inputs-and-the-collector-model",
+    ("concepts/models/ashpb", "ashpb-stc-preheat"): "concepts/shared/subsystems#ashpb-stc-preheat",
+    ("concepts/models/ashpb", "stc-preheat"): "concepts/shared/subsystems#stc-preheat",
+    ("concepts/models/ashpb", "the-solar-preheat-circuit"): "concepts/shared/subsystems#the-solar-preheat-circuit",
+    ("concepts/models/ashpb", "stc-tank-loop"): "concepts/shared/subsystems#stc-tank-loop",
+    ("concepts/models/ashpb", "the-solar-tank-loop"): "concepts/shared/subsystems#the-solar-tank-loop",
+    ("concepts/models/ashpb", "uv-lamp"): "concepts/shared/subsystems#uv-lamp",
+    ("concepts/models/ashpb", "pv-ess"): "concepts/shared/subsystems#pv-ess",
+    ("concepts/models/ashpb", "solar-power-and-a-battery"): "concepts/shared/subsystems#solar-power-and-a-battery",
+    ("concepts/models/ashpb", "ashpb-pv-ess-balance"): "concepts/shared/subsystems#ashpb-pv-ess-balance",
+    (
+        "concepts/models/ashpb",
+        "ashpb-compressor-calibration",
+    ): "tutorials/calibrate-compressor#ashpb-compressor-calibration",
+    ("concepts/models/ashpb", "calibrating-the-compressor-to-a-catalogue"): "tutorials/calibrate-compressor",
     ("integrations/compatibility", "running-the-tests"): "contributing/host-tests#running-the-tests",
     ("integrations/compatibility", "running-fmusim"): "contributing/host-tests#running-fmusim",
     ("integrations/compatibility", "compat-fmusim"): "contributing/host-tests#compat-fmusim",
@@ -107,6 +126,21 @@ MOVED_SECTIONS = {
     ("validation/index", "id5"): "validation/ashp-parity#validation-fujitsu-wet-coil",
     ("validation/index", "id6"): "validation/ashp-parity#validation-implied-indoor-conductance",
     ("validation/index", "id7"): "validation/calibrated#validation-calibrated-cop",
+    ("results/operating-limits", "compressor-efficiency-baseline-and-speed"): (
+        "concepts/shared/compressor#compressor-efficiency-baseline-and-speed"
+    ),
+    ("results/operating-limits", "reduced-duty-charging"): (
+        "concepts/shared/condensing-limit-charging#reduced-duty-charging"
+    ),
+    ("results/operating-limits", "id1"): "concepts/shared/condensing-limit-charging#charging-verdicts-ashpb",
+    ("results/operating-limits", "id2"): "concepts/shared/condensing-limit-charging#charging-verdicts-wshpb-gshpb",
+    ("results/operating-limits", "discharge-control-against-catalogues"): (
+        "concepts/shared/compressor#discharge-control-against-catalogues"
+    ),
+    ("results/failure-reasons", "operating-range"): "tutorials/standard-conditions#operating-range",
+    ("results/failure-reasons", "checking-the-standard-conditions-first-operating-range"): (
+        "tutorials/standard-conditions"
+    ),
 }
 
 #: Renamed headings that keep their old id as a second id: (page, old id) and the id of the renamed heading.
@@ -303,3 +337,17 @@ def test_the_renamed_headings_keep_their_ids_in_the_browser() -> None:
     script = (REPO_ROOT / "scripts" / "check_docs_ui.py").read_text(encoding="utf-8")
     for page, old in sorted({**RENAMED_SECTIONS, **LABELLED_RENAMES}):
         assert f'("{page}.html", "{old}", ' in " ".join(script.split()), (page, old)
+
+
+def test_moved_text_points_where_its_references_went() -> None:
+    """Text that referred to a section that moved now names the page the section moved to."""
+    compressor = " ".join((DOCS / "concepts" / "shared" / "compressor.rst").read_text(encoding="utf-8").split())
+    conventions = " ".join((DOCS / "tutorials" / "standard-conditions.rst").read_text(encoding="utf-8").split())
+    assert (
+        "use a 50 °C inlet by default. See :doc:`/tutorials/standard-conditions` for the operating conditions."
+        in compressor
+    )
+    assert "W55 uses an 8 K rise and a 47 °C inlet." in conventions and "so W55 uses a 50 °C inlet" in conventions
+    ashpb = " ".join((DOCS / "concepts" / "models" / "ashpb.rst").read_text(encoding="utf-8").split())
+    assert "(plus ``E_uv`` with a UV lamp, see :doc:`/concepts/shared/subsystems`)" in ashpb
+    assert "UV lamp\n-------\n" in (DOCS / "concepts" / "shared" / "subsystems.rst").read_text(encoding="utf-8")
